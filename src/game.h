@@ -49,7 +49,7 @@ struct Player {
 };
 
 // ---------------- building ----------------
-enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP };
+enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED };
 struct PieceDef { const char* name; PieceShape shape; int cost[IT_COUNT]; v3 color; int req; };  // req: 0 none, 2 colossus heart
 extern const PieceDef PIECES[];
 extern const int PIECE_COUNT;
@@ -66,13 +66,13 @@ extern const Recipe RECIPES[];
 extern const int RECIPE_COUNT;
 
 // ---------------- mobs, bosses, projectiles ----------------
-enum MobType { MOB_BLOB, MOB_SPIKER, MOB_GOLEM, MOB_SPITTER, MOB_COUNT };
+enum MobType { MOB_BLOB, MOB_SPIKER, MOB_GOLEM, MOB_SPITTER, MOB_WISP, MOB_SCUTTLER, MOB_FROSTLING, MOB_BARKLING, MOB_COUNT };
 struct MobDef { const char* name; float hp, speed, dmg, radius; v3 color; };
 extern const MobDef MOB_DEFS[MOB_COUNT];
 struct Mob {
     v3 pos, knock{0, 0, 0}, center, wanderDir{0, 0, 0};
     int type;
-    float hp, maxHp, dmg, yaw = 0, atkCd = 0, hop = 0, hurtT = 0, wanderT = 0, anim = 0;
+    float hp, maxHp, dmg, yaw = 0, atkCd = 0, hop = 0, hurtT = 0, wanderT = 0, anim = 0, voiceT = 3;
     bool aggro = false, alive = true, bossMinion = false;
 };
 struct Boss {
@@ -160,3 +160,19 @@ extern bool menuOpen, menuClick;
 extern const Resource* hudRes;
 extern float hudResFrac;
 extern std::string hudHint;
+
+// ---------------- life & feedback (life.cpp) ----------------
+extern float g_wind;       // 0..1 current gust strength
+extern float shakeAmt;     // camera shake
+extern float hitMarkT;     // crosshair hitmarker timer
+extern bool killMark;
+struct DmgNum { v3 p; float t; v3 col; char txt[12]; };
+extern std::vector<DmgNum> dmgNums;
+void dmgNumber(v3 p, float v, v3 col);
+void dmgText(v3 p, const char* s, v3 col);
+void mobVoice(const Mob& m, float vol, float pitchMul);
+void updateLife(float dt, float night);
+void drawLife();
+// Nearest campfire/lamp/bed safe zone within range; returns true and its centre.
+bool safeZone(v3 p, float extra, v3* centre);
+extern bool hasBedSpawn;

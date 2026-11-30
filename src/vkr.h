@@ -50,7 +50,7 @@ struct DrawLists {
 
 constexpr int TERRAIN_N = 33;  // vertices per chunk side
 constexpr int TERRAIN_SLOTS = 640;
-constexpr uint32_t MAX_INST = 1 << 16;
+constexpr uint32_t MAX_INST = 1 << 18;
 constexpr uint32_t MAX_HUD = 1 << 17;
 constexpr int FRAMES = 2;
 

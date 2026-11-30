@@ -367,6 +367,43 @@ void World::genContent(Chunk& c, double time) {
         }
         c.res.push_back(res);
     }
+    // Extra tree pass: dense groves and scattered trees (ores stay as rare as before).
+    Rng tr(hash3(c.cx, c.cz, 2468));
+    for (int k = 0; k < 70; k++) {
+        float x = ox + tr.range(1, CHUNK_SIZE - 1), z = oz + tr.range(1, CHUNK_SIZE - 1);
+        float roll = tr.f(), roll2 = tr.f(), sc = tr.f(), yaw = tr.range(0, 2 * PI);
+        float h = terrainHeight(x, z);
+        if (h < 1.2f || blocked(x, z)) continue;
+        if (terrainNormal(x, z).y < 0.8f) continue;
+        Biome b = biomeAt(x, z, h);
+        float grove = clampf(perlin(x * 0.012f, z * 0.012f, 919) * 1.5f + 0.5f, 0, 1);  // clumps
+        float density = b == BIOME_FOREST ? 0.55f + 0.45f * grove : b == BIOME_PLAINS ? 0.08f + 0.4f * grove * grove
+                      : b == BIOME_MOUNTAIN ? 0.25f * grove : b == BIOME_SNOW ? 0.2f * grove : 0.05f;
+        if (roll > density) continue;
+        int type;
+        switch (b) {
+        case BIOME_FOREST: type = roll2 < 0.4f ? RES_PINE : roll2 < 0.62f ? RES_OAK : roll2 < 0.78f ? RES_REDWOOD : RES_BIRCH; break;
+        case BIOME_PLAINS: type = roll2 < 0.5f ? RES_OAK : roll2 < 0.85f ? RES_BIRCH : RES_PINE; break;
+        case BIOME_MOUNTAIN: type = roll2 < 0.75f ? RES_PINE : RES_BIRCH; break;
+        case BIOME_SNOW: type = RES_SNOWPINE; break;
+        default: type = h < 8 ? RES_PALM : RES_CACTUS; break;
+        }
+        Resource res{};
+        res.type = (uint8_t)type;
+        res.scale = 0.8f + 0.55f * sc;
+        if (type == RES_REDWOOD) res.scale = 1.0f + 0.4f * sc;
+        res.pos = {x, h - 0.15f * res.scale, z};
+        res.yaw = yaw;
+        res.hp = RES_DEFS[type].hp;
+        res.id = hash3(c.cx * 977 + k, c.cz, 1999);
+        res.alive = true;
+        auto it = depleted.find(res.id);
+        if (it != depleted.end()) {
+            if (it->second > time) res.alive = false;
+            else depleted.erase(it);
+        }
+        c.res.push_back(res);
+    }
     // Decorations: grass, flowers, shrubs, pebbles, reeds.
     Rng dr(hash3(c.cx, c.cz, 4321));
     static const v3 FLOWERS[6] = {{1.0f, 0.95f, 0.3f}, {0.95f, 0.3f, 0.35f}, {0.7f, 0.45f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 0.55f, 0.15f}, {0.4f, 0.6f, 1.0f}};

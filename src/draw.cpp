@@ -24,7 +24,11 @@ static Instance mkInst(const m4& M, v3 c, float a, float gloss, float refl, floa
     i.mat[0] = gloss; i.mat[1] = refl; i.mat[2] = emis; i.mat[3] = type;
     return i;
 }
-static void addO(MeshId m, const m4& M, v3 c, float gloss = 0.3f, float refl = 0, float emis = 0) { DL.opaque[m].push_back(mkInst(M, c, 1, gloss, refl, emis, 0)); }
+static bool g_usePre = false;
+static m4 g_pre;
+static void addO(MeshId m, const m4& M, v3 c, float gloss = 0.3f, float refl = 0, float emis = 0) {
+    DL.opaque[m].push_back(mkInst(g_usePre ? g_pre * M : M, c, 1, gloss, refl, emis, 0));
+}
 static void addB(MeshId m, const m4& M, v3 c, float a, float gloss = 0.3f, float refl = 0, float emis = 0, float type = 0) { DL.blend[m].push_back(mkInst(M, c, a, gloss, refl, emis, type)); }
 static void addV(MeshId m, const m4& M, v3 c, float gloss = 0.8f, float refl = 0.5f, float emis = 0) { DL.view[m].push_back(mkInst(M, c, 1, gloss, refl, emis, 0)); }
 static void boxO(const Box& b, v3 c, float gloss = 0.2f, float refl = 0, float emis = 0) {
@@ -41,6 +45,15 @@ static void drawResource(const Resource& r) {
     float s = r.scale;
     v3 p = r.pos;
     if (r.shake > 0) p.x += std::sin((float)gtime * 70) * 0.06f * r.shake / 0.2f;
+    if (RES_DEFS[r.type].tree || r.type == RES_BERRY) {
+        // Wind: trees lean and rock around their base.
+        float t = (float)gtime, ph = r.pos.x * 0.13f + r.pos.z * 0.11f;
+        float amp = (0.012f + 0.035f * g_wind) / std::max(0.8f, s);
+        float ax = amp * std::sin(t * 1.7f + ph) + g_wind * 0.015f;
+        float az = amp * 0.7f * std::sin(t * 1.3f + ph * 1.7f);
+        g_pre = translate(p) * rotZ(ax) * rotX(az) * translate(-p);
+        g_usePre = true;
+    }
     switch (r.type) {
     case RES_PINE:
     case RES_SNOWPINE: {
@@ -145,10 +158,32 @@ static void drawResource(const Resource& r) {
     }
 }
 
+static void drawResourceSway(const Resource& r) {
+    drawResource(r);
+    g_usePre = false;
+}
+
+// Distant trees: a single cheap canopy shape.
+static void drawTreeLOD(const Resource& r) {
+    float s = r.scale;
+    v3 p = r.pos;
+    switch (r.type) {
+    case RES_PINE: case RES_SNOWPINE: case RES_REDWOOD: {
+        float k = r.type == RES_REDWOOD ? 2.4f : 1.0f;
+        addO(MESH_CONE, translate(p + v3{0, 0.5f * s * k, 0}) * scale(v3{1.5f, 5.0f, 1.5f} * (s * k)), r.type == RES_SNOWPINE ? v3{0.5f, 0.6f, 0.62f} : v3{0.12f, 0.32f, 0.15f}, 0.2f);
+        break;
+    }
+    case RES_OAK: case RES_BIRCH:
+        addO(MESH_SPHERE, translate(p + v3{0, 3.4f * s, 0}) * scale(v3{1.9f, 1.8f, 1.9f} * s), r.type == RES_OAK ? v3{0.26f, 0.5f, 0.14f} : v3{0.6f, 0.72f, 0.22f}, 0.3f);
+        break;
+    default: drawResourceSway(r); break;
+    }
+}
+
 static void drawDecor(const Decor& d) {
     float s = d.scale;
     v3 p = d.pos;
-    float sway = std::sin((float)gtime * 2.0f + p.x * 0.3f + p.z * 0.2f) * 0.1f;
+    float sway = std::sin((float)gtime * (1.5f + 1.5f * g_wind) + p.x * 0.3f + p.z * 0.2f) * (0.04f + 0.16f * g_wind) + 0.1f * g_wind;
     switch (d.type) {
     case DEC_GRASS:
         for (int i = 0; i < 3; i++)
@@ -213,6 +248,33 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         boxO({o + v3{0.3f, 0.9f, 0.6f}, o + v3{1.7f, 1.1f, 1.4f}}, {0.35f, 0.33f, 0.4f}, 0.8f, 0.5f);
         float t = (float)gtime;
         addO(MESH_OCTA, translate(o + v3{1, 1.7f + std::sin(t * 2) * 0.1f, 1}) * rotY(t) * scale({0.25f, 0.4f, 0.25f}), {0.8f, 0.4f, 1.0f}, 1.0f, 0.4f, 1.5f);
+        break;
+    }
+    case SH_CAMPFIRE: {
+        v3 c = o + v3{1, 0, 1};
+        float t = (float)gtime;
+        for (int i = 0; i < 8; i++) {
+            float a = i * PI / 4;
+            addO(MESH_ROCK, translate(c + v3{std::cos(a) * 0.75f, 0.1f, std::sin(a) * 0.75f}) * rotY(a) * scale({0.2f, 0.15f, 0.18f}), {0.45f, 0.43f, 0.4f}, 0.2f);
+        }
+        for (int i = 0; i < 3; i++) {
+            float a = i * 2.1f;
+            addO(MESH_CYL, segment(c + v3{std::cos(a) * 0.5f, 0.05f, std::sin(a) * 0.5f}, c + v3{0, 0.45f, 0}, 0.07f), {0.35f, 0.22f, 0.12f}, 0.1f);
+        }
+        for (int i = 0; i < 4; i++) {
+            float fl = 0.7f + 0.3f * std::sin(t * (9 + i * 2.3f) + i);
+            float a = i * 1.7f + t * 0.5f;
+            v3 b = c + v3{std::cos(a) * 0.12f, 0.15f, std::sin(a) * 0.12f};
+            addB(MESH_CONE, translate(b) * scale(v3{0.22f, 0.9f * fl, 0.22f} * (1.0f - i * 0.15f)), i == 0 ? v3{1.0f, 0.85f, 0.4f} : v3{1.0f, 0.45f, 0.1f}, 0.8f, 0, 0, 4.0f);
+        }
+        addB(MESH_SPHERE, translate(c + v3{0, 0.6f, 0}) * scale({1.6f, 1.2f, 1.6f}), {1.0f, 0.55f, 0.2f}, 0.08f + 0.03f * std::sin(t * 7), 0, 0, 3.0f);
+        break;
+    }
+    case SH_BED: {
+        boxO({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.35f, 1.8f}}, {0.5f, 0.34f, 0.2f}, 0.2f);
+        boxO({o + v3{0.25f, 0.35f, 0.25f}, o + v3{1.75f, 0.5f, 1.75f}}, {0.92f, 0.9f, 0.85f}, 0.3f);
+        boxO({o + v3{0.25f, 0.5f, 0.25f}, o + v3{1.75f, 0.56f, 1.2f}}, def.color, 0.3f);
+        boxO({o + v3{0.45f, 0.5f, 1.35f}, o + v3{1.55f, 0.65f, 1.7f}}, {1, 1, 1}, 0.4f);
         break;
     }
     case SH_LAMP:
@@ -301,6 +363,53 @@ static void drawMob(const Mob& m) {
         addO(MESH_TORUS, face * translate({0, 0.1f, -r * 0.7f - 0.6f}) * rotX(-PI / 2) * scale({0.28f, 0.4f, 0.28f}), {0.6f, 1.0f, 0.3f}, 0.8f, 0.2f, 0.8f);
         for (int s = -1; s <= 1; s += 2) addO(MESH_CYL, segment(m.center + v3{s * 0.3f, -0.3f, 0}, m.pos + v3{s * 0.5f, 0, 0}, 0.08f), col * 0.6f, 0.3f);
         eyesAt(face, r * 0.75f, r * 0.55f, r * 0.3f, r * 0.18f);
+    } else if (m.type == MOB_WISP) {
+        float pulse = 0.6f + 0.4f * std::sin(m.anim * 6.0f);
+        addB(MESH_SPHERE, translate(m.center) * scale(v3{r, r, r} * (0.9f + 0.1f * pulse)), col, 0.85f, 0.5f, 0, 2.5f * pulse + em);
+        addB(MESH_SPHERE, translate(m.center) * scale(v3{r, r, r} * 2.2f), col, 0.15f * pulse, 0, 0, 2.0f);
+        for (int k = 0; k < 3; k++) {
+            float a = m.anim * 4 + k * 2.1f;
+            addB(MESH_SPHERE, translate(m.center + v3{std::cos(a) * r * 1.6f, std::sin(a * 1.3f) * 0.3f, std::sin(a) * r * 1.6f}) * scale({0.08f, 0.08f, 0.08f}), {1, 1, 1}, 0.9f, 0, 0, 3.0f);
+        }
+        eyesAt(face, r * 0.7f, r * 0.15f, r * 0.3f, r * 0.22f);
+    } else if (m.type == MOB_SCUTTLER) {
+        m4 base = translate(m.pos) * rotY(m.yaw);
+        addO(MESH_SPHERE, base * translate({0, 0.55f, 0}) * scale({0.75f, 0.35f, 1.0f}), col, 0.7f, 0.25f, em);
+        addO(MESH_SPHERE, base * translate({0, 0.6f, -0.85f}) * scale({0.4f, 0.3f, 0.35f}), col * 1.05f, 0.7f, 0.25f, em);
+        for (int i = 0; i < 6; i++) {
+            float side = (i & 1) ? 1.0f : -1.0f, z = -0.45f + (i / 2) * 0.45f;
+            float step = std::sin(m.anim * 14.0f + i * 1.7f) * 0.25f;
+            v3 hip = m.pos + v3{0, 0.55f, 0};
+            m4 R0 = rotY(m.yaw);
+            v4 a4 = mulv(R0, {side * 0.6f, 0, z, 0}), b4 = mulv(R0, {side * 1.25f, -0.55f, z + step, 0});
+            addO(MESH_CYL, segment(hip + v3{a4.x, a4.y, a4.z}, hip + v3{b4.x, b4.y, b4.z}, 0.06f), col * 0.8f, 0.5f, 0.2f);
+        }
+        // tail arching over the back with a stinger
+        v3 t0 = m.pos + v3{0, 0.7f, 0};
+        v4 tb = mulv(rotY(m.yaw), {0, 1.0f, 1.1f, 0}), tt = mulv(rotY(m.yaw), {0, 1.7f, 0.3f, 0});
+        addO(MESH_CYL, segment(t0, t0 + v3{tb.x, tb.y, tb.z}, 0.12f), col, 0.7f, 0.25f, em);
+        addO(MESH_CYL, segment(t0 + v3{tb.x, tb.y, tb.z}, m.pos + v3{tt.x, tt.y + 0.7f, tt.z}, 0.1f), col, 0.7f, 0.25f, em);
+        addO(MESH_CONE, segment(m.pos + v3{tt.x, tt.y + 0.7f, tt.z}, m.pos + v3{tt.x * 1.6f, tt.y + 0.2f, tt.z * 1.6f - 0.0f}, 0.12f), {0.3f, 0.15f, 0.1f}, 0.9f, 0.4f);
+        eyesAt(translate(m.pos + v3{0, 0.7f, 0}) * rotY(m.yaw), 1.15f, 0.05f, 0.15f, 0.08f);
+    } else if (m.type == MOB_FROSTLING) {
+        float bob = std::sin(m.anim * 4) * 0.1f;
+        addO(MESH_OCTA, face * rotY(m.anim * 0.8f) * scale({r * 0.9f, r * 1.3f, r * 0.9f}), col, 1.0f, 0.55f, 0.15f + em);
+        for (int k = 0; k < 4; k++) {
+            float a = k * PI / 2 + m.anim * 0.5f;
+            addO(MESH_OCTA, translate(m.center + v3{std::cos(a) * r * 1.1f, -0.4f + bob, std::sin(a) * r * 1.1f}) * scale({0.15f, 0.35f, 0.15f}), {0.85f, 0.95f, 1.0f}, 1.0f, 0.5f, 0.2f);
+        }
+        eyesAt(face, r * 0.75f, r * 0.2f, r * 0.3f, r * 0.18f);
+    } else if (m.type == MOB_BARKLING) {
+        float step = std::sin(m.anim * 3.5f) * (m.aggro ? 0.35f : 0.12f);
+        m4 base = translate(m.pos) * rotY(m.yaw);
+        v3 bark = m.hurtT > 0 ? v3{1, 1, 1} : col;
+        addO(MESH_CYL, base * translate({-0.35f, 0, step}) * scale({0.22f, 0.8f, 0.22f}), bark * 0.8f, 0.1f, 0, em);
+        addO(MESH_CYL, base * translate({0.35f, 0, -step}) * scale({0.22f, 0.8f, 0.22f}), bark * 0.8f, 0.1f, 0, em);
+        addO(MESH_CYL, base * translate({0, 0.7f, 0}) * scale({0.65f, 1.5f, 0.6f}), bark, 0.1f, 0, em);
+        addO(MESH_SPHERE, base * translate({0, 2.5f, 0}) * scale({1.0f, 0.75f, 1.0f}), m.hurtT > 0 ? v3{1, 1, 1} : v3{0.22f, 0.45f, 0.15f}, 0.4f, 0, em);
+        for (int s2 = -1; s2 <= 1; s2 += 2)
+            addO(MESH_CYL, base * translate({s2 * 0.6f, 1.7f, 0}) * rotZ(s2 * (1.9f + step)) * scale({0.12f, 0.8f, 0.12f}), bark * 0.9f, 0.1f);
+        for (int s2 = -1; s2 <= 1; s2 += 2) addO(MESH_SPHERE, base * translate({s2 * 0.22f, 1.75f, -0.58f}) * scale({0.1f, 0.07f, 0.05f}), {1.0f, 0.85f, 0.3f}, 0.5f, 0, 2.5f);
     } else {
         v3 stone = col;
         float step = std::sin(m.anim * 4.0f) * (m.aggro ? 0.3f : 0.1f);
@@ -446,8 +555,13 @@ void drawWorld() {
         if (!FR.sphere(ctr, std::sqrt(CHUNK_SIZE * CHUNK_SIZE * 0.5f + hr * hr) + 12)) continue;
         float dx = ctr.x - eye.x, dz = ctr.z - eye.z, d2 = dx * dx + dz * dz;
         if (d2 > 480.0f * 480.0f) continue;
-        for (auto& r : c.res)
-            if (r.alive && FR.sphere(r.hitCenter(), r.hitRadius() * 3 + 3)) drawResource(r);
+        for (auto& r : c.res) {
+            if (!r.alive || !FR.sphere(r.hitCenter(), r.hitRadius() * 3 + 3)) continue;
+            float ex = r.pos.x - eye.x, ez = r.pos.z - eye.z, rd2 = ex * ex + ez * ez;
+            if (RES_DEFS[r.type].tree && rd2 > 200.0f * 200.0f) drawTreeLOD(r);
+            else if (!RES_DEFS[r.type].tree && rd2 > 300.0f * 300.0f) continue;
+            else drawResourceSway(r);
+        }
         if (d2 < 110.0f * 110.0f)
             for (auto& d : c.decor) {
                 float ex = d.pos.x - eye.x, ez = d.pos.z - eye.z;
@@ -469,6 +583,7 @@ void drawWorld() {
     for (auto& m : mobs)
         if (FR.sphere(m.center, 3)) drawMob(m);
     drawBoss();
+    drawLife();
     for (auto& p : projs) addB(MESH_SPHERE, translate(p.p) * scale({p.r, p.r, p.r}), p.col, 0.9f, 0.6f, 0, 1.5f);
     for (auto& p : parts) {
         float a = clampf(p.life / p.max * 2, 0, 1);
@@ -606,6 +721,23 @@ void drawHud(float night) {
     hRect(cx + g, cy - t / 2, l, t, ch);
     hRect(cx - t / 2, cy - g - l, t, l, ch);
     hRect(cx - t / 2, cy + g, t, l, ch);
+    if (hitMarkT > 0) {
+        float a = clampf(hitMarkT / 0.18f, 0, 1), m = (killMark ? 13 : 9) * ui;
+        v4 hc = killMark ? v4{1, 0.3f, 0.25f, a} : v4{1, 1, 1, a};
+        for (int k = 0; k < 4; k++) {
+            float sx = (k & 1) ? 1.0f : -1.0f, sy = (k & 2) ? 1.0f : -1.0f;
+            for (int j = 0; j < 4; j++) {
+                float f = (6 + j * 2) * ui / 9.0f * (m / (9 * ui));
+                hRect(cx + sx * f * 1.6f - 1.5f * ui, cy + sy * f * 1.6f - 1.5f * ui, 3 * ui, 3 * ui, hc);
+            }
+        }
+    }
+    for (auto& d : dmgNums) {
+        float sx, sy;
+        if (!project(d.p, sx, sy)) continue;
+        float a = clampf(d.t * 2.0f, 0, 1), s = (d.txt[0] == '!' ? 40 : 26) * ui;
+        hText(sx - textW(d.txt, s) / 2, sy, s, d.txt, {d.col.x, d.col.y, d.col.z, a});
+    }
     if (hudRes) {
         const char* nm = RES_DEFS[hudRes->type].name;
         float s = 24 * ui;

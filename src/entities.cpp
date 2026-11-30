@@ -5,7 +5,11 @@
 const MobDef MOB_DEFS[MOB_COUNT] = {{"Gloop", 45, 5.5f, 10, 0.8f, {0.45f, 0.95f, 0.35f}},
                                     {"Spiker", 85, 7.8f, 15, 0.85f, {0.65f, 0.3f, 0.95f}},
                                     {"Monolith", 260, 3.8f, 28, 1.4f, {0.55f, 0.55f, 0.62f}},
-                                    {"Spitter", 60, 4.5f, 12, 0.75f, {0.95f, 0.6f, 0.2f}}};
+                                    {"Spitter", 60, 4.5f, 12, 0.75f, {0.95f, 0.6f, 0.2f}},
+                                    {"Wisp", 35, 9.0f, 9, 0.5f, {0.5f, 0.9f, 1.0f}},
+                                    {"Scuttler", 75, 8.5f, 14, 0.9f, {0.85f, 0.62f, 0.38f}},
+                                    {"Frostling", 80, 4.0f, 13, 0.8f, {0.7f, 0.9f, 1.0f}},
+                                    {"Barkling", 150, 3.2f, 20, 1.1f, {0.45f, 0.32f, 0.2f}}};
 
 float difficultyAt(v3 p) {
     float d = std::sqrt(p.x * p.x + p.z * p.z);
@@ -28,6 +32,7 @@ Mob& spawnMob(int type, v3 pos, float diff) {
 
 static void killMob(Mob& m) {
     m.alive = false;
+    killMark = true;
     const MobDef& d = MOB_DEFS[m.type];
     burst(m.center, d.color, 26, 9, 0.18f, 1.0f);
     playAt(SFX_MOB_DIE, m.center, 1.0f, m.type == MOB_GOLEM ? 0.6f : (m.type == MOB_SPIKER ? 1.2f : 1.0f));
@@ -49,12 +54,34 @@ static void killMob(Mob& m) {
         addItem(IT_GEL, rng.irange(2, 3) + bonus);
         if (rng.f() < 0.25f) addItem(IT_GOLD, 1);
         break;
+    case MOB_WISP:
+        addItem(IT_GEL, rng.irange(1, 2));
+        if (rng.f() < 0.2f) addItem(IT_CRYSTAL, 1);
+        break;
+    case MOB_SCUTTLER:
+        addItem(IT_GEL, rng.irange(1, 2) + bonus);
+        if (rng.f() < 0.4f) addItem(IT_COPPER, rng.irange(1, 3));
+        break;
+    case MOB_FROSTLING:
+        addItem(IT_GEL, rng.irange(1, 2));
+        if (rng.f() < 0.35f) addItem(IT_CRYSTAL, 1);
+        if (rng.f() < 0.3f) addItem(IT_IRON, 1);
+        break;
+    case MOB_BARKLING:
+        addItem(IT_WOOD, rng.irange(5, 9) + bonus * 2);
+        if (rng.f() < 0.4f) addItem(IT_BERRY, rng.irange(1, 3));
+        break;
     }
 }
 
 void damageMob(Mob& m, float dmg, v3 dir) {
     if (!m.alive) return;
     m.hp -= dmg;
+    dmgNumber(m.center + v3{0, MOB_DEFS[m.type].radius, 0}, dmg, {1, 0.95f, 0.6f});
+    hitMarkT = 0.18f;
+    killMark = false;
+    audio::play(SFX_HITMARK, 0.5f);
+    if (m.hp > 0 && rng.f() < 0.5f) mobVoice(m, 0.7f, 1.3f);
     m.hurtT = 0.15f;
     m.aggro = true;
     float kb = m.type == MOB_GOLEM ? 2.0f : 7.0f;
@@ -96,21 +123,26 @@ void updateMobs(float dt, float night) {
         float a = rng.range(0, 2 * PI), dist = rng.range(45, 95);
         float x = P.pos.x + std::cos(a) * dist, z = P.pos.z + std::sin(a) * dist;
         float h = terrainHeight(x, z);
-        bool nearBase = false;
-        for (auto& pc : pieces) {
-            float dx = pc.x * 2 + 1 - x, dz = pc.z * 2 + 1 - z;
-            if (dx * dx + dz * dz < 30 * 30 && PIECES[pc.def].shape == SH_LAMP) { nearBase = true; break; }
-        }
+        bool nearBase = safeZone({x, h, z}, 15, nullptr);
         if (h > 1.5f && std::sqrt(x * x + z * z) > 40 && !nearBase) {
             Biome b = biomeAt(x, z, h);
             float roll = rng.f();
-            int type = MOB_BLOB;
-            float golem = 0.06f + (b == BIOME_MOUNTAIN || b == BIOME_SNOW ? 0.18f : 0) + night * 0.08f;
-            float spitter = 0.12f + (b == BIOME_DESERT ? 0.2f : 0);
-            float spiker = 0.22f + night * 0.15f;
-            if (roll < golem) type = MOB_GOLEM;
-            else if (roll < golem + spitter) type = MOB_SPITTER;
-            else if (roll < golem + spitter + spiker) type = MOB_SPIKER;
+            // Weighted spawn table per biome; wisps only at night.
+            struct W { int t; float w; };
+            std::vector<W> table;
+            switch (b) {
+            case BIOME_PLAINS: table = {{MOB_BLOB, 5}, {MOB_SPIKER, 3}, {MOB_SPITTER, 1.5f}, {MOB_GOLEM, 0.5f}}; break;
+            case BIOME_FOREST: table = {{MOB_BARKLING, 3}, {MOB_BLOB, 3}, {MOB_SPIKER, 2}, {MOB_SPITTER, 1}}; break;
+            case BIOME_DESERT: table = {{MOB_SCUTTLER, 4}, {MOB_SPITTER, 3}, {MOB_SPIKER, 1.5f}}; break;
+            case BIOME_MOUNTAIN: table = {{MOB_GOLEM, 3}, {MOB_SPIKER, 2}, {MOB_FROSTLING, 1.5f}, {MOB_SCUTTLER, 1}}; break;
+            default: table = {{MOB_FROSTLING, 4}, {MOB_GOLEM, 2}, {MOB_SPIKER, 1}}; break;
+            }
+            if (night > 0.5f) table.push_back({MOB_WISP, 4});
+            float total = 0;
+            for (auto& e : table) total += e.w;
+            float pick = roll * total;
+            int type = table[0].t;
+            for (auto& e : table) { if (pick < e.w) { type = e.t; break; } pick -= e.w; }
             spawnMob(type, {x, h, z}, difficultyAt({x, h, z}) * (1.0f + 0.25f * night));
         }
     }
@@ -127,13 +159,27 @@ void updateMobs(float dt, float night) {
         to.y = 0;
         float d = len(to);
         if (d > 190 && !m.bossMinion) { m.alive = false; continue; }
+        bool wasAggro = m.aggro;
         if ((d < 34 || m.bossMinion) && !dead) m.aggro = true;
         if ((d > 75 && !m.bossMinion) || dead) m.aggro = false;
+        // Campfires, beds and lamps repel wild mobs.
+        v3 fire;
+        bool scared = !m.bossMinion && safeZone(m.pos, 2, &fire);
+        if (scared || (!m.bossMinion && safeZone(P.pos, 0, nullptr))) m.aggro = false;
+        if (m.aggro && !wasAggro) {
+            dmgText(m.center + v3{0, MOB_DEFS[m.type].radius + 0.8f, 0}, "!", {1, 0.85f, 0.2f});
+            mobVoice(m, 1.0f, 1.15f);
+        }
+        m.voiceT -= dt;
+        if (m.voiceT <= 0) {
+            m.voiceT = rng.range(4, 10) * (m.aggro ? 0.5f : 1.0f);
+            if (d < 45) mobVoice(m, m.aggro ? 0.7f : 0.45f, 1.0f);
+        }
         if (m.aggro && d < 45) aggroNear++;
         v3 dir{0, 0, 0};
         if (m.aggro && d > 0.01f) {
             dir = to * (1.0f / d);
-            if (m.type == MOB_SPITTER) {
+            if (m.type == MOB_SPITTER || m.type == MOB_FROSTLING) {
                 if (d < 12) dir = -dir;              // keep distance
                 else if (d < 20) dir = {-dir.z, 0, dir.x};  // strafe
             }
@@ -146,7 +192,16 @@ void updateMobs(float dt, float night) {
             }
             dir = m.wanderDir;
         }
+        if (!m.bossMinion) {
+            v3 fc;
+            if (safeZone(m.pos, 2, &fc)) {  // flee the fire
+                v3 aw = m.pos - fc;
+                aw.y = 0;
+                dir = len(aw) > 0.01f ? norm(aw) : v3{1, 0, 0};
+            }
+        }
         float spd = def.speed * (m.aggro ? 1.0f : 0.35f);
+        if (m.type == MOB_WISP && m.aggro && d > 3) dir = norm(dir + v3{std::sin(m.anim * 3.0f), 0, std::cos(m.anim * 2.3f)} * 0.6f);  // zig-zag
         if (m.type == MOB_BLOB) {
             float prev = m.hop;
             m.hop += dt * (m.aggro ? 2.4f : 1.4f);
@@ -158,7 +213,7 @@ void updateMobs(float dt, float night) {
         v3 np = m.pos + dir * (spd * dt) + m.knock * dt;
         m.knock *= std::exp(-dt * 5.0f);
         float nh = terrainHeight(np.x, np.z);
-        if (nh > 0.4f && terrainNormal(np.x, np.z).y > 0.5f) { m.pos.x = np.x; m.pos.z = np.z; }
+        if (m.type == MOB_WISP || (nh > 0.4f && terrainNormal(np.x, np.z).y > 0.5f)) { m.pos.x = np.x; m.pos.z = np.z; }
         else m.wanderT = 0;
         // Walls and buildings block mobs (they never break them).
         boxes.clear();
@@ -193,17 +248,35 @@ void updateMobs(float dt, float night) {
             m.center = m.pos + v3{0, 1.3f + std::sin(m.anim * 3) * 0.2f, 0};
         } else if (m.type == MOB_SPITTER) {
             m.center = m.pos + v3{0, 1.1f, 0};
+        } else if (m.type == MOB_WISP) {
+            m.center = v3{m.pos.x, std::max(m.pos.y, SEA_LEVEL) + 1.6f + std::sin(m.anim * 2.5f) * 0.5f, m.pos.z};
+        } else if (m.type == MOB_SCUTTLER) {
+            m.center = m.pos + v3{0, 0.55f, 0};
+        } else if (m.type == MOB_FROSTLING) {
+            m.center = m.pos + v3{0, 1.0f + std::fabs(std::sin(m.anim * 4)) * 0.15f, 0};
+        } else if (m.type == MOB_BARKLING) {
+            m.center = m.pos + v3{0, 1.4f, 0};
         } else {
             m.center = m.pos + v3{0, 1.9f, 0};
         }
-        if (m.type == MOB_SPITTER) {
+        if (m.type == MOB_FROSTLING) {
+            if (m.aggro && d < 32 && m.atkCd <= 0 && !dead) {
+                for (int k = -1; k <= 1; k++) {
+                    v3 aim = norm((P.pos + v3{0, 1.0f, 0}) - m.center);
+                    v3 side = norm(cross(aim, {0, 1, 0}));
+                    hostileShot(m.center, m.center + norm(aim + side * (k * 0.08f)) * 10, 22, m.dmg * 0.7f, {0.7f, 0.95f, 1.0f}, false, 0.25f);
+                }
+                mobVoice(m, 0.8f, 1.4f);
+                m.atkCd = rng.range(2.2f, 3.2f);
+            }
+        } else if (m.type == MOB_SPITTER) {
             if (m.aggro && d < 30 && m.atkCd <= 0 && !dead) {
                 hostileShot(m.center + v3{0, 0.3f, 0}, P.pos + v3{0, 1.0f, 0} + P.vel * 0.4f, 16, m.dmg, {0.6f, 1.0f, 0.3f}, true, 0.35f, 1.5f);
                 playAt(SFX_HOP, m.center, 0.8f, 0.6f);
                 m.atkCd = rng.range(2.0f, 3.0f);
             }
         } else {
-            float dyP = std::fabs(P.pos.y + 0.9f - m.center.y);
+            float dyP = std::fabs(P.pos.y + 0.9f - m.center.y) - (m.type == MOB_WISP ? 1.0f : 0.0f);
             if (d < def.radius + 0.9f && dyP < 2.5f && m.atkCd <= 0 && !dead) {
                 hurtPlayer(m.dmg, d > 0.01f ? to * (1.0f / d) : v3{0, 0, 1});
                 m.atkCd = 1.2f;
@@ -339,6 +412,10 @@ void damageBoss(float dmg, v3 dir) {
     (void)dir;
     boss.hp -= dmg;
     boss.hurtT = 0.12f;
+    dmgNumber(boss.center + v3{0, 2, 0}, dmg, {1, 0.7f, 0.5f});
+    hitMarkT = 0.18f;
+    killMark = false;
+    audio::play(SFX_HITMARK, 0.5f, 0.8f);
     playAt(SFX_MOB_HIT, boss.center, 1.0f, 0.5f);
     if (boss.hp <= 0) endBoss(true);
 }
@@ -500,6 +577,7 @@ void updateBoss(float dt) {
         boss.ring += dt * 18.0f;
         float maxR = boss.kind == ARENA_COLOSSUS ? 20.0f : 15.0f;
         if (prev < d && boss.ring >= d && P.onGround && !dead) hurtPlayer(boss.kind == ARENA_COLOSSUS ? 30.0f : 22.0f, dir);
+        if (prev < 1.0f) shakeAmt = std::max(shakeAmt, clampf(1.0f - d / 40.0f, 0.15f, 0.8f));
         if (boss.ring > maxR) boss.ring = -1;
     }
 }

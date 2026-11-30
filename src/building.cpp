@@ -15,6 +15,8 @@ const PieceDef PIECES[] = {
     {"Stone wall", SH_WALL, COST(0, 3, 0, 0, 0, 0, 0, 0), {0.6f, 0.6f, 0.62f}, 0},
     {"Stone block", SH_BLOCK, COST(0, 4, 0, 0, 0, 0, 0, 0), {0.58f, 0.58f, 0.6f}, 0},
     {"Stone stairs", SH_STAIRS, COST(0, 4, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
+    {"Campfire", SH_CAMPFIRE, COST(5, 4, 0, 0, 0, 0, 0, 0), {0.5f, 0.35f, 0.2f}, 0},
+    {"Bed", SH_BED, COST(10, 0, 0, 0, 0, 0, 0, 4), {0.75f, 0.25f, 0.25f}, 0},
     {"Lamp", SH_LAMP, COST(1, 0, 0, 0, 0, 0, 0, 1), {1.0f, 0.85f, 0.5f}, 0},
     {"Workbench", SH_WORKBENCH, COST(12, 4, 0, 0, 0, 0, 0, 0), {0.6f, 0.42f, 0.26f}, 0},
     {"Forge", SH_FORGE, COST(0, 20, 6, 0, 0, 0, 0, 0), {0.45f, 0.42f, 0.4f}, 0},
@@ -59,6 +61,7 @@ const Recipe RECIPES[] = {
 const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
 std::vector<Piece> pieces;
+bool hasBedSpawn = false;
 int buildPiece = 0, buildRot = 0;
 bool ghostValid = false;
 Piece ghost{};
@@ -95,6 +98,8 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_FORGE: out.push_back({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 1.4f, 1.8f}}); break;
     case SH_ANVIL: out.push_back({o + v3{0.4f, 0, 0.4f}, o + v3{1.6f, 1.1f, 1.6f}}); break;
     case SH_LAMP: out.push_back({o + v3{0.85f, 0, 0.85f}, o + v3{1.15f, 2.2f, 1.15f}}); break;
+    case SH_CAMPFIRE: break;  // walk-through
+    case SH_BED: out.push_back({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.55f, 1.8f}}); break;
     }
 }
 
@@ -264,6 +269,12 @@ void updateBuild(float dt, bool lmb, bool rmb) {
         const Piece pc = pieces[pidx];
         for (int i = 0; i < IT_COUNT; i++) inv[i] += PIECES[pc.def].cost[i];
         pieces.erase(pieces.begin() + pidx);
+        if (PIECES[pc.def].shape == SH_BED) {
+            hasBedSpawn = false;
+            for (auto& q : pieces)
+                if (PIECES[q.def].shape == SH_BED) { spawnPoint = {q.x * 2 + 1.0f, q.y * 2 + 0.6f, q.z * 2 + 1.0f}; hasBedSpawn = true; }
+            if (!hasBedSpawn) { spawnPoint = {0, terrainHeight(0, 0), 0}; msg("Respawn point reset to the start."); }
+        }
         audio::play(SFX_HARVEST_WOOD, 0.8f, 0.8f);
         burst(v3{pc.x * 2 + 1.0f, pc.y * 2 + 1.0f, pc.z * 2 + 1.0f}, PIECES[pc.def].color, 14, 4, 0.12f, 0.6f, true, 0.1f);
         placeCd = 0.2f;
@@ -310,6 +321,12 @@ void updateBuild(float dt, bool lmb, bool rmb) {
         else if (ghostValid) {
             pay(def.cost);
             pieces.push_back(g);
+            if (def.shape == SH_BED) {
+                spawnPoint = {g.x * 2 + 1.0f, g.y * 2 + 0.6f, g.z * 2 + 1.0f};
+                hasBedSpawn = true;
+                msg("Respawn point set at your bed.", {0.7f, 0.9f, 1});
+            }
+            if (def.shape == SH_CAMPFIRE) msg("The fire keeps wild creatures away.", {1, 0.75f, 0.4f});
             audio::play(def.cost[IT_STONE] > 0 ? SFX_HARVEST_STONE : SFX_HARVEST_WOOD, 0.9f, 1.1f);
         }
     }
@@ -326,10 +343,11 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 2;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 3;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
+    W1(f, spawnPoint); W1(f, hasBedSpawn);
     W1(f, gtime); W1(f, tod);
     W1(f, G);
     for (int i = 0; i < IT_COUNT; i++) W1(f, inv[i]);
@@ -354,8 +372,10 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver == 2;
-    ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp) && R1(f, gtime) && R1(f, tod) && R1(f, G);
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && (ver == 2 || ver == 3);
+    ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
+    if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
+    ok = ok && R1(f, gtime) && R1(f, tod) && R1(f, G);
     for (int i = 0; ok && i < IT_COUNT; i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
@@ -381,6 +401,8 @@ void newGame() {
     W.chunks.clear();
     for (int i = 0; i < IT_COUNT; i++) inv[i] = 0;
     G = Gear{};
+    hasBedSpawn = false;
+    spawnPoint = {0, terrainHeight(0, 0), 0};
     giveTool(T_STICK);
     giveTool(T_HAMMER);
     bossesBeaten = 0;

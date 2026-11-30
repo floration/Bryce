@@ -31,7 +31,7 @@ struct SfxCmd { Sfx s; float vol, pitch, pan; };
 SfxCmd g_queue[64];
 int g_qn = 0;
 MusicState g_music, g_musicShared;
-float g_vMaster = 0.8f, g_vMusic = 0.55f, g_vSfx = 0.9f;
+float g_vMaster = 0.8f, g_vMusic = 0.174f, g_vSfx = 0.9f;  // music sits ~10 dB under the old level
 
 uint32_t g_rng = 0x1234567;
 inline float frand() { g_rng ^= g_rng << 13; g_rng ^= g_rng >> 17; g_rng ^= g_rng << 5; return (g_rng & 0xffffff) / 16777216.0f; }
@@ -66,6 +66,13 @@ float sfxDuration(Sfx s) {
     case SFX_HOP: return 0.2f;
     case SFX_UI: return 0.08f;
     case SFX_SPLASH: return 0.5f;
+    case SFX_GLOOP: return 0.35f;
+    case SFX_CHITTER: return 0.3f;
+    case SFX_RUMBLE: return 0.7f;
+    case SFX_CROAK: return 0.4f;
+    case SFX_CHIRP: return 0.45f;
+    case SFX_CRITTER: return 0.15f;
+    case SFX_HITMARK: return 0.06f;
     default: return 0.1f;
     }
 }
@@ -176,6 +183,51 @@ float sfxSample(Voice& v) {
         out = (lowp(v.hp, 0.5f) * 1.2f + osc(300.0f + 900.0f * frand()) * 0.05f) * env * 0.5f;
         break;
     }
+    case SFX_GLOOP: {  // wet bubbling burble
+        float f = 140.0f + 90.0f * std::sin(TAU * 9.0f * t) + 120.0f * k;
+        float env = std::sin(3.14159f * k);
+        out = std::tanh(osc(f) * 2.0f) * env * 0.35f + lowp(noise(), 0.05f) * env * 0.5f;
+        break;
+    }
+    case SFX_CHITTER: {  // insectoid clicks
+        float gate = std::fmod(t * 38.0f, 1.0f) < 0.35f ? 1.0f : 0.0f;
+        float env = (1 - k);
+        float n = noise();
+        v.hp = n - v.lp2; v.lp2 = n;
+        out = (v.hp * 0.6f + osc(2400.0f + 600.0f * std::sin(t * 30)) * 0.3f) * gate * env * 0.4f;
+        break;
+    }
+    case SFX_RUMBLE: {  // grinding stone groan
+        float env = std::sin(3.14159f * k);
+        float f = 55.0f + 10.0f * std::sin(TAU * 3.0f * t);
+        float s = osc(f) + 0.5f * osc2(f * 1.51f);
+        out = (std::tanh(s * 2.5f) * 0.4f + lowp(noise(), 0.03f) * 1.5f) * env * 0.6f;
+        break;
+    }
+    case SFX_CROAK: {  // throaty croak
+        float pulse = std::fmod(t * 28.0f, 1.0f);
+        float env = std::sin(3.14159f * k);
+        float f = 260.0f - 80.0f * k;
+        out = osc(f) * std::exp(-pulse * 6.0f) * env * 0.6f + lowp(noise(), 0.2f) * env * 0.15f;
+        break;
+    }
+    case SFX_CHIRP: {  // bird: a few quick up-sweeping notes
+        float notes = 3.0f + std::floor(v.pitch * 2.0f);
+        float ph = t / d * notes, kk = ph - std::floor(ph);
+        float f = (2600.0f + 1800.0f * kk) * (1.0f + 0.15f * std::floor(ph));
+        v.ph += f / SR; v.ph -= std::floor(v.ph);
+        out = std::sin(TAU * v.ph) * std::sin(3.14159f * kk) * (kk < 0.8f ? 1.0f : 0.0f) * 0.22f;
+        break;
+    }
+    case SFX_CRITTER: {  // tiny squeak
+        float f = 1800.0f + 1200.0f * std::sin(3.14159f * k);
+        out = osc(f) * std::sin(3.14159f * k) * 0.25f;
+        break;
+    }
+    case SFX_HITMARK: {
+        out = (osc(1800.0f) * 0.5f + osc2(2700.0f) * 0.3f) * std::exp(-k * 6.0f) * 0.3f;
+        break;
+    }
     default: break;
     }
     return out * v.vol;
@@ -195,6 +247,10 @@ float g_bus[I_COUNT], g_busTarget[I_COUNT];
 float g_padCutoff = 1200.0f, g_padCutTarget = 1200.0f;
 float g_masterLP = 0, g_masterLPa = 1.0f, g_masterLPTarget = 1.0f;
 float g_duck = 1.0f;
+// ambience
+float g_wind = 0, g_birds = 0, g_insects = 0, g_waterAmb = 0;
+float g_windLP[2] = {0, 0}, g_windLP2[2] = {0, 0}, g_waterLP = 0, g_cricketPh = 0, g_ambT = 0;
+float g_chirpT = 2.0f;
 
 struct Scale { int root; int n; int s[7]; };
 const Scale SCALES[5] = {
@@ -428,6 +484,29 @@ void render(int16_t* out, int frames) {
     for (int i = 0; i < I_COUNT; i++) g_bus[i] += (g_busTarget[i] - g_bus[i]) * smooth;
     g_padCutoff += (g_padCutTarget - g_padCutoff) * smooth;
     g_masterLPa += (g_masterLPTarget - g_masterLPa) * (1.0f - std::exp(-(float)frames / (SR * 0.2f)));
+    float sa = 1.0f - std::exp(-(float)frames / (SR * 0.8f));
+    g_wind += (ms.wind - g_wind) * sa;
+    g_birds += (ms.birds - g_birds) * sa;
+    g_insects += (ms.insects - g_insects) * sa;
+    g_waterAmb += (ms.water - g_waterAmb) * sa;
+    // Random birdsong chirps, panned around the listener.
+    g_chirpT -= (float)frames / SR;
+    if (g_chirpT <= 0 && ms.paused < 0.5f) {
+        g_chirpT = 0.6f + frand() * (6.0f - 5.0f * g_birds);
+        if (g_birds > 0.05f && frand() < g_birds) {
+            for (auto& v : g_voices)
+                if (!v.on) {
+                    v = Voice{};
+                    v.on = true;
+                    v.type = SFX_CHIRP;
+                    v.pitch = frand();
+                    v.dur = 0.25f + 0.35f * frand();
+                    v.vol = 0.25f + 0.5f * frand();
+                    v.pan = frand() * 1.6f - 0.8f;
+                    break;
+                }
+        }
+    }
     float duckTarget = ms.paused > 0.5f ? 0.35f : 1.0f;
     g_duck += (duckTarget - g_duck) * smooth;
 
@@ -458,6 +537,28 @@ void render(int16_t* out, int frames) {
             sL += s * (0.5f - v.pan * 0.5f) * 1.6f;
             sR += s * (0.5f + v.pan * 0.5f) * 1.6f;
         }
+        // Ambience: wind (band-limited noise with gusts), crickets, water lapping.
+        g_ambT += 1.0f / SR;
+        float gust = 0.6f + 0.4f * std::sin(g_ambT * 0.37f) * std::sin(g_ambT * 0.11f + 1.0f);
+        float wa = g_wind * gust;
+        for (int c = 0; c < 2; c++) {
+            float n = noise();
+            g_windLP[c] += (0.02f + 0.03f * wa) * (n - g_windLP[c]);
+            g_windLP2[c] += 0.004f * (g_windLP[c] - g_windLP2[c]);
+        }
+        float windL = (g_windLP[0] - g_windLP2[0]) * wa * 1.6f, windR = (g_windLP[1] - g_windLP2[1]) * wa * 1.6f;
+        float crick = 0;
+        if (g_insects > 0.01f) {
+            g_cricketPh += 4600.0f / SR;
+            g_cricketPh -= std::floor(g_cricketPh);
+            float chirp = std::fmod(g_ambT * 2.2f, 1.0f) < 0.35f ? 1.0f : 0.0f;
+            float trill = std::fmod(g_ambT * 32.0f, 1.0f) < 0.5f ? 1.0f : 0.0f;
+            crick = std::sin(TAU * g_cricketPh) * chirp * trill * g_insects * 0.025f;
+        }
+        g_waterLP += 0.015f * (noise() - g_waterLP);
+        float lap = g_waterLP * g_waterAmb * (0.6f + 0.4f * std::sin(g_ambT * 1.3f)) * 1.2f;
+        sL += windL + crick * 0.8f + lap;
+        sR += windR + crick + lap * 0.9f;
         // reverb: music heavy, sfx light
         float rin = (mL + mR) * 0.5f * 0.6f + (sL + sR) * 0.5f * 0.15f;
         float rl = 0, rr = 0;

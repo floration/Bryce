@@ -186,6 +186,7 @@ void hurtPlayer(float dmg, v3 dir) {
     P.vel += dir * 8.0f + v3{0, 4.0f, 0};
     P.onGround = false;
     dmgFlash = 0.55f;
+    shakeAmt = std::max(shakeAmt, clampf(dmg / 40.0f, 0.15f, 0.7f));
     P.lastHurt = gtime;
     audio::play(SFX_HURT, 0.9f, rng.range(0.9f, 1.1f));
     if (P.hp <= 0) {
@@ -662,6 +663,10 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
     camU = cross(camR, camF);
     float bobY = P.onGround ? std::sin(P.bob * 2) * 0.04f : 0;
     eye = P.pos + v3{0, dead ? 0.4f : 1.7f + bobY, 0};
+    if (shakeAmt > 0) {
+        float k = shakeAmt * shakeAmt * 0.25f, t = (float)gtime * 60.0f;
+        eye += camR * (std::sin(t * 1.3f) * k) + camU * (std::sin(t * 1.7f + 1.0f) * k);
+    }
     float aspect = R.height ? (float)R.width / R.height : 1.0f;
     const float hfov = 120.0f * PI / 180.0f;  // horizontal FOV
     float vfov = 2.0f * std::atan(std::tan(hfov * 0.5f) / aspect);
@@ -780,7 +785,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
         if (pressed(VK_F11)) toggleFullscreen();
         if (pressed(VK_F1)) showHelp = !showHelp;
-        if (pressed('M')) { musicOn = !musicOn; audio::setVolumes(0.8f, musicOn ? 0.55f : 0.0f, 0.9f); msg(musicOn ? "Music on" : "Music off"); }
+        if (pressed('M')) { musicOn = !musicOn; audio::setVolumes(0.8f, musicOn ? 0.174f : 0.0f, 0.9f); msg(musicOn ? "Music on" : "Music off"); }
         if (pressed('N') && !g_captured && !menuOpen) newGame();
 
         bool active = (g_captured && !menuOpen) || g_smoke;
@@ -799,6 +804,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateBoss(dt);
             updateProjectiles(dt);
             updateRuins(dt);
+            updateLife(dt, night);
             for (auto& p : parts) {
                 p.life -= dt;
                 if (p.grav) p.v.y -= 14.0f * dt;
@@ -826,6 +832,21 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         ms.underwater = eye.y < SEA_LEVEL ? 1.0f : 0.0f;
         ms.paused = active ? 0.0f : 1.0f;
         ms.altitude = clampf(P.pos.y / 160.0f, 0, 1);
+        {
+            Biome hb = (Biome)ms.biome;
+            float wooded = hb == BIOME_FOREST ? 1.0f : hb == BIOME_PLAINS ? 0.6f : hb == BIOME_MOUNTAIN ? 0.35f : 0.1f;
+            ms.wind = active ? clampf(g_wind * (0.5f + ms.altitude), 0, 1) : 0.0f;
+            ms.birds = active ? wooded * clampf(1.0f - night * 1.5f, 0, 1) * (1.0f - danger) : 0.0f;
+            ms.insects = active ? (hb == BIOME_SNOW ? 0.0f : wooded) * clampf(night * 1.5f - 0.3f, 0, 1) : 0.0f;
+            float wd = 99;
+            for (int k = 0; k < 8 && active; k++) {
+                float a = k * PI / 4;
+                for (float r = 6; r <= 30; r += 12)
+                    if (terrainHeight(P.pos.x + std::cos(a) * r, P.pos.z + std::sin(a) * r) < SEA_LEVEL) wd = std::min(wd, r);
+            }
+            if (P.pos.y < SEA_LEVEL + 1.5f && terrainHeight(P.pos.x, P.pos.z) < SEA_LEVEL) wd = 0;
+            ms.water = wd < 99 ? clampf(1.0f - wd / 36.0f, 0, 1) : 0.0f;
+        }
         audio::setMusic(ms);
 
         DL.clear();

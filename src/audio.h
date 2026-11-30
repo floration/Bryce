@@ -5,7 +5,8 @@
 enum Sfx {
     SFX_SHOOT, SFX_HARVEST_WOOD, SFX_HARVEST_STONE, SFX_HARVEST_ORE, SFX_HARVEST_GEM, SFX_BREAK,
     SFX_MOB_HIT, SFX_MOB_DIE, SFX_HURT, SFX_PICKUP, SFX_JUMP, SFX_LAND, SFX_STEP, SFX_HOP,
-    SFX_UI, SFX_SPLASH, SFX_COUNT
+    SFX_UI, SFX_SPLASH,
+    SFX_GLOOP, SFX_CHITTER, SFX_RUMBLE, SFX_CROAK, SFX_CHIRP, SFX_CRITTER, SFX_HITMARK, SFX_COUNT
 };
 
 struct MusicState {
@@ -16,6 +17,11 @@ struct MusicState {
     float underwater = 0.0f;
     float paused = 0.0f;
     float altitude = 0.0f;  // 0..1 normalized height
+    // ambience
+    float wind = 0.3f;      // 0..1 gust strength
+    float birds = 0.0f;     // 0..1 birdsong density (day, wooded)
+    float insects = 0.0f;   // 0..1 night insects
+    float water = 0.0f;     // 0..1 nearby water
 };
 
 namespace audio {
