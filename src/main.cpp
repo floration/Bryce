@@ -283,16 +283,25 @@ static v3 muzzleWorld() {
 // ============================================================ combat & tools
 static const float BOSS_HIT_R[ARENA_COUNT] = {3.2f, 4.0f, 3.8f};
 
+// Is the mob under the crosshair? Its centre must lie within (radius + a little) of the view ray.
+static bool aimedAt(v3 centre, float r) {
+    v3 d = centre - eye;
+    float along = dot(d, camF);
+    if (along < -r) return false;
+    v3 perp = d - camF * along;
+    return len(perp) < r + 0.7f || len(d) < r + 0.5f;
+}
 static bool mobInReach(const ToolDef& w) {
+    (void)w;
     for (auto& m : mobs) {
         if (!m.alive) continue;
         v3 d = m.center - eye;
         float dist = len(d), r = MOB_DEFS[m.type].radius;
-        if (dist - r < w.range + 1.2f && (dot(d * (1.0f / std::max(dist, 0.01f)), camF) > 0.55f || dist < r + 0.5f)) return true;
+        if (dist - r < REACH && aimedAt(m.center, r)) return true;
     }
     if (boss.active) {
         v3 flat{boss.pos.x - eye.x, 0, boss.pos.z - eye.z};
-        if (len(flat) - BOSS_HIT_R[boss.kind] < w.range + 2.2f || len(boss.center - eye) - BOSS_HIT_R[boss.kind] < w.range + 1.2f) return true;
+        if (len(flat) - BOSS_HIT_R[boss.kind] < REACH + 1.0f || len(boss.center - eye) - BOSS_HIT_R[boss.kind] < REACH) return true;
     }
     return false;
 }
@@ -308,8 +317,9 @@ static void meleeAttack() {
         if (!m.alive || hits >= 3) continue;
         v3 d = m.center - eye;
         float dist = len(d), r = MOB_DEFS[m.type].radius;
-        if (dist - r > w.range + 1.2f) continue;
-        if (dot(d * (1.0f / std::max(dist, 0.01f)), camF) < 0.55f && dist > r + 0.5f) continue;
+        if (dist - r > REACH) continue;
+        if (losBlocked(eye, m.center)) continue;  // no hitting through walls
+        if (!aimedAt(m.center, r)) continue;
         damageMob(m, w.dmg, camF);
         burst(m.center - norm(d) * r, MOB_DEFS[m.type].color, 8, 5, 0.1f, 0.4f);
         hitAny = true;
@@ -320,7 +330,7 @@ static void meleeAttack() {
         float dist = len(d);
         v3 flat{boss.pos.x - eye.x, 0, boss.pos.z - eye.z};
         float fd = len(flat);
-        if ((fd - BOSS_HIT_R[boss.kind] < w.range + 1.2f && dot(norm(flat), v3{camF.x, 0, camF.z}) > 0.4f && boss.kind != ARENA_TYRANT) || dist - BOSS_HIT_R[boss.kind] < w.range + 1.2f) {
+        if ((fd - BOSS_HIT_R[boss.kind] < REACH && dot(norm(flat), v3{camF.x, 0, camF.z}) > 0.4f && boss.kind != ARENA_TYRANT) || dist - BOSS_HIT_R[boss.kind] < REACH) {
             damageBoss(w.dmg, camF);
             burst(eye + camF * w.range, {1, 0.9f, 0.7f}, 8, 5, 0.1f, 0.4f);
             hitAny = true;
@@ -416,7 +426,7 @@ static void fireRanged() {
 static bool harvest(float dt) {
     v3 o = eye, d = camF;
     Resource* target = nullptr;
-    float best = 7.0f;
+    float best = REACH;
     W.forNearbyRes(o, 10, [&](Resource& r) {
         float t = raySphere(o, d, r.hitCenter(), r.hitRadius());
         if (t > 0 && t < best) { best = t; target = &r; }

@@ -474,7 +474,6 @@ static Aim aimAt(float maxT) {
     }
     return a;
 }
-constexpr float REACH = 10.0f;  // five blocks
 
 // Plant (grass, flower, bush, reed, pebble) under the crosshair, nearer than maxT.
 static Decor* aimDecor(float maxT, float& tOut, Box* boxOut) {

@@ -61,6 +61,7 @@ constexpr float PLAYER_H = 1.8f * CELL;      // 3.6 units
 constexpr float PLAYER_R = 0.6f;
 constexpr float EYE_H = 1.5f * CELL;          // eye at 1.5 blocks
 constexpr float PLAYER_MID = PLAYER_H * 0.5f;
+constexpr float REACH = 10.0f;  // five blocks: mining, placing, harvesting and melee all share it
 constexpr float STEP_H = 0.6f * CELL;         // auto-step 0.6 blocks: slabs and stairs yes, full blocks need a jump
 constexpr float GRAVITY = 24.0f;
 const float JUMP_V = std::sqrt(2.0f * GRAVITY * 1.3f * CELL);  // jump clears 1.3 blocks
