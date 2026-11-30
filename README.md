@@ -16,8 +16,15 @@ Options: `-validate` turns on Vulkan validation (log in `build\bryce_log.txt`), 
 
 ## Controls
 
-WASD move, Shift sprint, Space jump / swim up, LMB use tool, 1/2 or mouse wheel switch tool,
-F11 fullscreen, M music on/off, F1 help, Esc pause.
+WASD move, Shift sprint, Space jump / swim (double jump with boots), Q dash (boots).
+1 melee, 2 ranged, 3 tool, 4 build (mouse wheel cycles). LMB attack / harvest / place, RMB dig / remove.
+Build mode: Q/E piece, R rotate, Shift+LMB paint. C craft, E open chest, H eat berry, M music, F11 fullscreen, Esc pause, N (on pause screen) new world.
+
+## Progression
+
+Stick > Workbench: stone axe/pick > Forge: copper gear > **Grove Warden** (forest arena) > iron drill, blaster, jump boots
+> gold & crystal > **Dune Colossus** (desert arena) > Arcane Anvil: crystal drill, Prism Lance > ruby > **Prism Tyrant** (snow peak, final boss).
+Ruins hold guarded chests with loot and vitality shards. Lamps stop wild spawns near your base. The game autosaves to build\save.dat.
 
 ## Layout
 
@@ -30,8 +37,8 @@ F11 fullscreen, M music on/off, F1 help, Esc pause.
 ## Roadmap
 
 1. Playable FPS on procedural terrain, mobs, harvesting, procedural audio (build 1)
-2. Building and crafting a base
-3. Weapon, tool and movement upgrades
+2. Building, digging, crafting, upgrades, ruins, three bosses and the full progression loop (build 2)
+3. (merged into 2)
 4. Automation (drills, conveyors, smelters)
 5. Enemy bases that scout and raid you without destroying your base, and can be farmed
 6. Dungeons and boss arenas with unique loot that gates progression

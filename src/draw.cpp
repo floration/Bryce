@@ -1,0 +1,764 @@
+// Scene and HUD drawing.
+#include "game.h"
+#include <cstdio>
+#include <cstring>
+#include <algorithm>
+
+extern float recoil, toolSwap, swingT;
+extern bool mouseL, g_captured, g_smoke;
+extern float g_fps, helpT;
+extern bool showHelp;
+extern std::vector<Msg> msgs;
+
+float HW, HH, mouseX, mouseY;
+bool menuOpen = false, menuClick = false;
+const Resource* hudRes = nullptr;
+float hudResFrac = 0;
+std::string hudHint;
+
+// ============================================================ helpers
+static Instance mkInst(const m4& M, v3 c, float a, float gloss, float refl, float emis, float type) {
+    Instance i;
+    memcpy(i.m, M.m, sizeof i.m);
+    i.col[0] = c.x; i.col[1] = c.y; i.col[2] = c.z; i.col[3] = a;
+    i.mat[0] = gloss; i.mat[1] = refl; i.mat[2] = emis; i.mat[3] = type;
+    return i;
+}
+static void addO(MeshId m, const m4& M, v3 c, float gloss = 0.3f, float refl = 0, float emis = 0) { DL.opaque[m].push_back(mkInst(M, c, 1, gloss, refl, emis, 0)); }
+static void addB(MeshId m, const m4& M, v3 c, float a, float gloss = 0.3f, float refl = 0, float emis = 0, float type = 0) { DL.blend[m].push_back(mkInst(M, c, a, gloss, refl, emis, type)); }
+static void addV(MeshId m, const m4& M, v3 c, float gloss = 0.8f, float refl = 0.5f, float emis = 0) { DL.view[m].push_back(mkInst(M, c, 1, gloss, refl, emis, 0)); }
+static void boxO(const Box& b, v3 c, float gloss = 0.2f, float refl = 0, float emis = 0) {
+    v3 ctr = (b.mn + b.mx) * 0.5f, he = (b.mx - b.mn) * 0.5f;
+    addO(MESH_CUBE, translate(ctr) * scale(he), c, gloss, refl, emis);
+}
+static void boxB(const Box& b, v3 c, float a, float emis = 0) {
+    v3 ctr = (b.mn + b.mx) * 0.5f, he = (b.mx - b.mn) * 0.5f + v3{0.02f, 0.02f, 0.02f};
+    addB(MESH_CUBE, translate(ctr) * scale(he), c, a, 0.3f, 0, emis);
+}
+
+// ============================================================ world objects
+static void drawResource(const Resource& r) {
+    float s = r.scale;
+    v3 p = r.pos;
+    if (r.shake > 0) p.x += std::sin((float)gtime * 70) * 0.06f * r.shake / 0.2f;
+    switch (r.type) {
+    case RES_PINE:
+    case RES_SNOWPINE: {
+        addO(MESH_CYL, segment(p, p + v3{0, 2.2f * s, 0}, 0.26f * s), {0.42f, 0.27f, 0.15f}, 0.1f);
+        v3 g = r.type == RES_PINE ? v3{0.12f, 0.34f, 0.16f} : v3{0.1f, 0.26f, 0.2f};
+        float ys[3] = {1.4f, 2.6f, 3.7f}, rs[3] = {1.6f, 1.2f, 0.8f}, hs[3] = {2.3f, 2.0f, 1.7f};
+        for (int i = 0; i < 3; i++) {
+            addO(MESH_CONE, translate(p + v3{0, ys[i] * s, 0}) * rotY(r.yaw + i) * scale(v3{rs[i], hs[i], rs[i]} * s), g * (1.0f + i * 0.1f), 0.25f);
+            if (r.type == RES_SNOWPINE)
+                addO(MESH_CONE, translate(p + v3{0, (ys[i] + hs[i] * 0.45f) * s, 0}) * rotY(r.yaw + i) * scale(v3{rs[i] * 0.56f, hs[i] * 0.56f, rs[i] * 0.56f} * s), {0.93f, 0.95f, 1.0f}, 0.5f, 0.1f);
+        }
+        break;
+    }
+    case RES_OAK: {
+        addO(MESH_CYL, segment(p, p + v3{0, 2.8f * s, 0}, 0.33f * s), {0.45f, 0.3f, 0.17f}, 0.1f);
+        v3 g{0.26f, 0.5f, 0.14f};
+        addO(MESH_SPHERE, translate(p + v3{0, 3.6f * s, 0}) * scale(v3{1.9f, 1.55f, 1.9f} * s), g, 0.45f, 0.05f);
+        v3 o1{std::cos(r.yaw) * 1.2f * s, 2.9f * s, std::sin(r.yaw) * 1.2f * s};
+        addO(MESH_SPHERE, translate(p + o1) * scale(v3{1.1f, 1.0f, 1.1f} * s), g * 0.9f, 0.45f, 0.05f);
+        break;
+    }
+    case RES_BIRCH: {
+        addO(MESH_CYL, segment(p, p + v3{0, 3.4f * s, 0}, 0.2f * s), {0.9f, 0.9f, 0.85f}, 0.3f);
+        for (int i = 0; i < 3; i++) {
+            float a = r.yaw + i * 2.1f;
+            v3 o{std::cos(a) * 0.5f * s, (3.0f + i * 0.55f) * s, std::sin(a) * 0.5f * s};
+            addO(MESH_SPHERE, translate(p + o) * scale(v3{0.95f, 0.8f, 0.95f} * s), {0.6f, 0.72f, 0.22f}, 0.4f);
+        }
+        break;
+    }
+    case RES_REDWOOD: {
+        addO(MESH_CYL, segment(p + v3{0, -0.5f, 0}, p + v3{0, 7.5f * s, 0}, 0.75f * s), {0.5f, 0.24f, 0.14f}, 0.1f);
+        v3 g{0.1f, 0.28f, 0.12f};
+        for (int i = 0; i < 4; i++)
+            addO(MESH_CONE, translate(p + v3{0, (4.5f + i * 1.9f) * s, 0}) * rotY(r.yaw + i) * scale(v3{2.8f - i * 0.5f, 3.0f, 2.8f - i * 0.5f} * s), g * (1.0f + i * 0.08f), 0.2f);
+        break;
+    }
+    case RES_PALM: {
+        v3 a = p, dir = norm(v3{std::cos(r.yaw) * 0.35f, 1, std::sin(r.yaw) * 0.35f});
+        for (int i = 0; i < 4; i++) {
+            v3 b = a + dir * (1.2f * s);
+            addO(MESH_CYL, segment(a, b, (0.22f - i * 0.02f) * s), {0.55f, 0.42f, 0.28f}, 0.15f);
+            a = b;
+            dir = norm(dir + v3{std::cos(r.yaw) * 0.12f, 0, std::sin(r.yaw) * 0.12f});
+        }
+        for (int i = 0; i < 7; i++) {
+            float ang = r.yaw + i * 0.9f;
+            v3 tip = a + v3{std::cos(ang) * 2.4f * s, -0.9f * s, std::sin(ang) * 2.4f * s};
+            addO(MESH_CONE, segment(a, tip, 0.28f * s), {0.25f, 0.55f, 0.18f}, 0.35f);
+        }
+        addO(MESH_SPHERE, translate(a + v3{0, -0.2f, 0}) * scale(v3{0.25f, 0.25f, 0.25f} * s), {0.4f, 0.3f, 0.15f}, 0.4f);
+        break;
+    }
+    case RES_CACTUS: {
+        v3 g{0.25f, 0.5f, 0.25f};
+        addO(MESH_CYL, segment(p, p + v3{0, 2.6f * s, 0}, 0.32f * s), g, 0.35f);
+        addO(MESH_SPHERE, translate(p + v3{0, 2.6f * s, 0}) * scale(v3{0.32f, 0.32f, 0.32f} * s), g, 0.35f);
+        for (int side = -1; side <= 1; side += 2) {
+            v3 dir{std::cos(r.yaw) * side, 0, std::sin(r.yaw) * side};
+            v3 a = p + v3{0, (1.1f + 0.3f * side) * s, 0}, b = a + dir * (0.8f * s);
+            addO(MESH_CYL, segment(a, b, 0.18f * s), g, 0.35f);
+            addO(MESH_CYL, segment(b, b + v3{0, 0.9f * s, 0}, 0.18f * s), g, 0.35f);
+            addO(MESH_SPHERE, translate(b + v3{0, 0.9f * s, 0}) * scale(v3{0.18f, 0.18f, 0.18f} * s), g, 0.35f);
+        }
+        break;
+    }
+    case RES_BERRY: {
+        addO(MESH_SPHERE, translate(p + v3{0, 0.55f * s, 0}) * scale(v3{0.9f, 0.7f, 0.9f} * s), {0.18f, 0.4f, 0.15f}, 0.35f);
+        for (int i = 0; i < 7; i++) {
+            float a = r.yaw + i * 0.9f, e = 0.2f + (i % 3) * 0.25f;
+            v3 q = p + v3{std::cos(a) * std::cos(e) * 0.85f * s, (0.55f + std::sin(e) * 0.65f) * s, std::sin(a) * std::cos(e) * 0.85f * s};
+            addO(MESH_SPHERE, translate(q) * scale(v3{0.11f, 0.11f, 0.11f} * s), ITEM_COLORS[IT_BERRY], 0.9f, 0.2f, 0.15f);
+        }
+        break;
+    }
+    case RES_ROCK:
+        addO(MESH_ROCK, translate(p + v3{0, 0.5f * s, 0}) * rotY(r.yaw) * scale(v3{1.15f, 0.8f, 1.0f} * s), {0.55f, 0.53f, 0.5f}, 0.15f);
+        break;
+    case RES_COPPER:
+    case RES_IRON:
+    case RES_GOLD: {
+        addO(MESH_ROCK, translate(p + v3{0, 0.45f * s, 0}) * rotY(r.yaw) * scale(v3{1.1f, 0.75f, 1.0f} * s), {0.36f, 0.34f, 0.33f}, 0.15f);
+        v3 c = ITEM_COLORS[RES_DEFS[r.type].item];
+        for (int k = 0; k < 4; k++) {
+            float a = r.yaw + k * 1.7f;
+            v3 q = p + v3{std::cos(a) * 0.55f * s, (0.5f + 0.25f * (k & 1)) * s, std::sin(a) * 0.55f * s};
+            addO(MESH_OCTA, translate(q) * rotY(a) * rotZ(0.5f) * scale(v3{0.22f, 0.36f, 0.22f} * s), c, 0.95f, 0.65f, 0.05f);
+        }
+        break;
+    }
+    case RES_CRYSTAL:
+    case RES_RUBY: {
+        v3 c = ITEM_COLORS[RES_DEFS[r.type].item];
+        for (int k = 0; k < 5; k++) {
+            float a = r.yaw + k * 1.26f, tilt = k == 0 ? 0.0f : 0.45f;
+            float h = (k == 0 ? 1.5f : 0.9f) * s;
+            m4 M = translate(p + v3{std::cos(a) * 0.15f * s, 0.2f * s, std::sin(a) * 0.15f * s}) * rotY(-a) * rotZ(tilt) * translate({0, h * 0.5f, 0}) * scale(v3{0.28f * s, h * 0.6f, 0.28f * s});
+            addO(MESH_OCTA, M, c, 1.0f, 0.45f, 0.35f);
+        }
+        break;
+    }
+    }
+}
+
+static void drawDecor(const Decor& d) {
+    float s = d.scale;
+    v3 p = d.pos;
+    float sway = std::sin((float)gtime * 2.0f + p.x * 0.3f + p.z * 0.2f) * 0.1f;
+    switch (d.type) {
+    case DEC_GRASS:
+        for (int i = 0; i < 3; i++)
+            addO(MESH_CONE, translate(p) * rotY(d.yaw + i * 2.1f) * rotZ(0.22f + sway) * scale(v3{0.05f, 0.55f, 0.05f} * s), d.col * (0.9f + 0.1f * i), 0.25f);
+        break;
+    case DEC_FLOWER: {
+        v3 top = p + v3{sway * 0.3f, 0.45f * s, 0};
+        addO(MESH_CYL, segment(p, top, 0.018f * s), {0.25f, 0.45f, 0.15f}, 0.2f);
+        addO(MESH_SPHERE, translate(top) * scale(v3{0.1f, 0.06f, 0.1f} * s), d.col, 0.6f, 0.1f, 0.12f);
+        addO(MESH_SPHERE, translate(top + v3{0, 0.03f * s, 0}) * scale(v3{0.035f, 0.035f, 0.035f} * s), {1.0f, 0.85f, 0.2f}, 0.6f);
+        break;
+    }
+    case DEC_SHRUB:
+        addO(MESH_SPHERE, translate(p + v3{0, 0.25f * s, 0}) * scale(v3{0.55f, 0.4f, 0.55f} * s), d.col, 0.3f);
+        break;
+    case DEC_PEBBLE:
+        addO(MESH_ROCK, translate(p + v3{0, 0.05f, 0}) * rotY(d.yaw) * scale(v3{0.3f, 0.2f, 0.25f} * s), d.col, 0.2f);
+        break;
+    case DEC_REED:
+        for (int i = 0; i < 3; i++) {
+            v3 b = p + v3{std::cos(d.yaw + i * 2.1f) * 0.15f, 0, std::sin(d.yaw + i * 2.1f) * 0.15f};
+            v3 t = b + v3{sway * 0.5f, 1.4f * s, 0};
+            addO(MESH_CYL, segment(b, t, 0.02f * s), d.col, 0.2f);
+            if (i == 0) addO(MESH_CYL, segment(t - v3{0, 0.3f * s, 0}, t, 0.05f * s), {0.4f, 0.25f, 0.12f}, 0.2f);
+        }
+        break;
+    }
+}
+
+static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
+    const PieceDef& def = PIECES[pc.def];
+    v3 o{pc.x * 2.0f, pc.y * 2.0f, pc.z * 2.0f};
+    std::vector<Box> bx;
+    pieceBoxes(pc, bx);
+    if (ghostMode) {
+        v3 c = valid ? v3{0.3f, 1.0f, 0.4f} : v3{1.0f, 0.25f, 0.2f};
+        for (auto& b : bx) boxB(b, c, 0.35f, 0.6f);
+        return;
+    }
+    switch (def.shape) {
+    case SH_FLOOR:
+    case SH_WALL:
+    case SH_BLOCK:
+    case SH_STAIRS:
+        for (auto& b : bx) boxO(b, def.color, def.cost[IT_STONE] ? 0.25f : 0.15f);
+        break;
+    case SH_WORKBENCH:
+        boxO({o + v3{0.2f, 0.85f, 0.5f}, o + v3{1.8f, 1.0f, 1.5f}}, def.color, 0.2f);
+        for (int i = 0; i < 4; i++) {
+            float x = (i & 1) ? 1.6f : 0.3f, z = (i & 2) ? 1.35f : 0.6f;
+            boxO({o + v3{x - 0.08f, 0, z - 0.08f}, o + v3{x + 0.08f, 0.85f, z + 0.08f}}, def.color * 0.8f);
+        }
+        boxO({o + v3{0.5f, 1.0f, 0.8f}, o + v3{0.9f, 1.1f, 1.0f}}, {0.6f, 0.6f, 0.65f}, 0.8f, 0.4f);
+        break;
+    case SH_FORGE:
+        boxO({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 1.2f, 1.8f}}, def.color, 0.2f);
+        boxO({o + v3{0.45f, 1.2f, 0.45f}, o + v3{1.55f, 1.4f, 1.55f}}, {1.0f, 0.45f, 0.1f}, 0.5f, 0, 2.5f);
+        addO(MESH_CYL, segment(o + v3{1.5f, 1.2f, 1.5f}, o + v3{1.5f, 2.8f, 1.5f}, 0.18f), def.color * 0.8f, 0.2f);
+        break;
+    case SH_ANVIL: {
+        boxO({o + v3{0.4f, 0, 0.4f}, o + v3{1.6f, 0.9f, 1.6f}}, def.color, 0.6f, 0.3f);
+        boxO({o + v3{0.3f, 0.9f, 0.6f}, o + v3{1.7f, 1.1f, 1.4f}}, {0.35f, 0.33f, 0.4f}, 0.8f, 0.5f);
+        float t = (float)gtime;
+        addO(MESH_OCTA, translate(o + v3{1, 1.7f + std::sin(t * 2) * 0.1f, 1}) * rotY(t) * scale({0.25f, 0.4f, 0.25f}), {0.8f, 0.4f, 1.0f}, 1.0f, 0.4f, 1.5f);
+        break;
+    }
+    case SH_LAMP:
+        addO(MESH_CYL, segment(o + v3{1, 0, 1}, o + v3{1, 2.0f, 1}, 0.08f), {0.4f, 0.3f, 0.2f}, 0.2f);
+        addO(MESH_SPHERE, translate(o + v3{1, 2.15f, 1}) * scale({0.22f, 0.22f, 0.22f}), {1.0f, 0.85f, 0.5f}, 0.5f, 0, 4.0f);
+        addB(MESH_SPHERE, translate(o + v3{1, 2.15f, 1}) * scale({0.6f, 0.6f, 0.6f}), {1.0f, 0.8f, 0.45f}, 0.12f, 0, 0, 3.0f);
+        break;
+    }
+}
+
+static void drawRuin(const Ruin& r) {
+    std::vector<Box> bx;
+    ruinBoxes(r, bx);
+    v3 stone{0.52f, 0.5f, 0.44f};
+    for (size_t i = 0; i < bx.size(); i++) {
+        Box b = bx[i];
+        if (i < 5) {
+            // crumbling tops
+            float k = (hash3((int)i, (int)r.id, 9) % 100) / 100.0f;
+            b.mx.y -= k * 1.5f;
+        }
+        boxO(b, i == 5 ? v3{0.6f, 0.58f, 0.5f} : stone * (0.9f + 0.1f * (i & 1)), 0.2f);
+    }
+    for (int c = 0; c < 4; c++) {
+        v3 q = r.c + v3{(c & 1) ? 8.0f : -8.0f, 0, (c & 2) ? 8.0f : -8.0f};
+        addO(MESH_CYL, segment(q + v3{0, -2, 0}, q + v3{0, 5.0f, 0}, 0.9f), stone * 0.95f, 0.2f);
+        addO(MESH_SPHERE, translate(q + v3{0, 5.3f, 0}) * scale({0.6f, 0.6f, 0.6f}), {0.85f, 0.7f, 0.35f}, 0.9f, 0.6f);
+    }
+    if (!W.openedChests.count(r.id)) {
+        v3 c = ruinChest(r);
+        boxO({c + v3{-0.6f, 0, -0.4f}, c + v3{0.6f, 0.7f, 0.4f}}, {0.5f, 0.32f, 0.18f}, 0.2f);
+        boxO({c + v3{-0.65f, 0.5f, -0.45f}, c + v3{0.65f, 0.62f, 0.45f}}, {1.0f, 0.78f, 0.25f}, 0.95f, 0.6f, 0.3f);
+        float pulse = 0.5f + 0.5f * std::sin((float)gtime * 3);
+        addB(MESH_SPHERE, translate(c + v3{0, 0.5f, 0}) * scale({1.2f, 1.2f, 1.2f}), {1.0f, 0.85f, 0.4f}, 0.1f + 0.08f * pulse, 0, 0, 2.0f);
+    }
+}
+
+static void drawArena(int k) {
+    const Arena& a = g_arenas[k];
+    std::vector<Box> bx;
+    arenaBoxes(k, bx);
+    static const v3 cols[3] = {{0.38f, 0.48f, 0.34f}, {0.8f, 0.6f, 0.4f}, {0.75f, 0.85f, 0.95f}};
+    static const v3 glow[3] = {{0.4f, 1.0f, 0.4f}, {1.0f, 0.6f, 0.2f}, {0.6f, 0.8f, 1.0f}};
+    bool beaten = bossesBeaten & (1u << k);
+    for (auto& b : bx) {
+        v3 c = (b.mn + b.mx) * 0.5f;
+        addO(MESH_CYL, segment(v3{c.x, b.mn.y, c.z}, v3{c.x, b.mx.y, c.z}, 1.2f), cols[k], k == 2 ? 0.95f : 0.25f, k == 2 ? 0.4f : 0.0f);
+        addO(MESH_SPHERE, translate(v3{c.x, b.mx.y + 0.9f, c.z}) * scale({1.0f, 1.0f, 1.0f}), beaten ? v3{0.4f, 0.4f, 0.4f} : glow[k], 1.0f, 0.4f, beaten ? 0.0f : 1.5f);
+    }
+    addO(MESH_CYL, segment(a.pos + v3{0, -1, 0}, a.pos + v3{0, 1.2f, 0}, 3.0f), cols[k] * 0.8f, 0.3f);
+    if (!boss.active || boss.kind != k)
+        addO(MESH_OCTA, translate(a.pos + v3{0, 2.6f + std::sin((float)gtime) * 0.2f, 0}) * rotY((float)gtime * 0.5f) * scale({0.7f, 1.1f, 0.7f}), beaten ? v3{0.5f, 0.5f, 0.5f} : glow[k], 1.0f, 0.5f, beaten ? 0.0f : 1.2f);
+}
+
+static void eyesAt(const m4& face, float fwd, float up, float sep, float size) {
+    for (int s = -1; s <= 1; s += 2) {
+        addO(MESH_SPHERE, face * translate({s * sep, up, -fwd}) * scale(v3{size, size, size}), {1, 1, 1}, 0.9f, 0.2f);
+        addO(MESH_SPHERE, face * translate({s * sep, up, -fwd - size * 0.6f}) * scale(v3{size * 0.5f, size * 0.5f, size * 0.5f}), {0.02f, 0.02f, 0.03f}, 1.0f, 0.3f);
+    }
+}
+
+static void drawMob(const Mob& m) {
+    const MobDef& def = MOB_DEFS[m.type];
+    v3 col = m.hurtT > 0 ? v3{1, 1, 1} : def.color;
+    if (m.bossMinion && m.hurtT <= 0) col = col * 0.7f + v3{0.3f, 0.05f, 0.05f};
+    float em = m.hurtT > 0 ? 0.8f : 0.0f;
+    float r = def.radius;
+    m4 face = translate(m.center) * rotY(m.yaw);
+    if (m.type == MOB_BLOB) {
+        float ph = m.hop - std::floor(m.hop);
+        float sq = ph < 0.6f ? 0.15f * std::sin(ph / 0.6f * PI) : -0.18f * std::sin((ph - 0.6f) / 0.4f * PI);
+        addO(MESH_SPHERE, face * scale(v3{r * (1 - sq * 0.6f), r * (1 + sq), r * (1 - sq * 0.6f)}), col, 0.95f, 0.3f, em);
+        eyesAt(face, r * 0.78f, r * 0.25f, r * 0.33f, r * 0.2f);
+    } else if (m.type == MOB_SPIKER) {
+        addO(MESH_SPHERE, face * scale(v3{r, r, r}), col, 0.9f, 0.35f, em);
+        float spin = m.anim * (m.aggro ? 4.0f : 1.0f);
+        for (int k = 0; k < 8; k++) {
+            float a = spin + k * (2 * PI / 8), e = (k & 1) ? 0.5f : -0.4f;
+            v3 dir{std::cos(a) * std::cos(e), std::sin(e), std::sin(a) * std::cos(e)};
+            addO(MESH_CONE, segment(m.center + dir * (r * 0.8f), m.center + dir * (r * 1.7f), r * 0.22f), {0.95f, 0.9f, 0.75f}, 0.8f, 0.4f);
+        }
+        eyesAt(face, r * 0.85f, r * 0.2f, r * 0.3f, r * 0.2f);
+    } else if (m.type == MOB_SPITTER) {
+        addO(MESH_SPHERE, face * scale(v3{r, r * 1.2f, r}), col, 0.85f, 0.25f, em);
+        addO(MESH_CYL, face * translate({0, 0.1f, -r * 0.7f}) * rotX(-PI / 2) * scale({0.25f, 0.6f, 0.25f}), col * 0.8f, 0.6f, 0.2f, em);
+        addO(MESH_TORUS, face * translate({0, 0.1f, -r * 0.7f - 0.6f}) * rotX(-PI / 2) * scale({0.28f, 0.4f, 0.28f}), {0.6f, 1.0f, 0.3f}, 0.8f, 0.2f, 0.8f);
+        for (int s = -1; s <= 1; s += 2) addO(MESH_CYL, segment(m.center + v3{s * 0.3f, -0.3f, 0}, m.pos + v3{s * 0.5f, 0, 0}, 0.08f), col * 0.6f, 0.3f);
+        eyesAt(face, r * 0.75f, r * 0.55f, r * 0.3f, r * 0.18f);
+    } else {
+        v3 stone = col;
+        float step = std::sin(m.anim * 4.0f) * (m.aggro ? 0.3f : 0.1f);
+        m4 base = translate(m.pos) * rotY(m.yaw);
+        addO(MESH_CUBE, base * translate({-0.55f, 0.55f, step}) * scale({0.35f, 0.55f, 0.4f}), stone * 0.85f, 0.2f);
+        addO(MESH_CUBE, base * translate({0.55f, 0.55f, -step}) * scale({0.35f, 0.55f, 0.4f}), stone * 0.85f, 0.2f);
+        addO(MESH_CUBE, base * translate({0, 1.75f, 0}) * scale({1.0f, 0.75f, 0.6f}), stone, 0.3f, 0.05f, em);
+        addO(MESH_CUBE, base * translate({0, 2.85f, 0}) * scale({0.5f, 0.38f, 0.45f}), stone * 1.05f, 0.3f, 0.05f, em);
+        addO(MESH_CUBE, base * translate({0, 2.9f, -0.46f}) * scale({0.32f, 0.07f, 0.03f}), {1.0f, 0.55f, 0.1f}, 0.5f, 0, 1.5f);
+        addO(MESH_CUBE, base * translate({-1.25f, 1.6f, step * 0.5f}) * scale({0.25f, 0.7f, 0.28f}), stone * 0.9f, 0.2f);
+        addO(MESH_CUBE, base * translate({1.25f, 1.6f, -step * 0.5f}) * scale({0.25f, 0.7f, 0.28f}), stone * 0.9f, 0.2f);
+        addO(MESH_TORUS, base * translate({0, 1.75f, 0}) * scale({1.15f, 1.6f, 0.8f}), {1.0f, 0.78f, 0.25f}, 0.95f, 0.7f);
+    }
+}
+
+static void drawBoss() {
+    if (!boss.active) return;
+    bool hurt = boss.hurtT > 0;
+    float em = hurt ? 0.8f : 0.0f;
+    m4 base = translate(boss.pos) * rotY(boss.yaw);
+    if (boss.kind == ARENA_WARDEN) {
+        v3 bark = hurt ? v3{1, 1, 1} : v3{0.42f, 0.3f, 0.2f};
+        float lift = boss.attack == 1 ? boss.attackT * 1.5f : 0;
+        float step = std::sin(boss.t * 3) * 0.4f;
+        addO(MESH_CYL, base * translate({-0.9f, 0, step}) * scale({0.55f, 2.0f, 0.55f}), bark * 0.8f, 0.1f, 0, em);
+        addO(MESH_CYL, base * translate({0.9f, 0, -step}) * scale({0.55f, 2.0f, 0.55f}), bark * 0.8f, 0.1f, 0, em);
+        addO(MESH_CYL, base * translate({0, 1.8f + lift, 0}) * scale({1.5f, 3.4f, 1.3f}), bark, 0.1f, 0, em);
+        addO(MESH_SPHERE, base * translate({0, 6.6f + lift, 0}) * scale({3.2f, 2.4f, 3.2f}), hurt ? v3{1, 1, 1} : v3{0.2f, 0.45f, 0.15f}, 0.4f, 0.05f, em);
+        for (int s = -1; s <= 1; s += 2) {
+            v3 sh = boss.pos + v3{0, 4.6f + lift, 0} + v3{std::cos(boss.yaw) * s * 1.6f, 0, std::sin(boss.yaw) * s * 1.6f};
+            v3 hand = sh + v3{std::cos(boss.yaw) * s * 1.2f, -2.4f + lift, std::sin(boss.yaw) * s * 1.2f};
+            addO(MESH_CYL, segment(sh, hand, 0.45f), bark * 0.9f, 0.1f, 0, em);
+            addO(MESH_SPHERE, translate(hand) * scale({0.7f, 0.7f, 0.7f}), {0.2f, 0.45f, 0.15f}, 0.4f);
+        }
+        m4 face = base * translate({0, 4.4f + lift, 0});
+        for (int s = -1; s <= 1; s += 2) addO(MESH_SPHERE, face * translate({s * 0.55f, 0, -1.3f}) * scale({0.25f, 0.18f, 0.1f}), {0.5f, 1.0f, 0.3f}, 0.5f, 0, 3.0f);
+    } else if (boss.kind == ARENA_COLOSSUS) {
+        v3 sand = hurt ? v3{1, 1, 1} : v3{0.82f, 0.6f, 0.38f};
+        float step = std::sin(boss.t * 2) * 0.6f;
+        addO(MESH_CUBE, base * translate({-1.3f, 1.6f, step}) * scale({0.8f, 1.6f, 0.9f}), sand * 0.85f, 0.2f, 0, em);
+        addO(MESH_CUBE, base * translate({1.3f, 1.6f, -step}) * scale({0.8f, 1.6f, 0.9f}), sand * 0.85f, 0.2f, 0, em);
+        addO(MESH_CUBE, base * translate({0, 5.2f, 0}) * scale({2.4f, 2.0f, 1.4f}), sand, 0.25f, 0, em);
+        addO(MESH_CUBE, base * translate({0, 8.0f, 0}) * scale({1.1f, 0.9f, 1.0f}), sand * 1.05f, 0.25f, 0, em);
+        addO(MESH_CUBE, base * translate({0, 8.1f, -1.0f}) * scale({0.7f, 0.12f, 0.05f}), {1.0f, 0.5f, 0.1f}, 0.5f, 0, 3.0f);
+        float throwA = boss.atkT < 0.6f ? (0.6f - boss.atkT) * 2.5f : 0;
+        addO(MESH_CUBE, base * translate({-3.1f, 5.2f, 0}) * rotX(-throwA) * translate({0, -1.2f, 0}) * scale({0.6f, 1.8f, 0.7f}), sand * 0.9f, 0.2f, 0, em);
+        addO(MESH_CUBE, base * translate({3.1f, 5.2f, 0}) * rotX(-throwA) * translate({0, -1.2f, 0}) * scale({0.6f, 1.8f, 0.7f}), sand * 0.9f, 0.2f, 0, em);
+        addO(MESH_TORUS, base * translate({0, 3.4f, 0}) * scale({2.6f, 2.0f, 1.6f}), {1.0f, 0.8f, 0.25f}, 0.95f, 0.7f);
+    } else {
+        float t = boss.t;
+        v3 c = hurt ? v3{1, 1, 1} : v3{0.85f, 0.6f, 1.0f};
+        addO(MESH_OCTA, translate(boss.center) * rotY(t * 0.8f) * scale({3.0f, 4.6f, 3.0f}), c, 1.0f, 0.55f, 0.6f + em);
+        for (int i = 0; i < 5; i++) {
+            float a = t * 1.3f + i * 2 * PI / 5;
+            v3 q = boss.center + v3{std::cos(a) * 6, std::sin(t * 2 + i) * 1.5f, std::sin(a) * 6};
+            addO(MESH_OCTA, translate(q) * rotY(-a) * scale({0.6f, 1.1f, 0.6f}), {0.5f, 0.9f, 1.0f}, 1.0f, 0.5f, 1.2f);
+        }
+        if (boss.attack == 2) {
+            v3 bd{std::sin(boss.beamAng), 0, -std::cos(boss.beamAng)};
+            v3 a = boss.center, b = v3{boss.pos.x, P.pos.y + 1.0f, boss.pos.z} + bd * 60;
+            bool live = boss.attackT > 0.8f;
+            addB(MESH_CYL, segment(a, b, live ? 0.6f : 0.08f), {1.0f, 0.5f, 0.9f}, live ? 0.8f : 0.5f, 0, 0, 3.0f);
+        }
+    }
+    if (boss.ring >= 0) {
+        float a = 1.0f - boss.ring / 20.0f;
+        addB(MESH_TORUS, translate(boss.pos + v3{0, 0.4f, 0}) * scale({boss.ring, 1.5f, boss.ring}), {1.0f, 0.7f, 0.3f}, a, 0, 0, 2.5f);
+    }
+}
+
+// ============================================================ viewmodel
+static m4 viewBasis() { return basis(camR, camU, -camF, eye); }
+
+static void drawViewmodel() {
+    float bobX = std::sin(P.bob) * 0.012f, bobY = std::fabs(std::cos(P.bob)) * 0.014f;
+    v3 off{0.30f + bobX, -0.27f + bobY - toolSwap * 0.45f, -0.55f + recoil * 0.07f};
+    m4 C = viewBasis() * translate(off) * rotX(recoil * 0.12f);
+    if (slot == SLOT_MELEE) {
+        // swing: rotate down-left through an arc
+        float s = swingT;
+        float arc = std::sin(s * PI);
+        m4 S = C * translate({0.02f, -0.05f, 0.1f}) * rotZ(arc * 0.9f) * rotX(-0.9f + arc * -1.4f) * translate({0, 0.05f, 0});
+        switch (G.melee) {
+        case 0:
+            addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.025f, 0.6f, 0.025f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
+            break;
+        case 1:
+            addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.55f, 0.022f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
+            addV(MESH_CUBE, S * translate({0.05f, 0.35f, 0}) * scale({0.09f, 0.06f, 0.025f}), {0.55f, 0.55f, 0.55f}, 0.3f, 0);
+            break;
+        case 2:
+        case 3: {
+            v3 blade = G.melee == 2 ? v3{0.95f, 0.55f, 0.3f} : v3{0.85f, 0.88f, 0.95f};
+            float L = G.melee == 2 ? 0.32f : 0.4f;
+            addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.15f, 0.022f}), {0.25f, 0.18f, 0.12f}, 0.2f, 0);
+            addV(MESH_CUBE, S * translate({0, 0.0f, 0}) * scale({0.08f, 0.015f, 0.025f}), {1.0f, 0.8f, 0.3f}, 0.9f, 0.6f);
+            addV(MESH_CUBE, S * translate({0, L + 0.01f, 0}) * scale({0.03f, L, 0.006f}), blade, 0.95f, 0.75f);
+            if (G.melee == 3) addV(MESH_OCTA, S * translate({0, 0.0f, -0.03f}) * scale({0.02f, 0.03f, 0.02f}), {0.4f, 0.9f, 1.0f}, 1, 0.3f, 2.0f);
+            break;
+        }
+        }
+    } else if (slot == SLOT_RANGED && G.ranged >= 0) {
+        if (G.ranged == 0) {
+            v3 chrome{0.85f, 0.87f, 0.92f};
+            addV(MESH_CUBE, C * translate({0, 0, 0.05f}) * scale({0.06f, 0.075f, 0.17f}), chrome, 0.95f, 0.75f);
+            addV(MESH_CYL, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.028f, 0.38f, 0.028f}), chrome, 0.95f, 0.85f);
+            addV(MESH_TORUS, C * translate({0, 0.02f, -0.2f}) * rotX(-PI / 2) * scale({0.055f, 0.1f, 0.055f}), {0.3f, 0.9f, 1.0f}, 0.9f, 0.3f, 1.2f);
+            addV(MESH_TORUS, C * translate({0, 0.02f, -0.36f}) * rotX(-PI / 2) * scale({0.045f, 0.1f, 0.045f}), {0.3f, 0.9f, 1.0f}, 0.9f, 0.3f, 1.2f);
+            addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.15f, 0.15f, 0.18f}, 0.4f, 0.1f);
+        } else {
+            v3 pink{1.0f, 0.45f, 0.85f};
+            addV(MESH_CUBE, C * translate({0, 0, 0.06f}) * scale({0.05f, 0.06f, 0.16f}), {0.9f, 0.85f, 0.95f}, 0.95f, 0.8f);
+            addV(MESH_OCTA, C * translate({0, 0.02f, -0.25f}) * rotX(-PI / 2) * rotY((float)gtime * 3) * scale({0.05f, 0.3f, 0.05f}), pink, 1.0f, 0.4f, 1.5f);
+            addV(MESH_TORUS, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.07f, 0.1f, 0.07f}), {1.0f, 0.8f, 0.3f}, 0.95f, 0.7f);
+            addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.2f, 0.15f, 0.25f}, 0.4f, 0.1f);
+        }
+        if (recoil > 0.6f) addV(MESH_SPHERE, C * translate({0, 0.02f, -0.52f}) * scale(v3{0.06f, 0.06f, 0.1f} * recoil), G.ranged == 0 ? v3{0.6f, 0.95f, 1.0f} : v3{1, 0.5f, 0.9f}, 0, 0, 3.0f);
+    } else if (slot == SLOT_TOOL) {
+        float use = mouseL ? std::sin((float)gtime * 25) * 0.04f : 0;
+        m4 T = C * translate({0, use, 0});
+        if (G.tool == 0) {
+            addV(MESH_CYL, T * rotX(-0.6f) * translate({0, -0.15f, 0}) * scale({0.025f, 0.6f, 0.025f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
+        } else if (G.tool <= 2) {
+            v3 head = G.tool == 1 ? v3{0.55f, 0.55f, 0.55f} : ITEM_COLORS[IT_COPPER];
+            m4 S = T * rotX(-0.6f);
+            addV(MESH_CYL, S * translate({0, -0.2f, 0}) * scale({0.02f, 0.5f, 0.02f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
+            addV(MESH_CUBE, S * translate({0, 0.3f, -0.04f}) * scale({0.02f, 0.025f, 0.13f}), head, 0.8f, G.tool == 2 ? 0.6f : 0.1f);
+        } else {
+            v3 body = G.tool == 3 ? v3{0.8f, 0.82f, 0.88f} : v3{0.5f, 0.9f, 1.0f};
+            float spin = (float)gtime * (mouseL ? 30.0f : 2.0f);
+            addV(MESH_CUBE, T * translate({0, 0, 0.05f}) * scale({0.07f, 0.07f, 0.15f}), {1.0f, 0.72f, 0.28f}, 0.95f, 0.7f);
+            addV(MESH_CONE, T * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * rotY(spin) * scale({0.06f, 0.32f, 0.06f}), body, 0.95f, 0.85f, G.tool == 4 ? 0.8f : 0);
+        }
+    } else if (slot == SLOT_BUILD) {
+        m4 S = C * rotX(-0.5f);
+        addV(MESH_CYL, S * translate({0, -0.2f, 0}) * scale({0.02f, 0.4f, 0.02f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
+        addV(MESH_CUBE, S * translate({0, 0.2f, 0}) * scale({0.06f, 0.035f, 0.035f}), {0.4f, 0.4f, 0.45f}, 0.8f, 0.4f);
+    }
+}
+
+void drawWorld() {
+    for (auto& kv : W.chunks) {
+        const Chunk& c = kv.second;
+        if (c.slot < 0) continue;
+        v3 ctr{(c.cx + 0.5f) * CHUNK_SIZE, (c.minH + c.maxH) * 0.5f, (c.cz + 0.5f) * CHUNK_SIZE};
+        float hr = (c.maxH - c.minH) * 0.5f;
+        if (!FR.sphere(ctr, std::sqrt(CHUNK_SIZE * CHUNK_SIZE * 0.5f + hr * hr) + 12)) continue;
+        float dx = ctr.x - eye.x, dz = ctr.z - eye.z, d2 = dx * dx + dz * dz;
+        if (d2 > 480.0f * 480.0f) continue;
+        for (auto& r : c.res)
+            if (r.alive && FR.sphere(r.hitCenter(), r.hitRadius() * 3 + 3)) drawResource(r);
+        if (d2 < 110.0f * 110.0f)
+            for (auto& d : c.decor) {
+                float ex = d.pos.x - eye.x, ez = d.pos.z - eye.z;
+                float lim = d.type == DEC_GRASS ? 55.0f : 75.0f;
+                if (ex * ex + ez * ez < lim * lim && FR.sphere(d.pos, 1.5f)) drawDecor(d);
+            }
+        for (auto& r : c.ruins)
+            if (FR.sphere(r.c, 14)) drawRuin(r);
+    }
+    for (auto& kv : W.chunks)
+        for (auto& r : kv.second.res) r.shake = std::max(0.0f, r.shake - 0.016f);
+    for (int k = 0; k < ARENA_COUNT; k++)
+        if (FR.sphere(g_arenas[k].pos, g_arenas[k].radius + 16) && len(g_arenas[k].pos - eye) < 700) drawArena(k);
+    for (auto& pc : pieces) {
+        v3 c{pc.x * 2 + 1.0f, pc.y * 2 + 1.0f, pc.z * 2 + 1.0f};
+        if (FR.sphere(c, 2.5f) && len(c - eye) < 400) drawPiece(pc, false, false);
+    }
+    if (slot == SLOT_BUILD && !dead) drawPiece(ghost, true, ghostValid);
+    for (auto& m : mobs)
+        if (FR.sphere(m.center, 3)) drawMob(m);
+    drawBoss();
+    for (auto& p : projs) addB(MESH_SPHERE, translate(p.p) * scale({p.r, p.r, p.r}), p.col, 0.9f, 0.6f, 0, 1.5f);
+    for (auto& p : parts) {
+        float a = clampf(p.life / p.max * 2, 0, 1);
+        float s = p.size * (0.5f + 0.5f * a);
+        addB(MESH_SPHERE, translate(p.p) * scale({s, s, s}), p.c, a, 0.5f, 0, p.emis);
+    }
+    for (auto& t : tracers) {
+        float a = clampf(t.life / t.max, 0, 1);
+        addB(MESH_CYL, segment(t.a, t.b, t.w), t.c, a, 0, 0, 2.5f);
+        addB(MESH_CYL, segment(t.a, t.b, t.w * 3), t.c, a * 0.25f, 0, 0, 2.0f);
+    }
+    addB(MESH_QUAD, translate({eye.x, SEA_LEVEL, eye.z}) * scale({3000, 1, 3000}), {0.04f, 0.16f, 0.22f}, 0.85f, 0.95f, 0, 0, 1);
+    if (!dead) drawViewmodel();
+}
+
+// ============================================================ HUD
+static void hRect(float x, float y, float w, float h, v4 c) {
+    float u = (R.atlasW - 2) / (float)R.atlasW, v = (R.atlasH - 2) / (float)R.atlasH;
+    HudVert a{x, y, u, v, c.x, c.y, c.z, c.w}, b{x + w, y, u, v, c.x, c.y, c.z, c.w}, cc{x + w, y + h, u, v, c.x, c.y, c.z, c.w}, d{x, y + h, u, v, c.x, c.y, c.z, c.w};
+    DL.hud.insert(DL.hud.end(), {a, b, cc, a, cc, d});
+}
+static float textW(const char* s, float size) { return strlen(s) * R.fontAdvance * size / R.fontCellH; }
+static float hText1(float x, float y, float size, const char* s, v4 c) {
+    float sc = size / R.fontCellH, adv = R.fontAdvance * sc, gw = R.fontCellW * sc;
+    float x0 = x;
+    for (const char* p = s; *p; p++) {
+        int ch = (unsigned char)*p;
+        if (ch < 32 || ch > 127) ch = '?';
+        int idx = ch - 32;
+        float u0 = (idx % 16) * R.fontCellW / (float)R.atlasW, v0 = (idx / 16) * R.fontCellH / (float)R.atlasH;
+        float u1 = u0 + R.fontCellW / (float)R.atlasW, v1 = v0 + R.fontCellH / (float)R.atlasH;
+        if (ch != ' ') {
+            HudVert a{x, y, u0, v0, c.x, c.y, c.z, c.w}, b{x + gw, y, u1, v0, c.x, c.y, c.z, c.w}, cc{x + gw, y + size, u1, v1, c.x, c.y, c.z, c.w}, d{x, y + size, u0, v1, c.x, c.y, c.z, c.w};
+            DL.hud.insert(DL.hud.end(), {a, b, cc, a, cc, d});
+        }
+        x += adv;
+    }
+    return x - x0;
+}
+static float hText(float x, float y, float size, const char* s, v4 c) {
+    hText1(x + 2, y + 2, size, s, {0, 0, 0, c.w * 0.6f});
+    return hText1(x, y, size, s, c);
+}
+static void hTextC(float cx, float y, float size, const char* s, v4 c) { hText(cx - textW(s, size) / 2, y, size, s, c); }
+static bool project(v3 p, float& sx, float& sy) {
+    v4 c = mulv(VP, V4(p, 1));
+    if (c.w < 0.1f) return false;
+    sx = (c.x / c.w * 0.5f + 0.5f) * HW;
+    sy = (c.y / c.w * 0.5f + 0.5f) * HH;
+    return true;
+}
+static std::string costStr(const int* cost) {
+    std::string s;
+    for (int i = 0; i < IT_COUNT; i++)
+        if (cost[i]) {
+            char b[32];
+            snprintf(b, sizeof b, "%s%d %s", s.empty() ? "" : ", ", cost[i], ITEM_NAMES[i]);
+            s += b;
+        }
+    return s;
+}
+
+static void drawCraftMenu(float ui) {
+    float w = 1100 * ui, rowH = 44 * ui, h = (RECIPE_COUNT + 3) * rowH + 40 * ui;
+    float x0 = (HW - w) / 2, y0 = std::max(10.0f, (HH - h) / 2);
+    hRect(0, 0, HW, HH, {0, 0, 0, 0.45f});
+    hRect(x0, y0, w, h, {0.08f, 0.07f, 0.1f, 0.92f});
+    hTextC(HW / 2, y0 + 12 * ui, 34 * ui, "Crafting  (C / ESC to close)", {1, 0.9f, 0.6f, 1});
+    float y = y0 + 64 * ui;
+    static const char* stationNames[4] = {"Hand", "Workbench", "Forge", "Arcane Anvil"};
+    for (int i = 0; i < RECIPE_COUNT; i++) {
+        const Recipe& r = RECIPES[i];
+        bool owned = recipeOwned(i), unlocked = recipeUnlocked(i), station = nearStation(r.station) != 0, afford = canAfford(r.cost);
+        bool hover = mouseX >= x0 && mouseX < x0 + w && mouseY >= y && mouseY < y + rowH;
+        v4 bg = owned ? v4{0.2f, 0.35f, 0.2f, 0.5f} : (hover ? v4{0.35f, 0.3f, 0.2f, 0.7f} : v4{0.15f, 0.14f, 0.18f, 0.5f});
+        hRect(x0 + 10 * ui, y, w - 20 * ui, rowH - 4 * ui, bg);
+        float s = 24 * ui;
+        v4 tc = owned ? v4{0.6f, 1, 0.6f, 1} : (unlocked && station && afford ? v4{1, 1, 1, 1} : v4{0.65f, 0.65f, 0.7f, 1});
+        hText(x0 + 22 * ui, y + 8 * ui, s, r.name, tc);
+        hText(x0 + 260 * ui, y + 8 * ui, 20 * ui, r.desc, {0.85f, 0.85f, 0.9f, 1});
+        std::string status;
+        if (owned) status = "owned";
+        else if (!unlocked) status = r.req == 1 ? "needs Warden Core" : "needs Colossus Heart";
+        else if (!station) status = std::string("at ") + stationNames[r.station];
+        else status = costStr(r.cost);
+        hText(x0 + 610 * ui, y + 10 * ui, 19 * ui, status.c_str(), afford || owned || !unlocked || !station ? tc : v4{1, 0.55f, 0.45f, 1});
+        if (hover && menuClick && !owned) craft(i);
+        y += rowH;
+    }
+    hText(x0 + 22 * ui, y + 6 * ui, 20 * ui, "Build a Workbench, Forge and Arcane Anvil with the build tool (slot 4). Bosses unlock new tiers.", {0.9f, 0.85f, 0.7f, 1});
+    menuClick = false;
+}
+
+static void drawCompass(float ui) {
+    float cx = HW / 2, y = 14 * ui, w = 640 * ui;
+    hRect(cx - w / 2, y, w, 34 * ui, {0, 0, 0, 0.35f});
+    float yaw = std::atan2(camF.x, -camF.z);
+    auto mark = [&](float ang, const char* label, v4 col, float size) {
+        float d = ang - yaw;
+        while (d > PI) d -= 2 * PI;
+        while (d < -PI) d += 2 * PI;
+        if (std::fabs(d) > PI / 2) return;
+        float x = cx + d / (PI / 2) * (w / 2);
+        hText(x - textW(label, size) / 2, y + (34 * ui - size) / 2, size, label, col);
+    };
+    mark(0, "N", {1, 1, 1, 0.9f}, 24 * ui);
+    mark(PI / 2, "E", {1, 1, 1, 0.7f}, 22 * ui);
+    mark(PI, "S", {1, 1, 1, 0.7f}, 22 * ui);
+    mark(-PI / 2, "W", {1, 1, 1, 0.7f}, 22 * ui);
+    for (int k = 0; k < ARENA_COUNT; k++) {
+        v3 d = g_arenas[k].pos - P.pos;
+        float ang = std::atan2(d.x, -d.z);
+        bool beaten = bossesBeaten & (1u << k);
+        bool unlocked = k == 0 || (k == 1 && (bossesBeaten & 1)) || (k == 2 && (bossesBeaten & 3) == 3);
+        char b[64];
+        snprintf(b, sizeof b, "%s %dm", beaten ? "x" : "!", (int)len(v3{d.x, 0, d.z}));
+        mark(ang, b, beaten ? v4{0.6f, 0.6f, 0.6f, 0.7f} : (unlocked ? v4{1, 0.6f, 0.2f, 1} : v4{0.6f, 0.6f, 0.9f, 0.6f}), 20 * ui);
+    }
+    if (G.colossusHeart || G.wardenCore || true) {
+        float dx = spawnPoint.x - P.pos.x, dz = spawnPoint.z - P.pos.z;
+        if (dx * dx + dz * dz > 40 * 40) mark(std::atan2(dx, -dz), "home", {0.6f, 1, 0.6f, 0.8f}, 18 * ui);
+    }
+}
+
+void drawHud(float night) {
+    HW = (float)R.width;
+    HH = (float)R.height;
+    float ui = std::max(0.75f, HH / 1080.0f);
+    float cx = HW * 0.5f, cy = HH * 0.5f;
+    if (P.inWater && eye.y < SEA_LEVEL) hRect(0, 0, HW, HH, {0.05f, 0.25f, 0.4f, 0.35f});
+    if (dmgFlash > 0) hRect(0, 0, HW, HH, {0.8f, 0.05f, 0.02f, dmgFlash * 0.45f});
+    v4 ch = {1, 1, 1, 0.85f};
+    float g = 5 * ui, l = 9 * ui, t = 2 * ui;
+    hRect(cx - g - l, cy - t / 2, l, t, ch);
+    hRect(cx + g, cy - t / 2, l, t, ch);
+    hRect(cx - t / 2, cy - g - l, t, l, ch);
+    hRect(cx - t / 2, cy + g, t, l, ch);
+    if (hudRes) {
+        const char* nm = RES_DEFS[hudRes->type].name;
+        float s = 24 * ui;
+        hTextC(cx, cy + 30 * ui, s, nm, {1, 1, 1, 0.95f});
+        float bw = 200 * ui, bh = 10 * ui;
+        hRect(cx - bw / 2, cy + 60 * ui, bw, bh, {0, 0, 0, 0.5f});
+        hRect(cx - bw / 2, cy + 60 * ui, bw * hudResFrac, bh, {1.0f, 0.65f, 0.2f, 0.95f});
+    }
+    if (!hudHint.empty()) hTextC(cx, cy + 80 * ui, 22 * ui, hudHint.c_str(), {1, 0.8f, 0.5f, 0.95f});
+    for (auto& m : mobs) {
+        if (m.hp >= m.maxHp) continue;
+        float sx, sy;
+        if (!project(m.center + v3{0, MOB_DEFS[m.type].radius + 0.6f, 0}, sx, sy)) continue;
+        float dist = len(m.center - eye);
+        if (dist > 60) continue;
+        float bw = 70 * ui * clampf(20.0f / dist, 0.5f, 1.5f), bh = 7 * ui;
+        hRect(sx - bw / 2, sy, bw, bh, {0, 0, 0, 0.6f});
+        hRect(sx - bw / 2, sy, bw * std::max(0.0f, m.hp / m.maxHp), bh, {0.95f, 0.25f, 0.2f, 0.95f});
+    }
+    // chest prompt
+    W.forNearbyRuins(P.pos, 20, [&](Ruin& r) {
+        if (W.openedChests.count(r.id)) return;
+        v3 c = ruinChest(r);
+        if (len(c - P.pos) < 3.5f) hTextC(cx, cy + 110 * ui, 26 * ui, "E  open chest", {1, 0.9f, 0.5f, 1});
+    });
+    drawCompass(ui);
+    if (boss.active) {
+        float w = 700 * ui, y = 62 * ui;
+        hTextC(cx, y, 28 * ui, ARENA_NAMES[boss.kind], {1, 0.6f, 0.5f, 1});
+        hRect(cx - w / 2, y + 34 * ui, w, 16 * ui, {0, 0, 0, 0.6f});
+        hRect(cx - w / 2, y + 34 * ui, w * std::max(0.0f, boss.hp / boss.maxHp), 16 * ui, {0.9f, 0.2f, 0.35f, 0.95f});
+    }
+    // HP
+    {
+        float x = 30 * ui, y = HH - 60 * ui, w = 320 * ui, h = 22 * ui;
+        hRect(x - 3, y - 3, w + 6, h + 6, {0, 0, 0, 0.55f});
+        float f = clampf(P.hp / P.maxHp(), 0, 1);
+        hRect(x, y, w * f, h, {lerpf(0.9f, 0.3f, f), lerpf(0.2f, 0.85f, f), 0.25f, 0.95f});
+        char b[48];
+        snprintf(b, sizeof b, "HP %d / %d", (int)std::ceil(P.hp), (int)P.maxHp());
+        hText(x + 8 * ui, y - 1 * ui, h, b, {1, 1, 1, 1});
+        if (inv[IT_BERRY] > 0) hText(x, y - 34 * ui, 20 * ui, "H  eat berry (+15 HP)", {1, 0.8f, 0.9f, 0.9f});
+    }
+    // slot bar
+    {
+        char names[4][64];
+        snprintf(names[0], 64, "1 %s", MELEE[G.melee].name);
+        snprintf(names[1], 64, "2 %s", G.ranged >= 0 ? RANGED[G.ranged].name : "(none)");
+        snprintf(names[2], 64, "3 %s", TOOLS[G.tool].name);
+        snprintf(names[3], 64, "4 Build");
+        float w = 230 * ui, h = 40 * ui, total = 4 * w + 3 * 10 * ui, x0 = cx - total / 2, y = HH - 70 * ui;
+        for (int i = 0; i < 4; i++) {
+            float x = x0 + i * (w + 10 * ui);
+            hRect(x, y, w, h, i == slot ? v4{0.95f, 0.75f, 0.3f, 0.75f} : v4{0, 0, 0, 0.45f});
+            hText(x + 10 * ui, y + 9 * ui, 22 * ui, names[i], {1, 1, 1, i == slot ? 1.0f : (i == 1 && G.ranged < 0 ? 0.4f : 0.75f)});
+        }
+        if (slot == SLOT_BUILD) {
+            const PieceDef& d = PIECES[buildPiece];
+            char b[160];
+            snprintf(b, sizeof b, "%s  (%s)", d.name, costStr(d.cost).c_str());
+            hTextC(cx, y - 66 * ui, 26 * ui, b, canAfford(d.cost) ? v4{1, 1, 1, 1} : v4{1, 0.55f, 0.45f, 1});
+            hTextC(cx, y - 34 * ui, 20 * ui, "Q/E piece   R rotate   LMB place   RMB remove (full refund)", {1, 1, 1, 0.75f});
+        } else if (slot == SLOT_TOOL) {
+            hTextC(cx, y - 30 * ui, 20 * ui, "LMB harvest   RMB dig ground   C craft", {1, 1, 1, 0.6f});
+        }
+    }
+    // inventory
+    {
+        float x = 24 * ui, y = 64 * ui, s = 24 * ui;
+        hRect(x - 10 * ui, y - 10 * ui, 250 * ui, (IT_COUNT * 30 + 16) * ui, {0, 0, 0, 0.35f});
+        for (int i = 0; i < IT_COUNT; i++) {
+            v3 c = ITEM_COLORS[i];
+            hRect(x, y + 4 * ui, 16 * ui, 16 * ui, {c.x, c.y, c.z, 1});
+            char b[48];
+            snprintf(b, sizeof b, "%-8s %5d", ITEM_NAMES[i], inv[i]);
+            hText(x + 26 * ui, y, s, b, {1, 1, 1, inv[i] ? 1.0f : 0.45f});
+            y += 30 * ui;
+        }
+        y += 10 * ui;
+        std::string gear = std::string(ARMOR[G.armor].name);
+        if (G.sprintBoots) gear += ", Sprint";
+        if (G.jumpBoots) gear += ", Jump";
+        if (G.dashBoots) gear += ", Dash";
+        hText(x, y, 18 * ui, gear.c_str(), {0.8f, 0.9f, 1, 0.8f});
+        std::string keys;
+        if (G.wardenCore) keys += "Warden Core ";
+        if (G.colossusHeart) keys += "Colossus Heart ";
+        if (G.prismCrown) keys += "Prism Crown";
+        if (!keys.empty()) hText(x, y + 24 * ui, 18 * ui, keys.c_str(), {1, 0.85f, 0.4f, 0.9f});
+    }
+    // status & messages
+    {
+        char b[96];
+        Biome bm = biomeAt(P.pos.x, P.pos.z, P.pos.y);
+        int mins = (int)(tod * 24 * 60);
+        snprintf(b, sizeof b, "%s   %02d:%02d %s", BIOME_NAMES[bm], mins / 60, mins % 60, night > 0.5f ? "(night)" : "");
+        float s = 24 * ui;
+        hText(HW - textW(b, s) - 24 * ui, 60 * ui, s, b, {1, 1, 1, 0.95f});
+        snprintf(b, sizeof b, "%d fps", (int)(g_fps + 0.5f));
+        hText(HW - textW(b, 18 * ui) - 24 * ui, 90 * ui, 18 * ui, b, {1, 1, 1, 0.5f});
+        float y = 120 * ui;
+        for (auto& m : msgs) {
+            float a = clampf(m.t, 0, 1);
+            hText(HW - textW(m.s.c_str(), s) - 24 * ui, y, s, m.s.c_str(), {m.c.x, m.c.y, m.c.z, a});
+            y += 30 * ui;
+        }
+    }
+    if (helpT > 0 && g_captured && !menuOpen) {
+        float a = clampf(helpT, 0, 1);
+        hTextC(cx, HH * 0.24f, 24 * ui, "Gather wood and stone with your hands (slot 3), build a Workbench (slot 4), then craft tools (C).", {1, 1, 1, a});
+        hTextC(cx, HH * 0.24f + 32 * ui, 24 * ui, "Follow the ! markers on the compass to the boss arenas. Each boss unlocks the next tier.", {1, 1, 1, a});
+    }
+    if (dead) {
+        hRect(0, 0, HW, HH, {0.1f, 0, 0, 0.5f});
+        hTextC(cx, cy - 80 * ui, 60 * ui, "Knocked out", {1, 0.5f, 0.4f, 1});
+    }
+    if (victory && victoryT < 12) {
+        float a = clampf(std::min(victoryT, 12 - victoryT), 0, 1);
+        hRect(0, cy - 120 * ui, HW, 200 * ui, {0, 0, 0, 0.5f * a});
+        hTextC(cx, cy - 100 * ui, 64 * ui, "VICTORY", {1, 0.9f, 0.5f, a});
+        hTextC(cx, cy - 20 * ui, 26 * ui, "The Prism Tyrant has fallen. The world is yours to keep building.", {1, 1, 1, a});
+    }
+    if (menuOpen) drawCraftMenu(ui);
+    else if (!g_captured && !g_smoke) {
+        hRect(0, 0, HW, HH, {0, 0, 0, 0.55f});
+        const char* lines[] = {"BRYCE  (prototype build 2)", "", "Click to play", "",
+                               "WASD move   SHIFT sprint   SPACE jump / swim   Q dash (boots)",
+                               "1 melee   2 ranged   3 tool   4 build   (mouse wheel cycles)",
+                               "LMB attack / harvest / place    RMB dig / remove piece",
+                               "C craft    E open chest    H eat berry    M music    F11 fullscreen",
+                               "", "Progress: stone tools > copper > Grove Warden > iron & gold",
+                               "> Dune Colossus > crystal & ruby > Prism Tyrant (final boss)",
+                               "", "The game autosaves. Press N here to start a brand-new world."};
+        float y = HH * 0.18f;
+        for (int i = 0; i < 13; i++) {
+            float s = (i == 0 ? 48 : 24) * ui;
+            hTextC(cx, y, s, lines[i], {1, 1, 1, 1});
+            y += s * 1.3f;
+        }
+    } else if (showHelp) {
+        hRect(cx - 460 * ui, cy - 150 * ui, 920 * ui, 300 * ui, {0, 0, 0, 0.6f});
+        const char* lines[] = {"Help", "Hands harvest wood, stone and berries. Better picks unlock ores:",
+                               "Stone Pick > copper, Copper Pick > iron, Iron Drill > gold & crystal, Crystal Drill > ruby.",
+                               "Lamps keep wild monsters from spawning near your base.", "Ruins hold guarded chests with loot and vitality shards."};
+        float y = cy - 130 * ui;
+        for (int i = 0; i < 5; i++) {
+            float s = (i == 0 ? 32 : 22) * ui;
+            hTextC(cx, y, s, lines[i], {1, 1, 1, 1});
+            y += s * 1.6f;
+        }
+    }
+}

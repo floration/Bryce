@@ -61,4 +61,4 @@ vec3 applyFog(vec3 col, vec3 wp) {
     return mix(col, fogColor(d), clamp(f, 0.0, 1.0));
 }
 
-vec3 tonemap(vec3 c) { return vec3(1.0) - exp(-c * 1.15); }
+vec3 tonemap(vec3 c) { return vec3(1.0) - exp(-c * 0.9); }
