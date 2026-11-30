@@ -581,7 +581,7 @@ static void drawViewmodel() {
 void drawWorld() {
     for (auto& kv : W.chunks) {
         const Chunk& c = kv.second;
-        if (c.slot < 0) continue;
+        if (c.mesh < 0) continue;
         v3 ctr{(c.cx + 0.5f) * CHUNK_SIZE, (c.minH + c.maxH) * 0.5f, (c.cz + 0.5f) * CHUNK_SIZE};
         float hr = (c.maxH - c.minH) * 0.5f;
         float dx = ctr.x - eye.x, dz = ctr.z - eye.z, d2 = dx * dx + dz * dz;

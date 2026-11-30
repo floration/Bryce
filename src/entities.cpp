@@ -213,7 +213,7 @@ void updateMobs(float dt, float night) {
         v3 np = m.pos + dir * (spd * dt) + m.knock * dt;
         m.knock *= std::exp(-dt * 5.0f);
         float nh = terrainHeight(np.x, np.z);
-        if (m.type == MOB_WISP || (nh > 0.4f && terrainNormal(np.x, np.z).y > 0.5f)) { m.pos.x = np.x; m.pos.z = np.z; }
+        if (m.type == MOB_WISP || (nh > 0.4f && nh - m.pos.y <= VOX * 1.1f)) { m.pos.x = np.x; m.pos.z = np.z; }
         else m.wanderT = 0;
         // Walls and buildings block mobs (they never break them).
         boxes.clear();
@@ -309,7 +309,7 @@ void updateProjectiles(float dt) {
         p.p += p.v * dt;
         bool hit = false;
         if (losBlocked(prevP, p.p)) hit = true;  // walls stop shots
-        if (p.p.y < terrainHeight(p.p.x, p.p.z)) hit = true;
+        if (p.p.y < terrainHeight(p.p.x, p.p.z) || solidWorld(p.p.x, p.p.y, p.p.z)) hit = true;
         if (p.hostile) {
             v3 pc = P.pos + v3{0, PLAYER_MID, 0};
             if (!dead && (len(p.p - pc) < p.r + 0.7f || len(p.p - (pc + v3{0, 1.0f, 0})) < p.r + 0.7f || len(p.p - (pc - v3{0, 1.0f, 0})) < p.r + 0.7f)) {

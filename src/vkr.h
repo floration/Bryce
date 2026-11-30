@@ -62,8 +62,7 @@ struct DrawLists {
     }
 };
 
-constexpr int TERRAIN_N = 33;  // vertices per chunk side
-constexpr int TERRAIN_SLOTS = 1200;
+constexpr uint32_t MAX_TERRAIN_QUADS = 1u << 18;  // per chunk mesh
 constexpr uint32_t MAX_INST = 1 << 18;
 constexpr uint32_t MAX_HUD = 1 << 17;
 constexpr int FRAMES = 2;
@@ -80,7 +79,9 @@ struct Renderer {
     bool init(HWND hwnd, HINSTANCE hi, bool validate);
     void shutdown();
     void requestResize() { needResize = true; }
-    Vertex* terrainSlot(int s) { return (Vertex*)terrainVB.map + (size_t)s * TERRAIN_N * TERRAIN_N; }
+    // Terrain chunk meshes: quads (4 vertices each), one buffer per chunk; freeing is deferred until the GPU is done.
+    int uploadTerrain(const Vertex* v, uint32_t vertCount);
+    void releaseTerrain(int id);
     void render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& shadowSlots, DrawLists& dl);
 
     // internals
@@ -136,8 +137,12 @@ struct Renderer {
     VkImage fontImg{};
     VkDeviceMemory fontMem{};
     VkImageView fontView{};
-    GpuBuf terrainVB, terrainIB, meshVB, meshIB;
-    uint32_t terrainIndexCount = 0;
+    GpuBuf quadIB, meshVB, meshIB;
+    struct TMesh { GpuBuf vb; uint32_t quads = 0; bool live = false; };
+    std::vector<TMesh> tmeshes;
+    std::vector<int> tfree;
+    std::vector<std::pair<int, uint64_t>> tdead;
+    void drawTerrain(VkCommandBuffer cmd, const std::vector<int>& ids);
     struct MeshInfo { uint32_t firstIndex, indexCount; int32_t vertexOffset; } meshes[MESH_COUNT]{};
     struct Frame {
         VkCommandBuffer cmd;

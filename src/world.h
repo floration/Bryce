@@ -10,20 +10,31 @@ struct Renderer;
 
 // ---------- terrain ----------
 float terrainBase(float x, float z);    // raw procedural height
-float terrainHeight(float x, float z);  // with set-piece flattening and player digging
-v3 terrainNormal(float x, float z);
+float terrainSmooth(float x, float z);  // procedural height with set-piece flattening (generation only)
+float terrainHeight(float x, float z);  // top of the solid blocks in this column (gameplay ground)
+v3 terrainNormal(float x, float z);     // smooth normal (for slopes / placement tests)
 enum Biome { BIOME_PLAINS, BIOME_FOREST, BIOME_DESERT, BIOME_MOUNTAIN, BIOME_SNOW, BIOME_COUNT };
 extern const char* BIOME_NAMES[BIOME_COUNT];
 Biome biomeAt(float x, float z, float h);
 constexpr float SEA_LEVEL = 0.0f;
-constexpr float GRID = 2.0f;  // terrain vertex spacing
-
-// Player digging: per-vertex height deltas.
-extern std::unordered_map<int64_t, float> g_edits;
+constexpr float VOX = 2.0f;  // block size (same as the building grid)
 inline int64_t gridKey(int x, int z) { return ((int64_t)x << 32) ^ (int64_t)(uint32_t)z; }
 
+// ---------- voxels ----------
+enum BlockType : uint8_t { B_AIR, B_GRASS, B_DIRT, B_SAND, B_REDSAND, B_STONE, B_SNOW, B_COUNT };
+extern const char* BLOCK_NAMES[B_COUNT];
+inline int vfloor(float v) { return (int)std::floor(v / VOX); }
+// Player edits: column -> list of (block y, type). Anything not listed is procedural.
+extern std::unordered_map<int64_t, std::vector<std::pair<int, uint8_t>>> g_vox;
+uint8_t blockAt(int bx, int by, int bz);
+inline bool solidAt(int bx, int by, int bz) { return blockAt(bx, by, bz) != B_AIR; }
+inline bool solidWorld(float x, float y, float z) { return solidAt(vfloor(x), vfloor(y), vfloor(z)); }
+int surfaceTop(int bx, int bz);  // block index above the highest solid block
+// Voxel ray cast: distance to the first solid block (or -1); optional hit block and face normal.
+float raycastBlocks(v3 o, v3 d, float maxDist, int* hit = nullptr, int* normal = nullptr);
+
 // ---------- items & resources ----------
-enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY, IT_GEL, IT_BERRY, IT_COUNT };
+enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY, IT_GEL, IT_BERRY, IT_DIRT, IT_COUNT };
 extern const char* ITEM_NAMES[IT_COUNT];
 extern const v3 ITEM_COLORS[IT_COUNT];
 
@@ -74,7 +85,8 @@ constexpr int VIEW_CHUNKS = 16;
 
 struct Chunk {
     int cx = 0, cz = 0;
-    int slot = -1;
+    int mesh = -1;   // renderer terrain mesh id
+    int lod = -1;    // 0 full blocks (with caves), 1 = 2x2 columns, 2 = 4x4 columns
     float minH = 0, maxH = 0;
     std::vector<Resource> res;
     std::vector<Decor> decor;
@@ -85,16 +97,15 @@ struct World {
     std::unordered_map<int64_t, Chunk> chunks;
     std::unordered_map<uint32_t, double> depleted;  // resource id -> respawn time
     std::unordered_set<uint32_t> openedChests;
-    std::vector<int> freeSlots;
-    std::vector<std::pair<int, uint64_t>> pendingFree;  // slot, frame freed
 
     void init();
     void update(Renderer& r, v3 center, double time, int budget);
     Chunk* chunkAt(float x, float z);
     static int64_t key(int cx, int cz) { return ((int64_t)cx << 32) ^ (int64_t)(uint32_t)cz; }
-    // Lower (amount>0) the terrain around p and rebuild affected chunk meshes.
-    void dig(Renderer& r, v3 p, float radius, float amount);
-    void remesh(Renderer& r, Chunk& c);
+    // Change one block and rebuild the affected chunk meshes.
+    void setBlock(Renderer& r, int bx, int by, int bz, uint8_t type);
+    void remesh(Renderer& r, Chunk& c, int lod);
+    void releaseAll(Renderer& r);
 
     template <class F> void forNearbyRes(v3 p, float rad, F f) {
         int x0 = (int)std::floor((p.x - rad) / CHUNK_SIZE), x1 = (int)std::floor((p.x + rad) / CHUNK_SIZE);
@@ -122,7 +133,7 @@ struct World {
     }
 
 private:
-    void genMesh(Chunk& c, Renderer& r);
+    void genMesh(Chunk& c, Renderer& r, int lod);
     void genContent(Chunk& c, double time);
 };
 

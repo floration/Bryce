@@ -249,6 +249,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     VK(vkCreatePipelineLayout(device, &plci, nullptr, &layout));
 
     pSky = makePipeline("sky.vert.spv", "sky_composite.frag.spv", 2, false, true, false);  // upsampled sky, only where nothing was drawn
+    if (!skyPass) { createSkyTarget(); destroySkyTarget(); }  // window may start minimised: make sure the pass exists
     pSkyHalf = makePipeline("sky.vert.spv", "sky.frag.spv", 2, false, false, false, skyPass);
     pTerrain = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true);
     pObj = makePipeline("object.vert.spv", "lit.frag.spv", 1, false, true, true);
@@ -266,16 +267,17 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     createMeshes();
 
     // Terrain: one big slot buffer, one shared index buffer.
-    terrainVB = makeBuffer((VkDeviceSize)TERRAIN_SLOTS * TERRAIN_N * TERRAIN_N * sizeof(Vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true);
-    std::vector<uint32_t> ti;
-    for (int j = 0; j < TERRAIN_N - 1; j++)
-        for (int i = 0; i < TERRAIN_N - 1; i++) {
-            uint32_t a = j * TERRAIN_N + i, bb = a + 1, c = a + TERRAIN_N, d = c + 1;
-            ti.insert(ti.end(), {a, c, bb, bb, c, d});
+    // Shared quad index buffer for terrain meshes.
+    {
+        std::vector<uint32_t> qi((size_t)MAX_TERRAIN_QUADS * 6);
+        for (uint32_t q = 0; q < MAX_TERRAIN_QUADS; q++) {
+            uint32_t b0 = q * 4;
+            uint32_t* p = &qi[(size_t)q * 6];
+            p[0] = b0; p[1] = b0 + 1; p[2] = b0 + 2; p[3] = b0; p[4] = b0 + 2; p[5] = b0 + 3;
         }
-    terrainIndexCount = (uint32_t)ti.size();
-    terrainIB = makeBuffer(ti.size() * 4, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, true);
-    memcpy(terrainIB.map, ti.data(), ti.size() * 4);
+        quadIB = makeBuffer(qi.size() * 4, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, true);
+        memcpy(quadIB.map, qi.data(), qi.size() * 4);
+    }
 
     VkDescriptorPoolSize ps[2] = {{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, FRAMES}, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, FRAMES * 3}};
     VkDescriptorPoolCreateInfo dpci{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
@@ -840,6 +842,17 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     VkResult r = vkAcquireNextImageKHR(device, swapchain, UINT64_MAX, F.imgAvail, VK_NULL_HANDLE, &img);
     if (r == VK_ERROR_OUT_OF_DATE_KHR) { needResize = true; return; }
     vkResetFences(device, 1, &F.fence);
+    // Free terrain meshes the GPU can no longer be using.
+    for (size_t i = 0; i < tdead.size();) {
+        if (frameNo > tdead[i].second + FRAMES + 1) {
+            TMesh& t = tmeshes[tdead[i].first];
+            freeBuf(device, t.vb);
+            t = TMesh{};
+            tfree.push_back(tdead[i].first);
+            tdead[i] = tdead.back();
+            tdead.pop_back();
+        } else i++;
+    }
 
     memcpy(F.ubo.map, &ubo, sizeof ubo);
     Instance* ip = (Instance*)F.inst.map;
@@ -899,9 +912,8 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &F.ds, 0, nullptr);
             VkDeviceSize z0 = 0;
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pShadowT);
-            vkCmdBindVertexBuffers(cmd, 0, 1, &terrainVB.buf, &z0);
-            vkCmdBindIndexBuffer(cmd, terrainIB.buf, 0, VK_INDEX_TYPE_UINT32);
-            for (int s2 : shadowSlots) vkCmdDrawIndexed(cmd, terrainIndexCount, 1, 0, s2 * TERRAIN_N * TERRAIN_N, 0);
+            (void)z0;
+            drawTerrain(cmd, shadowSlots);
             VkBuffer svb[2] = {meshVB.buf, F.inst.buf};
             VkDeviceSize soff[2] = {0, 0};
             vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pShadowO);
@@ -930,9 +942,7 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
 
     VkDeviceSize zero = 0;
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pTerrain);
-    vkCmdBindVertexBuffers(cmd, 0, 1, &terrainVB.buf, &zero);
-    vkCmdBindIndexBuffer(cmd, terrainIB.buf, 0, VK_INDEX_TYPE_UINT32);
-    for (int s : slots) vkCmdDrawIndexed(cmd, terrainIndexCount, 1, 0, s * TERRAIN_N * TERRAIN_N, 0);
+    drawTerrain(cmd, slots);
 
     VkBuffer vbs[2] = {meshVB.buf, F.inst.buf};
     VkDeviceSize offs[2] = {0, 0};
@@ -1060,8 +1070,8 @@ void Renderer::shutdown() {
     vkDestroyImageView(device, shadowView, nullptr);
     vkDestroyImage(device, shadowImg, nullptr);
     vkFreeMemory(device, shadowMem, nullptr);
-    freeBuf(device, terrainVB);
-    freeBuf(device, terrainIB);
+    for (auto& t : tmeshes) if (t.vb.buf) freeBuf(device, t.vb);
+    freeBuf(device, quadIB);
     freeBuf(device, meshVB);
     freeBuf(device, meshIB);
     vkDestroySampler(device, sampler, nullptr);
@@ -1320,5 +1330,36 @@ void Renderer::bindSkyDescriptor() {
         w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         w.pImageInfo = &kii;
         vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
+    }
+}
+
+// ---------------- terrain meshes ----------------
+int Renderer::uploadTerrain(const Vertex* v, uint32_t vertCount) {
+    uint32_t quads = std::min(vertCount / 4, MAX_TERRAIN_QUADS);
+    if (!quads) return -1;
+    int id;
+    if (!tfree.empty()) { id = tfree.back(); tfree.pop_back(); }
+    else { id = (int)tmeshes.size(); tmeshes.push_back({}); }
+    TMesh& t = tmeshes[id];
+    t.vb = makeBuffer((VkDeviceSize)quads * 4 * sizeof(Vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true);
+    memcpy(t.vb.map, v, (size_t)quads * 4 * sizeof(Vertex));
+    t.quads = quads;
+    t.live = true;
+    return id;
+}
+void Renderer::releaseTerrain(int id) {
+    if (id < 0 || id >= (int)tmeshes.size() || !tmeshes[id].live) return;
+    tmeshes[id].live = false;
+    tdead.push_back({id, frameNo});
+}
+void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<int>& ids) {
+    vkCmdBindIndexBuffer(cmd, quadIB.buf, 0, VK_INDEX_TYPE_UINT32);
+    VkDeviceSize zero = 0;
+    for (int id : ids) {
+        if (id < 0 || id >= (int)tmeshes.size()) continue;
+        TMesh& t = tmeshes[id];
+        if (!t.vb.buf) continue;
+        vkCmdBindVertexBuffers(cmd, 0, 1, &t.vb.buf, &zero);
+        vkCmdDrawIndexed(cmd, t.quads * 6, 1, 0, 0, 0);
     }
 }

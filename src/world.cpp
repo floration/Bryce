@@ -4,9 +4,10 @@
 #include <algorithm>
 
 const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps"};
-const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper", "Iron", "Gold", "Crystal", "Ruby", "Gel", "Berry"};
+const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper", "Iron", "Gold", "Crystal", "Ruby", "Gel", "Berry", "Dirt"};
+const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow"};
 const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.9f, 0.48f, 0.25f}, {0.75f, 0.78f, 0.85f},
-                                  {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}};
+                                  {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f}};
 //                                   name              hp  rad   hitH  hard item       yield tier tree
 const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD, 3, 5, 0, true},
                                     {"Oak tree", 30, 1.6f, 2.8f, 1.0f, IT_WOOD, 4, 6, 0, true},
@@ -24,7 +25,7 @@ const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD,
                                     {"Ruby cluster", 45, 1.0f, 0.9f, 4.0f, IT_RUBY, 1, 3, 4, false}};
 const char* ARENA_NAMES[ARENA_COUNT] = {"Grove Warden", "Dune Colossus", "Prism Tyrant"};
 Arena g_arenas[ARENA_COUNT];
-std::unordered_map<int64_t, float> g_edits;
+std::unordered_map<int64_t, std::vector<std::pair<int, uint8_t>>> g_vox;
 
 // ---------- noise ----------
 static inline float fade(float t) { return t * t * t * (t * (t * 6 - 15) + 10); }
@@ -94,33 +95,20 @@ float terrainBase(float x, float z) {
     return h;
 }
 
-static float editAt(float x, float z) {
-    if (g_edits.empty()) return 0;
-    float gx = x / GRID, gz = z / GRID;
-    int ix = (int)std::floor(gx), iz = (int)std::floor(gz);
-    float fx = gx - ix, fz = gz - iz;
-    auto get = [](int a, int b) { auto it = g_edits.find(gridKey(a, b)); return it == g_edits.end() ? 0.0f : it->second; };
-    float a = get(ix, iz), b = get(ix + 1, iz), c = get(ix, iz + 1), d = get(ix + 1, iz + 1);
-    if (a == 0 && b == 0 && c == 0 && d == 0) return 0;
-    // Match the mesh triangulation (a,c,b / b,c,d split along the b-c diagonal).
-    if (fx + fz <= 1) return a + (b - a) * fx + (c - a) * fz;
-    return d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
-}
-
-float terrainHeight(float x, float z) {
+float terrainSmooth(float x, float z) {
     float h = terrainBase(x, z);
     for (auto& a : g_arenas) {
         if (!a.found) continue;
         float dx = x - a.pos.x, dz = z - a.pos.z, d2 = dx * dx + dz * dz, R = a.radius + 30;
         if (d2 < R * R) h = lerpf(h, a.pos.y, smoothstepf(R, a.radius + 4, std::sqrt(d2)));
     }
-    return h + editAt(x, z);
+    return h;
 }
 
 v3 terrainNormal(float x, float z) {
     float e = 1.0f;
-    float hx = terrainHeight(x + e, z) - terrainHeight(x - e, z);
-    float hz = terrainHeight(x, z + e) - terrainHeight(x, z - e);
+    float hx = terrainSmooth(x + e, z) - terrainSmooth(x - e, z);
+    float hz = terrainSmooth(x, z + e) - terrainSmooth(x, z - e);
     return norm({-hx, 2 * e, -hz});
 }
 
@@ -154,25 +142,118 @@ static v3 terrainColor(float x, float z, float h, v3 n) {
     return c;
 }
 
-float raycastTerrain(v3 o, v3 d, float maxDist) {
-    float t = 0, step = 0.4f, prevT = 0;
-    while (t < maxDist) {
-        v3 p = o + d * t;
-        if (p.y < terrainHeight(p.x, p.z)) {
-            float lo = prevT, hi = t;
-            for (int i = 0; i < 8; i++) {
-                float m = (lo + hi) * 0.5f;
-                v3 q = o + d * m;
-                if (q.y < terrainHeight(q.x, q.z)) hi = m; else lo = m;
-            }
-            return hi;
+// ---------- voxels ----------
+static float vhash3(int x, int y, int z, uint32_t s) { return (hash3(x * 73856093 ^ z, y, s) & 0xffffff) / 16777215.0f; }
+static float vnoise3(float x, float y, float z, uint32_t s) {
+    int xi = (int)std::floor(x), yi = (int)std::floor(y), zi = (int)std::floor(z);
+    float fx = x - xi, fy = y - yi, fz = z - zi;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+    float c[8];
+    for (int i = 0; i < 8; i++) c[i] = vhash3(xi + (i & 1), yi + ((i >> 1) & 1), zi + ((i >> 2) & 1), s);
+    float x0 = lerpf(c[0], c[1], fx), x1 = lerpf(c[2], c[3], fx), x2 = lerpf(c[4], c[5], fx), x3 = lerpf(c[6], c[7], fx);
+    return lerpf(lerpf(x0, x1, fy), lerpf(x2, x3, fy), fz);
+}
+
+// Procedural column top (block index above the last solid block), cached.
+static std::unordered_map<int64_t, int> g_topCache;
+static int procTop(int bx, int bz) {
+    int64_t k = gridKey(bx, bz);
+    auto it = g_topCache.find(k);
+    if (it != g_topCache.end()) return it->second;
+    if (g_topCache.size() > 1500000) g_topCache.clear();
+    int t = (int)std::floor(terrainSmooth((bx + 0.5f) * VOX, (bz + 0.5f) * VOX) / VOX + 0.5f);
+    g_topCache[k] = t;
+    return t;
+}
+
+// Winding tunnels a few blocks under the surface, with occasional openings.
+static bool caveAt(int bx, int by, int bz, int top) {
+    if (by * VOX < 3.0f) return false;  // keep caves above the sea
+    int maxY = top - 3;
+    float x = bx * VOX, y = by * VOX, z = bz * VOX;
+    if (perlin(x * 0.006f, z * 0.006f, 4242) > 0.42f) maxY = top;  // cave mouths
+    if (by > maxY || by < top - 26) return false;
+    float a = vnoise3(x * 0.028f, y * 0.05f, z * 0.028f, 11) - 0.5f;
+    float b = vnoise3(x * 0.028f + 37.0f, y * 0.05f, z * 0.028f, 29) - 0.5f;
+    return a * a + b * b < 0.0045f;
+}
+
+static uint8_t surfaceType(int bx, int bz, int top) {
+    float x = (bx + 0.5f) * VOX, z = (bz + 0.5f) * VOX, h = top * VOX;
+    v3 n = terrainNormal(x, z);
+    Biome b = biomeAt(x, z, h);
+    if (b == BIOME_SNOW && n.y > 0.55f) return B_SNOW;
+    if (n.y < 0.62f || (b == BIOME_MOUNTAIN && n.y < 0.8f)) return B_STONE;
+    if (h < 2.5f) return B_SAND;
+    if (b == BIOME_DESERT) return perlin(x * 0.01f, z * 0.01f, 333) > 0.0f ? B_REDSAND : B_SAND;
+    return B_GRASS;
+}
+
+static uint8_t procBlock(int bx, int by, int bz, int top) {
+    if (by >= top) return B_AIR;
+    if (caveAt(bx, by, bz, top)) return B_AIR;
+    if (by == top - 1) return surfaceType(bx, bz, top);
+    if (by >= top - 4) {
+        uint8_t s = surfaceType(bx, bz, top);
+        if (s == B_SAND || s == B_REDSAND) return s;
+        if (s == B_STONE || s == B_SNOW) return B_STONE;
+        return B_DIRT;
+    }
+    return B_STONE;
+}
+
+uint8_t blockAt(int bx, int by, int bz) {
+    if (!g_vox.empty()) {
+        auto it = g_vox.find(gridKey(bx, bz));
+        if (it != g_vox.end())
+            for (auto& e : it->second)
+                if (e.first == by) return e.second;
+    }
+    return procBlock(bx, by, bz, procTop(bx, bz));
+}
+
+int surfaceTop(int bx, int bz) {
+    int top = procTop(bx, bz);
+    auto it = g_vox.empty() ? g_vox.end() : g_vox.find(gridKey(bx, bz));
+    if (it == g_vox.end()) {
+        // caves never open into the top block unless at a cave mouth
+        while (top > -40 && procBlock(bx, top - 1, bz, procTop(bx, bz)) == B_AIR) top--;
+        return top;
+    }
+    for (auto& e : it->second)
+        if (e.second != B_AIR && e.first >= top) top = e.first + 1;
+    while (top > -40 && blockAt(bx, top - 1, bz) == B_AIR) top--;
+    return top;
+}
+
+float terrainHeight(float x, float z) { return surfaceTop(vfloor(x), vfloor(z)) * VOX; }
+
+float raycastBlocks(v3 o, v3 d, float maxDist, int* hit, int* normal) {
+    int x = vfloor(o.x), y = vfloor(o.y), z = vfloor(o.z);
+    int sx = d.x > 0 ? 1 : -1, sy = d.y > 0 ? 1 : -1, sz = d.z > 0 ? 1 : -1;
+    auto inv = [](float v) { return std::fabs(v) > 1e-8f ? 1.0f / std::fabs(v) : 1e30f; };
+    float tdx = VOX * inv(d.x), tdy = VOX * inv(d.y), tdz = VOX * inv(d.z);
+    auto first = [&](float p, float dv, int cell) {
+        float edge = (dv > 0 ? (cell + 1) : cell) * VOX;
+        return std::fabs(dv) > 1e-8f ? (edge - p) / dv : 1e30f;
+    };
+    float tx = first(o.x, d.x, x), ty = first(o.y, d.y, y), tz = first(o.z, d.z, z);
+    float t = 0;
+    int nx = 0, ny = 0, nz = 0;
+    for (int i = 0; i < 4096 && t <= maxDist; i++) {
+        if (solidAt(x, y, z)) {
+            if (hit) { hit[0] = x; hit[1] = y; hit[2] = z; }
+            if (normal) { normal[0] = nx; normal[1] = ny; normal[2] = nz; }
+            return t;
         }
-        prevT = t;
-        t += step;
-        step = std::min(step * 1.05f, 4.0f);
+        if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; nx = -sx; ny = nz = 0; }
+        else if (ty < tz) { y += sy; t = ty; ty += tdy; ny = -sy; nx = nz = 0; }
+        else { z += sz; t = tz; tz += tdz; nz = -sz; nx = ny = 0; }
     }
     return -1;
 }
+
+float raycastTerrain(v3 o, v3 d, float maxDist) { return raycastBlocks(o, d, maxDist); }
 
 // ---------- set pieces ----------
 void findArenas() {
@@ -230,8 +311,12 @@ void ruinBoxes(const Ruin& r, std::vector<Box>& out) {
 v3 ruinChest(const Ruin& r) { return r.c + v3{0, 0.8f, 0}; }
 
 // ---------- chunks ----------
-void World::init() {
-    for (int i = TERRAIN_SLOTS - 1; i >= 0; i--) freeSlots.push_back(i);
+void World::init() {}
+
+void World::releaseAll(Renderer& r) {
+    for (auto& kv : chunks) r.releaseTerrain(kv.second.mesh);
+    chunks.clear();
+    g_topCache.clear();
 }
 
 Chunk* World::chunkAt(float x, float z) {
@@ -239,32 +324,167 @@ Chunk* World::chunkAt(float x, float z) {
     return it == chunks.end() ? nullptr : &it->second;
 }
 
-void World::genMesh(Chunk& c, Renderer& r) {
-    const int N = TERRAIN_N;
-    const float sp = CHUNK_SIZE / (N - 1);
-    float ox = c.cx * CHUNK_SIZE, oz = c.cz * CHUNK_SIZE;
-    static float H[(TERRAIN_N + 2) * (TERRAIN_N + 2)];
-    const int W = N + 2;
-    for (int j = 0; j < W; j++)
-        for (int i = 0; i < W; i++) H[j * W + i] = terrainHeight(ox + (i - 1) * sp, oz + (j - 1) * sp);
-    Vertex* dst = r.terrainSlot(c.slot);
+// ---------- block mesher ----------
+static v3 blockColor(uint8_t t, int bx, int by, int bz, v3 grassTop) {
+    float v = 0.92f + 0.16f * ((hash3(bx, by * 31 + bz, 7) & 255) / 255.0f);
+    switch (t) {
+    case B_GRASS: return grassTop * v;
+    case B_DIRT: return v3{0.42f, 0.31f, 0.2f} * v;
+    case B_SAND: return v3{0.86f, 0.78f, 0.55f} * v;
+    case B_REDSAND: return v3{0.74f, 0.4f, 0.22f} * v;
+    case B_SNOW: return v3{0.93f, 0.94f, 0.97f} * (0.97f + 0.03f * v);
+    default: return v3{0.5f, 0.48f, 0.46f} * v;
+    }
+}
+
+static void quad(std::vector<Vertex>& out, v3 a, v3 b, v3 c, v3 d, v3 n, v3 ca, v3 cb, v3 cc, v3 cd) {
+    out.push_back({a.x, a.y, a.z, n.x, n.y, n.z, ca.x, ca.y, ca.z});
+    out.push_back({b.x, b.y, b.z, n.x, n.y, n.z, cb.x, cb.y, cb.z});
+    out.push_back({c.x, c.y, c.z, n.x, n.y, n.z, cc.x, cc.y, cc.z});
+    out.push_back({d.x, d.y, d.z, n.x, n.y, n.z, cd.x, cd.y, cd.z});
+}
+
+void World::genMesh(Chunk& c, Renderer& r, int lod) {
+    const int N = (int)(CHUNK_SIZE / VOX);  // 32 blocks per chunk side
+    int ox = c.cx * N, oz = c.cz * N;
+    static std::vector<Vertex> v;
+    v.clear();
     c.minH = 1e9f;
     c.maxH = -1e9f;
-    for (int j = 0; j < N; j++)
-        for (int i = 0; i < N; i++) {
-            float h = H[(j + 1) * W + i + 1];
-            float hx = H[(j + 1) * W + i + 2] - H[(j + 1) * W + i];
-            float hz = H[(j + 2) * W + i + 1] - H[j * W + i + 1];
-            v3 n = norm({-hx, 2 * sp, -hz});
-            float x = ox + i * sp, z = oz + j * sp;
-            v3 col = terrainColor(x, z, h, n);
-            // darken freshly dug ground
-            auto it = g_edits.empty() ? g_edits.end() : g_edits.find(gridKey((int)std::lround(x / GRID), (int)std::lround(z / GRID)));
-            if (it != g_edits.end() && it->second < -0.3f) col = lerp3(col, v3{0.38f, 0.29f, 0.2f}, clampf(-it->second * 0.5f, 0, 0.8f));
-            dst[j * N + i] = {x, h, z, n.x, n.y, n.z, col.x, col.y, col.z};
-            c.minH = std::min(c.minH, h);
-            c.maxH = std::max(c.maxH, h);
-        }
+    if (lod == 0) {
+        // Column tops with a 1-block border.
+        const int W = N + 2;
+        static int top[(32 + 2) * (32 + 2)], ptop[(32 + 2) * (32 + 2)];
+        static v3 grass[(32 + 2) * (32 + 2)];
+        int minY = 1 << 30, maxY = -(1 << 30);
+        for (int j = 0; j < W; j++)
+            for (int i = 0; i < W; i++) {
+                int bx = ox + i - 1, bz = oz + j - 1;
+                int k = j * W + i;
+                ptop[k] = procTop(bx, bz);
+                top[k] = surfaceTop(bx, bz);
+                minY = std::min(minY, std::min(top[k], ptop[k]));
+                maxY = std::max(maxY, std::max(top[k], ptop[k]));
+                float x = (bx + 0.5f) * VOX, z = (bz + 0.5f) * VOX;
+                grass[k] = terrainColor(x, z, top[k] * VOX, terrainNormal(x, z));
+            }
+        // edits can place blocks above the procedural top
+        for (int j = 0; j < W; j++)
+            for (int i = 0; i < W; i++) {
+                auto it = g_vox.find(gridKey(ox + i - 1, oz + j - 1));
+                if (it != g_vox.end())
+                    for (auto& e : it->second) { maxY = std::max(maxY, e.first + 1); minY = std::min(minY, e.first); }
+            }
+        int y0 = minY - 27, y1 = maxY;  // include cave depth
+        int H = y1 - y0 + 1;
+        static std::vector<uint8_t> T;
+        T.assign((size_t)W * W * H, B_AIR);
+        auto idx = [&](int i, int j, int y) { return ((size_t)(y - y0) * W + j) * W + i; };
+        for (int j = 0; j < W; j++)
+            for (int i = 0; i < W; i++) {
+                int bx = ox + i - 1, bz = oz + j - 1, k = j * W + i;
+                auto it = g_vox.find(gridKey(bx, bz));
+                for (int y = y0; y <= y1; y++) {
+                    uint8_t t = procBlock(bx, y, bz, ptop[k]);
+                    if (it != g_vox.end())
+                        for (auto& e : it->second)
+                            if (e.first == y) t = e.second;
+                    T[idx(i, j, y)] = t;
+                }
+            }
+        auto solid = [&](int i, int j, int y) {
+            if (y < y0) return true;
+            if (y > y1) return false;
+            return T[idx(i, j, y)] != B_AIR;
+        };
+        static const int FN[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (int j = 1; j <= N; j++)
+            for (int i = 1; i <= N; i++) {
+                int bx = ox + i - 1, bz = oz + j - 1;
+                v3 g = grass[j * W + i];
+                for (int y = y0; y <= y1; y++) {
+                    uint8_t t = T[idx(i, j, y)];
+                    if (t == B_AIR) continue;
+                    float X0 = bx * VOX, X1 = X0 + VOX, Y0 = y * VOX, Y1 = Y0 + VOX, Z0 = bz * VOX, Z1 = Z0 + VOX;
+                    for (int f = 0; f < 6; f++) {
+                        int ni = i + FN[f][0], nj = j + FN[f][2], ny = y + FN[f][1];
+                        if (solid(ni, nj, ny)) continue;
+                        v3 n{(float)FN[f][0], (float)FN[f][1], (float)FN[f][2]};
+                        v3 col = blockColor(t, bx, y, bz, g);
+                        // grass blocks: green top, dirt sides with a green fringe
+                        if (t == B_GRASS && f != 2) col = f == 3 ? blockColor(B_DIRT, bx, y, bz, g) : lerp3(blockColor(B_DIRT, bx, y, bz, g), g, 0.35f);
+                        if (t == B_SNOW && f != 2 && f != 3) col = lerp3(col, v3{0.5f, 0.48f, 0.46f}, 0.4f);
+                        // Ambient occlusion: count solid neighbours around each corner in the face's outer layer.
+                        auto aoAt = [&](int ax, int ay, int az, int bx2, int by2, int bz2) {
+                            int ox2 = i + FN[f][0], oy2 = y + FN[f][1], oz2 = j + FN[f][2];
+                            bool s1 = solid(ox2 + ax, oz2 + az, oy2 + ay), s2 = solid(ox2 + bx2, oz2 + bz2, oy2 + by2);
+                            bool cc = solid(ox2 + ax + bx2, oz2 + az + bz2, oy2 + ay + by2);
+                            int occ = (s1 && s2) ? 3 : (int)s1 + (int)s2 + (int)cc;
+                            return 1.0f - occ * 0.17f;
+                        };
+                        v3 A, B, C, D;
+                        float a0, a1, a2, a3;
+                        switch (f) {
+                        case 0: A = {X1, Y0, Z0}; B = {X1, Y1, Z0}; C = {X1, Y1, Z1}; D = {X1, Y0, Z1};
+                            a0 = aoAt(0, -1, 0, 0, 0, -1); a1 = aoAt(0, 1, 0, 0, 0, -1); a2 = aoAt(0, 1, 0, 0, 0, 1); a3 = aoAt(0, -1, 0, 0, 0, 1); break;
+                        case 1: A = {X0, Y0, Z1}; B = {X0, Y1, Z1}; C = {X0, Y1, Z0}; D = {X0, Y0, Z0};
+                            a0 = aoAt(0, -1, 0, 0, 0, 1); a1 = aoAt(0, 1, 0, 0, 0, 1); a2 = aoAt(0, 1, 0, 0, 0, -1); a3 = aoAt(0, -1, 0, 0, 0, -1); break;
+                        case 2: A = {X0, Y1, Z0}; B = {X0, Y1, Z1}; C = {X1, Y1, Z1}; D = {X1, Y1, Z0};
+                            a0 = aoAt(-1, 0, 0, 0, 0, -1); a1 = aoAt(-1, 0, 0, 0, 0, 1); a2 = aoAt(1, 0, 0, 0, 0, 1); a3 = aoAt(1, 0, 0, 0, 0, -1); break;
+                        case 3: A = {X0, Y0, Z1}; B = {X0, Y0, Z0}; C = {X1, Y0, Z0}; D = {X1, Y0, Z1};
+                            a0 = aoAt(-1, 0, 0, 0, 0, 1); a1 = aoAt(-1, 0, 0, 0, 0, -1); a2 = aoAt(1, 0, 0, 0, 0, -1); a3 = aoAt(1, 0, 0, 0, 0, 1); break;
+                        case 4: A = {X1, Y0, Z1}; B = {X1, Y1, Z1}; C = {X0, Y1, Z1}; D = {X0, Y0, Z1};
+                            a0 = aoAt(0, -1, 0, 1, 0, 0); a1 = aoAt(0, 1, 0, 1, 0, 0); a2 = aoAt(0, 1, 0, -1, 0, 0); a3 = aoAt(0, -1, 0, -1, 0, 0); break;
+                        default: A = {X0, Y0, Z0}; B = {X0, Y1, Z0}; C = {X1, Y1, Z0}; D = {X1, Y0, Z0};
+                            a0 = aoAt(0, -1, 0, -1, 0, 0); a1 = aoAt(0, 1, 0, -1, 0, 0); a2 = aoAt(0, 1, 0, 1, 0, 0); a3 = aoAt(0, -1, 0, 1, 0, 0); break;
+                        }
+                        quad(v, A, B, C, D, n, col * a0, col * a1, col * a2, col * a3);
+                        c.minH = std::min(c.minH, Y0);
+                        c.maxH = std::max(c.maxH, Y1);
+                    }
+                }
+            }
+    } else {
+        // Far away: coarse columns (2x2 or 4x4 blocks), tops and the visible sides only.
+        int s = lod == 1 ? 2 : 4, M = N / s;
+        auto colTop = [&](int ci, int cj) {  // ci/cj in coarse units relative to chunk, may be -1..M
+            int bx = ox + ci * s + s / 2, bz = oz + cj * s + s / 2;
+            return procTop(bx, bz);
+        };
+        static std::vector<int> CT;
+        CT.assign((M + 2) * (M + 2), 0);
+        for (int j = 0; j < M + 2; j++)
+            for (int i = 0; i < M + 2; i++) CT[j * (M + 2) + i] = colTop(i - 1, j - 1);
+        for (int j = 1; j <= M; j++)
+            for (int i = 1; i <= M; i++) {
+                int t = CT[j * (M + 2) + i];
+                int bx = ox + (i - 1) * s, bz = oz + (j - 1) * s;
+                float X0 = bx * VOX, X1 = X0 + s * VOX, Z0 = bz * VOX, Z1 = Z0 + s * VOX, Y1 = t * VOX;
+                float cx2 = (X0 + X1) * 0.5f, cz2 = (Z0 + Z1) * 0.5f;
+                uint8_t st = surfaceType(bx + s / 2, bz + s / 2, t);
+                v3 g = terrainColor(cx2, cz2, Y1, terrainNormal(cx2, cz2));
+                v3 top = blockColor(st, bx, t, bz, g);
+                quad(v, {X0, Y1, Z0}, {X0, Y1, Z1}, {X1, Y1, Z1}, {X1, Y1, Z0}, {0, 1, 0}, top, top, top, top);
+                v3 side = st == B_GRASS ? blockColor(B_DIRT, bx, t, bz, g) : top * 0.9f;
+                int nb[4] = {CT[j * (M + 2) + i + 1], CT[j * (M + 2) + i - 1], CT[(j + 1) * (M + 2) + i], CT[(j - 1) * (M + 2) + i]};
+                for (int f = 0; f < 4; f++) {
+                    if (nb[f] >= t) continue;
+                    float Y0 = nb[f] * VOX;
+                    v3 hi = side, lo = side * 0.8f;
+                    if (f == 0) quad(v, {X1, Y0, Z0}, {X1, Y1, Z0}, {X1, Y1, Z1}, {X1, Y0, Z1}, {1, 0, 0}, lo, hi, hi, lo);
+                    if (f == 1) quad(v, {X0, Y0, Z1}, {X0, Y1, Z1}, {X0, Y1, Z0}, {X0, Y0, Z0}, {-1, 0, 0}, lo, hi, hi, lo);
+                    if (f == 2) quad(v, {X1, Y0, Z1}, {X1, Y1, Z1}, {X0, Y1, Z1}, {X0, Y0, Z1}, {0, 0, 1}, lo, hi, hi, lo);
+                    if (f == 3) quad(v, {X0, Y0, Z0}, {X0, Y1, Z0}, {X1, Y1, Z0}, {X1, Y0, Z0}, {0, 0, -1}, lo, hi, hi, lo);
+                    c.minH = std::min(c.minH, Y0);
+                }
+                c.minH = std::min(c.minH, Y1);
+                c.maxH = std::max(c.maxH, Y1);
+            }
+    }
+    if (c.minH > c.maxH) c.minH = c.maxH = 0;
+    if (c.mesh >= 0) r.releaseTerrain(c.mesh);
+    c.mesh = r.uploadTerrain(v.data(), (uint32_t)v.size());
+    c.lod = lod;
 }
 
 static bool nearArena(float x, float z, float extra) {
@@ -453,52 +673,44 @@ void World::genContent(Chunk& c, double time) {
     }
 }
 
-void World::remesh(Renderer& r, Chunk& c) {
-    if (freeSlots.empty()) return;
-    int old = c.slot;
-    c.slot = freeSlots.back();
-    freeSlots.pop_back();
-    genMesh(c, r);
-    if (old >= 0) pendingFree.push_back({old, r.frameNo});
+void World::remesh(Renderer& r, Chunk& c, int lod) {
+    genMesh(c, r, lod);
     for (auto& res : c.res) res.pos.y = terrainHeight(res.pos.x, res.pos.z) - 0.15f * res.scale;
     for (auto& d : c.decor) d.pos.y = terrainHeight(d.pos.x, d.pos.z);
 }
 
-void World::dig(Renderer& r, v3 p, float radius, float amount) {
-    int x0 = (int)std::floor((p.x - radius) / GRID), x1 = (int)std::ceil((p.x + radius) / GRID);
-    int z0 = (int)std::floor((p.z - radius) / GRID), z1 = (int)std::ceil((p.z + radius) / GRID);
-    for (int z = z0; z <= z1; z++)
-        for (int x = x0; x <= x1; x++) {
-            float dx = x * GRID - p.x, dz = z * GRID - p.z;
-            float d = std::sqrt(dx * dx + dz * dz);
-            if (d > radius) continue;
-            float k = 1.0f - d / radius;
-            float& e = g_edits[gridKey(x, z)];
-            e = clampf(e - amount * k, -24.0f, 24.0f);
+void World::setBlock(Renderer& r, int bx, int by, int bz, uint8_t type) {
+    auto& col = g_vox[gridKey(bx, bz)];
+    bool found = false;
+    for (auto& e : col)
+        if (e.first == by) { e.second = type; found = true; }
+    if (!found) col.push_back({by, type});
+    const int N = (int)(CHUNK_SIZE / VOX);
+    auto cdiv = [&](int v) { return v >= 0 ? v / N : -((-v + N - 1) / N); };
+    // Rebuild this chunk, plus neighbours when the block sits on a chunk edge (their side faces change).
+    int64_t done[9];
+    int nd = 0;
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) {
+            int64_t k = key(cdiv(bx + dx), cdiv(bz + dz));
+            bool seen = false;
+            for (int i = 0; i < nd; i++) seen |= done[i] == k;
+            if (seen) continue;
+            done[nd++] = k;
+            auto it = chunks.find(k);
+            if (it != chunks.end()) remesh(r, it->second, 0);
         }
-    // Rebuild chunks overlapping the edit (including shared border vertices).
-    int c0 = (int)std::floor((p.x - radius - GRID * 2) / CHUNK_SIZE), c1 = (int)std::floor((p.x + radius + GRID * 2) / CHUNK_SIZE);
-    int d0 = (int)std::floor((p.z - radius - GRID * 2) / CHUNK_SIZE), d1 = (int)std::floor((p.z + radius + GRID * 2) / CHUNK_SIZE);
-    for (int cz = d0; cz <= d1; cz++)
-        for (int cx = c0; cx <= c1; cx++) {
-            auto it = chunks.find(key(cx, cz));
-            if (it != chunks.end()) remesh(r, it->second);
-        }
+    (void)by;
 }
+
+static int lodFor(int dc2) { return dc2 <= 25 ? 0 : (dc2 <= 81 ? 1 : 2); }  // in chunks^2: <=5, <=9, beyond
 
 void World::update(Renderer& r, v3 center, double time, int budget) {
     int ccx = (int)std::floor(center.x / CHUNK_SIZE), ccz = (int)std::floor(center.z / CHUNK_SIZE);
-    for (size_t i = 0; i < pendingFree.size();) {
-        if (r.frameNo > pendingFree[i].second + FRAMES + 1) {
-            freeSlots.push_back(pendingFree[i].first);
-            pendingFree[i] = pendingFree.back();
-            pendingFree.pop_back();
-        } else i++;
-    }
     for (auto it = chunks.begin(); it != chunks.end();) {
         int dx = it->second.cx - ccx, dz = it->second.cz - ccz;
         if (dx * dx + dz * dz > (VIEW_CHUNKS + 2) * (VIEW_CHUNKS + 2)) {
-            if (it->second.slot >= 0) pendingFree.push_back({it->second.slot, r.frameNo});
+            r.releaseTerrain(it->second.mesh);
             it = chunks.erase(it);
         } else ++it;
     }
@@ -513,14 +725,23 @@ void World::update(Renderer& r, v3 center, double time, int budget) {
         }
     std::sort(want.begin(), want.end(), [](const Want& a, const Want& b) { return a.d < b.d; });
     for (auto& w : want) {
-        if (budget-- <= 0 || freeSlots.empty()) break;
+        if (budget <= 0) break;
         Chunk c;
         c.cx = w.cx;
         c.cz = w.cz;
-        c.slot = freeSlots.back();
-        freeSlots.pop_back();
-        genMesh(c, r);
+        int lod = lodFor(w.d);
+        genMesh(c, r, lod);
         genContent(c, time);
+        budget -= lod == 0 ? 3 : 1;
         chunks.emplace(key(w.cx, w.cz), std::move(c));
+    }
+    // Swap detail levels as the player moves (closest first, a couple per frame).
+    int swaps = 2;
+    for (auto& kv : chunks) {
+        if (swaps <= 0) break;
+        Chunk& c = kv.second;
+        int dx = c.cx - ccx, dz = c.cz - ccz;
+        int lod = lodFor(dx * dx + dz * dz);
+        if (lod != c.lod) { remesh(r, c, lod); swaps--; }
     }
 }

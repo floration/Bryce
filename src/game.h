@@ -49,7 +49,7 @@ struct Player {
 };
 
 // ---------------- building ----------------
-enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR };
+enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL };
 struct PieceDef { const char* name; PieceShape shape; int cost[IT_COUNT]; v3 color; int req; };  // req: 0 none, 2 colossus heart
 extern const PieceDef PIECES[];
 extern const int PIECE_COUNT;

@@ -7,6 +7,7 @@
 //                                   W  S  Cu Fe Au Cr Ru Gel Berry
 #define COST(w, s, cu, fe, au, cr, ru, gel) {w, s, cu, fe, au, cr, ru, gel, 0}
 const PieceDef PIECES[] = {
+    {"Dirt block", SH_VOXEL, {0, 0, 0, 0, 0, 0, 0, 0, 0, 1}, {0.45f, 0.33f, 0.22f}, 0},
     {"Wood floor", SH_FLOOR, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.62f, 0.44f, 0.27f}, 0},
     {"Wood wall", SH_WALL, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.6f, 0.42f, 0.26f}, 0},
     {"Wood block", SH_BLOCK, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.58f, 0.4f, 0.24f}, 0},
@@ -73,7 +74,7 @@ float Player::maxHp() const { return 100.0f + ARMOR[G.armor].hp + G.vitality * 1
 // ---------------- collision geometry ----------------
 bool isFurniture(int def) {
     PieceShape s = PIECES[def].shape;
-    return s >= SH_WORKBENCH && s != SH_DOOR;
+    return s >= SH_WORKBENCH && s != SH_DOOR && s != SH_VOXEL;
 }
 v3 pieceOrigin(const Piece& p) { return {p.x * CELL, p.y * CELL, p.z * CELL}; }
 v3 pieceCenter(const Piece& p) {
@@ -126,6 +127,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_LAMP: out.push_back({o + v3{0.85f, 0, 0.85f}, o + v3{1.15f, 2.2f, 1.15f}}); break;
     case SH_CAMPFIRE: break;  // walk-through
     case SH_BED: out.push_back({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.55f, 1.8f}}); break;
+    case SH_VOXEL: out.push_back(cellBox(o, {0, 0, 0}, {2, 2, 2})); break;  // ghost only
     default: break;
     }
 }
@@ -288,7 +290,8 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     v3 nb{0, 1, 0};
     int pidx = -1;
     bool hitBox = rayBoxes(o, d, maxT, tb, nb, &pidx);
-    float tt = raycastTerrain(o, d, maxT);
+    int thb[3], thn[3] = {0, 1, 0};
+    float tt = raycastBlocks(o, d, maxT, thb, thn);
     bool hitT = tt > 0;
     if (!hitBox && !hitT) return;
     if (rmb && placeCd <= 0 && hitBox && pidx >= 0 && (!hitT || tb <= tt)) {
@@ -309,8 +312,7 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     v3 p;
     if (hitBox && (!hitT || tb <= tt)) p = o + d * tb + nb * 0.3f;
     else {
-        p = o + d * tt;
-        p.y += 0.25f;
+        p = o + d * tt + v3{(float)thn[0], (float)thn[1], (float)thn[2]} * 0.3f;  // the cell in front of the face we hit
     }
     const PieceDef& def = PIECES[buildPiece];
     Piece g{};
@@ -332,6 +334,7 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     }
     ghost = g;
     bool occupied = findPiece(g.x, g.y, g.z, layerOf(g)) >= 0;
+    if (def.shape == SH_VOXEL && solidAt(g.x, g.y, g.z)) occupied = true;
     // Doors are two cells tall: keep the edge above (and below for walls) free.
     if (def.shape == SH_DOOR && findPiece(g.x, g.y + 1, g.z, layerOf(g)) >= 0) occupied = true;
     if (def.shape == SH_WALL || def.shape == SH_DOOR) {
@@ -354,6 +357,11 @@ void updateBuild(float dt, bool lmb, bool rmb) {
         else if (!afford) { msg("Not enough materials.", {1, 0.6f, 0.4f}); audio::play(SFX_UI, 0.5f, 0.6f); }
         else if (ghostValid) {
             pay(def.cost);
+            if (def.shape == SH_VOXEL) {
+                W.setBlock(R, g.x, g.y, g.z, B_DIRT);
+                audio::play(SFX_STEP, 0.9f, 0.7f);
+                return;
+            }
             pieces.push_back(g);
             if (def.shape == SH_BED) {
                 spawnPoint = pieceOrigin(g) + v3{1.0f, 0.6f, 1.0f};
@@ -377,7 +385,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 6;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 7;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -389,9 +397,14 @@ void saveGame() {
     uint32_t n = (uint32_t)pieces.size();
     W1(f, n);
     for (auto& p : pieces) W1(f, p);
-    n = (uint32_t)g_edits.size();
+    n = 0;
+    for (auto& c : g_vox) n += (uint32_t)c.second.size();
     W1(f, n);
-    for (auto& e : g_edits) { W1(f, e.first); W1(f, e.second); }
+    for (auto& c : g_vox)
+        for (auto& e : c.second) {
+            int32_t bx = (int32_t)(c.first >> 32), bz = (int32_t)(uint32_t)(c.first & 0xffffffff);
+            W1(f, bx); W1(f, bz); W1(f, e.first); W1(f, e.second);
+        }
     n = (uint32_t)W.depleted.size();
     W1(f, n);
     for (auto& e : W.depleted) { W1(f, e.first); W1(f, e.second); }
@@ -406,11 +419,11 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 6;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 7;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod) && R1(f, G);
-    for (int i = 0; ok && i < IT_COUNT; i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 7 ? (int)IT_COUNT : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {
@@ -462,7 +475,16 @@ bool loadGame() {
             }
         }
     }
-    if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { int64_t k; float v; ok = R1(f, k) && R1(f, v); g_edits[k] = v; }
+    if (ok && R1(f, n)) {
+        if (ver >= 7)
+            for (uint32_t i = 0; ok && i < n; i++) {
+                int32_t bx, bz; int by; uint8_t t;
+                ok = R1(f, bx) && R1(f, bz) && R1(f, by) && R1(f, t);
+                if (ok) g_vox[gridKey(bx, bz)].push_back({by, t});
+            }
+        else
+            for (uint32_t i = 0; ok && i < n; i++) { int64_t k; float v; ok = R1(f, k) && R1(f, v); }  // old height edits don't apply to blocks
+    }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { uint32_t k; double v; ok = R1(f, k) && R1(f, v); W.depleted[k] = v; }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { uint32_t k; ok = R1(f, k); W.openedChests.insert(k); }
     fclose(f);
@@ -474,13 +496,13 @@ bool loadGame() {
 void newGame() {
     DeleteFileA(savePath().c_str());
     pieces.clear();
-    g_edits.clear();
+    g_vox.clear();
     W.depleted.clear();
     W.openedChests.clear();
     for (auto& kv : W.chunks) {
-        if (kv.second.slot >= 0) W.pendingFree.push_back({kv.second.slot, R.frameNo});
+        (void)kv;
     }
-    W.chunks.clear();
+    W.releaseAll(R);
     for (int i = 0; i < IT_COUNT; i++) inv[i] = 0;
     G = Gear{};
     hasBedSpawn = false;

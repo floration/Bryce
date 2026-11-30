@@ -43,7 +43,7 @@ float g_fps = 60, helpT = 16;
 bool showHelp = false;
 
 static const float DAY_LEN = 720.0f;
-static float deathT = 0, fireCd = 0, harvestTick = 0, digCd = 0;
+static float deathT = 0, fireCd = 0, harvestTick = 0, digCd = 0, g_stepSmooth = 0;
 
 // ============================================================ platform
 static HWND g_hwnd;
@@ -394,21 +394,41 @@ static bool harvest(float dt) {
     return true;
 }
 
-static void digGround() {
-    float tt = raycastTerrain(eye, camF, 8.0f);
-    if (tt < 0) return;
+// Break the block under the crosshair (hold RMB). Picks and drills dig fastest.
+static void digGround(float dt) {
+    static int cur[3] = {0, -99999, 0};
+    static float prog = 0, tick = 0;
+    int hb[3], hn[3];
+    float tt = raycastBlocks(eye, camF, 9.0f, hb, hn);
+    if (tt < 0) { prog = 0; return; }
     float tb;
     v3 nb;
     if (rayBoxes(eye, camF, tt, tb, nb, nullptr)) return;
-    v3 p = eye + camF * tt;
+    if (hb[0] != cur[0] || hb[1] != cur[1] || hb[2] != cur[2]) { cur[0] = hb[0]; cur[1] = hb[1]; cur[2] = hb[2]; prog = 0; }
+    uint8_t type = blockAt(hb[0], hb[1], hb[2]);
     const ToolDef& t = TOOLS[curTool()];
-    float power = t.power * (t.kind == TK_PICK || t.kind == TK_DRILL ? 1.0f : 0.6f);
-    W.dig(R, p, 1.4f + t.tier * 0.25f, 0.2f + 0.2f * power);
-    digCd = t.kind == TK_DRILL ? 0.18f : 0.35f;
-    burst(p, {0.45f, 0.35f, 0.25f}, 10, 4, 0.1f, 0.6f, true, 0.0f);
-    audio::play(SFX_HARVEST_STONE, 0.6f, rng.range(0.7f, 0.9f));
-    static int digCount = 0;
-    if (++digCount % 3 == 0) addItem(IT_STONE, 1, true);
+    float power = t.power * (t.kind == TK_PICK || t.kind == TK_DRILL ? 1.3f : 0.7f);
+    float hard = type == B_STONE ? 1.6f : (type == B_SNOW ? 0.35f : 0.6f);
+    prog += dt * power / hard;
+    if (swingT <= 0.05f) swingT = 1.0f;
+    v3 p = eye + camF * tt;
+    char b[64];
+    snprintf(b, sizeof b, "Digging %s  %d%%", BLOCK_NAMES[type], (int)std::min(99.0f, prog * 100));
+    hudHint = b;
+    tick -= dt;
+    if (tick <= 0) {
+        tick = 0.25f;
+        audio::play(type == B_STONE ? SFX_HARVEST_STONE : SFX_STEP, 0.6f, rng.range(0.8f, 1.0f));
+        burst(p, type == B_STONE ? v3{0.5f, 0.5f, 0.5f} : v3{0.45f, 0.35f, 0.25f}, 4, 3, 0.08f, 0.5f, true, 0.0f);
+    }
+    if (prog >= 1.0f) {
+        prog = 0;
+        W.setBlock(R, hb[0], hb[1], hb[2], B_AIR);
+        burst(v3{(hb[0] + 0.5f) * VOX, (hb[1] + 0.5f) * VOX, (hb[2] + 0.5f) * VOX}, type == B_STONE ? v3{0.5f, 0.5f, 0.5f} : v3{0.45f, 0.35f, 0.25f}, 16, 5, 0.14f, 0.8f, true, 0.0f);
+        audio::play(SFX_BREAK, 0.6f, type == B_STONE ? 1.1f : 0.8f);
+        if (type == B_STONE) addItem(IT_STONE, 1, true);
+        else if (type != B_SNOW) addItem(IT_DIRT, 1, true);
+    }
 }
 
 static void openChest() {
@@ -511,7 +531,7 @@ static void updatePlayer(float dt) {
     v3 n = terrainNormal(P.pos.x, P.pos.z);
     v3 downhill = norm(v3{n.x, 0, n.z});
     float slopeDeg = std::acos(clampf(n.y, -1, 1)) * 180.0f / PI;
-    bool onTerrain = P.pos.y - terrainHeight(P.pos.x, P.pos.z) < 0.1f;
+    bool onTerrain = false;  // block terrain: ledges are handled by stepping, not slopes
     if (P.onGround && onTerrain && len(wish) > 0 && slopeDeg > 3) {
         float uphill = -dot(wish, downhill);  // >0 when walking uphill
         if (uphill > 0) {
@@ -561,36 +581,57 @@ static void updatePlayer(float dt) {
         burst(P.pos + v3{0, 1, 0}, {0.6f, 0.9f, 1.0f}, 14, 4, 0.08f, 0.4f, false, 1.5f);
         audio::play(SFX_SHOOT, 0.4f, 0.5f);
     }
-    float ground = terrainHeight(P.pos.x, P.pos.z);
-    v3 np = P.pos + P.vel * dt;
-    float gNew = terrainHeight(np.x, np.z);
-    // Hard block: never step up onto terrain steeper than 60 degrees.
-    float hstep = len(v3{np.x - P.pos.x, 0, np.z - P.pos.z});
-    if (P.onGround && gNew > ground + 0.02f && hstep > 1e-4f && (gNew - ground) / hstep > 1.732f) {
-        np.x = P.pos.x;
-        np.z = P.pos.z;
+    // ---- block collision: move one axis at a time, step up a single block when walking into a ledge ----
+    auto bodyHits = [&](v3 p) {
+        int x0 = vfloor(p.x - PLAYER_R), x1 = vfloor(p.x + PLAYER_R), z0 = vfloor(p.z - PLAYER_R), z1 = vfloor(p.z + PLAYER_R);
+        int y0 = vfloor(p.y + 0.02f), y1 = vfloor(p.y + PLAYER_H - 0.02f);
+        for (int y = y0; y <= y1; y++)
+            for (int z = z0; z <= z1; z++)
+                for (int x = x0; x <= x1; x++)
+                    if (solidAt(x, y, z)) return true;
+        return false;
+    };
+    v3 np = P.pos;
+    bool wasGround = P.onGround;
+    float fallSpeed = P.vel.y;
+    for (int axis = 0; axis < 2; axis++) {
+        v3 tryP = np;
+        if (axis == 0) tryP.x += P.vel.x * dt; else tryP.z += P.vel.z * dt;
+        if (!bodyHits(tryP)) { np = tryP; continue; }
+        v3 up = tryP;
+        up.y = (vfloor(np.y + 0.02f) + 1) * VOX;
+        if ((wasGround || P.inWater) && up.y - np.y <= VOX + 0.05f && !bodyHits(up)) {
+            g_stepSmooth += up.y - np.y;
+            np = up;
+            continue;
+        }
+        if (axis == 0) P.vel.x = 0; else P.vel.z = 0;
     }
     W.forNearbyRes(np, 6, [&](Resource& r) {
         if (r.type == RES_BERRY) return;
-        float rad = (RES_DEFS[r.type].tree ? (r.type == RES_REDWOOD ? 0.8f : 0.4f) : 0.95f) * r.scale + 0.35f;
+        float rad = (RES_DEFS[r.type].tree ? (r.type == RES_REDWOOD ? 0.8f : 0.4f) : 0.95f) * r.scale + PLAYER_R;
         float dx = np.x - r.pos.x, dz = np.z - r.pos.z, d2 = dx * dx + dz * dz;
         if (d2 < rad * rad && np.y < r.pos.y + (RES_DEFS[r.type].tree ? 6.0f : 1.4f) * r.scale) {
             float d = std::sqrt(d2) + 1e-4f;
-            np.x = r.pos.x + dx / d * rad;
-            np.z = r.pos.z + dz / d * rad;
+            v3 pushed{r.pos.x + dx / d * rad, np.y, r.pos.z + dz / d * rad};
+            if (!bodyHits(pushed)) np = pushed;
         }
     });
-    gNew = terrainHeight(np.x, np.z);
-    bool wasGround = P.onGround;
-    float fallSpeed = P.vel.y;
-    P.onGround = false;
-    if (np.y <= gNew) {
-        np.y = gNew;
-        if (P.vel.y < 0) P.vel.y = 0;
-        P.onGround = true;
-    } else if (np.y - gNew < 0.08f && P.vel.y <= 0) {
-        np.y = gNew;
-        P.onGround = true;
+    {
+        v3 vy = np;
+        vy.y += P.vel.y * dt;
+        P.onGround = false;
+        if (bodyHits(vy)) {
+            if (P.vel.y <= 0) { vy.y = (vfloor(vy.y + 0.02f) + 1) * VOX; P.onGround = true; }
+            else vy.y = vfloor(vy.y + PLAYER_H) * VOX - PLAYER_H - 0.01f;
+            if (bodyHits(vy)) vy = np;  // fallback: stay put
+            P.vel.y = 0;
+        } else {
+            v3 probe = vy;
+            probe.y -= 0.06f;
+            if (P.vel.y <= 0 && bodyHits(probe)) P.onGround = true;
+        }
+        np = vy;
     }
     collideBoxes(np, P.vel.y, P.onGround);
     if (P.onGround && !wasGround && fallSpeed < -9.0f) {
@@ -662,7 +703,7 @@ static void updatePlayer(float dt) {
             if (mobInReach(T)) { if (fireCd <= 0) meleeAttack(); }
             else if (!harvest(dt) && fireCd <= 0) meleeAttack();
         }
-        if (!trig && trigR && digCd <= 0) digGround();
+        if (!trig && trigR) digGround(dt);
     }
     // Hammer: click places one piece; hold Shift + LMB to paint continuously.
     if (T.kind == TK_HAMMER) updateBuild(dt, (trig && !mouseLPrev) || (trig && keys[VK_SHIFT]), trigR);
@@ -675,7 +716,8 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
     camR = norm(cross(camF, {0, 1, 0}));
     camU = cross(camR, camF);
     float bobY = P.onGround ? std::sin(P.bob * 2) * 0.04f : 0;
-    eye = P.pos + v3{0, dead ? 0.6f : EYE_H + bobY, 0};
+    g_stepSmooth = std::max(0.0f, g_stepSmooth - g_stepSmooth * std::min(1.0f, 12.0f * (1.0f / std::max(g_fps, 30.0f))) - 0.002f);
+    eye = P.pos + v3{0, dead ? 0.6f : EYE_H + bobY - g_stepSmooth, 0};
     if (shakeAmt > 0) {
         float k = shakeAmt * shakeAmt * 0.25f, t = (float)gtime * 60.0f;
         eye += camR * (std::sin(t * 1.3f) * k) + camU * (std::sin(t * 1.7f + 1.0f) * k);
@@ -695,10 +737,10 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
     slots.clear();
     for (auto& kv : W.chunks) {
         const Chunk& c = kv.second;
-        if (c.slot < 0) continue;
+        if (c.mesh < 0) continue;
         v3 ctr{(c.cx + 0.5f) * CHUNK_SIZE, (c.minH + c.maxH) * 0.5f, (c.cz + 0.5f) * CHUNK_SIZE};
         float hr = (c.maxH - c.minH) * 0.5f;
-        if (FR.sphere(ctr, std::sqrt(CHUNK_SIZE * CHUNK_SIZE * 0.5f + hr * hr))) slots.push_back(c.slot);
+        if (FR.sphere(ctr, std::sqrt(CHUNK_SIZE * CHUNK_SIZE * 0.5f + hr * hr))) slots.push_back(c.mesh);
     }
     drawWorld();
 
@@ -751,9 +793,9 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         if (on)
             for (auto& kv : W.chunks) {
                 const Chunk& ch = kv.second;
-                if (ch.slot < 0) continue;
+                if (ch.mesh < 0) continue;
                 float dx = (ch.cx + 0.5f) * CHUNK_SIZE - P.pos.x, dz = (ch.cz + 0.5f) * CHUNK_SIZE - P.pos.z;
-                if (dx * dx + dz * dz < 230.0f * 230.0f) shadowSlots.push_back(ch.slot);
+                if (dx * dx + dz * dz < 230.0f * 230.0f) shadowSlots.push_back(ch.mesh);
             }
     }
     // Point lights from placed light sources, nearest first.
