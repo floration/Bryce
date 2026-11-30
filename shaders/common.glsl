@@ -71,7 +71,7 @@ float cloudShadow(vec3 p) {
     float t = ((CLOUD_BOT + CLOUD_TOP) * 0.5 - p.y) / L.y;
     if (t < 0.0) return 1.0;
     vec2 q = p.xz + L.xz * t;
-    return mix(1.0, 0.25, smoothstep(0.08, 0.35, cloudCoverage(q)));
+    return mix(1.0, 0.45, smoothstep(0.1, 0.45, cloudCoverage(q)));
 }
 
 // ---------------- sky colours ----------------

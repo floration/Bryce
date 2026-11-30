@@ -78,31 +78,22 @@ float worley3(vec3 p) {
     return sqrt(md);
 }
 
-float cloudHeight01(vec3 p) {
-    vec3 c = vec3(u.cam.x, -PLANET, u.cam.z);
-    float h = length(p - c) - PLANET;
-    return (h - CLOUD_BOT) / (CLOUD_TOP - CLOUD_BOT);
+float galaxyDust(vec2 uv);
+
+float worley2(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    float md = 1.0;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(x, y);
+            vec2 o = hash33(vec3(i + g, 3.7)).xy;
+            vec2 r = g + o - f;
+            md = min(md, dot(r, r));
+        }
+    return sqrt(md);
 }
 
-float cloudDensity(vec3 p, bool cheap) {
-    float h = cloudHeight01(p);
-    if (h < 0.0 || h > 1.0) return 0.0;
-    float cov = cloudCoverage(p.xz);
-    if (cov <= 0.0) return 0.0;
-    // Cumulus profile: flat dark base, domes rising where coverage is thick.
-    float top = 0.3 + 0.7 * cov;
-    float profile = smoothstep(0.0, 0.07, h) * smoothstep(top, top * 0.45, h);
-    vec3 q = p + vec3(cloudWind().x, u.atmo.w * 0.6, cloudWind().y);
-    // Billowy base shape: inverted Worley (cauliflower) blended with value noise.
-    float wor = 1.0 - worley3(q * 0.0022);
-    float base = cov * profile;
-    base = clamp((base - (1.0 - (wor * 0.6 + vnoise3(q * 0.0035) * 0.4)) * 0.55) / 0.45, 0.0, 1.0);
-    if (base <= 0.0 || cheap) return base;
-    // Detail erosion, stronger near the base (wispy bottoms, crisp tops).
-    float det = vnoise3(q * 0.013) * 0.6 + (1.0 - worley3(q * 0.009)) * 0.4;
-    float erode = mix(det, 1.0 - det, clamp(h * 3.0, 0.0, 1.0)) * 0.35;
-    return clamp((base - erode) / (1.0 - erode), 0.0, 1.0);
-}
+float altitudeOf(vec3 p) { return length(p - vec3(u.cam.x, -PLANET, u.cam.z)) - PLANET; }
 
 vec2 shellHit(vec3 ro, vec3 rd, float r) {
     vec3 c = vec3(ro.x, -PLANET, ro.z);
@@ -113,10 +104,49 @@ vec2 shellHit(vec3 ro, vec3 rd, float r) {
     return vec2(-b - hh, -b + hh);
 }
 
-vec4 renderClouds(vec3 ro, vec3 rd, vec3 L, vec3 lightCol, vec3 skyAmb, vec3 groundAmb) {
+// Each cloud type has its own slowly changing weather (0 = absent, 1 = full).
+float layerCover(float phase, float base, float amp) {
+    float t = u.atmo.w;
+    return clamp(base + amp * sin(t * 0.0021 + phase) + amp * 0.6 * sin(t * 0.0067 + phase * 2.3) + (u.atmo.z - 0.45) * 0.6, 0.0, 1.0);
+}
+
+// --- low, volumetric: fair-weather cumulus (1000-1600) and stratocumulus (650-900) ---
+const float CU_BOT = 1000.0, CU_TOP = 1600.0, SC_BOT = 650.0, SC_TOP = 900.0;
+float lowDensity(vec3 p, bool cheap) {
+    float alt = altitudeOf(p);
+    vec3 q = p + vec3(cloudWind().x, u.atmo.w * 0.6, cloudWind().y);
+    float d = 0.0;
+    if (alt > CU_BOT && alt < CU_TOP) {
+        float h = (alt - CU_BOT) / (CU_TOP - CU_BOT);
+        float cov = cloudCoverage(p.xz) * layerCover(0.0, 0.55, 0.3);
+        if (cov > 0.0) {
+            float top = 0.35 + 0.65 * cov;
+            float prof = smoothstep(0.0, 0.1, h) * smoothstep(top, top * 0.5, h);
+            float wor = 1.0 - worley3(q * 0.0026);
+            float base = clamp((cov * prof - (1.0 - (wor * 0.65 + vnoise3(q * 0.004) * 0.35)) * 0.6) / 0.4, 0.0, 1.0);
+            if (base > 0.0 && !cheap) {
+                float det = vnoise3(q * 0.016) * 0.6 + (1.0 - worley3(q * 0.011)) * 0.4;
+                base = clamp(base - det * 0.4 * (1.0 - h * 0.5), 0.0, 1.0);
+            }
+            d = base * 0.55;
+        }
+    } else if (alt > SC_BOT && alt < SC_TOP) {
+        float h = (alt - SC_BOT) / (SC_TOP - SC_BOT);
+        vec2 sq = (p.xz + cloudWind() * 0.7) * 0.0009;
+        float cov = layerCover(2.1, 0.3, 0.35);
+        float patchy = smoothstep(0.35, 0.7, vnoise(sq * 0.25) * 0.6 + vnoise(sq * 0.6) * 0.4);
+        float lumps = 1.0 - worley2(sq * 3.0);
+        float prof = smoothstep(0.0, 0.25, h) * smoothstep(1.0, 0.45 + lumps * 0.3, h);
+        float base = clamp(patchy * cov * prof * (0.55 + lumps * 0.7) - 0.25, 0.0, 1.0);
+        if (base > 0.0 && !cheap) base = clamp(base - vnoise3(q * 0.02) * 0.25, 0.0, 1.0);
+        d = base * 0.45;
+    }
+    return d;
+}
+
+vec4 renderLowClouds(vec3 ro, vec3 rd, vec3 L, vec3 lightCol, vec3 skyAmb, vec3 groundAmb) {
     if (rd.y < -0.02) return vec4(0.0, 0.0, 0.0, 1.0);
-    // Camera sits below the deck: enter at the inner shell, leave at the outer shell.
-    float t0 = shellHit(ro, rd, PLANET + CLOUD_BOT).y, t1 = shellHit(ro, rd, PLANET + CLOUD_TOP).y;
+    float t0 = shellHit(ro, rd, PLANET + SC_BOT).y, t1 = shellHit(ro, rd, PLANET + CU_TOP).y;
     if (t0 <= 0.0 || t1 <= t0) return vec4(0.0, 0.0, 0.0, 1.0);
     t1 = min(t1, t0 + 7000.0);
     const int STEPS = 40;
@@ -125,20 +155,19 @@ vec4 renderClouds(vec3 ro, vec3 rd, vec3 L, vec3 lightCol, vec3 skyAmb, vec3 gro
     float T = 1.0;
     vec3 Lsum = vec3(0.0);
     float mu = dot(rd, L);
-    const float sigma = 0.03;
-    float lsteps[6] = float[6](25.0, 50.0, 100.0, 180.0, 300.0, 700.0);
+    const float sigma = 0.018;
+    float lsteps[4] = float[4](40.0, 110.0, 230.0, 480.0);
     for (int i = 0; i < STEPS; i++) {
         vec3 p = ro + rd * t;
-        float d = cloudDensity(p, false);
+        float d = lowDensity(p, false);
         if (d > 0.003) {
             float od = 0.0, prev = 0.0;
-            for (int j = 0; j < 6; j++) {
-                float s = lsteps[j];
-                od += cloudDensity(p + L * s, true) * (s - prev);
-                prev = s;
+            for (int j = 0; j < 4; j++) {
+                od += lowDensity(p + L * lsteps[j], true) * (lsteps[j] - prev);
+                prev = lsteps[j];
             }
-            float h = clamp(cloudHeight01(p), 0.0, 1.0);
-            // Multiple scattering approximation (3 octaves): light leaks deep into the cloud.
+            float alt = altitudeOf(p);
+            float h = clamp((alt - SC_BOT) / (CU_TOP - SC_BOT), 0.0, 1.0);
             vec3 direct = vec3(0.0);
             float a = 1.0, bb = 1.0, c = 1.0;
             for (int k = 0; k < 3; k++) {
@@ -146,24 +175,73 @@ vec4 renderClouds(vec3 ro, vec3 rd, vec3 L, vec3 lightCol, vec3 skyAmb, vec3 gro
                 direct += lightCol * a * exp(-od * sigma * bb) * ph;
                 a *= 0.5; bb *= 0.5; c *= 0.5;
             }
-            float powder = 1.0 - exp(-d * 4.0);
-            // Silver lining: thin edges facing the light blaze with forward scattering.
-            direct += lightCol * phaseHG(mu, 0.9) * exp(-od * sigma * 0.3) * (1.0 - d) * 2.5;
-            // Ambient: sky light on top, warm ground bounce on the underside.
+            direct += lightCol * phaseHG(mu, 0.9) * exp(-od * sigma * 0.3) * (1.0 - d) * 2.0;  // silver lining
+            float powder = 1.0 - exp(-d * 5.0);
             vec3 amb = mix(groundAmb, skyAmb, smoothstep(0.0, 0.8, h));
-            vec3 lum = direct * mix(0.55, 1.0, powder) + amb * (0.6 + 0.4 * h);
+            vec3 lum = direct * mix(0.6, 1.0, powder) + amb * (0.65 + 0.35 * h);
             float dT = exp(-d * sigma * dt);
             Lsum += T * lum * (1.0 - dT);
             T *= dT;
-            if (T < 0.015) break;
+            if (T < 0.02) break;
         }
         t += dt;
     }
-    // Aerial perspective: distant clouds melt into the horizon haze.
-    float aer = 1.0 - exp(-max(t0 - 1200.0, 0.0) * 0.00011);
-    vec3 hz = horizonColor(rd);
-    Lsum = mix(Lsum, hz * (1.0 - T), aer);
+    float aer = 1.0 - exp(-max(t0 - 1200.0, 0.0) * 0.0001);
+    Lsum = mix(Lsum, horizonColor(rd) * (1.0 - T), aer);
     return vec4(Lsum, T);
+}
+
+// --- mid/high thin layers, evaluated as slabs (one lookup each) ---
+// kind 0: altocumulus (2300, small cells), 1: altostratus (3000, grey veil), 2: cirrus (6000, wispy ice streaks)
+float slabDensity(int kind, vec2 xz) {
+    vec2 w = cloudWind();
+    if (kind == 0) {
+        vec2 q = (xz + w * 1.3) * 0.0035;
+        q += vec2(vnoise(q * 0.6), vnoise(q * 0.6 + 5.0)) * 1.4;  // warp the cells into irregular rows
+        float cells = 1.0 - worley2(q);
+        float sz = vnoise(q * 0.35) * 0.3;
+        float patchy = smoothstep(0.5, 0.8, vnoise(xz * 0.00022 + 3.0) * 0.7 + vnoise(xz * 0.0007) * 0.3);
+        float puff = smoothstep(0.6 - sz, 0.92 - sz, cells) * (0.45 + 0.55 * vnoise(q * 2.3));
+        return puff * patchy * layerCover(4.0, 0.25, 0.4);
+    } else if (kind == 1) {
+        vec2 q = (xz + w * 1.8) * 0.00012;
+        float v = vnoise(q) * 0.55 + vnoise(q * 2.3) * 0.3 + vnoise(q * 9.0) * 0.15;
+        return smoothstep(0.42, 0.8, v) * layerCover(1.3, 0.2, 0.35);
+    }
+    // cirrus: streaks stretched along the high-altitude wind
+    vec2 dir = normalize(vec2(0.8, 0.35));
+    vec2 r = vec2(dot(xz, dir), dot(xz, vec2(-dir.y, dir.x))) + vec2(u.atmo.w * 25.0, 0.0);
+    vec2 q = r * vec2(0.00011, 0.0011);
+    q += vec2(vnoise(q * 0.4) * 2.0, 0.0);
+    float v = galaxyDust(q);
+    float hooks = vnoise(r * vec2(0.0004, 0.0004));
+    return smoothstep(0.52, 0.8, v) * smoothstep(0.3, 0.6, hooks) * layerCover(5.2, 0.4, 0.35);
+}
+
+vec3 renderSlab(vec3 col, int kind, vec3 ro, vec3 rd, vec3 L, vec3 lightCol, vec3 skyAmb) {
+    float alt = kind == 0 ? 2300.0 : (kind == 1 ? 3000.0 : 6000.0);
+    float th = kind == 0 ? 140.0 : (kind == 1 ? 350.0 : 250.0);
+    float t = shellHit(ro, rd, PLANET + alt).y;
+    if (t <= 0.0 || rd.y < -0.02) return col;
+    vec3 p = ro + rd * t;
+    float d = slabDensity(kind, p.xz);
+    if (d <= 0.001) return col;
+    float path = max(shellHit(ro, rd, PLANET + alt + th).y - t, th);
+    path = min(path, th * 12.0);
+    float sigma = kind == 0 ? 0.0035 : (kind == 1 ? 0.0012 : 0.0016);
+    float T = exp(-d * sigma * path);
+    // Self-shadowing toward the light, and a phase function per cloud type.
+    float dl = slabDensity(kind, p.xz + L.xz * (th / max(L.y, 0.12)));
+    float beer = exp(-dl * sigma * th * 1.5);
+    float mu = dot(rd, L);
+    float g = kind == 2 ? 0.75 : 0.6;
+    float ph = mix(phaseHG(mu, g), phaseHG(mu, -0.2), 0.3) * 4.0 * PI_;
+    vec3 lum = lightCol * beer * ph * (kind == 1 ? 0.7 : 1.0) + skyAmb * (kind == 2 ? 1.3 : 1.0);
+    // Fade into the horizon haze far away.
+    float aer = 1.0 - exp(-max(t - 3000.0, 0.0) * 0.00005);
+    lum = mix(lum, horizonColor(rd), aer);
+    float a = (1.0 - T) * (1.0 - aer * 0.7);
+    return col * (1.0 - a) + lum * a;
 }
 
 // ---------------- night sky ----------------
@@ -201,30 +279,26 @@ vec3 nightSky(vec3 d) {
     vec3 sd = rotAxis(pole, -u.atmo.x * 2.0 * PI_) * d;
     vec3 col = vec3(0.0);
 
-    // Galaxy band: warm core bulge, blue-white arms, pink star-forming knots, sharp dust lanes.
+    // Galaxy band: made of stars and nebulae, not a painted smear.
     vec3 gN = normalize(vec3(0.35, 0.25, 0.9));
     vec3 gC = normalize(cross(gN, vec3(0.0, 1.0, 0.0)));  // galactic centre direction
-    float b = dot(sd, gN);
     vec3 gB = cross(gN, gC);
-    vec2 guv = vec2(atan(dot(sd, gB), dot(sd, gC)), b);
-    float band = exp(-b * b / 0.010);
-    float bulge = exp(-guv.x * guv.x * 5.0) * exp(-b * b / 0.012);
-    float clouds = galaxyDust(vec2(guv.x * 7.0, b * 18.0));
-    float ridge = 1.0 - abs(galaxyDust(vec2(guv.x * 6.0 + 4.0, b * 15.0)) * 2.0 - 1.0);
-    float lanes = smoothstep(0.66, 0.9, ridge) * exp(-b * b / 0.0025);
-    float glow = band * (0.35 + 1.3 * clouds * clouds) + bulge * 1.6;
-    glow *= 1.0 - lanes * 0.75;
-    vec3 arms = vec3(0.55, 0.68, 1.0), core = vec3(1.0, 0.72, 0.42);
-    vec3 gcol = mix(arms, core, clamp(bulge * 2.2 + clouds * 0.25, 0.0, 1.0));
-    col += gcol * glow * 0.3;
-    // Unresolved star haze: fine sparkle that makes the band read as millions of stars.
-    col += gcol * band * smoothstep(0.45, 0.9, galaxyDust(vec2(guv.x * 60.0, b * 160.0))) * 0.22 * (1.0 - lanes);
-    float knots = smoothstep(0.78, 0.9, galaxyDust(vec2(guv.x * 22.0, b * 90.0) + 13.0)) * band * (1.0 - lanes);
-    col += vec3(1.0, 0.35, 0.55) * knots * 0.12;
+    float b = dot(sd, gN);
+    float ga = atan(dot(sd, gB), dot(sd, gC));
+    float band = exp(-b * b / 0.009);
+    float bulge = exp(-ga * ga * 4.0) * exp(-b * b / 0.02);
+    // Clumpy star clouds along the band, thinned by soft dark lanes.
+    float clump = galaxyDust(vec2(ga * 3.0, b * 9.0) + 2.0);
+    float lane = smoothstep(0.5, 0.72, galaxyDust(vec2(ga * 2.5 + 7.0, b * 8.0))) * exp(-b * b / 0.0018);
+    float dens = clamp((band * (0.35 + 0.9 * clump) + bulge * 0.8) * (1.0 - 0.85 * lane), 0.0, 1.2);
+    vec3 arms = vec3(0.6, 0.72, 1.0), core = vec3(1.0, 0.8, 0.55);
+    vec3 gcol = mix(arms, core, clamp(bulge * 1.8, 0.0, 1.0));
+    col += gcol * dens * 0.09;  // unresolved glow underneath the stars
+    // Star clouds: fine, smooth mottling of countless faint stars inside the band.
+    col += gcol * dens * smoothstep(0.35, 0.85, galaxyDust(vec2(ga * 70.0, b * 95.0))) * 0.09;
 
-    // Stars: three layers, denser inside the galaxy band.
-    float dense = band * 0.04;
-    col += starLayer(sd, 90.0, 0.965 - dense, 2.2);
+    // Stars everywhere, far denser inside the band.
+    col += starLayer(sd, 90.0, 0.965 - band * 0.03, 2.2);
     {   // a few very bright stars with soft diffraction spikes
         vec3 p = sd * 28.0, cell = floor(p);
         vec3 h = hash33(cell + 51.0);
@@ -238,24 +312,29 @@ vec3 nightSky(vec3 d) {
             col += sc * (core2 + spikes * 0.15) * (0.8 + 0.2 * sin(u.params.x * 3.0 + h.z * 40.0));
         }
     }
-    col += starLayer(sd, 220.0, 0.93 - dense * 2.0, 1.0);
-    col += starLayer(sd, 520.0, 0.84 - dense * 3.0, 0.55);
-    col += starLayer(sd, 1100.0, 0.8 - dense * 4.0, 0.3);  // faint dust of distant stars
+    col += starLayer(sd, 220.0, 0.93 - dens * 0.25, 1.0);
+    col += starLayer(sd, 480.0, 0.86 - dens * 0.45, 0.6 + dens * 0.4) * mix(vec3(1.0), gcol, dens * 0.5);
+    col += starLayer(sd, 900.0, 0.88 - dens * 0.65, 0.42 + dens * 0.4) * mix(vec3(1.0), gcol, dens * 0.6);
+    col += starLayer(sd, 1300.0, 0.96 - dens * 0.75, 0.3 + dens * 0.35) * mix(vec3(1.0), gcol, dens * 0.7);
 
-    // Nebulae near the band: H-alpha red and OIII teal with filaments.
-    vec3 nebDir[3] = vec3[3](normalize(gC + gB * 0.35 + gN * 0.12), normalize(-gC * 0.6 + gB + gN * -0.1), normalize(gB * -0.8 + gC * 0.3 + gN * 0.2));
-    vec3 nebA[3] = vec3[3](vec3(1.0, 0.2, 0.32), vec3(0.15, 0.85, 0.8), vec3(1.0, 0.35, 0.2));
-    vec3 nebB[3] = vec3[3](vec3(0.2, 0.75, 0.85), vec3(0.85, 0.25, 0.55), vec3(0.95, 0.75, 0.3));
-    for (int i = 0; i < 3; i++) {
-        float k = dot(sd, nebDir[i]);
-        if (k < 0.8) continue;
-        vec3 t1 = normalize(cross(nebDir[i], vec3(0.0, 1.0, 0.0) + 0.01)), t2 = cross(nebDir[i], t1);
-        vec2 q = vec2(dot(sd, t1), dot(sd, t2)) * 5.5;
-        vec2 w = q + vec2(galaxyDust(q * 1.3 + float(i) * 7.0), galaxyDust(q * 1.3 + 3.0)) * 1.2;
-        float fil = 1.0 - abs(galaxyDust(w * 2.2 + float(i)) * 2.0 - 1.0);
-        float env = exp(-dot(q, q) * 0.9);
-        float m = env * (smoothstep(0.55, 0.95, fil) * 1.2 + smoothstep(0.3, 0.8, galaxyDust(w * 1.4)) * 0.5);
-        col += nebA[i] * m * 1.4 + nebB[i] * env * env * smoothstep(0.6, 0.9, fil) * 0.8;
+    // Emission nebulae scattered along the band: H-alpha pink, OIII teal, orange and violet.
+    vec3 nebCols[4] = vec3[4](vec3(1.0, 0.25, 0.4), vec3(0.15, 0.85, 0.8), vec3(1.0, 0.5, 0.2), vec3(0.6, 0.35, 1.0));
+    for (int i = 0; i < 24; i++) {
+        vec3 h = hash33(vec3(float(i) * 7.3, 2.1, 9.4));
+        float a2 = (h.x * 2.0 - 1.0) * PI_;
+        vec3 nd = normalize(gC * cos(a2) + gB * sin(a2) + gN * (h.y - 0.5) * 0.18);
+        float k = dot(sd, nd);
+        float size = 0.025 + h.z * 0.035;
+        if (k < cos(size * 3.0)) continue;
+        vec3 t1 = normalize(cross(nd, gN)), t2 = cross(nd, t1);
+        vec2 q = vec2(dot(sd, t1), dot(sd, t2)) / size;
+        q.y *= 0.6;  // stretched along the band
+        vec2 w = q + vec2(galaxyDust(q * 1.6 + float(i) * 5.0), galaxyDust(q * 1.6 + 11.0)) * 1.3 - 0.65;
+        float fil = 1.0 - abs(galaxyDust(w * 2.5 + float(i)) * 2.0 - 1.0);
+        float env = exp(-dot(q, q) * 1.1);
+        float m = env * (smoothstep(0.35, 0.95, fil) * 0.55 + smoothstep(0.3, 0.8, galaxyDust(w * 1.2 + 3.0)) * 0.6);
+        vec3 c1 = nebCols[int(h.z * 3.99)], c2 = nebCols[(int(h.z * 3.99) + 1) % 4];
+        col += (c1 * m + c2 * env * env * smoothstep(0.6, 0.95, fil) * 0.4) * 0.12;
     }
 
     // Distant galaxies: small tilted ellipses with bright cores.
@@ -359,8 +438,13 @@ void main() {
     vec3 skyAmb = u.skyTop.rgb * 2.2 + vec3(0.002, 0.003, 0.005);
     // Ground bounce: neutral, slightly green-warm, so undersides never go muddy brown.
     vec3 groundAmb = u.sunCol.rgb * max(S.y, 0.0) * vec3(0.3, 0.33, 0.28) + u.skyTop.rgb * 0.75 + vec3(0.002, 0.002, 0.003);
-    vec4 cl = renderClouds(u.cam.xyz, d, lightDir, lightCol, skyAmb, groundAmb);
-    col = col * cl.a + (stars + sunDisc) * cl.a + cl.rgb + sunDisc * 0.08 * (1.0 - cl.a);
+    // Composite from the top down: cirrus, altostratus, altocumulus, then the low volumetric deck.
+    col += stars + sunDisc;
+    col = renderSlab(col, 2, u.cam.xyz, d, lightDir, lightCol * 1.1, skyAmb);
+    col = renderSlab(col, 1, u.cam.xyz, d, lightDir, lightCol, skyAmb);
+    col = renderSlab(col, 0, u.cam.xyz, d, lightDir, lightCol, skyAmb);
+    vec4 cl = renderLowClouds(u.cam.xyz, d, lightDir, lightCol, skyAmb, groundAmb);
+    col = col * cl.a + cl.rgb + sunDisc * 0.06 * (1.0 - cl.a);
 
     // God rays in the low haze under the cloud deck.
     if (S.y > 0.0 && d.y > -0.05) {
