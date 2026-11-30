@@ -784,8 +784,8 @@ void Renderer::createMeshes() {
             for (int x = 0; x < LO; x++) {
                 int a = y * (LO + 1) + x, b = a + 1, c = a + LO + 1, d = c + 1;
                 v3 pa = P[a] * rad[a], pb = P[b] * rad[b], pc = P[c] * rad[c], pd = P[d] * rad[d];
-                mb.flatTri(pa, pc, pb);
-                mb.flatTri(pb, pc, pd);
+                mb.flatTri(pa, pb, pc);  // outward-facing winding
+                mb.flatTri(pb, pd, pc);
             }
         finish(MESH_ROCK, fi);
     }

@@ -22,26 +22,37 @@ const PieceDef PIECES[] = {
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
-const MeleeDef MELEE[4] = {{"Stick", 8, 2.6f, 0.5f}, {"Stone Axe", 16, 2.8f, 0.55f}, {"Copper Sword", 28, 3.0f, 0.45f}, {"Iron Blade", 44, 3.3f, 0.4f}};
-const RangedDef RANGED[2] = {{"Spark Blaster", 18, 0.22f, false, {0.4f, 0.95f, 1.0f}}, {"Prism Lance", 46, 0.32f, true, {1.0f, 0.4f, 0.8f}}};
-const ToolDef TOOLS[5] = {{"Stick", 0.6f, 0}, {"Stone Pick", 1.0f, 1}, {"Copper Pick", 1.5f, 2}, {"Iron Drill", 2.4f, 3}, {"Crystal Drill", 3.6f, 4}};
+//                                                kind       dmg  range  cd    power tier ranged pierce color
+const ToolDef TOOLS[TOOL_COUNT] = {
+    {"Stick", TK_STICK, 8, 2.6f, 0.5f, 0.6f, 0, false, false, {0.5f, 0.33f, 0.18f}},
+    {"Stone Axe", TK_AXE, 15, 2.8f, 0.55f, 1.1f, 1, false, false, {0.55f, 0.55f, 0.55f}},
+    {"Stone Pick", TK_PICK, 9, 2.6f, 0.55f, 1.3f, 1, false, false, {0.55f, 0.55f, 0.55f}},
+    {"Copper Sword", TK_SWORD, 28, 3.0f, 0.45f, 0.8f, 2, false, false, {0.95f, 0.55f, 0.3f}},
+    {"Copper Pick", TK_PICK, 12, 2.7f, 0.5f, 1.8f, 2, false, false, {0.9f, 0.48f, 0.25f}},
+    {"Iron Blade", TK_SWORD, 44, 3.3f, 0.4f, 1.0f, 3, false, false, {0.85f, 0.88f, 0.95f}},
+    {"Iron Drill", TK_DRILL, 14, 2.8f, 0.4f, 2.6f, 3, false, false, {0.8f, 0.82f, 0.88f}},
+    {"Spark Blaster", TK_BLASTER, 18, 0, 0.22f, 0.6f, 3, true, false, {0.4f, 0.95f, 1.0f}},
+    {"Crystal Drill", TK_DRILL, 18, 3.0f, 0.4f, 3.8f, 4, false, false, {0.5f, 0.9f, 1.0f}},
+    {"Prism Lance", TK_LANCE, 46, 0, 0.32f, 0.9f, 4, true, true, {1.0f, 0.4f, 0.8f}},
+    {"Build Hammer", TK_HAMMER, 5, 2.4f, 0.5f, 0.3f, 0, false, false, {0.4f, 0.4f, 0.45f}},
+};
 const ArmorDef ARMOR[5] = {{"No armor", 0}, {"Gel Armor", 20}, {"Copper Armor", 45}, {"Iron Armor", 80}, {"Crystal Armor", 130}};
 
 const Recipe RECIPES[] = {
-    {"Stone Axe", "Melee 16 dmg", ST_WORKBENCH, COST(8, 6, 0, 0, 0, 0, 0, 0), RK_MELEE, 1, 0},
-    {"Stone Pick", "Harvests copper, digs faster", ST_WORKBENCH, COST(6, 8, 0, 0, 0, 0, 0, 0), RK_TOOL, 1, 0},
+    {"Stone Axe", "16 dmg, fast on wood", ST_WORKBENCH, COST(8, 6, 0, 0, 0, 0, 0, 0), RK_TOOL, T_STONE_AXE, 0},
+    {"Stone Pick", "Mines copper", ST_WORKBENCH, COST(6, 8, 0, 0, 0, 0, 0, 0), RK_TOOL, T_STONE_PICK, 0},
     {"Gel Armor", "+20 max HP", ST_WORKBENCH, COST(8, 0, 0, 0, 0, 0, 0, 12), RK_ARMOR, 1, 0},
-    {"Copper Sword", "Melee 28 dmg", ST_FORGE, COST(4, 0, 10, 0, 0, 0, 0, 0), RK_MELEE, 2, 0},
-    {"Copper Pick", "Harvests iron", ST_FORGE, COST(4, 0, 12, 0, 0, 0, 0, 0), RK_TOOL, 2, 0},
+    {"Copper Sword", "28 dmg, mines iron slowly", ST_FORGE, COST(4, 0, 10, 0, 0, 0, 0, 0), RK_TOOL, T_COPPER_SWORD, 0},
+    {"Copper Pick", "Mines iron", ST_FORGE, COST(4, 0, 12, 0, 0, 0, 0, 0), RK_TOOL, T_COPPER_PICK, 0},
     {"Copper Armor", "+45 max HP", ST_FORGE, COST(0, 0, 18, 0, 0, 0, 0, 6), RK_ARMOR, 2, 0},
     {"Sprint Boots", "+25% move speed", ST_FORGE, COST(0, 0, 8, 0, 0, 0, 0, 10), RK_SPRINT, 1, 0},
-    {"Iron Blade", "Melee 44 dmg", ST_FORGE, COST(4, 0, 0, 14, 0, 0, 0, 0), RK_MELEE, 3, 1},
-    {"Iron Drill", "Harvests gold and crystal", ST_FORGE, COST(0, 0, 6, 12, 0, 0, 0, 0), RK_TOOL, 3, 1},
-    {"Spark Blaster", "Ranged 18 dmg", ST_FORGE, COST(0, 0, 8, 10, 0, 0, 0, 6), RK_RANGED, 0, 1},
+    {"Iron Blade", "44 dmg", ST_FORGE, COST(4, 0, 0, 14, 0, 0, 0, 0), RK_TOOL, T_IRON_BLADE, 1},
+    {"Iron Drill", "Mines gold and crystal", ST_FORGE, COST(0, 0, 6, 12, 0, 0, 0, 0), RK_TOOL, T_IRON_DRILL, 1},
+    {"Spark Blaster", "Ranged 18 dmg", ST_FORGE, COST(0, 0, 8, 10, 0, 0, 0, 6), RK_TOOL, T_SPARK_BLASTER, 1},
     {"Iron Armor", "+80 max HP", ST_FORGE, COST(0, 0, 6, 20, 0, 0, 0, 0), RK_ARMOR, 3, 1},
     {"Jump Boots", "Double jump", ST_FORGE, COST(0, 0, 0, 10, 0, 0, 0, 14), RK_JUMP, 1, 1},
-    {"Crystal Drill", "Harvests ruby", ST_ANVIL, COST(0, 0, 0, 6, 6, 10, 0, 0), RK_TOOL, 4, 2},
-    {"Prism Lance", "Ranged 46 dmg, pierces", ST_ANVIL, COST(0, 0, 0, 0, 8, 12, 6, 0), RK_RANGED, 1, 2},
+    {"Crystal Drill", "Mines ruby", ST_ANVIL, COST(0, 0, 0, 6, 6, 10, 0, 0), RK_TOOL, T_CRYSTAL_DRILL, 2},
+    {"Prism Lance", "Ranged 46 dmg, pierces", ST_ANVIL, COST(0, 0, 0, 0, 8, 12, 6, 0), RK_TOOL, T_PRISM_LANCE, 2},
     {"Crystal Armor", "+130 max HP", ST_ANVIL, COST(0, 0, 0, 0, 6, 14, 4, 0), RK_ARMOR, 4, 2},
     {"Dash Boots", "Q to dash", ST_ANVIL, COST(0, 0, 0, 0, 0, 8, 0, 12), RK_DASH, 1, 2},
 };
@@ -188,9 +199,7 @@ int nearStation(int station) {
 bool recipeOwned(int i) {
     const Recipe& r = RECIPES[i];
     switch (r.kind) {
-    case RK_MELEE: return G.melee >= r.value;
-    case RK_RANGED: return G.ranged >= r.value;
-    case RK_TOOL: return G.tool >= r.value;
+    case RK_TOOL: return G.owned[r.value];
     case RK_ARMOR: return G.armor >= r.value;
     case RK_SPRINT: return G.sprintBoots;
     case RK_JUMP: return G.jumpBoots;
@@ -204,15 +213,13 @@ bool recipeUnlocked(int i) {
 }
 void craft(int i) {
     const Recipe& r = RECIPES[i];
-    if (recipeOwned(i)) { msg("Already have that (or better)."); return; }
+    if (recipeOwned(i)) { msg("Already have that."); return; }
     if (!recipeUnlocked(i)) { msg(r.req == 1 ? "Requires the Warden Core." : "Requires the Colossus Heart.", {1, 0.6f, 0.4f}); return; }
     if (!nearStation(r.station)) { msg(r.station == ST_WORKBENCH ? "Stand near a Workbench." : r.station == ST_FORGE ? "Stand near a Forge." : "Stand near an Arcane Anvil.", {1, 0.6f, 0.4f}); return; }
     if (!canAfford(r.cost)) { msg("Not enough materials.", {1, 0.6f, 0.4f}); audio::play(SFX_UI, 0.5f, 0.6f); return; }
     pay(r.cost);
     switch (r.kind) {
-    case RK_MELEE: G.melee = r.value; slot = SLOT_MELEE; break;
-    case RK_RANGED: G.ranged = r.value; slot = SLOT_RANGED; break;
-    case RK_TOOL: G.tool = r.value; slot = SLOT_TOOL; break;
+    case RK_TOOL: giveTool(r.value); break;
     case RK_ARMOR: G.armor = r.value; P.hp = P.maxHp(); break;
     case RK_SPRINT: G.sprintBoots = true; break;
     case RK_JUMP: G.jumpBoots = true; break;
@@ -319,7 +326,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 1;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 2;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -347,7 +354,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver == 1;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver == 2;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp) && R1(f, gtime) && R1(f, tod) && R1(f, G);
     for (int i = 0; ok && i < IT_COUNT; i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
@@ -374,6 +381,8 @@ void newGame() {
     W.chunks.clear();
     for (int i = 0; i < IT_COUNT; i++) inv[i] = 0;
     G = Gear{};
+    giveTool(T_STICK);
+    giveTool(T_HAMMER);
     bossesBeaten = 0;
     victory = false;
     mobs.clear();
@@ -384,6 +393,31 @@ void newGame() {
     P.hp = P.maxHp();
     gtime = 0;
     tod = 0.34f;
-    slot = SLOT_MELEE;
+    slot = 0;
     msg("A new world begins.", {1, 0.9f, 0.6f});
+}
+
+void giveTool(int t) {
+    if (G.owned[t]) return;
+    G.owned[t] = true;
+    for (int i = 0; i < HOTBAR_MAX; i++)
+        if (G.hotbar[i] < 0) {
+            // keep the hammer in the last used slot: insert new tools before it
+            if (t != T_HAMMER) {
+                for (int j = 0; j < i; j++)
+                    if (G.hotbar[j] == T_HAMMER) {
+                        G.hotbar[i] = T_HAMMER;
+                        G.hotbar[j] = t;
+                        slot = j;
+                        return;
+                    }
+            }
+            G.hotbar[i] = t;
+            if (t != T_HAMMER) slot = i;
+            return;
+        }
+}
+int curTool() {
+    int t = slot >= 0 && slot < HOTBAR_MAX ? G.hotbar[slot] : -1;
+    return t < 0 ? T_STICK : t;
 }

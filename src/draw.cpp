@@ -378,67 +378,63 @@ static void drawViewmodel() {
     float bobX = std::sin(P.bob) * 0.012f, bobY = std::fabs(std::cos(P.bob)) * 0.014f;
     v3 off{0.30f + bobX, -0.27f + bobY - toolSwap * 0.45f, -0.55f + recoil * 0.07f};
     m4 C = viewBasis() * translate(off) * rotX(recoil * 0.12f);
-    if (slot == SLOT_MELEE) {
-        // swing: rotate down-left through an arc
-        float s = swingT;
-        float arc = std::sin(s * PI);
-        m4 S = C * translate({0.02f, -0.05f, 0.1f}) * rotZ(arc * 0.9f) * rotX(-0.9f + arc * -1.4f) * translate({0, 0.05f, 0});
-        switch (G.melee) {
-        case 0:
-            addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.025f, 0.6f, 0.025f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
-            break;
-        case 1:
-            addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.55f, 0.022f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
-            addV(MESH_CUBE, S * translate({0.05f, 0.35f, 0}) * scale({0.09f, 0.06f, 0.025f}), {0.55f, 0.55f, 0.55f}, 0.3f, 0);
-            break;
-        case 2:
-        case 3: {
-            v3 blade = G.melee == 2 ? v3{0.95f, 0.55f, 0.3f} : v3{0.85f, 0.88f, 0.95f};
-            float L = G.melee == 2 ? 0.32f : 0.4f;
-            addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.15f, 0.022f}), {0.25f, 0.18f, 0.12f}, 0.2f, 0);
-            addV(MESH_CUBE, S * translate({0, 0.0f, 0}) * scale({0.08f, 0.015f, 0.025f}), {1.0f, 0.8f, 0.3f}, 0.9f, 0.6f);
-            addV(MESH_CUBE, S * translate({0, L + 0.01f, 0}) * scale({0.03f, L, 0.006f}), blade, 0.95f, 0.75f);
-            if (G.melee == 3) addV(MESH_OCTA, S * translate({0, 0.0f, -0.03f}) * scale({0.02f, 0.03f, 0.02f}), {0.4f, 0.9f, 1.0f}, 1, 0.3f, 2.0f);
-            break;
-        }
-        }
-    } else if (slot == SLOT_RANGED && G.ranged >= 0) {
-        if (G.ranged == 0) {
-            v3 chrome{0.85f, 0.87f, 0.92f};
-            addV(MESH_CUBE, C * translate({0, 0, 0.05f}) * scale({0.06f, 0.075f, 0.17f}), chrome, 0.95f, 0.75f);
-            addV(MESH_CYL, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.028f, 0.38f, 0.028f}), chrome, 0.95f, 0.85f);
-            addV(MESH_TORUS, C * translate({0, 0.02f, -0.2f}) * rotX(-PI / 2) * scale({0.055f, 0.1f, 0.055f}), {0.3f, 0.9f, 1.0f}, 0.9f, 0.3f, 1.2f);
-            addV(MESH_TORUS, C * translate({0, 0.02f, -0.36f}) * rotX(-PI / 2) * scale({0.045f, 0.1f, 0.045f}), {0.3f, 0.9f, 1.0f}, 0.9f, 0.3f, 1.2f);
-            addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.15f, 0.15f, 0.18f}, 0.4f, 0.1f);
-        } else {
-            v3 pink{1.0f, 0.45f, 0.85f};
-            addV(MESH_CUBE, C * translate({0, 0, 0.06f}) * scale({0.05f, 0.06f, 0.16f}), {0.9f, 0.85f, 0.95f}, 0.95f, 0.8f);
-            addV(MESH_OCTA, C * translate({0, 0.02f, -0.25f}) * rotX(-PI / 2) * rotY((float)gtime * 3) * scale({0.05f, 0.3f, 0.05f}), pink, 1.0f, 0.4f, 1.5f);
-            addV(MESH_TORUS, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.07f, 0.1f, 0.07f}), {1.0f, 0.8f, 0.3f}, 0.95f, 0.7f);
-            addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.2f, 0.15f, 0.25f}, 0.4f, 0.1f);
-        }
-        if (recoil > 0.6f) addV(MESH_SPHERE, C * translate({0, 0.02f, -0.52f}) * scale(v3{0.06f, 0.06f, 0.1f} * recoil), G.ranged == 0 ? v3{0.6f, 0.95f, 1.0f} : v3{1, 0.5f, 0.9f}, 0, 0, 3.0f);
-    } else if (slot == SLOT_TOOL) {
-        float use = mouseL ? std::sin((float)gtime * 25) * 0.04f : 0;
-        m4 T = C * translate({0, use, 0});
-        if (G.tool == 0) {
-            addV(MESH_CYL, T * rotX(-0.6f) * translate({0, -0.15f, 0}) * scale({0.025f, 0.6f, 0.025f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
-        } else if (G.tool <= 2) {
-            v3 head = G.tool == 1 ? v3{0.55f, 0.55f, 0.55f} : ITEM_COLORS[IT_COPPER];
-            m4 S = T * rotX(-0.6f);
-            addV(MESH_CYL, S * translate({0, -0.2f, 0}) * scale({0.02f, 0.5f, 0.02f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
-            addV(MESH_CUBE, S * translate({0, 0.3f, -0.04f}) * scale({0.02f, 0.025f, 0.13f}), head, 0.8f, G.tool == 2 ? 0.6f : 0.1f);
-        } else {
-            v3 body = G.tool == 3 ? v3{0.8f, 0.82f, 0.88f} : v3{0.5f, 0.9f, 1.0f};
-            float spin = (float)gtime * (mouseL ? 30.0f : 2.0f);
-            addV(MESH_CUBE, T * translate({0, 0, 0.05f}) * scale({0.07f, 0.07f, 0.15f}), {1.0f, 0.72f, 0.28f}, 0.95f, 0.7f);
-            addV(MESH_CONE, T * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * rotY(spin) * scale({0.06f, 0.32f, 0.06f}), body, 0.95f, 0.85f, G.tool == 4 ? 0.8f : 0);
-        }
-    } else if (slot == SLOT_BUILD) {
-        m4 S = C * rotX(-0.5f);
-        addV(MESH_CYL, S * translate({0, -0.2f, 0}) * scale({0.02f, 0.4f, 0.02f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
-        addV(MESH_CUBE, S * translate({0, 0.2f, 0}) * scale({0.06f, 0.035f, 0.035f}), {0.4f, 0.4f, 0.45f}, 0.8f, 0.4f);
+    int tid = curTool();
+    const ToolDef& td = TOOLS[tid];
+    float arc = std::sin(swingT * PI);
+    // Swing: rotate down-left through an arc (used by every hand tool).
+    m4 S = C * translate({0.02f, -0.05f, 0.1f}) * rotZ(arc * 0.9f) * rotX(-0.9f + arc * -1.4f) * translate({0, 0.05f, 0});
+    v3 wood{0.5f, 0.33f, 0.18f};
+    switch (td.kind) {
+    case TK_STICK:
+        addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.025f, 0.6f, 0.025f}), wood, 0.1f, 0);
+        break;
+    case TK_AXE:
+        addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.55f, 0.022f}), wood, 0.1f, 0);
+        addV(MESH_CUBE, S * translate({0.05f, 0.35f, 0}) * scale({0.09f, 0.06f, 0.025f}), td.color, 0.3f, 0);
+        break;
+    case TK_PICK:
+        addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.02f, 0.55f, 0.02f}), wood, 0.1f, 0);
+        addV(MESH_CUBE, S * translate({0, 0.38f, 0}) * scale({0.15f, 0.025f, 0.022f}), td.color, 0.8f, tid == T_COPPER_PICK ? 0.6f : 0.1f);
+        break;
+    case TK_SWORD: {
+        float L = tid == T_COPPER_SWORD ? 0.32f : 0.4f;
+        addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.15f, 0.022f}), {0.25f, 0.18f, 0.12f}, 0.2f, 0);
+        addV(MESH_CUBE, S * translate({0, 0.0f, 0}) * scale({0.08f, 0.015f, 0.025f}), {1.0f, 0.8f, 0.3f}, 0.9f, 0.6f);
+        addV(MESH_CUBE, S * translate({0, L + 0.01f, 0}) * scale({0.03f, L, 0.006f}), td.color, 0.95f, 0.75f);
+        if (tid == T_IRON_BLADE) addV(MESH_OCTA, S * translate({0, 0.0f, -0.03f}) * scale({0.02f, 0.03f, 0.02f}), {0.4f, 0.9f, 1.0f}, 1, 0.3f, 2.0f);
+        break;
     }
+    case TK_DRILL: {
+        float use = mouseL ? std::sin((float)gtime * 25) * 0.01f : 0;
+        m4 T = C * translate({0, use, 0});
+        float spin = (float)gtime * (mouseL ? 30.0f : 2.0f);
+        addV(MESH_CUBE, T * translate({0, 0, 0.05f}) * scale({0.07f, 0.07f, 0.15f}), {1.0f, 0.72f, 0.28f}, 0.95f, 0.7f);
+        addV(MESH_CONE, T * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * rotY(spin) * scale({0.06f, 0.32f, 0.06f}), td.color, 0.95f, 0.85f, tid == T_CRYSTAL_DRILL ? 0.8f : 0);
+        break;
+    }
+    case TK_BLASTER: {
+        v3 chrome{0.85f, 0.87f, 0.92f};
+        addV(MESH_CUBE, C * translate({0, 0, 0.05f}) * scale({0.06f, 0.075f, 0.17f}), chrome, 0.95f, 0.75f);
+        addV(MESH_CYL, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.028f, 0.38f, 0.028f}), chrome, 0.95f, 0.85f);
+        addV(MESH_TORUS, C * translate({0, 0.02f, -0.2f}) * rotX(-PI / 2) * scale({0.055f, 0.1f, 0.055f}), td.color, 0.9f, 0.3f, 1.2f);
+        addV(MESH_TORUS, C * translate({0, 0.02f, -0.36f}) * rotX(-PI / 2) * scale({0.045f, 0.1f, 0.045f}), td.color, 0.9f, 0.3f, 1.2f);
+        addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.15f, 0.15f, 0.18f}, 0.4f, 0.1f);
+        break;
+    }
+    case TK_LANCE:
+        addV(MESH_CUBE, C * translate({0, 0, 0.06f}) * scale({0.05f, 0.06f, 0.16f}), {0.9f, 0.85f, 0.95f}, 0.95f, 0.8f);
+        addV(MESH_OCTA, C * translate({0, 0.02f, -0.25f}) * rotX(-PI / 2) * rotY((float)gtime * 3) * scale({0.05f, 0.3f, 0.05f}), td.color, 1.0f, 0.4f, 1.5f);
+        addV(MESH_TORUS, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.07f, 0.1f, 0.07f}), {1.0f, 0.8f, 0.3f}, 0.95f, 0.7f);
+        addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.2f, 0.15f, 0.25f}, 0.4f, 0.1f);
+        break;
+    case TK_HAMMER: {
+        m4 H = C * rotX(-0.5f);
+        addV(MESH_CYL, H * translate({0, -0.2f, 0}) * scale({0.02f, 0.4f, 0.02f}), wood, 0.1f, 0);
+        addV(MESH_CUBE, H * translate({0, 0.2f, 0}) * scale({0.06f, 0.035f, 0.035f}), td.color, 0.8f, 0.4f);
+        break;
+    }
+    }
+    if (td.ranged && recoil > 0.6f) addV(MESH_SPHERE, C * translate({0, 0.02f, -0.52f}) * scale(v3{0.06f, 0.06f, 0.1f} * recoil), td.color, 0, 0, 3.0f);
 }
 
 void drawWorld() {
@@ -469,7 +465,7 @@ void drawWorld() {
         v3 c{pc.x * 2 + 1.0f, pc.y * 2 + 1.0f, pc.z * 2 + 1.0f};
         if (FR.sphere(c, 2.5f) && len(c - eye) < 400) drawPiece(pc, false, false);
     }
-    if (slot == SLOT_BUILD && !dead) drawPiece(ghost, true, ghostValid);
+    if (TOOLS[curTool()].kind == TK_HAMMER && !dead) drawPiece(ghost, true, ghostValid);
     for (auto& m : mobs)
         if (FR.sphere(m.center, 3)) drawMob(m);
     drawBoss();
@@ -562,7 +558,7 @@ static void drawCraftMenu(float ui) {
         if (hover && menuClick && !owned) craft(i);
         y += rowH;
     }
-    hText(x0 + 22 * ui, y + 6 * ui, 20 * ui, "Build a Workbench, Forge and Arcane Anvil with the build tool (slot 4). Bosses unlock new tiers.", {0.9f, 0.85f, 0.7f, 1});
+    hText(x0 + 22 * ui, y + 6 * ui, 20 * ui, "Build a Workbench, Forge and Arcane Anvil with the Build Hammer. Bosses unlock new tiers.", {0.9f, 0.85f, 0.7f, 1});
     menuClick = false;
 }
 
@@ -653,27 +649,34 @@ void drawHud(float night) {
         hText(x + 8 * ui, y - 1 * ui, h, b, {1, 1, 1, 1});
         if (inv[IT_BERRY] > 0) hText(x, y - 34 * ui, 20 * ui, "H  eat berry (+15 HP)", {1, 0.8f, 0.9f, 0.9f});
     }
-    // slot bar
+    // hotbar
     {
-        char names[4][64];
-        snprintf(names[0], 64, "1 %s", MELEE[G.melee].name);
-        snprintf(names[1], 64, "2 %s", G.ranged >= 0 ? RANGED[G.ranged].name : "(none)");
-        snprintf(names[2], 64, "3 %s", TOOLS[G.tool].name);
-        snprintf(names[3], 64, "4 Build");
-        float w = 230 * ui, h = 40 * ui, total = 4 * w + 3 * 10 * ui, x0 = cx - total / 2, y = HH - 70 * ui;
-        for (int i = 0; i < 4; i++) {
-            float x = x0 + i * (w + 10 * ui);
+        int n = 0;
+        while (n < HOTBAR_MAX && G.hotbar[n] >= 0) n++;
+        float w = 150 * ui, h = 46 * ui, gap = 8 * ui, total = n * w + (n - 1) * gap, x0 = cx - total / 2, y = HH - 74 * ui;
+        for (int i = 0; i < n; i++) {
+            float x = x0 + i * (w + gap);
+            const ToolDef& td = TOOLS[G.hotbar[i]];
             hRect(x, y, w, h, i == slot ? v4{0.95f, 0.75f, 0.3f, 0.75f} : v4{0, 0, 0, 0.45f});
-            hText(x + 10 * ui, y + 9 * ui, 22 * ui, names[i], {1, 1, 1, i == slot ? 1.0f : (i == 1 && G.ranged < 0 ? 0.4f : 0.75f)});
+            hRect(x, y + h - 4 * ui, w, 4 * ui, {td.color.x, td.color.y, td.color.z, 0.9f});
+            char b[8];
+            snprintf(b, sizeof b, "%d", i + 1);
+            hText(x + 6 * ui, y + 3 * ui, 16 * ui, b, {1, 1, 1, 0.7f});
+            hText(x + 20 * ui, y + 13 * ui, 18 * ui, td.name, {1, 1, 1, i == slot ? 1.0f : 0.75f});
         }
-        if (slot == SLOT_BUILD) {
+        const ToolDef& cur = TOOLS[curTool()];
+        if (cur.kind == TK_HAMMER) {
             const PieceDef& d = PIECES[buildPiece];
             char b[160];
             snprintf(b, sizeof b, "%s  (%s)", d.name, costStr(d.cost).c_str());
             hTextC(cx, y - 66 * ui, 26 * ui, b, canAfford(d.cost) ? v4{1, 1, 1, 1} : v4{1, 0.55f, 0.45f, 1});
             hTextC(cx, y - 34 * ui, 20 * ui, "Q/E piece   R rotate   LMB place   RMB remove (full refund)", {1, 1, 1, 0.75f});
-        } else if (slot == SLOT_TOOL) {
-            hTextC(cx, y - 30 * ui, 20 * ui, "LMB harvest   RMB dig ground   C craft", {1, 1, 1, 0.6f});
+        } else {
+            static const char* tiers[5] = {"wood/stone", "copper", "iron", "gold/crystal", "ruby"};
+            char b[160];
+            if (cur.ranged) snprintf(b, sizeof b, "%s: %.0f dmg ranged   mines up to %s (slowly)", cur.name, cur.dmg, tiers[cur.tier]);
+            else snprintf(b, sizeof b, "%s: %.0f dmg   mining power %.1f, up to %s   RMB dig", cur.name, cur.dmg, cur.power, tiers[cur.tier]);
+            hTextC(cx, y - 30 * ui, 20 * ui, b, {1, 1, 1, 0.6f});
         }
     }
     // inventory
@@ -719,7 +722,7 @@ void drawHud(float night) {
     }
     if (helpT > 0 && g_captured && !menuOpen) {
         float a = clampf(helpT, 0, 1);
-        hTextC(cx, HH * 0.24f, 24 * ui, "Gather wood and stone with your hands (slot 3), build a Workbench (slot 4), then craft tools (C).", {1, 1, 1, a});
+        hTextC(cx, HH * 0.24f, 24 * ui, "Hit trees and rocks with the stick, build a Workbench with the hammer (slot 2), then craft tools (C).", {1, 1, 1, a});
         hTextC(cx, HH * 0.24f + 32 * ui, 24 * ui, "Follow the ! markers on the compass to the boss arenas. Each boss unlocks the next tier.", {1, 1, 1, a});
     }
     if (dead) {
@@ -737,7 +740,7 @@ void drawHud(float night) {
         hRect(0, 0, HW, HH, {0, 0, 0, 0.55f});
         const char* lines[] = {"BRYCE  (prototype build 2)", "", "Click to play", "",
                                "WASD move   SHIFT sprint   SPACE jump / swim   Q dash (boots)",
-                               "1 melee   2 ranged   3 tool   4 build   (mouse wheel cycles)",
+                               "1-9 hotbar (mouse wheel cycles). Every tool fights, mines and digs.",
                                "LMB attack / harvest / place    RMB dig / remove piece",
                                "C craft    E open chest    H eat berry    M music    F11 fullscreen",
                                "", "Progress: stone tools > copper > Grove Warden > iron & gold",
@@ -751,8 +754,8 @@ void drawHud(float night) {
         }
     } else if (showHelp) {
         hRect(cx - 460 * ui, cy - 150 * ui, 920 * ui, 300 * ui, {0, 0, 0, 0.6f});
-        const char* lines[] = {"Help", "Hands harvest wood, stone and berries. Better picks unlock ores:",
-                               "Stone Pick > copper, Copper Pick > iron, Iron Drill > gold & crystal, Crystal Drill > ruby.",
+        const char* lines[] = {"Help", "Any tool mines; picks and drills are fastest, axes are best on trees.",
+                               "Tool tier unlocks ores: stone > copper, copper > iron, iron > gold & crystal, crystal > ruby.",
                                "Lamps keep wild monsters from spawning near your base.", "Ruins hold guarded chests with loot and vitality shards."};
         float y = cy - 130 * ui;
         for (int i = 0; i < 5; i++) {

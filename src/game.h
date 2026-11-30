@@ -7,18 +7,30 @@
 #include <vector>
 
 // ---------------- gear ----------------
-enum SlotId { SLOT_MELEE, SLOT_RANGED, SLOT_TOOL, SLOT_BUILD, SLOT_COUNT };
-struct MeleeDef { const char* name; float dmg, range, cd; };
-struct RangedDef { const char* name; float dmg, cd; bool pierce; v3 color; };
-struct ToolDef { const char* name; float power; int tier; };
+// Every tool can attack, harvest and dig; they differ in damage, harvest power and tier.
+enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAMMER };
+enum ToolId {
+    T_STICK, T_STONE_AXE, T_STONE_PICK, T_COPPER_SWORD, T_COPPER_PICK, T_IRON_BLADE, T_IRON_DRILL,
+    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_HAMMER, TOOL_COUNT
+};
+struct ToolDef {
+    const char* name;
+    ToolKind kind;
+    float dmg, range, cd;  // attack
+    float power;           // harvest/dig speed
+    int tier;              // highest ore tier it can harvest
+    bool ranged, pierce;
+    v3 color;
+};
 struct ArmorDef { const char* name; float hp; };
-extern const MeleeDef MELEE[4];
-extern const RangedDef RANGED[2];
-extern const ToolDef TOOLS[5];
+extern const ToolDef TOOLS[TOOL_COUNT];
 extern const ArmorDef ARMOR[5];
+constexpr int HOTBAR_MAX = 9;
 
 struct Gear {
-    int melee = 0, ranged = -1, tool = 0, armor = 0;
+    bool owned[TOOL_COUNT] = {};
+    int hotbar[HOTBAR_MAX] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
+    int armor = 0;
     bool sprintBoots = false, jumpBoots = false, dashBoots = false;
     int vitality = 0;        // permanent +10 max HP shards
     bool wardenCore = false, colossusHeart = false, prismCrown = false;
@@ -45,7 +57,9 @@ struct Piece { int x, y, z; uint8_t def, rot; };
 enum Station { ST_HAND, ST_WORKBENCH, ST_FORGE, ST_ANVIL };
 
 // ---------------- crafting ----------------
-enum RecipeKind { RK_MELEE, RK_RANGED, RK_TOOL, RK_ARMOR, RK_SPRINT, RK_JUMP, RK_DASH, RK_TONIC };
+enum RecipeKind { RK_TOOL, RK_ARMOR, RK_SPRINT, RK_JUMP, RK_DASH };
+void giveTool(int t);
+int curTool();  // tool id in the selected hotbar slot
 struct Recipe { const char* name; const char* desc; int station; int cost[IT_COUNT]; RecipeKind kind; int value; int req; };  // req 1 warden core, 2 colossus heart
 extern const Recipe RECIPES[];
 extern const int RECIPE_COUNT;

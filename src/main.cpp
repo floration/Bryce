@@ -13,7 +13,7 @@ DrawLists DL;
 Player P;
 Gear G;
 int inv[IT_COUNT];
-int slot = SLOT_MELEE;
+int slot = 0;
 double gtime = 0;
 float tod = 0.34f;
 v3 spawnPoint, eye, camF{0, 0, -1}, camR{1, 0, 0}, camU{0, 1, 0};
@@ -208,8 +208,22 @@ static v3 muzzleWorld() {
 // ============================================================ combat & tools
 static const float BOSS_HIT_R[ARENA_COUNT] = {3.2f, 4.0f, 3.8f};
 
+static bool mobInReach(const ToolDef& w) {
+    for (auto& m : mobs) {
+        if (!m.alive) continue;
+        v3 d = m.center - eye;
+        float dist = len(d), r = MOB_DEFS[m.type].radius;
+        if (dist - r < w.range && (dot(d * (1.0f / std::max(dist, 0.01f)), camF) > 0.55f || dist < r + 0.5f)) return true;
+    }
+    if (boss.active) {
+        v3 flat{boss.pos.x - eye.x, 0, boss.pos.z - eye.z};
+        if (len(flat) - BOSS_HIT_R[boss.kind] < w.range + 1 || len(boss.center - eye) - BOSS_HIT_R[boss.kind] < w.range) return true;
+    }
+    return false;
+}
+
 static void meleeAttack() {
-    const MeleeDef& w = MELEE[G.melee];
+    const ToolDef& w = TOOLS[curTool()];
     swingT = 1.0f;
     fireCd = w.cd;
     audio::play(SFX_JUMP, 0.5f, 1.6f);
@@ -240,8 +254,31 @@ static void meleeAttack() {
     if (hitAny) audio::play(SFX_MOB_HIT, 0.4f, 0.7f);
 }
 
+static void breakResource(Resource& target, int toolId) {
+    const ResDef& def = RES_DEFS[target.type];
+    target.alive = false;
+    W.depleted[target.id] = gtime + (def.item == IT_BERRY ? 120.0 : 360.0);
+    burst(target.hitCenter(), ITEM_COLORS[def.item], 30, 7, 0.16f, 1.1f, true, 0.3f);
+    playAt(SFX_BREAK, target.hitCenter(), 1.0f, def.item == IT_WOOD ? 0.8f : 1.1f);
+    int n = rng.irange(def.minYield, def.maxYield);
+    if (TOOLS[toolId].kind == TK_STICK && def.item != IT_BERRY) n = std::max(1, n / 2);  // the stick is a poor tool
+    addItem(def.item, n);
+    if (target.type >= RES_COPPER && target.type <= RES_GOLD) addItem(IT_STONE, 1, true);
+}
+
+// Harvest speed of a tool against a resource (0 when its tier is too low).
+static float harvestRate(int toolId, const ResDef& def) {
+    const ToolDef& t = TOOLS[toolId];
+    if (t.tier < def.tier) return 0;
+    float p = t.power;
+    if (t.kind == TK_AXE && def.tree) p *= 1.6f;
+    if ((t.kind == TK_PICK || t.kind == TK_DRILL) && def.tree) p *= 0.7f;
+    return 22.0f * p / def.hardness;
+}
+
 static void fireRanged() {
-    const RangedDef& w = RANGED[G.ranged];
+    int tid = curTool();
+    const ToolDef& w = TOOLS[tid];
     v3 o = eye, d = camF;
     float maxT = 220;
     float tt = raycastTerrain(o, d, maxT);
@@ -249,9 +286,10 @@ static void fireRanged() {
     float tb;
     v3 nb;
     if (rayBoxes(o, d, maxT, tb, nb, nullptr)) maxT = tb;
+    Resource* resHit = nullptr;
     W.forNearbyRes(o, 80, [&](Resource& r) {
         float t = raySphere(o, d, r.hitCenter(), r.hitRadius() * 0.7f);
-        if (t > 0 && t < maxT) maxT = t;
+        if (t > 0 && t < maxT) { maxT = t; resHit = &r; }
     });
     struct Hit { float t; Mob* m; };
     std::vector<Hit> hits;
@@ -268,74 +306,82 @@ static void fireRanged() {
     }
     std::sort(hits.begin(), hits.end(), [](const Hit& a, const Hit& b) { return a.t < b.t; });
     float end = maxT;
+    bool hitTarget = false;
     if (!w.pierce) {
         if (!hits.empty() && (bossT < 0 || hits[0].t < bossT)) {
             end = hits[0].t;
             damageMob(*hits[0].m, w.dmg, d);
             burst(o + d * end, MOB_DEFS[hits[0].m->type].color, 8, 5, 0.1f, 0.4f);
+            hitTarget = true;
         } else if (bossT > 0) {
             end = bossT;
             damageBoss(w.dmg, d);
             burst(o + d * end, {1, 0.9f, 0.7f}, 10, 6, 0.12f, 0.4f, true, 1.5f);
+            hitTarget = true;
         } else burst(o + d * end, w.color, 6, 4, 0.07f, 0.35f, true, 1.5f);
     } else {
         for (auto& h : hits) { damageMob(*h.m, w.dmg, d); burst(o + d * h.t, MOB_DEFS[h.m->type].color, 6, 5, 0.1f, 0.4f); }
         if (bossT > 0) damageBoss(w.dmg, d);
         burst(o + d * end, w.color, 8, 5, 0.08f, 0.4f, true, 1.5f);
     }
-    tracers.push_back({muzzleWorld(), o + d * end, w.color, 0.09f, 0.09f, G.ranged == 1 ? 0.045f : 0.025f});
-    audio::play(SFX_SHOOT, 0.55f, G.ranged == 1 ? 0.7f : rng.range(0.95f, 1.05f));
+    // Shots chip away at resources too (slowly).
+    if (resHit && !hitTarget) {
+        float rate = harvestRate(tid, RES_DEFS[resHit->type]);
+        resHit->hp -= rate * w.cd * 0.8f;
+        resHit->shake = 0.2f;
+        if (resHit->hp <= 0) breakResource(*resHit, tid);
+    }
+    tracers.push_back({muzzleWorld(), o + d * end, w.color, 0.09f, 0.09f, w.pierce ? 0.045f : 0.025f});
+    audio::play(SFX_SHOOT, 0.55f, w.pierce ? 0.7f : rng.range(0.95f, 1.05f));
     recoil = 1.0f;
     fireCd = w.cd;
 }
 
-static void harvest(float dt) {
+// Returns true when a resource is targeted (so the swing harvests instead of attacking).
+static bool harvest(float dt) {
     v3 o = eye, d = camF;
     Resource* target = nullptr;
-    float best = 6.0f;
+    float best = 5.0f;
     W.forNearbyRes(o, 10, [&](Resource& r) {
         float t = raySphere(o, d, r.hitCenter(), r.hitRadius());
         if (t > 0 && t < best) { best = t; target = &r; }
     });
     float tt = raycastTerrain(o, d, best);
     if (tt > 0 && tt < best) target = nullptr;
-    if (!target) return;
+    if (!target) return false;
+    int tid = curTool();
+    const ToolDef& tool = TOOLS[tid];
     const ResDef& def = RES_DEFS[target->type];
-    const ToolDef& tool = TOOLS[G.tool];
     hudRes = target;
     hudResFrac = 1.0f - std::max(0.0f, target->hp) / def.hp;
-    if (tool.tier < def.tier) {
-        static const char* need[5] = {"", "Needs a Stone Pick", "Needs a Copper Pick", "Needs an Iron Drill", "Needs a Crystal Drill"};
+    if (swingT <= 0.05f) swingT = 1.0f;
+    float rate = harvestRate(tid, def);
+    if (rate <= 0) {
+        static const char* need[5] = {"", "Needs a stone-tier tool", "Needs a copper-tier tool", "Needs an iron-tier tool", "Needs a crystal-tier tool"};
         hudHint = need[def.tier];
         harvestTick -= dt;
         if (harvestTick <= 0) { harvestTick = 0.5f; audio::play(SFX_HARVEST_STONE, 0.4f, 1.6f); }
-        return;
+        return true;
     }
     v3 end = o + d * best;
-    if (G.tool >= 3) {
+    if (tool.kind == TK_DRILL) {
         float pulse = 0.5f + 0.5f * std::sin((float)gtime * 40);
-        tracers.push_back({muzzleWorld(), end, G.tool == 4 ? v3{0.5f, 0.9f, 1.0f} : v3{1.0f, 0.6f + 0.2f * pulse, 0.2f}, dt * 1.5f, dt * 1.5f, 0.02f + 0.015f * pulse});
+        tracers.push_back({muzzleWorld(), end, tid == T_CRYSTAL_DRILL ? v3{0.5f, 0.9f, 1.0f} : v3{1.0f, 0.6f + 0.2f * pulse, 0.2f}, dt * 1.5f, dt * 1.5f, 0.02f + 0.015f * pulse});
     }
-    target->hp -= dt * 22.0f * tool.power / def.hardness;
+    target->hp -= dt * rate;
     target->shake = 0.2f;
     if (rng.f() < dt * 30) parts.push_back({end, v3{rng.range(-2, 2), rng.range(1, 4), rng.range(-2, 2)}, ITEM_COLORS[def.item], 0.5f, 0.5f, 0.06f, true, 0.4f});
     harvestTick -= dt;
     if (harvestTick <= 0) {
-        harvestTick = G.tool >= 3 ? 0.18f : 0.35f;
+        harvestTick = tool.kind == TK_DRILL ? 0.18f : 0.35f;
         Sfx s = def.item == IT_WOOD || def.item == IT_BERRY ? SFX_HARVEST_WOOD : def.item == IT_STONE ? SFX_HARVEST_STONE : def.item >= IT_CRYSTAL && def.item <= IT_RUBY ? SFX_HARVEST_GEM : SFX_HARVEST_ORE;
         audio::play(s, 0.6f, rng.range(0.92f, 1.08f));
     }
     if (target->hp <= 0) {
-        target->alive = false;
-        W.depleted[target->id] = gtime + (def.item == IT_BERRY ? 120.0 : 360.0);
-        burst(target->hitCenter(), ITEM_COLORS[def.item], 30, 7, 0.16f, 1.1f, true, 0.3f);
-        playAt(SFX_BREAK, target->hitCenter(), 1.0f, def.item == IT_WOOD ? 0.8f : 1.1f);
-        int n = rng.irange(def.minYield, def.maxYield);
-        if (G.tool == 0 && def.item != IT_BERRY) n = std::max(1, n / 2);  // the stick is a poor tool
-        addItem(def.item, n);
-        if (target->type >= RES_COPPER && target->type <= RES_GOLD) addItem(IT_STONE, 1, true);
+        breakResource(*target, tid);
         hudRes = nullptr;
     }
+    return true;
 }
 
 static void digGround() {
@@ -345,9 +391,10 @@ static void digGround() {
     v3 nb;
     if (rayBoxes(eye, camF, tt, tb, nb, nullptr)) return;
     v3 p = eye + camF * tt;
-    float power = TOOLS[G.tool].power;
-    W.dig(R, p, 1.4f + G.tool * 0.25f, 0.25f + 0.2f * power);
-    digCd = G.tool >= 3 ? 0.18f : 0.35f;
+    const ToolDef& t = TOOLS[curTool()];
+    float power = t.power * (t.kind == TK_PICK || t.kind == TK_DRILL ? 1.0f : 0.6f);
+    W.dig(R, p, 1.4f + t.tier * 0.25f, 0.2f + 0.2f * power);
+    digCd = t.kind == TK_DRILL ? 0.18f : 0.35f;
     burst(p, {0.45f, 0.35f, 0.25f}, 10, 4, 0.1f, 0.6f, true, 0.0f);
     audio::play(SFX_HARVEST_STONE, 0.6f, rng.range(0.7f, 0.9f));
     static int digCount = 0;
@@ -494,7 +541,7 @@ static void updatePlayer(float dt) {
         }
     }
     P.dashCd -= dt;
-    if (G.dashBoots && slot != SLOT_BUILD && pressed('Q') && P.dashCd <= 0) {
+    if (G.dashBoots && TOOLS[curTool()].kind != TK_HAMMER && pressed('Q') && P.dashCd <= 0) {
         v3 dd = len(wish) > 0 ? wish : fwd;
         P.vel.x = dd.x * 26;
         P.vel.z = dd.z * 26;
@@ -558,44 +605,53 @@ static void updatePlayer(float dt) {
         audio::play(SFX_PICKUP, 0.6f, 0.7f);
         msg("Ate a berry (+15 HP)", ITEM_COLORS[IT_BERRY]);
     }
-    if (pressed('E') && slot != SLOT_BUILD) openChest();
+    if (pressed('E') && TOOLS[curTool()].kind != TK_HAMMER) openChest();
 
-    // Slots
+    // Hotbar
     int prev = slot;
-    if (pressed('1')) slot = SLOT_MELEE;
-    if (pressed('2') && G.ranged >= 0) slot = SLOT_RANGED;
-    if (pressed('3')) slot = SLOT_TOOL;
-    if (pressed('4')) slot = SLOT_BUILD;
+    for (int k = 0; k < HOTBAR_MAX; k++)
+        if (pressed('1' + k) && G.hotbar[k] >= 0) slot = k;
     if (wheel != 0) {
         int dir = wheel > 0 ? -1 : 1;
-        do slot = (slot + dir + SLOT_COUNT) % SLOT_COUNT; while (slot == SLOT_RANGED && G.ranged < 0);
+        for (int i = 0; i < HOTBAR_MAX; i++) {
+            slot = (slot + dir + HOTBAR_MAX) % HOTBAR_MAX;
+            if (G.hotbar[slot] >= 0) break;
+        }
     }
-    if (slot == SLOT_BUILD) {
+    if (g_smoke) {
+        int filled = 0;
+        while (filled < HOTBAR_MAX && G.hotbar[filled] >= 0) filled++;
+        slot = ((int)(gtime / 1.5)) % std::max(1, filled);
+    }
+    int tid = curTool();
+    const ToolDef& T = TOOLS[tid];
+    if (T.kind == TK_HAMMER) {
         if (pressed('Q')) buildPiece = (buildPiece + PIECE_COUNT - 1) % PIECE_COUNT;
         if (pressed('E')) buildPiece = (buildPiece + 1) % PIECE_COUNT;
         if (pressed('R')) buildRot = (buildRot + 1) & 3;
     }
-    if (g_smoke) slot = ((int)(gtime / 2.0)) % 4;
     if (slot != prev) { toolSwap = 1.0f; audio::play(SFX_UI, 0.5f); }
     toolSwap = std::max(0.0f, toolSwap - dt * 4.0f);
     fireCd -= dt;
     digCd -= dt;
     recoil = std::max(0.0f, recoil - dt * 8.0f);
-    swingT = std::max(0.0f, swingT - dt / std::max(0.2f, MELEE[G.melee].cd));
+    swingT = std::max(0.0f, swingT - dt / std::max(0.2f, T.cd));
     bool trig = mouseL || (g_smoke && ((int)(gtime * 4)) % 3 == 0);
     bool trigR = mouseR || (g_smoke && ((int)(gtime * 3)) % 5 == 0);
     hudRes = nullptr;
     hudHint.clear();
-    if (toolSwap < 0.3f) {
-        if (slot == SLOT_MELEE && trig && fireCd <= 0) meleeAttack();
-        if (slot == SLOT_RANGED && trig && fireCd <= 0 && G.ranged >= 0) fireRanged();
-        if (slot == SLOT_TOOL) {
-            if (trig) harvest(dt);
-            else if (trigR && digCd <= 0) digGround();
+    if (toolSwap < 0.3f && T.kind != TK_HAMMER) {
+        if (T.ranged) {
+            if (trig && fireCd <= 0) fireRanged();
+        } else if (trig) {
+            // Mobs in reach get hit; otherwise the swing harvests whatever you aim at.
+            if (mobInReach(T)) { if (fireCd <= 0) meleeAttack(); }
+            else if (!harvest(dt) && fireCd <= 0) meleeAttack();
         }
+        if (!trig && trigR && digCd <= 0) digGround();
     }
-    // Build: click places one piece; hold Shift + LMB to paint continuously.
-    if (slot == SLOT_BUILD) updateBuild(dt, (trig && !mouseLPrev) || (trig && keys[VK_SHIFT]), trigR);
+    // Hammer: click places one piece; hold Shift + LMB to paint continuously.
+    if (T.kind == TK_HAMMER) updateBuild(dt, (trig && !mouseLPrev) || (trig && keys[VK_SHIFT]), trigR);
     mouseLPrev = trig;
 }
 
@@ -676,9 +732,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     spawnPoint = {0, terrainHeight(0, 0), 0};
     P.pos = spawnPoint;
     P.hp = P.maxHp();
+    giveTool(T_STICK);
+    giveTool(T_HAMMER);
+    slot = 0;
     if (g_smoke) {
-        G.ranged = 0;  // exercise every code path
-        G.tool = 4;
+        for (int t = 0; t < TOOL_COUNT; t++) giveTool(t);  // exercise every code path
         P.pos = g_arenas[0].pos + v3{0, 0, -g_arenas[0].radius + 6};  // walk into the first arena
     } else if (loadGame()) {
         msg("Welcome back.", {1, 0.9f, 0.6f});
