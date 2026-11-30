@@ -720,8 +720,10 @@ static void updatePlayer(float dt) {
         if (T.ranged) {
             if (trig && fireCd <= 0) fireRanged();
         } else if (trig) {
-            if (mobInReach(T)) { if (fireCd <= 0) meleeAttack(); }
-            else if (!harvest(dt) && !mineAimed(dt) && fireCd <= 0) meleeAttack();
+            // Old-school melee: every click is a hit, no cooldown, so damage scales with how fast you click.
+            bool click = !mouseLPrev;
+            if (mobInReach(T)) { if (click) meleeAttack(); }
+            else if (!harvest(dt) && !mineAimed(dt) && click) meleeAttack();
         }
     }
     // F: doors (with a little aim assist). RMB: use what you aim at (door, chest), else eat / place the held item.

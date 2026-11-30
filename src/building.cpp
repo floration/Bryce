@@ -476,6 +476,19 @@ static Aim aimAt(float maxT) {
 }
 constexpr float REACH = 10.0f;  // five blocks
 
+// Boxes of the block or piece under the crosshair (for the selection outline).
+bool aimedOutline(std::vector<Box>& out) {
+    Aim a = aimAt(REACH);
+    if (!a.hit) return false;
+    if (a.piece) {
+        if (a.pidx < 0) return false;
+        pieceBoxes(pieces[a.pidx], out);
+        return !out.empty();
+    }
+    v3 o{a.cell[0] * VOX, a.cell[1] * VOX, a.cell[2] * VOX};
+    out.push_back({o, o + v3{VOX, VOX, VOX}});
+    return true;
+}
 static void spillChest(const Piece& pc) {
     auto it = chests.find(chestKey(pc));
     if (it == chests.end()) return;

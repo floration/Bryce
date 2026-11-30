@@ -818,6 +818,22 @@ void drawWorld() {
             boxB({o, o + v3{VOX, VOX, VOX}}, ghostValid ? v3{0.3f, 1.0f, 0.4f} : v3{1.0f, 0.25f, 0.2f}, 0.3f, 0.6f);
         } else drawPiece(ghost, true, ghostValid);
     }
+    if (!dead && !menuOpen) {  // Minecraft-style outline on the targeted block
+        std::vector<Box> ob;
+        if (aimedOutline(ob))
+            for (auto& b0 : ob) {
+                const float e = 0.004f, t = 0.006f;  // boxB pads by 0.02
+                v3 mn = b0.mn - v3{e, e, e}, mx = b0.mx + v3{e, e, e};
+                v3 c[2] = {mn, mx};
+                for (int i = 0; i < 2; i++)
+                    for (int j = 0; j < 2; j++) {
+                        float y = c[i].y, z = c[j].z, x = c[i].x;
+                        boxB({v3{mn.x, y - t, z - t}, v3{mx.x, y + t, z + t}}, {0.02f, 0.02f, 0.02f}, 0.8f);  // along x
+                        boxB({v3{c[j].x - t, y - t, mn.z}, v3{c[j].x + t, y + t, mx.z}}, {0.02f, 0.02f, 0.02f}, 0.8f);  // along z
+                        boxB({v3{x - t, mn.y, z - t}, v3{x + t, mx.y, z + t}}, {0.02f, 0.02f, 0.02f}, 0.8f);  // along y
+                    }
+            }
+    }
     if (mineFrac > 0.02f) {  // cracking overlay on the block being mined
         float h = VOX * 0.5f + 0.03f;
         addB(MESH_CUBE, translate(mineCell) * scale({h, h, h}), {0.05f, 0.04f, 0.03f}, 0.15f + mineFrac * 0.45f, 0, 0, 0);

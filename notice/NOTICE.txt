@@ -1,8 +1,8 @@
-PLAYTEST: 16x16 block textures
+PLAYTEST: block outline + click combat
 
 Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-- Every block texture is now 16x16 instead of 8x8 (grass, dirt, sand, stone, snow, planks, bricks,
-  logs and rings, leaves, needles, cactus, chest, and the five ores)
-- Inventory icons use the new textures too
-- If you prefer the chunkier 8x8 look, say so and I'll switch back (it's one setting in the texture generator)
+- The block (or slab/stairs/chest/door) you're aiming at within reach gets a thin black outline, like Minecraft
+- Melee is old-school: every click is one hit with no cooldown, so the faster you click the more damage you do.
+  Holding the button no longer auto-attacks (holding still mines blocks and harvests).
+- Per-hit damage is unchanged, so fast clicking kills things quicker than before. Say if fights feel too easy and I'll tune it.
