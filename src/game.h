@@ -59,6 +59,7 @@ enum Station { ST_HAND, ST_WORKBENCH, ST_FORGE, ST_ANVIL };
 // ---------------- crafting ----------------
 enum RecipeKind { RK_TOOL, RK_ARMOR, RK_SPRINT, RK_JUMP, RK_DASH };
 void giveTool(int t);
+bool toolSuperseded(int t);  // a better tool of the same family is owned
 int curTool();  // tool id in the selected hotbar slot
 struct Recipe { const char* name; const char* desc; int station; int cost[IT_COUNT]; RecipeKind kind; int value; int req; };  // req 1 warden core, 2 colossus heart
 extern const Recipe RECIPES[];

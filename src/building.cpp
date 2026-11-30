@@ -199,7 +199,7 @@ int nearStation(int station) {
 bool recipeOwned(int i) {
     const Recipe& r = RECIPES[i];
     switch (r.kind) {
-    case RK_TOOL: return G.owned[r.value];
+    case RK_TOOL: return G.owned[r.value] || toolSuperseded(r.value);
     case RK_ARMOR: return G.armor >= r.value;
     case RK_SPRINT: return G.sprintBoots;
     case RK_JUMP: return G.jumpBoots;
@@ -397,9 +397,31 @@ void newGame() {
     msg("A new world begins.", {1, 0.9f, 0.6f});
 }
 
+// Tools in the same family upgrade in place (tool ids rise with quality within a family).
+static int toolFamily(int t) {
+    switch (TOOLS[t].kind) {
+    case TK_STICK: case TK_AXE: return 0;
+    case TK_PICK: case TK_DRILL: return 1;
+    case TK_SWORD: return 2;
+    case TK_BLASTER: case TK_LANCE: return 3;
+    default: return 4;
+    }
+}
 void giveTool(int t) {
     if (G.owned[t]) return;
     G.owned[t] = true;
+    // Upgrade: replace a weaker tool of the same family where it sits on the hotbar.
+    for (int i = 0; i < HOTBAR_MAX; i++) {
+        int h = G.hotbar[i];
+        if (h >= 0 && toolFamily(h) == toolFamily(t)) {
+            if (h < t) {
+                G.hotbar[i] = t;
+                slot = i;
+                msg(std::string(TOOLS[h].name) + " upgraded to " + TOOLS[t].name, {0.6f, 1, 0.6f});
+            }
+            return;
+        }
+    }
     for (int i = 0; i < HOTBAR_MAX; i++)
         if (G.hotbar[i] < 0) {
             // keep the hammer in the last used slot: insert new tools before it
@@ -416,6 +438,11 @@ void giveTool(int t) {
             if (t != T_HAMMER) slot = i;
             return;
         }
+}
+bool toolSuperseded(int t) {
+    for (int u = t + 1; u < TOOL_COUNT; u++)
+        if (G.owned[u] && toolFamily(u) == toolFamily(t)) return true;
+    return false;
 }
 int curTool() {
     int t = slot >= 0 && slot < HOTBAR_MAX ? G.hotbar[slot] : -1;
