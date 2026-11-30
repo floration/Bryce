@@ -1,6 +1,6 @@
 PLAYTEST: idle camera jitter fix
 
-Restart: C:\Users\user\Desktop\Bryceuild\Bryce.exe
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
 - Standing still no longer micro-bobs: you were sinking a hair into the block below every few frames and snapping back up.
   Now you stay pinned to the block top while resting.
