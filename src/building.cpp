@@ -7,16 +7,16 @@
 //                                   W  S  Cu Fe Au Cr Ru Gel Berry
 #define COST(w, s, cu, fe, au, cr, ru, gel) {w, s, cu, fe, au, cr, ru, gel, 0}
 const PieceDef PIECES[] = {
-    {"Wood floor", SH_FLOOR, COST(2, 0, 0, 0, 0, 0, 0, 0), {0.62f, 0.44f, 0.27f}, 0},
-    {"Wood wall", SH_WALL, COST(3, 0, 0, 0, 0, 0, 0, 0), {0.6f, 0.42f, 0.26f}, 0},
-    {"Wood block", SH_BLOCK, COST(4, 0, 0, 0, 0, 0, 0, 0), {0.58f, 0.4f, 0.24f}, 0},
-    {"Wood stairs", SH_STAIRS, COST(4, 0, 0, 0, 0, 0, 0, 0), {0.62f, 0.44f, 0.27f}, 0},
-    {"Stone floor", SH_FLOOR, COST(0, 2, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
-    {"Stone wall", SH_WALL, COST(0, 3, 0, 0, 0, 0, 0, 0), {0.6f, 0.6f, 0.62f}, 0},
-    {"Stone block", SH_BLOCK, COST(0, 4, 0, 0, 0, 0, 0, 0), {0.58f, 0.58f, 0.6f}, 0},
-    {"Stone stairs", SH_STAIRS, COST(0, 4, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
-    {"Wood door", SH_DOOR, COST(4, 0, 0, 0, 0, 0, 0, 0), {0.55f, 0.38f, 0.22f}, 0},
-    {"Stone door", SH_DOOR, COST(1, 4, 0, 0, 0, 0, 0, 0), {0.55f, 0.55f, 0.58f}, 0},
+    {"Wood floor", SH_FLOOR, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.62f, 0.44f, 0.27f}, 0},
+    {"Wood wall", SH_WALL, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.6f, 0.42f, 0.26f}, 0},
+    {"Wood block", SH_BLOCK, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.58f, 0.4f, 0.24f}, 0},
+    {"Wood stairs", SH_STAIRS, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.62f, 0.44f, 0.27f}, 0},
+    {"Stone floor", SH_FLOOR, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
+    {"Stone wall", SH_WALL, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.6f, 0.6f, 0.62f}, 0},
+    {"Stone block", SH_BLOCK, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.58f, 0.58f, 0.6f}, 0},
+    {"Stone stairs", SH_STAIRS, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
+    {"Wood door", SH_DOOR, COST(2, 0, 0, 0, 0, 0, 0, 0), {0.55f, 0.38f, 0.22f}, 0},
+    {"Stone door", SH_DOOR, COST(1, 2, 0, 0, 0, 0, 0, 0), {0.55f, 0.55f, 0.58f}, 0},
     {"Campfire", SH_CAMPFIRE, COST(5, 4, 0, 0, 0, 0, 0, 0), {0.5f, 0.35f, 0.2f}, 0},
     {"Bed", SH_BED, COST(10, 0, 0, 0, 0, 0, 0, 4), {0.75f, 0.25f, 0.25f}, 0},
     {"Lamp", SH_LAMP, COST(1, 0, 0, 0, 0, 0, 0, 1), {1.0f, 0.85f, 0.5f}, 0},
@@ -71,27 +71,44 @@ Piece ghost{};
 float Player::maxHp() const { return 100.0f + ARMOR[G.armor].hp + G.vitality * 10.0f; }
 
 // ---------------- collision geometry ----------------
+bool isFurniture(int def) {
+    PieceShape s = PIECES[def].shape;
+    return s >= SH_WORKBENCH && s != SH_DOOR;
+}
+v3 pieceOrigin(const Piece& p) { return {p.x * CELL, p.y * CELL, p.z * CELL}; }
+v3 pieceCenter(const Piece& p) {
+    float h = isFurniture(p.def) ? 1.0f : CELL * 0.5f;
+    return pieceOrigin(p) + v3{h, h, h};
+}
+
+// Structural shapes are authored in a 2x2x2 design space and scaled to one cell.
+static Box cellBox(v3 o, v3 mn, v3 mx) {
+    const float k = CELL * 0.5f;
+    return {o + mn * k, o + mx * k};
+}
+
 void pieceBoxes(const Piece& p, std::vector<Box>& out) {
-    v3 o{p.x * 2.0f, p.y * 2.0f, p.z * 2.0f};
+    v3 o = pieceOrigin(p);
     switch (PIECES[p.def].shape) {
-    case SH_FLOOR: out.push_back({o, o + v3{2, 0.3f, 2}}); break;
+    case SH_FLOOR: out.push_back(cellBox(o, {0, 0, 0}, {2, 0.3f, 2})); break;
     case SH_WALL: {
         static const v3 mn[4] = {{0, 0, 0}, {1.7f, 0, 0}, {0, 0, 1.7f}, {0, 0, 0}};
         static const v3 mx[4] = {{2, 2, 0.3f}, {2, 2, 2}, {2, 2, 2}, {0.3f, 2, 2}};
-        out.push_back({o + mn[p.rot & 3], o + mx[p.rot & 3]});
+        out.push_back(cellBox(o, mn[p.rot & 3], mx[p.rot & 3]));
         break;
     }
-    case SH_BLOCK: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_BLOCK: out.push_back(cellBox(o, {0, 0, 0}, {2, 2, 2})); break;
     case SH_DOOR: {
         if (p.open) break;  // open doors don't block
+        // Two cells tall.
         static const v3 mn[4] = {{0, 0, 0}, {1.75f, 0, 0}, {0, 0, 1.75f}, {0, 0, 0}};
-        static const v3 mx[4] = {{2, 2, 0.25f}, {2, 2, 2}, {2, 2, 2}, {0.25f, 2, 2}};
-        out.push_back({o + mn[p.rot & 3], o + mx[p.rot & 3]});
+        static const v3 mx[4] = {{2, 4, 0.25f}, {2, 4, 2}, {2, 4, 2}, {0.25f, 4, 2}};
+        out.push_back(cellBox(o, mn[p.rot & 3], mx[p.rot & 3]));
         break;
     }
     case SH_STAIRS:
-        for (int i = 0; i < 4; i++) {
-            float a = i * 0.5f, b = a + 0.5f, h = (i + 1) * 0.5f;
+        for (int i = 0; i < 2; i++) {
+            float a = i * 1.0f, b = a + 1.0f, h = (i + 1) * 1.0f;
             // rot 0: rises toward -z
             v3 mn, mx;
             switch (p.rot & 3) {
@@ -100,7 +117,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
             case 2: mn = {0, 0, a}; mx = {2, h, b}; break;
             default: mn = {2 - b, 0, 0}; mx = {2 - a, h, 2}; break;
             }
-            out.push_back({o + mn, o + mx});
+            out.push_back(cellBox(o, mn, mx));
         }
         break;
     case SH_WORKBENCH: out.push_back({o + v3{0.2f, 0, 0.5f}, o + v3{1.8f, 1.0f, 1.5f}}); break;
@@ -109,13 +126,14 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_LAMP: out.push_back({o + v3{0.85f, 0, 0.85f}, o + v3{1.15f, 2.2f, 1.15f}}); break;
     case SH_CAMPFIRE: break;  // walk-through
     case SH_BED: out.push_back({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.55f, 1.8f}}); break;
+    default: break;
     }
 }
 
 void gatherBoxes(v3 p, float rad, std::vector<Box>& out) {
     for (auto& pc : pieces) {
-        float cx = pc.x * 2 + 1, cz = pc.z * 2 + 1;
-        if (std::fabs(cx - p.x) < rad + 2 && std::fabs(cz - p.z) < rad + 2) pieceBoxes(pc, out);
+        v3 c = pieceCenter(pc);
+        if (std::fabs(c.x - p.x) < rad + 2 && std::fabs(c.z - p.z) < rad + 2) pieceBoxes(pc, out);
     }
     W.forNearbyRuins(p, rad + 12, [&](Ruin& r) { ruinBoxes(r, out); });
     for (int k = 0; k < ARENA_COUNT; k++) {
@@ -157,8 +175,8 @@ bool rayBoxes(v3 o, v3 d, float maxT, float& tOut, v3& nOut, int* pieceIdx) {
     std::vector<Box> bx;
     for (size_t i = 0; i < pieces.size(); i++) {
         const Piece& pc = pieces[i];
-        float cx = pc.x * 2 + 1, cz = pc.z * 2 + 1;
-        if (std::fabs(cx - o.x) > maxT + 3 || std::fabs(cz - o.z) > maxT + 3) continue;
+        v3 c = pieceCenter(pc);
+        if (std::fabs(c.x - o.x) > maxT + 3 || std::fabs(c.z - o.z) > maxT + 3) continue;
         bx.clear();
         pieceBoxes(pc, bx);
         for (auto& b : bx) {
@@ -205,8 +223,7 @@ int nearStation(int station) {
     PieceShape want = station == ST_WORKBENCH ? SH_WORKBENCH : station == ST_FORGE ? SH_FORGE : SH_ANVIL;
     for (auto& pc : pieces) {
         if (PIECES[pc.def].shape != want) continue;
-        v3 c{pc.x * 2 + 1.0f, pc.y * 2 + 1.0f, pc.z * 2 + 1.0f};
-        if (len(c - P.pos) < 7) return 1;
+        if (len(pieceCenter(pc) - P.pos) < 7) return 1;
     }
     return 0;
 }
@@ -281,11 +298,11 @@ void updateBuild(float dt, bool lmb, bool rmb) {
         if (PIECES[pc.def].shape == SH_BED) {
             hasBedSpawn = false;
             for (auto& q : pieces)
-                if (PIECES[q.def].shape == SH_BED) { spawnPoint = {q.x * 2 + 1.0f, q.y * 2 + 0.6f, q.z * 2 + 1.0f}; hasBedSpawn = true; }
+                if (PIECES[q.def].shape == SH_BED) { spawnPoint = pieceOrigin(q) + v3{1.0f, 0.6f, 1.0f}; hasBedSpawn = true; }
             if (!hasBedSpawn) { spawnPoint = {0, terrainHeight(0, 0), 0}; msg("Respawn point reset to the start."); }
         }
         audio::play(SFX_HARVEST_WOOD, 0.8f, 0.8f);
-        burst(v3{pc.x * 2 + 1.0f, pc.y * 2 + 1.0f, pc.z * 2 + 1.0f}, PIECES[pc.def].color, 14, 4, 0.12f, 0.6f, true, 0.1f);
+        burst(pieceCenter(pc), PIECES[pc.def].color, 14, 4, 0.12f, 0.6f, true, 0.1f);
         placeCd = 0.2f;
         return;
     }
@@ -293,26 +310,34 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     if (hitBox && (!hitT || tb <= tt)) p = o + d * tb + nb * 0.3f;
     else {
         p = o + d * tt;
-        p.y += 0.6f;
+        p.y += 0.25f;
     }
     const PieceDef& def = PIECES[buildPiece];
     Piece g{};
     g.def = (uint8_t)buildPiece;
-    g.x = (int)std::floor(p.x / 2);
-    g.y = (int)std::floor(p.y / 2);
-    g.z = (int)std::floor(p.z / 2);
+    // Furniture (2x2 footprint) centres on the aim point; blocks snap to the cell under it.
+    float fo = isFurniture(buildPiece) ? 1.0f : 0.0f;
+    g.x = (int)std::floor((p.x - fo) / CELL);
+    g.y = (int)std::floor(p.y / CELL);
+    g.z = (int)std::floor((p.z - fo) / CELL);
     // Orientation follows view direction; R rotates by 90°.
     float yaw = std::atan2(camF.x, -camF.z);
     int q = ((int)std::floor((yaw + PI / 4) / (PI / 2)) % 4 + 4) % 4;  // 0 north(-z),1 east,2 south,3 west
     g.rot = (uint8_t)((q + buildRot) & 3);
     if ((def.shape == SH_WALL || def.shape == SH_DOOR) && hitBox && pidx >= 0 && PIECES[pieces[pidx].def].shape == SH_FLOOR && nb.y > 0.5f) {
         // Walls on a floor: snap to the edge nearest the aim point.
-        float fx = p.x - g.x * 2, fz = p.z - g.z * 2;
-        float dN = fz, dS = 2 - fz, dW = fx, dE = 2 - fx, m = std::min(std::min(dN, dS), std::min(dW, dE));
+        float fx = p.x - g.x * CELL, fz = p.z - g.z * CELL;
+        float dN = fz, dS = CELL - fz, dW = fx, dE = CELL - fx, m = std::min(std::min(dN, dS), std::min(dW, dE));
         g.rot = (uint8_t)(m == dN ? 0 : m == dE ? 1 : m == dS ? 2 : 3);
     }
     ghost = g;
     bool occupied = findPiece(g.x, g.y, g.z, layerOf(g)) >= 0;
+    // Doors are two cells tall: keep the edge above (and below for walls) free.
+    if (def.shape == SH_DOOR && findPiece(g.x, g.y + 1, g.z, layerOf(g)) >= 0) occupied = true;
+    if (def.shape == SH_WALL || def.shape == SH_DOOR) {
+        int below = findPiece(g.x, g.y - 1, g.z, layerOf(g));
+        if (below >= 0 && PIECES[pieces[below].def].shape == SH_DOOR) occupied = true;
+    }
     if (def.shape != SH_FLOOR && def.shape != SH_WALL && def.shape != SH_DOOR && findPiece(g.x, g.y, g.z, 5) >= 0) occupied = true;
     std::vector<Box> bx;
     pieceBoxes(g, bx);
@@ -331,7 +356,7 @@ void updateBuild(float dt, bool lmb, bool rmb) {
             pay(def.cost);
             pieces.push_back(g);
             if (def.shape == SH_BED) {
-                spawnPoint = {g.x * 2 + 1.0f, g.y * 2 + 0.6f, g.z * 2 + 1.0f};
+                spawnPoint = pieceOrigin(g) + v3{1.0f, 0.6f, 1.0f};
                 hasBedSpawn = true;
                 msg("Respawn point set at your bed.", {0.7f, 0.9f, 1});
             }
@@ -352,7 +377,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 4;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 5;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -381,7 +406,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 4;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 5;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod) && R1(f, G);
@@ -392,6 +417,37 @@ bool loadGame() {
         pieces.resize(n);
         for (auto& p : pieces) ok = ok && R1(f, p);
         if (ver < 4) for (auto& p : pieces) p.open = 0;  // byte was padding before doors existed
+        if (ver < 5) {
+            // Old saves used 2-unit cells: rebuild each piece out of 1-unit pieces.
+            std::vector<Piece> old;
+            old.swap(pieces);
+            for (const Piece& p : old) {
+                Piece b = p;
+                b.x *= 2; b.y *= 2; b.z *= 2;
+                PieceShape sh = PIECES[p.def].shape;
+                if (isFurniture(p.def)) { pieces.push_back(b); continue; }
+                int r = p.rot & 3;
+                for (int i = 0; i < 2; i++)
+                    for (int j = 0; j < 2; j++)
+                        for (int k = 0; k < 2; k++) {
+                            Piece q = b;
+                            q.x += i; q.y += j; q.z += k;
+                            if (sh == SH_FLOOR && j) continue;
+                            if (sh == SH_WALL || sh == SH_DOOR) {
+                                // keep only cells along the wall's edge
+                                if ((r == 0 && k) || (r == 2 && !k) || (r == 1 && !i) || (r == 3 && i)) continue;
+                                if (sh == SH_DOOR && j) continue;
+                            }
+                            if (sh == SH_STAIRS) {
+                                // front half: stairs at the bottom, back half: stairs on top of a block
+                                bool back = (r == 0 && !k) || (r == 2 && k) || (r == 1 && i) || (r == 3 && !i);
+                                if (j == 1 && !back) continue;
+                                if (j == 0 && back) { Piece blk = q; blk.def = (uint8_t)(p.def - 1); pieces.push_back(blk); continue; }
+                            }
+                            pieces.push_back(q);
+                        }
+            }
+        }
     }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { int64_t k; float v; ok = R1(f, k) && R1(f, v); g_edits[k] = v; }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { uint32_t k; double v; ok = R1(f, k) && R1(f, v); W.depleted[k] = v; }
@@ -494,29 +550,43 @@ bool losBlocked(v3 a, v3 b) {
     return rayBoxes(a, d, L, t, n, nullptr);
 }
 
-bool toggleDoorAimed() {
-    float best = 4.0f;
+// Door under the crosshair (or, failing that, the nearest door within arm's reach).
+int aimedDoor() {
+    float best = 5.0f;
     int hit = -1;
     std::vector<Box> bx;
     for (size_t i = 0; i < pieces.size(); i++) {
         Piece& p = pieces[i];
         if (PIECES[p.def].shape != SH_DOOR) continue;
-        v3 c{p.x * 2 + 1.0f, p.y * 2 + 1.0f, p.z * 2 + 1.0f};
-        if (len(c - eye) > 5) continue;
+        if (len(pieceCenter(p) - eye) > 6) continue;
         Piece q = p;
         q.open = 0;  // test against the closed slab so open doors can be clicked too
         bx.clear();
         pieceBoxes(q, bx);
         for (auto& b : bx) {
-            Box e{b.mn - v3{0.3f, 0, 0.3f}, b.mx + v3{0.3f, 0, 0.3f}};
+            Box e{b.mn - v3{0.35f, 0, 0.35f}, b.mx + v3{0.35f, 0, 0.35f}};
             float t;
             v3 n;
             if (rayBox(eye, camF, e, t, n) && t < best) { best = t; hit = (int)i; }
         }
     }
+    if (hit >= 0) return hit;
+    float nd = 2.2f;
+    for (size_t i = 0; i < pieces.size(); i++) {
+        if (PIECES[pieces[i].def].shape != SH_DOOR) continue;
+        v3 c = pieceCenter(pieces[i]);
+        float d = len(v3{c.x - P.pos.x, 0, c.z - P.pos.z});
+        if (d < nd && std::fabs(c.y - (P.pos.y + 0.9f)) < 1.6f) { nd = d; hit = (int)i; }
+    }
+    return hit;
+}
+
+bool toggleDoorAimed() {
+    int hit = aimedDoor();
     if (hit < 0) return false;
     Piece& p = pieces[hit];
     p.open = !p.open;
-    audio::play(SFX_HARVEST_WOOD, 0.7f, p.open ? 0.7f : 0.55f);
+    audio::play(SFX_HARVEST_WOOD, 0.8f, p.open ? 0.7f : 0.55f);
+    msg(p.open ? "Door opened" : "Door closed", {0.9f, 0.85f, 0.7f});
     return true;
 }

@@ -606,8 +606,10 @@ static void updatePlayer(float dt) {
         audio::play(SFX_PICKUP, 0.6f, 0.7f);
         msg("Ate a berry (+15 HP)", ITEM_COLORS[IT_BERRY]);
     }
-    if (pressed('E') && TOOLS[curTool()].kind != TK_HAMMER && !toggleDoorAimed()) openChest();
-    if (pressed('F') && toggleDoorAimed()) {}
+    // E / F: doors first (any tool), then chests.
+    bool eUsed = false;
+    if (pressed('E') || pressed('F')) eUsed = toggleDoorAimed();
+    if (pressed('E') && !eUsed && TOOLS[curTool()].kind != TK_HAMMER) openChest();
 
     // Hotbar
     int prev = slot;
@@ -629,7 +631,7 @@ static void updatePlayer(float dt) {
     const ToolDef& T = TOOLS[tid];
     if (T.kind == TK_HAMMER) {
         if (pressed('Q')) buildPiece = (buildPiece + PIECE_COUNT - 1) % PIECE_COUNT;
-        if (pressed('E')) buildPiece = (buildPiece + 1) % PIECE_COUNT;
+        if (pressed('E') && !eUsed) buildPiece = (buildPiece + 1) % PIECE_COUNT;
         if (pressed('R')) buildRot = (buildRot + 1) & 3;
     }
     if (slot != prev) { toolSwap = 1.0f; audio::play(SFX_UI, 0.5f); }
@@ -866,6 +868,19 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (g_smoke && frame % 300 == 299) { size_t ni = 0; for (auto& v : DL.opaque) ni += v.size(); for (auto& v : DL.blend) ni += v.size(); logf("scene+render avg %.2f ms, instances %zu\n", sceneMs / 300, ni); sceneMs = 0; }
         memcpy(keysPrev, keys, sizeof keys);
         frame++;
+        if (g_smoke && frame == 30) {
+            // Self-test: place a door right in front of the camera and toggle it.
+            v3 f = eye + camF * 1.5f;
+            Piece d{};
+            for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == SH_DOOR) { d.def = (uint8_t)i; break; }
+            d.x = (int)std::floor(f.x); d.y = (int)std::floor(f.y - 1.0f); d.z = (int)std::floor(f.z);
+            d.rot = 0;
+            pieces.push_back(d);
+            bool a1 = toggleDoorAimed(), o1 = pieces.back().open;
+            bool a2 = toggleDoorAimed(), o2 = pieces.back().open;
+            logf("door self-test: toggle1=%d open=%d toggle2=%d open=%d\n", a1, o1, a2, o2);
+            pieces.pop_back();
+        }
         if (g_smoke && frame >= smokeFrames) {
             logf("smoke test ok: %d frames, %.1f fps, %zu chunks, %zu mobs, %zu pieces, boss %d\n", frame, g_fps, W.chunks.size(), mobs.size(), pieces.size(), boss.active ? boss.kind : -1);
             g_running = false;

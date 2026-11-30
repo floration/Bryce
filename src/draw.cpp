@@ -216,7 +216,7 @@ static void drawDecor(const Decor& d) {
 
 static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
     const PieceDef& def = PIECES[pc.def];
-    v3 o{pc.x * 2.0f, pc.y * 2.0f, pc.z * 2.0f};
+    v3 o = pieceOrigin(pc);
     std::vector<Box> bx;
     pieceBoxes(pc, bx);
     if (ghostMode) {
@@ -608,7 +608,7 @@ void drawWorld() {
     for (int k = 0; k < ARENA_COUNT; k++)
         if (FR.sphere(g_arenas[k].pos, g_arenas[k].radius + 16) && len(g_arenas[k].pos - eye) < 700) drawArena(k);
     for (auto& pc : pieces) {
-        v3 c{pc.x * 2 + 1.0f, pc.y * 2 + 1.0f, pc.z * 2 + 1.0f};
+        v3 c = pieceCenter(pc);
         if (FR.sphere(c, 2.5f) && len(c - eye) < 400) drawPiece(pc, false, false);
     }
     if (TOOLS[curTool()].kind == TK_HAMMER && !dead) drawPiece(ghost, true, ghostValid);
@@ -831,6 +831,10 @@ void drawHud(float night) {
         float bw = 70 * ui * clampf(20.0f / dist, 0.5f, 1.5f), bh = 7 * ui;
         hRect(sx - bw / 2, sy, bw, bh, {0, 0, 0, 0.6f});
         hRect(sx - bw / 2, sy, bw * std::max(0.0f, m.hp / m.maxHp), bh, {0.95f, 0.25f, 0.2f, 0.95f});
+    }
+    {
+        int dIdx = aimedDoor();
+        if (dIdx >= 0) hTextC(cx, cy + 110 * ui, 26 * ui, pieces[dIdx].open ? "E  close door" : "E  open door", {1, 0.9f, 0.6f, 1});
     }
     // chest prompt
     W.forNearbyRuins(P.pos, 20, [&](Ruin& r) {

@@ -41,7 +41,7 @@ bool safeZone(v3 p, float extra, v3* centre) {
         else if (s == SH_LAMP) r = 14;
         else continue;
         r += extra;
-        v3 c{pc.x * 2 + 1.0f, pc.y * 2.0f, pc.z * 2 + 1.0f};
+        v3 c = pieceCenter(pc);
         float dx = p.x - c.x, dz = p.z - c.z;
         if (dx * dx + dz * dz < r * r) {
             if (centre) *centre = c;
@@ -179,7 +179,7 @@ void updateLife(float dt, float night) {
     // Campfires crackle and spit embers.
     for (auto& pc : pieces) {
         if (PIECES[pc.def].shape != SH_CAMPFIRE) continue;
-        v3 c{pc.x * 2 + 1.0f, pc.y * 2 + 0.3f, pc.z * 2 + 1.0f};
+        v3 c = pieceOrigin(pc) + v3{1.0f, 0.3f, 1.0f};
         if (len(c - P.pos) > 40) continue;
         if (rng.f() < dt * 6) parts.push_back({c + v3{rng.range(-0.2f, 0.2f), 0.3f, rng.range(-0.2f, 0.2f)}, v3{rng.range(-0.3f, 0.3f), rng.range(1.5f, 3.0f), rng.range(-0.3f, 0.3f)}, {1.0f, 0.6f, 0.2f}, 1.2f, 1.2f, 0.035f, false, 3.0f});
         if (rng.f() < dt * 4) playAt(SFX_HARVEST_WOOD, c, 0.25f, rng.range(1.6f, 2.4f));

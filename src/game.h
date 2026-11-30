@@ -54,6 +54,11 @@ struct PieceDef { const char* name; PieceShape shape; int cost[IT_COUNT]; v3 col
 extern const PieceDef PIECES[];
 extern const int PIECE_COUNT;
 struct Piece { int x, y, z; uint8_t def, rot, open; };  // open: door state
+// Building grid: 1-unit blocks (the player is 1.8 tall, doors are 2 tall).
+constexpr float CELL = 1.0f;
+bool isFurniture(int def);  // 2x2 footprint pieces (stations, bed, lamp, campfire)
+v3 pieceOrigin(const Piece& p);
+v3 pieceCenter(const Piece& p);
 enum Station { ST_HAND, ST_WORKBENCH, ST_FORGE, ST_ANVIL };
 
 // ---------------- crafting ----------------
@@ -160,6 +165,7 @@ extern bool menuOpen, menuClick, menuClose;
 extern int menuMode;  // 0 crafting, 1 build menu
 bool losBlocked(v3 a, v3 b);  // walls/buildings between two points
 bool toggleDoorAimed();
+int aimedDoor();
 extern const Resource* hudRes;
 extern float hudResFrac;
 extern std::string hudHint;
