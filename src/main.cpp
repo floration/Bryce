@@ -609,7 +609,7 @@ static void updatePlayer(float dt) {
     }
     W.forNearbyRes(np, 6, [&](Resource& r) {
         if (r.type == RES_BERRY) return;
-        float rad = (RES_DEFS[r.type].tree ? (r.type == RES_REDWOOD ? 0.8f : 0.4f) : 0.95f) * r.scale + PLAYER_R;
+        float rad = RES_DEFS[r.type].tree ? (r.type == RES_REDWOOD ? VOX * 1.0f : VOX * 0.45f) + PLAYER_R : 0.95f * r.scale + PLAYER_R;
         float dx = np.x - r.pos.x, dz = np.z - r.pos.z, d2 = dx * dx + dz * dz;
         if (d2 < rad * rad && np.y < r.pos.y + (RES_DEFS[r.type].tree ? 6.0f : 1.4f) * r.scale) {
             float d = std::sqrt(d2) + 1e-4f;

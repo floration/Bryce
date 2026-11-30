@@ -42,12 +42,163 @@ static void boxB(const Box& b, v3 c, float a, float emis = 0) {
 }
 
 // ============================================================ world objects
+// ---------------- block-built trees and bushes ----------------
+// A tree is a set of grid-aligned cubes around the block it grows from.
+struct TreeBlocks {
+    const Resource* r;
+    v3 base;  // corner of the block the trunk stands in (y = ground top)
+    float shimmer;
+    bool lod;
+    void cube(int i, int j, int k, v3 col, float size = 1.0f, float gloss = 0.2f, float emis = 0.0f) {
+        v3 c = base + v3{(i + 0.5f) * VOX, (j + 0.5f) * VOX, (k + 0.5f) * VOX};
+        float h = VOX * 0.5f * size;
+        if (r->shake > 0) c.x += std::sin((float)gtime * 70) * 0.06f * r->shake / 0.2f;
+        DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * scale({h, h, h}), col, 1, gloss, 0, emis, 0));
+    }
+    // Per-block colour variation for leaves so canopies read as many blocks.
+    v3 leaf(v3 c, int i, int j, int k) {
+        float v = 0.85f + 0.3f * ((hash3(i * 7 + (int)r->id, j * 13 + k, 5) & 255) / 255.0f);
+        return c * (v + shimmer * 0.05f * std::sin((float)gtime * 2.0f + i + j * 1.7f + k * 2.3f));
+    }
+    bool keep(int i, int j, int k, int salt, float p) { return ((hash3(i * 31 + j, k * 17 + (int)r->id, salt) & 1023) / 1023.0f) < p; }
+};
+
+static void drawBlockTree(const Resource& r, bool lod) {
+    TreeBlocks T;
+    T.r = &r;
+    T.base = {(vfloor(r.pos.x)) * VOX, std::round(r.pos.y / VOX) * VOX, (vfloor(r.pos.z)) * VOX};
+    T.shimmer = g_wind;
+    T.lod = lod;
+    int h = 3 + (int)((r.scale - 0.8f) * 4.0f);  // trunk height in blocks
+    v3 bark{0.42f, 0.28f, 0.16f};
+    switch (r.type) {
+    case RES_OAK: {
+        for (int y = 0; y < h; y++) T.cube(0, y, 0, bark, 1, 0.1f);
+        v3 g{0.26f, 0.5f, 0.14f};
+        if (lod) { T.cube(0, h, 0, g, 4.0f, 0.3f); break; }
+        for (int y = h - 1; y <= h + 1; y++) {
+            int rad = y == h + 1 ? 1 : 2;
+            for (int z = -rad; z <= rad; z++)
+                for (int x = -rad; x <= rad; x++) {
+                    if (x == 0 && z == 0 && y < h) continue;
+                    bool corner = std::abs(x) == rad && std::abs(z) == rad;
+                    if (corner && !T.keep(x, y, z, 1, 0.35f)) continue;
+                    T.cube(x, y, z, T.leaf(g, x, y, z), 1, 0.35f);
+                }
+        }
+        T.cube(0, h + 2, 0, T.leaf(g, 0, h + 2, 0), 1, 0.35f);
+        break;
+    }
+    case RES_BIRCH: {
+        for (int y = 0; y < h + 1; y++) T.cube(0, y, 0, (y % 2) ? v3{0.88f, 0.88f, 0.84f} : v3{0.78f, 0.78f, 0.74f}, 1, 0.3f);
+        v3 g{0.6f, 0.72f, 0.22f};
+        if (lod) { T.cube(0, h + 1, 0, g, 3.0f, 0.3f); break; }
+        for (int y = h; y <= h + 2; y++)
+            for (int z = -1; z <= 1; z++)
+                for (int x = -1; x <= 1; x++) {
+                    if (x == 0 && z == 0 && y <= h) continue;
+                    if (std::abs(x) + std::abs(z) == 2 && !T.keep(x, y, z, 2, 0.5f)) continue;
+                    T.cube(x, y, z, T.leaf(g, x, y, z), 1, 0.35f);
+                }
+        T.cube(0, h + 3, 0, T.leaf(g, 0, h + 3, 0), 1, 0.35f);
+        break;
+    }
+    case RES_PINE:
+    case RES_SNOWPINE: {
+        bool snow = r.type == RES_SNOWPINE;
+        int th = h + 1;
+        for (int y = 0; y < th; y++) T.cube(0, y, 0, bark, 1, 0.1f);
+        v3 g = snow ? v3{0.1f, 0.26f, 0.2f} : v3{0.12f, 0.34f, 0.16f};
+        if (lod) { T.cube(0, th - 1, 0, g, 3.0f, 0.25f); T.cube(0, th + 1, 0, snow ? v3{0.93f, 0.95f, 1} : g, 1.6f, 0.25f); break; }
+        // tiers: wide at the bottom, narrowing to a point
+        int tiers[6] = {2, 1, 2, 1, 1, 0};
+        for (int t = 0; t < 6; t++) {
+            int y = 1 + t, rad = tiers[t];
+            for (int z = -rad; z <= rad; z++)
+                for (int x = -rad; x <= rad; x++) {
+                    if (x == 0 && z == 0 && y < th) continue;
+                    if (rad == 2 && std::abs(x) == 2 && std::abs(z) == 2) continue;
+                    bool topLayer = snow && (t == 5 || rad == 0 || (t + 1 < 6 && std::abs(x) > tiers[t + 1]) || (t + 1 < 6 && std::abs(z) > tiers[t + 1]));
+                    T.cube(x, y, z, topLayer ? v3{0.93f, 0.95f, 1.0f} : T.leaf(g, x, y, z), 1, topLayer ? 0.5f : 0.25f);
+                }
+        }
+        T.cube(0, 7, 0, snow ? v3{0.93f, 0.95f, 1.0f} : T.leaf(g, 0, 7, 0), 1, 0.3f);
+        break;
+    }
+    case RES_REDWOOD: {
+        int th = h + 5;
+        v3 red{0.5f, 0.24f, 0.14f};
+        for (int y = 0; y < th; y++)
+            for (int z = 0; z <= 1; z++)
+                for (int x = 0; x <= 1; x++) T.cube(x, y, z, red * (0.9f + 0.1f * ((x + y + z) & 1)), 1, 0.1f);
+        v3 g{0.1f, 0.28f, 0.12f};
+        if (lod) { T.cube(0, th, 0, g, 6.0f, 0.2f); break; }
+        int tiers[5] = {3, 2, 3, 2, 1};
+        for (int t = 0; t < 5; t++) {
+            int y = th - 4 + t * 1, rad = tiers[t];
+            for (int z = -rad; z <= rad + 1; z++)
+                for (int x = -rad; x <= rad + 1; x++) {
+                    if (x >= 0 && x <= 1 && z >= 0 && z <= 1 && y < th) continue;
+                    float cx = x - 0.5f, cz = z - 0.5f;
+                    if (cx * cx + cz * cz > (rad + 0.6f) * (rad + 0.6f)) continue;
+                    T.cube(x, y, z, T.leaf(g, x, y, z), 1, 0.2f);
+                }
+        }
+        break;
+    }
+    case RES_PALM: {
+        int th = h + 1;
+        int dx = (hash3((int)r.id, 1, 3) & 1) ? 1 : -1;
+        int lx = 0;
+        for (int y = 0; y < th; y++) {
+            if (y == th / 2 + 1) lx = dx;  // a gentle lean
+            T.cube(lx, y, 0, v3{0.55f, 0.42f, 0.28f} * (0.9f + 0.1f * (y & 1)), 0.8f, 0.15f);
+        }
+        v3 g{0.25f, 0.55f, 0.18f};
+        if (lod) { T.cube(lx, th, 0, g, 3.0f, 0.3f); break; }
+        T.cube(lx, th, 0, T.leaf(g, 0, th, 0), 1, 0.35f);
+        int arms[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (auto& a : arms) {
+            T.cube(lx + a[0], th, a[1], T.leaf(g, a[0], th, a[1]), 1, 0.35f);
+            T.cube(lx + a[0] * 2, th - 1, a[1] * 2, T.leaf(g, a[0] * 2, th - 1, a[1] * 2), 1, 0.35f);
+        }
+        T.cube(lx, th - 1, 0, v3{0.4f, 0.3f, 0.15f}, 0.5f, 0.4f);  // coconuts
+        break;
+    }
+    case RES_CACTUS: {
+        v3 g{0.25f, 0.5f, 0.25f};
+        int ch = 2 + (int)(r.scale > 1.05f);
+        for (int y = 0; y < ch + 1; y++) T.cube(0, y, 0, g * (0.92f + 0.08f * (y & 1)), 0.8f, 0.35f);
+        if (lod) break;
+        int side = (hash3((int)r.id, 2, 3) & 1) ? 1 : -1;
+        T.cube(side, 1, 0, g * 0.95f, 0.6f, 0.35f);
+        T.cube(side, 2, 0, g * 0.95f, 0.6f, 0.35f);
+        if (ch > 2) { T.cube(0, 2, -side, g * 0.9f, 0.6f, 0.35f); T.cube(0, 3, -side, g * 0.9f, 0.6f, 0.35f); }
+        break;
+    }
+    case RES_BERRY: {
+        v3 g{0.18f, 0.4f, 0.15f};
+        T.cube(0, 0, 0, T.leaf(g, 0, 0, 0), 0.9f, 0.35f);
+        if (lod) break;
+        // berries: small cubes poking out of the bush faces
+        for (int i = 0; i < 6; i++) {
+            int fx = (int)(hash3((int)r.id, i, 41) % 3) - 1, fz = (int)(hash3((int)r.id, i, 43) % 3) - 1;
+            float yy = 0.3f + 0.5f * ((hash3((int)r.id, i, 47) & 255) / 255.0f);
+            v3 c = T.base + v3{VOX * 0.5f + fx * VOX * 0.46f, yy * VOX, VOX * 0.5f + fz * VOX * 0.46f};
+            DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * scale({0.13f, 0.13f, 0.13f}), ITEM_COLORS[IT_BERRY], 1, 0.9f, 0.2f, 0.15f, 0));
+        }
+        break;
+    }
+    default: break;
+    }
+}
+
 static void drawResource(const Resource& r) {
     float s = r.scale;
     v3 p = r.pos;
     if (r.shake > 0) p.x += std::sin((float)gtime * 70) * 0.06f * r.shake / 0.2f;
-    if (RES_DEFS[r.type].tree || r.type == RES_BERRY) {
-        // Wind: trees lean and rock around their base.
+    if (RES_DEFS[r.type].tree || r.type == RES_BERRY) { drawBlockTree(r, false); return; }
+    if (false) {
         float t = (float)gtime, ph = r.pos.x * 0.13f + r.pos.z * 0.11f;
         float amp = (0.012f + 0.035f * g_wind) / std::max(0.8f, s);
         float ax = amp * std::sin(t * 1.7f + ph) + g_wind * 0.015f;
@@ -166,6 +317,7 @@ static void drawResourceSway(const Resource& r) {
 
 // Distant trees: a single cheap canopy shape.
 static void drawTreeLOD(const Resource& r) {
+    if (RES_DEFS[r.type].tree || r.type == RES_BERRY) { drawBlockTree(r, true); return; }
     float s = r.scale;
     v3 p = r.pos;
     switch (r.type) {
@@ -197,8 +349,11 @@ static void drawDecor(const Decor& d) {
         addO(MESH_SPHERE, translate(top + v3{0, 0.03f * s, 0}) * scale(v3{0.035f, 0.035f, 0.035f} * s), {1.0f, 0.85f, 0.2f}, 0.6f);
         break;
     }
-    case DEC_SHRUB:
-        addO(MESH_SPHERE, translate(p + v3{0, 0.25f * s, 0}) * scale(v3{0.55f, 0.4f, 0.55f} * s), d.col, 0.3f);
+    case DEC_SHRUB: {  // a small leafy block in the middle of its grid cell
+        float hs = 0.35f + 0.25f * s;
+        addO(MESH_CUBE, translate(v3{p.x, p.y + hs, p.z}) * scale({hs, hs, hs}), d.col, 0.3f);
+        break;
+    }
         break;
     case DEC_PEBBLE:
         addO(MESH_ROCK, translate(p + v3{0, 0.05f, 0}) * rotY(d.yaw) * scale(v3{0.3f, 0.2f, 0.25f} * s), d.col, 0.2f);
@@ -593,7 +748,7 @@ void drawWorld() {
             float ex = r.pos.x - eye.x, ez = r.pos.z - eye.z, rd2 = ex * ex + ez * ez;
             // Keep nearby trees even off-screen so their shadows still fall into view.
             if (!FR.sphere(r.hitCenter(), r.hitRadius() * 3 + 3) && rd2 > 70.0f * 70.0f) continue;
-            if (RES_DEFS[r.type].tree && rd2 > 200.0f * 200.0f) drawTreeLOD(r);
+            if ((RES_DEFS[r.type].tree || r.type == RES_BERRY) && rd2 > 140.0f * 140.0f) drawTreeLOD(r);
             else if (!RES_DEFS[r.type].tree && rd2 > 300.0f * 300.0f) continue;
             else drawResourceSway(r);
         }
