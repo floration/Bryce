@@ -54,8 +54,12 @@ struct PieceDef { const char* name; PieceShape shape; int cost[IT_COUNT]; v3 col
 extern const PieceDef PIECES[];
 extern const int PIECE_COUNT;
 struct Piece { int x, y, z; uint8_t def, rot, open; };  // open: door state
-// Building grid: 1-unit blocks (the player is 1.8 tall, doors are 2 tall).
-constexpr float CELL = 1.0f;
+// Building grid: 2-unit blocks. The player is 1.8 blocks tall and doors are 2 blocks tall.
+constexpr float CELL = 2.0f;
+constexpr float PLAYER_H = 1.8f * CELL;      // 3.6 units
+constexpr float PLAYER_R = 0.6f;
+constexpr float EYE_H = PLAYER_H - 0.25f;
+constexpr float PLAYER_MID = PLAYER_H * 0.5f;
 bool isFurniture(int def);  // 2x2 footprint pieces (stations, bed, lamp, campfire)
 v3 pieceOrigin(const Piece& p);
 v3 pieceCenter(const Piece& p);

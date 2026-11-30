@@ -260,9 +260,9 @@ void updateMobs(float dt, float night) {
             m.center = m.pos + v3{0, 1.9f, 0};
         }
         if (m.type == MOB_FROSTLING) {
-            if (m.aggro && d < 32 && m.atkCd <= 0 && !dead && !losBlocked(m.center, P.pos + v3{0, 1.2f, 0})) {
+            if (m.aggro && d < 32 && m.atkCd <= 0 && !dead && !losBlocked(m.center, P.pos + v3{0, PLAYER_MID + 0.4f, 0})) {
                 for (int k = -1; k <= 1; k++) {
-                    v3 aim = norm((P.pos + v3{0, 1.0f, 0}) - m.center);
+                    v3 aim = norm((P.pos + v3{0, PLAYER_MID, 0}) - m.center);
                     v3 side = norm(cross(aim, {0, 1, 0}));
                     hostileShot(m.center, m.center + norm(aim + side * (k * 0.08f)) * 10, 22, m.dmg * 0.7f, {0.7f, 0.95f, 1.0f}, false, 0.25f);
                 }
@@ -270,14 +270,14 @@ void updateMobs(float dt, float night) {
                 m.atkCd = rng.range(2.2f, 3.2f);
             }
         } else if (m.type == MOB_SPITTER) {
-            if (m.aggro && d < 30 && m.atkCd <= 0 && !dead && !losBlocked(m.center, P.pos + v3{0, 1.2f, 0})) {
-                hostileShot(m.center + v3{0, 0.3f, 0}, P.pos + v3{0, 1.0f, 0} + P.vel * 0.4f, 16, m.dmg, {0.6f, 1.0f, 0.3f}, true, 0.35f, 1.5f);
+            if (m.aggro && d < 30 && m.atkCd <= 0 && !dead && !losBlocked(m.center, P.pos + v3{0, PLAYER_MID + 0.4f, 0})) {
+                hostileShot(m.center + v3{0, 0.3f, 0}, P.pos + v3{0, PLAYER_MID, 0} + P.vel * 0.4f, 16, m.dmg, {0.6f, 1.0f, 0.3f}, true, 0.35f, 1.5f);
                 playAt(SFX_HOP, m.center, 0.8f, 0.6f);
                 m.atkCd = rng.range(2.0f, 3.0f);
             }
         } else {
-            float dyP = std::fabs(P.pos.y + 0.9f - m.center.y) - (m.type == MOB_WISP ? 1.0f : 0.0f);
-            if (d < def.radius + 0.9f && dyP < 2.5f && m.atkCd <= 0 && !dead && !losBlocked(m.center, P.pos + v3{0, 1.0f, 0})) {
+            float dyP = std::fabs(P.pos.y + PLAYER_MID - m.center.y) - (m.type == MOB_WISP ? 1.0f : 0.0f);
+            if (d < def.radius + 1.2f && dyP < 3.2f && m.atkCd <= 0 && !dead && !losBlocked(m.center, P.pos + v3{0, PLAYER_MID, 0})) {
                 hurtPlayer(m.dmg, d > 0.01f ? to * (1.0f / d) : v3{0, 0, 1});
                 m.atkCd = 1.2f;
             }
@@ -311,8 +311,8 @@ void updateProjectiles(float dt) {
         if (losBlocked(prevP, p.p)) hit = true;  // walls stop shots
         if (p.p.y < terrainHeight(p.p.x, p.p.z)) hit = true;
         if (p.hostile) {
-            v3 pc = P.pos + v3{0, 0.9f, 0};
-            if (!dead && len(p.p - pc) < p.r + 0.6f) {
+            v3 pc = P.pos + v3{0, PLAYER_MID, 0};
+            if (!dead && (len(p.p - pc) < p.r + 0.7f || len(p.p - (pc + v3{0, 1.0f, 0})) < p.r + 0.7f || len(p.p - (pc - v3{0, 1.0f, 0})) < p.r + 0.7f)) {
                 hurtPlayer(p.dmg, norm(v3{p.v.x, 0, p.v.z}));
                 p.life = 0;
                 burst(p.p, p.col, 10, 5, 0.12f, 0.5f);

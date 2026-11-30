@@ -223,11 +223,11 @@ static bool mobInReach(const ToolDef& w) {
         if (!m.alive) continue;
         v3 d = m.center - eye;
         float dist = len(d), r = MOB_DEFS[m.type].radius;
-        if (dist - r < w.range && (dot(d * (1.0f / std::max(dist, 0.01f)), camF) > 0.55f || dist < r + 0.5f)) return true;
+        if (dist - r < w.range + 1.2f && (dot(d * (1.0f / std::max(dist, 0.01f)), camF) > 0.55f || dist < r + 0.5f)) return true;
     }
     if (boss.active) {
         v3 flat{boss.pos.x - eye.x, 0, boss.pos.z - eye.z};
-        if (len(flat) - BOSS_HIT_R[boss.kind] < w.range + 1 || len(boss.center - eye) - BOSS_HIT_R[boss.kind] < w.range) return true;
+        if (len(flat) - BOSS_HIT_R[boss.kind] < w.range + 2.2f || len(boss.center - eye) - BOSS_HIT_R[boss.kind] < w.range + 1.2f) return true;
     }
     return false;
 }
@@ -243,7 +243,7 @@ static void meleeAttack() {
         if (!m.alive || hits >= 3) continue;
         v3 d = m.center - eye;
         float dist = len(d), r = MOB_DEFS[m.type].radius;
-        if (dist - r > w.range) continue;
+        if (dist - r > w.range + 1.2f) continue;
         if (dot(d * (1.0f / std::max(dist, 0.01f)), camF) < 0.55f && dist > r + 0.5f) continue;
         damageMob(m, w.dmg, camF);
         burst(m.center - norm(d) * r, MOB_DEFS[m.type].color, 8, 5, 0.1f, 0.4f);
@@ -255,7 +255,7 @@ static void meleeAttack() {
         float dist = len(d);
         v3 flat{boss.pos.x - eye.x, 0, boss.pos.z - eye.z};
         float fd = len(flat);
-        if ((fd - BOSS_HIT_R[boss.kind] < w.range && dot(norm(flat), v3{camF.x, 0, camF.z}) > 0.4f && boss.kind != ARENA_TYRANT) || dist - BOSS_HIT_R[boss.kind] < w.range) {
+        if ((fd - BOSS_HIT_R[boss.kind] < w.range + 1.2f && dot(norm(flat), v3{camF.x, 0, camF.z}) > 0.4f && boss.kind != ARENA_TYRANT) || dist - BOSS_HIT_R[boss.kind] < w.range + 1.2f) {
             damageBoss(w.dmg, camF);
             burst(eye + camF * w.range, {1, 0.9f, 0.7f}, 8, 5, 0.1f, 0.4f);
             hitAny = true;
@@ -351,7 +351,7 @@ static void fireRanged() {
 static bool harvest(float dt) {
     v3 o = eye, d = camF;
     Resource* target = nullptr;
-    float best = 5.0f;
+    float best = 7.0f;
     W.forNearbyRes(o, 10, [&](Resource& r) {
         float t = raySphere(o, d, r.hitCenter(), r.hitRadius());
         if (t > 0 && t < best) { best = t; target = &r; }
@@ -395,7 +395,7 @@ static bool harvest(float dt) {
 }
 
 static void digGround() {
-    float tt = raycastTerrain(eye, camF, 6.0f);
+    float tt = raycastTerrain(eye, camF, 8.0f);
     if (tt < 0) return;
     float tb;
     v3 nb;
@@ -415,7 +415,7 @@ static void openChest() {
     W.forNearbyRuins(P.pos, 20, [&](Ruin& r) {
         if (W.openedChests.count(r.id)) return;
         v3 c = ruinChest(r);
-        if (len(c - P.pos) > 3.5f) return;
+        if (len(c - P.pos) > 5.0f) return;
         W.openedChests.insert(r.id);
         burst(c + v3{0, 0.8f, 0}, {1, 0.85f, 0.4f}, 40, 8, 0.15f, 1.2f, true, 1.5f);
         audio::play(SFX_PICKUP, 1.0f, 0.75f);
@@ -445,7 +445,7 @@ static void openChest() {
 static void collideBoxes(v3& np, float& vy, bool& onGround) {
     std::vector<Box> boxes;
     gatherBoxes(np, 3, boxes);
-    const float rad = 0.35f, hgt = 1.8f;
+    const float rad = PLAYER_R, hgt = PLAYER_H;
     for (int iter = 0; iter < 2; iter++)
         for (auto& b : boxes) {
             if (np.x + rad <= b.mn.x || np.x - rad >= b.mx.x || np.z + rad <= b.mn.z || np.z - rad >= b.mx.z) continue;
@@ -454,7 +454,7 @@ static void collideBoxes(v3& np, float& vy, bool& onGround) {
                 continue;
             }
             float up = b.mx.y - np.y;
-            if (up <= 0.55f && vy <= 0.5f) {  // step up (stairs, floors)
+            if (up <= 1.1f && vy <= 0.5f) {  // step up (stairs, floors)
                 np.y = b.mx.y;
                 if (vy < 0) vy = 0;
                 onGround = true;
@@ -504,9 +504,9 @@ static void updatePlayer(float dt) {
     if (keys['A']) wish -= right;
     if (g_smoke && gtime > 6) wish = fwd;
     if (len(wish) > 0) wish = norm(wish);
-    P.inWater = P.pos.y < SEA_LEVEL - 0.9f;
+    P.inWater = P.pos.y < SEA_LEVEL - PLAYER_MID;
     bool sprint = keys[VK_SHIFT] != 0;
-    float speed = (sprint ? 11.0f : 6.5f) * (P.inWater ? 0.55f : 1.0f) * (G.sprintBoots ? 1.25f : 1.0f);
+    float speed = (sprint ? 15.0f : 9.0f) * (P.inWater ? 0.55f : 1.0f) * (G.sprintBoots ? 1.25f : 1.0f);
     // Slopes: walking uphill gets slower with steepness; above 60 degrees you can't climb.
     v3 n = terrainNormal(P.pos.x, P.pos.z);
     v3 downhill = norm(v3{n.x, 0, n.z});
@@ -533,7 +533,7 @@ static void updatePlayer(float dt) {
         P.vel.y -= 6.0f * dt;
         P.vel.y *= std::exp(-dt * 2.5f);
         if (keys[VK_SPACE]) P.vel.y += 16.0f * dt;
-        if (P.pos.y < SEA_LEVEL - 1.6f) P.vel.y += 9.0f * dt;
+        if (P.pos.y < SEA_LEVEL - PLAYER_H * 0.85f) P.vel.y += 9.0f * dt;
     } else {
         P.vel.y -= 24.0f * dt;
     }
@@ -541,12 +541,12 @@ static void updatePlayer(float dt) {
     if (P.onGround) P.jumpsLeft = G.jumpBoots ? 1 : 0;
     if (pressed(VK_SPACE) && !P.inWater) {
         if (P.onGround && !(onTerrain && slopeDeg > 60)) {
-            P.vel.y = 8.0f;
+            P.vel.y = 11.0f;
             P.onGround = false;
             audio::play(SFX_JUMP, 0.5f);
         } else if (P.jumpsLeft > 0) {
             P.jumpsLeft--;
-            P.vel.y = 8.5f;
+            P.vel.y = 11.5f;
             burst(P.pos, {0.8f, 0.9f, 1.0f}, 10, 3, 0.08f, 0.4f, false, 1.0f);
             audio::play(SFX_JUMP, 0.6f, 1.4f);
         }
@@ -595,10 +595,10 @@ static void updatePlayer(float dt) {
     collideBoxes(np, P.vel.y, P.onGround);
     if (P.onGround && !wasGround && fallSpeed < -9.0f) {
         audio::play(SFX_LAND, clampf(-fallSpeed / 20.0f, 0.3f, 1.0f));
-        if (fallSpeed < -20) hurtPlayer((-fallSpeed - 20) * 2.0f, {0, 0, 0});
+        if (fallSpeed < -27) hurtPlayer((-fallSpeed - 27) * 2.0f, {0, 0, 0});
     }
     if (P.inWater) P.onGround = false;
-    if (!P.inWater && np.y < SEA_LEVEL - 0.9f && P.pos.y >= SEA_LEVEL - 0.9f) audio::play(SFX_SPLASH, 0.8f);
+    if (!P.inWater && np.y < SEA_LEVEL - PLAYER_MID && P.pos.y >= SEA_LEVEL - PLAYER_MID) audio::play(SFX_SPLASH, 0.8f);
     P.pos = np;
     float hs = std::sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z);
     if (P.onGround && hs > 0.5f) {
@@ -675,7 +675,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
     camR = norm(cross(camF, {0, 1, 0}));
     camU = cross(camR, camF);
     float bobY = P.onGround ? std::sin(P.bob * 2) * 0.04f : 0;
-    eye = P.pos + v3{0, dead ? 0.4f : 1.7f + bobY, 0};
+    eye = P.pos + v3{0, dead ? 0.6f : EYE_H + bobY, 0};
     if (shakeAmt > 0) {
         float k = shakeAmt * shakeAmt * 0.25f, t = (float)gtime * 60.0f;
         eye += camR * (std::sin(t * 1.3f) * k) + camU * (std::sin(t * 1.7f + 1.0f) * k);
@@ -854,8 +854,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                     if (PIECES[i].shape == sh) {
                         Piece pc{};
                         pc.def = (uint8_t)i;
-                        pc.x = (int)std::floor(at.x - 1); pc.z = (int)std::floor(at.z - 1);
-                        pc.y = (int)std::floor(terrainHeight(at.x, at.z));
+                        pc.x = (int)std::floor(at.x / CELL); pc.z = (int)std::floor(at.z / CELL);
+                        pc.y = (int)std::floor(terrainHeight(at.x, at.z) / CELL);
                         pieces.push_back(pc);
                         return;
                     }
@@ -1014,7 +1014,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             v3 f = eye + camF * 1.5f;
             Piece d{};
             for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == SH_DOOR) { d.def = (uint8_t)i; break; }
-            d.x = (int)std::floor(f.x); d.y = (int)std::floor(f.y - 1.0f); d.z = (int)std::floor(f.z);
+            d.x = (int)std::floor(f.x / CELL); d.y = (int)std::floor((f.y - 1.0f) / CELL); d.z = (int)std::floor(f.z / CELL);
             d.rot = 0;
             pieces.push_back(d);
             bool a1 = toggleDoorAimed(), o1 = pieces.back().open;

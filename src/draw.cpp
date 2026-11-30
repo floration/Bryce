@@ -842,7 +842,7 @@ void drawHud(float night) {
     W.forNearbyRuins(P.pos, 20, [&](Ruin& r) {
         if (W.openedChests.count(r.id)) return;
         v3 c = ruinChest(r);
-        if (len(c - P.pos) < 3.5f) hTextC(cx, cy + 110 * ui, 26 * ui, "E  open chest", {1, 0.9f, 0.5f, 1});
+        if (len(c - P.pos) < 5.0f) hTextC(cx, cy + 110 * ui, 26 * ui, "E  open chest", {1, 0.9f, 0.5f, 1});
     });
     drawCompass(ui);
     if (boss.active) {

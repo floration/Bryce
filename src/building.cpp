@@ -283,7 +283,7 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     placeCd -= dt;
     ghostValid = false;
     v3 o = eye, d = camF;
-    float maxT = 8;
+    float maxT = 12;
     float tb;
     v3 nb{0, 1, 0};
     int pidx = -1;
@@ -316,7 +316,7 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     Piece g{};
     g.def = (uint8_t)buildPiece;
     // Furniture (2x2 footprint) centres on the aim point; blocks snap to the cell under it.
-    float fo = isFurniture(buildPiece) ? 1.0f : 0.0f;
+    float fo = isFurniture(buildPiece) && CELL < 1.5f ? 1.0f : 0.0f;
     g.x = (int)std::floor((p.x - fo) / CELL);
     g.y = (int)std::floor(p.y / CELL);
     g.z = (int)std::floor((p.z - fo) / CELL);
@@ -342,7 +342,7 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     std::vector<Box> bx;
     pieceBoxes(g, bx);
     bool blocksPlayer = false;
-    Box pb{P.pos + v3{-0.35f, 0.05f, -0.35f}, P.pos + v3{0.35f, 1.8f, 0.35f}};
+    Box pb{P.pos + v3{-PLAYER_R, 0.05f, -PLAYER_R}, P.pos + v3{PLAYER_R, PLAYER_H, PLAYER_R}};
     for (auto& b : bx)
         if (b.mn.x < pb.mx.x && b.mx.x > pb.mn.x && b.mn.y < pb.mx.y && b.mx.y > pb.mn.y && b.mn.z < pb.mx.z && b.mx.z > pb.mn.z) blocksPlayer = true;
     bool reqOk = def.req == 0 || (def.req == 2 && G.colossusHeart);
@@ -377,7 +377,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 5;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 6;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -406,7 +406,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 5;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 6;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod) && R1(f, G);
@@ -417,8 +417,21 @@ bool loadGame() {
         pieces.resize(n);
         for (auto& p : pieces) ok = ok && R1(f, p);
         if (ver < 4) for (auto& p : pieces) p.open = 0;  // byte was padding before doors existed
-        if (ver < 5) {
-            // Old saves used 2-unit cells: rebuild each piece out of 1-unit pieces.
+        if (ver == 5) {
+            // Build 2.4 used 1-unit cells: fold them back into 2-unit blocks (one piece per cell and layer).
+            std::vector<Piece> old;
+            old.swap(pieces);
+            for (Piece p : old) {
+                auto fdiv = [](int v) { return v >= 0 ? v / 2 : -((-v + 1) / 2); };
+                p.x = fdiv(p.x); p.y = fdiv(p.y); p.z = fdiv(p.z);
+                bool dup = false;
+                for (auto& q : pieces)
+                    if (q.x == p.x && q.y == p.y && q.z == p.z && layerOf(q) == layerOf(p)) { dup = true; break; }
+                if (!dup) pieces.push_back(p);
+            }
+        }
+        if (false) {
+            // (pre-2.4 saves are already in 2-unit cells)
             std::vector<Piece> old;
             old.swap(pieces);
             for (const Piece& p : old) {
@@ -552,7 +565,7 @@ bool losBlocked(v3 a, v3 b) {
 
 // Door under the crosshair (or, failing that, the nearest door within arm's reach).
 int aimedDoor() {
-    float best = 5.0f;
+    float best = 7.0f;
     int hit = -1;
     std::vector<Box> bx;
     for (size_t i = 0; i < pieces.size(); i++) {
@@ -571,12 +584,12 @@ int aimedDoor() {
         }
     }
     if (hit >= 0) return hit;
-    float nd = 2.2f;
+    float nd = 3.2f;
     for (size_t i = 0; i < pieces.size(); i++) {
         if (PIECES[pieces[i].def].shape != SH_DOOR) continue;
         v3 c = pieceCenter(pieces[i]);
         float d = len(v3{c.x - P.pos.x, 0, c.z - P.pos.z});
-        if (d < nd && std::fabs(c.y - (P.pos.y + 0.9f)) < 1.6f) { nd = d; hit = (int)i; }
+        if (d < nd && std::fabs(c.y - (P.pos.y + PLAYER_MID)) < 2.5f) { nd = d; hit = (int)i; }
     }
     return hit;
 }
