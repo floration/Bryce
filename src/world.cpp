@@ -273,7 +273,7 @@ void findArenas() {
                 if (!ok) continue;
                 float sl = std::fabs(terrainBase(x + 12, z) - terrainBase(x - 12, z)) + std::fabs(terrainBase(x, z + 12) - terrainBase(x, z - 12));
                 if (sl > (k == 2 ? 30.0f : 12.0f)) continue;
-                g_arenas[k] = {{x, h, z}, want[k].radius, true};
+                g_arenas[k] = {{std::round(x / VOX) * VOX, std::round(h / VOX) * VOX, std::round(z / VOX) * VOX}, want[k].radius, true};
                 break;
             }
         }
@@ -293,22 +293,24 @@ void arenaBoxes(int kind, std::vector<Box>& out) {
         if (i == 0) continue;  // entrance gap
         float ang = i * 2 * PI / n;
         v3 p = a.pos + v3{std::cos(ang) * a.radius, 0, std::sin(ang) * a.radius};
-        out.push_back({p + v3{-1.2f, -4, -1.2f}, p + v3{1.2f, 12, 1.2f}});
+        p.x = (vfloor(p.x) + 0.5f) * VOX;
+        p.z = (vfloor(p.z) + 0.5f) * VOX;
+        out.push_back({p + v3{-VOX * 0.5f, -4, -VOX * 0.5f}, p + v3{VOX * 0.5f, 12, VOX * 0.5f}});
     }
 }
 
 void ruinBoxes(const Ruin& r, std::vector<Box>& out) {
-    // 16x16 square enclosure, wall thickness 1, height 4, gap in the south wall.
-    float s = 8, t = 0.6f, h = 4.0f, b = -3.0f;
+    // 16x16 enclosure built from whole blocks: 1-block-thick walls, 2 blocks high, a 2-block gap in the south wall.
+    float lo = -2 * VOX, hi = 2 * VOX;
     v3 c = r.c;
-    out.push_back({c + v3{-s, b, -s - t}, c + v3{s, h, -s + t}});           // north
-    out.push_back({c + v3{-s - t, b, -s}, c + v3{-s + t, h, s}});           // west
-    out.push_back({c + v3{s - t, b, -s}, c + v3{s + t, h, s}});             // east
-    out.push_back({c + v3{-s, b, s - t}, c + v3{-2.5f, h, s + t}});         // south left
-    out.push_back({c + v3{2.5f, b, s - t}, c + v3{s, h, s + t}});           // south right
-    out.push_back({c + v3{-1.2f, b, -1.2f}, c + v3{1.2f, 0.8f, 1.2f}});     // altar under chest
+    out.push_back({c + v3{-8, lo, -8}, c + v3{8, hi, -6}});    // north
+    out.push_back({c + v3{-8, lo, -6}, c + v3{-6, hi, 6}});    // west
+    out.push_back({c + v3{6, lo, -6}, c + v3{8, hi, 6}});      // east
+    out.push_back({c + v3{-8, lo, 6}, c + v3{-2, hi, 8}});     // south left
+    out.push_back({c + v3{2, lo, 6}, c + v3{8, hi, 8}});       // south right
+    out.push_back({c + v3{0, lo, 0}, c + v3{VOX, VOX * 0.5f, VOX}});  // altar block under the chest
 }
-v3 ruinChest(const Ruin& r) { return r.c + v3{0, 0.8f, 0}; }
+v3 ruinChest(const Ruin& r) { return r.c + v3{VOX * 0.5f, VOX * 0.5f, VOX * 0.5f}; }
 
 // ---------- chunks ----------
 void World::init() {}
@@ -501,6 +503,7 @@ void World::genContent(Chunk& c, double time) {
     c.res.clear();
     c.decor.clear();
     c.ruins.clear();
+    std::unordered_set<int64_t> usedBlocks;
     // Ruin?
     {
         float x = ox + CHUNK_SIZE * 0.5f, z = oz + CHUNK_SIZE * 0.5f;
@@ -510,7 +513,8 @@ void World::genContent(Chunk& c, double time) {
             float sl = std::fabs(terrainHeight(x + 8, z) - terrainHeight(x - 8, z)) + std::fabs(terrainHeight(x, z + 8) - terrainHeight(x, z - 8));
             if (sl < 6) {
                 Ruin r{};
-                r.c = {x, h, z};
+                r.c = {std::round(x / VOX) * VOX, h, std::round(z / VOX) * VOX};  // on a block corner
+                r.c.y = terrainHeight(r.c.x + 1, r.c.z + 1);
                 r.id = hash3(c.cx, c.cz, 556);
                 r.tier = dist < 700 ? 0 : (dist < 1400 ? 1 : 2);
                 c.ruins.push_back(r);
@@ -527,6 +531,8 @@ void World::genContent(Chunk& c, double time) {
     for (int k = 0; k < 40; k++) {
         float x = ox + rng.range(1, CHUNK_SIZE - 1), z = oz + rng.range(1, CHUNK_SIZE - 1);
         float roll = rng.f(), roll2 = rng.f();
+        x = (vfloor(x) + 0.5f) * VOX; z = (vfloor(z) + 0.5f) * VOX;  // block centres
+        if (!usedBlocks.insert(gridKey(vfloor(x), vfloor(z))).second) continue;  // one thing per block
         float h = terrainHeight(x, z);
         if (h < 1.2f || blocked(x, z)) continue;
         v3 n = terrainNormal(x, z);
@@ -575,8 +581,8 @@ void World::genContent(Chunk& c, double time) {
         res.type = (uint8_t)type;
         res.scale = RES_DEFS[type].tree ? rng.range(0.8f, 1.35f) : rng.range(0.7f, 1.3f);
         if (type == RES_REDWOOD) res.scale = rng.range(1.0f, 1.4f);
-        res.pos = {x, h - 0.15f * res.scale, z};
-        res.yaw = rng.range(0, 2 * PI);
+        res.pos = {x, h - 0.05f, z};
+        res.yaw = (float)rng.irange(0, 3) * (PI / 2);
         res.hp = RES_DEFS[type].hp;
         res.id = hash3(c.cx * 131 + k, c.cz, 999);
         res.alive = true;
@@ -592,6 +598,8 @@ void World::genContent(Chunk& c, double time) {
     for (int k = 0; k < 70; k++) {
         float x = ox + tr.range(1, CHUNK_SIZE - 1), z = oz + tr.range(1, CHUNK_SIZE - 1);
         float roll = tr.f(), roll2 = tr.f(), sc = tr.f(), yaw = tr.range(0, 2 * PI);
+        x = (vfloor(x) + 0.5f) * VOX; z = (vfloor(z) + 0.5f) * VOX;  // block centres
+        if (!usedBlocks.insert(gridKey(vfloor(x), vfloor(z))).second) continue;  // one thing per block
         float h = terrainHeight(x, z);
         if (h < 1.2f || blocked(x, z)) continue;
         if (terrainNormal(x, z).y < 0.8f) continue;
@@ -612,8 +620,8 @@ void World::genContent(Chunk& c, double time) {
         res.type = (uint8_t)type;
         res.scale = 0.8f + 0.55f * sc;
         if (type == RES_REDWOOD) res.scale = 1.0f + 0.4f * sc;
-        res.pos = {x, h - 0.15f * res.scale, z};
-        res.yaw = yaw;
+        res.pos = {x, h - 0.05f, z};
+        res.yaw = std::floor(yaw / (PI / 2)) * (PI / 2);
         res.hp = RES_DEFS[type].hp;
         res.id = hash3(c.cx * 977 + k, c.cz, 1999);
         res.alive = true;
@@ -630,12 +638,14 @@ void World::genContent(Chunk& c, double time) {
     for (int k = 0; k < 520; k++) {
         float x = ox + dr.range(0, CHUNK_SIZE), z = oz + dr.range(0, CHUNK_SIZE);
         float roll = dr.f();
+        x = (vfloor(x) + 0.5f) * VOX; z = (vfloor(z) + 0.5f) * VOX;  // block centres
+        if (!usedBlocks.insert(gridKey(vfloor(x), vfloor(z))).second) continue;  // one thing per block
         float h = terrainHeight(x, z);
         if (nearArena(x, z, 0)) { dr.f(); continue; }
         Biome b = biomeAt(x, z, h);
         Decor d{};
         d.pos = {x, h, z};
-        d.yaw = dr.range(0, 2 * PI);
+        d.yaw = (float)dr.irange(0, 3) * (PI / 2);
         d.scale = dr.range(0.7f, 1.3f);
         float patch = perlin(x * 0.05f, z * 0.05f, 811);
         if (h < 0.3f) {

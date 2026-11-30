@@ -326,14 +326,15 @@ static void drawRuin(const Ruin& r) {
         if (i < 5) {
             // crumbling tops
             float k = (hash3((int)i, (int)r.id, 9) % 100) / 100.0f;
-            b.mx.y -= k * 1.5f;
+            b.mx.y -= k > 0.5f ? VOX : 0.0f;  // whole blocks knocked off
         }
         boxO(b, i == 5 ? v3{0.6f, 0.58f, 0.5f} : stone * (0.9f + 0.1f * (i & 1)), 0.2f);
     }
     for (int c = 0; c < 4; c++) {
-        v3 q = r.c + v3{(c & 1) ? 8.0f : -8.0f, 0, (c & 2) ? 8.0f : -8.0f};
-        addO(MESH_CYL, segment(q + v3{0, -2, 0}, q + v3{0, 5.0f, 0}, 0.9f), stone * 0.95f, 0.2f);
-        addO(MESH_SPHERE, translate(q + v3{0, 5.3f, 0}) * scale({0.6f, 0.6f, 0.6f}), {0.85f, 0.7f, 0.35f}, 0.9f, 0.6f);
+        float sx = (c & 1) ? 7.0f : -7.0f, sz = (c & 2) ? 7.0f : -7.0f;  // centre of the corner block
+        v3 q = r.c + v3{sx, 0, sz};
+        boxO({q + v3{-1, -4, -1}, q + v3{1, 3 * VOX, 1}}, stone * 0.95f, 0.2f);
+        addO(MESH_SPHERE, translate(q + v3{0, 3 * VOX + 0.6f, 0}) * scale({0.6f, 0.6f, 0.6f}), {0.85f, 0.7f, 0.35f}, 0.9f, 0.6f);
     }
     if (!W.openedChests.count(r.id)) {
         v3 c = ruinChest(r);
@@ -353,7 +354,7 @@ static void drawArena(int k) {
     bool beaten = bossesBeaten & (1u << k);
     for (auto& b : bx) {
         v3 c = (b.mn + b.mx) * 0.5f;
-        addO(MESH_CYL, segment(v3{c.x, b.mn.y, c.z}, v3{c.x, b.mx.y, c.z}, 1.2f), cols[k], k == 2 ? 0.95f : 0.25f, k == 2 ? 0.4f : 0.0f);
+        boxO(b, cols[k], k == 2 ? 0.95f : 0.25f, k == 2 ? 0.4f : 0.0f);
         addO(MESH_SPHERE, translate(v3{c.x, b.mx.y + 0.9f, c.z}) * scale({1.0f, 1.0f, 1.0f}), beaten ? v3{0.4f, 0.4f, 0.4f} : glow[k], 1.0f, 0.4f, beaten ? 0.0f : 1.5f);
     }
     addO(MESH_CYL, segment(a.pos + v3{0, -1, 0}, a.pos + v3{0, 1.2f, 0}, 3.0f), cols[k] * 0.8f, 0.3f);
