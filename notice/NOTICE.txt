@@ -1,0 +1,3 @@
+Notice watcher is up and running.
+
+Whenever a build is ready to playtest, a popup like this one will appear with the details.
