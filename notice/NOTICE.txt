@@ -1,6 +1,9 @@
-PLAYTEST: eye height + 3D inventory icons
+PLAYTEST: trees made of real blocks
 
 Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-- Eye height lowered from 1.6 to 1.5 blocks
-- Blocks, slabs, stairs and chests show as little isometric 3D blocks in the hotbar and inventory (E)
+- Every tree is now built from individual blocks in the world: logs, leaves, pine needles, birch/redwood/palm logs, cactus
+- Hold LMB on any single block to break just that block (axes are fastest on logs, leaves break almost instantly)
+- Logs drop as Wood (placeable as a log block, or craft into planks); leaves and cactus drop nothing
+- You can stand on and collide with tree blocks; far-away trees still draw as simplified trees
+- Leaves left floating after you chop a trunk stay put (no leaf decay yet)

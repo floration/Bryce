@@ -21,7 +21,8 @@ constexpr float VOX = 2.0f;  // block size (same as the building grid)
 inline int64_t gridKey(int x, int z) { return ((int64_t)x << 32) ^ (int64_t)(uint32_t)z; }
 
 // ---------- voxels ----------
-enum BlockType : uint8_t { B_AIR, B_GRASS, B_DIRT, B_SAND, B_REDSAND, B_STONE, B_SNOW, B_PLANKS, B_BRICKS, B_LOG, B_COUNT };
+enum BlockType : uint8_t { B_AIR, B_GRASS, B_DIRT, B_SAND, B_REDSAND, B_STONE, B_SNOW, B_PLANKS, B_BRICKS, B_LOG,
+                           B_LEAVES, B_BIRCH_LEAVES, B_NEEDLES, B_BIRCH_LOG, B_REDWOOD_LOG, B_PALM_LOG, B_CACTUS, B_COUNT };
 // Atlas tile (8x8 texture) for a block face: f 0..5 = +x -x +y -y +z -z.
 int blockTile(uint8_t t, int f);
 v3 blockBaseColor(uint8_t t);
@@ -95,6 +96,7 @@ struct Chunk {
     int lod = -1;    // 0 full blocks (with caves), 1 = 2x2 columns, 2 = 4x4 columns
     float minH = 0, maxH = 0;
     std::vector<Resource> res;
+    std::vector<Resource> trees;  // procedural block trees (meshed as voxels; kept here for far-LOD drawing)
     std::vector<Decor> decor;
     std::vector<Ruin> ruins;
 };

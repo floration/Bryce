@@ -5,7 +5,8 @@
 
 const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps"};
 const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper", "Iron", "Gold", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks"};
-const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log"};
+const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log",
+                                    "Leaves", "Birch leaves", "Pine needles", "Birch log", "Redwood log", "Palm log", "Cactus"};
 const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.9f, 0.48f, 0.25f}, {0.75f, 0.78f, 0.85f},
                                   {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f},
                                   {0.86f, 0.78f, 0.55f}, {0.72f, 0.53f, 0.32f}, {0.55f, 0.55f, 0.58f}};
@@ -203,6 +204,154 @@ static uint8_t procBlock(int bx, int by, int bz, int top) {
     return B_STONE;
 }
 
+// ---------- trees as blocks ----------
+// Trees are procedural voxels: each chunk's tree list is deterministic, and the blocks of every tree
+// that reaches into a chunk are cached per chunk column. Player edits (g_vox) override them.
+static void genObjects(Chunk& c);
+template <class F> static void forTreeBlocks(const Resource& r, F emit) {
+    int bx = vfloor(r.pos.x), bz = vfloor(r.pos.z), by = (int)std::lround(r.pos.y / VOX);
+    auto put = [&](int i, int j, int k, uint8_t t) { emit(bx + i, by + j, bz + k, t); };
+    auto keep = [&](int i, int j, int k, int salt, float p) { return ((hash3(i * 31 + j, k * 17 + (int)r.id, salt) & 1023) / 1023.0f) < p; };
+    int h = 3 + (int)((r.scale - 0.8f) * 4.0f);
+    switch (r.type) {
+    case RES_OAK:
+        for (int y = 0; y < h; y++) put(0, y, 0, B_LOG);
+        for (int y = h - 1; y <= h + 1; y++) {
+            int rad = y == h + 1 ? 1 : 2;
+            for (int z = -rad; z <= rad; z++)
+                for (int x = -rad; x <= rad; x++) {
+                    if (x == 0 && z == 0 && y < h) continue;
+                    if (std::abs(x) == rad && std::abs(z) == rad && !keep(x, y, z, 1, 0.35f)) continue;
+                    put(x, y, z, B_LEAVES);
+                }
+        }
+        put(0, h + 2, 0, B_LEAVES);
+        break;
+    case RES_BIRCH:
+        for (int y = 0; y < h + 1; y++) put(0, y, 0, B_BIRCH_LOG);
+        for (int y = h; y <= h + 2; y++)
+            for (int z = -1; z <= 1; z++)
+                for (int x = -1; x <= 1; x++) {
+                    if (x == 0 && z == 0 && y <= h) continue;
+                    if (std::abs(x) + std::abs(z) == 2 && !keep(x, y, z, 2, 0.5f)) continue;
+                    put(x, y, z, B_BIRCH_LEAVES);
+                }
+        put(0, h + 3, 0, B_BIRCH_LEAVES);
+        break;
+    case RES_PINE:
+    case RES_SNOWPINE: {
+        bool snow = r.type == RES_SNOWPINE;
+        int th = h + 1;
+        for (int y = 0; y < th; y++) put(0, y, 0, B_LOG);
+        static const int tiers[6] = {2, 1, 2, 1, 1, 0};
+        for (int t = 0; t < 6; t++) {
+            int y = 1 + t, rad = tiers[t];
+            for (int z = -rad; z <= rad; z++)
+                for (int x = -rad; x <= rad; x++) {
+                    if (x == 0 && z == 0 && y < th) continue;
+                    if (rad == 2 && std::abs(x) == 2 && std::abs(z) == 2) continue;
+                    bool top = snow && (t == 5 || rad == 0 || (t + 1 < 6 && (std::abs(x) > tiers[t + 1] || std::abs(z) > tiers[t + 1])));
+                    put(x, y, z, top ? B_SNOW : B_NEEDLES);
+                }
+        }
+        put(0, 7, 0, snow ? B_SNOW : B_NEEDLES);
+        break;
+    }
+    case RES_REDWOOD: {
+        int th = h + 5;
+        for (int y = 0; y < th; y++)
+            for (int z = 0; z <= 1; z++)
+                for (int x = 0; x <= 1; x++) put(x, y, z, B_REDWOOD_LOG);
+        static const int tiers[5] = {3, 2, 3, 2, 1};
+        for (int t = 0; t < 5; t++) {
+            int y = th - 4 + t, rad = tiers[t];
+            for (int z = -rad; z <= rad + 1; z++)
+                for (int x = -rad; x <= rad + 1; x++) {
+                    if (x >= 0 && x <= 1 && z >= 0 && z <= 1 && y < th) continue;
+                    float cx = x - 0.5f, cz = z - 0.5f;
+                    if (cx * cx + cz * cz > (rad + 0.6f) * (rad + 0.6f)) continue;
+                    put(x, y, z, B_NEEDLES);
+                }
+        }
+        break;
+    }
+    case RES_PALM: {
+        int th = h + 1, dx = (hash3((int)r.id, 1, 3) & 1) ? 1 : -1, lx = 0;
+        for (int y = 0; y < th; y++) {
+            if (y == th / 2 + 1) lx = dx;  // a gentle lean
+            put(lx, y, 0, B_PALM_LOG);
+        }
+        put(lx, th, 0, B_LEAVES);
+        static const int arms[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (auto& a : arms) {
+            put(lx + a[0], th, a[1], B_LEAVES);
+            put(lx + a[0] * 2, th - 1, a[1] * 2, B_LEAVES);
+        }
+        break;
+    }
+    case RES_CACTUS: {
+        int ch = 2 + (int)(r.scale > 1.05f);
+        for (int y = 0; y < ch + 1; y++) put(0, y, 0, B_CACTUS);
+        int side = (hash3((int)r.id, 2, 3) & 1) ? 1 : -1;
+        put(side, 1, 0, B_CACTUS);
+        put(side, 2, 0, B_CACTUS);
+        if (ch > 2) { put(0, 2, -side, B_CACTUS); put(0, 3, -side, B_CACTUS); }
+        break;
+    }
+    default: break;
+    }
+}
+
+struct TreeVox {
+    std::unordered_map<int64_t, std::vector<std::pair<int, uint8_t>>> cols;
+    int maxY = -(1 << 30);
+};
+static std::unordered_map<int64_t, std::vector<Resource>> g_treeList;
+static std::unordered_map<int64_t, TreeVox> g_treeVox;
+static const int CHUNK_BLOCKS = 32;
+static inline int chunkOfBlock(int b) { return b >= 0 ? b / CHUNK_BLOCKS : -((-b + CHUNK_BLOCKS - 1) / CHUNK_BLOCKS); }
+
+static const std::vector<Resource>& chunkTrees(int cx, int cz) {
+    int64_t k = World::key(cx, cz);
+    auto it = g_treeList.find(k);
+    if (it != g_treeList.end()) return it->second;
+    if (g_treeList.size() > 40000) { g_treeList.clear(); g_treeVox.clear(); }
+    Chunk tmp;
+    tmp.cx = cx;
+    tmp.cz = cz;
+    genObjects(tmp);
+    return g_treeList[k] = std::move(tmp.trees);
+}
+static const TreeVox& chunkTreeVox(int cx, int cz) {
+    int64_t k = World::key(cx, cz);
+    auto it = g_treeVox.find(k);
+    if (it != g_treeVox.end()) return it->second;
+    TreeVox tv;
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) {
+            std::vector<Resource> list = chunkTrees(cx + dx, cz + dz);  // copy: the cache may rehash
+            for (auto& r : list)
+                forTreeBlocks(r, [&](int x, int y, int z, uint8_t t) {
+                    if (chunkOfBlock(x) != cx || chunkOfBlock(z) != cz) return;
+                    tv.cols[gridKey(x, z)].push_back({y, t});
+                    tv.maxY = std::max(tv.maxY, y);
+                });
+        }
+    return g_treeVox[k] = std::move(tv);
+}
+static const std::vector<std::pair<int, uint8_t>>* treeColumn(int bx, int bz) {
+    const TreeVox& tv = chunkTreeVox(chunkOfBlock(bx), chunkOfBlock(bz));
+    auto it = tv.cols.find(gridKey(bx, bz));
+    return it == tv.cols.end() ? nullptr : &it->second;
+}
+static uint8_t treeBlock(int bx, int by, int bz) {
+    auto col = treeColumn(bx, bz);
+    if (col)
+        for (auto& e : *col)
+            if (e.first == by) return e.second;
+    return B_AIR;
+}
+
 uint8_t blockAt(int bx, int by, int bz) {
     if (!g_vox.empty()) {
         auto it = g_vox.find(gridKey(bx, bz));
@@ -210,7 +359,9 @@ uint8_t blockAt(int bx, int by, int bz) {
             for (auto& e : it->second)
                 if (e.first == by) return e.second;
     }
-    return procBlock(bx, by, bz, procTop(bx, bz));
+    int top = procTop(bx, bz);
+    if (by < top) return procBlock(bx, by, bz, top);
+    return treeBlock(bx, by, bz);
 }
 
 int surfaceTop(int bx, int bz) {
@@ -338,6 +489,13 @@ v3 blockBaseColor(uint8_t t) {
     case B_PLANKS: return v3{0.66f, 0.48f, 0.29f};
     case B_BRICKS: return v3{0.5f, 0.5f, 0.52f};
     case B_LOG: return v3{0.42f, 0.29f, 0.17f};
+    case B_LEAVES: return v3{0.26f, 0.5f, 0.14f};
+    case B_BIRCH_LEAVES: return v3{0.55f, 0.68f, 0.2f};
+    case B_NEEDLES: return v3{0.12f, 0.34f, 0.16f};
+    case B_BIRCH_LOG: return v3{0.85f, 0.85f, 0.8f};
+    case B_REDWOOD_LOG: return v3{0.5f, 0.24f, 0.14f};
+    case B_PALM_LOG: return v3{0.55f, 0.42f, 0.28f};
+    case B_CACTUS: return v3{0.25f, 0.5f, 0.25f};
     default: return v3{0.5f, 0.48f, 0.46f};
     }
 }
@@ -350,7 +508,11 @@ int blockTile(uint8_t t, int f) {
     case B_SNOW: return top ? TL_SNOW : bot ? TL_STONE : TL_SNOW_SIDE;
     case B_PLANKS: return TL_PLANKS;
     case B_BRICKS: return TL_BRICKS;
-    case B_LOG: return (top || bot) ? TL_LOG_TOP : TL_LOG_SIDE;
+    case B_LOG: case B_REDWOOD_LOG: case B_PALM_LOG: return (top || bot) ? TL_LOG_TOP : TL_LOG_SIDE;
+    case B_BIRCH_LOG: return (top || bot) ? TL_LOG_TOP : TL_BIRCH_SIDE;
+    case B_LEAVES: case B_BIRCH_LEAVES: return TL_LEAVES;
+    case B_NEEDLES: return TL_NEEDLES;
+    case B_CACTUS: return TL_CACTUS;
     default: return TL_STONE;
     }
 }
@@ -372,7 +534,7 @@ int blockItem(uint8_t b) {
     case B_STONE: return IT_STONE;
     case B_PLANKS: return IT_PLANKS;
     case B_BRICKS: return IT_BRICKS;
-    case B_LOG: return IT_WOOD;
+    case B_LOG: case B_BIRCH_LOG: case B_REDWOOD_LOG: case B_PALM_LOG: return IT_WOOD;
     default: return -1;
     }
 }
@@ -426,6 +588,8 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                 if (it != g_vox.end())
                     for (auto& e : it->second) { maxY = std::max(maxY, e.first + 1); minY = std::min(minY, e.first); }
             }
+        for (int dz = -1; dz <= 1; dz++)  // trees reaching into the chunk or its border
+            for (int dx = -1; dx <= 1; dx++) maxY = std::max(maxY, chunkTreeVox(c.cx + dx, c.cz + dz).maxY + 1);
         int y0 = minY - 27, y1 = maxY;  // include cave depth
         int H = y1 - y0 + 1;
         static std::vector<uint8_t> T;
@@ -435,8 +599,12 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
             for (int i = 0; i < W; i++) {
                 int bx = ox + i - 1, bz = oz + j - 1, k = j * W + i;
                 auto it = g_vox.find(gridKey(bx, bz));
+                auto tcol = treeColumn(bx, bz);
                 for (int y = y0; y <= y1; y++) {
                     uint8_t t = procBlock(bx, y, bz, ptop[k]);
+                    if (t == B_AIR && y >= ptop[k] && tcol)
+                        for (auto& e : *tcol)
+                            if (e.first == y) t = e.second;
                     if (it != g_vox.end())
                         for (auto& e : it->second)
                             if (e.first == y) t = e.second;
@@ -549,11 +717,13 @@ static bool nearArena(float x, float z, float extra) {
     return false;
 }
 
-void World::genContent(Chunk& c, double time) {
+// Ruins, resources and trees for a chunk: deterministic, from procedural heights only (no player edits).
+static void genObjects(Chunk& c) {
     float ox = c.cx * CHUNK_SIZE, oz = c.cz * CHUNK_SIZE;
     c.res.clear();
-    c.decor.clear();
+    c.trees.clear();
     c.ruins.clear();
+    auto terrainHeight = [](float x, float z) { return procTop(vfloor(x), vfloor(z)) * VOX; };
     std::unordered_set<int64_t> usedBlocks;
     // Ruin?
     {
@@ -637,12 +807,7 @@ void World::genContent(Chunk& c, double time) {
         res.hp = RES_DEFS[type].hp;
         res.id = hash3(c.cx * 131 + k, c.cz, 999);
         res.alive = true;
-        auto it = depleted.find(res.id);
-        if (it != depleted.end()) {
-            if (it->second > time) res.alive = false;
-            else depleted.erase(it);
-        }
-        c.res.push_back(res);
+        (RES_DEFS[type].tree ? c.trees : c.res).push_back(res);
     }
     // Extra tree pass: dense groves and scattered trees (ores stay as rare as before).
     Rng tr(hash3(c.cx, c.cz, 2468));
@@ -676,12 +841,22 @@ void World::genContent(Chunk& c, double time) {
         res.hp = RES_DEFS[type].hp;
         res.id = hash3(c.cx * 977 + k, c.cz, 1999);
         res.alive = true;
+        c.trees.push_back(res);
+    }
+}
+
+void World::genContent(Chunk& c, double time) {
+    float ox = c.cx * CHUNK_SIZE, oz = c.cz * CHUNK_SIZE;
+    genObjects(c);
+    c.decor.clear();
+    std::unordered_set<int64_t> usedBlocks;
+    for (auto& r : c.res) usedBlocks.insert(gridKey(vfloor(r.pos.x), vfloor(r.pos.z)));
+    for (auto& r : c.trees) usedBlocks.insert(gridKey(vfloor(r.pos.x), vfloor(r.pos.z)));
+    for (auto& res : c.res) {
         auto it = depleted.find(res.id);
-        if (it != depleted.end()) {
-            if (it->second > time) res.alive = false;
-            else depleted.erase(it);
-        }
-        c.res.push_back(res);
+        if (it == depleted.end()) continue;
+        if (it->second > time) res.alive = false;
+        else depleted.erase(it);
     }
     // Decorations: grass, flowers, shrubs, pebbles, reeds.
     Rng dr(hash3(c.cx, c.cz, 4321));

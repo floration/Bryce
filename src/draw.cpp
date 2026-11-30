@@ -784,6 +784,9 @@ void drawWorld() {
             else if (!RES_DEFS[r.type].tree && rd2 > 300.0f * 300.0f) continue;
             else drawResourceSway(r);
         }
+        if (c.lod != 0)  // near chunks mesh their trees as blocks; far ones draw simplified trees
+            for (auto& r : c.trees)
+                if (FR.sphere(r.hitCenter(), r.hitRadius() * 3 + 3)) drawTreeLOD(r);
         if (d2 < 110.0f * 110.0f)
             for (auto& d : c.decor) {
                 float ex = d.pos.x - eye.x, ez = d.pos.z - eye.z;

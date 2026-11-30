@@ -471,10 +471,12 @@ bool mineAimed(float dt) {
     } else {
         type = blockAt(a.cell[0], a.cell[1], a.cell[2]);
         stony = type == B_STONE || type == B_BRICKS;
-        hard = stony ? 1.6f : type == B_SNOW ? 0.35f : (type == B_LOG || type == B_PLANKS) ? 1.0f : 0.6f;
+        bool log = type == B_LOG || type == B_BIRCH_LOG || type == B_REDWOOD_LOG || type == B_PALM_LOG;
+        bool leafy = type == B_LEAVES || type == B_BIRCH_LEAVES || type == B_NEEDLES;
+        hard = stony ? 1.6f : type == B_SNOW ? 0.35f : leafy ? 0.12f : type == B_CACTUS ? 0.4f : (log || type == B_PLANKS) ? 1.0f : 0.6f;
         name = BLOCK_NAMES[type];
     }
-    bool woody = !stony && (a.piece || type == B_LOG || type == B_PLANKS);
+    bool woody = !stony && (a.piece || type == B_LOG || type == B_BIRCH_LOG || type == B_REDWOOD_LOG || type == B_PALM_LOG || type == B_PLANKS);
     float fit = (stony && (t.kind == TK_PICK || t.kind == TK_DRILL)) || (woody && t.kind == TK_AXE) || (!stony && !woody && (t.kind == TK_PICK || t.kind == TK_DRILL)) ? 1.3f : 0.7f;
     prog += dt * t.power * fit / hard;
     mineFrac = std::min(1.0f, prog);
