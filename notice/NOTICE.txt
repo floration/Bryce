@@ -1,9 +1,6 @@
-PLAYTEST: falling trees + item drops
+PLAYTEST: idle camera jitter fix
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
+Restart: C:\Users\user\Desktop\Bryceuild\Bryce.exe
 
-- Cutting the bottom log of a natural tree makes the whole tree topple over (away from you), speeding up as it falls,
-  with a thud and a little screen shake when it lands
-- When it lands every log pops out as a Wood item on the ground (leaves scatter, rarely a berry)
-- Everything you break now drops as an item you walk over to pick up, like Minecraft:
-  blocks, ores, slabs/stairs/chests/stations, and berries from bushes
+- Standing still no longer micro-bobs: you were sinking a hair into the block below every few frames and snapping back up.
+  Now you stay pinned to the block top while resting.

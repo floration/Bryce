@@ -660,7 +660,13 @@ static void updatePlayer(float dt) {
         } else {
             v3 probe = vy;
             probe.y -= 0.06f;
-            if (P.vel.y <= 0 && bodyHits(probe)) P.onGround = true;
+            if (P.vel.y <= 0 && bodyHits(probe)) {
+                // Resting on a block: pin to its top so gravity can't sink us a hair each frame and snap back (the idle jitter).
+                P.onGround = true;
+                float ground = (vfloor(probe.y + 0.02f) + 1) * VOX;
+                if (vy.y <= ground + 0.001f && !bodyHits(v3{vy.x, ground, vy.z})) vy.y = ground;
+                P.vel.y = 0;
+            }
         }
         np = vy;
     }
