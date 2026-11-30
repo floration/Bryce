@@ -120,7 +120,8 @@ struct World {
     void remesh(Renderer& r, Chunk& c, int lod);
     void releaseAll(Renderer& r);
     // Cutting the bottom log of an untouched natural tree fells all of it; returns false otherwise.
-    bool fellTree(Renderer& r, int bx, int by, int bz, int& logs);
+    struct FelledBlock { int x, y, z; uint8_t t; };
+    bool fellTree(Renderer& r, int bx, int by, int bz, std::vector<FelledBlock>& out);
 
     template <class F> void forNearbyRes(v3 p, float rad, F f) {
         int x0 = (int)std::floor((p.x - rad) / CHUNK_SIZE), x1 = (int)std::floor((p.x + rad) / CHUNK_SIZE);

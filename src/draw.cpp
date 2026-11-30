@@ -815,6 +815,14 @@ void drawWorld() {
             boxB({o, o + v3{VOX, VOX, VOX}}, ghostValid ? v3{0.3f, 1.0f, 0.4f} : v3{1.0f, 0.25f, 0.2f}, 0.3f, 0.6f);
         } else drawPiece(ghost, true, ghostValid);
     }
+    for (auto& ft : fallingTrees) {  // toppling trees
+        m4 Rm = rotAxis(ft.axis, std::min(ft.ang, PI * 0.5f));
+        for (auto& b : ft.blocks) {
+            int tl = blockTile(b.t, 0);
+            m4 M = translate(ft.pivot) * Rm * translate(b.rel) * scale({VOX * 0.5f, VOX * 0.5f, VOX * 0.5f});
+            DL.opaque[MESH_CUBE].push_back(mkInst(M, blockBaseColor(b.t), 1, 0.2f, 0, 0, 100.0f + tl));
+        }
+    }
     if (!dead && !menuOpen) {  // Minecraft-style outline on the targeted block
         std::vector<Box> ob;
         if (aimedOutline(ob))

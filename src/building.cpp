@@ -524,6 +524,56 @@ bool aimedOutline(std::vector<Box>& out) {
     out.push_back({o, o + v3{VOX, VOX, VOX}});
     return true;
 }
+std::vector<FallingTree> fallingTrees;
+m4 rotAxis(v3 k, float a) {
+    float c = std::cos(a), s = std::sin(a), t = 1 - c;
+    m4 r = m4::identity();
+    // column-major rotation matrix about unit axis k
+    r.m[0] = t * k.x * k.x + c;       r.m[1] = t * k.x * k.y + s * k.z; r.m[2] = t * k.x * k.z - s * k.y;
+    r.m[4] = t * k.x * k.y - s * k.z; r.m[5] = t * k.y * k.y + c;       r.m[6] = t * k.y * k.z + s * k.x;
+    r.m[8] = t * k.x * k.z + s * k.y; r.m[9] = t * k.y * k.z - s * k.x; r.m[10] = t * k.z * k.z + c;
+    return r;
+}
+void updateFallingTrees(float dt) {
+    for (auto& ft : fallingTrees) {
+        ft.angV += dt * (1.2f + 6.0f * std::sin(ft.ang));  // slow start, then gravity takes over
+        ft.ang += ft.angV * dt;
+        if (ft.ang < PI * 0.5f) continue;
+        // Hit the ground: every log becomes a Wood drop, leaves scatter (and sometimes leave a berry).
+        m4 Rm = rotAxis(ft.axis, PI * 0.5f);
+        for (auto& b : ft.blocks) {
+            const float* m = Rm.m;
+            v3 r = b.rel;
+            v3 p = ft.pivot + v3{m[0] * r.x + m[4] * r.y + m[8] * r.z, m[1] * r.x + m[5] * r.y + m[9] * r.z, m[2] * r.x + m[6] * r.y + m[10] * r.z};
+            p.y = std::max(p.y, terrainHeight(p.x, p.z) + 0.5f);
+            if (isLogBlock(b.t)) dropItem(p - v3{0, 0.8f, 0}, IT_WOOD, 1);
+            else {
+                if (rng.f() < 0.35f) burst(p, blockBaseColor(b.t), 3, 3, 0.1f, 0.8f, true, 0.0f);
+                if (rng.f() < 0.03f) dropItem(p - v3{0, 0.8f, 0}, IT_BERRY, 1);
+            }
+        }
+        playAt(SFX_LAND, ft.pivot, 1.0f, 0.5f);
+        playAt(SFX_BREAK, ft.pivot, 0.9f, 0.5f);
+        shakeAmt = std::max(shakeAmt, 0.6f);
+        ft.angV = -1;  // mark done
+    }
+    fallingTrees.erase(std::remove_if(fallingTrees.begin(), fallingTrees.end(), [](const FallingTree& f) { return f.angV < 0; }), fallingTrees.end());
+}
+bool fellTreeAt(int bx, int by, int bz) {
+    std::vector<World::FelledBlock> fb;
+    if (!W.fellTree(R, bx, by, bz, fb)) return false;
+    FallingTree ft;
+    ft.pivot = {(bx + 0.5f) * VOX, by * VOX, (bz + 0.5f) * VOX};
+    v3 away{ft.pivot.x - P.pos.x, 0, ft.pivot.z - P.pos.z};
+    away = len(away) > 0.01f ? norm(away) : v3{1, 0, 0};
+    ft.axis = norm(cross(v3{0, 1, 0}, away));  // tips away from the player
+    ft.angV = 0.15f;
+    for (auto& b : fb) ft.blocks.push_back({v3{(b.x + 0.5f) * VOX, (b.y + 0.5f) * VOX, (b.z + 0.5f) * VOX} - ft.pivot, b.t});
+    fallingTrees.push_back(ft);
+    audio::play(SFX_HARVEST_WOOD, 0.9f, 0.55f);
+    msg("Timber!", ITEM_COLORS[IT_WOOD]);
+    return true;
+}
 static void spillChest(const Piece& pc) {
     auto it = chests.find(chestKey(pc));
     if (it == chests.end()) return;
@@ -615,7 +665,7 @@ bool mineAimed(float dt) {
             v3 col = d->type == DEC_FLOWER ? d->col : d->col * 1.2f;
             burst(d->pos + v3{0, 0.6f, 0}, col, 10, 3, 0.08f, 0.5f, true, 0.0f);
             audio::play(SFX_STEP, 0.5f, 1.5f);
-            if (d->type == DEC_SHRUB && rng.f() < 0.25f) giveOrDrop(IT_BERRY, 1, d->pos);
+            if (d->type == DEC_SHRUB && rng.f() < 0.25f) dropItem(d->pos - v3{0, 0.6f, 0}, IT_BERRY, 1);
             removeDecor(d);
             prog = 0;
             return true;
@@ -675,7 +725,7 @@ bool mineAimed(float dt) {
         const Piece pc = pieces[a.pidx];
         if (PIECES[pc.def].shape == SH_CHEST) spillChest(pc);
         pieces.erase(pieces.begin() + a.pidx);
-        giveOrDrop(ID_PIECE + pc.def, 1, pieceCenter(pc));
+        dropItem(pieceCenter(pc) - v3{0, 0.8f, 0}, ID_PIECE + pc.def, 1);
         if (PIECES[pc.def].shape == SH_BED) {
             hasBedSpawn = false;
             for (auto& q : pieces)
@@ -683,20 +733,10 @@ bool mineAimed(float dt) {
             if (!hasBedSpawn) { spawnPoint = {0, terrainHeight(0, 0), 0}; msg("Respawn point reset to the start."); }
         }
     } else {
-        int logs = 0;
-        if (isLogBlock(type) && W.fellTree(R, a.cell[0], a.cell[1], a.cell[2], logs)) {  // cut at the base: the whole tree comes down
-            giveOrDrop(IT_WOOD, logs, mineCell);
-            burst(mineCell + v3{0, 6, 0}, blockBaseColor(B_LEAVES), 40, 6, 0.16f, 1.2f, true, 0.0f);
-            audio::play(SFX_BREAK, 0.9f, 0.55f);
-            audio::play(SFX_HARVEST_WOOD, 0.9f, 0.6f);
-            char b2[48];
-            snprintf(b2, sizeof b2, "Timber! +%d Wood", logs);
-            msg(b2, ITEM_COLORS[IT_WOOD]);
-            return true;
-        }
+        if (isLogBlock(type) && fellTreeAt(a.cell[0], a.cell[1], a.cell[2])) return true;  // cut at the base: the whole tree topples
         W.setBlock(R, a.cell[0], a.cell[1], a.cell[2], B_AIR);
         int it = blockItem(type);
-        if (it >= 0) giveOrDrop(it, 1, mineCell);
+        if (it >= 0) dropItem(mineCell - v3{0, 0.8f, 0}, it, 1);
     }
     return true;
 }

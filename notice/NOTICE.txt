@@ -1,9 +1,9 @@
-PLAYTEST: Minecraft-style plants
+PLAYTEST: falling trees + item drops
 
 Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-- Grass tufts, flowers (6 colours), bushes and reeds are now crossed 16x16 sprites standing in their own block cell,
-  like Minecraft plants. You walk through them and they get the aim outline.
-- Click to break one instantly (bushes sometimes drop a berry). Broken plants stay gone, even after reloading.
-- Placing a block where a plant stands replaces it.
-- Pebbles are still small rocks.
+- Cutting the bottom log of a natural tree makes the whole tree topple over (away from you), speeding up as it falls,
+  with a thud and a little screen shake when it lands
+- When it lands every log pops out as a Wood item on the ground (leaves scatter, rarely a berry)
+- Everything you break now drops as an item you walk over to pick up, like Minecraft:
+  blocks, ores, slabs/stairs/chests/stations, and berries from bushes

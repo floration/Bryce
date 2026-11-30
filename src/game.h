@@ -204,6 +204,18 @@ extern const Resource* hudRes;
 extern float hudResFrac;
 extern std::string hudHint;
 
+// Felled trees topple as a rigid set of blocks, then burst into item drops (building.cpp).
+struct FallingTree {
+    v3 pivot, axis;      // rotation about a horizontal axis through the trunk base
+    float ang = 0, angV = 0;
+    struct Blk { v3 rel; uint8_t t; };
+    std::vector<Blk> blocks;
+};
+extern std::vector<FallingTree> fallingTrees;
+void updateFallingTrees(float dt);
+bool fellTreeAt(int bx, int by, int bz);  // natural tree whose base log is at this block
+m4 rotAxis(v3 axis, float a);
+
 // ---------------- life & feedback (life.cpp) ----------------
 extern float g_wind;       // 0..1 current gust strength
 extern float shakeAmt;     // camera shake

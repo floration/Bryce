@@ -1121,6 +1121,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateProjectiles(dt);
             updateRuins(dt);
             updateDrops(dt);
+            updateFallingTrees(dt);
             updateLife(dt, night);
             // Thunderstorms: random lightning with delayed thunder.
             g_flash = std::max(0.0f, g_flash - dt * 6.0f);
@@ -1190,6 +1191,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         frame++;
         if (g_shotMode && frame == smokeFrames - 1) R.capturePath = shotPath;
         if (g_shotMode) { tod = shotTod >= 0 ? shotTod : tod; }
+        if (frame == 20 && strstr(cmdLine, "-fell")) {  // test: topple the nearest tree in front of the camera
+            float best = 1e9f;
+            int cell[3] = {0, 0, 0};
+            for (auto& kv : W.chunks)
+                for (auto& t : kv.second.trees) {
+                    v3 d = t.pos - P.pos;
+                    if (dot(norm(v3{d.x, 0, d.z}), v3{camF.x, 0, camF.z}) < 0.8f) continue;
+                    float L = len(d);
+                    if (L < best) { best = L; cell[0] = vfloor(t.pos.x); cell[1] = (int)std::lround(t.pos.y / VOX); cell[2] = vfloor(t.pos.z); }
+                }
+            if (best < 1e8f) logf("fell test: %d\n", fellTreeAt(cell[0], cell[1], cell[2]));
+        }
         if (g_smoke && !g_shotMode && frame == 30) {
             // Self-test: place a door right in front of the camera and toggle it.
             v3 f = eye + camF * 1.5f;

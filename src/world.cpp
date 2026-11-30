@@ -1025,8 +1025,8 @@ void World::update(Renderer& r, v3 center, double time, int budget) {
     }
 }
 
-bool World::fellTree(Renderer& rr, int bx, int by, int bz, int& logs) {
-    logs = 0;
+bool World::fellTree(Renderer& rr, int bx, int by, int bz, std::vector<FelledBlock>& out) {
+    out.clear();
     auto edited = [](int x, int y, int z) {
         auto it = g_vox.find(gridKey(x, z));
         if (it == g_vox.end()) return false;
@@ -1047,7 +1047,7 @@ bool World::fellTree(Renderer& rr, int bx, int by, int bz, int& logs) {
                 forTreeBlocks(r, [&](int x, int y, int z, uint8_t t) {
                     if (edited(x, y, z) || treeBlock(x, y, z) != t) return;
                     g_vox[gridKey(x, z)].push_back({y, (uint8_t)B_AIR});
-                    if (isLogBlock(t)) logs++;
+                    out.push_back({x, y, z, t});
                     for (int k = -1; k <= 1; k++)
                         for (int j = -1; j <= 1; j++) touched.insert(key(chunkOfBlock(x + j), chunkOfBlock(z + k)));
                 });
