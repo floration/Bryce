@@ -1445,6 +1445,16 @@ void Renderer::createAtlas() {
                     if ((x == 3 || x == 4) && (y == 3 || y == 4)) { r = 2.0f; g = 1.6f; b = 0.6f; v = 1; }  // latch
                     break;
                 case TL_CHEST_TOP: v = (x == 0 || x == 7 || y == 0 || y == 7) ? 0.7f : 1.0f + 0.1f * n; break;
+                case TL_ORE_COPPER: case TL_ORE_IRON: case TL_ORE_GOLD: case TL_ORE_CRYSTAL: case TL_ORE_RUBY: {
+                    // stone with coloured flecks; the vertex colour is the stone grey, so flecks are ore/stone ratios
+                    static const float OC[5][3] = {{0.95f, 0.5f, 0.25f}, {0.85f, 0.72f, 0.62f}, {1.0f, 0.82f, 0.2f}, {0.35f, 0.9f, 1.0f}, {1.0f, 0.15f, 0.3f}};
+                    const float* oc = OC[t - TL_ORE_COPPER];
+                    v = 0.8f + 0.3f * h(x, y, TL_STONE);
+                    if (h(x / 2, y / 2, TL_STONE + 9) > 0.75f) v *= 0.78f;
+                    bool fleck = h(x, y, t + 50) > 0.62f && h(x / 2 + 3, y / 2, t + 70) > 0.35f;
+                    if (fleck) { r = oc[0] / 0.5f; g = oc[1] / 0.48f; b = oc[2] / 0.46f; v = h(x, y, t + 90) > 0.5f ? 0.95f : 0.8f; }
+                    break;
+                }
                 default: break;
                 }
                 put(t, x, y, r * v, g * v, b * v);

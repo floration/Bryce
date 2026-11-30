@@ -476,6 +476,14 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         addB(MESH_SPHERE, translate(c + v3{0, 0.7f, 0}) * scale({0.9f, 0.8f, 0.9f}), {1.0f, 0.45f, 0.12f}, 0.05f + 0.02f * std::sin(t * 7), 0, 0, 2.0f);
         break;
     }
+    case SH_TABLE: {
+        boxT({o, o + v3{2, 2, 2}}, def.color, TL_PLANKS, 0.15f);
+        // darker crafting-grid top
+        for (int i = 0; i < 3; i++)
+            for (int k = 0; k < 3; k++)
+                boxO({o + v3{0.2f + i * 0.55f, 2.0f, 0.2f + k * 0.55f}, o + v3{0.65f + i * 0.55f, 2.04f, 0.65f + k * 0.55f}}, def.color * 0.55f, 0.1f);
+        break;
+    }
     case SH_CHEST: {
         if (bx.empty()) break;
         static const v3 FR4[4] = {{0, 0, -1}, {1, 0, 0}, {0, 0, 1}, {-1, 0, 0}};
@@ -984,41 +992,49 @@ static void drawSlotContents(const Slot& sl, float x, float y, float sz, float u
     }
 }
 
-// ---------------- crafting ----------------
+// ---------------- recipe book (C): shapes to lay out in a crafting grid ----------------
+static int recipeIcon(const Recipe& r) {
+    if (r.kind == RK_ITEM) return r.value;
+    if (r.kind == RK_TOOL) return ID_TOOL + r.value;
+    return r.kind == RK_ARMOR ? IT_IRON : IT_GEL;  // upgrades: a stand-in icon
+}
 static void drawCraftMenu(float ui) {
-    const int cols = 2;
+    const int cols = 3;
     int rows = (RECIPE_COUNT + cols - 1) / cols;
-    float cw = 680 * ui, rowH = 38 * ui, gap = 14 * ui;
-    float w = cols * cw + (cols + 1) * gap, h = rows * rowH + 130 * ui;
-    float x0 = (HW - w) / 2, y0 = std::max(10.0f, (HH - h) / 2);
+    float cw = 470 * ui, rowH = 58 * ui, gap = 12 * ui;
+    float w = cols * cw + (cols + 1) * gap, h = rows * rowH + 120 * ui;
+    float x0 = (HW - w) / 2, y0 = std::max(6.0f, (HH - h) / 2);
     hRect(0, 0, HW, HH, {0, 0, 0, 0.45f});
-    hRect(x0, y0, w, h, {0.08f, 0.07f, 0.1f, 0.92f});
-    hTextC(HW / 2, y0 + 12 * ui, 32 * ui, "Crafting  (C / ESC to close)", {1, 0.9f, 0.6f, 1});
-    static const char* stationNames[4] = {"Hand", "Workbench", "Forge", "Arcane Anvil"};
+    hRect(x0, y0, w, h, {0.08f, 0.07f, 0.1f, 0.94f});
+    hTextC(HW / 2, y0 + 10 * ui, 30 * ui, "Recipe book  (C / ESC to close)", {1, 0.9f, 0.6f, 1});
     const char* hoverDesc = nullptr;
     for (int i = 0; i < RECIPE_COUNT; i++) {
         const Recipe& r = RECIPES[i];
-        float x = x0 + gap + (i / rows) * (cw + gap), y = y0 + 60 * ui + (i % rows) * rowH;
-        bool owned = recipeOwned(i), unlocked = recipeUnlocked(i), station = nearStation(r.station) != 0, afford = canAfford(r.cost);
+        float x = x0 + gap + (i / rows) * (cw + gap), y = y0 + 54 * ui + (i % rows) * rowH;
         bool hover = mouseX >= x && mouseX < x + cw && mouseY >= y && mouseY < y + rowH;
-        v4 bg = owned ? v4{0.2f, 0.35f, 0.2f, 0.5f} : (hover ? v4{0.35f, 0.3f, 0.2f, 0.7f} : v4{0.15f, 0.14f, 0.18f, 0.5f});
-        hRect(x, y, cw, rowH - 4 * ui, bg);
-        if (r.kind == RK_ITEM) drawIcon(r.value, x + 6 * ui, y + 3 * ui, 28 * ui);
-        else if (r.kind == RK_TOOL) drawIcon(ID_TOOL + r.value, x + 6 * ui, y + 3 * ui, 28 * ui);
-        v4 tc = owned ? v4{0.6f, 1, 0.6f, 1} : (unlocked && station && afford ? v4{1, 1, 1, 1} : v4{0.65f, 0.65f, 0.7f, 1});
-        hText(x + 42 * ui, y + 6 * ui, 22 * ui, r.name, tc);
-        std::string status;
-        if (owned) status = "owned";
-        else if (!unlocked) status = r.req == 1 ? "needs Warden Core" : "needs Colossus Heart";
-        else if (!station) status = std::string("at a ") + stationNames[r.station];
-        else status = costStr(r.cost);
-        hText(x + 270 * ui, y + 8 * ui, 18 * ui, status.c_str(), afford || owned || !unlocked || !station ? tc : v4{1, 0.55f, 0.45f, 1});
+        bool unlocked = recipeUnlocked(i), owned = recipeOwned(i) && r.kind != RK_ITEM;
+        hRect(x, y, cw, rowH - 4 * ui, owned ? v4{0.2f, 0.32f, 0.2f, 0.5f} : hover ? v4{0.3f, 0.27f, 0.2f, 0.7f} : v4{0.15f, 0.14f, 0.18f, 0.5f});
+        // the shape, cell by cell
+        float cs = 16 * ui, gx = x + 6 * ui, gy = y + 3 * ui;
+        for (int cy = 0; cy < 3; cy++)
+            for (int cx = 0; cx < 3; cx++) {
+                hRect(gx + cx * (cs + 1), gy + cy * (cs + 1), cs, cs, {0.05f, 0.05f, 0.07f, 0.9f});
+                if (cx < r.pw && cy < r.ph && r.cells[cy * 3 + cx] >= 0) drawIcon(r.cells[cy * 3 + cx], gx + cx * (cs + 1), gy + cy * (cs + 1), cs);
+            }
+        drawIcon(recipeIcon(r), x + 64 * ui, y + 10 * ui, 32 * ui);
+        v4 tc = owned ? v4{0.6f, 1, 0.6f, 1} : unlocked ? v4{1, 1, 1, 1} : v4{0.6f, 0.6f, 0.65f, 1};
+        hText(x + 104 * ui, y + 4 * ui, 21 * ui, r.name, tc);
+        int need = std::max(r.pw, r.ph);
+        char b[96];
+        snprintf(b, sizeof b, "%s%s%s", need == 1 ? "inventory 1x1" : need == 2 ? "table 2x2" : "bench 3x3",
+                 r.station == ST_FORGE ? ", next to a Forge" : r.station == ST_ANVIL ? ", next to the Anvil" : "",
+                 !unlocked ? (r.req == 1 ? "  (Warden Core)" : "  (Colossus Heart)") : owned ? "  (owned)" : "");
+        hText(x + 104 * ui, y + 30 * ui, 16 * ui, b, {0.8f, 0.8f, 0.9f, 0.85f});
         if (hover) hoverDesc = r.desc;
-        if (hover && menuClick && !owned) craft(i);
     }
-    float yb = y0 + 60 * ui + rows * rowH + 14 * ui;
+    float yb = y0 + 54 * ui + rows * rowH + 10 * ui;
     if (hoverDesc && *hoverDesc) hTextC(HW / 2, yb, 22 * ui, hoverDesc, {0.9f, 0.9f, 1, 1});
-    hTextC(HW / 2, yb + 30 * ui, 18 * ui, "Logs make planks, a Workbench unlocks bricks and tools, then a Forge and the Arcane Anvil. Bosses unlock new tiers.", {0.9f, 0.85f, 0.7f, 0.9f});
+    hTextC(HW / 2, yb + 30 * ui, 18 * ui, "Lay the shape out in a crafting grid (E: 1x1, Crafting table: 2x2, Crafting bench: 3x3) and take the result.", {0.9f, 0.85f, 0.7f, 0.9f});
     menuClick = false;
 }
 
@@ -1036,7 +1052,7 @@ static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<
     if (shift && !right) {
         if (sl.item < 0) return;
         int left = sl.count;
-        if (region == 2) left = rangeAdd(pack, 0, packSize, sl.item, left);                                // chest -> pack
+        if (region == 2 || region == 3) left = rangeAdd(pack, 0, packSize, sl.item, left);                 // chest / grid -> pack
         else if (chest) left = rangeAdd(*chest, 0, (int)chest->size(), sl.item, left);                     // pack -> chest
         else if (region == 0) left = rangeAdd(pack, HOTBAR, packSize, sl.item, left);                       // hotbar -> backpack
         else left = rangeAdd(pack, 0, HOTBAR, sl.item, left);                                               // backpack -> hotbar
@@ -1119,7 +1135,52 @@ static void drawInventoryMenu(float ui) {
     for (int i = HOTBAR; i < packSize; i++) used += pack[i].item >= 0;
     char title[64];
     snprintf(title, sizeof title, "Backpack  %d / %d", used, packSize - HOTBAR);
-    y = grid(pack, HOTBAR, packSize, y + 34 * ui, 1, title);
+    float yBack = y + 34 * ui;
+    y = grid(pack, HOTBAR, packSize, yBack, 1, title);
+    // crafting grid + result, to the right of the backpack
+    {
+        int n = craftN;
+        float cx0 = x0 + gw + 50 * ui, cy0 = yBack;
+        const char* gt = n == 1 ? "Crafting 1x1" : n == 2 ? "Crafting table 2x2" : "Crafting bench 3x3";
+        hText(cx0, cy0 - 32 * ui, 24 * ui, gt, {1, 0.9f, 0.6f, 1});
+        float pw = n * (sz + gap) - gap;
+        hRect(cx0 - 8 * ui, cy0 - 8 * ui, pw + sz * 2 + 16 * ui + 40 * ui, std::max(pw, sz) + 16 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+        if (mouseX >= cx0 - 8 * ui && mouseX < cx0 + pw + sz * 2 + 48 * ui && mouseY >= cy0 - 8 * ui && mouseY < cy0 + std::max(pw, sz) + 8 * ui) overPanel = true;
+        for (int k = 0; k < n * n; k++) {
+            float x = cx0 + (k % n) * (sz + gap), yy = cy0 + (k / n) * (sz + gap);
+            bool hv = mouseX >= x && mouseX < x + sz && mouseY >= yy && mouseY < yy + sz;
+            hRect(x, yy, sz, sz, hv ? v4{0.35f, 0.3f, 0.2f, 0.95f} : v4{0.17f, 0.16f, 0.2f, 0.95f});
+            drawSlotContents(craftGrid[k], x, yy, sz, ui);
+            if (!hv) continue;
+            if (craftGrid[k].item >= 0) hover = &craftGrid[k];
+            if (menuClick || menuRClick) {
+                slotClick(craftGrid[k], menuRClick, shift, 3, chest);
+                syncInv();
+                audio::play(SFX_UI, 0.4f, menuRClick ? 0.9f : 1.2f);
+                menuClick = menuRClick = false;
+            }
+        }
+        float ax = cx0 + pw + 10 * ui, ry = cy0 + (std::max(pw, sz) - sz) / 2;
+        hText(ax, ry + sz * 0.25f, 30 * ui, "=>", {1, 1, 1, 0.7f});
+        float rx = ax + 40 * ui;
+        int ri = matchRecipe(craftGrid, n);
+        const char* why = ri >= 0 ? recipeBlocked(ri) : "";
+        bool hv = mouseX >= rx && mouseX < rx + sz && mouseY >= ry && mouseY < ry + sz;
+        hRect(rx, ry, sz, sz, ri >= 0 && !*why ? (hv ? v4{0.45f, 0.4f, 0.2f, 0.95f} : v4{0.3f, 0.28f, 0.16f, 0.95f}) : v4{0.12f, 0.11f, 0.14f, 0.95f});
+        if (ri >= 0) {
+            const Recipe& r = RECIPES[ri];
+            Slot res;
+            res.item = (int16_t)recipeIcon(r);
+            res.count = (int16_t)(r.kind == RK_ITEM ? r.count : 1);
+            drawSlotContents(res, rx, ry, sz, ui);
+            hText(cx0, cy0 + std::max(pw, sz) + 14 * ui, 18 * ui, *why ? why : r.name, *why ? v4{1, 0.55f, 0.45f, 1} : v4{0.8f, 1, 0.8f, 1});
+            if (hv && menuClick && !*why) {
+                if (shift) { for (int k = 0; k < 64 && craftFromGrid(craftGrid, n, false); k++) {} }
+                else craftFromGrid(craftGrid, n, true);
+                menuClick = false;
+            }
+        }
+    }
     y = grid(pack, 0, HOTBAR, y + 52 * ui, 0, "Hotbar  (1-0)");
     // clicking outside the panels drops what you are holding
     if ((menuClick || menuRClick) && !overPanel && cursorSlot.item >= 0) {
@@ -1402,7 +1463,7 @@ void drawHud(float night) {
     }
     if (helpT > 0 && g_captured && !menuOpen) {
         float a = clampf(helpT, 0, 1);
-        hTextC(cx, HH * 0.24f, 24 * ui, "Hit trees for logs, craft planks and a Workbench (C), place blocks with RMB. E opens your inventory.", {1, 1, 1, a});
+        hTextC(cx, HH * 0.24f, 24 * ui, "You start with nothing: punch a tree for logs, put a log in your 1x1 grid (E) for planks, then make a Crafting table.", {1, 1, 1, a});
         hTextC(cx, HH * 0.24f + 32 * ui, 24 * ui, "Follow the ! markers on the compass to the boss arenas. Each boss unlocks the next tier.", {1, 1, 1, a});
     }
     if (dead) {

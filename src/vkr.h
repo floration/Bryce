@@ -22,7 +22,8 @@ std::string exeDir();
 struct Vertex { float px, py, pz, nx, ny, nz, r, g, b, u = 0, v = 0, tile = 0; };  // tile: atlas index + 1 (0 = untextured)
 // 8x8 block textures in a 16x16 atlas.
 enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL_SNOW_SIDE, TL_PLANKS, TL_BRICKS, TL_LOG_SIDE,
-            TL_LOG_TOP, TL_LEAVES, TL_CACTUS, TL_CHEST_SIDE, TL_CHEST_FRONT, TL_CHEST_TOP, TL_BIRCH_SIDE, TL_NEEDLES, TL_COUNT };
+            TL_LOG_TOP, TL_LEAVES, TL_CACTUS, TL_CHEST_SIDE, TL_CHEST_FRONT, TL_CHEST_TOP, TL_BIRCH_SIDE, TL_NEEDLES,
+            TL_ORE_COPPER, TL_ORE_IRON, TL_ORE_GOLD, TL_ORE_CRYSTAL, TL_ORE_RUBY, TL_COUNT };
 // mat: x = gloss (0..1), y = reflectivity, z = emissive, w = material type (0 solid, 1 water, 2 terrain)
 struct Instance { float m[16]; float col[4]; float mat[4]; };
 struct HudVert { float x, y, u, v, r, g, b, a; };

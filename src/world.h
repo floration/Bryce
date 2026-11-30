@@ -22,7 +22,11 @@ inline int64_t gridKey(int x, int z) { return ((int64_t)x << 32) ^ (int64_t)(uin
 
 // ---------- voxels ----------
 enum BlockType : uint8_t { B_AIR, B_GRASS, B_DIRT, B_SAND, B_REDSAND, B_STONE, B_SNOW, B_PLANKS, B_BRICKS, B_LOG,
-                           B_LEAVES, B_BIRCH_LEAVES, B_NEEDLES, B_BIRCH_LOG, B_REDWOOD_LOG, B_PALM_LOG, B_CACTUS, B_COUNT };
+                           B_LEAVES, B_BIRCH_LEAVES, B_NEEDLES, B_BIRCH_LOG, B_REDWOOD_LOG, B_PALM_LOG, B_CACTUS,
+                           B_COPPER_ORE, B_IRON_ORE, B_GOLD_ORE, B_CRYSTAL_ORE, B_RUBY_ORE, B_COUNT };
+inline bool isOre(uint8_t b) { return b >= B_COPPER_ORE && b <= B_RUBY_ORE; }
+inline bool isLogBlock(uint8_t b) { return b == B_LOG || (b >= B_BIRCH_LOG && b <= B_PALM_LOG); }
+int oreTier(uint8_t b);  // tool tier needed to mine it
 // Atlas tile (8x8 texture) for a block face: f 0..5 = +x -x +y -y +z -z.
 int blockTile(uint8_t t, int f);
 v3 blockBaseColor(uint8_t t);
@@ -114,6 +118,8 @@ struct World {
     void setBlock(Renderer& r, int bx, int by, int bz, uint8_t type);
     void remesh(Renderer& r, Chunk& c, int lod);
     void releaseAll(Renderer& r);
+    // Cutting the bottom log of an untouched natural tree fells all of it; returns false otherwise.
+    bool fellTree(Renderer& r, int bx, int by, int bz, int& logs);
 
     template <class F> void forNearbyRes(v3 p, float rad, F f) {
         int x0 = (int)std::floor((p.x - rad) / CHUNK_SIZE), x1 = (int)std::floor((p.x + rad) / CHUNK_SIZE);

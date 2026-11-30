@@ -6,7 +6,8 @@
 const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps"};
 const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper", "Iron", "Gold", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks"};
 const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log",
-                                    "Leaves", "Birch leaves", "Pine needles", "Birch log", "Redwood log", "Palm log", "Cactus"};
+                                    "Leaves", "Birch leaves", "Pine needles", "Birch log", "Redwood log", "Palm log", "Cactus",
+                                    "Copper ore", "Iron ore", "Gold ore", "Crystal ore", "Ruby ore"};
 const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.9f, 0.48f, 0.25f}, {0.75f, 0.78f, 0.85f},
                                   {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f},
                                   {0.86f, 0.78f, 0.55f}, {0.72f, 0.53f, 0.32f}, {0.55f, 0.55f, 0.58f}};
@@ -191,17 +192,40 @@ static uint8_t surfaceType(int bx, int bz, int top) {
     return B_GRASS;
 }
 
+int oreTier(uint8_t b) {
+    switch (b) {
+    case B_COPPER_ORE: return 1;
+    case B_IRON_ORE: return 2;
+    case B_GOLD_ORE: case B_CRYSTAL_ORE: return 3;
+    case B_RUBY_ORE: return 4;
+    default: return 0;
+    }
+}
+// Ore veins inside stone: blobs from 3D noise, the ore type picked per 4x4x4 cell and by depth below the surface.
+static uint8_t stoneOrOre(int bx, int by, int bz, int depth) {
+    float n = vnoise3(bx * 0.42f, by * 0.42f, bz * 0.42f, 6061);
+    if (n < 0.74f) return B_STONE;
+    float r = vhash3(bx >> 2, by >> 2, bz >> 2, 6062);
+    if (depth >= 14 && r < 0.12f) return B_RUBY_ORE;
+    if (depth >= 10 && r < 0.26f) return B_CRYSTAL_ORE;
+    if (depth >= 7 && r < 0.42f) return B_GOLD_ORE;
+    if (depth >= 3 && r < 0.72f) return B_IRON_ORE;
+    return B_COPPER_ORE;
+}
 static uint8_t procBlock(int bx, int by, int bz, int top) {
     if (by >= top) return B_AIR;
     if (caveAt(bx, by, bz, top)) return B_AIR;
-    if (by == top - 1) return surfaceType(bx, bz, top);
+    if (by == top - 1) {
+        uint8_t s = surfaceType(bx, bz, top);
+        return s == B_STONE ? stoneOrOre(bx, by, bz, 1) : s;  // bare rock (mountain sides) can show ore
+    }
     if (by >= top - 4) {
         uint8_t s = surfaceType(bx, bz, top);
         if (s == B_SAND || s == B_REDSAND) return s;
-        if (s == B_STONE || s == B_SNOW) return B_STONE;
+        if (s == B_STONE || s == B_SNOW) return stoneOrOre(bx, by, bz, top - by);
         return B_DIRT;
     }
-    return B_STONE;
+    return stoneOrOre(bx, by, bz, top - by);
 }
 
 // ---------- trees as blocks ----------
@@ -496,6 +520,7 @@ v3 blockBaseColor(uint8_t t) {
     case B_REDWOOD_LOG: return v3{0.5f, 0.24f, 0.14f};
     case B_PALM_LOG: return v3{0.55f, 0.42f, 0.28f};
     case B_CACTUS: return v3{0.25f, 0.5f, 0.25f};
+    case B_COPPER_ORE: case B_IRON_ORE: case B_GOLD_ORE: case B_CRYSTAL_ORE: case B_RUBY_ORE: return v3{0.5f, 0.48f, 0.46f};
     default: return v3{0.5f, 0.48f, 0.46f};
     }
 }
@@ -513,6 +538,11 @@ int blockTile(uint8_t t, int f) {
     case B_LEAVES: case B_BIRCH_LEAVES: return TL_LEAVES;
     case B_NEEDLES: return TL_NEEDLES;
     case B_CACTUS: return TL_CACTUS;
+    case B_COPPER_ORE: return TL_ORE_COPPER;
+    case B_IRON_ORE: return TL_ORE_IRON;
+    case B_GOLD_ORE: return TL_ORE_GOLD;
+    case B_CRYSTAL_ORE: return TL_ORE_CRYSTAL;
+    case B_RUBY_ORE: return TL_ORE_RUBY;
     default: return TL_STONE;
     }
 }
@@ -535,6 +565,11 @@ int blockItem(uint8_t b) {
     case B_PLANKS: return IT_PLANKS;
     case B_BRICKS: return IT_BRICKS;
     case B_LOG: case B_BIRCH_LOG: case B_REDWOOD_LOG: case B_PALM_LOG: return IT_WOOD;
+    case B_COPPER_ORE: return IT_COPPER;
+    case B_IRON_ORE: return IT_IRON;
+    case B_GOLD_ORE: return IT_GOLD;
+    case B_CRYSTAL_ORE: return IT_CRYSTAL;
+    case B_RUBY_ORE: return IT_RUBY;
     default: return -1;
     }
 }
@@ -797,7 +832,7 @@ static void genObjects(Chunk& c) {
             break;
         default: break;
         }
-        if (type < 0) continue;
+        if (type < 0 || (type >= RES_COPPER && type <= RES_RUBY)) continue;  // ores live underground as blocks now
         Resource res{};
         res.type = (uint8_t)type;
         res.scale = RES_DEFS[type].tree ? rng.range(0.8f, 1.35f) : rng.range(0.7f, 1.3f);
@@ -980,4 +1015,40 @@ void World::update(Renderer& r, v3 center, double time, int budget) {
         int lod = lodFor(dx * dx + dz * dz);
         if (lod != c.lod) { remesh(r, c, lod); swaps--; }
     }
+}
+
+bool World::fellTree(Renderer& rr, int bx, int by, int bz, int& logs) {
+    logs = 0;
+    auto edited = [](int x, int y, int z) {
+        auto it = g_vox.find(gridKey(x, z));
+        if (it == g_vox.end()) return false;
+        for (auto& e : it->second) if (e.first == y) return true;
+        return false;
+    };
+    if (edited(bx, by, bz) || !isLogBlock(treeBlock(bx, by, bz))) return false;  // player-built logs never fell
+    int cx = chunkOfBlock(bx), cz = chunkOfBlock(bz);
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) {
+            std::vector<Resource> list = chunkTrees(cx + dx, cz + dz);
+            for (auto& r : list) {
+                int tx = vfloor(r.pos.x), tz = vfloor(r.pos.z), ty = (int)std::lround(r.pos.y / VOX);
+                if (ty != by) continue;
+                bool base = (bx == tx && bz == tz) || (r.type == RES_REDWOOD && bx - tx >= 0 && bx - tx <= 1 && bz - tz >= 0 && bz - tz <= 1);
+                if (!base) continue;
+                std::unordered_set<int64_t> touched;
+                forTreeBlocks(r, [&](int x, int y, int z, uint8_t t) {
+                    if (edited(x, y, z) || treeBlock(x, y, z) != t) return;
+                    g_vox[gridKey(x, z)].push_back({y, (uint8_t)B_AIR});
+                    if (isLogBlock(t)) logs++;
+                    for (int k = -1; k <= 1; k++)
+                        for (int j = -1; j <= 1; j++) touched.insert(key(chunkOfBlock(x + j), chunkOfBlock(z + k)));
+                });
+                for (auto k : touched) {
+                    auto it = chunks.find(k);
+                    if (it != chunks.end() && it->second.lod == 0) remesh(rr, it->second, 0);
+                }
+                return true;
+            }
+        }
+    return false;
 }

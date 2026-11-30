@@ -145,3 +145,15 @@ void returnCursor() {
     if (left > 0) dropItem(P.pos, cursorSlot.item, left);
     cursorSlot = Slot{};
 }
+
+// Crafting grid shown in the inventory screen (1x1 by default, 2x2 at a table, 3x3 at a bench).
+std::vector<Slot> craftGrid(9);
+int craftN = 1;
+void returnCraftGrid() {
+    for (auto& s : craftGrid)
+        if (s.item >= 0) {
+            int left = packAdd(s.item, s.count);
+            if (left > 0) dropItem(P.pos, s.item, left);
+            s = Slot{};
+        }
+}

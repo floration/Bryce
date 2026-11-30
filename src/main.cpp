@@ -743,6 +743,11 @@ static void updatePlayer(float dt) {
             if (!chests.count(openChestKey)) chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
             g_openInventory = true;
             rUsed = true;
+        } else if ((ci = aimedShape(SH_TABLE)) >= 0 || (ci = aimedShape(SH_WORKBENCH)) >= 0) {
+            craftN = PIECES[pieces[ci].def].shape == SH_TABLE ? 2 : 3;
+            openChestKey = -1;
+            g_openInventory = true;
+            rUsed = true;
         } else if (openChest()) rUsed = true;
         else if (heldItem() == IT_BERRY) { eatBerry(slot); rUsed = true; }
     }
@@ -924,12 +929,12 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     spawnPoint = {0, terrainHeight(0, 0), 0};
     P.pos = spawnPoint;
     P.hp = P.maxHp();
-    giveTool(T_STICK);
     slot = 0;
     if (!shotPath.empty()) {
         if (shotTod >= 0) tod = shotTod;
         P.yaw = shotYaw;
         if (strstr(cmdLine, "-settings")) { menuOpen = true; menuMode = 3; }
+        if (strstr(cmdLine, "-book")) { menuOpen = true; menuMode = 0; }
         if (strstr(cmdLine, "-inv")) {  // test: open the inventory with some items and a chest
             packAdd(IT_PLANKS, 64); packAdd(IT_BRICKS, 40); packAdd(ID_PIECE + 1, 12); packAdd(ID_PIECE + 0, 20); packAdd(ID_PIECE + 8, 2);
             packAdd(IT_WOOD, 150); packAdd(IT_STONE, 70); packAdd(IT_COPPER, 12); packAdd(IT_GEL, 9); packAdd(IT_RUBY, 3); packAdd(IT_DIRT, 40);
@@ -939,6 +944,12 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             containerAdd(chests[openChestKey], IT_IRON, 33);
             menuOpen = true;
             menuMode = 2;
+            if (strstr(cmdLine, "-craft")) {  // a 3x3 bench grid holding a stone pick shape
+                openChestKey = -1;
+                craftN = 3;
+                int ids[9] = {IT_STONE, IT_STONE, IT_STONE, -1, IT_PLANKS, -1, -1, IT_PLANKS, -1};
+                for (int k = 0; k < 9; k++) if (ids[k] >= 0) { craftGrid[k].item = (int16_t)ids[k]; craftGrid[k].count = 2; }
+            }
         }
         if (strstr(cmdLine, "-blocks")) {  // test scene: block, slab, stairs and a chest in front of the camera
             v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
@@ -1037,7 +1048,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             openChestKey = -1;
             if (wasSettings) saveSettings(); else setCapture(true);
         }
-        if (!(menuOpen && menuMode == 2)) returnCursor();
+        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 1; }
         if (pressed(VK_F11)) { toggleFullscreen(); S.fullscreen = g_fullscreen; saveSettings(); }
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural

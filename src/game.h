@@ -49,7 +49,7 @@ struct Player {
 };
 
 // ---------------- building ----------------
-enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB };
+enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE };
 // Placeable non-cube items: slabs, stairs, doors, chest and stations. tile = 8x8 texture (-1 none).
 struct PieceDef { const char* name; PieceShape shape; v3 color; int tile; int req; };  // req: 0 none, 2 colossus heart
 extern const PieceDef PIECES[];
@@ -76,7 +76,18 @@ bool toolSuperseded(int t);  // a better tool of the same family is owned
 int curTool();  // tool in the selected hotbar slot, or T_HAND
 int heldItem(); // item id in the selected hotbar slot (-1 empty)
 // RK_ITEM: value = item id, count = how many are made.
-struct Recipe { const char* name; const char* desc; int station; int cost[IT_COUNT]; RecipeKind kind; int value; int req; int count = 1; };  // req 1 warden core, 2 colossus heart
+struct Slot;
+// Shaped recipe (see building.cpp). station: ST_HAND = any grid, ST_FORGE / ST_ANVIL = must stand next to one.
+struct Recipe {
+    const char* name; const char* desc; int station; const char* pat; RecipeKind kind; int value; int req; int count = 1;  // req 1 warden core, 2 colossus heart
+    int pw = 0, ph = 0, cells[9] = {}, cost[IT_COUNT] = {};  // parsed from pat
+};
+int matchRecipe(const std::vector<Slot>& grid, int n);
+const char* recipeBlocked(int i);
+bool craftFromGrid(std::vector<Slot>& grid, int n, bool toCursor);
+extern std::vector<Slot> craftGrid;  // 3x3 storage, the top-left n x n is used
+extern int craftN;                   // 1 inventory, 2 crafting table, 3 crafting bench
+int aimedShape(int shape);
 
 // ---------------- item ids ----------------
 // Slots hold one id space: resources/blocks [0, IT_COUNT), tools ID_TOOL + tool, placeables ID_PIECE + piece def.
@@ -86,7 +97,7 @@ inline bool isPieceItem(int id) { return id >= ID_PIECE && id < ID_PIECE + 64; }
 const char* itemName(int id);
 v3 itemColor(int id);
 int itemTile(int id);  // texture tile for icons and held blocks (-1 none)
-extern const Recipe RECIPES[];
+extern Recipe RECIPES[];
 extern const int RECIPE_COUNT;
 
 // ---------------- mobs, bosses, projectiles ----------------
@@ -223,7 +234,8 @@ int packAdd(int item, int n);
 bool packRemove(int item, int n);
 int packFreeSlots();
 extern Slot cursorSlot;           // stack carried by the mouse in the inventory screen
-void returnCursor();             // put it back (or drop it) when the screen closes
+void returnCursor();
+void returnCraftGrid();          // grid items go back to the pack when the screen closes             // put it back (or drop it) when the screen closes
 bool takeHeld(int n);            // use up n of the item in the selected hotbar slot
 bool hasToolOrBetter(int t);     // that tool (or a better one of its family) is in the pack or a chest
 int toolFamily(int t);

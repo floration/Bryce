@@ -8,7 +8,7 @@
 #define COST(w, s, cu, fe, au, cr, ru, gel) {w, s, cu, fe, au, cr, ru, gel, 0}
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
-                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL };
+                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -22,9 +22,10 @@ const PieceDef PIECES[] = {
     {"Campfire", SH_CAMPFIRE, {0.5f, 0.35f, 0.2f}, -1, 0},
     {"Bed", SH_BED, {0.75f, 0.25f, 0.25f}, -1, 0},
     {"Lamp", SH_LAMP, {1.0f, 0.85f, 0.5f}, -1, 0},
-    {"Workbench", SH_WORKBENCH, {0.6f, 0.42f, 0.26f}, -1, 0},
+    {"Crafting bench", SH_WORKBENCH, {0.6f, 0.42f, 0.26f}, -1, 0},
     {"Forge", SH_FORGE, {0.45f, 0.42f, 0.4f}, -1, 0},
     {"Arcane Anvil", SH_ANVIL, {0.25f, 0.22f, 0.3f}, -1, 2},
+    {"Crafting table", SH_TABLE, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -44,47 +45,7 @@ const ToolDef TOOLS[TOOL_COUNT] = {
 };
 const ArmorDef ARMOR[5] = {{"No armor", 0}, {"Gel Armor", 20}, {"Copper Armor", 45}, {"Iron Armor", 80}, {"Crystal Armor", 130}};
 
-//                                    W  S  Cu Fe Au Cr Ru Gel Be Di Sa Planks Bricks
-#define COSTB(w, s, cu, fe, gel, pl, br) {w, s, cu, fe, 0, 0, 0, gel, 0, 0, 0, pl, br}
-#define PI_(i) (ID_PIECE + (i))
-const Recipe RECIPES[] = {
-    {"Planks x4", "From one log", ST_HAND, COSTB(1, 0, 0, 0, 0, 0, 0), RK_ITEM, IT_PLANKS, 0, 4},
-    {"Workbench", "Crafting station, tier 1", ST_HAND, COSTB(0, 4, 0, 0, 0, 8, 0), RK_ITEM, PI_(P_WORKBENCH), 0, 1},
-    {"Chest", "Stores 50 stacks", ST_HAND, COSTB(0, 0, 0, 0, 0, 8, 0), RK_ITEM, PI_(P_CHEST), 0, 1},
-    {"Plank slab x6", "Half block", ST_HAND, COSTB(0, 0, 0, 0, 0, 3, 0), RK_ITEM, PI_(P_PLANK_SLAB), 0, 6},
-    {"Plank stairs x4", "", ST_HAND, COSTB(0, 0, 0, 0, 0, 6, 0), RK_ITEM, PI_(P_PLANK_STAIRS), 0, 4},
-    {"Wood door", "Two blocks tall, F / RMB", ST_HAND, COSTB(0, 0, 0, 0, 0, 6, 0), RK_ITEM, PI_(P_WOOD_DOOR), 0, 1},
-    {"Campfire", "Repels mobs", ST_HAND, COSTB(3, 4, 0, 0, 0, 0, 0), RK_ITEM, PI_(P_CAMPFIRE), 0, 1},
-    {"Lamp x2", "Light", ST_HAND, COSTB(1, 0, 0, 0, 1, 0, 0), RK_ITEM, PI_(P_LAMP), 0, 2},
-    {"Stone slab x6", "Half block", ST_HAND, COSTB(0, 3, 0, 0, 0, 0, 0), RK_ITEM, PI_(P_STONE_SLAB), 0, 6},
-    {"Stone stairs x4", "", ST_HAND, COSTB(0, 6, 0, 0, 0, 0, 0), RK_ITEM, PI_(P_STONE_STAIRS), 0, 4},
-    {"Stone bricks x4", "Building block", ST_WORKBENCH, COSTB(0, 4, 0, 0, 0, 0, 0), RK_ITEM, IT_BRICKS, 0, 4},
-    {"Brick slab x6", "Half block", ST_WORKBENCH, COSTB(0, 0, 0, 0, 0, 0, 3), RK_ITEM, PI_(P_BRICK_SLAB), 0, 6},
-    {"Brick stairs x4", "", ST_WORKBENCH, COSTB(0, 0, 0, 0, 0, 0, 6), RK_ITEM, PI_(P_BRICK_STAIRS), 0, 4},
-    {"Stone door", "Two blocks tall", ST_WORKBENCH, COSTB(0, 0, 0, 0, 0, 2, 4), RK_ITEM, PI_(P_STONE_DOOR), 0, 1},
-    {"Bed", "Sets your respawn point", ST_WORKBENCH, COSTB(0, 0, 0, 0, 4, 6, 0), RK_ITEM, PI_(P_BED), 0, 1},
-    {"Forge", "Crafting station, tier 2", ST_WORKBENCH, COSTB(0, 20, 6, 0, 0, 0, 0), RK_ITEM, PI_(P_FORGE), 0, 1},
-    {"Arcane Anvil", "Crafting station, tier 3", ST_FORGE, {0, 0, 0, 10, 6, 4, 0, 0, 0}, RK_ITEM, PI_(P_ANVIL), 2, 1},
-    {"Stone Axe", "16 dmg, fast on wood", ST_WORKBENCH, COST(8, 6, 0, 0, 0, 0, 0, 0), RK_TOOL, T_STONE_AXE, 0},
-    {"Stone Pick", "Mines copper", ST_WORKBENCH, COST(6, 8, 0, 0, 0, 0, 0, 0), RK_TOOL, T_STONE_PICK, 0},
-    {"Gel Armor", "+20 max HP", ST_WORKBENCH, COST(8, 0, 0, 0, 0, 0, 0, 12), RK_ARMOR, 1, 0},
-    {"Copper Sword", "28 dmg, mines iron slowly", ST_FORGE, COST(4, 0, 10, 0, 0, 0, 0, 0), RK_TOOL, T_COPPER_SWORD, 0},
-    {"Copper Pick", "Mines iron", ST_FORGE, COST(4, 0, 12, 0, 0, 0, 0, 0), RK_TOOL, T_COPPER_PICK, 0},
-    {"Copper Armor", "+45 max HP", ST_FORGE, COST(0, 0, 18, 0, 0, 0, 0, 6), RK_ARMOR, 2, 0},
-    {"Sprint Boots", "+25% move speed", ST_FORGE, COST(0, 0, 8, 0, 0, 0, 0, 10), RK_SPRINT, 1, 0},
-    {"Iron Blade", "44 dmg", ST_FORGE, COST(4, 0, 0, 14, 0, 0, 0, 0), RK_TOOL, T_IRON_BLADE, 1},
-    {"Iron Drill", "Mines gold and crystal", ST_FORGE, COST(0, 0, 6, 12, 0, 0, 0, 0), RK_TOOL, T_IRON_DRILL, 1},
-    {"Spark Blaster", "Ranged 18 dmg", ST_FORGE, COST(0, 0, 8, 10, 0, 0, 0, 6), RK_TOOL, T_SPARK_BLASTER, 1},
-    {"Iron Armor", "+80 max HP", ST_FORGE, COST(0, 0, 6, 20, 0, 0, 0, 0), RK_ARMOR, 3, 1},
-    {"Jump Boots", "Double jump", ST_FORGE, COST(0, 0, 0, 10, 0, 0, 0, 14), RK_JUMP, 1, 1},
-    {"Crystal Drill", "Mines ruby", ST_ANVIL, COST(0, 0, 0, 6, 6, 10, 0, 0), RK_TOOL, T_CRYSTAL_DRILL, 2},
-    {"Prism Lance", "Ranged 46 dmg, pierces", ST_ANVIL, COST(0, 0, 0, 0, 8, 12, 6, 0), RK_TOOL, T_PRISM_LANCE, 2},
-    {"Crystal Armor", "+130 max HP", ST_ANVIL, COST(0, 0, 0, 0, 6, 14, 4, 0), RK_ARMOR, 4, 2},
-    {"Dash Boots", "Q to dash", ST_ANVIL, COST(0, 0, 0, 0, 0, 8, 0, 12), RK_DASH, 1, 2},
-    {"Gel Satchel", "Backpack 24 -> 32 slots", ST_WORKBENCH, COST(6, 0, 0, 0, 0, 0, 0, 10), RK_PACK, HOTBAR + 32, 0},
-    {"Explorer's Pack", "Backpack 32 -> 40 slots", ST_FORGE, COST(0, 0, 8, 6, 0, 0, 0, 12), RK_PACK, HOTBAR + 40, 1},
-};
-const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
+// (recipes: see the crafting section below)
 
 std::vector<Piece> pieces;
 bool hasBedSpawn = false;
@@ -177,6 +138,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_BED: out.push_back({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.55f, 1.8f}}); break;
     case SH_VOXEL: out.push_back(cellBox(o, {0, 0, 0}, {2, 2, 2})); break;  // ghost only
     case SH_CHEST: out.push_back({o + v3{0.12f, 0, 0.12f}, o + v3{1.88f, 1.76f, 1.88f}}); break;
+    case SH_TABLE: out.push_back({o, o + v3{2, 2, 2}}); break;
     default: break;
     }
 }
@@ -300,6 +262,144 @@ bool recipeUnlocked(int i) {
     int req = RECIPES[i].req;
     return req == 0 || (req == 1 && G.wardenCore) || (req == 2 && G.colossusHeart);
 }
+// Shaped recipes. Pattern rows are separated by '/', '.' is an empty cell. The pattern's size decides the grid
+// it needs: 1x1 in the inventory, 2x2 at a Crafting table, 3x3 at a Crafting bench. Mirrored shapes also match.
+// Letters: L log  P planks  S stone  B stone bricks  C copper  I iron  G gold  X crystal  R ruby  E gel  Y berry  D dirt  A sand
+#define PI_(i) (ID_PIECE + (i))
+Recipe RECIPES[] = {
+    {"Planks x4", "Any log", ST_HAND, "L", RK_ITEM, IT_PLANKS, 0, 4},
+    {"Crafting table", "Place it and RMB: 2x2 crafting", ST_HAND, "P", RK_ITEM, PI_(P_TABLE), 0, 1},
+    {"Stick", "Weak weapon, harvests a bit faster than a hand", ST_HAND, "P/P", RK_TOOL, T_STICK, 0},
+    {"Crafting bench", "Place it and RMB: 3x3 crafting", ST_HAND, "PP/PP", RK_ITEM, PI_(P_WORKBENCH), 0, 1},
+    {"Lamp x2", "Light that keeps monsters away", ST_HAND, "E/L", RK_ITEM, PI_(P_LAMP), 0, 2},
+    {"Campfire", "Repels mobs", ST_HAND, "LL/SS", RK_ITEM, PI_(P_CAMPFIRE), 0, 1},
+    {"Stone bricks x4", "Building block", ST_HAND, "SS/SS", RK_ITEM, IT_BRICKS, 0, 4},
+    {"Chest", "Stores 50 stacks", ST_HAND, "PPP/P.P/PPP", RK_ITEM, PI_(P_CHEST), 0, 1},
+    {"Plank slab x6", "Half block", ST_HAND, "PPP", RK_ITEM, PI_(P_PLANK_SLAB), 0, 6},
+    {"Plank stairs x4", "", ST_HAND, "P../PP./PPP", RK_ITEM, PI_(P_PLANK_STAIRS), 0, 4},
+    {"Stone slab x6", "Half block", ST_HAND, "SSS", RK_ITEM, PI_(P_STONE_SLAB), 0, 6},
+    {"Stone stairs x4", "", ST_HAND, "S../SS./SSS", RK_ITEM, PI_(P_STONE_STAIRS), 0, 4},
+    {"Brick slab x6", "Half block", ST_HAND, "BBB", RK_ITEM, PI_(P_BRICK_SLAB), 0, 6},
+    {"Brick stairs x4", "", ST_HAND, "B../BB./BBB", RK_ITEM, PI_(P_BRICK_STAIRS), 0, 4},
+    {"Wood door", "Two blocks tall, RMB / F", ST_HAND, "PP/PP/PP", RK_ITEM, PI_(P_WOOD_DOOR), 0, 1},
+    {"Stone door", "Two blocks tall", ST_HAND, "BB/BB/BB", RK_ITEM, PI_(P_STONE_DOOR), 0, 1},
+    {"Bed", "Sets your respawn point", ST_HAND, "EEE/PPP", RK_ITEM, PI_(P_BED), 0, 1},
+    {"Forge", "Copper and iron gear are made next to it", ST_HAND, "SSS/C.C/SSS", RK_ITEM, PI_(P_FORGE), 0, 1},
+    {"Arcane Anvil", "Crystal gear is made next to it", ST_FORGE, "III/.X./GGG", RK_ITEM, PI_(P_ANVIL), 2, 1},
+    {"Stone Axe", "16 dmg, fast on wood", ST_HAND, "SS/SP/.P", RK_TOOL, T_STONE_AXE, 0},
+    {"Stone Pick", "Mines copper ore", ST_HAND, "SSS/.P./.P.", RK_TOOL, T_STONE_PICK, 0},
+    {"Gel Armor", "+20 max HP", ST_HAND, "E.E/EEE/EEE", RK_ARMOR, 1, 0},
+    {"Gel Satchel", "Backpack 24 -> 32 slots", ST_HAND, "LEL/E.E/LEL", RK_PACK, HOTBAR + 32, 0},
+    {"Copper Sword", "28 dmg", ST_FORGE, "C/C/P", RK_TOOL, T_COPPER_SWORD, 0},
+    {"Copper Pick", "Mines iron ore", ST_FORGE, "CCC/.P./.P.", RK_TOOL, T_COPPER_PICK, 0},
+    {"Copper Armor", "+45 max HP", ST_FORGE, "C.C/CEC/CCC", RK_ARMOR, 2, 0},
+    {"Sprint Boots", "+25% move speed", ST_FORGE, "C.C/E.E", RK_SPRINT, 1, 0},
+    {"Iron Blade", "44 dmg", ST_FORGE, "I/I/C", RK_TOOL, T_IRON_BLADE, 1},
+    {"Iron Drill", "Mines gold and crystal ore", ST_FORGE, "III/.I./.C.", RK_TOOL, T_IRON_DRILL, 1},
+    {"Spark Blaster", "Ranged 18 dmg", ST_FORGE, "III/CE./C..", RK_TOOL, T_SPARK_BLASTER, 1},
+    {"Iron Armor", "+80 max HP", ST_FORGE, "I.I/III/III", RK_ARMOR, 3, 1},
+    {"Jump Boots", "Double jump", ST_FORGE, "I.I/E.E", RK_JUMP, 1, 1},
+    {"Explorer's Pack", "Backpack 32 -> 40 slots", ST_FORGE, "ICI/E.E/ICI", RK_PACK, HOTBAR + 40, 1},
+    {"Crystal Drill", "Mines ruby ore", ST_ANVIL, "XXX/.I./.I.", RK_TOOL, T_CRYSTAL_DRILL, 2},
+    {"Prism Lance", "Ranged 46 dmg, pierces", ST_ANVIL, ".R./XRX/.G.", RK_TOOL, T_PRISM_LANCE, 2},
+    {"Crystal Armor", "+130 max HP", ST_ANVIL, "X.X/XRX/XXX", RK_ARMOR, 4, 2},
+    {"Dash Boots", "Q to dash", ST_ANVIL, "X.X/E.E", RK_DASH, 1, 2},
+};
+const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
+
+static int letterItem(char c) {
+    switch (c) {
+    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_STONE; case 'B': return IT_BRICKS;
+    case 'C': return IT_COPPER; case 'I': return IT_IRON; case 'G': return IT_GOLD; case 'X': return IT_CRYSTAL;
+    case 'R': return IT_RUBY; case 'E': return IT_GEL; case 'Y': return IT_BERRY; case 'D': return IT_DIRT; case 'A': return IT_SAND;
+    default: return -1;
+    }
+}
+// Parse every pattern into cells and an ingredient total once at start-up.
+static struct RecipeInit {
+    RecipeInit() {
+        for (auto& r : RECIPES) {
+            r.pw = r.ph = 0;
+            int row = 0, col = 0;
+            for (int i = 0; i < 9; i++) r.cells[i] = -1;
+            for (const char* p = r.pat; *p; p++) {
+                if (*p == '/') { row++; col = 0; continue; }
+                if (row < 3 && col < 3) {
+                    r.cells[row * 3 + col] = letterItem(*p);
+                    int it = letterItem(*p);
+                    if (it >= 0) r.cost[it]++;
+                }
+                col++;
+                r.pw = std::max(r.pw, col);
+            }
+            r.ph = row + 1;
+        }
+    }
+} g_recipeInit;
+
+// Recipe whose shape matches the items in an n x n grid (-1 none).
+int matchRecipe(const std::vector<Slot>& grid, int n) {
+    int x0 = 9, y0 = 9, x1 = -1, y1 = -1;
+    for (int y = 0; y < n; y++)
+        for (int x = 0; x < n; x++)
+            if (grid[y * n + x].item >= 0) { x0 = std::min(x0, x); y0 = std::min(y0, y); x1 = std::max(x1, x); y1 = std::max(y1, y); }
+    if (x1 < 0) return -1;
+    int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    for (int i = 0; i < RECIPE_COUNT; i++) {
+        const Recipe& r = RECIPES[i];
+        if (r.pw != w || r.ph != h) continue;
+        for (int mirror = 0; mirror < 2; mirror++) {
+            bool ok = true;
+            for (int y = 0; y < h && ok; y++)
+                for (int x = 0; x < w && ok; x++) {
+                    int want = r.cells[y * 3 + (mirror ? w - 1 - x : x)];
+                    ok = grid[(y0 + y) * n + x0 + x].item == want;
+                }
+            if (ok) return i;
+        }
+    }
+    return -1;
+}
+// Why a matched recipe can't be taken right now ("" when it can).
+const char* recipeBlocked(int i) {
+    const Recipe& r = RECIPES[i];
+    if (!recipeUnlocked(i)) return r.req == 1 ? "Requires the Warden Core" : "Requires the Colossus Heart";
+    if (recipeOwned(i)) return "Already have this (or better)";
+    if (!nearStation(r.station)) return r.station == ST_FORGE ? "Stand next to a Forge" : "Stand next to an Arcane Anvil";
+    return "";
+}
+// Take one craft out of the grid. toCursor: stackable items go onto the mouse cursor stack.
+bool craftFromGrid(std::vector<Slot>& grid, int n, bool toCursor) {
+    int i = matchRecipe(grid, n);
+    if (i < 0 || *recipeBlocked(i)) return false;
+    const Recipe& r = RECIPES[i];
+    if (r.kind == RK_ITEM) {
+        if (toCursor) {
+            if (cursorSlot.item >= 0 && (cursorSlot.item != r.value || cursorSlot.count + r.count > stackMax(r.value))) return false;
+            cursorSlot.item = (int16_t)r.value;
+            cursorSlot.count = (int16_t)(cursorSlot.count + r.count);
+        } else {
+            int left = packAdd(r.value, r.count);
+            if (left > 0) { dropItem(P.pos, r.value, left); }
+        }
+    }
+    for (int k = 0; k < n * n; k++)
+        if (grid[k].item >= 0 && --grid[k].count <= 0) grid[k] = Slot{};
+    switch (r.kind) {
+    case RK_TOOL: giveTool(r.value); break;
+    case RK_ARMOR: G.armor = r.value; P.hp = P.maxHp(); break;
+    case RK_SPRINT: G.sprintBoots = true; break;
+    case RK_JUMP: G.jumpBoots = true; break;
+    case RK_DASH: G.dashBoots = true; break;
+    case RK_PACK: setPackSize(r.value); break;
+    default: break;
+    }
+    if (r.kind != RK_ITEM) msg(std::string("Crafted ") + r.name + "!", {1, 0.9f, 0.5f});
+    syncInv();
+    audio::play(SFX_PICKUP, 0.8f, 0.85f);
+    return true;
+}
+
 void craft(int i) {
     const Recipe& r = RECIPES[i];
     if (recipeOwned(i)) { msg("Already have that."); return; }
@@ -470,10 +570,16 @@ bool mineAimed(float dt) {
         name = pd->name;
     } else {
         type = blockAt(a.cell[0], a.cell[1], a.cell[2]);
-        stony = type == B_STONE || type == B_BRICKS;
+        stony = type == B_STONE || type == B_BRICKS || isOre(type);
+        if (oreTier(type) > t.tier) {
+            static const char* need[5] = {"", "Needs a stone pickaxe", "Needs a copper pickaxe", "Needs an iron drill", "Needs a crystal drill"};
+            hudHint = std::string(BLOCK_NAMES[type]) + ": " + need[oreTier(type)];
+            prog = 0;
+            return true;
+        }
         bool log = type == B_LOG || type == B_BIRCH_LOG || type == B_REDWOOD_LOG || type == B_PALM_LOG;
         bool leafy = type == B_LEAVES || type == B_BIRCH_LEAVES || type == B_NEEDLES;
-        hard = stony ? 1.6f : type == B_SNOW ? 0.35f : leafy ? 0.12f : type == B_CACTUS ? 0.4f : (log || type == B_PLANKS) ? 1.0f : 0.6f;
+        hard = isOre(type) ? 2.0f : stony ? 1.6f : type == B_SNOW ? 0.35f : leafy ? 0.12f : type == B_CACTUS ? 0.4f : (log || type == B_PLANKS) ? 1.0f : 0.6f;
         name = BLOCK_NAMES[type];
     }
     bool woody = !stony && (a.piece || type == B_LOG || type == B_BIRCH_LOG || type == B_REDWOOD_LOG || type == B_PALM_LOG || type == B_PLANKS);
@@ -510,6 +616,17 @@ bool mineAimed(float dt) {
             if (!hasBedSpawn) { spawnPoint = {0, terrainHeight(0, 0), 0}; msg("Respawn point reset to the start."); }
         }
     } else {
+        int logs = 0;
+        if (isLogBlock(type) && W.fellTree(R, a.cell[0], a.cell[1], a.cell[2], logs)) {  // cut at the base: the whole tree comes down
+            giveOrDrop(IT_WOOD, logs, mineCell);
+            burst(mineCell + v3{0, 6, 0}, blockBaseColor(B_LEAVES), 40, 6, 0.16f, 1.2f, true, 0.0f);
+            audio::play(SFX_BREAK, 0.9f, 0.55f);
+            audio::play(SFX_HARVEST_WOOD, 0.9f, 0.6f);
+            char b2[48];
+            snprintf(b2, sizeof b2, "Timber! +%d Wood", logs);
+            msg(b2, ITEM_COLORS[IT_WOOD]);
+            return true;
+        }
         W.setBlock(R, a.cell[0], a.cell[1], a.cell[2], B_AIR);
         int it = blockItem(type);
         if (it >= 0) giveOrDrop(it, 1, mineCell);
@@ -728,7 +845,6 @@ void newGame() {
     G = Gear{};
     hasBedSpawn = false;
     spawnPoint = {0, terrainHeight(0, 0), 0};
-    giveTool(T_STICK);
     bossesBeaten = 0;
     victory = false;
     mobs.clear();
@@ -849,6 +965,23 @@ bool toggleDoorAimed(bool fallback) {
     return true;
 }
 
+int aimedShape(int shape) {
+    float best = 7.0f;
+    int hit = -1;
+    std::vector<Box> bx;
+    for (size_t i = 0; i < pieces.size(); i++) {
+        if (PIECES[pieces[i].def].shape != shape) continue;
+        if (len(pieceCenter(pieces[i]) - eye) > 8) continue;
+        bx.clear();
+        pieceBoxes(pieces[i], bx);
+        for (auto& b : bx) {
+            float t;
+            v3 n;
+            if (rayBox(eye, camF, b, t, n) && t < best) { best = t; hit = (int)i; }
+        }
+    }
+    return hit;
+}
 int aimedChest() {
     float best = 7.0f;
     int hit = -1;
