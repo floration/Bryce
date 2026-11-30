@@ -990,6 +990,85 @@ static void drawInventoryMenu(float ui) {
     menuRClick = false;
 }
 
+// ---------------- pause & settings ----------------
+static bool button(float x, float y, float w, float h, const char* label, float ui, bool clicked) {
+    bool hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+    hRect(x, y, w, h, hover ? v4{0.95f, 0.75f, 0.3f, 0.85f} : v4{0.15f, 0.14f, 0.18f, 0.9f});
+    hTextC(x + w / 2, y + (h - 26 * ui) / 2, 26 * ui, label, {1, 1, 1, 1});
+    return hover && clicked;
+}
+
+static void drawPauseMenu(float ui) {
+    float cx = HW / 2;
+    hRect(0, 0, HW, HH, {0, 0, 0, 0.55f});
+    hTextC(cx, HH * 0.14f, 56 * ui, "BRYCE", {1, 0.9f, 0.6f, 1});
+    hTextC(cx, HH * 0.14f + 64 * ui, 22 * ui, "Paused", {1, 1, 1, 0.8f});
+    float w = 360 * ui, h = 54 * ui, x = cx - w / 2, y = HH * 0.32f;
+    bool c = pauseClick;
+    pauseClick = false;
+    if (button(x, y, w, h, "Resume", ui, c)) pauseAction = 1;
+    else if (button(x, y + 70 * ui, w, h, "Settings", ui, c)) pauseAction = 2;
+    else if (button(x, y + 140 * ui, w, h, "New world", ui, c)) pauseAction = 3;
+    else if (button(x, y + 210 * ui, w, h, "Save & quit", ui, c)) pauseAction = 4;
+    else if (c) pauseAction = 1;  // clicking anywhere else resumes
+    const char* lines[] = {"WASD move   SHIFT sprint   SPACE jump / swim   Q dash (boots)",
+                           "1-9 hotbar   LMB attack/harvest/place   RMB dig/remove   E use   I inventory   C craft   B build menu",
+                           "Progress: stone tools > copper > Grove Warden > iron & gold > Dune Colossus > crystal & ruby > Prism Tyrant"};
+    float ly = y + 300 * ui;
+    for (auto l : lines) { hTextC(cx, ly, 20 * ui, l, {1, 1, 1, 0.75f}); ly += 30 * ui; }
+}
+
+static void drawSettingsMenu(float ui) {
+    float cx = HW / 2;
+    hRect(0, 0, HW, HH, {0, 0, 0, 0.6f});
+    float w = 900 * ui, x0 = cx - w / 2, y = HH * 0.1f;
+    hRect(x0 - 20 * ui, y - 20 * ui, w + 40 * ui, 820 * ui, {0.08f, 0.07f, 0.1f, 0.95f});
+    hTextC(cx, y, 36 * ui, "Settings", {1, 0.9f, 0.6f, 1});
+    y += 64 * ui;
+    bool changed = false;
+    auto slider = [&](const char* label, float& v, float lo, float hi, const char* fmt) {
+        hText(x0, y, 24 * ui, label, {1, 1, 1, 1});
+        float bx = x0 + 330 * ui, bw = 420 * ui, bh = 14 * ui, by = y + 8 * ui;
+        hRect(bx, by, bw, bh, {0.25f, 0.24f, 0.3f, 1});
+        float f = clampf((v - lo) / (hi - lo), 0, 1);
+        hRect(bx, by, bw * f, bh, {0.95f, 0.75f, 0.3f, 1});
+        hRect(bx + bw * f - 6 * ui, by - 6 * ui, 12 * ui, bh + 12 * ui, {1, 1, 1, 1});
+        char b[32];
+        snprintf(b, sizeof b, fmt, v);
+        hText(bx + bw + 20 * ui, y, 24 * ui, b, {1, 1, 1, 0.9f});
+        if (menuMouseDown && mouseY >= y - 4 * ui && mouseY < y + 34 * ui && mouseX >= bx - 10 * ui && mouseX <= bx + bw + 10 * ui) {
+            v = lo + clampf((mouseX - bx) / bw, 0, 1) * (hi - lo);
+            changed = true;
+        }
+        y += 46 * ui;
+    };
+    auto toggle = [&](const char* label, bool& v) {
+        hText(x0, y, 24 * ui, label, {1, 1, 1, 1});
+        if (button(x0 + 330 * ui, y - 6 * ui, 140 * ui, 38 * ui, v ? "On" : "Off", ui, menuClick)) { v = !v; changed = true; }
+        y += 46 * ui;
+    };
+    slider("Field of view", S.fov, 60, 140, "%.0f");
+    slider("Mouse sensitivity", S.sens, 0.2f, 3.0f, "%.2f");
+    slider("Master volume", S.master, 0, 1, "%.2f");
+    slider("Music volume", S.music, 0, 1.5f, "%.2f");
+    slider("Effects volume", S.sfx, 0, 1.5f, "%.2f");
+    float vd = (float)S.viewDist;
+    slider("View distance", vd, 6, 16, "%.0f chunks");
+    S.viewDist = (int)(vd + 0.5f);
+    float cq = (float)S.cloudQuality;
+    slider("Cloud quality", cq, 0, 3, cq < 0.5f ? "Low" : cq < 1.5f ? "Medium" : cq < 2.5f ? "High" : "Ultra");
+    S.cloudQuality = (int)(cq + 0.5f);
+    toggle("Shadows", S.shadows);
+    toggle("V-sync", S.vsync);
+    toggle("Fullscreen", S.fullscreen);
+    toggle("Invert mouse Y", S.invertY);
+    toggle("Head bob", S.headBob);
+    toggle("FPS counter", S.showFps);
+    if (button(cx - 150 * ui, y + 10 * ui, 300 * ui, 50 * ui, "Back", ui, menuClick)) { menuClose = true; }
+    menuClick = false;
+    if (changed) applySettings();
+}
+
 static void drawCompass(float ui) {
     float cx = HW / 2, y = 14 * ui, w = 640 * ui;
     hRect(cx - w / 2, y, w, 34 * ui, {0, 0, 0, 0.35f});
@@ -1169,7 +1248,7 @@ void drawHud(float night) {
         snprintf(b, sizeof b, "%s   %s   %02d:%02d %s", BIOME_NAMES[bm], g_weatherName, mins / 60, mins % 60, night > 0.5f ? "(night)" : "");
         float s = 24 * ui;
         hText(HW - textW(b, s) - 24 * ui, 60 * ui, s, b, {1, 1, 1, 0.95f});
-        snprintf(b, sizeof b, "%d fps", (int)(g_fps + 0.5f));
+        snprintf(b, sizeof b, S.showFps ? "%d fps" : "", (int)(g_fps + 0.5f));
         hText(HW - textW(b, 18 * ui) - 24 * ui, 90 * ui, 18 * ui, b, {1, 1, 1, 0.5f});
         float y = 120 * ui;
         for (auto& m : msgs) {
@@ -1193,8 +1272,10 @@ void drawHud(float night) {
         hTextC(cx, cy - 100 * ui, 64 * ui, "VICTORY", {1, 0.9f, 0.5f, a});
         hTextC(cx, cy - 20 * ui, 26 * ui, "The Prism Tyrant has fallen. The world is yours to keep building.", {1, 1, 1, a});
     }
-    if (menuOpen) { if (menuMode == 1) drawBuildMenu(ui); else if (menuMode == 2) drawInventoryMenu(ui); else drawCraftMenu(ui); }
+    if (menuOpen) { if (menuMode == 1) drawBuildMenu(ui); else if (menuMode == 2) drawInventoryMenu(ui); else if (menuMode == 3) drawSettingsMenu(ui); else drawCraftMenu(ui); }
     else if (!g_captured && !g_smoke) {
+        drawPauseMenu(ui);
+    } else if (false) {
         hRect(0, 0, HW, HH, {0, 0, 0, 0.55f});
         const char* lines[] = {"BRYCE  (prototype build 2)", "", "Click to play", "",
                                "WASD move   SHIFT sprint   SPACE jump / swim   Q dash (boots)",

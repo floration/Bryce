@@ -81,7 +81,7 @@ void findArenas();
 struct Box { v3 mn, mx; };
 
 constexpr float CHUNK_SIZE = 64.0f;
-constexpr int VIEW_CHUNKS = 16;
+inline int VIEW_CHUNKS = 16;  // set from the settings menu
 
 struct Chunk {
     int cx = 0, cz = 0;

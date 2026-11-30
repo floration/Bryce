@@ -98,6 +98,7 @@ struct SkySettings {
     };
 };
 static SkySettings SK;
+void skySetSteps(float s) { SK.steps = s; }
 
 // ---------------- weather ----------------
 // Multipliers on {cover, density} per cloud type:

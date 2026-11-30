@@ -44,7 +44,46 @@ bool showHelp = false;
 
 static const float DAY_LEN = 720.0f;
 static float deathT = 0, fireCd = 0, harvestTick = 0, digCd = 0, g_stepSmooth = 0;
-static bool g_openInventory = false;
+static bool g_openInventory = false, g_musicOn = true;
+Settings S;
+int pauseAction = 0;
+bool pauseClick = false, menuMouseDown = false;
+void skySetSteps(float s);
+
+static std::string settingsPath() { return exeDir() + "settings.ini"; }
+void saveSettings() {
+    FILE* f = fopen(settingsPath().c_str(), "w");
+    if (!f) return;
+    fprintf(f, "fov=%g\nsens=%g\nmaster=%g\nmusic=%g\nsfx=%g\nviewDist=%d\ncloudQuality=%d\ninvertY=%d\nshadows=%d\nvsync=%d\nfullscreen=%d\nheadBob=%d\nshowFps=%d\n",
+            S.fov, S.sens, S.master, S.music, S.sfx, S.viewDist, S.cloudQuality, S.invertY, S.shadows, S.vsync, S.fullscreen, S.headBob, S.showFps);
+    fclose(f);
+}
+static void loadSettings() {
+    FILE* f = fopen(settingsPath().c_str(), "r");
+    if (!f) return;
+    char line[128];
+    while (fgets(line, sizeof line, f)) {
+        char k[64];
+        float v;
+        if (sscanf(line, "%63[^=]=%f", k, &v) != 2) continue;
+        std::string key = k;
+        if (key == "fov") S.fov = v;
+        else if (key == "sens") S.sens = v;
+        else if (key == "master") S.master = v;
+        else if (key == "music") S.music = v;
+        else if (key == "sfx") S.sfx = v;
+        else if (key == "viewDist") S.viewDist = (int)v;
+        else if (key == "cloudQuality") S.cloudQuality = (int)v;
+        else if (key == "invertY") S.invertY = v != 0;
+        else if (key == "shadows") S.shadows = v != 0;
+        else if (key == "vsync") S.vsync = v != 0;
+        else if (key == "fullscreen") S.fullscreen = v != 0;
+        else if (key == "headBob") S.headBob = v != 0;
+        else if (key == "showFps") S.showFps = v != 0;
+    }
+    fclose(f);
+}
+
 int64_t openChestKey = -1;
 bool menuRClick = false;
 
@@ -102,6 +141,18 @@ static void toggleFullscreen() {
     if (g_captured) clipToWindow();
 }
 
+void applySettings() {
+    S.fov = clampf(S.fov, 60, 140);
+    S.viewDist = std::max(6, std::min(16, S.viewDist));
+    S.cloudQuality = std::max(0, std::min(3, S.cloudQuality));
+    audio::setVolumes(S.master, g_musicOn ? 0.174f * S.music : 0.0f, 0.9f * S.sfx);
+    VIEW_CHUNKS = S.viewDist;
+    static const float steps[4] = {14, 22, 32, 48};
+    skySetSteps(steps[S.cloudQuality]);
+    if (R.vsync != S.vsync) { R.vsync = S.vsync; R.requestResize(); }
+    if (g_hwnd && S.fullscreen != g_fullscreen) toggleFullscreen();
+}
+
 static LRESULT CALLBACK wndProc(HWND hw, UINT msgId, WPARAM wp, LPARAM lp) {
     switch (msgId) {
     case WM_INPUT: {
@@ -128,11 +179,11 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT msgId, WPARAM wp, LPARAM lp) {
         mouseY = (float)(short)HIWORD(lp);
         return 0;
     case WM_LBUTTONDOWN:
-        if (menuOpen) menuClick = true;
-        else if (!g_captured) setCapture(true);
+        if (menuOpen) { menuClick = true; menuMouseDown = true; }
+        else if (!g_captured) pauseClick = true;  // the pause screen decides (button or resume)
         else mouseL = true;
         return 0;
-    case WM_LBUTTONUP: mouseL = false; return 0;
+    case WM_LBUTTONUP: mouseL = false; menuMouseDown = false; return 0;
     case WM_RBUTTONDOWN:
         if (menuOpen) menuRClick = true;
         else if (g_captured) mouseR = true;
@@ -510,9 +561,9 @@ static void collideBoxes(v3& np, float& vy, bool& onGround) {
 
 static void updatePlayer(float dt) {
     if (g_captured && !menuOpen) {
-        const float sens = 0.0011f;
+        const float sens = 0.0011f * S.sens;
         P.yaw += mdx * sens;
-        P.pitch -= mdy * sens;
+        P.pitch -= mdy * sens * (S.invertY ? -1.0f : 1.0f);
         P.pitch = clampf(P.pitch, -1.55f, 1.55f);
     }
     if (g_smoke) P.pitch = 0.08f;
@@ -735,7 +786,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
     camF = {std::sin(P.yaw) * std::cos(P.pitch), std::sin(P.pitch), -std::cos(P.yaw) * std::cos(P.pitch)};
     camR = norm(cross(camF, {0, 1, 0}));
     camU = cross(camR, camF);
-    float bobY = P.onGround ? std::sin(P.bob * 2) * 0.04f : 0;
+    float bobY = P.onGround && S.headBob ? std::sin(P.bob * 2) * 0.04f : 0;
     g_stepSmooth = std::max(0.0f, g_stepSmooth - g_stepSmooth * std::min(1.0f, 12.0f * (1.0f / std::max(g_fps, 30.0f))) - 0.002f);
     eye = P.pos + v3{0, dead ? 0.6f : EYE_H + bobY - g_stepSmooth, 0};
     if (shakeAmt > 0) {
@@ -743,7 +794,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         eye += camR * (std::sin(t * 1.3f) * k) + camU * (std::sin(t * 1.7f + 1.0f) * k);
     }
     float aspect = R.height ? (float)R.width / R.height : 1.0f;
-    const float hfov = 120.0f * PI / 180.0f;  // horizontal FOV
+    const float hfov = S.fov * PI / 180.0f;  // horizontal FOV
     float vfov = 2.0f * std::atan(std::tan(hfov * 0.5f) / aspect);
     m4 proj = perspective(vfov, aspect, 0.1f, 2500.0f);
     m4 view = lookDir(eye, camF, {0, 1, 0});
@@ -808,7 +859,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         ortho.m[14] = 0.0f;
         ortho.m[15] = 1.0f;
         U.lightVP = ortho * view;
-        bool on = L.y > 0.04f;
+        bool on = L.y > 0.04f && S.shadows;
         U.shadow = {on ? 1.0f : 0.0f, half, texel, 0};
         if (on)
             for (auto& kv : W.chunks) {
@@ -909,6 +960,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (!shotPath.empty()) {
         if (shotTod >= 0) tod = shotTod;
         P.yaw = shotYaw;
+        if (strstr(cmdLine, "-settings")) { menuOpen = true; menuMode = 3; }
         if (strstr(cmdLine, "-inv")) {  // test: open the inventory with some items and a chest
             packAdd(IT_WOOD, 150); packAdd(IT_STONE, 70); packAdd(IT_COPPER, 12); packAdd(IT_GEL, 9); packAdd(IT_RUBY, 3); packAdd(IT_DIRT, 40);
             openChestKey = 12345;
@@ -947,7 +999,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     P.pos.y = std::max(P.pos.y, terrainHeight(P.pos.x, P.pos.z));
     bool audioOk = audio::init();
     logf("audio: %s\n", audioOk ? "ok" : "unavailable");
-    bool musicOn = true;
+    loadSettings();
+    applySettings();
 
     LARGE_INTEGER freq, last, now;
     QueryPerformanceFrequency(&freq);
@@ -970,7 +1023,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (dt > 0.05f) dt = 0.05f;
 
         if (pressed(VK_ESCAPE)) {
-            if (menuOpen) { menuOpen = false; openChestKey = -1; setCapture(true); }
+            if (menuOpen && menuMode == 3) { menuOpen = false; saveSettings(); }  // back to the pause screen
+            else if (menuOpen) { menuOpen = false; openChestKey = -1; setCapture(true); }
             else setCapture(false);
         }
         if (g_openInventory || (pressed('I') && !(menuOpen && menuMode != 2))) {
@@ -992,14 +1046,28 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             setCapture(!menuOpen);
             audio::play(SFX_UI, 0.5f);
         }
-        if (menuClose) { menuClose = false; menuOpen = false; openChestKey = -1; setCapture(true); }
-        if (pressed(VK_F11)) toggleFullscreen();
+        if (menuClose) {
+            menuClose = false;
+            bool wasSettings = menuMode == 3;
+            menuOpen = false;
+            openChestKey = -1;
+            if (wasSettings) saveSettings(); else setCapture(true);
+        }
+        if (pressed(VK_F11)) { toggleFullscreen(); S.fullscreen = g_fullscreen; saveSettings(); }
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural
             g_weatherForce = g_weatherForce + 1 >= weatherCount() ? -1 : g_weatherForce + 1;
             msg(g_weatherForce < 0 ? "Weather: natural" : "Weather forced", {0.7f, 0.85f, 1});
         }
-        if (pressed('M')) { musicOn = !musicOn; audio::setVolumes(0.8f, musicOn ? 0.174f : 0.0f, 0.9f); msg(musicOn ? "Music on" : "Music off"); }
+        if (pressed('M')) { g_musicOn = !g_musicOn; applySettings(); msg(g_musicOn ? "Music on" : "Music off"); }
+        if (pauseAction) {
+            int a = pauseAction;
+            pauseAction = 0;
+            if (a == 1) setCapture(true);
+            else if (a == 2) { menuOpen = true; menuMode = 3; }
+            else if (a == 3) newGame();
+            else if (a == 4) g_running = false;
+        }
         if (pressed('N') && !g_captured && !menuOpen) newGame();
 
         bool active = (g_captured && !menuOpen) || g_smoke;

@@ -211,3 +211,15 @@ int64_t chestKey(const Piece& p);
 extern int64_t openChestKey;     // chest shown in the inventory screen, or -1
 extern bool menuRClick;
 int aimedChest();                // placed storage chest under the crosshair, or -1
+
+// ---------------- settings (main.cpp) ----------------
+struct Settings {
+    float fov = 120, sens = 1, master = 0.8f, music = 1, sfx = 1;
+    int viewDist = 16, cloudQuality = 2;  // 0 low .. 3 ultra
+    bool invertY = false, shadows = true, vsync = true, fullscreen = false, headBob = true, showFps = true;
+};
+extern Settings S;
+void saveSettings();
+void applySettings();
+extern int pauseAction;        // set by the pause screen: 1 resume, 2 settings, 3 new world, 4 quit
+extern bool pauseClick, menuMouseDown;

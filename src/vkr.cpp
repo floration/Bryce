@@ -355,6 +355,14 @@ void Renderer::createSwapchain() {
     ci.preTransform = caps.currentTransform;
     ci.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
     ci.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+    if (!vsync) {  // prefer mailbox (no tearing), else immediate
+        uint32_t pmn = 0;
+        vkGetPhysicalDeviceSurfacePresentModesKHR(phys, surface, &pmn, nullptr);
+        std::vector<VkPresentModeKHR> pms(pmn);
+        vkGetPhysicalDeviceSurfacePresentModesKHR(phys, surface, &pmn, pms.data());
+        for (auto pm : pms) if (pm == VK_PRESENT_MODE_IMMEDIATE_KHR) ci.presentMode = pm;
+        for (auto pm : pms) if (pm == VK_PRESENT_MODE_MAILBOX_KHR) ci.presentMode = pm;
+    }
     ci.clipped = VK_TRUE;
     VK(vkCreateSwapchainKHR(device, &ci, nullptr, &swapchain));
     uint32_t n = 0;

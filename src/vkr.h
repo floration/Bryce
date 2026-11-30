@@ -86,7 +86,7 @@ struct Renderer {
 
     // internals
     HWND hwnd{};
-    bool needResize = false, validation = false;
+    bool needResize = false, validation = false, vsync = true;
     std::string capturePath;  // when set, the next frame is saved as a BMP
     VkInstance instance{};
     VkDebugUtilsMessengerEXT messenger{};
