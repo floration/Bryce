@@ -9,6 +9,6 @@ for %%s in (sky.vert sky.frag terrain.vert object.vert lit.frag hud.vert hud.fra
   "%VULKAN_SDK%\Bin\glslc.exe" -O shaders\%%s -o build\shaders\%%s.spv || exit /b 1
 )
 g++ -std=c++17 -O2 -march=x86-64-v2 -Wall -Wno-missing-field-initializers -I"%VULKAN_SDK%\Include" ^
-  src\main.cpp src\vkr.cpp src\world.cpp src\audio.cpp src\entities.cpp src\building.cpp src\draw.cpp src\life.cpp ^
+  src\main.cpp src\vkr.cpp src\world.cpp src\audio.cpp src\entities.cpp src\building.cpp src\draw.cpp src\life.cpp src\sky.cpp ^
   -o build\Bryce.exe -mwindows -static -L"%VULKAN_SDK%\Lib" -lvulkan-1 -lgdi32 -luser32 -lwinmm || exit /b 1
 echo Build OK: build\Bryce.exe

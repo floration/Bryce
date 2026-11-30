@@ -1,4 +1,5 @@
 #version 450
+#define FRAG_SHADER 1
 #include "common.glsl"
 layout(location = 0) in vec3 wp;
 layout(location = 1) in vec3 wn;
@@ -35,13 +36,16 @@ void main() {
         if (u.cam.y < wp.y) N = -N;
     }
 
-    float ndl = max(dot(N, L), 0.0);
-    vec3 skyAmb = u.skyTop.rgb * 0.6 + vec3(0.1, 0.1, 0.11);
-    vec3 gndAmb = vec3(0.2, 0.17, 0.13);
+    float shadow = cloudShadow(wp);
+    float ndl = max(dot(N, L), 0.0) * shadow;
+    // Ambient follows the actual sky: bright blue by day, dim and cool at night.
+    float sunLum = dot(u.sunCol.rgb, vec3(0.3, 0.5, 0.2));
+    vec3 skyAmb = u.skyTop.rgb * 1.1 + vec3(0.012, 0.014, 0.02);
+    vec3 gndAmb = vec3(0.2, 0.17, 0.13) * clamp(sunLum * 0.55, 0.03, 1.0);
     vec3 amb = mix(gndAmb, skyAmb, N.y * 0.5 + 0.5);
     vec3 H = normalize(L + V);
     float sp = pow(max(dot(N, H), 0.0), mix(6.0, 400.0, gloss)) * gloss * 1.6;
-    vec3 col = base * (amb + ndl * u.sunCol.rgb * 1.1) + sp * u.sunCol.rgb * step(0.0, ndl);
+    vec3 col = base * (amb + ndl * u.sunCol.rgb * 1.1) + sp * u.sunCol.rgb * shadow * step(0.0, ndl);
 
     float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
     if (type == 1) {

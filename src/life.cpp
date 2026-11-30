@@ -340,7 +340,7 @@ void drawLife() {
             float blink = 0.5f + 0.5f * std::sin(t * 2.5f + c.yaw * 7.0f + c.phase * 3.0f);
             blink = blink * blink * blink;
             B(MESH_SPHERE, translate(c.p) * scale({0.05f, 0.05f, 0.05f}), c.col, 0.4f + 0.6f * blink, 3.0f * blink + 0.3f);
-            B(MESH_SPHERE, translate(c.p) * scale({0.25f, 0.25f, 0.25f}), c.col, 0.12f * blink, 2.0f);
+            B(MESH_SPHERE, translate(c.p) * scale({0.16f, 0.16f, 0.16f}), c.col, 0.06f * blink, 0.8f);
             break;
         }
         case CR_FISH: {

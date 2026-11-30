@@ -237,7 +237,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     plci.pSetLayouts = &dsl;
     VK(vkCreatePipelineLayout(device, &plci, nullptr, &layout));
 
-    pSky = makePipeline("sky.vert.spv", "sky.frag.spv", 2, false, false, false);
+    pSky = makePipeline("sky.vert.spv", "sky.frag.spv", 2, false, true, false);  // only where nothing was drawn
     pTerrain = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true);
     pObj = makePipeline("object.vert.spv", "lit.frag.spv", 1, false, true, true);
     pBlend = makePipeline("object.vert.spv", "lit.frag.spv", 1, true, true, false);
@@ -328,7 +328,7 @@ void Renderer::createSwapchain() {
     ci.imageColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
     ci.imageExtent = extent;
     ci.imageArrayLayers = 1;
-    ci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    ci.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | (caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
     ci.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     ci.preTransform = caps.currentTransform;
     ci.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
@@ -857,9 +857,6 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, DrawLi
     vkCmdSetScissor(cmd, 0, 1, &sc);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &F.ds, 0, nullptr);
 
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pSky);
-    vkCmdDraw(cmd, 3, 1, 0, 0);
-
     VkDeviceSize zero = 0;
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pTerrain);
     vkCmdBindVertexBuffers(cmd, 0, 1, &terrainVB.buf, &zero);
@@ -876,6 +873,9 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, DrawLi
     vkCmdBindVertexBuffers(cmd, 0, 2, vbs, offs);
     vkCmdBindIndexBuffer(cmd, meshIB.buf, 0, VK_INDEX_TYPE_UINT32);
     drawLists(ro);
+    // Sky after opaque geometry: depth test keeps the expensive shader to visible sky pixels.
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pSky);
+    vkCmdDraw(cmd, 3, 1, 0, 0);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pBlend);
     drawLists(rb);
     // Viewmodel: clear depth so the weapon never clips into the world.
@@ -893,6 +893,29 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, DrawLi
         vkCmdDraw(cmd, hn, 1, 0, 0);
     }
     vkCmdEndRenderPass(cmd);
+    GpuBuf shot;
+    bool capturing = !capturePath.empty();
+    if (capturing) {
+        shot = makeBuffer((VkDeviceSize)extent.width * extent.height * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, false);
+        VkImageMemoryBarrier bar{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+        bar.oldLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+        bar.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+        bar.srcQueueFamilyIndex = bar.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        bar.image = images[img];
+        bar.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+        bar.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        bar.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &bar);
+        VkBufferImageCopy reg{};
+        reg.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        reg.imageExtent = {extent.width, extent.height, 1};
+        vkCmdCopyImageToBuffer(cmd, images[img], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, shot.buf, 1, &reg);
+        bar.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+        bar.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+        bar.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        bar.dstAccessMask = 0;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &bar);
+    }
     vkEndCommandBuffer(cmd);
 
     VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -905,6 +928,35 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, DrawLi
     si.signalSemaphoreCount = 1;
     si.pSignalSemaphores = &renderDone[img];
     VK(vkQueueSubmit(queue, 1, &si, F.fence));
+    if (capturing) {
+        vkQueueWaitIdle(queue);
+        uint32_t w = extent.width, h = extent.height;
+        FILE* f = fopen(capturePath.c_str(), "wb");
+        if (f) {
+            uint32_t rowBytes = w * 3, pad = (4 - rowBytes % 4) % 4, imgBytes = (rowBytes + pad) * h;
+            uint8_t hdr[54] = {'B', 'M'};
+            auto put32 = [&](int o, uint32_t v) { memcpy(hdr + o, &v, 4); };
+            put32(2, 54 + imgBytes); put32(10, 54); put32(14, 40); put32(18, w); put32(22, h);
+            hdr[26] = 1; hdr[28] = 24; put32(34, imgBytes);
+            fwrite(hdr, 1, 54, f);
+            const uint8_t* src = (const uint8_t*)shot.map;
+            bool rgba = format == VK_FORMAT_R8G8B8A8_SRGB || format == VK_FORMAT_R8G8B8A8_UNORM;
+            std::vector<uint8_t> row(rowBytes + pad, 0);
+            for (int y = (int)h - 1; y >= 0; y--) {
+                for (uint32_t x = 0; x < w; x++) {
+                    const uint8_t* p = src + ((size_t)y * w + x) * 4;
+                    row[x * 3 + 0] = rgba ? p[2] : p[0];
+                    row[x * 3 + 1] = p[1];
+                    row[x * 3 + 2] = rgba ? p[0] : p[2];
+                }
+                fwrite(row.data(), 1, row.size(), f);
+            }
+            fclose(f);
+            logf("saved screenshot %s\n", capturePath.c_str());
+        }
+        freeBuf(device, shot);
+        capturePath.clear();
+    }
     VkPresentInfoKHR pi{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
     pi.waitSemaphoreCount = 1;
     pi.pWaitSemaphores = &renderDone[img];

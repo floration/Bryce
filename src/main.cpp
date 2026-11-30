@@ -6,6 +6,8 @@
 #include <vector>
 #include <algorithm>
 
+void computeSky(FrameUBO& U, v3 sunDir, v3 moonDir, float night, float camY);
+
 // ============================================================ globals
 Renderer R;
 World W;
@@ -41,6 +43,8 @@ static float deathT = 0, fireCd = 0, harvestTick = 0, digCd = 0;
 // ============================================================ platform
 static HWND g_hwnd;
 bool g_running = true, g_captured = false, g_smoke = false;
+static bool g_shotMode = false;
+static float g_shotPitch = 0, g_shotYaw = 0;
 static bool keys[256], keysPrev[256];
 bool mouseL = false;
 static bool mouseR = false, mouseLPrev = false;
@@ -474,6 +478,7 @@ static void updatePlayer(float dt) {
         P.pitch = clampf(P.pitch, -1.55f, 1.55f);
     }
     if (g_smoke) P.pitch = 0.08f;
+    if (g_shotMode) { P.pitch = g_shotPitch; P.yaw = g_shotYaw; P.vel = {0, 0, 0}; return; }
     if (dead) {
         deathT -= dt;
         P.vel = {0, 0, 0};
@@ -693,17 +698,21 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
     drawWorld();
 
     U.sun = V4(lightDir, 0);
-    float elev = std::max(0.0f, (float)std::sin((tod - 0.25f) * 2 * PI));
-    float sunset = clampf(1.0f - elev / 0.35f, 0, 1) * day;
-    v3 sunC = lerp3(v3{1.0f, 0.92f, 0.8f}, v3{1.15f, 0.55f, 0.28f}, sunset) * day + v3{0.13f, 0.16f, 0.26f} * night;
-    U.sunCol = V4(sunC, 1);
-    v3 skyDay{0.08f, 0.2f, 0.52f}, skyNight{0.006f, 0.01f, 0.03f};
-    v3 fogDay{0.56f, 0.62f, 0.7f}, fogSet{0.75f, 0.48f, 0.33f}, fogNight{0.03f, 0.04f, 0.065f};
-    v3 sky = lerp3(lerp3(skyDay, v3{0.18f, 0.2f, 0.42f}, sunset * 0.6f), skyNight, night);
-    v3 fog = lerp3(lerp3(fogDay, fogSet, sunset), fogNight, night);
-    if (eye.y < SEA_LEVEL) fog = {0.04f, 0.15f, 0.21f};
-    U.skyTop = V4(sky, 1);
-    U.fogCol = V4(fog, 1);
+    {
+        float sunPhase = (tod - 0.25f) * 2 * PI;
+        v3 sunDir = norm({std::cos(sunPhase) * 0.8f, std::sin(sunPhase), -0.4f});
+        v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
+        computeSky(U, sunDir, moonDir, night, eye.y);
+        // Weather: cloud cover drifts slowly between clear and overcast.
+        float t = (float)gtime;
+        float cover = 0.45f + 0.22f * std::sin(t * 0.0031f + 1.0f) + 0.12f * std::sin(t * 0.0113f);
+        U.atmo = {tod, night, clampf(cover, 0.12f, 0.85f), t};
+        if (eye.y < SEA_LEVEL) {
+            for (auto& h : U.horizon) h = {0.04f, 0.15f, 0.21f, 1};
+            U.fogCol = {0.04f, 0.15f, 0.21f, 1};
+        }
+    }
+    (void)day;
     U.params = {(float)gtime, eye.y < SEA_LEVEL ? 0.05f : 0.0012f, (float)R.width, (float)R.height};
     DL.hud.clear();
     drawHud(night);
@@ -717,6 +726,20 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     bool validate = strstr(cmdLine, "-validate") != nullptr;
     int smokeFrames = 0;
     if (const char* s = strstr(cmdLine, "-smoke")) { g_smoke = true; smokeFrames = atoi(s + 6); if (smokeFrames <= 0) smokeFrames = 300; }
+    // -shot file.bmp [-tod t] [-pitch p] [-yaw y]: render off-screen, save one frame, exit.
+    std::string shotPath;
+    float shotTod = -1, shotPitch = 0.12f, shotYaw = 0;
+    if (const char* s = strstr(cmdLine, "-shot ")) {
+        char buf[260] = {};
+        sscanf(s + 6, "%259s", buf);
+        shotPath = buf;
+        g_smoke = true;
+        smokeFrames = 90;
+        if (const char* t = strstr(cmdLine, "-tod ")) shotTod = (float)atof(t + 5);
+        if (const char* t = strstr(cmdLine, "-pitch ")) shotPitch = (float)atof(t + 7);
+        if (const char* t = strstr(cmdLine, "-yaw ")) shotYaw = (float)atof(t + 5);
+        if (const char* t = strstr(cmdLine, "-frames ")) smokeFrames = std::max(10, atoi(t + 8));
+    }
     SetProcessDPIAware();
     WNDCLASSA wc{};
     wc.style = CS_OWNDC;
@@ -730,10 +753,15 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
     int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
     int ww = r.right - r.left, wh = r.bottom - r.top;
-    g_hwnd = CreateWindowExA(0, "BryceGame", "Bryce", WS_OVERLAPPEDWINDOW | WS_VISIBLE, (sw - ww) / 2, (sh - wh) / 2, ww, wh, nullptr, nullptr, hi, nullptr);
+    int wx = (sw - ww) / 2, wy = (sh - wh) / 2;
+    if (!shotPath.empty()) { wx = -ww - 4000; wy = 0; }  // off-screen so it never covers the desktop
+    g_hwnd = CreateWindowExA(0, "BryceGame", "Bryce", WS_OVERLAPPEDWINDOW | WS_VISIBLE, wx, wy, ww, wh, nullptr, nullptr, hi, nullptr);
     RAWINPUTDEVICE rid{0x01, 0x02, 0, g_hwnd};
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
 
+    g_shotMode = !shotPath.empty();
+    g_shotPitch = shotPitch;
+    g_shotYaw = shotYaw;
     R.init(g_hwnd, hi, validate);
     W.init();
     findArenas();
@@ -743,7 +771,10 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     giveTool(T_STICK);
     giveTool(T_HAMMER);
     slot = 0;
-    if (g_smoke) {
+    if (!shotPath.empty()) {
+        if (shotTod >= 0) tod = shotTod;
+        P.yaw = shotYaw;
+    } else if (g_smoke) {
         for (int t = 0; t < TOOL_COUNT; t++) giveTool(t);  // exercise every code path
         P.pos = g_arenas[0].pos + v3{0, 0, -g_arenas[0].radius + 6};  // walk into the first arena
     } else if (loadGame()) {
@@ -868,7 +899,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (g_smoke && frame % 300 == 299) { size_t ni = 0; for (auto& v : DL.opaque) ni += v.size(); for (auto& v : DL.blend) ni += v.size(); logf("scene+render avg %.2f ms, instances %zu\n", sceneMs / 300, ni); sceneMs = 0; }
         memcpy(keysPrev, keys, sizeof keys);
         frame++;
-        if (g_smoke && frame == 30) {
+        if (g_shotMode && frame == smokeFrames - 1) R.capturePath = shotPath;
+        if (g_shotMode) { tod = shotTod >= 0 ? shotTod : tod; }
+        if (g_smoke && !g_shotMode && frame == 30) {
             // Self-test: place a door right in front of the camera and toggle it.
             v3 f = eye + camF * 1.5f;
             Piece d{};

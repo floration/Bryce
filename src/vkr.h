@@ -31,6 +31,10 @@ struct FrameUBO {
     v4 fogCol;  // horizon colour
     v4 skyTop;
     v4 params;  // x time, y fog density, z screen width, w screen height
+    v4 sunDir;  // xyz true sun direction, w sun intensity for the sky
+    v4 moon;    // xyz moon direction, w exposure
+    v4 atmo;    // x time of day, y night, z cloud coverage, w cloud drift time
+    v4 horizon[16];
 };
 
 enum MeshId { MESH_SPHERE, MESH_CUBE, MESH_CYL, MESH_CONE, MESH_OCTA, MESH_TORUS, MESH_ROCK, MESH_QUAD, MESH_COUNT };
@@ -71,6 +75,7 @@ struct Renderer {
     // internals
     HWND hwnd{};
     bool needResize = false, validation = false;
+    std::string capturePath;  // when set, the next frame is saved as a BMP
     VkInstance instance{};
     VkDebugUtilsMessengerEXT messenger{};
     VkSurfaceKHR surface{};
