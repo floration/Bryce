@@ -584,12 +584,14 @@ void drawWorld() {
         if (c.slot < 0) continue;
         v3 ctr{(c.cx + 0.5f) * CHUNK_SIZE, (c.minH + c.maxH) * 0.5f, (c.cz + 0.5f) * CHUNK_SIZE};
         float hr = (c.maxH - c.minH) * 0.5f;
-        if (!FR.sphere(ctr, std::sqrt(CHUNK_SIZE * CHUNK_SIZE * 0.5f + hr * hr) + 12)) continue;
         float dx = ctr.x - eye.x, dz = ctr.z - eye.z, d2 = dx * dx + dz * dz;
+        if (!FR.sphere(ctr, std::sqrt(CHUNK_SIZE * CHUNK_SIZE * 0.5f + hr * hr) + 12) && d2 > 110.0f * 110.0f) continue;
         if (d2 > 480.0f * 480.0f) continue;
         for (auto& r : c.res) {
-            if (!r.alive || !FR.sphere(r.hitCenter(), r.hitRadius() * 3 + 3)) continue;
+            if (!r.alive) continue;
             float ex = r.pos.x - eye.x, ez = r.pos.z - eye.z, rd2 = ex * ex + ez * ez;
+            // Keep nearby trees even off-screen so their shadows still fall into view.
+            if (!FR.sphere(r.hitCenter(), r.hitRadius() * 3 + 3) && rd2 > 70.0f * 70.0f) continue;
             if (RES_DEFS[r.type].tree && rd2 > 200.0f * 200.0f) drawTreeLOD(r);
             else if (!RES_DEFS[r.type].tree && rd2 > 300.0f * 300.0f) continue;
             else drawResourceSway(r);

@@ -70,7 +70,7 @@ void findArenas();
 struct Box { v3 mn, mx; };
 
 constexpr float CHUNK_SIZE = 64.0f;
-constexpr int VIEW_CHUNKS = 11;
+constexpr int VIEW_CHUNKS = 16;
 
 struct Chunk {
     int cx = 0, cz = 0;

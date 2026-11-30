@@ -11,6 +11,9 @@ layout(set = 0, binding = 0) uniform FrameU {
     vec4 moon;     // xyz moon direction, w exposure
     vec4 atmo;     // x time of day, y night 0..1, z cloud coverage 0..1, w cloud drift time
     vec4 horizon[16];  // horizon radiance around the compass
+    mat4 lightVP;      // shadow map projection
+    vec4 shadow;       // x enabled, y half extent, z texel size
+    vec4 cloudSun;     // light colour at cloud altitude
 } u;
 
 const float PI_ = 3.14159265;
@@ -68,7 +71,7 @@ float cloudShadow(vec3 p) {
     float t = ((CLOUD_BOT + CLOUD_TOP) * 0.5 - p.y) / L.y;
     if (t < 0.0) return 1.0;
     vec2 q = p.xz + L.xz * t;
-    return mix(1.0, 0.28, smoothstep(0.05, 0.6, cloudCoverage(q)));
+    return mix(1.0, 0.25, smoothstep(0.08, 0.35, cloudCoverage(q)));
 }
 
 // ---------------- sky colours ----------------
@@ -83,7 +86,7 @@ vec3 horizonColor(vec3 d) {
 vec3 envColor(vec3 d) {
     vec3 hor = horizonColor(d);
     vec3 col = mix(hor, u.skyTop.rgb, smoothstep(0.0, 0.55, d.y));
-    if (d.y < 0.0) col = mix(hor, hor * vec3(0.35, 0.32, 0.3), clamp(-d.y * 3.0, 0.0, 1.0));
+    if (d.y < 0.0) col = mix(hor, hor * 0.55, clamp(-d.y * 3.0, 0.0, 1.0));
     float s = max(dot(d, u.sunDir.xyz), 0.0);
     col += u.sunCol.rgb * (pow(s, 600.0) * 6.0 + pow(s, 12.0) * 0.12) * step(0.0, u.sunDir.y);
     return col;
@@ -102,29 +105,60 @@ vec3 fogColor(vec3 d) {
 }
 
 #ifdef FRAG_SHADER
+layout(set = 0, binding = 2) uniform sampler2DShadow shadowMap;
+
+// Sun/moon shadow from the shadow map (1 = lit). Soft 3x3 PCF, fades out at the map edge.
+float shadowAt(vec3 wp, vec3 n, bool soft) {
+    if (u.shadow.x < 0.5) return 1.0;
+    vec3 p = wp + n * u.shadow.z * 1.5;
+    vec4 c = u.lightVP * vec4(p, 1.0);
+    vec2 uv = c.xy * 0.5 + 0.5;
+    if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0 || c.z >= 1.0) return 1.0;
+    float s;
+    if (soft) {
+        s = 0.0;
+        float tx = 1.0 / 4096.0;
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++) s += texture(shadowMap, vec3(uv + vec2(x, y) * tx * 1.5, c.z));
+        s /= 9.0;
+    } else s = texture(shadowMap, vec3(uv, c.z));
+    vec2 e = abs(uv - 0.5) * 2.0;
+    float fade = smoothstep(0.85, 1.0, max(e.x, e.y));
+    return mix(s, 1.0, fade);
+}
+
+// Volumetric light shafts: fraction of the near view ray that is lit (shadow map + clouds).
+float shaftLight(vec3 dir, float dist, out float span) {
+    span = min(dist, u.shadow.y * 1.4);
+    if (u.shadow.x < 0.5) return 1.0;
+    float jit = hash12(gl_FragCoord.xy * 0.93 + fract(u.params.x * 3.1) * 41.0);
+    float lit = 0.0;
+    const int N = 16;
+    for (int i = 0; i < N; i++) {
+        vec3 p = u.cam.xyz + dir * span * ((float(i) + jit) / float(N));
+        lit += shadowAt(p, vec3(0.0), false) * cloudShadow(p);
+    }
+    return lit / float(N);
+}
 // Distance fog with god rays: light shafts where the haze is lit through cloud gaps.
 vec3 applyFog(vec3 col, vec3 wp) {
     vec3 dv = wp - u.cam.xyz;
     float dist = length(dv);
     vec3 d = dv / max(dist, 0.001);
     float hmean = max(0.5 * (wp.y + u.cam.y), 0.0);
-    float density = u.params.y * mix(0.35, 1.0, exp(-hmean * 0.008));
+    float density = u.params.y * mix(0.25, 1.0, exp(-hmean * 0.012));
     float f = 1.0 - exp(-dist * density);
-    f = max(f, smoothstep(u.cam.w * 0.7, u.cam.w, dist));
+    f = max(f, smoothstep(u.cam.w * 0.82, u.cam.w, dist));
     vec3 fogc = fogColor(d);
-    if (u.sunDir.y > 0.02) {
-        float lit = 0.0;
-        float L = min(dist, 1600.0);
-        float jit = hash12(gl_FragCoord.xy + fract(u.params.x) * 61.0);
-        for (int i = 0; i < 8; i++) {
-            vec3 p = u.cam.xyz + d * L * ((float(i) + jit) / 8.0);
-            lit += cloudShadow(p);
-        }
-        lit /= 8.0;
-        float mu = dot(d, u.sunDir.xyz);
-        float shaft = phaseHG(mu, 0.7) * 6.0;
-        fogc *= mix(0.75, 1.0, lit);
-        col += u.sunCol.rgb * shaft * lit * (1.0 - exp(-L * u.params.y * 0.8)) * 0.35;
+    if (u.sun.y > 0.02) {
+        float span;
+        float lit = shaftLight(d, dist, span);
+        float mu = dot(d, u.sun.xyz);
+        float shaft = phaseHG(mu, 0.72) * 5.0 + 0.15;
+        fogc *= mix(0.8, 1.0, cloudShadow(u.cam.xyz));
+        // In-scattered light only where the ray is actually lit: shadows carve visible shafts.
+        // Limit the forward glow so terrain toward the sun keeps its contrast.
+        col += u.sunCol.rgb * min(shaft, 1.2) * lit * (1.0 - exp(-span * 0.0035)) * 0.3;
     }
     return mix(col, fogc, clamp(f, 0.0, 1.0));
 }
@@ -132,9 +166,14 @@ vec3 applyFog(vec3 col, vec3 wp) {
 #endif
 
 // ACES filmic curve with exposure.
+vec3 tonemapRaw(vec3 c) {
+    c *= u.moon.w;
+    const float a = 2.51, b = 0.03, cc = 2.43, dd = 0.59, e = 0.14;
+    return clamp((c * (a * c + b)) / (c * (cc * c + dd) + e), 0.0, 1.0);
+}
 vec3 tonemap(vec3 c) {
     c *= u.moon.w;
-    // Night vision: colours fade toward a cool blue-grey in the dark.
+    // Night vision: the moonlit scene fades toward a cool blue-grey (the sky keeps its colour).
     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(c, lum * vec3(0.7, 0.85, 1.15), u.atmo.y * 0.55);
     const float a = 2.51, b = 0.03, cc = 2.43, dd = 0.59, e = 0.14;

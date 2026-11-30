@@ -20,10 +20,10 @@ void main() {
     if (type == 2) {
         // Terrain: layered noise breakup and soft strata on steep faces (Bryce-style procedural texture).
         float n = vnoise(wp.xz * 0.35) * 0.45 + vnoise(wp.xz * 1.9) * 0.25 + vnoise(wp.xz * 0.04) * 0.3;
-        base *= 0.78 + 0.42 * n;
+        base *= (0.78 + 0.42 * n) * 0.82;
         float steep = clamp(1.0 - N.y, 0.0, 1.0);
-        float strata = sin(wp.y * 1.7 + vnoise(wp.xz * 0.08) * 5.0) * 0.5 + 0.5;
-        base *= 1.0 - steep * 0.35 * strata;
+        float strata = sin(wp.y * 0.6 + vnoise(wp.xz * 0.05) * 6.0) * 0.5 + 0.5;
+        base *= 1.0 - steep * 0.12 * strata;
         if (dot(N, V) < -0.2) N = -N;
     }
     if (type == 1) {
@@ -36,12 +36,12 @@ void main() {
         if (u.cam.y < wp.y) N = -N;
     }
 
-    float shadow = cloudShadow(wp);
+    float shadow = cloudShadow(wp) * shadowAt(wp, N, true);
     float ndl = max(dot(N, L), 0.0) * shadow;
     // Ambient follows the actual sky: bright blue by day, dim and cool at night.
     float sunLum = dot(u.sunCol.rgb, vec3(0.3, 0.5, 0.2));
-    vec3 skyAmb = u.skyTop.rgb * 1.1 + vec3(0.012, 0.014, 0.02);
-    vec3 gndAmb = vec3(0.2, 0.17, 0.13) * clamp(sunLum * 0.55, 0.03, 1.0);
+    vec3 skyAmb = u.skyTop.rgb * 1.1 + vec3(0.003, 0.004, 0.007);
+    vec3 gndAmb = vec3(0.2, 0.17, 0.13) * clamp(sunLum * 0.55, 0.008, 1.0);
     vec3 amb = mix(gndAmb, skyAmb, N.y * 0.5 + 0.5);
     vec3 H = normalize(L + V);
     float sp = pow(max(dot(N, H), 0.0), mix(6.0, 400.0, gloss)) * gloss * 1.6;

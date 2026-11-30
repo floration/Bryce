@@ -94,8 +94,12 @@ void computeSky(FrameUBO& U, v3 sunDir, v3 moonDir, float night, float camY) {
     v3 sunT = transmittance(sunDir, camY);
     float sunUp = smoothstepf(-0.04f, 0.06f, sunDir.y);
     v3 sunC = sunT * 1.1f * sunUp;
-    v3 moonC = v3{0.06f, 0.08f, 0.13f} * smoothstepf(-0.02f, 0.1f, moonDir.y);
+    v3 moonC = v3{0.035f, 0.047f, 0.085f} * smoothstepf(-0.02f, 0.1f, moonDir.y);
     U.sunCol = V4(sunDir.y > -0.02f ? sunC + moonC * (1 - sunUp) : moonC, 1);
     U.sunDir = V4(sunDir, SUN_SKY);
-    U.moon = V4(moonDir, lerpf(0.85f, 1.6f, night));  // w: exposure
+    U.moon = V4(moonDir, lerpf(0.6f, 1.3f, night));  // w: exposure
+    // Light reaching the clouds (~1.4 km up): less air in the way, so sunsets glow orange/pink.
+    v3 cs = transmittance(sunDir, 1400.0f) * 3.2f * smoothstepf(-0.08f, 0.02f, sunDir.y);
+    v3 cm = v3{0.07f, 0.09f, 0.14f} * smoothstepf(-0.02f, 0.1f, moonDir.y);
+    U.cloudSun = V4(sunDir.y > -0.05f ? cs + cm * (1 - smoothstepf(-0.08f, 0.02f, sunDir.y)) : cm, 1);
 }

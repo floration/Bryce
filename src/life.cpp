@@ -143,7 +143,7 @@ static std::vector<Mote> motes;
 
 static void spawnMote(float night) {
     Mote m{};
-    float a = rng.range(0, 2 * PI), d = rng.range(2, 26);
+    float a = rng.range(0, 2 * PI), d = rng.range(5, 26);
     m.p = eye + v3{std::cos(a) * d, rng.range(-3, 9), std::sin(a) * d};
     Biome b = biomeAt(m.p.x, m.p.z, P.pos.y);
     m.life = rng.range(4, 10);
@@ -156,7 +156,9 @@ static void spawnMote(float night) {
         m.col = rng.f() < 0.6f ? v3{0.35f, 0.55f, 0.15f} : v3{0.85f, 0.5f, 0.15f};
     } else {
         if (night > 0.6f) return;  // fireflies take over at night
-        m.type = MO_POLLEN; m.col = {1.0f, 0.95f, 0.6f}; m.size = 0.025f; m.v = {0, 0.1f, 0};
+        m.type = MO_POLLEN; m.col = {0.95f, 0.9f, 0.6f}; m.size = 0.02f; m.v = {0, 0.1f, 0};
+        m.p = eye + v3{std::cos(a) * d * 0.6f, rng.range(-1.5f, 1.0f), std::sin(a) * d * 0.6f};
+        m.size = 0.012f;
     }
     m.spin = rng.range(0, 6.28f);
     motes.push_back(m);
@@ -307,7 +309,8 @@ void updateLife(float dt, float night) {
         m.p += (m.v + drift + v3{flutter, 0, std::cos(m.spin) * flutter}) * dt;
         if (m.p.y < terrainHeight(m.p.x, m.p.z)) m.life = 0;
         v3 rel = m.p - eye;
-        if (rel.x * rel.x + rel.z * rel.z > 30 * 30) m.life = 0;
+        float r2 = rel.x * rel.x + rel.z * rel.z + rel.y * rel.y;
+        if (r2 > 30 * 30 || r2 < 3.0f * 3.0f) m.life = 0;  // never drift right in front of the camera
     }
     motes.erase(std::remove_if(motes.begin(), motes.end(), [](const Mote& m) { return m.life <= 0; }), motes.end());
 }
@@ -391,6 +394,6 @@ void drawLife() {
         if (m.type == MO_LEAF)
             DL.blend[MESH_CUBE].push_back(mk(translate(m.p) * rotY(m.spin) * rotX(m.spin * 0.7f) * scale({m.size, 0.008f, m.size * 0.6f}), m.col, a, 0.3f, 0, 0.1f));
         else
-            B(MESH_SPHERE, translate(m.p) * scale({m.size, m.size, m.size}), m.col, a * (m.type == MO_POLLEN ? 0.7f : 0.9f), m.type == MO_POLLEN ? 1.2f : 0.3f);
+            B(MESH_SPHERE, translate(m.p) * scale({m.size, m.size, m.size}), m.col, a * (m.type == MO_POLLEN ? 0.45f : 0.8f), 0.0f);
     }
 }

@@ -62,58 +62,108 @@ vec3 atmosphere(vec3 rd, vec3 L, float intensity, out vec3 transmit) {
 }
 
 // ---------------- volumetric clouds ----------------
+const float PLANET = 60000.0;  // exaggerated curvature so the deck bends down at the horizon
+
+float worley3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    float md = 1.0;
+    for (int z = -1; z <= 1; z++)
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++) {
+                vec3 g = vec3(x, y, z);
+                vec3 o = hash33(i + g);
+                vec3 r = g + o - f;
+                md = min(md, dot(r, r));
+            }
+    return sqrt(md);
+}
+
+float cloudHeight01(vec3 p) {
+    vec3 c = vec3(u.cam.x, -PLANET, u.cam.z);
+    float h = length(p - c) - PLANET;
+    return (h - CLOUD_BOT) / (CLOUD_TOP - CLOUD_BOT);
+}
+
 float cloudDensity(vec3 p, bool cheap) {
-    float h = (p.y - CLOUD_BOT) / (CLOUD_TOP - CLOUD_BOT);
+    float h = cloudHeight01(p);
     if (h < 0.0 || h > 1.0) return 0.0;
     float cov = cloudCoverage(p.xz);
     if (cov <= 0.0) return 0.0;
-    // Cumulus profile: flat-ish base, rounded top that rises where coverage is thick.
-    float top = 0.35 + 0.65 * cov;
-    float shape = smoothstep(0.0, 0.08, h) * smoothstep(top, top * 0.55, h);
-    float d = cov * shape;
-    if (d <= 0.0) return 0.0;
-    vec3 q = p + vec3(cloudWind().x, 0.0, cloudWind().y) + vec3(0.0, u.atmo.w * 0.6, 0.0);
-    float n = vnoise3(q * 0.0045) * 0.6 + vnoise3(q * 0.011) * 0.3;
-    if (!cheap) n += vnoise3(q * 0.027) * 0.12;
-    d = clamp(d * 1.4 - (n - 0.15) * 0.75 * (1.0 - h * 0.3), 0.0, 1.0);
-    return d;
+    // Cumulus profile: flat dark base, domes rising where coverage is thick.
+    float top = 0.3 + 0.7 * cov;
+    float profile = smoothstep(0.0, 0.07, h) * smoothstep(top, top * 0.45, h);
+    vec3 q = p + vec3(cloudWind().x, u.atmo.w * 0.6, cloudWind().y);
+    // Billowy base shape: inverted Worley (cauliflower) blended with value noise.
+    float wor = 1.0 - worley3(q * 0.0022);
+    float base = cov * profile;
+    base = clamp((base - (1.0 - (wor * 0.6 + vnoise3(q * 0.0035) * 0.4)) * 0.55) / 0.45, 0.0, 1.0);
+    if (base <= 0.0 || cheap) return base;
+    // Detail erosion, stronger near the base (wispy bottoms, crisp tops).
+    float det = vnoise3(q * 0.013) * 0.6 + (1.0 - worley3(q * 0.009)) * 0.4;
+    float erode = mix(det, 1.0 - det, clamp(h * 3.0, 0.0, 1.0)) * 0.35;
+    return clamp((base - erode) / (1.0 - erode), 0.0, 1.0);
+}
+
+vec2 shellHit(vec3 ro, vec3 rd, float r) {
+    vec3 c = vec3(ro.x, -PLANET, ro.z);
+    vec3 oc = ro - c;
+    float b = dot(oc, rd), cc = dot(oc, oc) - r * r, hh = b * b - cc;
+    if (hh < 0.0) return vec2(-1.0);
+    hh = sqrt(hh);
+    return vec2(-b - hh, -b + hh);
 }
 
 vec4 renderClouds(vec3 ro, vec3 rd, vec3 L, vec3 lightCol, vec3 skyAmb, vec3 groundAmb) {
-    if (rd.y < 0.015) return vec4(0.0, 0.0, 0.0, 1.0);
-    float t0 = max((CLOUD_BOT - ro.y) / rd.y, 0.0), t1 = (CLOUD_TOP - ro.y) / rd.y;
-    if (t1 <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
-    t1 = min(t1, t0 + 9000.0);
+    if (rd.y < -0.02) return vec4(0.0, 0.0, 0.0, 1.0);
+    // Camera sits below the deck: enter at the inner shell, leave at the outer shell.
+    float t0 = shellHit(ro, rd, PLANET + CLOUD_BOT).y, t1 = shellHit(ro, rd, PLANET + CLOUD_TOP).y;
+    if (t0 <= 0.0 || t1 <= t0) return vec4(0.0, 0.0, 0.0, 1.0);
+    t1 = min(t1, t0 + 7000.0);
     const int STEPS = 40;
     float dt = (t1 - t0) / float(STEPS);
     float t = t0 + dt * hash12(gl_FragCoord.xy + fract(u.params.x * 7.13) * 97.0);
     float T = 1.0;
     vec3 Lsum = vec3(0.0);
     float mu = dot(rd, L);
-    float phase = mix(phaseHG(mu, 0.65), phaseHG(mu, -0.2), 0.35) * 4.0 * PI_;  // silver lining forward lobe
-    const float sigma = 0.012;
+    const float sigma = 0.03;
+    float lsteps[6] = float[6](25.0, 50.0, 100.0, 180.0, 300.0, 700.0);
     for (int i = 0; i < STEPS; i++) {
         vec3 p = ro + rd * t;
         float d = cloudDensity(p, false);
-        if (d > 0.005) {
-            float od = 0.0;
-            for (int j = 0; j < 4; j++) od += cloudDensity(p + L * (90.0 * (float(j) + 0.5)), true) * 90.0;
-            float beer = exp(-od * sigma);
-            float powder = 1.0 - exp(-od * sigma * 2.0);
-            float h = (p.y - CLOUD_BOT) / (CLOUD_TOP - CLOUD_BOT);
-            // Sky light from above, warm light bounced off the ground onto the underside.
-            vec3 amb = mix(groundAmb, skyAmb, clamp(h * 1.3 + 0.15, 0.0, 1.0));
-            vec3 lum = lightCol * beer * phase * mix(0.6, 1.0, powder) + amb;
+        if (d > 0.003) {
+            float od = 0.0, prev = 0.0;
+            for (int j = 0; j < 6; j++) {
+                float s = lsteps[j];
+                od += cloudDensity(p + L * s, true) * (s - prev);
+                prev = s;
+            }
+            float h = clamp(cloudHeight01(p), 0.0, 1.0);
+            // Multiple scattering approximation (3 octaves): light leaks deep into the cloud.
+            vec3 direct = vec3(0.0);
+            float a = 1.0, bb = 1.0, c = 1.0;
+            for (int k = 0; k < 3; k++) {
+                float ph = mix(phaseHG(mu, 0.85 * c), phaseHG(mu, -0.3 * c), 0.3) * 4.0 * PI_;
+                direct += lightCol * a * exp(-od * sigma * bb) * ph;
+                a *= 0.5; bb *= 0.5; c *= 0.5;
+            }
+            float powder = 1.0 - exp(-d * 4.0);
+            // Silver lining: thin edges facing the light blaze with forward scattering.
+            direct += lightCol * phaseHG(mu, 0.9) * exp(-od * sigma * 0.3) * (1.0 - d) * 2.5;
+            // Ambient: sky light on top, warm ground bounce on the underside.
+            vec3 amb = mix(groundAmb, skyAmb, smoothstep(0.0, 0.8, h));
+            vec3 lum = direct * mix(0.55, 1.0, powder) + amb * (0.6 + 0.4 * h);
             float dT = exp(-d * sigma * dt);
             Lsum += T * lum * (1.0 - dT);
             T *= dT;
-            if (T < 0.02) break;
+            if (T < 0.015) break;
         }
         t += dt;
     }
-    // Distant clouds fade into the atmosphere.
-    float fade = exp(-max(t0 - 1500.0, 0.0) * 0.00012);
-    return vec4(Lsum * fade, mix(1.0, T, fade));
+    // Aerial perspective: distant clouds melt into the horizon haze.
+    float aer = 1.0 - exp(-max(t0 - 1200.0, 0.0) * 0.00011);
+    vec3 hz = horizonColor(rd);
+    Lsum = mix(Lsum, hz * (1.0 - T), aer);
+    return vec4(Lsum, T);
 }
 
 // ---------------- night sky ----------------
@@ -151,39 +201,61 @@ vec3 nightSky(vec3 d) {
     vec3 sd = rotAxis(pole, -u.atmo.x * 2.0 * PI_) * d;
     vec3 col = vec3(0.0);
 
-    // Galaxy band: a great circle with a bright core, dust lanes and star clouds.
+    // Galaxy band: warm core bulge, blue-white arms, pink star-forming knots, sharp dust lanes.
     vec3 gN = normalize(vec3(0.35, 0.25, 0.9));
     vec3 gC = normalize(cross(gN, vec3(0.0, 1.0, 0.0)));  // galactic centre direction
     float b = dot(sd, gN);
     vec3 gB = cross(gN, gC);
     vec2 guv = vec2(atan(dot(sd, gB), dot(sd, gC)), b);
-    float band = exp(-b * b / 0.012);
-    float coreW = exp(-pow(guv.x, 2.0) * 7.0) * exp(-b * b / 0.006);
-    float clouds = galaxyDust(vec2(guv.x * 4.0, b * 16.0));
-    float lanes = smoothstep(0.45, 0.65, galaxyDust(vec2(guv.x * 5.0 + 4.0, b * 22.0)));
-    float glow = band * (0.3 + 0.9 * clouds) + coreW * 0.9;
-    glow *= 1.0 - lanes * exp(-b * b / 0.004) * 0.85;
-    vec3 gcol = mix(vec3(0.55, 0.62, 0.85), vec3(1.0, 0.82, 0.62), clamp(coreW * 1.4, 0.0, 1.0));
-    col += gcol * glow * 0.09;
+    float band = exp(-b * b / 0.010);
+    float bulge = exp(-guv.x * guv.x * 5.0) * exp(-b * b / 0.012);
+    float clouds = galaxyDust(vec2(guv.x * 7.0, b * 18.0));
+    float ridge = 1.0 - abs(galaxyDust(vec2(guv.x * 6.0 + 4.0, b * 15.0)) * 2.0 - 1.0);
+    float lanes = smoothstep(0.66, 0.9, ridge) * exp(-b * b / 0.0025);
+    float glow = band * (0.35 + 1.3 * clouds * clouds) + bulge * 1.6;
+    glow *= 1.0 - lanes * 0.75;
+    vec3 arms = vec3(0.55, 0.68, 1.0), core = vec3(1.0, 0.72, 0.42);
+    vec3 gcol = mix(arms, core, clamp(bulge * 2.2 + clouds * 0.25, 0.0, 1.0));
+    col += gcol * glow * 0.3;
+    // Unresolved star haze: fine sparkle that makes the band read as millions of stars.
+    col += gcol * band * smoothstep(0.45, 0.9, galaxyDust(vec2(guv.x * 60.0, b * 160.0))) * 0.22 * (1.0 - lanes);
+    float knots = smoothstep(0.78, 0.9, galaxyDust(vec2(guv.x * 22.0, b * 90.0) + 13.0)) * band * (1.0 - lanes);
+    col += vec3(1.0, 0.35, 0.55) * knots * 0.12;
 
     // Stars: three layers, denser inside the galaxy band.
     float dense = band * 0.04;
     col += starLayer(sd, 90.0, 0.965 - dense, 2.2);
+    {   // a few very bright stars with soft diffraction spikes
+        vec3 p = sd * 28.0, cell = floor(p);
+        vec3 h = hash33(cell + 51.0);
+        if (h.x > 0.975) {
+            vec3 cdir = normalize(cell + 0.25 + h * 0.5);
+            vec3 t1 = normalize(cross(cdir, vec3(0.0, 1.0, 0.0))), t2 = cross(cdir, t1);
+            vec2 q = vec2(dot(sd, t1), dot(sd, t2)) * 900.0;
+            float spikes = exp(-abs(q.x) * 0.5) * exp(-q.y * q.y * 2.0) + exp(-abs(q.y) * 0.5) * exp(-q.x * q.x * 2.0);
+            float core2 = exp(-dot(q, q) * 0.5) * 6.0 + exp(-length(q) * 0.6) * 0.6;
+            vec3 sc = h.y < 0.5 ? vec3(0.75, 0.85, 1.0) : vec3(1.0, 0.85, 0.65);
+            col += sc * (core2 + spikes * 0.15) * (0.8 + 0.2 * sin(u.params.x * 3.0 + h.z * 40.0));
+        }
+    }
     col += starLayer(sd, 220.0, 0.93 - dense * 2.0, 1.0);
     col += starLayer(sd, 520.0, 0.84 - dense * 3.0, 0.55);
     col += starLayer(sd, 1100.0, 0.8 - dense * 4.0, 0.3);  // faint dust of distant stars
 
-    // Nebulae: soft glowing gas clouds in a few directions.
-    vec3 nebDir[3] = vec3[3](normalize(vec3(0.6, 0.55, 0.2)), normalize(vec3(-0.5, 0.35, 0.75)), normalize(vec3(0.1, 0.9, -0.4)));
-    vec3 nebCol[3] = vec3[3](vec3(1.0, 0.3, 0.55), vec3(0.2, 0.85, 0.8), vec3(0.95, 0.55, 0.25));
+    // Nebulae near the band: H-alpha red and OIII teal with filaments.
+    vec3 nebDir[3] = vec3[3](normalize(gC + gB * 0.35 + gN * 0.12), normalize(-gC * 0.6 + gB + gN * -0.1), normalize(gB * -0.8 + gC * 0.3 + gN * 0.2));
+    vec3 nebA[3] = vec3[3](vec3(1.0, 0.2, 0.32), vec3(0.15, 0.85, 0.8), vec3(1.0, 0.35, 0.2));
+    vec3 nebB[3] = vec3[3](vec3(0.2, 0.75, 0.85), vec3(0.85, 0.25, 0.55), vec3(0.95, 0.75, 0.3));
     for (int i = 0; i < 3; i++) {
         float k = dot(sd, nebDir[i]);
-        if (k < 0.9) continue;
+        if (k < 0.8) continue;
         vec3 t1 = normalize(cross(nebDir[i], vec3(0.0, 1.0, 0.0) + 0.01)), t2 = cross(nebDir[i], t1);
-        vec2 q = vec2(dot(sd, t1), dot(sd, t2)) * 9.0;
-        float warp = galaxyDust(q * 1.5 + float(i) * 11.0);
-        float m = exp(-dot(q, q) * 1.2) * smoothstep(0.3, 0.8, warp + 0.25);
-        col += nebCol[i] * m * 0.35 + nebCol[(i + 1) % 3] * m * m * 0.12;
+        vec2 q = vec2(dot(sd, t1), dot(sd, t2)) * 5.5;
+        vec2 w = q + vec2(galaxyDust(q * 1.3 + float(i) * 7.0), galaxyDust(q * 1.3 + 3.0)) * 1.2;
+        float fil = 1.0 - abs(galaxyDust(w * 2.2 + float(i)) * 2.0 - 1.0);
+        float env = exp(-dot(q, q) * 0.9);
+        float m = env * (smoothstep(0.55, 0.95, fil) * 1.2 + smoothstep(0.3, 0.8, galaxyDust(w * 1.4)) * 0.5);
+        col += nebA[i] * m * 1.4 + nebB[i] * env * env * smoothstep(0.6, 0.9, fil) * 0.8;
     }
 
     // Distant galaxies: small tilted ellipses with bright cores.
@@ -237,15 +309,18 @@ vec3 nightSky(vec3 d) {
 
 vec3 moonDisc(vec3 d, vec3 md) {
     float c = dot(d, md);
-    if (c < 0.99985) return vec3(0.0);
+    float ang = acos(clamp(c, -1.0, 1.0));
+    vec3 halo = vec3(0.6, 0.7, 0.9) * exp(-ang * 55.0) * 0.25;
+    if (c < 0.99985) return halo;
     vec3 t1 = normalize(cross(md, vec3(0.0, 1.0, 0.0))), t2 = cross(md, t1);
     vec2 q = vec2(dot(d, t1), dot(d, t2)) / 0.0155;  // unit disc
     float r = length(q);
-    if (r > 1.0) return vec3(0.0);
-    float mare = smoothstep(0.45, 0.7, galaxyDust(q * 2.2 + 3.0));
-    float crater = smoothstep(0.75, 0.85, vnoise(q * 9.0)) * 0.25;
-    float limb = sqrt(1.0 - r * r);
-    return vec3(0.95, 0.97, 1.0) * (0.85 - mare * 0.35 - crater) * (0.55 + 0.45 * limb) * 2.2;
+    float edge = smoothstep(1.0, 0.96, r);
+    if (edge <= 0.0) return halo;
+    float mare = smoothstep(0.42, 0.62, galaxyDust(q * 2.0 + 3.0));
+    float crater = smoothstep(0.7, 0.8, vnoise(q * 11.0)) * 0.3 + smoothstep(0.8, 0.9, vnoise(q * 23.0 + 5.0)) * 0.2;
+    float limb = sqrt(max(1.0 - r * r, 0.0));
+    return halo + vec3(0.95, 0.96, 1.0) * (0.95 - mare * 0.5 - crater) * (0.6 + 0.4 * limb) * 2.6 * edge;
 }
 
 void main() {
@@ -259,25 +334,33 @@ void main() {
     vec3 trans;
     vec3 col = atmosphere(dd, S, u.sunDir.w, trans);
     vec3 transM;
-    col += atmosphere(dd, M, 0.35, transM) * vec3(0.75, 0.85, 1.1);
-    col += vec3(0.0015, 0.002, 0.004);  // airglow
+    col += atmosphere(dd, M, 0.12, transM) * vec3(0.75, 0.85, 1.1);
+    // Airglow: a faint teal-to-navy band hugging the horizon at night.
+    col += night * (vec3(0.008, 0.024, 0.022) * exp(-max(d.y, 0.0) * 7.0) + vec3(0.002, 0.003, 0.008) * exp(-max(d.y, 0.0) * 2.0));
 
     // Sun disc with limb darkening.
     float sd = dot(d, S);
-    if (sd > 0.99996) col += u.sunCol.rgb * 40.0 * (0.6 + 0.4 * smoothstep(0.99996, 0.99999, sd));
+    float sAng = acos(clamp(sd, -1.0, 1.0));
+    vec3 sunDisc = vec3(0.0);
+    if (sAng < 0.0095) sunDisc = u.sunCol.rgb * 120.0 * (0.4 + 0.6 * pow(max(1.0 - pow(sAng / 0.0095, 2.0), 0.0), 0.4));
+    sunDisc += u.sunCol.rgb * (exp(-sAng * 160.0) * 0.8 + exp(-sAng * 22.0) * 0.12);  // tight bloom so the disc stays readable
+    sunDisc *= step(0.0, S.y + 0.02);
 
     // Night sky behind the atmosphere.
-    float nightVis = night * smoothstep(-0.02, 0.15, d.y);
+    // Stars fade with the actual sky brightness, so they never leak into dusk or day.
+    float skyLum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    float nightVis = night * smoothstep(-0.02, 0.15, d.y) * exp(-skyLum * 60.0);
     float tLum = dot(trans, vec3(0.3, 0.5, 0.2));
     vec3 stars = (nightSky(d) * trans + moonDisc(d, M) * tLum) * nightVis;
 
     // Clouds lit by sun or moon.
     vec3 lightDir = S.y > -0.05 ? S : M;
-    vec3 lightCol = S.y > -0.05 ? u.sunCol.rgb * 3.0 : vec3(0.08, 0.1, 0.15);
-    vec3 skyAmb = u.skyTop.rgb * 1.6 + vec3(0.003, 0.004, 0.006);
-    vec3 groundAmb = u.sunCol.rgb * max(S.y, 0.0) * vec3(0.32, 0.26, 0.18) + vec3(0.004, 0.004, 0.005);
+    vec3 lightCol = u.cloudSun.rgb;
+    vec3 skyAmb = u.skyTop.rgb * 2.2 + vec3(0.002, 0.003, 0.005);
+    // Ground bounce: neutral, slightly green-warm, so undersides never go muddy brown.
+    vec3 groundAmb = u.sunCol.rgb * max(S.y, 0.0) * vec3(0.3, 0.33, 0.28) + u.skyTop.rgb * 0.75 + vec3(0.002, 0.002, 0.003);
     vec4 cl = renderClouds(u.cam.xyz, d, lightDir, lightCol, skyAmb, groundAmb);
-    col = col * cl.a + stars * cl.a + cl.rgb;
+    col = col * cl.a + (stars + sunDisc) * cl.a + cl.rgb + sunDisc * 0.08 * (1.0 - cl.a);
 
     // God rays in the low haze under the cloud deck.
     if (S.y > 0.0 && d.y > -0.05) {
@@ -291,9 +374,9 @@ void main() {
         lit /= 10.0;
         float mu = dot(d, S);
         col *= mix(0.82, 1.0, lit);
-        col += u.sunCol.rgb * phaseHG(mu, 0.75) * lit * 1.2 * smoothstep(0.35, 0.0, d.y);
+        col += u.sunCol.rgb * phaseHG(mu, 0.75) * lit * 0.8 * smoothstep(0.35, 0.0, d.y);
     }
     // Below the horizon (over the sea), blend to the horizon tint.
-    if (d.y < 0.0) col = mix(col, horizonColor(d) * 0.6, clamp(-d.y * 6.0, 0.0, 1.0));
-    o = vec4(tonemap(col), 1.0);
+    if (d.y < 0.0) col = mix(col, horizonColor(d), clamp(-d.y * 6.0, 0.0, 1.0));
+    o = vec4(tonemapRaw(col), 1.0);
 }

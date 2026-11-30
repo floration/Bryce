@@ -713,11 +713,42 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         }
     }
     (void)day;
-    U.params = {(float)gtime, eye.y < SEA_LEVEL ? 0.05f : 0.0012f, (float)R.width, (float)R.height};
+    // Shadow map: orthographic box around the player, aligned to the main light, snapped to texels.
+    static std::vector<int> shadowSlots;
+    shadowSlots.clear();
+    {
+        v3 L = norm(lightDir);
+        const float half = 120.0f, depth = 1400.0f;
+        v3 up = std::fabs(L.y) > 0.95f ? v3{0, 0, 1} : v3{0, 1, 0};
+        v3 centre = P.pos;
+        m4 view = lookDir(centre + L * (depth * 0.5f), -L, up);
+        float texel = 2 * half / SHADOW_RES;
+        v4 c = mulv(view, V4(centre, 1));
+        float sx = std::floor(c.x / texel) * texel - c.x, sy = std::floor(c.y / texel) * texel - c.y;
+        m4 ortho{};
+        ortho.m[0] = 1.0f / half;
+        ortho.m[5] = 1.0f / half;
+        ortho.m[10] = -1.0f / depth;
+        ortho.m[12] = -(c.x + sx) / half;
+        ortho.m[13] = -(c.y + sy) / half;
+        ortho.m[14] = 0.0f;
+        ortho.m[15] = 1.0f;
+        U.lightVP = ortho * view;
+        bool on = L.y > 0.04f;
+        U.shadow = {on ? 1.0f : 0.0f, half, texel, 0};
+        if (on)
+            for (auto& kv : W.chunks) {
+                const Chunk& ch = kv.second;
+                if (ch.slot < 0) continue;
+                float dx = (ch.cx + 0.5f) * CHUNK_SIZE - P.pos.x, dz = (ch.cz + 0.5f) * CHUNK_SIZE - P.pos.z;
+                if (dx * dx + dz * dz < 230.0f * 230.0f) shadowSlots.push_back(ch.slot);
+            }
+    }
+    U.params = {(float)gtime, eye.y < SEA_LEVEL ? 0.05f : 0.0008f, (float)R.width, (float)R.height};
     DL.hud.clear();
     drawHud(night);
     LARGE_INTEGER a, b, f; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a);
-    R.render(U, slots, DL);
+    R.render(U, slots, shadowSlots, DL);
     QueryPerformanceCounter(&b);
     static double rms = 0; static int rn = 0; rms += (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart; if (++rn == 300) { if (g_smoke) logf("render() avg %.2f ms\n", rms / 300); rms = 0; rn = 0; }
 }

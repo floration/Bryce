@@ -35,6 +35,9 @@ struct FrameUBO {
     v4 moon;    // xyz moon direction, w exposure
     v4 atmo;    // x time of day, y night, z cloud coverage, w cloud drift time
     v4 horizon[16];
+    m4 lightVP;  // sun/moon shadow map projection
+    v4 shadow;   // x enabled, y half extent, z texel size in world units
+    v4 cloudSun; // light colour reaching the cloud layer (sun or moon)
 };
 
 enum MeshId { MESH_SPHERE, MESH_CUBE, MESH_CYL, MESH_CONE, MESH_OCTA, MESH_TORUS, MESH_ROCK, MESH_QUAD, MESH_COUNT };
@@ -53,10 +56,11 @@ struct DrawLists {
 };
 
 constexpr int TERRAIN_N = 33;  // vertices per chunk side
-constexpr int TERRAIN_SLOTS = 640;
+constexpr int TERRAIN_SLOTS = 1200;
 constexpr uint32_t MAX_INST = 1 << 18;
 constexpr uint32_t MAX_HUD = 1 << 17;
 constexpr int FRAMES = 2;
+constexpr uint32_t SHADOW_RES = 4096;
 
 struct GpuBuf { VkBuffer buf = VK_NULL_HANDLE; VkDeviceMemory mem = VK_NULL_HANDLE; void* map = nullptr; };
 
@@ -70,7 +74,7 @@ struct Renderer {
     void shutdown();
     void requestResize() { needResize = true; }
     Vertex* terrainSlot(int s) { return (Vertex*)terrainVB.map + (size_t)s * TERRAIN_N * TERRAIN_N; }
-    void render(const FrameUBO& ubo, const std::vector<int>& slots, DrawLists& dl);
+    void render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& shadowSlots, DrawLists& dl);
 
     // internals
     HWND hwnd{};
@@ -98,6 +102,16 @@ struct Renderer {
     VkDescriptorSetLayout dsl{};
     VkPipelineLayout layout{};
     VkPipeline pTerrain{}, pObj{}, pBlend{}, pSky{}, pHud{};
+    // shadow map
+    VkImage shadowImg{};
+    VkDeviceMemory shadowMem{};
+    VkImageView shadowView{};
+    VkSampler shadowSampler{};
+    VkRenderPass shadowPass{};
+    VkFramebuffer shadowFB{};
+    VkPipeline pShadowT{}, pShadowO{};
+    void createShadow();
+    VkPipeline makeShadowPipeline(const char* vs, int kind);
     VkCommandPool pool{};
     VkDescriptorPool dpool{};
     VkSampler sampler{};
