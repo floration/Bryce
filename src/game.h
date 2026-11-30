@@ -68,6 +68,22 @@ const float JUMP_V = std::sqrt(2.0f * GRAVITY * 1.3f * CELL);  // jump clears 1.
 bool isFurniture(int def);  // 2x2 footprint pieces (stations, bed, lamp, campfire)
 v3 pieceOrigin(const Piece& p);
 v3 pieceCenter(const Piece& p);
+// Beds are 2 blocks long: the head cell is next to the placed (foot) cell, away from the player who placed it.
+inline void bedHead(int rot, int& dx, int& dz) {
+    static const int H[4][2] = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
+    dx = H[rot & 3][0];
+    dz = H[rot & 3][1];
+}
+// Axis-aligned box along a bed: t runs 0 (foot end) .. 4 (head end), half-width w across it.
+inline Box bedBox(const Piece& p, float t0, float t1, float y0, float y1, float w) {
+    int hx, hz;
+    bedHead(p.rot, hx, hz);
+    v3 h{(float)hx, 0, (float)hz}, s{std::fabs((float)hz), 0, std::fabs((float)hx)};
+    v3 c0{p.x * CELL + 1.0f, p.y * CELL, p.z * CELL + 1.0f};
+    v3 a = c0 + h * (t0 - 1), b = c0 + h * (t1 - 1);
+    v3 mn{std::min(a.x, b.x), y0, std::min(a.z, b.z)}, mx{std::max(a.x, b.x), y1, std::max(a.z, b.z)};
+    return {mn - s * w + v3{0, c0.y, 0}, mx + s * w + v3{0, c0.y, 0}};
+}
 enum Station { ST_HAND, ST_WORKBENCH, ST_FORGE, ST_ANVIL };
 
 // ---------------- crafting ----------------

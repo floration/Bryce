@@ -1,17 +1,7 @@
-PLAYTEST: beds, shears, furnace
+PLAYTEST: two-block beds
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (old saves convert to save v12)
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-BEDS
-- RMB a bed at night to sleep: the screen fades and you wake at sunrise with full HP. It also sets your respawn.
-- You can't sleep in the daytime or with angry monsters nearby (within ~9 blocks).
-
-SHEARS  (2 iron ingots, diagonal, at a Crafting table: I. / .I)
-- Breaking grass, flowers, bushes or reeds with shears drops them as items
-- Hold one and RMB the top of a grass/dirt/sand block to plant it back; planted plants are saved
-
-FURNACE  (8 stone ring at a Crafting bench: SSS / S.S / SSS)
-- Ore blocks now drop Raw copper / Raw iron / Raw gold. Recipes need ingots, so smelt them first.
-- RMB the furnace: top slot = raw ore, bottom slot = fuel (a log burns 15s, a plank 4.5s), right slot = ingots
-- 3 seconds per ingot; it keeps smelting while you walk away, glows and smokes while lit
-- Crystal and ruby are gems and don't need smelting
+- Beds are now 2 blocks long (2x1x1): a plank frame with legs, mattress, blanket and a pillow at the head
+- The bed stretches away from you when you place it (the block you aim at is the foot); both cells must be free with floor under them
+- RMB either half to sleep at night / set your respawn

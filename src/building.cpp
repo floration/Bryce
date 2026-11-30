@@ -93,7 +93,9 @@ bool isFurniture(int def) {
 v3 pieceOrigin(const Piece& p) { return {p.x * CELL, p.y * CELL, p.z * CELL}; }
 v3 pieceCenter(const Piece& p) {
     float h = isFurniture(p.def) ? 1.0f : CELL * 0.5f;
-    return pieceOrigin(p) + v3{h, h, h};
+    v3 c = pieceOrigin(p) + v3{h, h, h};
+    if (PIECES[p.def].shape == SH_BED) { int hx, hz; bedHead(p.rot, hx, hz); c += v3{(float)hx, 0, (float)hz}; }
+    return c;
 }
 
 // Structural shapes are authored in a 2x2x2 design space and scaled to one cell.
@@ -146,7 +148,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_ANVIL: out.push_back({o + v3{0.4f, 0, 0.4f}, o + v3{1.6f, 1.1f, 1.6f}}); break;
     case SH_LAMP: out.push_back({o + v3{0.85f, 0, 0.85f}, o + v3{1.15f, 2.2f, 1.15f}}); break;
     case SH_CAMPFIRE: break;  // walk-through
-    case SH_BED: out.push_back({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.55f, 1.8f}}); break;
+    case SH_BED: out.push_back(bedBox(p, 0.1f, 3.9f, 0, 1.1f, 0.9f)); break;
     case SH_VOXEL: out.push_back(cellBox(o, {0, 0, 0}, {2, 2, 2})); break;  // ghost only
     case SH_CHEST: out.push_back({o + v3{0.12f, 0, 0.12f}, o + v3{1.88f, 1.76f, 1.88f}}); break;
     case SH_TABLE: out.push_back({o, o + v3{2, 2, 2}}); break;
@@ -444,8 +446,15 @@ void craft(int i) {
 static int pieceAt(int x, int y, int z) {
     for (size_t i = 0; i < pieces.size(); i++) {
         const Piece& p = pieces[i];
+        PieceShape sh = PIECES[p.def].shape;
+        if (sh == SH_BED && p.y == y) {  // two cells
+            int hx, hz;
+            bedHead(p.rot, hx, hz);
+            if ((p.x == x && p.z == z) || (p.x + hx == x && p.z + hz == z)) return (int)i;
+            continue;
+        }
         if (p.x != x || p.z != z) continue;
-        if (p.y == y || (p.y == y - 1 && PIECES[p.def].shape == SH_DOOR)) return (int)i;
+        if (p.y == y || (p.y == y - 1 && sh == SH_DOOR)) return (int)i;
     }
     return -1;
 }
@@ -659,6 +668,11 @@ void updateBuild(float dt, bool place) {
     ghostVoxel = vox != B_AIR;
     bool occupied = solidAt(c[0], c[1], c[2]) || pieceAt(c[0], c[1], c[2]) >= 0;
     if (def && def->shape == SH_DOOR) occupied = occupied || solidAt(c[0], c[1] + 1, c[2]) || pieceAt(c[0], c[1] + 1, c[2]) >= 0;
+    if (def && def->shape == SH_BED) {  // the head cell must be free and have floor under it
+        int hx, hz;
+        bedHead(g.rot, hx, hz);
+        occupied = occupied || solidAt(c[0] + hx, c[1], c[2] + hz) || pieceAt(c[0] + hx, c[1], c[2] + hz) >= 0 || !solidAt(c[0] + hx, c[1] - 1, c[2] + hz);
+    }
     std::vector<Box> bx;
     if (ghostVoxel) bx.push_back({v3{c[0] * VOX, c[1] * VOX, c[2] * VOX}, v3{(c[0] + 1) * VOX, (c[1] + 1) * VOX, (c[2] + 1) * VOX}});
     else pieceBoxes(g, bx);
@@ -674,6 +688,7 @@ void updateBuild(float dt, bool place) {
     if (!ghostValid) return;
     takeHeld(1);
     removeDecorAt(c[0], c[1], c[2]);  // placing replaces grass/flowers in that cell
+    if (def && def->shape == SH_BED) { int hx, hz; bedHead(g.rot, hx, hz); removeDecorAt(c[0] + hx, c[1], c[2] + hz); }
     if (ghostVoxel) {
         W.setBlock(R, c[0], c[1], c[2], vox);
         audio::play(vox == B_STONE || vox == B_BRICKS ? SFX_HARVEST_STONE : SFX_STEP, 0.9f, 0.8f);

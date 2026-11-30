@@ -1055,6 +1055,14 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 pc.rot = (uint8_t)(i == 3 ? 2 : 0);
                 pieces.push_back(pc);
             }
+            {  // a bed lying across the view
+                cellAt(P.pos + f * 6.0f + r * 2.0f, c);
+                Piece bd{};
+                bd.def = 10;  // P_BED
+                bd.x = c[0]; bd.y = c[1]; bd.z = c[2];
+                bd.rot = 1;
+                pieces.push_back(bd);
+            }
             packAdd(IT_PLANKS, 30);
             slot = 1;
         }

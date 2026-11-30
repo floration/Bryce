@@ -500,10 +500,20 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         break;
     }
     case SH_BED: {
-        boxO({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.35f, 1.8f}}, {0.5f, 0.34f, 0.2f}, 0.2f);
-        boxO({o + v3{0.25f, 0.35f, 0.25f}, o + v3{1.75f, 0.5f, 1.75f}}, {0.92f, 0.9f, 0.85f}, 0.3f);
-        boxO({o + v3{0.25f, 0.5f, 0.25f}, o + v3{1.75f, 0.56f, 1.2f}}, def.color, 0.3f);
-        boxO({o + v3{0.45f, 0.5f, 1.35f}, o + v3{1.55f, 0.65f, 1.7f}}, {1, 1, 1}, 0.4f);
+        // two blocks long: wooden frame and legs, mattress, blanket over the foot, pillow at the head
+        v3 wood{0.5f, 0.34f, 0.2f};
+        boxT(bedBox(pc, 0.05f, 3.95f, 0.25f, 0.55f, 0.95f), wood, TL_PLANKS, 0.15f);
+        for (float t : {0.25f, 3.75f})
+            for (float sd : {-0.75f, 0.75f}) {
+                Box leg = bedBox(pc, t - 0.15f, t + 0.15f, 0, 0.25f, 0.15f);
+                int hx, hz;
+                bedHead(pc.rot, hx, hz);
+                v3 off{std::fabs((float)hz) * sd, 0, std::fabs((float)hx) * sd};
+                boxO({leg.mn + off, leg.mx + off}, wood * 0.8f, 0.15f);
+            }
+        boxO(bedBox(pc, 0.12f, 3.88f, 0.55f, 0.85f, 0.88f), {0.92f, 0.9f, 0.85f}, 0.3f);
+        boxO(bedBox(pc, 0.08f, 2.6f, 0.85f, 0.95f, 0.92f), def.color, 0.3f);
+        boxO(bedBox(pc, 2.9f, 3.75f, 0.85f, 1.1f, 0.7f), {1, 1, 1}, 0.4f);
         break;
     }
     case SH_LAMP:
