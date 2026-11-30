@@ -35,3 +35,6 @@ F11 fullscreen, M music on/off, F1 help, Esc pause.
 4. Automation (drills, conveyors, smelters)
 5. Enemy bases that scout and raid you without destroying your base, and can be farmed
 6. Dungeons and boss arenas with unique loot that gates progression
+7. Stunning sky pass:
+   - Day: raymarched volumetric clouds lit by sun and skylight, physically based atmospheric scattering (Rayleigh/Mie) so colors shift as the sun dips, warm bounce light on cloud undersides, god rays.
+   - Night: dense star field, a big galaxy band, distant galaxies and nebulae, drifting asteroids and shooting stars.
