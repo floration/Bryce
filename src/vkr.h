@@ -67,7 +67,7 @@ struct DrawLists {
 
 constexpr uint32_t MAX_TERRAIN_QUADS = 1u << 18;  // per chunk mesh
 constexpr uint32_t MAX_INST = 1 << 18;
-constexpr uint32_t MAX_HUD = 1 << 17;
+constexpr uint32_t MAX_HUD = 1 << 19;
 constexpr int FRAMES = 2;
 constexpr uint32_t SHADOW_RES = 4096;
 

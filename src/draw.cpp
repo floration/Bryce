@@ -896,21 +896,54 @@ static const char* ICON_DOOR[8] = {"..dddd..", "..dccd..", "..dccd..", "..dccw..
 static const char* ICON_FIRE[8] = {"...c....", "..cwc...", "..cwwc..", ".cwwwc..", "..cwc...", ".hhhhhh.", "h.h..h.h", "........"};
 static const char* ICON_LAMP[8] = {"..cccc..", "..cwwc..", "..cccc..", "...hh...", "...hh...", "...hh...", "...hh...", "..hhhh.."};
 
+static void hQuad(v2 a, v2 b, v2 c, v2 d, v4 col) {
+    float u = (R.atlasW - 2) / (float)R.atlasW, v = (R.atlasH - 2) / (float)R.atlasH;
+    HudVert A{a.x, a.y, u, v, col.x, col.y, col.z, col.w}, B{b.x, b.y, u, v, col.x, col.y, col.z, col.w}, C{c.x, c.y, u, v, col.x, col.y, col.z, col.w}, D{d.x, d.y, u, v, col.x, col.y, col.z, col.w};
+    DL.hud.insert(DL.hud.end(), {A, B, C, A, C, D});
+}
+// Isometric textured box inside the unit cube [x0,x1]x[y0,y1]x[z0,z1]; visible faces: top (y1), front-left (z1), front-right (x1).
+static void isoBox(float ox, float oy, float S, v3 c, int tTop, int tLeft, int tRight, v3 mn, v3 mx) {
+    float H = S * 0.56f;
+    auto P = [&](float x, float y, float z) { return v2{ox + (x - z) * S * 0.5f, oy + (x + z) * S * 0.25f + (1.0f - y) * H}; };
+    auto texel = [&](int tl, int i, int j, float shade) {
+        i = std::clamp(i, 0, 7); j = std::clamp(j, 0, 7);
+        const uint8_t* px = &R.blockPx[(((tl / 16) * 8 + j) * 128 + (tl % 16) * 8 + i) * 4];
+        return v4{std::min(1.0f, c.x * px[0] / 128.0f * shade), std::min(1.0f, c.y * px[1] / 128.0f * shade), std::min(1.0f, c.z * px[2] / 128.0f * shade), 1};
+    };
+    const float e = 1.0f / 8, g = 0.004f;  // texel size, tiny overlap to hide seams
+    for (int a = (int)std::floor(mn.x * 8 + 0.01f); a < (int)std::ceil(mx.x * 8 - 0.01f); a++)
+        for (int b = (int)std::floor(mn.z * 8 + 0.01f); b < (int)std::ceil(mx.z * 8 - 0.01f); b++) {
+            float x0 = a * e, z0 = b * e;
+            hQuad(P(x0 - g, mx.y, z0 - g), P(x0 + e + g, mx.y, z0 - g), P(x0 + e + g, mx.y, z0 + e + g), P(x0 - g, mx.y, z0 + e + g), texel(tTop, a, b, 1.0f));
+        }
+    for (int a = (int)std::floor(mn.x * 8 + 0.01f); a < (int)std::ceil(mx.x * 8 - 0.01f); a++)
+        for (int r = (int)std::floor((1 - mx.y) * 8 + 0.01f); r < (int)std::ceil((1 - mn.y) * 8 - 0.01f); r++) {
+            float x0 = a * e, y1 = 1 - r * e;
+            hQuad(P(x0 - g, y1 + g, mx.z), P(x0 + e + g, y1 + g, mx.z), P(x0 + e + g, y1 - e - g, mx.z), P(x0 - g, y1 - e - g, mx.z), texel(tLeft, a, r, 0.78f));
+        }
+    for (int b = (int)std::floor(mn.z * 8 + 0.01f); b < (int)std::ceil(mx.z * 8 - 0.01f); b++)
+        for (int r = (int)std::floor((1 - mx.y) * 8 + 0.01f); r < (int)std::ceil((1 - mn.y) * 8 - 0.01f); r++) {
+            float z0 = b * e, y1 = 1 - r * e;
+            hQuad(P(mx.x, y1 + g, z0 + e + g), P(mx.x, y1 + g, z0 - g), P(mx.x, y1 - e - g, z0 - g), P(mx.x, y1 - e - g, z0 + e + g), texel(tRight, 7 - b, r, 0.6f));
+        }
+}
+
 static void drawIcon(int id, float x, float y, float sz) {
     v3 c = itemColor(id);
     float p = sz / 8;
     int tl = itemTile(id);
     if (tl >= 0 && !R.blockPx.empty()) {
+        // 3D isometric block icon
         PieceShape sh = isPieceItem(id) ? PIECES[id - ID_PIECE].shape : SH_VOXEL;
-        if (sh == SH_CHEST) tl = TL_CHEST_FRONT;
-        for (int j = 0; j < 8; j++)
-            for (int i = 0; i < 8; i++) {
-                if (sh == SH_SLAB && j < 4) continue;
-                if (sh == SH_STAIRS && j < 4 && i < 4) continue;
-                const uint8_t* px = &R.blockPx[(((tl / 16) * 8 + j) * 128 + (tl % 16) * 8 + i) * 4];
-                float k = sh == SH_CHEST ? 1.0f : 1.0f;
-                hRect(x + i * p, y + j * p, p + 0.6f, p + 0.6f, {std::min(1.0f, c.x * px[0] / 128.0f * k), std::min(1.0f, c.y * px[1] / 128.0f * k), std::min(1.0f, c.z * px[2] / 128.0f * k), 1});
-            }
+        uint8_t b = id < IT_COUNT ? itemBlock(id) : (uint8_t)B_AIR;
+        int tTop = b != B_AIR ? blockTile(b, 2) : tl, tSide = b != B_AIR ? blockTile(b, 0) : tl;
+        float ox = x + sz * 0.5f, oy = y + sz * 0.02f, S = sz * 0.98f;
+        if (sh == SH_SLAB) isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0}, {1, 0.5f, 1});
+        else if (sh == SH_STAIRS) {
+            isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0}, {1, 1, 0.5f});
+            isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0.5f}, {1, 0.5f, 1});
+        } else if (sh == SH_CHEST) isoBox(ox, oy, S, c, TL_CHEST_TOP, TL_CHEST_FRONT, TL_CHEST_SIDE, {0, 0, 0}, {1, 1, 1});
+        else isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0}, {1, 1, 1});
         return;
     }
     const char** pat = ICON_GEM;

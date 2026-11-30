@@ -59,7 +59,7 @@ struct Piece { int x, y, z; uint8_t def, rot, open; };  // rot bits 0-1 facing, 
 constexpr float CELL = 2.0f;
 constexpr float PLAYER_H = 1.8f * CELL;      // 3.6 units
 constexpr float PLAYER_R = 0.6f;
-constexpr float EYE_H = 1.6f * CELL;          // eye at 1.6 blocks
+constexpr float EYE_H = 1.5f * CELL;          // eye at 1.5 blocks
 constexpr float PLAYER_MID = PLAYER_H * 0.5f;
 constexpr float STEP_H = 0.6f * CELL;         // auto-step 0.6 blocks: slabs and stairs yes, full blocks need a jump
 constexpr float GRAVITY = 24.0f;
