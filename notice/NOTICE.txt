@@ -1,8 +1,9 @@
-PLAYTEST: block outline + click combat
+PLAYTEST: Minecraft-style plants
 
 Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-- The block (or slab/stairs/chest/door) you're aiming at within reach gets a thin black outline, like Minecraft
-- Melee is old-school: every click is one hit with no cooldown, so the faster you click the more damage you do.
-  Holding the button no longer auto-attacks (holding still mines blocks and harvests).
-- Per-hit damage is unchanged, so fast clicking kills things quicker than before. Say if fights feel too easy and I'll tune it.
+- Grass tufts, flowers (6 colours), bushes and reeds are now crossed 16x16 sprites standing in their own block cell,
+  like Minecraft plants. You walk through them and they get the aim outline.
+- Click to break one instantly (bushes sometimes drop a berry). Broken plants stay gone, even after reloading.
+- Placing a block where a plant stands replaces it.
+- Pebbles are still small rocks.

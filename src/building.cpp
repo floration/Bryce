@@ -476,9 +476,44 @@ static Aim aimAt(float maxT) {
 }
 constexpr float REACH = 10.0f;  // five blocks
 
+// Plant (grass, flower, bush, reed, pebble) under the crosshair, nearer than maxT.
+static Decor* aimDecor(float maxT, float& tOut, Box* boxOut) {
+    Decor* best = nullptr;
+    tOut = maxT;
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) {
+            Chunk* c = W.chunkAt(eye.x + dx * CHUNK_SIZE, eye.z + dz * CHUNK_SIZE);
+            if (!c) continue;
+            for (auto& d : c->decor) {
+                if (std::fabs(d.pos.x - eye.x) > maxT + 2 || std::fabs(d.pos.z - eye.z) > maxT + 2) continue;
+                float hgt = d.type == DEC_PEBBLE ? 0.4f : d.type == DEC_REED ? 2.0f : 1.4f;
+                Box b{d.pos + v3{-0.55f, 0, -0.55f}, d.pos + v3{0.55f, hgt, 0.55f}};
+                float t;
+                v3 n;
+                if (rayBox(eye, camF, b, t, n) && t < tOut) { tOut = t; best = &d; if (boxOut) *boxOut = b; }
+            }
+        }
+    return best;
+}
+static void removeDecor(Decor* d) {
+    W.removedDecor.insert(gridKey(vfloor(d->pos.x), vfloor(d->pos.z)));
+    Chunk* c = W.chunkAt(d->pos.x, d->pos.z);
+    if (!c) return;
+    for (size_t i = 0; i < c->decor.size(); i++)
+        if (&c->decor[i] == d) { c->decor.erase(c->decor.begin() + i); return; }
+}
+static void removeDecorAt(int bx, int by, int bz) {
+    Chunk* c = W.chunkAt((bx + 0.5f) * VOX, (bz + 0.5f) * VOX);
+    if (!c) return;
+    for (size_t i = 0; i < c->decor.size(); i++)
+        if (vfloor(c->decor[i].pos.x) == bx && vfloor(c->decor[i].pos.z) == bz && vfloor(c->decor[i].pos.y + 0.1f) == by) { removeDecor(&c->decor[i]); return; }
+}
 // Boxes of the block or piece under the crosshair (for the selection outline).
 bool aimedOutline(std::vector<Box>& out) {
     Aim a = aimAt(REACH);
+    float td;
+    Box db;
+    if (aimDecor(a.hit ? a.t : REACH, td, &db)) { out.push_back(db); return true; }
     if (!a.hit) return false;
     if (a.piece) {
         if (a.pidx < 0) return false;
@@ -548,6 +583,7 @@ void updateBuild(float dt, bool place) {
     if (!reqOk) { msg("Requires the Colossus Heart.", {1, 0.6f, 0.4f}); return; }
     if (!ghostValid) return;
     takeHeld(1);
+    removeDecorAt(c[0], c[1], c[2]);  // placing replaces grass/flowers in that cell
     if (ghostVoxel) {
         W.setBlock(R, c[0], c[1], c[2], vox);
         audio::play(vox == B_STONE || vox == B_BRICKS ? SFX_HARVEST_STONE : SFX_STEP, 0.9f, 0.8f);
@@ -573,6 +609,18 @@ bool mineAimed(float dt) {
     lastT = gtime;
     mineFrac = 0;
     Aim a = aimAt(REACH);
+    {
+        float td;
+        if (Decor* d = aimDecor(a.hit ? a.t : REACH, td, nullptr)) {  // plants break instantly, like Minecraft
+            v3 col = d->type == DEC_FLOWER ? d->col : d->col * 1.2f;
+            burst(d->pos + v3{0, 0.6f, 0}, col, 10, 3, 0.08f, 0.5f, true, 0.0f);
+            audio::play(SFX_STEP, 0.5f, 1.5f);
+            if (d->type == DEC_SHRUB && rng.f() < 0.25f) giveOrDrop(IT_BERRY, 1, d->pos);
+            removeDecor(d);
+            prog = 0;
+            return true;
+        }
+    }
     if (!a.hit || (a.piece && a.pidx < 0)) return false;  // ruins and arenas can't be mined
     int key[4] = {a.cell[0], a.cell[1], a.cell[2], a.piece ? a.pidx : -1};
     if (memcmp(key, cur, sizeof key)) { memcpy(cur, key, sizeof key); prog = 0; }
@@ -663,7 +711,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 10;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 11;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -701,6 +749,9 @@ void saveGame() {
         W1(f, m);
         for (auto& sl : c.second) W1(f, sl);
     }
+    n = (uint32_t)W.removedDecor.size();
+    W1(f, n);
+    for (auto k : W.removedDecor) W1(f, k);
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -709,7 +760,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 10;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 11;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
@@ -827,6 +878,10 @@ bool loadGame() {
             }
         setPackSize(std::max(24, (int)pack.size()));
     }
+    if (ok && ver >= 11) {
+        uint32_t nd = 0;
+        if (R1(f, nd)) for (uint32_t i = 0; ok && i < nd; i++) { int64_t k; ok = R1(f, k); if (ok) W.removedDecor.insert(k); }
+    }
     if (ver < 9) {
         // v9: floors/walls are gone. Old pieces become slabs, stairs and full blocks; the hotbar becomes the first 10 slots.
         static const int OLD_TO_NEW[18] = {-1, P_PLANK_SLAB, -2, -2, P_PLANK_STAIRS, P_BRICK_SLAB, -3, -3, P_BRICK_STAIRS,
@@ -870,6 +925,7 @@ void newGame() {
     g_vox.clear();
     W.depleted.clear();
     W.openedChests.clear();
+    W.removedDecor.clear();
     for (auto& kv : W.chunks) {
         (void)kv;
     }

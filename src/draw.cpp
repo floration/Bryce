@@ -350,39 +350,36 @@ static void drawTreeLOD(const Resource& r) {
     }
 }
 
+// Plants are Minecraft-style crossed sprites: two vertical cut-out quads through the block cell (no shadows).
+int decorTile(const Decor& d) {
+    switch (d.type) {
+    case DEC_GRASS: return TL_TALLGRASS;
+    case DEC_SHRUB: return TL_BUSH;
+    case DEC_REED: return TL_REED;
+    case DEC_FLOWER: {
+        static const v3 FC[6] = {{1.0f, 0.95f, 0.3f}, {0.95f, 0.3f, 0.35f}, {0.7f, 0.45f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 0.55f, 0.15f}, {0.4f, 0.6f, 1.0f}};
+        int best = 0;
+        float bd = 1e9f;
+        for (int i = 0; i < 6; i++) { v3 e = FC[i] - d.col; float dd = dot(e, e); if (dd < bd) { bd = dd; best = i; } }
+        return TL_FLOWER_YELLOW + best;
+    }
+    default: return -1;
+    }
+}
 static void drawDecor(const Decor& d) {
     float s = d.scale;
     v3 p = d.pos;
-    float sway = std::sin((float)gtime * (1.5f + 1.5f * g_wind) + p.x * 0.3f + p.z * 0.2f) * (0.04f + 0.16f * g_wind) + 0.1f * g_wind;
-    switch (d.type) {
-    case DEC_GRASS:
-        for (int i = 0; i < 3; i++)
-            addO(MESH_CONE, translate(p) * rotY(d.yaw + i * 2.1f) * rotZ(0.22f + sway) * scale(v3{0.05f, 0.55f, 0.05f} * s), d.col * (0.9f + 0.1f * i), 0.25f);
-        break;
-    case DEC_FLOWER: {
-        v3 top = p + v3{sway * 0.3f, 0.45f * s, 0};
-        addO(MESH_CYL, segment(p, top, 0.018f * s), {0.25f, 0.45f, 0.15f}, 0.2f);
-        addO(MESH_SPHERE, translate(top) * scale(v3{0.1f, 0.06f, 0.1f} * s), d.col, 0.6f, 0.1f, 0.12f);
-        addO(MESH_SPHERE, translate(top + v3{0, 0.03f * s, 0}) * scale(v3{0.035f, 0.035f, 0.035f} * s), {1.0f, 0.85f, 0.2f}, 0.6f);
-        break;
-    }
-    case DEC_SHRUB: {  // a small leafy block in the middle of its grid cell
-        float hs = 0.35f + 0.25f * s;
-        DL.opaque[MESH_CUBE].push_back(mkInst(translate(v3{p.x, p.y + hs, p.z}) * scale({hs, hs, hs}), d.col * 1.1f, 1, 0.3f, 0, 0, 40.0f + TL_LEAVES));
-        break;
-    }
-        break;
-    case DEC_PEBBLE:
+    if (d.type == DEC_PEBBLE) {
         addO(MESH_ROCK, translate(p + v3{0, 0.05f, 0}) * rotY(d.yaw) * scale(v3{0.3f, 0.2f, 0.25f} * s), d.col, 0.2f);
-        break;
-    case DEC_REED:
-        for (int i = 0; i < 3; i++) {
-            v3 b = p + v3{std::cos(d.yaw + i * 2.1f) * 0.15f, 0, std::sin(d.yaw + i * 2.1f) * 0.15f};
-            v3 t = b + v3{sway * 0.5f, 1.4f * s, 0};
-            addO(MESH_CYL, segment(b, t, 0.02f * s), d.col, 0.2f);
-            if (i == 0) addO(MESH_CYL, segment(t - v3{0, 0.3f * s, 0}, t, 0.05f * s), {0.4f, 0.25f, 0.12f}, 0.2f);
-        }
-        break;
+        return;
+    }
+    int tl = decorTile(d);
+    float hw = VOX * 0.45f * (d.type == DEC_GRASS ? 0.75f + 0.25f * s : d.type == DEC_REED ? 1.1f : 0.8f + 0.15f * s);
+    v3 tint = d.type == DEC_FLOWER || d.type == DEC_REED ? v3{1, 1, 1} : d.col * 1.25f;
+    float sway = std::sin((float)gtime * (1.5f + 1.5f * g_wind) + p.x * 0.3f + p.z * 0.2f) * (0.02f + 0.08f * g_wind);
+    for (int k = 0; k < 2; k++) {
+        m4 M = translate(p + v3{0, hw, 0}) * rotY(PI * 0.25f + k * PI * 0.5f) * rotZ(sway) * rotX(-PI * 0.5f) * scale({hw, 1, hw});
+        DL.opaque[MESH_QUAD].push_back(mkInst(M, tint, 1, 0.15f, 0, 0, 100.0f + tl));
     }
 }
 
@@ -765,7 +762,7 @@ static void drawViewmodel() {
             int tl = itemTile(held);
             m4 B = C * translate({0.02f, 0.02f - arc * 0.06f, -0.05f}) * rotX(0.35f + arc * 0.5f) * rotY(0.75f);
             float k = isPieceItem(held) && tl < 0 ? 0.07f : 0.085f;
-            DL.view[MESH_CUBE].push_back(mkInst(B * scale({k, k, k}), itemColor(held), 1, 0.3f, 0, 0, tl >= 0 ? 40.0f + tl : 0.0f));
+            DL.view[MESH_CUBE].push_back(mkInst(B * scale({k, k, k}), itemColor(held), 1, 0.3f, 0, 0, tl >= 0 ? 100.0f + tl : 0.0f));
         } else
             addV(MESH_CUBE, S * translate({0, -0.08f, 0}) * scale({0.05f, 0.13f, 0.05f}), td.color, 0.2f, 0);
         break;
@@ -846,7 +843,7 @@ void drawWorld() {
         float t = (float)gtime;
         v3 c = d.p + v3{0, 0.15f * std::sin(t * 3.0f + d.p.x), 0};
         int tl = itemTile(d.item);
-        DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * rotY(t * 1.5f + d.p.z) * scale({0.28f, 0.28f, 0.28f}), itemColor(d.item), 1, 0.8f, 0.2f, tl >= 0 ? 0.0f : 0.25f, tl >= 0 ? 40.0f + tl : 0.0f));
+        DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * rotY(t * 1.5f + d.p.z) * scale({0.28f, 0.28f, 0.28f}), itemColor(d.item), 1, 0.8f, 0.2f, tl >= 0 ? 0.0f : 0.25f, tl >= 0 ? 100.0f + tl : 0.0f));
     }
     for (auto& p : projs) addB(MESH_SPHERE, translate(p.p) * scale({p.r, p.r, p.r}), p.col, 0.9f, 0.6f, 0, 1.5f);
     for (auto& p : parts) {

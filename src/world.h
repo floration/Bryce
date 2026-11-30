@@ -109,6 +109,7 @@ struct World {
     std::unordered_map<int64_t, Chunk> chunks;
     std::unordered_map<uint32_t, double> depleted;  // resource id -> respawn time
     std::unordered_set<uint32_t> openedChests;
+    std::unordered_set<int64_t> removedDecor;  // plants broken by the player (block column key)
 
     void init();
     void update(Renderer& r, v3 center, double time, int budget);

@@ -1394,10 +1394,10 @@ void Renderer::createAtlas() {
     const int A = 256, T = 16;  // 16x16 tiles of 16x16 texels
     std::vector<uint8_t> px(A * A * 4, 128);
     auto h = [](int x, int y, int t) { uint32_t v = (uint32_t)(x * 73856093) ^ (uint32_t)(y * 19349663) ^ (uint32_t)(t * 83492791); v ^= v >> 13; v *= 0x5bd1e995; v ^= v >> 15; return (v & 1023) / 1023.0f; };
-    auto put = [&](int tile, int x, int y, float r, float g, float b) {
+    auto put = [&](int tile, int x, int y, float r, float g, float b, bool solid = true) {
         int tx = (tile % 16) * T + x, ty = (tile / 16) * T + y;
         uint8_t* p = &px[(ty * A + tx) * 4];
-        p[0] = (uint8_t)std::min(255.0f, r * 128.0f); p[1] = (uint8_t)std::min(255.0f, g * 128.0f); p[2] = (uint8_t)std::min(255.0f, b * 128.0f); p[3] = 255;
+        p[0] = (uint8_t)std::min(255.0f, r * 128.0f); p[1] = (uint8_t)std::min(255.0f, g * 128.0f); p[2] = (uint8_t)std::min(255.0f, b * 128.0f); p[3] = solid ? 255 : 0;
     };
     // soft 2-texel clumps on top of per-texel noise
     auto clump = [&](int x, int y, int t) { return 0.6f * h(x / 2, y / 2, t + 31) + 0.4f * h(x, y, t); };
@@ -1406,6 +1406,7 @@ void Renderer::createAtlas() {
             for (int x = 0; x < T; x++) {
                 float n = h(x, y, t), c = clump(x, y, t), v = 1.0f;
                 float r = 1, g = 1, b = 1;
+                bool solid = true;
                 switch (t) {
                 case TL_GRASS_TOP: v = 0.8f + 0.36f * c; if (n > 0.9f) v *= 1.15f; if (n < 0.06f) v *= 0.8f; break;
                 case TL_GRASS_SIDE: {
@@ -1468,9 +1469,48 @@ void Renderer::createAtlas() {
                     if (fleck) { r = oc[0] / 0.5f; g = oc[1] / 0.48f; b = oc[2] / 0.46f; v = h(x, y, t + 90) > 0.5f ? 0.95f : 0.78f; }
                     break;
                 }
+                case TL_TALLGRASS: {  // blades, tinted by the grass colour
+                    solid = false;
+                    static const int BX[7] = {1, 3, 5, 7, 9, 11, 14};
+                    for (int k = 0; k < 7; k++) {
+                        int hgt = 7 + (int)(h(k, 1, t) * 8), lean = (int)(h(k, 2, t) * 5) - 2;
+                        int bx = BX[k] + ((15 - y) * lean) / 12;
+                        if (x == bx && y >= 16 - hgt) { solid = true; v = 0.75f + 0.45f * (1.0f - y / 16.0f) + 0.1f * n; }
+                    }
+                    break;
+                }
+                case TL_FLOWER_YELLOW: case TL_FLOWER_RED: case TL_FLOWER_PURPLE: case TL_FLOWER_WHITE: case TL_FLOWER_ORANGE: case TL_FLOWER_BLUE: {
+                    static const float FC[6][3] = {{1.0f, 0.9f, 0.25f}, {0.95f, 0.22f, 0.28f}, {0.68f, 0.4f, 1.0f}, {0.98f, 0.98f, 0.98f}, {1.0f, 0.52f, 0.12f}, {0.35f, 0.58f, 1.0f}};
+                    const float* fc = FC[t - TL_FLOWER_YELLOW];
+                    solid = false;
+                    float dx = x - 7.5f, dy = y - 5.0f;
+                    bool stem = (x == 7 || x == 8) && y >= 7;
+                    bool leaf = (y == 11 && (x == 5 || x == 6 || x == 9 || x == 10)) || (y == 10 && (x == 4 || x == 11));
+                    bool petal = dx * dx * 0.8f + dy * dy < 9.5f;
+                    bool centre = dx * dx + dy * dy < 1.6f;
+                    if (centre) { solid = true; r = 1.0f; g = 0.82f; b = 0.25f; }
+                    else if (petal) { solid = true; r = fc[0]; g = fc[1]; b = fc[2]; v = 0.88f + 0.15f * n; }
+                    else if (stem || leaf) { solid = true; r = 0.25f; g = 0.5f; b = 0.16f; v = 0.85f + 0.2f * n; }
+                    break;
+                }
+                case TL_BUSH: {  // leafy clump on a short stem, tinted
+                    float dx = x - 7.5f, dy = y - 8.0f;
+                    solid = dx * dx + dy * dy * 1.3f < 44.0f && n > 0.18f;
+                    v = 0.7f + 0.5f * c;
+                    if ((x == 7 || x == 8) && y >= 13) { solid = true; v = 0.5f; }
+                    break;
+                }
+                case TL_REED: {
+                    solid = false;
+                    static const int RX[3] = {4, 8, 11};
+                    for (int k = 0; k < 3; k++)
+                        if (x == RX[k] && y >= 2 + k) { solid = true; r = 0.35f; g = 0.48f; b = 0.18f; v = 0.85f + 0.2f * n; }
+                    if ((x == 8 || x == 9) && y >= 2 && y <= 6) { solid = true; r = 0.42f; g = 0.26f; b = 0.12f; v = 1; }  // cattail head
+                    break;
+                }
                 default: break;
                 }
-                put(t, x, y, r * v, g * v, b * v);
+                put(t, x, y, r * v, g * v, b * v, solid);
             }
 
     blockPx = px;

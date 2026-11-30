@@ -887,6 +887,14 @@ void World::genContent(Chunk& c, double time) {
     std::unordered_set<int64_t> usedBlocks;
     for (auto& r : c.res) usedBlocks.insert(gridKey(vfloor(r.pos.x), vfloor(r.pos.z)));
     for (auto& r : c.trees) usedBlocks.insert(gridKey(vfloor(r.pos.x), vfloor(r.pos.z)));
+    struct DecorGone {
+        World* w;
+        Chunk* c;
+        ~DecorGone() {  // drop plants the player already broke
+            auto& v = c->decor;
+            v.erase(std::remove_if(v.begin(), v.end(), [&](const Decor& d) { return w->removedDecor.count(gridKey(vfloor(d.pos.x), vfloor(d.pos.z))) != 0; }), v.end());
+        }
+    } decorGone{this, &c};
     for (auto& res : c.res) {
         auto it = depleted.find(res.id);
         if (it == depleted.end()) continue;

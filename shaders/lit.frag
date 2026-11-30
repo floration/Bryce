@@ -14,7 +14,9 @@ vec3 tileTex(float tile, vec2 uv) {
     float t = floor(tile + 0.5);
     vec2 cell = vec2(mod(t, 16.0), floor(t / 16.0));
     vec2 f = clamp(fract(uv), 0.001, 0.999);
-    return texture(atlas, (cell + f) / 16.0).rgb * 2.0;
+    vec4 c = texture(atlas, (cell + f) / 16.0);
+    if (c.a < 0.5) discard;  // cut-out plants
+    return c.rgb * 2.0;
 }
 layout(location = 0) out vec4 o;
 
@@ -33,8 +35,9 @@ void main() {
     } else if (type >= 10) {
         // Textured block cubes. 10..39: UVs from world position (grid-aligned blocks, slabs, stairs, trees);
         // 40+: UVs from the unit cube (held items, drops). Chests pick front/top tiles from the object normal.
-        bool objUV = type >= 40;
-        int tl = objUV ? type - 40 : type - 10;
+        bool objUV = type >= 100;
+        int tl = objUV ? type - 100 : type - 10;
+        if (objUV && tl >= 23 && dot(N, V) < 0.0) N = -N;  // two-sided plant sprites
         vec3 an = objUV ? abs(lnrm) : abs(N);
         vec3 q = objUV ? tuv * 0.5 + 0.5 : wp * 0.5;
         vec2 uv = an.x > 0.5 ? q.zy : (an.y > 0.5 ? q.xz : q.xy);
