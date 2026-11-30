@@ -924,6 +924,42 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     g_shotPitch = shotPitch;
     g_shotYaw = shotYaw;
     R.init(g_hwnd, hi, validate);
+    if (const char* ap = strstr(cmdLine, "-atlas ")) {
+        // Export every 16x16 block texture, tinted as drawn in-game, as a 1-row BMP strip, then quit.
+        char path[260] = {};
+        sscanf(ap + 7, "%259s", path);
+        static const uint8_t TINT_BLOCK[TL_COUNT] = {B_GRASS, B_DIRT, B_DIRT, B_SAND, B_STONE, B_SNOW, B_STONE, B_PLANKS, B_BRICKS, B_LOG,
+                                                     B_LOG, B_LEAVES, B_CACTUS, B_AIR, B_AIR, B_AIR, B_BIRCH_LOG, B_NEEDLES,
+                                                     B_STONE, B_STONE, B_STONE, B_STONE, B_STONE};
+        const int T = 16, Wd = TL_COUNT * T;
+        std::vector<uint8_t> rows((size_t)Wd * T * 3);
+        for (int t = 0; t < TL_COUNT; t++) {
+            v3 c = TINT_BLOCK[t] == B_AIR ? v3{0.62f, 0.42f, 0.24f} : blockBaseColor(TINT_BLOCK[t]);
+            for (int y = 0; y < T; y++)
+                for (int x = 0; x < T; x++) {
+                    const uint8_t* q = &R.blockPx[(((t / 16) * T + y) * 256 + (t % 16) * T + x) * 4];
+                    uint8_t* o = &rows[((size_t)(T - 1 - y) * Wd + t * T + x) * 3];
+                    o[2] = (uint8_t)std::min(255.0f, c.x * q[0] * 2.0f);
+                    o[1] = (uint8_t)std::min(255.0f, c.y * q[1] * 2.0f);
+                    o[0] = (uint8_t)std::min(255.0f, c.z * q[2] * 2.0f);
+                }
+        }
+        FILE* f = fopen(path, "wb");
+        if (f) {
+            uint32_t sz = 54 + (uint32_t)rows.size();
+            uint8_t hd[54] = {'B', 'M'};
+            memcpy(hd + 2, &sz, 4);
+            uint32_t off = 54, hs = 40, w32 = Wd, h32 = T, img = (uint32_t)rows.size();
+            uint16_t planes = 1, bpp = 24;
+            memcpy(hd + 10, &off, 4); memcpy(hd + 14, &hs, 4); memcpy(hd + 18, &w32, 4); memcpy(hd + 22, &h32, 4);
+            memcpy(hd + 26, &planes, 2); memcpy(hd + 28, &bpp, 2); memcpy(hd + 34, &img, 4);
+            fwrite(hd, 1, 54, f);
+            fwrite(rows.data(), 1, rows.size(), f);  // width*3 = 1104, a multiple of 4: no row padding
+            fclose(f);
+        }
+        R.shutdown();
+        return 0;
+    }
     W.init();
     findArenas();
     spawnPoint = {0, terrainHeight(0, 0), 0};
