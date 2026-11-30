@@ -3,13 +3,19 @@
 #include <cstring>
 #include <algorithm>
 
-std::vector<Slot> pack(24);
-int packSize = 24;
+std::vector<Slot> pack(HOTBAR + 24);  // slots 0-9 are the hotbar
+int packSize = HOTBAR + 24;
 std::unordered_map<int64_t, std::vector<Slot>> chests;
 std::vector<Drop> drops;
 
 int stackMax(int item) {
+    if (isToolItem(item)) return 1;
+    if (isPieceItem(item)) {
+        PieceShape sh = PIECES[item - ID_PIECE].shape;
+        return sh == SH_SLAB || sh == SH_STAIRS ? 99 : 16;
+    }
     switch (item) {
+    case IT_SAND: case IT_PLANKS: case IT_BRICKS: return 99;
     case IT_WOOD: case IT_STONE: case IT_DIRT: return 99;
     case IT_COPPER: case IT_IRON: case IT_GOLD: case IT_GEL: return 50;
     default: return 30;  // gems, berries
@@ -19,7 +25,7 @@ int stackMax(int item) {
 void syncInv() {
     for (int i = 0; i < IT_COUNT; i++) inv[i] = 0;
     for (auto& s : pack)
-        if (s.item >= 0) inv[s.item] += s.count;
+        if (s.item >= 0 && s.item < IT_COUNT) inv[s.item] += s.count;
 }
 
 void setPackSize(int n) {
@@ -52,7 +58,7 @@ int packAdd(int item, int n) {
 }
 
 bool packRemove(int item, int n) {
-    if (inv[item] < n) return false;
+    if (item < 0 || item >= IT_COUNT || inv[item] < n) return false;
     for (int i = (int)pack.size() - 1; i >= 0 && n > 0; i--) {  // take from the last stacks first
         Slot& s = pack[i];
         if (s.item != item) continue;
@@ -69,6 +75,20 @@ int packFreeSlots() {
     int n = 0;
     for (auto& s : pack) n += s.item < 0;
     return n;
+}
+static bool packRoom(int item) {
+    if (packFreeSlots() > 0) return true;
+    for (auto& s : pack) if (s.item == item && s.count < stackMax(item)) return true;
+    return false;
+}
+bool takeHeld(int n) {
+    if (slot < 0 || slot >= HOTBAR) return false;
+    Slot& s = pack[slot];
+    if (s.item < 0 || s.count < n) return false;
+    s.count = (int16_t)(s.count - n);
+    if (s.count <= 0) s = Slot{};
+    syncInv();
+    return true;
 }
 
 void dropItem(v3 p, int item, int count) {
@@ -90,7 +110,7 @@ void updateDrops(float dt) {
         d.t += dt;
         v3 to = P.pos + v3{0, PLAYER_MID, 0} - d.p;
         float dist = len(to);
-        bool canTake = !dead && d.t > 0.8f && (inv[d.item] % stackMax(d.item) != 0 || packFreeSlots() > 0 || inv[d.item] > 0);
+        bool canTake = !dead && d.t > 0.8f && packRoom(d.item);
         if (canTake && dist < 4.5f) {  // drift toward the player once they're close
             d.v = d.v * std::exp(-dt * 6.0f) + to * (dt * 40.0f / std::max(dist, 0.5f));
         } else {
@@ -105,8 +125,8 @@ void updateDrops(float dt) {
             int left = packAdd(d.item, d.count);
             if (left < d.count) {
                 char b[64];
-                snprintf(b, sizeof b, "+%d %s", d.count - left, ITEM_NAMES[d.item]);
-                msg(b, ITEM_COLORS[d.item]);
+                snprintf(b, sizeof b, "+%d %s", d.count - left, itemName(d.item));
+                msg(b, itemColor(d.item));
                 audio::play(SFX_PICKUP, 0.6f, 1.1f);
             }
             d.count = left;
@@ -116,3 +136,12 @@ void updateDrops(float dt) {
 }
 
 int64_t chestKey(const Piece& p) { return ((int64_t)(p.x & 0xfffff) << 40) ^ ((int64_t)(p.y & 0xfffff) << 20) ^ (int64_t)(p.z & 0xfffff); }
+
+// Stack held on the mouse cursor in the inventory screen.
+Slot cursorSlot;
+void returnCursor() {
+    if (cursorSlot.item < 0) return;
+    int left = packAdd(cursorSlot.item, cursorSlot.count);
+    if (left > 0) dropItem(P.pos, cursorSlot.item, left);
+    cursorSlot = Slot{};
+}

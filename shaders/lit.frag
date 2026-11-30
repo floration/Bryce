@@ -31,13 +31,17 @@ void main() {
         // Block terrain: 8x8 pixel textures.
         base *= tileTex(tuv.z - 1.0, tuv.xy) * 0.85;
     } else if (type >= 10) {
-        // Textured block cubes (tree logs, leaves, chests...): pick the face from the local normal.
-        vec3 an = abs(lnrm);
-        vec2 uv = an.x > 0.5 ? tuv.zy : (an.y > 0.5 ? tuv.xz : tuv.xy);
-        uv = uv * vec2(0.5, -0.5) + 0.5;
-        float tile = float(type - 10);
-        // logs: ring texture on top/bottom (tile+1)
-        if ((type - 10 == 9 || type - 10 == 16) && an.y > 0.5) tile = 10.0;
+        // Textured block cubes. 10..39: UVs from world position (grid-aligned blocks, slabs, stairs, trees);
+        // 40+: UVs from the unit cube (held items, drops). Chests pick front/top tiles from the object normal.
+        bool objUV = type >= 40;
+        int tl = objUV ? type - 40 : type - 10;
+        vec3 an = objUV ? abs(lnrm) : abs(N);
+        vec3 q = objUV ? tuv * 0.5 + 0.5 : wp * 0.5;
+        vec2 uv = an.x > 0.5 ? q.zy : (an.y > 0.5 ? q.xz : q.xy);
+        uv.y = -uv.y;  // tile row 0 is the top
+        float tile = float(tl);
+        if ((tl == 9 || tl == 16) && abs(lnrm.y) > 0.5) tile = 10.0;  // log rings
+        if (tl == 13) { if (abs(lnrm.y) > 0.5) tile = 15.0; else if (lnrm.z > 0.5) tile = 14.0; }
         base *= tileTex(tile, uv);
     } else if (type == 2) {
         // Terrain: layered noise breakup and soft strata on steep faces (Bryce-style procedural texture).

@@ -1450,6 +1450,7 @@ void Renderer::createAtlas() {
                 put(t, x, y, r * v, g * v, b * v);
             }
 
+    blockPx = px;
     GpuBuf staging = makeBuffer(px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
     memcpy(staging.map, px.data(), px.size());
     VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};

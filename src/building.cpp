@@ -6,25 +6,25 @@
 
 //                                   W  S  Cu Fe Au Cr Ru Gel Berry
 #define COST(w, s, cu, fe, au, cr, ru, gel) {w, s, cu, fe, au, cr, ru, gel, 0}
+// Placeable items that are not full cubes. Indices are stored in saves (v9+).
+enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
+                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL };
 const PieceDef PIECES[] = {
-    {"Dirt block", SH_VOXEL, {0, 0, 0, 0, 0, 0, 0, 0, 0, 1}, {0.45f, 0.33f, 0.22f}, 0},
-    {"Wood floor", SH_FLOOR, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.62f, 0.44f, 0.27f}, 0},
-    {"Wood wall", SH_WALL, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.6f, 0.42f, 0.26f}, 0},
-    {"Wood block", SH_BLOCK, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.58f, 0.4f, 0.24f}, 0},
-    {"Wood stairs", SH_STAIRS, COST(1, 0, 0, 0, 0, 0, 0, 0), {0.62f, 0.44f, 0.27f}, 0},
-    {"Stone floor", SH_FLOOR, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
-    {"Stone wall", SH_WALL, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.6f, 0.6f, 0.62f}, 0},
-    {"Stone block", SH_BLOCK, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.58f, 0.58f, 0.6f}, 0},
-    {"Stone stairs", SH_STAIRS, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
-    {"Wood door", SH_DOOR, COST(2, 0, 0, 0, 0, 0, 0, 0), {0.55f, 0.38f, 0.22f}, 0},
-    {"Stone door", SH_DOOR, COST(1, 2, 0, 0, 0, 0, 0, 0), {0.55f, 0.55f, 0.58f}, 0},
-    {"Storage chest", SH_CHEST, COST(8, 0, 0, 0, 0, 0, 0, 0), {0.55f, 0.36f, 0.2f}, 0},
-    {"Campfire", SH_CAMPFIRE, COST(5, 4, 0, 0, 0, 0, 0, 0), {0.5f, 0.35f, 0.2f}, 0},
-    {"Bed", SH_BED, COST(10, 0, 0, 0, 0, 0, 0, 4), {0.75f, 0.25f, 0.25f}, 0},
-    {"Lamp", SH_LAMP, COST(1, 0, 0, 0, 0, 0, 0, 1), {1.0f, 0.85f, 0.5f}, 0},
-    {"Workbench", SH_WORKBENCH, COST(12, 4, 0, 0, 0, 0, 0, 0), {0.6f, 0.42f, 0.26f}, 0},
-    {"Forge", SH_FORGE, COST(0, 20, 6, 0, 0, 0, 0, 0), {0.45f, 0.42f, 0.4f}, 0},
-    {"Arcane Anvil", SH_ANVIL, COST(0, 0, 0, 10, 6, 4, 0, 0), {0.25f, 0.22f, 0.3f}, 2},
+    {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
+    {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
+    {"Brick slab", SH_SLAB, {0.5f, 0.5f, 0.52f}, TL_BRICKS, 0},
+    {"Brick stairs", SH_STAIRS, {0.5f, 0.5f, 0.52f}, TL_BRICKS, 0},
+    {"Stone slab", SH_SLAB, {0.5f, 0.48f, 0.46f}, TL_STONE, 0},
+    {"Stone stairs", SH_STAIRS, {0.5f, 0.48f, 0.46f}, TL_STONE, 0},
+    {"Wood door", SH_DOOR, {0.55f, 0.38f, 0.22f}, -1, 0},
+    {"Stone door", SH_DOOR, {0.55f, 0.55f, 0.58f}, -1, 0},
+    {"Chest", SH_CHEST, {0.62f, 0.42f, 0.24f}, TL_CHEST_SIDE, 0},
+    {"Campfire", SH_CAMPFIRE, {0.5f, 0.35f, 0.2f}, -1, 0},
+    {"Bed", SH_BED, {0.75f, 0.25f, 0.25f}, -1, 0},
+    {"Lamp", SH_LAMP, {1.0f, 0.85f, 0.5f}, -1, 0},
+    {"Workbench", SH_WORKBENCH, {0.6f, 0.42f, 0.26f}, -1, 0},
+    {"Forge", SH_FORGE, {0.45f, 0.42f, 0.4f}, -1, 0},
+    {"Arcane Anvil", SH_ANVIL, {0.25f, 0.22f, 0.3f}, -1, 2},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -40,11 +40,31 @@ const ToolDef TOOLS[TOOL_COUNT] = {
     {"Spark Blaster", TK_BLASTER, 18, 0, 0.22f, 0.6f, 3, true, false, {0.4f, 0.95f, 1.0f}},
     {"Crystal Drill", TK_DRILL, 18, 3.0f, 0.4f, 3.8f, 4, false, false, {0.5f, 0.9f, 1.0f}},
     {"Prism Lance", TK_LANCE, 46, 0, 0.32f, 0.9f, 4, true, true, {1.0f, 0.4f, 0.8f}},
-    {"Build Hammer", TK_HAMMER, 5, 2.4f, 0.5f, 0.3f, 0, false, false, {0.4f, 0.4f, 0.45f}},
+    {"Hand", TK_HAND, 4, 2.4f, 0.4f, 0.5f, 0, false, false, {0.85f, 0.68f, 0.55f}},
 };
 const ArmorDef ARMOR[5] = {{"No armor", 0}, {"Gel Armor", 20}, {"Copper Armor", 45}, {"Iron Armor", 80}, {"Crystal Armor", 130}};
 
+//                                    W  S  Cu Fe Au Cr Ru Gel Be Di Sa Planks Bricks
+#define COSTB(w, s, cu, fe, gel, pl, br) {w, s, cu, fe, 0, 0, 0, gel, 0, 0, 0, pl, br}
+#define PI_(i) (ID_PIECE + (i))
 const Recipe RECIPES[] = {
+    {"Planks x4", "From one log", ST_HAND, COSTB(1, 0, 0, 0, 0, 0, 0), RK_ITEM, IT_PLANKS, 0, 4},
+    {"Workbench", "Crafting station, tier 1", ST_HAND, COSTB(0, 4, 0, 0, 0, 8, 0), RK_ITEM, PI_(P_WORKBENCH), 0, 1},
+    {"Chest", "Stores 50 stacks", ST_HAND, COSTB(0, 0, 0, 0, 0, 8, 0), RK_ITEM, PI_(P_CHEST), 0, 1},
+    {"Plank slab x6", "Half block", ST_HAND, COSTB(0, 0, 0, 0, 0, 3, 0), RK_ITEM, PI_(P_PLANK_SLAB), 0, 6},
+    {"Plank stairs x4", "", ST_HAND, COSTB(0, 0, 0, 0, 0, 6, 0), RK_ITEM, PI_(P_PLANK_STAIRS), 0, 4},
+    {"Wood door", "Two blocks tall, F / RMB", ST_HAND, COSTB(0, 0, 0, 0, 0, 6, 0), RK_ITEM, PI_(P_WOOD_DOOR), 0, 1},
+    {"Campfire", "Repels mobs", ST_HAND, COSTB(3, 4, 0, 0, 0, 0, 0), RK_ITEM, PI_(P_CAMPFIRE), 0, 1},
+    {"Lamp x2", "Light", ST_HAND, COSTB(1, 0, 0, 0, 1, 0, 0), RK_ITEM, PI_(P_LAMP), 0, 2},
+    {"Stone slab x6", "Half block", ST_HAND, COSTB(0, 3, 0, 0, 0, 0, 0), RK_ITEM, PI_(P_STONE_SLAB), 0, 6},
+    {"Stone stairs x4", "", ST_HAND, COSTB(0, 6, 0, 0, 0, 0, 0), RK_ITEM, PI_(P_STONE_STAIRS), 0, 4},
+    {"Stone bricks x4", "Building block", ST_WORKBENCH, COSTB(0, 4, 0, 0, 0, 0, 0), RK_ITEM, IT_BRICKS, 0, 4},
+    {"Brick slab x6", "Half block", ST_WORKBENCH, COSTB(0, 0, 0, 0, 0, 0, 3), RK_ITEM, PI_(P_BRICK_SLAB), 0, 6},
+    {"Brick stairs x4", "", ST_WORKBENCH, COSTB(0, 0, 0, 0, 0, 0, 6), RK_ITEM, PI_(P_BRICK_STAIRS), 0, 4},
+    {"Stone door", "Two blocks tall", ST_WORKBENCH, COSTB(0, 0, 0, 0, 0, 2, 4), RK_ITEM, PI_(P_STONE_DOOR), 0, 1},
+    {"Bed", "Sets your respawn point", ST_WORKBENCH, COSTB(0, 0, 0, 0, 4, 6, 0), RK_ITEM, PI_(P_BED), 0, 1},
+    {"Forge", "Crafting station, tier 2", ST_WORKBENCH, COSTB(0, 20, 6, 0, 0, 0, 0), RK_ITEM, PI_(P_FORGE), 0, 1},
+    {"Arcane Anvil", "Crafting station, tier 3", ST_FORGE, {0, 0, 0, 10, 6, 4, 0, 0, 0}, RK_ITEM, PI_(P_ANVIL), 2, 1},
     {"Stone Axe", "16 dmg, fast on wood", ST_WORKBENCH, COST(8, 6, 0, 0, 0, 0, 0, 0), RK_TOOL, T_STONE_AXE, 0},
     {"Stone Pick", "Mines copper", ST_WORKBENCH, COST(6, 8, 0, 0, 0, 0, 0, 0), RK_TOOL, T_STONE_PICK, 0},
     {"Gel Armor", "+20 max HP", ST_WORKBENCH, COST(8, 0, 0, 0, 0, 0, 0, 12), RK_ARMOR, 1, 0},
@@ -61,23 +81,42 @@ const Recipe RECIPES[] = {
     {"Prism Lance", "Ranged 46 dmg, pierces", ST_ANVIL, COST(0, 0, 0, 0, 8, 12, 6, 0), RK_TOOL, T_PRISM_LANCE, 2},
     {"Crystal Armor", "+130 max HP", ST_ANVIL, COST(0, 0, 0, 0, 6, 14, 4, 0), RK_ARMOR, 4, 2},
     {"Dash Boots", "Q to dash", ST_ANVIL, COST(0, 0, 0, 0, 0, 8, 0, 12), RK_DASH, 1, 2},
-    {"Gel Satchel", "Backpack 24 -> 32 slots", ST_WORKBENCH, COST(6, 0, 0, 0, 0, 0, 0, 10), RK_PACK, 32, 0},
-    {"Explorer's Pack", "Backpack 32 -> 40 slots", ST_FORGE, COST(0, 0, 8, 6, 0, 0, 0, 12), RK_PACK, 40, 1},
+    {"Gel Satchel", "Backpack 24 -> 32 slots", ST_WORKBENCH, COST(6, 0, 0, 0, 0, 0, 0, 10), RK_PACK, HOTBAR + 32, 0},
+    {"Explorer's Pack", "Backpack 32 -> 40 slots", ST_FORGE, COST(0, 0, 8, 6, 0, 0, 0, 12), RK_PACK, HOTBAR + 40, 1},
 };
 const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
 std::vector<Piece> pieces;
 bool hasBedSpawn = false;
-int buildPiece = 0, buildRot = 0;
-bool ghostValid = false;
+bool ghostValid = false, ghostShow = false, ghostVoxel = false;
 Piece ghost{};
+float mineFrac = 0;
+v3 mineCell{0, 0, 0};
+
+const char* itemName(int id) {
+    if (id >= 0 && id < IT_COUNT) return ITEM_NAMES[id];
+    if (isToolItem(id)) return TOOLS[id - ID_TOOL].name;
+    if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].name;
+    return "?";
+}
+v3 itemColor(int id) {
+    if (id >= 0 && id < IT_COUNT) return itemBlock(id) != B_AIR ? blockBaseColor(itemBlock(id)) : ITEM_COLORS[id];
+    if (isToolItem(id)) return TOOLS[id - ID_TOOL].color;
+    if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].color;
+    return {1, 0, 1};
+}
+int itemTile(int id) {
+    if (id >= 0 && id < IT_COUNT) { uint8_t b = itemBlock(id); return b != B_AIR ? blockTile(b, 0) : -1; }
+    if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].tile;
+    return -1;
+}
 
 float Player::maxHp() const { return 100.0f + ARMOR[G.armor].hp + G.vitality * 10.0f; }
 
 // ---------------- collision geometry ----------------
 bool isFurniture(int def) {
     PieceShape s = PIECES[def].shape;
-    return s >= SH_WORKBENCH && s != SH_DOOR && s != SH_VOXEL;
+    return s >= SH_WORKBENCH && s != SH_DOOR && s != SH_VOXEL && s != SH_SLAB;
 }
 v3 pieceOrigin(const Piece& p) { return {p.x * CELL, p.y * CELL, p.z * CELL}; }
 v3 pieceCenter(const Piece& p) {
@@ -95,6 +134,10 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     v3 o = pieceOrigin(p);
     switch (PIECES[p.def].shape) {
     case SH_FLOOR: out.push_back(cellBox(o, {0, 0, 0}, {2, 0.3f, 2})); break;
+    case SH_SLAB:
+        if (p.rot & 4) out.push_back(cellBox(o, {0, 1, 0}, {2, 2, 2}));
+        else out.push_back(cellBox(o, {0, 0, 0}, {2, 1, 2}));
+        break;
     case SH_WALL: {
         static const v3 mn[4] = {{0, 0, 0}, {1.7f, 0, 0}, {0, 0, 1.7f}, {0, 0, 0}};
         static const v3 mx[4] = {{2, 2, 0.3f}, {2, 2, 2}, {2, 2, 2}, {0.3f, 2, 2}};
@@ -115,6 +158,8 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
             float a = i * 1.0f, b = a + 1.0f, h = (i + 1) * 1.0f;
             // rot 0: rises toward -z
             v3 mn, mx;
+            if (i == 0) h = 1.0f;
+            else { a = 1.0f; b = 2.0f; h = 2.0f; }
             switch (p.rot & 3) {
             case 0: mn = {0, 0, 2 - b}; mx = {2, h, 2 - a}; break;
             case 1: mn = {a, 0, 0}; mx = {b, h, 2}; break;
@@ -131,7 +176,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_CAMPFIRE: break;  // walk-through
     case SH_BED: out.push_back({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.55f, 1.8f}}); break;
     case SH_VOXEL: out.push_back(cellBox(o, {0, 0, 0}, {2, 2, 2})); break;  // ghost only
-    case SH_CHEST: out.push_back({o + v3{0.3f, 0, 0.5f}, o + v3{1.7f, 1.1f, 1.5f}}); break;
+    case SH_CHEST: out.push_back({o + v3{0.12f, 0, 0.12f}, o + v3{1.88f, 1.76f, 1.88f}}); break;
     default: break;
     }
 }
@@ -215,6 +260,11 @@ bool rayBoxes(v3 o, v3 d, float maxT, float& tOut, v3& nOut, int* pieceIdx) {
     return hit;
 }
 
+static void giveOrDrop(int item, int n, v3 at) {
+    int left = packAdd(item, n);
+    if (left > 0) dropItem(at, item, left);
+}
+
 // ---------------- crafting ----------------
 bool canAfford(const int* cost) {
     for (int i = 0; i < IT_COUNT; i++)
@@ -236,12 +286,13 @@ int nearStation(int station) {
 bool recipeOwned(int i) {
     const Recipe& r = RECIPES[i];
     switch (r.kind) {
-    case RK_TOOL: return G.owned[r.value] || toolSuperseded(r.value);
+    case RK_TOOL: return hasToolOrBetter(r.value);
     case RK_ARMOR: return G.armor >= r.value;
     case RK_SPRINT: return G.sprintBoots;
     case RK_JUMP: return G.jumpBoots;
     case RK_DASH: return G.dashBoots;
     case RK_PACK: return packSize >= r.value;
+    case RK_ITEM: return false;  // always craftable again
     default: return false;
     }
 }
@@ -263,6 +314,7 @@ void craft(int i) {
     case RK_JUMP: G.jumpBoots = true; break;
     case RK_DASH: G.dashBoots = true; break;
     case RK_PACK: setPackSize(r.value); break;
+    case RK_ITEM: giveOrDrop(r.value, r.count, P.pos); break;
     default: break;
     }
     msg(std::string("Crafted ") + r.name + "!", {1, 0.9f, 0.5f});
@@ -270,122 +322,197 @@ void craft(int i) {
     audio::play(SFX_HARVEST_ORE, 0.6f, 0.7f);
 }
 
-// ---------------- build mode ----------------
-static int layerOf(const Piece& p) {
-    PieceShape s = PIECES[p.def].shape;
-    if (s == SH_FLOOR) return 0;
-    if (s == SH_WALL || s == SH_DOOR) return 1 + (p.rot & 3);
-    return 5;
-}
-static int findPiece(int x, int y, int z, int layer) {
+// ---------------- placing and mining ----------------
+// Index of the piece occupying a block cell (doors fill two cells), or -1.
+static int pieceAt(int x, int y, int z) {
     for (size_t i = 0; i < pieces.size(); i++) {
         const Piece& p = pieces[i];
-        if (p.x == x && p.y == y && p.z == z && layerOf(p) == layer) return (int)i;
+        if (p.x != x || p.z != z) continue;
+        if (p.y == y || (p.y == y - 1 && PIECES[p.def].shape == SH_DOOR)) return (int)i;
     }
     return -1;
 }
+static int layerOf(const Piece& p) { (void)p; return 5; }  // legacy saves: one piece per cell
 
-void updateBuild(float dt, bool lmb, bool rmb) {
-    (void)dt;
-    static float placeCd = 0;
-    placeCd -= dt;
-    ghostValid = false;
-    v3 o = eye, d = camF;
-    float maxT = 12;
+struct Aim {
+    bool hit = false, piece = false;
+    int pidx = -1;         // piece index (piece hits), -1 for ruin/arena geometry
+    int cell[3] = {0, 0, 0}, n[3] = {0, 1, 0};
+    v3 p{0, 0, 0}, nrm{0, 1, 0};
+    float t = 0;
+};
+static Aim aimAt(float maxT) {
+    Aim a;
     float tb;
     v3 nb{0, 1, 0};
     int pidx = -1;
-    bool hitBox = rayBoxes(o, d, maxT, tb, nb, &pidx);
-    int thb[3], thn[3] = {0, 1, 0};
-    float tt = raycastBlocks(o, d, maxT, thb, thn);
-    bool hitT = tt > 0;
-    if (!hitBox && !hitT) return;
-    if (rmb && placeCd <= 0 && hitBox && pidx >= 0 && (!hitT || tb <= tt)) {
-        const Piece pc = pieces[pidx];
-        for (int i = 0; i < IT_COUNT; i++) if (PIECES[pc.def].cost[i]) addItem((Item)i, PIECES[pc.def].cost[i], true);
-        if (PIECES[pc.def].shape == SH_CHEST) {  // a removed chest spills its contents
-            auto it = chests.find(chestKey(pc));
-            if (it != chests.end()) {
-                for (auto& sl : it->second) if (sl.item >= 0) dropItem(pieceCenter(pc), sl.item, sl.count);
-                chests.erase(it);
-            }
+    bool hitBox = rayBoxes(eye, camF, maxT, tb, nb, &pidx);
+    int hb[3], hn[3] = {0, 1, 0};
+    float tt = raycastBlocks(eye, camF, maxT, hb, hn);
+    if (hitBox && (tt < 0 || tb <= tt)) {
+        a.hit = true;
+        a.piece = true;
+        a.pidx = pidx;
+        a.t = tb;
+        a.p = eye + camF * tb;
+        a.nrm = nb;
+        v3 in = a.p - nb * 0.05f;
+        a.cell[0] = vfloor(in.x); a.cell[1] = vfloor(in.y); a.cell[2] = vfloor(in.z);
+        a.n[0] = (int)std::lround(nb.x); a.n[1] = (int)std::lround(nb.y); a.n[2] = (int)std::lround(nb.z);
+    } else if (tt >= 0) {
+        a.hit = true;
+        a.t = tt;
+        a.p = eye + camF * tt;
+        for (int k = 0; k < 3; k++) { a.cell[k] = hb[k]; a.n[k] = hn[k]; }
+        a.nrm = {(float)hn[0], (float)hn[1], (float)hn[2]};
+    }
+    return a;
+}
+constexpr float REACH = 10.0f;  // five blocks
+
+static void spillChest(const Piece& pc) {
+    auto it = chests.find(chestKey(pc));
+    if (it == chests.end()) return;
+    for (auto& sl : it->second) if (sl.item >= 0) dropItem(pieceCenter(pc), sl.item, sl.count);
+    chests.erase(it);
+}
+
+void updateBuild(float dt, bool place) {
+    static float placeCd = 0;
+    placeCd -= dt;
+    ghostValid = ghostShow = ghostVoxel = false;
+    int held = heldItem();
+    uint8_t vox = held >= 0 && held < IT_COUNT ? itemBlock(held) : (uint8_t)B_AIR;
+    bool isPiece = isPieceItem(held) && held - ID_PIECE < PIECE_COUNT;
+    if (vox == B_AIR && !isPiece) return;
+    Aim a = aimAt(REACH);
+    if (!a.hit) return;
+    // The cell in front of the face we hit.
+    int c[3];
+    if (a.piece) {
+        v3 q = a.p + a.nrm * 0.3f;
+        c[0] = vfloor(q.x); c[1] = vfloor(q.y); c[2] = vfloor(q.z);
+    } else
+        for (int k = 0; k < 3; k++) c[k] = a.cell[k] + a.n[k];
+    Piece g{};
+    g.x = c[0]; g.y = c[1]; g.z = c[2];
+    float yaw = std::atan2(camF.x, -camF.z);
+    int q = ((int)std::floor((yaw + PI / 4) / (PI / 2)) % 4 + 4) % 4;  // 0 north(-z),1 east,2 south,3 west
+    g.rot = (uint8_t)q;
+    const PieceDef* def = isPiece ? &PIECES[held - ID_PIECE] : nullptr;
+    if (def) {
+        g.def = (uint8_t)(held - ID_PIECE);
+        if (def->shape == SH_SLAB) {
+            // Upper slab when placed against a ceiling or the top half of a side face.
+            float fy = a.p.y / CELL - std::floor(a.p.y / CELL);
+            bool upper = a.nrm.y < -0.5f || (std::fabs(a.nrm.y) < 0.5f && fy > 0.5f);
+            g.rot = upper ? 4 : 0;
         }
-        pieces.erase(pieces.begin() + pidx);
+        if (def->shape == SH_CHEST || isFurniture(g.def)) g.rot = (uint8_t)((q + 2) & 3);  // face the player
+    }
+    ghost = g;
+    ghostShow = true;
+    ghostVoxel = vox != B_AIR;
+    bool occupied = solidAt(c[0], c[1], c[2]) || pieceAt(c[0], c[1], c[2]) >= 0;
+    if (def && def->shape == SH_DOOR) occupied = occupied || solidAt(c[0], c[1] + 1, c[2]) || pieceAt(c[0], c[1] + 1, c[2]) >= 0;
+    std::vector<Box> bx;
+    if (ghostVoxel) bx.push_back({v3{c[0] * VOX, c[1] * VOX, c[2] * VOX}, v3{(c[0] + 1) * VOX, (c[1] + 1) * VOX, (c[2] + 1) * VOX}});
+    else pieceBoxes(g, bx);
+    bool blocksPlayer = false;
+    Box pb{P.pos + v3{-PLAYER_R, 0.05f, -PLAYER_R}, P.pos + v3{PLAYER_R, PLAYER_H, PLAYER_R}};
+    for (auto& b : bx)
+        if (b.mn.x < pb.mx.x && b.mx.x > pb.mn.x && b.mn.y < pb.mx.y && b.mx.y > pb.mn.y && b.mn.z < pb.mx.z && b.mx.z > pb.mn.z) blocksPlayer = true;
+    bool reqOk = !def || def->req == 0 || (def->req == 2 && G.colossusHeart);
+    ghostValid = !occupied && !blocksPlayer && reqOk;
+    if (!place || placeCd > 0) return;
+    placeCd = 0.22f;
+    if (!reqOk) { msg("Requires the Colossus Heart.", {1, 0.6f, 0.4f}); return; }
+    if (!ghostValid) return;
+    takeHeld(1);
+    if (ghostVoxel) {
+        W.setBlock(R, c[0], c[1], c[2], vox);
+        audio::play(vox == B_STONE || vox == B_BRICKS ? SFX_HARVEST_STONE : SFX_STEP, 0.9f, 0.8f);
+        return;
+    }
+    pieces.push_back(g);
+    if (def->shape == SH_BED) {
+        spawnPoint = pieceOrigin(g) + v3{1.0f, 0.6f, 1.0f};
+        hasBedSpawn = true;
+        msg("Respawn point set at your bed.", {0.7f, 0.9f, 1});
+    }
+    if (def->shape == SH_CHEST) chests[chestKey(g)] = std::vector<Slot>(CHEST_SLOTS);
+    if (def->shape == SH_CAMPFIRE) msg("The fire keeps wild creatures away.", {1, 0.75f, 0.4f});
+    audio::play(def->tile == TL_STONE || def->tile == TL_BRICKS ? SFX_HARVEST_STONE : SFX_HARVEST_WOOD, 0.9f, 1.1f);
+}
+
+// Hold LMB on a block or placed piece to break it; it drops as an item.
+bool mineAimed(float dt) {
+    static int cur[4] = {0, -99999, 0, -1};
+    static float prog = 0, tick = 0;
+    static double lastT = -1;
+    if (gtime - lastT > 0.25) prog = 0;  // let go: progress resets
+    lastT = gtime;
+    mineFrac = 0;
+    Aim a = aimAt(REACH);
+    if (!a.hit || (a.piece && a.pidx < 0)) return false;  // ruins and arenas can't be mined
+    int key[4] = {a.cell[0], a.cell[1], a.cell[2], a.piece ? a.pidx : -1};
+    if (memcmp(key, cur, sizeof key)) { memcpy(cur, key, sizeof key); prog = 0; }
+    const ToolDef& t = TOOLS[curTool()];
+    uint8_t type = B_AIR;
+    const PieceDef* pd = nullptr;
+    float hard;
+    bool stony;
+    const char* name;
+    if (a.piece) {
+        pd = &PIECES[pieces[a.pidx].def];
+        stony = pd->tile == TL_STONE || pd->tile == TL_BRICKS || pd->shape == SH_FORGE || pd->shape == SH_ANVIL || pd == &PIECES[P_STONE_DOOR];
+        hard = stony ? 1.4f : 0.8f;
+        name = pd->name;
+    } else {
+        type = blockAt(a.cell[0], a.cell[1], a.cell[2]);
+        stony = type == B_STONE || type == B_BRICKS;
+        hard = stony ? 1.6f : type == B_SNOW ? 0.35f : (type == B_LOG || type == B_PLANKS) ? 1.0f : 0.6f;
+        name = BLOCK_NAMES[type];
+    }
+    bool woody = !stony && (a.piece || type == B_LOG || type == B_PLANKS);
+    float fit = (stony && (t.kind == TK_PICK || t.kind == TK_DRILL)) || (woody && t.kind == TK_AXE) || (!stony && !woody && (t.kind == TK_PICK || t.kind == TK_DRILL)) ? 1.3f : 0.7f;
+    prog += dt * t.power * fit / hard;
+    mineFrac = std::min(1.0f, prog);
+    mineCell = a.piece ? pieceCenter(pieces[a.pidx]) : v3{(a.cell[0] + 0.5f) * VOX, (a.cell[1] + 0.5f) * VOX, (a.cell[2] + 0.5f) * VOX};
+    extern float swingT;
+    if (swingT <= 0.05f) swingT = 1.0f;
+    char b[64];
+    snprintf(b, sizeof b, "%s  %d%%", name, (int)std::min(99.0f, prog * 100));
+    hudHint = b;
+    v3 dust = a.piece ? pd->color : blockBaseColor(type);
+    tick -= dt;
+    if (tick <= 0) {
+        tick = 0.25f;
+        audio::play(stony ? SFX_HARVEST_STONE : woody ? SFX_HARVEST_WOOD : SFX_STEP, 0.6f, rng.range(0.8f, 1.0f));
+        burst(a.p, dust, 4, 3, 0.08f, 0.5f, true, 0.0f);
+    }
+    if (prog < 1.0f) return true;
+    prog = 0;
+    mineFrac = 0;
+    burst(mineCell, dust, 16, 5, 0.14f, 0.8f, true, 0.0f);
+    audio::play(SFX_BREAK, 0.6f, stony ? 1.1f : 0.8f);
+    if (a.piece) {
+        const Piece pc = pieces[a.pidx];
+        if (PIECES[pc.def].shape == SH_CHEST) spillChest(pc);
+        pieces.erase(pieces.begin() + a.pidx);
+        giveOrDrop(ID_PIECE + pc.def, 1, pieceCenter(pc));
         if (PIECES[pc.def].shape == SH_BED) {
             hasBedSpawn = false;
             for (auto& q : pieces)
                 if (PIECES[q.def].shape == SH_BED) { spawnPoint = pieceOrigin(q) + v3{1.0f, 0.6f, 1.0f}; hasBedSpawn = true; }
             if (!hasBedSpawn) { spawnPoint = {0, terrainHeight(0, 0), 0}; msg("Respawn point reset to the start."); }
         }
-        audio::play(SFX_HARVEST_WOOD, 0.8f, 0.8f);
-        burst(pieceCenter(pc), PIECES[pc.def].color, 14, 4, 0.12f, 0.6f, true, 0.1f);
-        placeCd = 0.2f;
-        return;
+    } else {
+        W.setBlock(R, a.cell[0], a.cell[1], a.cell[2], B_AIR);
+        int it = blockItem(type);
+        if (it >= 0) giveOrDrop(it, 1, mineCell);
     }
-    v3 p;
-    if (hitBox && (!hitT || tb <= tt)) p = o + d * tb + nb * 0.3f;
-    else {
-        p = o + d * tt + v3{(float)thn[0], (float)thn[1], (float)thn[2]} * 0.3f;  // the cell in front of the face we hit
-    }
-    const PieceDef& def = PIECES[buildPiece];
-    Piece g{};
-    g.def = (uint8_t)buildPiece;
-    // Furniture (2x2 footprint) centres on the aim point; blocks snap to the cell under it.
-    float fo = isFurniture(buildPiece) && CELL < 1.5f ? 1.0f : 0.0f;
-    g.x = (int)std::floor((p.x - fo) / CELL);
-    g.y = (int)std::floor(p.y / CELL);
-    g.z = (int)std::floor((p.z - fo) / CELL);
-    // Orientation follows view direction; R rotates by 90°.
-    float yaw = std::atan2(camF.x, -camF.z);
-    int q = ((int)std::floor((yaw + PI / 4) / (PI / 2)) % 4 + 4) % 4;  // 0 north(-z),1 east,2 south,3 west
-    g.rot = (uint8_t)((q + buildRot) & 3);
-    if ((def.shape == SH_WALL || def.shape == SH_DOOR) && hitBox && pidx >= 0 && PIECES[pieces[pidx].def].shape == SH_FLOOR && nb.y > 0.5f) {
-        // Walls on a floor: snap to the edge nearest the aim point.
-        float fx = p.x - g.x * CELL, fz = p.z - g.z * CELL;
-        float dN = fz, dS = CELL - fz, dW = fx, dE = CELL - fx, m = std::min(std::min(dN, dS), std::min(dW, dE));
-        g.rot = (uint8_t)(m == dN ? 0 : m == dE ? 1 : m == dS ? 2 : 3);
-    }
-    ghost = g;
-    bool occupied = findPiece(g.x, g.y, g.z, layerOf(g)) >= 0;
-    if (def.shape == SH_VOXEL && solidAt(g.x, g.y, g.z)) occupied = true;
-    // Doors are two cells tall: keep the edge above (and below for walls) free.
-    if (def.shape == SH_DOOR && findPiece(g.x, g.y + 1, g.z, layerOf(g)) >= 0) occupied = true;
-    if (def.shape == SH_WALL || def.shape == SH_DOOR) {
-        int below = findPiece(g.x, g.y - 1, g.z, layerOf(g));
-        if (below >= 0 && PIECES[pieces[below].def].shape == SH_DOOR) occupied = true;
-    }
-    if (def.shape != SH_FLOOR && def.shape != SH_WALL && def.shape != SH_DOOR && findPiece(g.x, g.y, g.z, 5) >= 0) occupied = true;
-    std::vector<Box> bx;
-    pieceBoxes(g, bx);
-    bool blocksPlayer = false;
-    Box pb{P.pos + v3{-PLAYER_R, 0.05f, -PLAYER_R}, P.pos + v3{PLAYER_R, PLAYER_H, PLAYER_R}};
-    for (auto& b : bx)
-        if (b.mn.x < pb.mx.x && b.mx.x > pb.mn.x && b.mn.y < pb.mx.y && b.mx.y > pb.mn.y && b.mn.z < pb.mx.z && b.mx.z > pb.mn.z) blocksPlayer = true;
-    bool reqOk = def.req == 0 || (def.req == 2 && G.colossusHeart);
-    ghostValid = !occupied && !blocksPlayer && reqOk;
-    bool afford = canAfford(def.cost);
-    if (lmb && placeCd <= 0) {
-        placeCd = 0.18f;
-        if (!reqOk) msg("Requires the Colossus Heart.", {1, 0.6f, 0.4f});
-        else if (!afford) { msg("Not enough materials.", {1, 0.6f, 0.4f}); audio::play(SFX_UI, 0.5f, 0.6f); }
-        else if (ghostValid) {
-            pay(def.cost);
-            if (def.shape == SH_VOXEL) {
-                W.setBlock(R, g.x, g.y, g.z, B_DIRT);
-                audio::play(SFX_STEP, 0.9f, 0.7f);
-                return;
-            }
-            pieces.push_back(g);
-            if (def.shape == SH_BED) {
-                spawnPoint = pieceOrigin(g) + v3{1.0f, 0.6f, 1.0f};
-                hasBedSpawn = true;
-                msg("Respawn point set at your bed.", {0.7f, 0.9f, 1});
-            }
-            if (def.shape == SH_CAMPFIRE) msg("The fire keeps wild creatures away.", {1, 0.75f, 0.4f});
-            audio::play(def.cost[IT_STONE] > 0 ? SFX_HARVEST_STONE : SFX_HARVEST_WOOD, 0.9f, 1.1f);
-        }
-    }
-    if (!afford) ghostValid = false;
+    return true;
 }
 
 // ---------------- save / load ----------------
@@ -398,7 +525,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 8;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 9;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -444,11 +571,11 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 8;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 9;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod) && R1(f, G);
-    for (int i = 0; ok && i < (ver >= 7 ? (int)IT_COUNT : 9); i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 9 ? (int)IT_COUNT : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {
@@ -544,6 +671,36 @@ bool loadGame() {
             }
         setPackSize(std::max(24, (int)pack.size()));
     }
+    if (ver < 9) {
+        // v9: floors/walls are gone. Old pieces become slabs, stairs and full blocks; the hotbar becomes the first 10 slots.
+        static const int OLD_TO_NEW[18] = {-1, P_PLANK_SLAB, -2, -2, P_PLANK_STAIRS, P_BRICK_SLAB, -3, -3, P_BRICK_STAIRS,
+                                           P_WOOD_DOOR, P_STONE_DOOR, P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL};
+        std::vector<Piece> old;
+        old.swap(pieces);
+        std::vector<Piece> walls;
+        for (Piece p : old) {
+            int m = p.def < 18 ? OLD_TO_NEW[p.def] : -1;
+            if (m == -1) continue;
+            if (m <= -2) { p.def = (uint8_t)(m == -2 ? B_PLANKS : B_BRICKS); walls.push_back(p); continue; }
+            p.def = (uint8_t)m;
+            if (PIECES[m].shape == SH_SLAB) p.rot = 0;
+            bool dup = false;
+            for (auto& q : pieces) if (q.x == p.x && q.y == p.y && q.z == p.z) dup = true;
+            if (!dup) pieces.push_back(p);
+        }
+        for (auto& w : walls)
+            if (pieceAt(w.x, w.y, w.z) < 0 && !solidAt(w.x, w.y, w.z)) g_vox[gridKey(w.x, w.z)].push_back({w.y, (uint8_t)w.def});
+        std::vector<Slot> back = pack;
+        pack.assign(HOTBAR, Slot{});
+        int k = 0;
+        for (int i = 0; i < 9; i++) {
+            int t = G.legacyHotbar[i];
+            if (t >= 0 && t < T_HAND && !toolSuperseded(t)) { pack[k].item = (int16_t)(ID_TOOL + t); pack[k].count = 1; k++; }
+        }
+        pack.insert(pack.end(), back.begin(), back.end());
+        setPackSize(HOTBAR + std::max(24, (int)back.size()));
+    }
+    for (auto& c : chests) if (c.second.size() < (size_t)CHEST_SLOTS) c.second.resize(CHEST_SLOTS);
     syncInv();
     fclose(f);
     if (!ok) logf("save file damaged, partially loaded\n");
@@ -561,8 +718,8 @@ void newGame() {
         (void)kv;
     }
     W.releaseAll(R);
-    pack.assign(24, Slot{});
-    setPackSize(24);
+    pack.assign(HOTBAR + 24, Slot{});
+    setPackSize(HOTBAR + 24);
     chests.clear();
     drops.clear();
     syncInv();
@@ -570,7 +727,6 @@ void newGame() {
     hasBedSpawn = false;
     spawnPoint = {0, terrainHeight(0, 0), 0};
     giveTool(T_STICK);
-    giveTool(T_HAMMER);
     bossesBeaten = 0;
     victory = false;
     mobs.clear();
@@ -586,7 +742,7 @@ void newGame() {
 }
 
 // Tools in the same family upgrade in place (tool ids rise with quality within a family).
-static int toolFamily(int t) {
+int toolFamily(int t) {
     switch (TOOLS[t].kind) {
     case TK_STICK: case TK_AXE: return 0;
     case TK_PICK: case TK_DRILL: return 1;
@@ -596,45 +752,46 @@ static int toolFamily(int t) {
     }
 }
 void giveTool(int t) {
-    if (G.owned[t]) return;
+    if (t < 0 || t >= T_HAND) return;
     G.owned[t] = true;
-    // Upgrade: replace a weaker tool of the same family where it sits on the hotbar.
-    for (int i = 0; i < HOTBAR_MAX; i++) {
-        int h = G.hotbar[i];
-        if (h >= 0 && toolFamily(h) == toolFamily(t)) {
-            if (h < t) {
-                G.hotbar[i] = t;
-                slot = i;
-                msg(std::string(TOOLS[h].name) + " upgraded to " + TOOLS[t].name, {0.6f, 1, 0.6f});
-            }
-            return;
-        }
+    // Upgrade: replace a weaker tool of the same family where it sits.
+    for (int i = 0; i < (int)pack.size(); i++) {
+        int id = pack[i].item;
+        if (!isToolItem(id)) continue;
+        int h = id - ID_TOOL;
+        if (toolFamily(h) != toolFamily(t)) continue;
+        if (h >= t) return;  // already have this or better
+        pack[i].item = (int16_t)(ID_TOOL + t);
+        if (i < HOTBAR) slot = i;
+        msg(std::string(TOOLS[h].name) + " upgraded to " + TOOLS[t].name, {0.6f, 1, 0.6f});
+        syncInv();
+        return;
     }
-    for (int i = 0; i < HOTBAR_MAX; i++)
-        if (G.hotbar[i] < 0) {
-            // keep the hammer in the last used slot: insert new tools before it
-            if (t != T_HAMMER) {
-                for (int j = 0; j < i; j++)
-                    if (G.hotbar[j] == T_HAMMER) {
-                        G.hotbar[i] = T_HAMMER;
-                        G.hotbar[j] = t;
-                        slot = j;
-                        return;
-                    }
-            }
-            G.hotbar[i] = t;
-            if (t != T_HAMMER) slot = i;
-            return;
-        }
+    int left = packAdd(ID_TOOL + t, 1);
+    if (left) dropItem(P.pos, ID_TOOL + t, 1);
 }
 bool toolSuperseded(int t) {
-    for (int u = t + 1; u < TOOL_COUNT; u++)
+    for (int u = t + 1; u < T_HAND; u++)
         if (G.owned[u] && toolFamily(u) == toolFamily(t)) return true;
     return false;
 }
+bool hasToolOrBetter(int t) {
+    auto scan = [&](const std::vector<Slot>& v) {
+        for (auto& s : v)
+            if (isToolItem(s.item)) {
+                int u = s.item - ID_TOOL;
+                if (u >= t && toolFamily(u) == toolFamily(t)) return true;
+            }
+        return false;
+    };
+    if (scan(pack)) return true;
+    for (auto& c : chests) if (scan(c.second)) return true;
+    return false;
+}
+int heldItem() { return slot >= 0 && slot < HOTBAR && slot < (int)pack.size() ? pack[slot].item : -1; }
 int curTool() {
-    int t = slot >= 0 && slot < HOTBAR_MAX ? G.hotbar[slot] : -1;
-    return t < 0 ? T_STICK : t;
+    int id = heldItem();
+    return isToolItem(id) ? id - ID_TOOL : T_HAND;
 }
 
 bool losBlocked(v3 a, v3 b) {
@@ -644,11 +801,13 @@ bool losBlocked(v3 a, v3 b) {
     d = d * (1.0f / L);
     float t;
     v3 n;
-    return rayBoxes(a, d, L, t, n, nullptr);
+    if (rayBoxes(a, d, L, t, n, nullptr)) return true;
+    float tb = raycastBlocks(a, d, L - 0.05f);  // placed (and natural) blocks stop attacks too
+    return tb >= 0 && tb < L - 0.05f;
 }
 
 // Door under the crosshair (or, failing that, the nearest door within arm's reach).
-int aimedDoor() {
+int aimedDoor(bool fallback) {
     float best = 7.0f;
     int hit = -1;
     std::vector<Box> bx;
@@ -667,7 +826,7 @@ int aimedDoor() {
             if (rayBox(eye, camF, e, t, n) && t < best) { best = t; hit = (int)i; }
         }
     }
-    if (hit >= 0) return hit;
+    if (hit >= 0 || !fallback) return hit;
     float nd = 3.2f;
     for (size_t i = 0; i < pieces.size(); i++) {
         if (PIECES[pieces[i].def].shape != SH_DOOR) continue;
@@ -678,8 +837,8 @@ int aimedDoor() {
     return hit;
 }
 
-bool toggleDoorAimed() {
-    int hit = aimedDoor();
+bool toggleDoorAimed(bool fallback) {
+    int hit = aimedDoor(fallback);
     if (hit < 0) return false;
     Piece& p = pieces[hit];
     p.open = !p.open;

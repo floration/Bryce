@@ -94,7 +94,8 @@ static bool g_shotMode = false;
 static float g_shotPitch = 0, g_shotYaw = 0;
 static bool keys[256], keysPrev[256];
 bool mouseL = false;
-static bool mouseR = false, mouseLPrev = false;
+static bool mouseR = false, mouseLPrev = false, mouseRPrev = false;
+static int g_prevHeld = -1;
 static float mdx, mdy;
 static int wheel;
 static bool g_fullscreen = false;
@@ -458,48 +459,13 @@ static bool harvest(float dt) {
     return true;
 }
 
-// Break the block under the crosshair (hold RMB). Picks and drills dig fastest.
-static void digGround(float dt) {
-    static int cur[3] = {0, -99999, 0};
-    static float prog = 0, tick = 0;
-    int hb[3], hn[3];
-    float tt = raycastBlocks(eye, camF, 9.0f, hb, hn);
-    if (tt < 0) { prog = 0; return; }
-    float tb;
-    v3 nb;
-    if (rayBoxes(eye, camF, tt, tb, nb, nullptr)) return;
-    if (hb[0] != cur[0] || hb[1] != cur[1] || hb[2] != cur[2]) { cur[0] = hb[0]; cur[1] = hb[1]; cur[2] = hb[2]; prog = 0; }
-    uint8_t type = blockAt(hb[0], hb[1], hb[2]);
-    const ToolDef& t = TOOLS[curTool()];
-    float power = t.power * (t.kind == TK_PICK || t.kind == TK_DRILL ? 1.3f : 0.7f);
-    float hard = type == B_STONE ? 1.6f : (type == B_SNOW ? 0.35f : 0.6f);
-    prog += dt * power / hard;
-    if (swingT <= 0.05f) swingT = 1.0f;
-    v3 p = eye + camF * tt;
-    char b[64];
-    snprintf(b, sizeof b, "Digging %s  %d%%", BLOCK_NAMES[type], (int)std::min(99.0f, prog * 100));
-    hudHint = b;
-    tick -= dt;
-    if (tick <= 0) {
-        tick = 0.25f;
-        audio::play(type == B_STONE ? SFX_HARVEST_STONE : SFX_STEP, 0.6f, rng.range(0.8f, 1.0f));
-        burst(p, type == B_STONE ? v3{0.5f, 0.5f, 0.5f} : v3{0.45f, 0.35f, 0.25f}, 4, 3, 0.08f, 0.5f, true, 0.0f);
-    }
-    if (prog >= 1.0f) {
-        prog = 0;
-        W.setBlock(R, hb[0], hb[1], hb[2], B_AIR);
-        burst(v3{(hb[0] + 0.5f) * VOX, (hb[1] + 0.5f) * VOX, (hb[2] + 0.5f) * VOX}, type == B_STONE ? v3{0.5f, 0.5f, 0.5f} : v3{0.45f, 0.35f, 0.25f}, 16, 5, 0.14f, 0.8f, true, 0.0f);
-        audio::play(SFX_BREAK, 0.6f, type == B_STONE ? 1.1f : 0.8f);
-        if (type == B_STONE) addItem(IT_STONE, 1, true);
-        else if (type != B_SNOW) addItem(IT_DIRT, 1, true);
-    }
-}
-
-static void openChest() {
+static bool openChest() {
+    bool opened = false;
     W.forNearbyRuins(P.pos, 20, [&](Ruin& r) {
-        if (W.openedChests.count(r.id)) return;
+        if (opened || W.openedChests.count(r.id)) return;
         v3 c = ruinChest(r);
         if (len(c - P.pos) > 5.0f) return;
+        opened = true;
         W.openedChests.insert(r.id);
         burst(c + v3{0, 0.8f, 0}, {1, 0.85f, 0.4f}, 40, 8, 0.15f, 1.2f, true, 1.5f);
         audio::play(SFX_PICKUP, 1.0f, 0.75f);
@@ -523,6 +489,7 @@ static void openChest() {
             msg("Vitality Shard! +10 max HP", {1, 0.4f, 0.6f});
         }
     });
+    return opened;
 }
 
 // ============================================================ player
@@ -538,7 +505,7 @@ static void collideBoxes(v3& np, float& vy, bool& onGround) {
                 continue;
             }
             float up = b.mx.y - np.y;
-            if (up <= 1.1f && vy <= 0.5f) {  // step up (stairs, floors)
+            if (up <= STEP_H + 0.01f && vy <= 0.5f) {  // step up (slabs, stairs)
                 np.y = b.mx.y;
                 if (vy < 0) vy = 0;
                 onGround = true;
@@ -619,24 +586,24 @@ static void updatePlayer(float dt) {
         if (keys[VK_SPACE]) P.vel.y += 16.0f * dt;
         if (P.pos.y < SEA_LEVEL - PLAYER_H * 0.85f) P.vel.y += 9.0f * dt;
     } else {
-        P.vel.y -= 24.0f * dt;
+        P.vel.y -= GRAVITY * dt;
     }
     if (P.onGround && onTerrain && slopeDeg > 60) P.vel += downhill * (20.0f * dt);  // too steep to stand: slide
     if (P.onGround) P.jumpsLeft = G.jumpBoots ? 1 : 0;
     if (pressed(VK_SPACE) && !P.inWater) {
         if (P.onGround && !(onTerrain && slopeDeg > 60)) {
-            P.vel.y = 11.0f;
+            P.vel.y = JUMP_V;
             P.onGround = false;
             audio::play(SFX_JUMP, 0.5f);
         } else if (P.jumpsLeft > 0) {
             P.jumpsLeft--;
-            P.vel.y = 11.5f;
+            P.vel.y = JUMP_V * 1.03f;
             burst(P.pos, {0.8f, 0.9f, 1.0f}, 10, 3, 0.08f, 0.4f, false, 1.0f);
             audio::play(SFX_JUMP, 0.6f, 1.4f);
         }
     }
     P.dashCd -= dt;
-    if (G.dashBoots && TOOLS[curTool()].kind != TK_HAMMER && pressed('Q') && P.dashCd <= 0) {
+    if (G.dashBoots && pressed('Q') && P.dashCd <= 0) {
         v3 dd = len(wish) > 0 ? wish : fwd;
         P.vel.x = dd.x * 26;
         P.vel.z = dd.z * 26;
@@ -664,7 +631,7 @@ static void updatePlayer(float dt) {
         if (!bodyHits(tryP)) { np = tryP; continue; }
         v3 up = tryP;
         up.y = (vfloor(np.y + 0.02f) + 1) * VOX;
-        if ((wasGround || P.inWater) && up.y - np.y <= VOX + 0.05f && !bodyHits(up)) {
+        if ((wasGround || P.inWater) && up.y - np.y <= STEP_H + 0.05f && !bodyHits(up)) {
             g_stepSmooth += up.y - np.y;
             np = up;
             continue;
@@ -715,48 +682,30 @@ static void updatePlayer(float dt) {
         }
     }
     if (gtime - P.lastHurt > 6.0 && P.hp < P.maxHp()) P.hp = std::min(P.maxHp(), P.hp + 3.0f * dt);
-    if (pressed('H') && inv[IT_BERRY] > 0 && P.hp < P.maxHp()) {
-        packRemove(IT_BERRY, 1);
+    auto eatBerry = [&](int fromSlot) {
+        if (P.hp >= P.maxHp()) return false;
+        Slot& sl = pack[fromSlot];
+        if (sl.item != IT_BERRY) return false;
+        if (--sl.count <= 0) sl = Slot{};
+        syncInv();
         P.hp = std::min(P.maxHp(), P.hp + 15);
         audio::play(SFX_PICKUP, 0.6f, 0.7f);
         msg("Ate a berry (+15 HP)", ITEM_COLORS[IT_BERRY]);
-    }
-    // E / F: doors first (any tool), then chests.
-    bool eUsed = false;
-    if (pressed('E') || pressed('F')) eUsed = toggleDoorAimed();
-    if (pressed('E') && !eUsed && TOOLS[curTool()].kind != TK_HAMMER) {
-        int ci = aimedChest();
-        if (ci >= 0) {  // open a placed storage chest
-            openChestKey = chestKey(pieces[ci]);
-            if (!chests.count(openChestKey)) chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
-            g_openInventory = true;
-        } else openChest();
-    }
+        return true;
+    };
+    if (pressed('H'))  // quick-eat a berry from the hotbar
+        for (int i = 0; i < HOTBAR; i++) if (eatBerry(i)) break;
 
-    // Hotbar
+    // Hotbar: keys 1-9 and 0, mouse wheel. Only what is in the hotbar can be used.
     int prev = slot;
-    for (int k = 0; k < HOTBAR_MAX; k++)
-        if (pressed('1' + k) && G.hotbar[k] >= 0) slot = k;
-    if (wheel != 0) {
-        int dir = wheel > 0 ? -1 : 1;
-        for (int i = 0; i < HOTBAR_MAX; i++) {
-            slot = (slot + dir + HOTBAR_MAX) % HOTBAR_MAX;
-            if (G.hotbar[slot] >= 0) break;
-        }
-    }
-    if (g_smoke) {
-        int filled = 0;
-        while (filled < HOTBAR_MAX && G.hotbar[filled] >= 0) filled++;
-        slot = ((int)(gtime / 1.5)) % std::max(1, filled);
-    }
+    for (int k = 0; k < HOTBAR; k++)
+        if (pressed(k == 9 ? '0' : '1' + k)) slot = k;
+    if (wheel != 0) slot = ((slot + (wheel > 0 ? -1 : 1)) % HOTBAR + HOTBAR) % HOTBAR;
+    if (g_smoke) slot = ((int)(gtime / 1.5)) % HOTBAR;
     int tid = curTool();
     const ToolDef& T = TOOLS[tid];
-    if (T.kind == TK_HAMMER) {
-        if (pressed('Q')) buildPiece = (buildPiece + PIECE_COUNT - 1) % PIECE_COUNT;
-        if (pressed('E') && !eUsed) buildPiece = (buildPiece + 1) % PIECE_COUNT;
-        if (pressed('R')) buildRot = (buildRot + 1) & 3;
-    }
-    if (slot != prev) { toolSwap = 1.0f; audio::play(SFX_UI, 0.5f); }
+    if (slot != prev || heldItem() != g_prevHeld) { toolSwap = 1.0f; if (slot != prev) audio::play(SFX_UI, 0.5f); }
+    g_prevHeld = heldItem();
     toolSwap = std::max(0.0f, toolSwap - dt * 4.0f);
     fireCd -= dt;
     digCd -= dt;
@@ -766,18 +715,39 @@ static void updatePlayer(float dt) {
     bool trigR = mouseR || (g_smoke && ((int)(gtime * 3)) % 5 == 0);
     hudRes = nullptr;
     hudHint.clear();
-    if (toolSwap < 0.3f && T.kind != TK_HAMMER) {
+    // LMB: attack mobs in reach, otherwise harvest trees/rocks, otherwise mine the block or piece you aim at.
+    if (toolSwap < 0.3f) {
         if (T.ranged) {
             if (trig && fireCd <= 0) fireRanged();
         } else if (trig) {
-            // Mobs in reach get hit; otherwise the swing harvests whatever you aim at.
             if (mobInReach(T)) { if (fireCd <= 0) meleeAttack(); }
-            else if (!harvest(dt) && fireCd <= 0) meleeAttack();
+            else if (!harvest(dt) && !mineAimed(dt) && fireCd <= 0) meleeAttack();
         }
-        if (!trig && trigR) digGround(dt);
     }
-    // Hammer: click places one piece; hold Shift + LMB to paint continuously.
-    if (T.kind == TK_HAMMER) updateBuild(dt, (trig && !mouseLPrev) || (trig && keys[VK_SHIFT]), trigR);
+    // F: doors (with a little aim assist). RMB: use what you aim at (door, chest), else eat / place the held item.
+    if (pressed('F')) {
+        if (!toggleDoorAimed()) {
+            int ci = aimedChest();
+            if (ci >= 0) { openChestKey = chestKey(pieces[ci]); g_openInventory = true; }
+            else openChest();
+        }
+    }
+    static bool rUsed = false;
+    bool rPress = trigR && !mouseRPrev;
+    if (!trigR) rUsed = false;
+    if (rPress && !g_smoke) {
+        int ci;
+        if (toggleDoorAimed(false)) rUsed = true;
+        else if ((ci = aimedChest()) >= 0) {
+            openChestKey = chestKey(pieces[ci]);
+            if (!chests.count(openChestKey)) chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
+            g_openInventory = true;
+            rUsed = true;
+        } else if (openChest()) rUsed = true;
+        else if (heldItem() == IT_BERRY) { eatBerry(slot); rUsed = true; }
+    }
+    updateBuild(dt, trigR && !rUsed && !dead);
+    mouseRPrev = trigR;
     mouseLPrev = trig;
 }
 
@@ -955,19 +925,38 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     P.pos = spawnPoint;
     P.hp = P.maxHp();
     giveTool(T_STICK);
-    giveTool(T_HAMMER);
     slot = 0;
     if (!shotPath.empty()) {
         if (shotTod >= 0) tod = shotTod;
         P.yaw = shotYaw;
         if (strstr(cmdLine, "-settings")) { menuOpen = true; menuMode = 3; }
         if (strstr(cmdLine, "-inv")) {  // test: open the inventory with some items and a chest
+            packAdd(IT_PLANKS, 64); packAdd(IT_BRICKS, 40); packAdd(ID_PIECE + 1, 12); packAdd(ID_PIECE + 0, 20); packAdd(ID_PIECE + 8, 2);
             packAdd(IT_WOOD, 150); packAdd(IT_STONE, 70); packAdd(IT_COPPER, 12); packAdd(IT_GEL, 9); packAdd(IT_RUBY, 3); packAdd(IT_DIRT, 40);
+            giveTool(T_COPPER_PICK);
             openChestKey = 12345;
             chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
             containerAdd(chests[openChestKey], IT_IRON, 33);
             menuOpen = true;
             menuMode = 2;
+        }
+        if (strstr(cmdLine, "-blocks")) {  // test scene: block, slab, stairs and a chest in front of the camera
+            v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
+            auto cellAt = [&](v3 at, int* c) { c[0] = vfloor(at.x); c[2] = vfloor(at.z); c[1] = surfaceTop(c[0], c[2]); };
+            int c[3];
+            uint8_t bl[3] = {B_PLANKS, B_BRICKS, B_LOG};
+            for (int i = 0; i < 3; i++) { cellAt(P.pos + f * 9.0f + r * (float)(i * 2 - 6), c); W.setBlock(R, c[0], c[1], c[2], bl[i]); W.setBlock(R, c[0], c[1] + 1, c[2], bl[i]); }
+            int defs[4] = {0, 1, 3, 8};
+            for (int i = 0; i < 4; i++) {
+                cellAt(P.pos + f * 9.0f + r * (float)(i * 2 + 2), c);
+                Piece pc{};
+                pc.def = (uint8_t)defs[i];
+                pc.x = c[0]; pc.y = c[1]; pc.z = c[2];
+                pc.rot = (uint8_t)(i == 3 ? 2 : 0);
+                pieces.push_back(pc);
+            }
+            packAdd(IT_PLANKS, 30);
+            slot = 1;
         }
         if (strstr(cmdLine, "-lights")) {  // test scene: a campfire, lamps and a forge in front of the camera
             v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
@@ -1027,17 +1016,12 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             else if (menuOpen) { menuOpen = false; openChestKey = -1; setCapture(true); }
             else setCapture(false);
         }
-        if (g_openInventory || (pressed('I') && !(menuOpen && menuMode != 2))) {
+        if (g_openInventory || ((pressed('E') || pressed('I')) && !(menuOpen && menuMode != 2))) {
             if (g_openInventory) { menuOpen = true; }
             else menuOpen = !menuOpen;
             g_openInventory = false;
             menuMode = 2;
             if (!menuOpen) openChestKey = -1;
-            setCapture(!menuOpen);
-            audio::play(SFX_UI, 0.5f);
-        } else if (pressed('B') && !(menuOpen && menuMode == 0)) {
-            menuMode = 1;
-            menuOpen = !menuOpen;
             setCapture(!menuOpen);
             audio::play(SFX_UI, 0.5f);
         } else if ((pressed('C') || pressed(VK_TAB)) && !(menuOpen && menuMode == 1)) {
@@ -1053,6 +1037,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             openChestKey = -1;
             if (wasSettings) saveSettings(); else setCapture(true);
         }
+        if (!(menuOpen && menuMode == 2)) returnCursor();
         if (pressed(VK_F11)) { toggleFullscreen(); S.fullscreen = g_fullscreen; saveSettings(); }
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural

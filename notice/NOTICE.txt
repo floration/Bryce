@@ -1,10 +1,16 @@
-PLAYTEST: settings menu
+PLAYTEST: blocks, hotbar and inventory rework
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe  (old saves convert automatically)
 
-- Esc now opens a pause menu with buttons: Resume, Settings, New world, Save & quit
-- Settings (drag the sliders, click the toggles; changes apply immediately):
-  Field of view, Mouse sensitivity, Master / Music / Effects volume, View distance, Cloud quality,
-  Shadows, V-sync, Fullscreen, Invert mouse Y, Head bob, FPS counter
-- Saved to build\settings.ini, so they stick between sessions
-- Turning V-sync off and Cloud quality down are the biggest frame-rate levers
+- Every block has an 8x8 pixel texture (grass, dirt, sand, stone, snow, logs, leaves, planks, bricks, chest)
+- Building is blocks, slabs and stairs only. Floors, walls and the build hammer are gone.
+  Old floors become slabs, old walls/blocks become full plank or brick blocks.
+- Hotbar is 10 slots (keys 1-0, mouse wheel). Only what's in the hotbar can be used; empty slot = hand.
+- E opens the inventory: LMB pick up/place, RMB half/one, Shift+LMB move across, click outside to drop
+- LMB: attack / harvest / mine the block or piece you aim at (it drops as an item)
+- RMB: open doors and chests, eat a berry, or place the held block / slab / stairs / station
+- Chest: craft it (8 planks), place it, RMB to open: 50 slots (10 x 5)
+- Step-up is 0.6 blocks (slabs and stairs walk up, full blocks need a jump); jump clears 1.3 blocks
+- Crafting (C) now makes items: logs -> planks, Workbench, Chest, slabs, stairs, doors, stations
+
+Things to check: placing slabs on the top half of a wall, stairs facing, chest storage, mining speed.

@@ -141,6 +141,7 @@ struct Renderer {
     VkDeviceMemory atlasMem{};
     VkImageView atlasView{};
     VkSampler atlasSampler{};
+    std::vector<uint8_t> blockPx;  // CPU copy of the block atlas (128x128 RGBA, 128 = 1.0) for HUD icons
     void createAtlas();
     VkImage fontImg{};
     VkDeviceMemory fontMem{};

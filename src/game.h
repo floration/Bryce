@@ -8,10 +8,10 @@
 
 // ---------------- gear ----------------
 // Every tool can attack, harvest and dig; they differ in damage, harvest power and tier.
-enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAMMER };
+enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAND };
 enum ToolId {
     T_STICK, T_STONE_AXE, T_STONE_PICK, T_COPPER_SWORD, T_COPPER_PICK, T_IRON_BLADE, T_IRON_DRILL,
-    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_HAMMER, TOOL_COUNT
+    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
 };
 struct ToolDef {
     const char* name;
@@ -25,11 +25,11 @@ struct ToolDef {
 struct ArmorDef { const char* name; float hp; };
 extern const ToolDef TOOLS[TOOL_COUNT];
 extern const ArmorDef ARMOR[5];
-constexpr int HOTBAR_MAX = 9;
+constexpr int HOTBAR = 10;  // the first 10 inventory slots, keys 1-0
 
 struct Gear {
     bool owned[TOOL_COUNT] = {};
-    int hotbar[HOTBAR_MAX] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
+    int legacyHotbar[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};  // save v8 and older (tool ids)
     int armor = 0;
     bool sprintBoots = false, jumpBoots = false, dashBoots = false;
     int vitality = 0;        // permanent +10 max HP shards
@@ -49,28 +49,43 @@ struct Player {
 };
 
 // ---------------- building ----------------
-enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST };
-struct PieceDef { const char* name; PieceShape shape; int cost[IT_COUNT]; v3 color; int req; };  // req: 0 none, 2 colossus heart
+enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB };
+// Placeable non-cube items: slabs, stairs, doors, chest and stations. tile = 8x8 texture (-1 none).
+struct PieceDef { const char* name; PieceShape shape; v3 color; int tile; int req; };  // req: 0 none, 2 colossus heart
 extern const PieceDef PIECES[];
 extern const int PIECE_COUNT;
-struct Piece { int x, y, z; uint8_t def, rot, open; };  // open: door state
+struct Piece { int x, y, z; uint8_t def, rot, open; };  // rot bits 0-1 facing, bit 2 upper slab; open: door state
 // Building grid: 2-unit blocks. The player is 1.8 blocks tall and doors are 2 blocks tall.
 constexpr float CELL = 2.0f;
 constexpr float PLAYER_H = 1.8f * CELL;      // 3.6 units
 constexpr float PLAYER_R = 0.6f;
 constexpr float EYE_H = 1.6f * CELL;          // eye at 1.6 blocks
 constexpr float PLAYER_MID = PLAYER_H * 0.5f;
+constexpr float STEP_H = 0.6f * CELL;         // auto-step 0.6 blocks: slabs and stairs yes, full blocks need a jump
+constexpr float GRAVITY = 24.0f;
+const float JUMP_V = std::sqrt(2.0f * GRAVITY * 1.3f * CELL);  // jump clears 1.3 blocks
 bool isFurniture(int def);  // 2x2 footprint pieces (stations, bed, lamp, campfire)
 v3 pieceOrigin(const Piece& p);
 v3 pieceCenter(const Piece& p);
 enum Station { ST_HAND, ST_WORKBENCH, ST_FORGE, ST_ANVIL };
 
 // ---------------- crafting ----------------
-enum RecipeKind { RK_TOOL, RK_ARMOR, RK_SPRINT, RK_JUMP, RK_DASH, RK_PACK };
+enum RecipeKind { RK_TOOL, RK_ARMOR, RK_SPRINT, RK_JUMP, RK_DASH, RK_PACK, RK_ITEM };
 void giveTool(int t);
 bool toolSuperseded(int t);  // a better tool of the same family is owned
-int curTool();  // tool id in the selected hotbar slot
-struct Recipe { const char* name; const char* desc; int station; int cost[IT_COUNT]; RecipeKind kind; int value; int req; };  // req 1 warden core, 2 colossus heart
+int curTool();  // tool in the selected hotbar slot, or T_HAND
+int heldItem(); // item id in the selected hotbar slot (-1 empty)
+// RK_ITEM: value = item id, count = how many are made.
+struct Recipe { const char* name; const char* desc; int station; int cost[IT_COUNT]; RecipeKind kind; int value; int req; int count = 1; };  // req 1 warden core, 2 colossus heart
+
+// ---------------- item ids ----------------
+// Slots hold one id space: resources/blocks [0, IT_COUNT), tools ID_TOOL + tool, placeables ID_PIECE + piece def.
+constexpr int ID_TOOL = 100, ID_PIECE = 200;
+inline bool isToolItem(int id) { return id >= ID_TOOL && id < ID_TOOL + TOOL_COUNT; }
+inline bool isPieceItem(int id) { return id >= ID_PIECE && id < ID_PIECE + 64; }
+const char* itemName(int id);
+v3 itemColor(int id);
+int itemTile(int id);  // texture tile for icons and held blocks (-1 none)
 extern const Recipe RECIPES[];
 extern const int RECIPE_COUNT;
 
@@ -146,16 +161,18 @@ void updateRuins(float dt);
 // building.cpp
 void gatherBoxes(v3 p, float rad, std::vector<Box>& out);  // pieces, ruins, arenas
 bool rayBoxes(v3 o, v3 d, float maxT, float& t, v3& n, int* pieceIdx);
-void updateBuild(float dt, bool lmb, bool rmb);
+void updateBuild(float dt, bool place);  // ghost preview + RMB placement of the held block/piece
+bool mineAimed(float dt);  // LMB: break the block or piece under the crosshair; false if nothing in reach
 int nearStation(int station);
 bool canAfford(const int* cost);
 void pay(const int* cost);
 void craft(int recipe);
 bool recipeOwned(int recipe);
 bool recipeUnlocked(int recipe);
-extern int buildPiece, buildRot;
-extern bool ghostValid;
+extern bool ghostValid, ghostShow, ghostVoxel;
 extern Piece ghost;
+extern float mineFrac;  // 0..1 progress on the block being mined
+extern v3 mineCell;     // its centre
 void pieceBoxes(const Piece& p, std::vector<Box>& out);
 void saveGame();
 bool loadGame();
@@ -168,8 +185,8 @@ extern float HW, HH, mouseX, mouseY;
 extern bool menuOpen, menuClick, menuClose;
 extern int menuMode;  // 0 crafting, 1 build menu
 bool losBlocked(v3 a, v3 b);  // walls/buildings between two points
-bool toggleDoorAimed();
-int aimedDoor();
+bool toggleDoorAimed(bool fallback = true);
+int aimedDoor(bool fallback = true);
 extern const Resource* hudRes;
 extern float hudResFrac;
 extern std::string hudHint;
@@ -197,7 +214,7 @@ extern std::vector<Slot> pack;   // backpack slots
 extern int packSize;
 extern std::unordered_map<int64_t, std::vector<Slot>> chests;  // placed storage chests
 extern std::vector<Drop> drops;
-constexpr int CHEST_SLOTS = 20;
+constexpr int CHEST_SLOTS = 50;  // 10 x 5
 int stackMax(int item);
 void syncInv();                  // recompute inv[] totals from the backpack
 void setPackSize(int n);
@@ -205,6 +222,11 @@ int containerAdd(std::vector<Slot>& c, int item, int n);  // returns what did no
 int packAdd(int item, int n);
 bool packRemove(int item, int n);
 int packFreeSlots();
+extern Slot cursorSlot;           // stack carried by the mouse in the inventory screen
+void returnCursor();             // put it back (or drop it) when the screen closes
+bool takeHeld(int n);            // use up n of the item in the selected hotbar slot
+bool hasToolOrBetter(int t);     // that tool (or a better one of its family) is in the pack or a chest
+int toolFamily(int t);
 void dropItem(v3 p, int item, int count);
 void updateDrops(float dt);
 int64_t chestKey(const Piece& p);
