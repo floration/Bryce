@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bryce Sky Editor</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --text:#e6e8ee; --muted:#8a92a3; --accent:#f0b44c; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px/1.35 system-ui, Segoe UI, sans-serif; }
+  #wrap { display:flex; height:100%; }
+  #view { flex:1; position:relative; min-width:0; }
+  canvas { width:100%; height:100%; display:block; cursor:grab; }
+  canvas:active { cursor:grabbing; }
+  #hud { position:absolute; left:10px; top:10px; background:rgba(0,0,0,.45); padding:6px 9px; border-radius:6px; font-size:12px; pointer-events:none; }
+  #panel { width:360px; background:var(--panel); border-left:1px solid var(--line); overflow-y:auto; padding:10px 12px 40px; }
+  h1 { font-size:15px; margin:4px 0 8px; }
+  details { border:1px solid var(--line); border-radius:7px; margin:8px 0; padding:2px 8px 6px; }
+  summary { cursor:pointer; font-weight:600; padding:5px 0; }
+  .row { display:grid; grid-template-columns: 128px 1fr 48px; gap:6px; align-items:center; margin:3px 0; }
+  .row label { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row input[type=range] { width:100%; accent-color:var(--accent); }
+  .row span { text-align:right; font-variant-numeric:tabular-nums; }
+  .chk { display:flex; gap:6px; align-items:center; margin:4px 0; color:var(--muted); }
+  button { background:#262b36; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; cursor:pointer; margin:3px 4px 3px 0; }
+  button:hover { border-color:var(--accent); }
+  textarea { width:100%; height:120px; background:#0b0d11; color:#cfe3c4; border:1px solid var(--line); border-radius:6px; font:11px monospace; }
+  .note { color:var(--muted); font-size:12px; }
+  @media (max-width: 800px) { #wrap { flex-direction:column; } #panel { width:100%; height:50%; } #view { height:50%; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view">
+    <canvas id="c"></canvas>
+    <div id="hud">drag to look around · <span id="fps">-</span> fps</div>
+  </div>
+  <div id="panel">
+    <h1>Bryce Sky Editor</h1>
+    <div class="note">Same math as the game's sky shader. Tune it, then press <b>Copy settings</b> and paste the result to Claude.</div>
+    <div>
+      <button id="copy">Copy settings</button>
+      <button id="reset">Reset to game</button>
+      <label class="chk"><input type="checkbox" id="animate"> animate time of day</label>
+      <label class="chk"><input type="checkbox" id="animClouds" checked> clouds drift</label>
+    </div>
+    <div id="groups"></div>
+    <textarea id="out" placeholder="settings JSON appears here"></textarea>
+  </div>
+</div>
+<script>
+// ---------------------------------------------------------------- parameters
+const LAYERS = ["Stratocumulus (low lumps)", "Cumulus (puffs)", "Altocumulus (cloudlets)", "Altostratus (veil)", "Cirrus (ice streaks)"];
+const LAYER_DEFAULTS = [
+  // on, cover, density, altitude, thickness, scale, erosion, warp, softness, stretch, wind, lightAbsorb
+  [1, 0.30, 0.45, 650, 250, 1.0, 0.25, 0.3, 0.45, 1.0, 0.7, 1.0],
+  [1, 0.55, 0.55, 1000, 600, 1.0, 0.40, 0.2, 0.40, 1.0, 1.0, 1.0],
+  [1, 0.25, 0.35, 2300, 140, 1.0, 0.30, 1.4, 0.30, 1.0, 1.3, 0.6],
+  [1, 0.20, 0.12, 3000, 350, 1.0, 0.10, 0.5, 0.60, 1.0, 1.8, 0.4],
+  [1, 0.40, 0.16, 6000, 250, 1.0, 0.20, 2.0, 0.40, 10.0, 2.5, 0.3],
+];
+const LAYER_FIELDS = [
+  ["on", 0, 1, 1], ["cover", 0, 1, 0.01], ["density", 0, 1.5, 0.01], ["altitude", 200, 9000, 10], ["thickness", 20, 2000, 10],
+  ["scale", 0.2, 4, 0.01], ["erosion", 0, 1, 0.01], ["warp", 0, 3, 0.01], ["softness", 0.05, 1, 0.01], ["stretch", 1, 20, 0.1],
+  ["wind", 0, 5, 0.05], ["lightAbsorb", 0.05, 3, 0.01],
+];
+const GROUPS = {
+  "Camera & time": [
+    ["timeOfDay", 0, 1, 0.001, 0.30], ["yaw", -180, 180, 0.5, 60], ["pitch", -10, 89, 0.5, 18], ["fov", 40, 140, 1, 100],
+    ["renderScale", 0.25, 1, 0.05, 0.5], ["cloudTime", 0, 3000, 1, 200],
+  ],
+  "Atmosphere": [
+    ["sunIntensity", 2, 60, 0.5, 22], ["rayleigh", 0.1, 4, 0.01, 1.0], ["mie", 0, 6, 0.01, 1.0], ["mieG", 0.5, 0.95, 0.005, 0.76],
+    ["exposure", 0.2, 3, 0.01, 0.6], ["nightExposure", 0.5, 4, 0.01, 1.3], ["sunDiscSize", 0.1, 3, 0.01, 1.0], ["sunGlow", 0, 3, 0.01, 1.0],
+  ],
+  "Cloud lighting": [
+    ["steps", 8, 64, 1, 32], ["forwardG", 0.3, 0.95, 0.01, 0.85], ["backG", -0.6, 0, 0.01, -0.3], ["silverLining", 0, 5, 0.05, 2.0],
+    ["multiScatter", 0, 1, 0.01, 0.5], ["ambientSky", 0, 4, 0.05, 2.2], ["groundBounce", 0, 2, 0.05, 1.0], ["powder", 0, 1, 0.01, 0.5],
+    ["cloudSunBoost", 0.5, 6, 0.05, 3.2], ["curvature", 5, 200, 1, 60],
+  ],
+  "Night sky": [
+    ["starDensity", 0, 2, 0.01, 1.0], ["starBrightness", 0, 3, 0.01, 1.0], ["starColor", 0, 1, 0.01, 0.7], ["twinkle", 0, 1, 0.01, 0.25],
+    ["bandWidth", 0.02, 0.4, 0.005, 0.095], ["bandTilt", -90, 90, 1, 20], ["bandStars", 0, 3, 0.01, 1.0], ["bandGlow", 0, 2, 0.01, 0.6],
+    ["bandMottle", 0, 2, 0.01, 0.6], ["dustLanes", 0, 1, 0.01, 0.85], ["coreBrightness", 0, 3, 0.01, 1.0], ["coreWarmth", 0, 1, 0.01, 0.7],
+    ["nebulaCount", 0, 40, 1, 24], ["nebulaSize", 0.2, 3, 0.01, 1.0], ["nebulaIntensity", 0, 3, 0.01, 1.0], ["nebulaFilaments", 0, 1, 0.01, 0.55],
+    ["moonSize", 0.2, 4, 0.01, 1.0], ["moonHalo", 0, 2, 0.01, 1.0], ["airglow", 0, 3, 0.01, 1.0], ["shootingStars", 0, 1, 1, 1],
+  ],
+};
+
+const params = {};
+const defaults = {};
+function setDefaults() {
+  for (const g in GROUPS) for (const [k, , , , d] of GROUPS[g]) { params[k] = d; defaults[k] = d; }
+  params.layers = LAYER_DEFAULTS.map(r => r.slice());
+}
+setDefaults();
+
+// ---------------------------------------------------------------- UI
+const groupsEl = document.getElementById("groups");
+const inputs = [];
+function fmt(v, step) { return step >= 1 ? String(Math.round(v)) : Number(v).toFixed(step < 0.01 ? 3 : 2); }
+function addSlider(parent, label, min, max, step, get, set) {
+  const row = document.createElement("div"); row.className = "row";
+  const l = document.createElement("label"); l.textContent = label; l.title = label;
+  const r = document.createElement("input"); r.type = "range"; r.min = min; r.max = max; r.step = step;
+  const s = document.createElement("span");
+  const sync = () => { r.value = get(); s.textContent = fmt(get(), step); };
+  r.addEventListener("input", () => { set(parseFloat(r.value)); s.textContent = fmt(get(), step); });
+  row.append(l, r, s); parent.appendChild(row); inputs.push(sync); sync();
+}
+function buildUI() {
+  groupsEl.innerHTML = ""; inputs.length = 0;
+  for (const g in GROUPS) {
+    const d = document.createElement("details"); if (g === "Camera & time") d.open = true;
+    const su = document.createElement("summary"); su.textContent = g; d.appendChild(su);
+    for (const [k, mn, mx, st] of GROUPS[g]) addSlider(d, k, mn, mx, st, () => params[k], v => params[k] = v);
+    groupsEl.appendChild(d);
+  }
+  LAYERS.forEach((name, i) => {
+    const d = document.createElement("details");
+    const su = document.createElement("summary"); su.textContent = "Clouds: " + name; d.appendChild(su);
+    LAYER_FIELDS.forEach(([f, mn, mx, st], j) => addSlider(d, f, mn, mx, st, () => params.layers[i][j], v => params.layers[i][j] = v));
+    groupsEl.appendChild(d);
+  });
+}
+buildUI();
+
+document.getElementById("copy").onclick = async () => {
+  const o = {}; for (const k in params) if (k !== "layers") o[k] = +(+params[k]).toFixed(4);
+  o.layers = {}; LAYERS.forEach((n, i) => { const L = {}; LAYER_FIELDS.forEach(([f], j) => L[f] = +(+params.layers[i][j]).toFixed(4)); o.layers[n.split(" ")[0]] = L; });
+  const txt = JSON.stringify(o, null, 1);
+  document.getElementById("out").value = txt;
+  try { await navigator.clipboard.writeText(txt); document.getElementById("copy").textContent = "Copied!"; setTimeout(() => document.getElementById("copy").textContent = "Copy settings", 1500); } catch (e) {}
+};
+document.getElementById("reset").onclick = () => { setDefaults(); buildUI(); };
+
+// ---------------------------------------------------------------- WebGL
+const canvas = document.getElementById("c");
+const gl = canvas.getContext("webgl", { antialias: false, preserveDrawingBuffer: true });
+const VS = `attribute vec2 p; varying vec2 ndc; void main(){ ndc=p; gl_Position=vec4(p,0.,1.); }`;
+const FS = `
+precision highp float;
+varying vec2 ndc;
+uniform vec2 uRes; uniform float uTime, uCloudT;
+uniform vec3 uCamF, uCamR, uCamU; uniform float uTanHalf, uAspect;
+uniform vec3 uSun, uMoon; uniform float uNight;
+uniform float uSunI, uRay, uMie, uMieG, uExposure, uSunDisc, uSunGlow;
+uniform float uSteps, uFwdG, uBackG, uSilver, uMulti, uAmbSky, uGround, uPowder, uCloudSun, uPlanet;
+uniform vec4 uLA[5]; // on*cover, density, altitude, thickness
+uniform vec4 uLB[5]; // scale, erosion, warp, softness
+uniform vec4 uLC[5]; // stretch, wind, absorb, type
+uniform float uStarD, uStarB, uStarC, uTwinkle, uBandW, uBandTilt, uBandStars, uBandGlow, uBandMottle, uLanes, uCore, uCoreWarm;
+uniform float uNebN, uNebSize, uNebI, uNebFil, uMoonSize, uMoonHalo, uAirglow, uShoot;
+const float PI=3.14159265;
+float hash12(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+float hash13(vec3 p3){ p3=fract(p3*.1031); p3+=dot(p3,p3.zyx+31.32); return fract((p3.x+p3.y)*p3.z); }
+vec3 hash33(vec3 p3){ p3=fract(p3*vec3(.1031,.1030,.0973)); p3+=dot(p3,p3.yxz+33.33); return fract((p3.xxy+p3.yxx)*p3.zyx); }
+float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); vec2 w=f*f*(3.-2.*f);
+  return mix(mix(hash12(i),hash12(i+vec2(1,0)),w.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),w.x),w.y); }
+float vnoise3(vec3 p){ vec3 i=floor(p),f=fract(p); vec3 w=f*f*(3.-2.*f);
+  float a=mix(mix(hash13(i),hash13(i+vec3(1,0,0)),w.x),mix(hash13(i+vec3(0,1,0)),hash13(i+vec3(1,1,0)),w.x),w.y);
+  float b=mix(mix(hash13(i+vec3(0,0,1)),hash13(i+vec3(1,0,1)),w.x),mix(hash13(i+vec3(0,1,1)),hash13(i+vec3(1,1,1)),w.x),w.y);
+  return mix(a,b,w.z); }
+float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<6;i++){ s+=a*vnoise(p); p=p*2.07+vec2(3.1,1.7); a*=.5; } return s; }
+float worley2(vec2 p){ vec2 i=floor(p),f=fract(p); float md=1.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 o=hash33(vec3(i+g,3.7)).xy; vec2 r=g+o-f; md=min(md,dot(r,r)); } return sqrt(md); }
+float worley3(vec3 p){ vec3 i=floor(p),f=fract(p); float md=1.; for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec3 g=vec3(x,y,z); vec3 r=g+hash33(i+g)-f; md=min(md,dot(r,r)); } return sqrt(md); }
+float phaseHG(float mu,float g){ float g2=g*g; return (1.-g2)/(4.*PI*pow(1.+g2-2.*g*mu,1.5)); }
+
+// ---- atmosphere ----
+const float Rg=6360e3, Ra=6420e3;
+float sphFar(vec3 ro,vec3 rd,float r){ float b=dot(ro,rd),c=dot(ro,ro)-r*r,h=b*b-c; return h<0.?-1.:-b+sqrt(h); }
+float sphNear(vec3 ro,vec3 rd,float r){ float b=dot(ro,rd),c=dot(ro,ro)-r*r,h=b*b-c; if(h<0.) return -1.; float t=-b-sqrt(h); return t>0.?t:-1.; }
+vec3 atmo(vec3 rd, vec3 L, float I, out vec3 tr){
+  vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6)*uRay; float bM=21e-6*uMie;
+  vec3 ro=vec3(0.,Rg+10.,0.); float tMax=sphFar(ro,rd,Ra); float tg=sphNear(ro,rd,Rg); if(tg>0.) tMax=tg;
+  float seg=tMax/14., t=0., odR=0., odM=0.; vec3 sR=vec3(0.), sM=vec3(0.);
+  for(int i=0;i<14;i++){ vec3 p=ro+rd*(t+seg*.5); float h=length(p)-Rg; float hr=exp(-h/7994.)*seg, hm=exp(-h/1200.)*seg; odR+=hr; odM+=hm;
+    float tL=sphFar(p,L,Ra), sl=tL/5., lR=0., lM=0.; bool lit=true;
+    for(int j=0;j<5;j++){ vec3 q=p+L*(sl*(float(j)+.5)); float hl=length(q)-Rg; if(hl<0.){lit=false;break;} lR+=exp(-hl/7994.)*sl; lM+=exp(-hl/1200.)*sl; }
+    if(lit){ vec3 att=exp(-(bR*(odR+lR)+bM*1.1*(odM+lM))); sR+=att*hr; sM+=att*hm; } t+=seg; }
+  tr=exp(-(bR*odR+bM*1.1*odM));
+  float mu=dot(rd,L), g=uMieG; float pR=3./(16.*PI)*(1.+mu*mu);
+  float pM=3./(8.*PI)*((1.-g*g)*(1.+mu*mu))/((2.+g*g)*pow(1.+g*g-2.*g*mu,1.5));
+  return I*(sR*bR*pR+sM*bM*pM);
+}
+vec3 sunTrans(vec3 L, float alt){ vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6)*uRay; float bM=21e-6*uMie;
+  vec3 ro=vec3(0.,Rg+alt,0.); if(sphNear(ro,L,Rg)>0.) return vec3(0.); float tMax=sphFar(ro,L,Ra), s=tMax/16., oR=0., oM=0.;
+  for(int i=0;i<16;i++){ vec3 p=ro+L*(s*(float(i)+.5)); float h=length(p)-Rg; oR+=exp(-h/7994.)*s; oM+=exp(-h/1200.)*s; }
+  return exp(-(bR*oR+bM*1.1*oM)); }
+
+// ---- clouds ----
+vec2 shell(vec3 ro, vec3 rd, float r){ vec3 c=vec3(ro.x,-uPlanet,ro.z); vec3 oc=ro-c; float b=dot(oc,rd), cc=dot(oc,oc)-r*r, h=b*b-cc; if(h<0.) return vec2(-1.); h=sqrt(h); return vec2(-b-h,-b+h); }
+float altOf(vec3 p){ return length(p-vec3(0.,-uPlanet,0.))-uPlanet; }
+float layerDensity(vec4 A, vec4 B, vec4 C, vec3 p, bool cheap){
+  float h=(altOf(p)-A.z)/A.w; if(h<0.||h>1.||A.x<=0.) return 0.;
+  float type=C.w; float sc=B.x;
+  vec2 wind=vec2(uCloudT*9.,uCloudT*3.5)*C.y;
+  vec3 q=p+vec3(wind.x,uCloudT*.6,wind.y);
+  // optional stretch along the wind (cirrus streaks)
+  vec2 dir=normalize(vec2(.8,.35));
+  vec2 xz=vec2(dot(q.xz,dir), dot(q.xz,vec2(-dir.y,dir.x))*C.x);
+  float soft=B.w;
+  float d=0.;
+  if(type<0.5){ // stratocumulus: broad patches of flattened lumps
+    vec2 s=xz*.0009*sc; s+=vec2(vnoise(s*.5),vnoise(s*.5+5.))*B.z;
+    float patchy=smoothstep(.5-A.x*.5,.5-A.x*.5+soft,fbm(s*.18));
+    float lumps=1.-worley2(s*2.2);
+    float prof=smoothstep(0.,.25,h)*smoothstep(1.,.4+lumps*.3,h);
+    d=clamp(patchy*prof*(.5+lumps*.7)-.2,0.,1.);
+    if(!cheap) d=clamp(d-vnoise3(q*.02*sc)*B.y,0.,1.);
+  } else if(type<1.5){ // cumulus: billowy towers
+    vec2 s=xz*.00032*sc; s+=vec2(vnoise(s),vnoise(s+3.))*B.z*.6;
+    float cov=clamp((fbm(s)-(1.-A.x))*2.2,0.,1.);
+    float top=.35+.65*cov; float prof=smoothstep(0.,.1,h)*smoothstep(top,top*.5,h);
+    float wor=1.-worley3(q*.0026*sc);
+    float base=clamp((cov*prof-(1.-(wor*.65+vnoise3(q*.004*sc)*.35))*.6)/max(soft,.05),0.,1.);
+    if(base>0.&&!cheap){ float det=vnoise3(q*.016*sc)*.6+(1.-worley3(q*.011*sc))*.4; base=clamp(base-det*B.y*(1.-h*.5),0.,1.); }
+    d=base;
+  } else if(type<2.5){ // altocumulus: warped cloudlet fields
+    vec2 s=xz*.0035*sc; s+=vec2(vnoise(s*.6),vnoise(s*.6+5.))*B.z;
+    float cells=1.-worley2(s); float sz=vnoise(s*.35)*.3;
+    float patchy=smoothstep(1.-A.x,1.-A.x+.3,fbm(xz*.00022+3.));
+    d=smoothstep(.6-sz,.6-sz+soft,cells)*(1.-B.y+B.y*vnoise(s*2.3))*patchy*smoothstep(0.,.3,h)*smoothstep(1.,.6,h);
+  } else if(type<3.5){ // altostratus: smooth thin veil
+    vec2 s=xz*.00012*sc; s+=vec2(vnoise(s*2.),0.)*B.z;
+    d=smoothstep(1.-A.x,1.-A.x+soft,fbm(s))*(1.-B.y*vnoise(s*30.));
+  } else { // cirrus: wind-stretched ice streaks with hooks
+    vec2 s=xz*vec2(.0011,.0011)*sc; s+=vec2(fbm(s*.5)*B.z,0.);
+    float v=fbm(s*vec2(.1,1.));
+    float hooks=vnoise(xz*.0004*sc);
+    d=smoothstep(.5,.5+soft,v)*smoothstep(1.-A.x,1.-A.x+.3,hooks)*(1.-B.y*vnoise(s*8.))*smoothstep(0.,.3,h)*smoothstep(1.,.6,h);
+  }
+  return d*A.y;
+}
+vec4 cloudLayer(vec4 A, vec4 B, vec4 C, vec3 ro, vec3 rd, vec3 L, vec3 lc, vec3 skyAmb, vec3 gAmb){
+  if(A.x<=0.||rd.y<-.02) return vec4(0.,0.,0.,1.);
+  float t0=shell(ro,rd,uPlanet+A.z).y, t1=shell(ro,rd,uPlanet+A.z+A.w).y;
+  if(t0<=0.||t1<=t0) return vec4(0.,0.,0.,1.);
+  t1=min(t1,t0+A.w*14.);
+  float type=C.w; float n=type<1.5?uSteps:max(6.,uSteps*.3);
+  float dt=(t1-t0)/n; float t=t0+dt*hash12(gl_FragCoord.xy+fract(uTime*7.13)*97.);
+  float T=1.; vec3 S=vec3(0.); float mu=dot(rd,L);
+  float sigma=.03*C.z;
+  for(int k=0;k<64;k++){ if(float(k)>=n) break;
+    vec3 p=ro+rd*t; float d=layerDensity(A,B,C,p,false);
+    if(d>.002){
+      float od=0., prev=0.;
+      for(int j=0;j<3;j++){ float s=A.w*(j==0?.15:(j==1?.45:1.1)); od+=layerDensity(A,B,C,p+L*s,true)*(s-prev); prev=s; }
+      float h=clamp((altOf(p)-A.z)/A.w,0.,1.);
+      vec3 dir=vec3(0.); float a=1., bb=1., c=1.;
+      for(int o=0;o<3;o++){ float ph=mix(phaseHG(mu,uFwdG*c),phaseHG(mu,uBackG*c),.3)*4.*PI; dir+=lc*a*exp(-od*sigma*bb)*ph; a*=uMulti; bb*=.5; c*=.5; }
+      dir+=lc*phaseHG(mu,.9)*exp(-od*sigma*.3)*(1.-min(d,1.))*uSilver;
+      float powder=1.-exp(-d*5.);
+      vec3 amb=mix(gAmb,skyAmb,smoothstep(0.,.8,h));
+      vec3 lum=dir*mix(1.-uPowder,1.,powder)+amb*(.65+.35*h);
+      float dT=exp(-d*sigma*dt); S+=T*lum*(1.-dT); T*=dT; if(T<.02) break;
+    }
+    t+=dt; }
+  return vec4(S,T);
+}
+
+// ---- night ----
+mat3 rotAxis(vec3 a,float ang){ float s=sin(ang),c=cos(ang),oc=1.-c;
+  return mat3(oc*a.x*a.x+c,oc*a.x*a.y+a.z*s,oc*a.z*a.x-a.y*s, oc*a.x*a.y-a.z*s,oc*a.y*a.y+c,oc*a.y*a.z+a.x*s, oc*a.z*a.x+a.y*s,oc*a.y*a.z-a.x*s,oc*a.z*a.z+c); }
+vec3 starLayer(vec3 d,float scale,float thr,float bright){
+  vec3 p=d*scale, cell=floor(p); vec3 h=hash33(cell); if(h.x<thr) return vec3(0.);
+  vec3 cen=cell+.25+h*.5; float dist=length(p-cen); float core=exp(-dist*dist*60.);
+  float tp=hash13(cell+7.7);
+  vec3 col=tp<.25?vec3(1.,.72,.5):tp<.55?vec3(1.,.95,.88):tp<.85?vec3(.82,.9,1.):vec3(.65,.78,1.);
+  col=mix(vec3(1.),col,uStarC);
+  float tw=1.-uTwinkle+uTwinkle*sin(uTime*(2.+h.y*4.)+h.z*60.);
+  float mag=pow((h.x-thr)/(1.-thr),2.5);
+  return col*core*mag*bright*tw*uStarB;
+}
+vec3 nightSky(vec3 d){
+  vec3 pole=normalize(vec3(0.,.8,-.6));
+  vec3 sd=rotAxis(pole,-uTime*0.0)*d;
+  vec3 col=vec3(0.);
+  float tilt=radians(uBandTilt);
+  vec3 gN=normalize(vec3(.35*cos(tilt),.25+sin(tilt),.9));
+  vec3 gC=normalize(cross(gN,vec3(0.,1.,0.))); vec3 gB=cross(gN,gC);
+  float b=dot(sd,gN), ga=atan(dot(sd,gB),dot(sd,gC));
+  float w2=uBandW*uBandW;
+  float band=exp(-b*b/w2), bulge=exp(-ga*ga*4.)*exp(-b*b/(w2*2.2));
+  float clump=fbm(vec2(ga*3.,b*9.)+2.);
+  float lane=smoothstep(.5,.72,fbm(vec2(ga*2.5+7.,b*8.)))*exp(-b*b/(w2*.2))*uLanes;
+  float dens=clamp((band*(.35+.9*clump)+bulge*.8*uCore)*(1.-.85*lane),0.,1.5);
+  vec3 gcol=mix(vec3(.6,.72,1.),vec3(1.,.8,.55),clamp(bulge*1.8*uCoreWarm,0.,1.));
+  col+=gcol*dens*.09*uBandGlow;
+  col+=gcol*dens*smoothstep(.35,.85,fbm(vec2(ga*70.,b*95.)))*.09*uBandMottle;
+  float sd2=uStarD;
+  col+=starLayer(sd,90.,1.-.035*sd2-band*.03,2.2);
+  col+=starLayer(sd,220.,1.-.07*sd2-dens*.25*uBandStars,1.);
+  col+=starLayer(sd,480.,1.-.14*sd2-dens*.45*uBandStars,.6+dens*.4)*mix(vec3(1.),gcol,dens*.5);
+  col+=starLayer(sd,900.,1.-.12*sd2-dens*.65*uBandStars,.42+dens*.4)*mix(vec3(1.),gcol,dens*.6);
+  col+=starLayer(sd,1300.,1.-.04*sd2-dens*.75*uBandStars,.3+dens*.35)*mix(vec3(1.),gcol,dens*.7);
+  for(int i=0;i<40;i++){ if(float(i)>=uNebN) break;
+    vec3 h=hash33(vec3(float(i)*7.3,2.1,9.4)); float a2=(h.x*2.-1.)*PI;
+    vec3 nd=normalize(gC*cos(a2)+gB*sin(a2)+gN*(h.y-.5)*uBandW*1.9);
+    float size=(.025+h.z*.035)*uNebSize; if(dot(sd,nd)<cos(size*3.)) continue;
+    vec3 t1=normalize(cross(nd,gN)), t2=cross(nd,t1);
+    vec2 q=vec2(dot(sd,t1),dot(sd,t2))/size; q.y*=.6;
+    vec2 w=q+vec2(fbm(q*1.6+float(i)*5.),fbm(q*1.6+11.))*1.3-.65;
+    float fil=1.-abs(fbm(w*2.5+float(i))*2.-1.);
+    float env=exp(-dot(q,q)*1.1);
+    float m=env*(smoothstep(.35,.95,fil)*uNebFil+smoothstep(.3,.8,fbm(w*1.2+3.))*(1.-uNebFil+.1));
+    int ci=int(h.z*3.99);
+    vec3 c1=ci==0?vec3(1.,.25,.4):ci==1?vec3(.15,.85,.8):ci==2?vec3(1.,.5,.2):vec3(.6,.35,1.);
+    col+=c1*m*.12*uNebI;
+  }
+  if(uShoot>.5) for(int i=0;i<4;i++){ float per=6.+float(i)*3.7; float ph=uTime/per+float(i)*.37; float seed=floor(ph), tt=fract(ph);
+    vec3 h=hash33(vec3(seed,float(i),1.)); if(h.x<.45||tt>.1) continue; float s=tt/.1;
+    vec3 st=normalize(vec3(h.y*2.-1.,.45+h.z*.5,hash13(vec3(seed,5.,float(i)))*2.-1.));
+    vec3 dr=normalize(cross(st,normalize(vec3(h.z-.5,-1.,h.y-.5))));
+    vec3 hd=normalize(st+dr*s*.45), tl=normalize(st+dr*max(s-.25,0.)*.45); vec3 ab=hd-tl;
+    float k=clamp(dot(d-tl,ab)/max(dot(ab,ab),1e-6),0.,1.); float dist=length(d-(tl+ab*k));
+    col+=vec3(.9,.95,1.)*exp(-dist*dist*4e5)*k*sin(PI*s)*3.; }
+  return col;
+}
+vec3 moonDisc(vec3 d, vec3 md){
+  float c=dot(d,md); float ang=acos(clamp(c,-1.,1.)); float R=.0155*uMoonSize;
+  vec3 halo=vec3(.6,.7,.9)*exp(-ang*55./uMoonSize)*.25*uMoonHalo;
+  if(ang>R) return halo;
+  vec3 t1=normalize(cross(md,vec3(0.,1.,0.))), t2=cross(md,t1);
+  vec2 q=vec2(dot(d,t1),dot(d,t2))/R; float r=length(q);
+  float mare=smoothstep(.42,.62,fbm(q*2.+3.)); float cr=smoothstep(.7,.8,vnoise(q*11.))*.3;
+  return halo+vec3(.95,.96,1.)*(.95-mare*.5-cr)*(.6+.4*sqrt(max(1.-r*r,0.)))*2.6*smoothstep(1.,.96,r);
+}
+vec3 aces(vec3 c){ return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.); }
+vec3 ground(vec3 d, vec3 sunCol, vec3 zen){ // simple stand-in landscape below the horizon
+  float shade=.25+.75*max(uSun.y,0.);
+  return vec3(.16,.24,.1)*shade*(sunCol*.6+zen*1.2)+zen*.05;
+}
+void main(){
+  vec2 uv=ndc; vec3 d=normalize(uCamF+uCamR*uv.x*uTanHalf*uAspect+uCamU*uv.y*uTanHalf);
+  vec3 S=uSun, M=uMoon; float night=uNight;
+  vec3 dd=normalize(vec3(d.x,max(d.y,0.)+.0005,d.z));
+  vec3 tr, trM;
+  vec3 col=atmo(dd,S,uSunI,tr);
+  col+=atmo(dd,M,.12,trM)*vec3(.75,.85,1.1);
+  col+=night*(vec3(.008,.024,.022)*exp(-max(d.y,0.)*7.)+vec3(.002,.003,.008)*exp(-max(d.y,0.)*2.))*uAirglow;
+  vec3 sunT=sunTrans(S,10.); float sunUp=smoothstep(-.04,.06,S.y);
+  vec3 sunCol=sunT*1.1*sunUp;
+  vec3 zen; vec3 tz; zen=atmo(vec3(0.,1.,0.),S,uSunI,tz)+atmo(vec3(0.,1.,0.),M,.12,tz)*vec3(.75,.85,1.1);
+  // sun disc
+  float sAng=acos(clamp(dot(d,S),-1.,1.)); float sR=.0095*uSunDisc; vec3 disc=vec3(0.);
+  if(sAng<sR) disc=sunCol*120.*(.4+.6*pow(max(1.-pow(sAng/sR,2.),0.),.4));
+  disc+=sunCol*(exp(-sAng*160.)*.8+exp(-sAng*22.)*.12)*uSunGlow; disc*=step(0.,S.y+.02);
+  float skyLum=dot(col,vec3(.2126,.7152,.0722));
+  float nv=night*smoothstep(-.02,.15,d.y)*exp(-skyLum*60.);
+  float tl=dot(tr,vec3(.3,.5,.2));
+  col+=(nightSky(d)*tr+moonDisc(d,M)*tl)*nv + disc;
+  // clouds, top layer first
+  vec3 L=S.y>-.05?S:M;
+  vec3 lc=S.y>-.05?sunTrans(S,1400.)*uCloudSun*smoothstep(-.08,.02,S.y):vec3(.07,.09,.14)*smoothstep(-.02,.1,M.y);
+  vec3 skyAmb=zen*uAmbSky+vec3(.002,.003,.005);
+  vec3 gAmb=(sunCol*max(S.y,0.)*vec3(.3,.33,.28)+zen*.75)*uGround+vec3(.002);
+  vec3 cloudCol=col;
+  for(int i=4;i>=0;i--){
+    vec4 c=cloudLayer(uLA[i],uLB[i],uLC[i],vec3(0.,2.,0.),d,L,lc,skyAmb,gAmb);
+    // aerial perspective for distant clouds
+    cloudCol=cloudCol*c.a+c.rgb;
+  }
+  col=cloudCol;
+  if(d.y<0.) col=mix(col,ground(d,sunCol,zen),clamp(-d.y*40.,0.,1.));
+  float exposure=mix(EXP_DAY,EXP_NIGHT,night);
+  gl_FragColor=vec4(pow(aces(col*exposure),vec3(1./2.2)),1.);
+}`;
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const e = gl.getShaderInfoLog(s); document.getElementById("out").value = e; throw e; }
+  return s;
+}
+let prog = null, loc = {};
+function buildProgram() {
+  const fs = FS.replace("EXP_DAY", "uExposure").replace("EXP_NIGHT", "uNightExposure");
+  const src = fs.replace("uniform float uSunI,", "uniform float uNightExposure; uniform float uSunI,");
+  prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, src));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw gl.getProgramInfoLog(prog);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const p = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+  const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(prog, i); const name = u.name.replace("[0]", ""); loc[name] = gl.getUniformLocation(prog, u.name); }
+}
+buildProgram();
+
+// ---------------------------------------------------------------- camera drag
+let dragging = false, lx = 0, ly = 0;
+canvas.addEventListener("pointerdown", e => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointerup", () => dragging = false);
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  params.yaw = ((params.yaw - (e.clientX - lx) * 0.25 + 540) % 360) - 180;
+  params.pitch = Math.max(-10, Math.min(89, params.pitch + (e.clientY - ly) * 0.25));
+  lx = e.clientX; ly = e.clientY; inputs.forEach(f => f());
+});
+
+// ---------------------------------------------------------------- render loop
+const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+let last = performance.now(), frames = 0, fpsT = 0, t0 = performance.now();
+function frame(now) {
+  const dt = (now - last) / 1000; last = now; frames++; fpsT += dt;
+  if (fpsT > 0.5) { document.getElementById("fps").textContent = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
+  if (document.getElementById("animate").checked) { params.timeOfDay = (params.timeOfDay + dt / 120) % 1; inputs.forEach(f => f()); }
+  if (document.getElementById("animClouds").checked) params.cloudTime += dt * 2;
+  const rs = params.renderScale;
+  const w = Math.max(1, Math.floor(canvas.clientWidth * rs)), h = Math.max(1, Math.floor(canvas.clientHeight * rs));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+  const tod = params.timeOfDay;
+  const sp = (tod - 0.25) * 2 * Math.PI;
+  const sun = norm([Math.cos(sp) * 0.8, Math.sin(sp), -0.4]);
+  const moon = norm([-sun[0], -sun[1], -sun[2] * 0.5 + 0.25]);
+  const dayF = Math.min(1, Math.max(0, (sun[1] + 0.1) / 0.22)); const day = dayF * dayF * (3 - 2 * dayF);
+  const yaw = params.yaw * Math.PI / 180, pitch = params.pitch * Math.PI / 180;
+  const F = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+  const R = norm(cross(F, [0, 1, 0])); const U = cross(R, F);
+  const aspect = w / h;
+  const tanH = Math.tan(params.fov * Math.PI / 360) / aspect;  // fov is horizontal, like the game
+  const u1 = (n, v) => loc[n] && gl.uniform1f(loc[n], v);
+  const u3 = (n, v) => loc[n] && gl.uniform3fv(loc[n], v);
+  if (loc.uRes) gl.uniform2f(loc.uRes, w, h);
+  u1("uTime", (now - t0) / 1000); u1("uCloudT", params.cloudTime);
+  u3("uCamF", F); u3("uCamR", R); u3("uCamU", U); u1("uTanHalf", tanH); u1("uAspect", aspect);
+  u3("uSun", sun); u3("uMoon", moon); u1("uNight", 1 - day);
+  const map = { uSunI: "sunIntensity", uRay: "rayleigh", uMie: "mie", uMieG: "mieG", uExposure: "exposure", uNightExposure: "nightExposure",
+    uSunDisc: "sunDiscSize", uSunGlow: "sunGlow", uSteps: "steps", uFwdG: "forwardG", uBackG: "backG", uSilver: "silverLining", uMulti: "multiScatter",
+    uAmbSky: "ambientSky", uGround: "groundBounce", uPowder: "powder", uCloudSun: "cloudSunBoost",
+    uStarD: "starDensity", uStarB: "starBrightness", uStarC: "starColor", uTwinkle: "twinkle", uBandW: "bandWidth", uBandTilt: "bandTilt",
+    uBandStars: "bandStars", uBandGlow: "bandGlow", uBandMottle: "bandMottle", uLanes: "dustLanes", uCore: "coreBrightness", uCoreWarm: "coreWarmth",
+    uNebN: "nebulaCount", uNebSize: "nebulaSize", uNebI: "nebulaIntensity", uNebFil: "nebulaFilaments", uMoonSize: "moonSize", uMoonHalo: "moonHalo",
+    uAirglow: "airglow", uShoot: "shootingStars" };
+  for (const k in map) u1(k, params[map[k]]);
+  u1("uPlanet", params.curvature * 1000);
+  const A = [], B = [], C = [];
+  params.layers.forEach((L, i) => { A.push(L[0] * L[1], L[2], L[3], L[4]); B.push(L[5], L[6], L[7], L[8]); C.push(L[9], L[10], L[11], i); });
+  gl.uniform4fv(loc.uLA, A); gl.uniform4fv(loc.uLB, B); gl.uniform4fv(loc.uLC, C);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
