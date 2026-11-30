@@ -44,6 +44,9 @@ bool showHelp = false;
 
 static const float DAY_LEN = 720.0f;
 static float deathT = 0, fireCd = 0, harvestTick = 0, digCd = 0, g_stepSmooth = 0;
+static bool g_openInventory = false;
+int64_t openChestKey = -1;
+bool menuRClick = false;
 
 // ============================================================ platform
 static HWND g_hwnd;
@@ -130,7 +133,10 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT msgId, WPARAM wp, LPARAM lp) {
         else mouseL = true;
         return 0;
     case WM_LBUTTONUP: mouseL = false; return 0;
-    case WM_RBUTTONDOWN: if (g_captured) mouseR = true; return 0;
+    case WM_RBUTTONDOWN:
+        if (menuOpen) menuRClick = true;
+        else if (g_captured) mouseR = true;
+        return 0;
     case WM_RBUTTONUP: mouseR = false; return 0;
     case WM_MOUSEWHEEL: wheel += GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA; return 0;
     case WM_SIZE:
@@ -165,7 +171,14 @@ void playAt(Sfx s, v3 p, float vol, float pitch) {
 
 void addItem(Item it, int n, bool quiet) {
     if (n <= 0) return;
-    inv[it] += n;
+    int left = packAdd(it, n);
+    if (left > 0) {  // backpack full: the rest falls on the ground
+        dropItem(P.pos, it, left);
+        static double lastFull = -10;
+        if (gtime - lastFull > 3) { msg("Backpack full! Items dropped.", {1, 0.5f, 0.4f}); lastFull = gtime; }
+    }
+    n -= left;
+    if (n <= 0) return;
     char b[64];
     snprintf(b, sizeof b, "+%d %s", n, ITEM_NAMES[it]);
     msg(b, ITEM_COLORS[it]);
@@ -203,7 +216,7 @@ void hurtPlayer(float dmg, v3 dir) {
         dead = true;
         deathT = 4.0f;
         msg("You were knocked out!", {1, 0.4f, 0.3f});
-        for (int i = IT_WOOD; i <= IT_STONE; i++) inv[i] -= inv[i] / 5;  // lose a share of common materials
+        for (int i = IT_WOOD; i <= IT_STONE; i++) packRemove(i, inv[i] / 5);  // lose a share of common materials
     }
 }
 
@@ -652,7 +665,7 @@ static void updatePlayer(float dt) {
     }
     if (gtime - P.lastHurt > 6.0 && P.hp < P.maxHp()) P.hp = std::min(P.maxHp(), P.hp + 3.0f * dt);
     if (pressed('H') && inv[IT_BERRY] > 0 && P.hp < P.maxHp()) {
-        inv[IT_BERRY]--;
+        packRemove(IT_BERRY, 1);
         P.hp = std::min(P.maxHp(), P.hp + 15);
         audio::play(SFX_PICKUP, 0.6f, 0.7f);
         msg("Ate a berry (+15 HP)", ITEM_COLORS[IT_BERRY]);
@@ -660,7 +673,14 @@ static void updatePlayer(float dt) {
     // E / F: doors first (any tool), then chests.
     bool eUsed = false;
     if (pressed('E') || pressed('F')) eUsed = toggleDoorAimed();
-    if (pressed('E') && !eUsed && TOOLS[curTool()].kind != TK_HAMMER) openChest();
+    if (pressed('E') && !eUsed && TOOLS[curTool()].kind != TK_HAMMER) {
+        int ci = aimedChest();
+        if (ci >= 0) {  // open a placed storage chest
+            openChestKey = chestKey(pieces[ci]);
+            if (!chests.count(openChestKey)) chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
+            g_openInventory = true;
+        } else openChest();
+    }
 
     // Hotbar
     int prev = slot;
@@ -889,6 +909,14 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (!shotPath.empty()) {
         if (shotTod >= 0) tod = shotTod;
         P.yaw = shotYaw;
+        if (strstr(cmdLine, "-inv")) {  // test: open the inventory with some items and a chest
+            packAdd(IT_WOOD, 150); packAdd(IT_STONE, 70); packAdd(IT_COPPER, 12); packAdd(IT_GEL, 9); packAdd(IT_RUBY, 3); packAdd(IT_DIRT, 40);
+            openChestKey = 12345;
+            chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
+            containerAdd(chests[openChestKey], IT_IRON, 33);
+            menuOpen = true;
+            menuMode = 2;
+        }
         if (strstr(cmdLine, "-lights")) {  // test scene: a campfire, lamps and a forge in front of the camera
             v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
             auto put = [&](PieceShape sh, v3 at) {
@@ -942,10 +970,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (dt > 0.05f) dt = 0.05f;
 
         if (pressed(VK_ESCAPE)) {
-            if (menuOpen) { menuOpen = false; setCapture(true); }
+            if (menuOpen) { menuOpen = false; openChestKey = -1; setCapture(true); }
             else setCapture(false);
         }
-        if (pressed('B') && !(menuOpen && menuMode == 0)) {
+        if (g_openInventory || (pressed('I') && !(menuOpen && menuMode != 2))) {
+            if (g_openInventory) { menuOpen = true; }
+            else menuOpen = !menuOpen;
+            g_openInventory = false;
+            menuMode = 2;
+            if (!menuOpen) openChestKey = -1;
+            setCapture(!menuOpen);
+            audio::play(SFX_UI, 0.5f);
+        } else if (pressed('B') && !(menuOpen && menuMode == 0)) {
             menuMode = 1;
             menuOpen = !menuOpen;
             setCapture(!menuOpen);
@@ -956,7 +992,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             setCapture(!menuOpen);
             audio::play(SFX_UI, 0.5f);
         }
-        if (menuClose) { menuClose = false; menuOpen = false; setCapture(true); }
+        if (menuClose) { menuClose = false; menuOpen = false; openChestKey = -1; setCapture(true); }
         if (pressed(VK_F11)) toggleFullscreen();
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural
@@ -982,6 +1018,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateBoss(dt);
             updateProjectiles(dt);
             updateRuins(dt);
+            updateDrops(dt);
             updateLife(dt, night);
             // Thunderstorms: random lightning with delayed thunder.
             g_flash = std::max(0.0f, g_flash - dt * 6.0f);

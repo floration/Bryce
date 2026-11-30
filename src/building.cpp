@@ -18,6 +18,7 @@ const PieceDef PIECES[] = {
     {"Stone stairs", SH_STAIRS, COST(0, 1, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
     {"Wood door", SH_DOOR, COST(2, 0, 0, 0, 0, 0, 0, 0), {0.55f, 0.38f, 0.22f}, 0},
     {"Stone door", SH_DOOR, COST(1, 2, 0, 0, 0, 0, 0, 0), {0.55f, 0.55f, 0.58f}, 0},
+    {"Storage chest", SH_CHEST, COST(8, 0, 0, 0, 0, 0, 0, 0), {0.55f, 0.36f, 0.2f}, 0},
     {"Campfire", SH_CAMPFIRE, COST(5, 4, 0, 0, 0, 0, 0, 0), {0.5f, 0.35f, 0.2f}, 0},
     {"Bed", SH_BED, COST(10, 0, 0, 0, 0, 0, 0, 4), {0.75f, 0.25f, 0.25f}, 0},
     {"Lamp", SH_LAMP, COST(1, 0, 0, 0, 0, 0, 0, 1), {1.0f, 0.85f, 0.5f}, 0},
@@ -60,6 +61,8 @@ const Recipe RECIPES[] = {
     {"Prism Lance", "Ranged 46 dmg, pierces", ST_ANVIL, COST(0, 0, 0, 0, 8, 12, 6, 0), RK_TOOL, T_PRISM_LANCE, 2},
     {"Crystal Armor", "+130 max HP", ST_ANVIL, COST(0, 0, 0, 0, 6, 14, 4, 0), RK_ARMOR, 4, 2},
     {"Dash Boots", "Q to dash", ST_ANVIL, COST(0, 0, 0, 0, 0, 8, 0, 12), RK_DASH, 1, 2},
+    {"Gel Satchel", "Backpack 24 -> 32 slots", ST_WORKBENCH, COST(6, 0, 0, 0, 0, 0, 0, 10), RK_PACK, 32, 0},
+    {"Explorer's Pack", "Backpack 32 -> 40 slots", ST_FORGE, COST(0, 0, 8, 6, 0, 0, 0, 12), RK_PACK, 40, 1},
 };
 const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
@@ -128,6 +131,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_CAMPFIRE: break;  // walk-through
     case SH_BED: out.push_back({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.55f, 1.8f}}); break;
     case SH_VOXEL: out.push_back(cellBox(o, {0, 0, 0}, {2, 2, 2})); break;  // ghost only
+    case SH_CHEST: out.push_back({o + v3{0.3f, 0, 0.5f}, o + v3{1.7f, 1.1f, 1.5f}}); break;
     default: break;
     }
 }
@@ -218,7 +222,7 @@ bool canAfford(const int* cost) {
     return true;
 }
 void pay(const int* cost) {
-    for (int i = 0; i < IT_COUNT; i++) inv[i] -= cost[i];
+    for (int i = 0; i < IT_COUNT; i++) if (cost[i]) packRemove(i, cost[i]);
 }
 int nearStation(int station) {
     if (station == ST_HAND) return 1;
@@ -237,6 +241,7 @@ bool recipeOwned(int i) {
     case RK_SPRINT: return G.sprintBoots;
     case RK_JUMP: return G.jumpBoots;
     case RK_DASH: return G.dashBoots;
+    case RK_PACK: return packSize >= r.value;
     default: return false;
     }
 }
@@ -257,6 +262,7 @@ void craft(int i) {
     case RK_SPRINT: G.sprintBoots = true; break;
     case RK_JUMP: G.jumpBoots = true; break;
     case RK_DASH: G.dashBoots = true; break;
+    case RK_PACK: setPackSize(r.value); break;
     default: break;
     }
     msg(std::string("Crafted ") + r.name + "!", {1, 0.9f, 0.5f});
@@ -296,7 +302,14 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     if (!hitBox && !hitT) return;
     if (rmb && placeCd <= 0 && hitBox && pidx >= 0 && (!hitT || tb <= tt)) {
         const Piece pc = pieces[pidx];
-        for (int i = 0; i < IT_COUNT; i++) inv[i] += PIECES[pc.def].cost[i];
+        for (int i = 0; i < IT_COUNT; i++) if (PIECES[pc.def].cost[i]) addItem((Item)i, PIECES[pc.def].cost[i], true);
+        if (PIECES[pc.def].shape == SH_CHEST) {  // a removed chest spills its contents
+            auto it = chests.find(chestKey(pc));
+            if (it != chests.end()) {
+                for (auto& sl : it->second) if (sl.item >= 0) dropItem(pieceCenter(pc), sl.item, sl.count);
+                chests.erase(it);
+            }
+        }
         pieces.erase(pieces.begin() + pidx);
         if (PIECES[pc.def].shape == SH_BED) {
             hasBedSpawn = false;
@@ -385,7 +398,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 7;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 8;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -411,6 +424,18 @@ void saveGame() {
     n = (uint32_t)W.openedChests.size();
     W1(f, n);
     for (auto id : W.openedChests) W1(f, id);
+    W1(f, packSize);
+    n = (uint32_t)pack.size();
+    W1(f, n);
+    for (auto& sl : pack) W1(f, sl);
+    n = (uint32_t)chests.size();
+    W1(f, n);
+    for (auto& c : chests) {
+        W1(f, c.first);
+        uint32_t m = (uint32_t)c.second.size();
+        W1(f, m);
+        for (auto& sl : c.second) W1(f, sl);
+    }
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -419,7 +444,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 7;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 8;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod) && R1(f, G);
@@ -487,6 +512,39 @@ bool loadGame() {
     }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { uint32_t k; double v; ok = R1(f, k) && R1(f, v); W.depleted[k] = v; }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { uint32_t k; ok = R1(f, k); W.openedChests.insert(k); }
+    if (ok && ver >= 8) {
+        int ps = 24;
+        ok = R1(f, ps);
+        uint32_t m = 0;
+        if (ok && R1(f, m)) {
+            pack.assign(m, Slot{});
+            for (auto& sl : pack) ok = ok && R1(f, sl);
+            setPackSize(std::max(ps, (int)m));
+        }
+        uint32_t nc = 0;
+        if (ok && R1(f, nc))
+            for (uint32_t i = 0; ok && i < nc; i++) {
+                int64_t k; uint32_t cnt;
+                ok = R1(f, k) && R1(f, cnt);
+                std::vector<Slot> v(cnt);
+                for (auto& sl : v) ok = ok && R1(f, sl);
+                if (ok) chests[k] = v;
+            }
+    } else {
+        // Older saves kept unlimited totals: pack them into slots, growing the backpack if needed.
+        int totals[IT_COUNT];
+        memcpy(totals, inv, sizeof totals);
+        pack.clear();
+        for (int i = 0; i < IT_COUNT; i++)
+            for (int left = totals[i]; left > 0;) {
+                int k = std::min(left, stackMax(i));
+                Slot sl; sl.item = (int16_t)i; sl.count = (int16_t)k;
+                pack.push_back(sl);
+                left -= k;
+            }
+        setPackSize(std::max(24, (int)pack.size()));
+    }
+    syncInv();
     fclose(f);
     if (!ok) logf("save file damaged, partially loaded\n");
     victory = (bossesBeaten & 4) != 0;
@@ -503,7 +561,11 @@ void newGame() {
         (void)kv;
     }
     W.releaseAll(R);
-    for (int i = 0; i < IT_COUNT; i++) inv[i] = 0;
+    pack.assign(24, Slot{});
+    setPackSize(24);
+    chests.clear();
+    drops.clear();
+    syncInv();
     G = Gear{};
     hasBedSpawn = false;
     spawnPoint = {0, terrainHeight(0, 0), 0};
@@ -624,4 +686,23 @@ bool toggleDoorAimed() {
     audio::play(SFX_HARVEST_WOOD, 0.8f, p.open ? 0.7f : 0.55f);
     msg(p.open ? "Door opened" : "Door closed", {0.9f, 0.85f, 0.7f});
     return true;
+}
+
+int aimedChest() {
+    float best = 7.0f;
+    int hit = -1;
+    std::vector<Box> bx;
+    for (size_t i = 0; i < pieces.size(); i++) {
+        if (PIECES[pieces[i].def].shape != SH_CHEST) continue;
+        if (len(pieceCenter(pieces[i]) - eye) > 8) continue;
+        bx.clear();
+        pieceBoxes(pieces[i], bx);
+        for (auto& b : bx) {
+            Box e{b.mn - v3{0.3f, 0, 0.3f}, b.mx + v3{0.3f, 0.3f, 0.3f}};
+            float t;
+            v3 n;
+            if (rayBox(eye, camF, e, t, n) && t < best) { best = t; hit = (int)i; }
+        }
+    }
+    return hit;
 }

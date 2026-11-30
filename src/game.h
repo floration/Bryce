@@ -49,7 +49,7 @@ struct Player {
 };
 
 // ---------------- building ----------------
-enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL };
+enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST };
 struct PieceDef { const char* name; PieceShape shape; int cost[IT_COUNT]; v3 color; int req; };  // req: 0 none, 2 colossus heart
 extern const PieceDef PIECES[];
 extern const int PIECE_COUNT;
@@ -66,7 +66,7 @@ v3 pieceCenter(const Piece& p);
 enum Station { ST_HAND, ST_WORKBENCH, ST_FORGE, ST_ANVIL };
 
 // ---------------- crafting ----------------
-enum RecipeKind { RK_TOOL, RK_ARMOR, RK_SPRINT, RK_JUMP, RK_DASH };
+enum RecipeKind { RK_TOOL, RK_ARMOR, RK_SPRINT, RK_JUMP, RK_DASH, RK_PACK };
 void giveTool(int t);
 bool toolSuperseded(int t);  // a better tool of the same family is owned
 int curTool();  // tool id in the selected hotbar slot
@@ -189,3 +189,25 @@ void drawLife();
 // Nearest campfire/lamp/bed safe zone within range; returns true and its centre.
 bool safeZone(v3 p, float extra, v3* centre);
 extern bool hasBedSpawn;
+
+// ---------------- inventory (inventory.cpp) ----------------
+struct Slot { int16_t item = -1; int16_t count = 0; };
+struct Drop { v3 p, v; int item, count; float t; };
+extern std::vector<Slot> pack;   // backpack slots
+extern int packSize;
+extern std::unordered_map<int64_t, std::vector<Slot>> chests;  // placed storage chests
+extern std::vector<Drop> drops;
+constexpr int CHEST_SLOTS = 20;
+int stackMax(int item);
+void syncInv();                  // recompute inv[] totals from the backpack
+void setPackSize(int n);
+int containerAdd(std::vector<Slot>& c, int item, int n);  // returns what did not fit
+int packAdd(int item, int n);
+bool packRemove(int item, int n);
+int packFreeSlots();
+void dropItem(v3 p, int item, int count);
+void updateDrops(float dt);
+int64_t chestKey(const Piece& p);
+extern int64_t openChestKey;     // chest shown in the inventory screen, or -1
+extern bool menuRClick;
+int aimedChest();                // placed storage chest under the crosshair, or -1

@@ -457,6 +457,13 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         addB(MESH_SPHERE, translate(c + v3{0, 0.7f, 0}) * scale({0.9f, 0.8f, 0.9f}), {1.0f, 0.45f, 0.12f}, 0.05f + 0.02f * std::sin(t * 7), 0, 0, 2.0f);
         break;
     }
+    case SH_CHEST: {
+        boxO({o + v3{0.3f, 0, 0.5f}, o + v3{1.7f, 0.75f, 1.5f}}, def.color, 0.2f);
+        boxO({o + v3{0.28f, 0.75f, 0.48f}, o + v3{1.72f, 1.1f, 1.52f}}, def.color * 1.1f, 0.25f);
+        boxO({o + v3{0.27f, 0.62f, 0.47f}, o + v3{1.73f, 0.8f, 1.53f}}, {0.75f, 0.6f, 0.3f}, 0.8f, 0.5f);
+        boxO({o + v3{0.92f, 0.5f, 0.42f}, o + v3{1.08f, 0.75f, 0.47f}}, {1.0f, 0.82f, 0.3f}, 0.95f, 0.6f);
+        break;
+    }
     case SH_BED: {
         boxO({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.35f, 1.8f}}, {0.5f, 0.34f, 0.2f}, 0.2f);
         boxO({o + v3{0.25f, 0.35f, 0.25f}, o + v3{1.75f, 0.5f, 1.75f}}, {0.92f, 0.9f, 0.85f}, 0.3f);
@@ -774,6 +781,11 @@ void drawWorld() {
         if (FR.sphere(m.center, 3)) drawMob(m);
     drawBoss();
     drawLife();
+    for (auto& d : drops) {
+        float t = (float)gtime;
+        v3 c = d.p + v3{0, 0.15f * std::sin(t * 3.0f + d.p.x), 0};
+        addO(MESH_CUBE, translate(c) * rotY(t * 1.5f + d.p.z) * scale({0.28f, 0.28f, 0.28f}), ITEM_COLORS[d.item], 0.8f, 0.2f, 0.25f);
+    }
     for (auto& p : projs) addB(MESH_SPHERE, translate(p.p) * scale({p.r, p.r, p.r}), p.col, 0.9f, 0.6f, 0, 1.5f);
     for (auto& p : parts) {
         float a = clampf(p.life / p.max * 2, 0, 1);
@@ -910,6 +922,74 @@ static void drawBuildMenu(float ui) {
     menuClick = false;
 }
 
+// Inventory screen: backpack grid, plus an open storage chest. LMB moves a stack across, RMB drops it.
+static void drawSlotGrid(std::vector<Slot>& c, int count, float x0, float y0, int cols, float ui, const char* title, std::vector<Slot>* target) {
+    float sz = 62 * ui, gap = 6 * ui;
+    int rows = (count + cols - 1) / cols;
+    hText(x0, y0 - 34 * ui, 26 * ui, title, {1, 0.9f, 0.6f, 1});
+    hRect(x0 - 8 * ui, y0 - 8 * ui, cols * (sz + gap) + 10 * ui, rows * (sz + gap) + 10 * ui, {0.08f, 0.07f, 0.1f, 0.9f});
+    const Slot* hover = nullptr;
+    for (int i = 0; i < count; i++) {
+        Slot& sl = c[i];
+        float x = x0 + (i % cols) * (sz + gap), y = y0 + (i / cols) * (sz + gap);
+        bool h = mouseX >= x && mouseX < x + sz && mouseY >= y && mouseY < y + sz;
+        hRect(x, y, sz, sz, h ? v4{0.35f, 0.3f, 0.2f, 0.9f} : v4{0.17f, 0.16f, 0.2f, 0.9f});
+        if (sl.item >= 0) {
+            v3 col = ITEM_COLORS[sl.item];
+            hRect(x + sz * 0.2f, y + sz * 0.14f, sz * 0.6f, sz * 0.5f, {col.x, col.y, col.z, 1});
+            char b[16];
+            snprintf(b, sizeof b, "%d", sl.count);
+            hText(x + sz - textW(b, 18 * ui) - 4 * ui, y + sz - 22 * ui, 18 * ui, b, {1, 1, 1, 1});
+            char nm[4] = {ITEM_NAMES[sl.item][0], ITEM_NAMES[sl.item][1], ITEM_NAMES[sl.item][2], 0};
+            hText(x + 4 * ui, y + sz - 22 * ui, 15 * ui, nm, {0.85f, 0.85f, 0.9f, 0.9f});
+            if (h) hover = &sl;
+            if (h && menuClick && target) {  // move the whole stack across
+                int left = containerAdd(*target, sl.item, sl.count);
+                sl.count = (int16_t)left;
+                if (left <= 0) sl = Slot{};
+                syncInv();
+                audio::play(SFX_UI, 0.5f, 1.2f);
+            } else if (h && menuRClick) {  // drop it on the ground
+                dropItem(P.pos + camF * 2.0f, sl.item, sl.count);
+                sl = Slot{};
+                syncInv();
+                audio::play(SFX_UI, 0.5f, 0.8f);
+            }
+        }
+    }
+    if (hover) {
+        char b[64];
+        snprintf(b, sizeof b, "%s x%d  (stack %d)", ITEM_NAMES[hover->item], hover->count, stackMax(hover->item));
+        hText(mouseX + 16 * ui, mouseY + 10 * ui, 20 * ui, b, {1, 1, 1, 1});
+    }
+}
+
+static void drawInventoryMenu(float ui) {
+    hRect(0, 0, HW, HH, {0, 0, 0, 0.45f});
+    int cols = 8;
+    float sz = 62 * ui, gap = 6 * ui, gw = cols * (sz + gap);
+    auto chestIt = openChestKey >= 0 ? chests.find(openChestKey) : chests.end();
+    bool chestOpen = chestIt != chests.end();
+    float total = chestOpen ? gw * 2 + 60 * ui : gw;
+    float x0 = (HW - total) / 2, y0 = HH * 0.22f;
+    char title[64];
+    int used = 0;
+    for (int i = 0; i < packSize; i++) used += pack[i].item >= 0;
+    snprintf(title, sizeof title, "Backpack  %d / %d", used, packSize);
+    drawSlotGrid(pack, packSize, x0, y0, cols, ui, title, chestOpen ? &chestIt->second : nullptr);
+    if (chestOpen) {
+        std::vector<Slot>& ch = chestIt->second;
+        // moving from the chest goes into the backpack's first packSize slots only
+        std::vector<Slot> view(pack.begin(), pack.begin() + packSize);
+        drawSlotGrid(ch, (int)ch.size(), x0 + gw + 60 * ui, y0, cols, ui, "Storage chest", &view);
+        for (int i = 0; i < packSize; i++) pack[i] = view[i];
+        syncInv();
+    }
+    hTextC(HW / 2, HH * 0.85f, 20 * ui, chestOpen ? "Click a stack to move it across.  Right-click drops it.  I / ESC to close" : "Right-click a stack to drop it.  Open a Storage chest with E.  I / ESC to close", {1, 1, 1, 0.8f});
+    menuClick = false;
+    menuRClick = false;
+}
+
 static void drawCompass(float ui) {
     float cx = HW / 2, y = 14 * ui, w = 640 * ui;
     hRect(cx - w / 2, y, w, 34 * ui, {0, 0, 0, 0.35f});
@@ -993,6 +1073,7 @@ void drawHud(float night) {
     {
         int dIdx = aimedDoor();
         if (dIdx >= 0) hTextC(cx, cy + 110 * ui, 26 * ui, pieces[dIdx].open ? "E  close door" : "E  open door", {1, 0.9f, 0.6f, 1});
+        else if (aimedChest() >= 0) hTextC(cx, cy + 110 * ui, 26 * ui, "E  open storage chest", {1, 0.9f, 0.6f, 1});
     }
     // chest prompt
     W.forNearbyRuins(P.pos, 20, [&](Ruin& r) {
@@ -1066,6 +1147,13 @@ void drawHud(float night) {
         if (G.jumpBoots) gear += ", Jump";
         if (G.dashBoots) gear += ", Dash";
         hText(x, y, 18 * ui, gear.c_str(), {0.8f, 0.9f, 1, 0.8f});
+        {
+            int used = 0;
+            for (int i = 0; i < packSize; i++) used += pack[i].item >= 0;
+            char bb[64];
+            snprintf(bb, sizeof bb, "Backpack %d/%d  (I)", used, packSize);
+            hText(x, y + 48 * ui, 18 * ui, bb, used >= packSize ? v4{1, 0.45f, 0.4f, 1} : v4{0.85f, 0.9f, 0.85f, 0.85f});
+        }
         std::string keys;
         if (G.wardenCore) keys += "Warden Core ";
         if (G.colossusHeart) keys += "Colossus Heart ";
@@ -1105,7 +1193,7 @@ void drawHud(float night) {
         hTextC(cx, cy - 100 * ui, 64 * ui, "VICTORY", {1, 0.9f, 0.5f, a});
         hTextC(cx, cy - 20 * ui, 26 * ui, "The Prism Tyrant has fallen. The world is yours to keep building.", {1, 1, 1, a});
     }
-    if (menuOpen) { if (menuMode == 1) drawBuildMenu(ui); else drawCraftMenu(ui); }
+    if (menuOpen) { if (menuMode == 1) drawBuildMenu(ui); else if (menuMode == 2) drawInventoryMenu(ui); else drawCraftMenu(ui); }
     else if (!g_captured && !g_smoke) {
         hRect(0, 0, HW, HH, {0, 0, 0, 0.55f});
         const char* lines[] = {"BRYCE  (prototype build 2)", "", "Click to play", "",

@@ -1,0 +1,118 @@
+// Slot-based backpack, storage chests and items dropped on the ground.
+#include "game.h"
+#include <cstring>
+#include <algorithm>
+
+std::vector<Slot> pack(24);
+int packSize = 24;
+std::unordered_map<int64_t, std::vector<Slot>> chests;
+std::vector<Drop> drops;
+
+int stackMax(int item) {
+    switch (item) {
+    case IT_WOOD: case IT_STONE: case IT_DIRT: return 99;
+    case IT_COPPER: case IT_IRON: case IT_GOLD: case IT_GEL: return 50;
+    default: return 30;  // gems, berries
+    }
+}
+
+void syncInv() {
+    for (int i = 0; i < IT_COUNT; i++) inv[i] = 0;
+    for (auto& s : pack)
+        if (s.item >= 0) inv[s.item] += s.count;
+}
+
+void setPackSize(int n) {
+    packSize = n;
+    if ((int)pack.size() < n) pack.resize(n);
+}
+
+int containerAdd(std::vector<Slot>& c, int item, int n) {
+    int mx = stackMax(item);
+    for (auto& s : c)  // top up existing stacks first
+        if (n > 0 && s.item == item && s.count < mx) {
+            int k = std::min(n, mx - s.count);
+            s.count += k;
+            n -= k;
+        }
+    for (auto& s : c)
+        if (n > 0 && s.item < 0) {
+            int k = std::min(n, mx);
+            s.item = (int16_t)item;
+            s.count = (int16_t)k;
+            n -= k;
+        }
+    return n;
+}
+
+int packAdd(int item, int n) {
+    int left = containerAdd(pack, item, n);
+    syncInv();
+    return left;
+}
+
+bool packRemove(int item, int n) {
+    if (inv[item] < n) return false;
+    for (int i = (int)pack.size() - 1; i >= 0 && n > 0; i--) {  // take from the last stacks first
+        Slot& s = pack[i];
+        if (s.item != item) continue;
+        int k = std::min(n, (int)s.count);
+        s.count -= k;
+        n -= k;
+        if (s.count <= 0) s = Slot{};
+    }
+    syncInv();
+    return true;
+}
+
+int packFreeSlots() {
+    int n = 0;
+    for (auto& s : pack) n += s.item < 0;
+    return n;
+}
+
+void dropItem(v3 p, int item, int count) {
+    while (count > 0) {
+        int k = std::min(count, stackMax(item));
+        Drop d{};
+        d.p = p + v3{rng.range(-0.5f, 0.5f), 1.0f, rng.range(-0.5f, 0.5f)};
+        d.v = {rng.range(-2, 2), 4, rng.range(-2, 2)};
+        d.item = item;
+        d.count = k;
+        d.t = 0;
+        drops.push_back(d);
+        count -= k;
+    }
+}
+
+void updateDrops(float dt) {
+    for (auto& d : drops) {
+        d.t += dt;
+        v3 to = P.pos + v3{0, PLAYER_MID, 0} - d.p;
+        float dist = len(to);
+        bool canTake = !dead && d.t > 0.8f && (inv[d.item] % stackMax(d.item) != 0 || packFreeSlots() > 0 || inv[d.item] > 0);
+        if (canTake && dist < 4.5f) {  // drift toward the player once they're close
+            d.v = d.v * std::exp(-dt * 6.0f) + to * (dt * 40.0f / std::max(dist, 0.5f));
+        } else {
+            d.v.y -= 20.0f * dt;
+            d.v.x *= std::exp(-dt * 3.0f);
+            d.v.z *= std::exp(-dt * 3.0f);
+        }
+        d.p += d.v * dt;
+        float g = terrainHeight(d.p.x, d.p.z) + 0.35f;
+        if (d.p.y < g) { d.p.y = g; d.v.y = 0; }
+        if (canTake && dist < 1.8f) {
+            int left = packAdd(d.item, d.count);
+            if (left < d.count) {
+                char b[64];
+                snprintf(b, sizeof b, "+%d %s", d.count - left, ITEM_NAMES[d.item]);
+                msg(b, ITEM_COLORS[d.item]);
+                audio::play(SFX_PICKUP, 0.6f, 1.1f);
+            }
+            d.count = left;
+        }
+    }
+    drops.erase(std::remove_if(drops.begin(), drops.end(), [](const Drop& d) { return d.count <= 0 || d.t > 600; }), drops.end());
+}
+
+int64_t chestKey(const Piece& p) { return ((int64_t)(p.x & 0xfffff) << 40) ^ ((int64_t)(p.y & 0xfffff) << 20) ^ (int64_t)(p.z & 0xfffff); }
