@@ -4,10 +4,11 @@
 #include <algorithm>
 
 const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps"};
-const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper", "Iron", "Gold", "Crystal", "Ruby", "Gel", "Berry", "Dirt"};
-const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow"};
+const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper", "Iron", "Gold", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks"};
+const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log"};
 const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.9f, 0.48f, 0.25f}, {0.75f, 0.78f, 0.85f},
-                                  {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f}};
+                                  {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f},
+                                  {0.86f, 0.78f, 0.55f}, {0.72f, 0.53f, 0.32f}, {0.55f, 0.55f, 0.58f}};
 //                                   name              hp  rad   hitH  hard item       yield tier tree
 const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD, 3, 5, 0, true},
                                     {"Oak tree", 30, 1.6f, 2.8f, 1.0f, IT_WOOD, 4, 6, 0, true},
@@ -327,23 +328,71 @@ Chunk* World::chunkAt(float x, float z) {
 }
 
 // ---------- block mesher ----------
-static v3 blockColor(uint8_t t, int bx, int by, int bz, v3 grassTop) {
-    float v = 0.92f + 0.16f * ((hash3(bx, by * 31 + bz, 7) & 255) / 255.0f);
+v3 blockBaseColor(uint8_t t) {
     switch (t) {
-    case B_GRASS: return grassTop * v;
-    case B_DIRT: return v3{0.42f, 0.31f, 0.2f} * v;
-    case B_SAND: return v3{0.86f, 0.78f, 0.55f} * v;
-    case B_REDSAND: return v3{0.74f, 0.4f, 0.22f} * v;
-    case B_SNOW: return v3{0.93f, 0.94f, 0.97f} * (0.97f + 0.03f * v);
-    default: return v3{0.5f, 0.48f, 0.46f} * v;
+    case B_GRASS: return v3{0.36f, 0.56f, 0.24f};
+    case B_DIRT: return v3{0.42f, 0.31f, 0.2f};
+    case B_SAND: return v3{0.86f, 0.78f, 0.55f};
+    case B_REDSAND: return v3{0.74f, 0.4f, 0.22f};
+    case B_SNOW: return v3{0.93f, 0.94f, 0.97f};
+    case B_PLANKS: return v3{0.66f, 0.48f, 0.29f};
+    case B_BRICKS: return v3{0.5f, 0.5f, 0.52f};
+    case B_LOG: return v3{0.42f, 0.29f, 0.17f};
+    default: return v3{0.5f, 0.48f, 0.46f};
+    }
+}
+int blockTile(uint8_t t, int f) {
+    bool top = f == 2, bot = f == 3;
+    switch (t) {
+    case B_GRASS: return top ? TL_GRASS_TOP : bot ? TL_DIRT : TL_GRASS_SIDE;
+    case B_DIRT: return TL_DIRT;
+    case B_SAND: case B_REDSAND: return TL_SAND;
+    case B_SNOW: return top ? TL_SNOW : bot ? TL_STONE : TL_SNOW_SIDE;
+    case B_PLANKS: return TL_PLANKS;
+    case B_BRICKS: return TL_BRICKS;
+    case B_LOG: return (top || bot) ? TL_LOG_TOP : TL_LOG_SIDE;
+    default: return TL_STONE;
+    }
+}
+uint8_t itemBlock(int item) {
+    switch (item) {
+    case IT_DIRT: return B_DIRT;
+    case IT_STONE: return B_STONE;
+    case IT_SAND: return B_SAND;
+    case IT_PLANKS: return B_PLANKS;
+    case IT_BRICKS: return B_BRICKS;
+    case IT_WOOD: return B_LOG;
+    default: return B_AIR;
+    }
+}
+int blockItem(uint8_t b) {
+    switch (b) {
+    case B_GRASS: case B_DIRT: return IT_DIRT;
+    case B_SAND: case B_REDSAND: return IT_SAND;
+    case B_STONE: return IT_STONE;
+    case B_PLANKS: return IT_PLANKS;
+    case B_BRICKS: return IT_BRICKS;
+    case B_LOG: return IT_WOOD;
+    default: return -1;
     }
 }
 
-static void quad(std::vector<Vertex>& out, v3 a, v3 b, v3 c, v3 d, v3 n, v3 ca, v3 cb, v3 cc, v3 cd) {
-    out.push_back({a.x, a.y, a.z, n.x, n.y, n.z, ca.x, ca.y, ca.z});
-    out.push_back({b.x, b.y, b.z, n.x, n.y, n.z, cb.x, cb.y, cb.z});
-    out.push_back({c.x, c.y, c.z, n.x, n.y, n.z, cc.x, cc.y, cc.z});
-    out.push_back({d.x, d.y, d.z, n.x, n.y, n.z, cd.x, cd.y, cd.z});
+static v3 blockColor(uint8_t t, int bx, int by, int bz, v3 grassTop) {
+    float v = 0.94f + 0.12f * ((hash3(bx, by * 31 + bz, 7) & 255) / 255.0f);
+    if (t == B_GRASS) return grassTop * v;
+    if (t == B_SNOW) return blockBaseColor(t) * (0.98f + 0.02f * v);
+    return blockBaseColor(t) * v;
+}
+
+// Quad with per-corner colours and 8x8 tile UVs (us/vs give the texture repeat across the face).
+static void quad(std::vector<Vertex>& out, v3 a, v3 b, v3 c, v3 d, v3 n, v3 ca, v3 cb, v3 cc, v3 cd, int tile = -1, float us = 1, float vs = 1) {
+    const float e = 0.001f;
+    float tl = (float)(tile + 1), u0 = e, v0 = e, u1 = us - e, v1 = vs - e;
+    // a = bottom-left, b = top-left, c = top-right, d = bottom-right (v = 0 at the top row of the tile)
+    out.push_back({a.x, a.y, a.z, n.x, n.y, n.z, ca.x, ca.y, ca.z, u0, v1, tl});
+    out.push_back({b.x, b.y, b.z, n.x, n.y, n.z, cb.x, cb.y, cb.z, u0, v0, tl});
+    out.push_back({c.x, c.y, c.z, n.x, n.y, n.z, cc.x, cc.y, cc.z, u1, v0, tl});
+    out.push_back({d.x, d.y, d.z, n.x, n.y, n.z, cd.x, cd.y, cd.z, u1, v1, tl});
 }
 
 void World::genMesh(Chunk& c, Renderer& r, int lod) {
@@ -413,9 +462,10 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                         if (solid(ni, nj, ny)) continue;
                         v3 n{(float)FN[f][0], (float)FN[f][1], (float)FN[f][2]};
                         v3 col = blockColor(t, bx, y, bz, g);
-                        // grass blocks: green top, dirt sides with a green fringe
-                        if (t == B_GRASS && f != 2) col = f == 3 ? blockColor(B_DIRT, bx, y, bz, g) : lerp3(blockColor(B_DIRT, bx, y, bz, g), g, 0.35f);
-                        if (t == B_SNOW && f != 2 && f != 3) col = lerp3(col, v3{0.5f, 0.48f, 0.46f}, 0.4f);
+                        // grass blocks: green top, dirt sides (the texture adds the green fringe); snow sides are stone
+                        if (t == B_GRASS && f != 2) col = blockColor(B_DIRT, bx, y, bz, g);
+                        if (t == B_SNOW && f != 2) col = blockColor(B_STONE, bx, y, bz, g);
+                        int tile = blockTile(t, f);
                         // Ambient occlusion: count solid neighbours around each corner in the face's outer layer.
                         auto aoAt = [&](int ax, int ay, int az, int bx2, int by2, int bz2) {
                             int ox2 = i + FN[f][0], oy2 = y + FN[f][1], oz2 = j + FN[f][2];
@@ -440,7 +490,7 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                         default: A = {X0, Y0, Z0}; B = {X0, Y1, Z0}; C = {X1, Y1, Z0}; D = {X1, Y0, Z0};
                             a0 = aoAt(0, -1, 0, -1, 0, 0); a1 = aoAt(0, 1, 0, -1, 0, 0); a2 = aoAt(0, 1, 0, 1, 0, 0); a3 = aoAt(0, -1, 0, 1, 0, 0); break;
                         }
-                        quad(v, A, B, C, D, n, col * a0, col * a1, col * a2, col * a3);
+                        quad(v, A, B, C, D, n, col * a0, col * a1, col * a2, col * a3, tile);
                         c.minH = std::min(c.minH, Y0);
                         c.maxH = std::max(c.maxH, Y1);
                     }
@@ -466,17 +516,18 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                 uint8_t st = surfaceType(bx + s / 2, bz + s / 2, t);
                 v3 g = terrainColor(cx2, cz2, Y1, terrainNormal(cx2, cz2));
                 v3 top = blockColor(st, bx, t, bz, g);
-                quad(v, {X0, Y1, Z0}, {X0, Y1, Z1}, {X1, Y1, Z1}, {X1, Y1, Z0}, {0, 1, 0}, top, top, top, top);
-                v3 side = st == B_GRASS ? blockColor(B_DIRT, bx, t, bz, g) : top * 0.9f;
+                quad(v, {X0, Y1, Z0}, {X0, Y1, Z1}, {X1, Y1, Z1}, {X1, Y1, Z0}, {0, 1, 0}, top, top, top, top, blockTile(st, 2), (float)s, (float)s);
+                v3 side = st == B_GRASS ? blockColor(B_DIRT, bx, t, bz, g) : st == B_SNOW ? blockColor(B_STONE, bx, t, bz, g) : top * 0.9f;
+                int sideTile = st == B_GRASS ? TL_DIRT : st == B_SNOW ? TL_STONE : blockTile(st, 0);
                 int nb[4] = {CT[j * (M + 2) + i + 1], CT[j * (M + 2) + i - 1], CT[(j + 1) * (M + 2) + i], CT[(j - 1) * (M + 2) + i]};
                 for (int f = 0; f < 4; f++) {
                     if (nb[f] >= t) continue;
                     float Y0 = nb[f] * VOX;
                     v3 hi = side, lo = side * 0.8f;
-                    if (f == 0) quad(v, {X1, Y0, Z0}, {X1, Y1, Z0}, {X1, Y1, Z1}, {X1, Y0, Z1}, {1, 0, 0}, lo, hi, hi, lo);
-                    if (f == 1) quad(v, {X0, Y0, Z1}, {X0, Y1, Z1}, {X0, Y1, Z0}, {X0, Y0, Z0}, {-1, 0, 0}, lo, hi, hi, lo);
-                    if (f == 2) quad(v, {X1, Y0, Z1}, {X1, Y1, Z1}, {X0, Y1, Z1}, {X0, Y0, Z1}, {0, 0, 1}, lo, hi, hi, lo);
-                    if (f == 3) quad(v, {X0, Y0, Z0}, {X0, Y1, Z0}, {X1, Y1, Z0}, {X1, Y0, Z0}, {0, 0, -1}, lo, hi, hi, lo);
+                    if (f == 0) quad(v, {X1, Y0, Z0}, {X1, Y1, Z0}, {X1, Y1, Z1}, {X1, Y0, Z1}, {1, 0, 0}, lo, hi, hi, lo, sideTile, (float)s, (float)(t - nb[f]));
+                    if (f == 1) quad(v, {X0, Y0, Z1}, {X0, Y1, Z1}, {X0, Y1, Z0}, {X0, Y0, Z0}, {-1, 0, 0}, lo, hi, hi, lo, sideTile, (float)s, (float)(t - nb[f]));
+                    if (f == 2) quad(v, {X1, Y0, Z1}, {X1, Y1, Z1}, {X0, Y1, Z1}, {X0, Y0, Z1}, {0, 0, 1}, lo, hi, hi, lo, sideTile, (float)s, (float)(t - nb[f]));
+                    if (f == 3) quad(v, {X0, Y0, Z0}, {X0, Y1, Z0}, {X1, Y1, Z0}, {X1, Y0, Z0}, {0, 0, -1}, lo, hi, hi, lo, sideTile, (float)s, (float)(t - nb[f]));
                     c.minH = std::min(c.minH, Y0);
                 }
                 c.minH = std::min(c.minH, Y1);

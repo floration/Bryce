@@ -21,7 +21,10 @@ constexpr float VOX = 2.0f;  // block size (same as the building grid)
 inline int64_t gridKey(int x, int z) { return ((int64_t)x << 32) ^ (int64_t)(uint32_t)z; }
 
 // ---------- voxels ----------
-enum BlockType : uint8_t { B_AIR, B_GRASS, B_DIRT, B_SAND, B_REDSAND, B_STONE, B_SNOW, B_COUNT };
+enum BlockType : uint8_t { B_AIR, B_GRASS, B_DIRT, B_SAND, B_REDSAND, B_STONE, B_SNOW, B_PLANKS, B_BRICKS, B_LOG, B_COUNT };
+// Atlas tile (8x8 texture) for a block face: f 0..5 = +x -x +y -y +z -z.
+int blockTile(uint8_t t, int f);
+v3 blockBaseColor(uint8_t t);
 extern const char* BLOCK_NAMES[B_COUNT];
 inline int vfloor(float v) { return (int)std::floor(v / VOX); }
 // Player edits: column -> list of (block y, type). Anything not listed is procedural.
@@ -34,7 +37,10 @@ int surfaceTop(int bx, int bz);  // block index above the highest solid block
 float raycastBlocks(v3 o, v3 d, float maxDist, int* hit = nullptr, int* normal = nullptr);
 
 // ---------- items & resources ----------
-enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY, IT_GEL, IT_BERRY, IT_DIRT, IT_COUNT };
+enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY, IT_GEL, IT_BERRY, IT_DIRT, IT_SAND, IT_PLANKS, IT_BRICKS, IT_COUNT };
+// Resource items that can be placed as full blocks (B_AIR if not placeable).
+uint8_t itemBlock(int item);
+int blockItem(uint8_t b);  // item dropped when the block is broken (-1 none)
 extern const char* ITEM_NAMES[IT_COUNT];
 extern const v3 ITEM_COLORS[IT_COUNT];
 

@@ -238,9 +238,11 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     b3.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     b3.descriptorCount = 1;
     b3.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-    VkDescriptorSetLayoutBinding ball[4] = {b[0], b[1], b[2], b3};
+    VkDescriptorSetLayoutBinding b4 = b3;
+    b4.binding = 4;
+    VkDescriptorSetLayoutBinding ball[5] = {b[0], b[1], b[2], b3, b4};
     VkDescriptorSetLayoutCreateInfo dlci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
-    dlci.bindingCount = 4;
+    dlci.bindingCount = 5;
     dlci.pBindings = ball;
     VK(vkCreateDescriptorSetLayout(device, &dlci, nullptr, &dsl));
     VkPipelineLayoutCreateInfo plci{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
@@ -264,6 +266,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     VK(vkCreateCommandPool(device, &cpci, nullptr, &pool));
 
     createFont();
+    createAtlas();
     createMeshes();
 
     // Terrain: one big slot buffer, one shared index buffer.
@@ -279,7 +282,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
         memcpy(quadIB.map, qi.data(), qi.size() * 4);
     }
 
-    VkDescriptorPoolSize ps[2] = {{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, FRAMES}, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, FRAMES * 3}};
+    VkDescriptorPoolSize ps[2] = {{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, FRAMES}, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, FRAMES * 4}};
     VkDescriptorPoolCreateInfo dpci{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
     dpci.maxSets = FRAMES;
     dpci.poolSizeCount = 2;
@@ -324,6 +327,14 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
         w[1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         w[1].pImageInfo = &dii;
         vkUpdateDescriptorSets(device, 3, w, 0, nullptr);
+        VkDescriptorImageInfo aii{atlasSampler, atlasView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        VkWriteDescriptorSet wa{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+        wa.dstSet = F.ds;
+        wa.dstBinding = 4;
+        wa.descriptorCount = 1;
+        wa.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        wa.pImageInfo = &aii;
+        vkUpdateDescriptorSets(device, 1, &wa, 0, nullptr);
     }
     bindSkyDescriptor();
     return true;
@@ -485,6 +496,7 @@ VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int ki
         attrs.push_back({0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0});
         attrs.push_back({1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12});
         attrs.push_back({2, 0, VK_FORMAT_R32G32B32_SFLOAT, 24});
+        if (kind == 0) attrs.push_back({9, 0, VK_FORMAT_R32G32B32_SFLOAT, 36});  // u, v, tile
     }
     if (kind == 1) {
         binds.push_back({1, sizeof(Instance), VK_VERTEX_INPUT_RATE_INSTANCE});
@@ -1083,6 +1095,10 @@ void Renderer::shutdown() {
     freeBuf(device, meshVB);
     freeBuf(device, meshIB);
     vkDestroySampler(device, sampler, nullptr);
+    vkDestroySampler(device, atlasSampler, nullptr);
+    vkDestroyImageView(device, atlasView, nullptr);
+    vkDestroyImage(device, atlasImg, nullptr);
+    vkFreeMemory(device, atlasMem, nullptr);
     vkDestroyImageView(device, fontView, nullptr);
     vkDestroyImage(device, fontImg, nullptr);
     vkFreeMemory(device, fontMem, nullptr);
@@ -1370,4 +1386,131 @@ void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<int>& ids) {
         vkCmdBindVertexBuffers(cmd, 0, 1, &t.vb.buf, &zero);
         vkCmdDrawIndexed(cmd, t.quads * 6, 1, 0, 0, 0);
     }
+}
+
+// ---------------- block texture atlas (procedural 8x8 tiles) ----------------
+// Each texel is a colour multiplier stored at half scale (128 = 1.0) so tiles can both darken and brighten.
+void Renderer::createAtlas() {
+    const int A = 128, T = 8;
+    std::vector<uint8_t> px(A * A * 4, 128);
+    auto h = [](int x, int y, int t) { uint32_t v = (uint32_t)(x * 73856093) ^ (uint32_t)(y * 19349663) ^ (uint32_t)(t * 83492791); v ^= v >> 13; v *= 0x5bd1e995; v ^= v >> 15; return (v & 1023) / 1023.0f; };
+    auto put = [&](int tile, int x, int y, float r, float g, float b) {
+        int tx = (tile % 16) * T + x, ty = (tile / 16) * T + y;
+        uint8_t* p = &px[(ty * A + tx) * 4];
+        p[0] = (uint8_t)std::min(255.0f, r * 128.0f); p[1] = (uint8_t)std::min(255.0f, g * 128.0f); p[2] = (uint8_t)std::min(255.0f, b * 128.0f); p[3] = 255;
+    };
+    for (int t = 0; t < TL_COUNT; t++)
+        for (int y = 0; y < T; y++)
+            for (int x = 0; x < T; x++) {
+                float n = h(x, y, t), v = 1.0f;
+                float r = 1, g = 1, b = 1;
+                switch (t) {
+                case TL_GRASS_TOP: v = 0.82f + 0.36f * n; if (n > 0.85f) v *= 1.15f; break;
+                case TL_GRASS_SIDE:
+                    v = 0.8f + 0.35f * n;
+                    if (y < 2 || (y == 2 && n > 0.5f)) { r = 0.9f; g = 1.9f; b = 0.85f; }  // green fringe on the dirt-coloured side
+                    break;
+                case TL_DIRT: v = 0.78f + 0.4f * n; if (n > 0.9f) v = 0.62f; break;
+                case TL_SAND: v = 0.9f + 0.2f * n; break;
+                case TL_STONE: v = 0.8f + 0.3f * n; if (h(x / 2, y / 2, t + 9) > 0.75f) v *= 0.78f; break;
+                case TL_SNOW: v = 0.95f + 0.1f * n; break;
+                case TL_SNOW_SIDE: v = 0.85f + 0.25f * n; if (y < 2 || (y == 2 && n > 0.4f)) { r = 1.7f; g = 1.75f; b = 1.8f; } break;
+                case TL_PLANKS: {
+                    int row = y / 2;
+                    bool seam = (y % 2) == 1 || x == ((row * 3) % T);
+                    v = seam ? 0.7f : 0.95f + 0.12f * n;
+                    break;
+                }
+                case TL_BRICKS: {
+                    int row = y / 2;
+                    bool mortar = (y % 2) == 1 || ((x + (row % 2) * 2) % 4) == 0;
+                    v = mortar ? 1.35f : 0.85f + 0.2f * n;
+                    break;
+                }
+                case TL_LOG_SIDE: v = (x % 3 == 0 ? 0.75f : 1.0f) * (0.88f + 0.2f * n); break;
+                case TL_BIRCH_SIDE: v = 1.0f; if (h(x, y / 2, t) > 0.8f) v = 0.25f; break;
+                case TL_LOG_TOP: {
+                    float dx = x - 3.5f, dy = y - 3.5f, d = std::sqrt(dx * dx + dy * dy);
+                    v = (((int)d) % 2 ? 0.85f : 1.1f) * (0.95f + 0.1f * n);
+                    if (d > 3.3f) v = 0.7f;
+                    break;
+                }
+                case TL_LEAVES: v = n > 0.82f ? 0.45f : 0.8f + 0.45f * n; break;
+                case TL_NEEDLES: v = ((x + y) % 2) ? 0.75f + 0.3f * n : 1.05f + 0.15f * n; break;
+                case TL_CACTUS: v = (x == 1 || x == 6) ? 0.75f : 1.0f + 0.15f * n; if ((x == 1 || x == 6) && y % 3 == 0) v = 1.6f; break;
+                case TL_CHEST_SIDE: v = (y == 0 || y == 7 || x == 0 || x == 7) ? 0.7f : (y % 3 == 0 ? 0.8f : 1.0f + 0.1f * n); break;
+                case TL_CHEST_FRONT:
+                    v = (y == 0 || y == 7 || x == 0 || x == 7) ? 0.7f : 1.0f + 0.1f * n;
+                    if (y == 3) v = 0.6f;
+                    if ((x == 3 || x == 4) && (y == 3 || y == 4)) { r = 2.0f; g = 1.6f; b = 0.6f; v = 1; }  // latch
+                    break;
+                case TL_CHEST_TOP: v = (x == 0 || x == 7 || y == 0 || y == 7) ? 0.7f : 1.0f + 0.1f * n; break;
+                default: break;
+                }
+                put(t, x, y, r * v, g * v, b * v);
+            }
+
+    GpuBuf staging = makeBuffer(px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
+    memcpy(staging.map, px.data(), px.size());
+    VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+    ici.imageType = VK_IMAGE_TYPE_2D;
+    ici.format = VK_FORMAT_R8G8B8A8_UNORM;
+    ici.extent = {(uint32_t)A, (uint32_t)A, 1};
+    ici.mipLevels = 1;
+    ici.arrayLayers = 1;
+    ici.samples = VK_SAMPLE_COUNT_1_BIT;
+    ici.tiling = VK_IMAGE_TILING_OPTIMAL;
+    ici.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    VK(vkCreateImage(device, &ici, nullptr, &atlasImg));
+    VkMemoryRequirements req;
+    vkGetImageMemoryRequirements(device, atlasImg, &req);
+    VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+    mai.allocationSize = req.size;
+    mai.memoryTypeIndex = memType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0);
+    VK(vkAllocateMemory(device, &mai, nullptr, &atlasMem));
+    VK(vkBindImageMemory(device, atlasImg, atlasMem, 0));
+    VkCommandBufferAllocateInfo cai{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+    cai.commandPool = pool;
+    cai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    cai.commandBufferCount = 1;
+    VkCommandBuffer cmd;
+    VK(vkAllocateCommandBuffers(device, &cai, &cmd));
+    VkCommandBufferBeginInfo cbi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    cbi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    vkBeginCommandBuffer(cmd, &cbi);
+    VkImageMemoryBarrier bar{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+    bar.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    bar.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    bar.srcQueueFamilyIndex = bar.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    bar.image = atlasImg;
+    bar.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    bar.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &bar);
+    VkBufferImageCopy reg{};
+    reg.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    reg.imageExtent = {(uint32_t)A, (uint32_t)A, 1};
+    vkCmdCopyBufferToImage(cmd, staging.buf, atlasImg, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &reg);
+    bar.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    bar.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    bar.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    bar.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &bar);
+    vkEndCommandBuffer(cmd);
+    VkSubmitInfo si{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+    si.commandBufferCount = 1;
+    si.pCommandBuffers = &cmd;
+    VK(vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE));
+    vkQueueWaitIdle(queue);
+    vkFreeCommandBuffers(device, pool, 1, &cmd);
+    freeBuf(device, staging);
+    VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+    vci.image = atlasImg;
+    vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
+    vci.format = VK_FORMAT_R8G8B8A8_UNORM;
+    vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    VK(vkCreateImageView(device, &vci, nullptr, &atlasView));
+    VkSamplerCreateInfo sci{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
+    sci.magFilter = sci.minFilter = VK_FILTER_NEAREST;  // crisp pixels
+    sci.addressModeU = sci.addressModeV = sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    VK(vkCreateSampler(device, &sci, nullptr, &atlasSampler));
 }

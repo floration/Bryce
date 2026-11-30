@@ -49,11 +49,12 @@ struct TreeBlocks {
     v3 base;  // corner of the block the trunk stands in (y = ground top)
     float shimmer;
     bool lod;
+    int tile = -1;  // atlas tile for the next cubes (-1 untextured)
     void cube(int i, int j, int k, v3 col, float size = 1.0f, float gloss = 0.2f, float emis = 0.0f) {
         v3 c = base + v3{(i + 0.5f) * VOX, (j + 0.5f) * VOX, (k + 0.5f) * VOX};
         float h = VOX * 0.5f * size;
         if (r->shake > 0) c.x += std::sin((float)gtime * 70) * 0.06f * r->shake / 0.2f;
-        DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * scale({h, h, h}), col, 1, gloss, 0, emis, 0));
+        DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * scale({h, h, h}), col, 1, gloss, 0, emis, (tile >= 0 && size > 0.7f && size < 1.01f) ? 10.0f + tile : 0.0f));
     }
     // Per-block colour variation for leaves so canopies read as many blocks.
     v3 leaf(v3 c, int i, int j, int k) {
@@ -73,7 +74,9 @@ static void drawBlockTree(const Resource& r, bool lod) {
     v3 bark{0.42f, 0.28f, 0.16f};
     switch (r.type) {
     case RES_OAK: {
+        T.tile = TL_LOG_SIDE;
         for (int y = 0; y < h; y++) T.cube(0, y, 0, bark, 1, 0.1f);
+        T.tile = TL_LEAVES;
         v3 g{0.26f, 0.5f, 0.14f};
         if (lod) { T.cube(0, h, 0, g, 4.0f, 0.3f); break; }
         for (int y = h - 1; y <= h + 1; y++) {
@@ -90,7 +93,9 @@ static void drawBlockTree(const Resource& r, bool lod) {
         break;
     }
     case RES_BIRCH: {
-        for (int y = 0; y < h + 1; y++) T.cube(0, y, 0, (y % 2) ? v3{0.88f, 0.88f, 0.84f} : v3{0.78f, 0.78f, 0.74f}, 1, 0.3f);
+        T.tile = TL_BIRCH_SIDE;
+        for (int y = 0; y < h + 1; y++) T.cube(0, y, 0, v3{0.85f, 0.85f, 0.8f}, 1, 0.3f);
+        T.tile = TL_LEAVES;
         v3 g{0.6f, 0.72f, 0.22f};
         if (lod) { T.cube(0, h + 1, 0, g, 3.0f, 0.3f); break; }
         for (int y = h; y <= h + 2; y++)
@@ -107,7 +112,9 @@ static void drawBlockTree(const Resource& r, bool lod) {
     case RES_SNOWPINE: {
         bool snow = r.type == RES_SNOWPINE;
         int th = h + 1;
+        T.tile = TL_LOG_SIDE;
         for (int y = 0; y < th; y++) T.cube(0, y, 0, bark, 1, 0.1f);
+        T.tile = TL_NEEDLES;
         v3 g = snow ? v3{0.1f, 0.26f, 0.2f} : v3{0.12f, 0.34f, 0.16f};
         if (lod) { T.cube(0, th - 1, 0, g, 3.0f, 0.25f); T.cube(0, th + 1, 0, snow ? v3{0.93f, 0.95f, 1} : g, 1.6f, 0.25f); break; }
         // tiers: wide at the bottom, narrowing to a point
@@ -128,10 +135,12 @@ static void drawBlockTree(const Resource& r, bool lod) {
     case RES_REDWOOD: {
         int th = h + 5;
         v3 red{0.5f, 0.24f, 0.14f};
+        T.tile = TL_LOG_SIDE;
         for (int y = 0; y < th; y++)
             for (int z = 0; z <= 1; z++)
                 for (int x = 0; x <= 1; x++) T.cube(x, y, z, red * (0.9f + 0.1f * ((x + y + z) & 1)), 1, 0.1f);
         v3 g{0.1f, 0.28f, 0.12f};
+        T.tile = TL_NEEDLES;
         if (lod) { T.cube(0, th, 0, g, 6.0f, 0.2f); break; }
         int tiers[5] = {3, 2, 3, 2, 1};
         for (int t = 0; t < 5; t++) {
@@ -155,6 +164,7 @@ static void drawBlockTree(const Resource& r, bool lod) {
             T.cube(lx, y, 0, v3{0.55f, 0.42f, 0.28f} * (0.9f + 0.1f * (y & 1)), 0.8f, 0.15f);
         }
         v3 g{0.25f, 0.55f, 0.18f};
+        T.tile = TL_LEAVES;
         if (lod) { T.cube(lx, th, 0, g, 3.0f, 0.3f); break; }
         T.cube(lx, th, 0, T.leaf(g, 0, th, 0), 1, 0.35f);
         int arms[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -167,6 +177,7 @@ static void drawBlockTree(const Resource& r, bool lod) {
     }
     case RES_CACTUS: {
         v3 g{0.25f, 0.5f, 0.25f};
+        T.tile = TL_CACTUS;
         int ch = 2 + (int)(r.scale > 1.05f);
         for (int y = 0; y < ch + 1; y++) T.cube(0, y, 0, g * (0.92f + 0.08f * (y & 1)), 0.8f, 0.35f);
         if (lod) break;
@@ -178,7 +189,8 @@ static void drawBlockTree(const Resource& r, bool lod) {
     }
     case RES_BERRY: {
         v3 g{0.18f, 0.4f, 0.15f};
-        T.cube(0, 0, 0, T.leaf(g, 0, 0, 0), 0.9f, 0.35f);
+        T.tile = TL_LEAVES;
+        T.cube(0, 0, 0, T.leaf(g, 0, 0, 0), 1.0f, 0.35f);
         if (lod) break;
         // berries: small cubes poking out of the bush faces
         for (int i = 0; i < 6; i++) {

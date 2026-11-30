@@ -6,6 +6,16 @@ layout(location = 1) in vec3 wn;
 layout(location = 2) in vec3 wc;
 layout(location = 3) in vec4 mat;
 layout(location = 4) in float alpha;
+layout(location = 5) in vec3 tuv;
+layout(location = 6) in vec3 lnrm;
+layout(set = 0, binding = 4) uniform sampler2D atlas;
+
+vec3 tileTex(float tile, vec2 uv) {
+    float t = floor(tile + 0.5);
+    vec2 cell = vec2(mod(t, 16.0), floor(t / 16.0));
+    vec2 f = clamp(fract(uv), 0.001, 0.999);
+    return texture(atlas, (cell + f) / 16.0).rgb * 2.0;
+}
 layout(location = 0) out vec4 o;
 
 void main() {
@@ -17,7 +27,19 @@ void main() {
     int type = int(mat.w + 0.5);
     float a = alpha;
 
-    if (type == 2) {
+    if (type == 2 && tuv.z > 0.5) {
+        // Block terrain: 8x8 pixel textures.
+        base *= tileTex(tuv.z - 1.0, tuv.xy) * 0.85;
+    } else if (type >= 10) {
+        // Textured block cubes (tree logs, leaves, chests...): pick the face from the local normal.
+        vec3 an = abs(lnrm);
+        vec2 uv = an.x > 0.5 ? tuv.zy : (an.y > 0.5 ? tuv.xz : tuv.xy);
+        uv = uv * vec2(0.5, -0.5) + 0.5;
+        float tile = float(type - 10);
+        // logs: ring texture on top/bottom (tile+1)
+        if ((type - 10 == 9 || type - 10 == 16) && an.y > 0.5) tile = 10.0;
+        base *= tileTex(tile, uv);
+    } else if (type == 2) {
         // Terrain: layered noise breakup and soft strata on steep faces (Bryce-style procedural texture).
         float n = vnoise(wp.xz * 0.35) * 0.45 + vnoise(wp.xz * 1.9) * 0.25 + vnoise(wp.xz * 0.04) * 0.3;
         base *= (0.78 + 0.42 * n) * 0.82;

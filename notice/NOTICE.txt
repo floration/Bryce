@@ -1,3 +1,10 @@
-Notice watcher is up and running.
+PLAYTEST: settings menu
 
-Whenever a build is ready to playtest, a popup like this one will appear with the details.
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
+
+- Esc now opens a pause menu with buttons: Resume, Settings, New world, Save & quit
+- Settings (drag the sliders, click the toggles; changes apply immediately):
+  Field of view, Mouse sensitivity, Master / Music / Effects volume, View distance, Cloud quality,
+  Shadows, V-sync, Fullscreen, Invert mouse Y, Head bob, FPS counter
+- Saved to build\settings.ini, so they stick between sessions
+- Turning V-sync off and Cloud quality down are the biggest frame-rate levers

@@ -14,6 +14,8 @@ layout(location = 1) out vec3 wn;
 layout(location = 2) out vec3 wc;
 layout(location = 3) out vec4 mat;
 layout(location = 4) out float alpha;
+layout(location = 5) out vec3 tuv;
+layout(location = 6) out vec3 lnrm;
 void main() {
     mat4 M = mat4(m0, m1, m2, m3);
     vec4 w = M * vec4(pos, 1.0);
@@ -22,5 +24,7 @@ void main() {
     wc = col * icol.rgb;
     alpha = icol.a;
     mat = imat;
+    tuv = pos;   // object-space position, used to texture block cubes
+    lnrm = nrm;
     gl_Position = u.vp * w;
 }
