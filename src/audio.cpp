@@ -1,0 +1,556 @@
+// Procedural audio engine: SFX synth voices + adaptive generative ambient music + Schroeder reverb.
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <mmsystem.h>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <algorithm>
+#include "audio.h"
+
+namespace {
+
+const int SR = 44100;
+const int BUF_FRAMES = 768;
+const int NBUF = 4;
+const float TAU = 6.2831853f;
+
+HWAVEOUT g_wo;
+WAVEHDR g_hdr[NBUF];
+int16_t g_pcm[NBUF][BUF_FRAMES * 2];
+HANDLE g_event, g_thread;
+volatile bool g_run = false;
+CRITICAL_SECTION g_cs;
+
+struct SfxCmd { Sfx s; float vol, pitch, pan; };
+SfxCmd g_queue[64];
+int g_qn = 0;
+MusicState g_music, g_musicShared;
+float g_vMaster = 0.8f, g_vMusic = 0.55f, g_vSfx = 0.9f;
+
+uint32_t g_rng = 0x1234567;
+inline float frand() { g_rng ^= g_rng << 13; g_rng ^= g_rng >> 17; g_rng ^= g_rng << 5; return (g_rng & 0xffffff) / 16777216.0f; }
+inline float noise() { return frand() * 2.0f - 1.0f; }
+inline float mtof(float m) { return 440.0f * std::pow(2.0f, (m - 69.0f) / 12.0f); }
+inline float clamp01(float x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+
+// ---------------- SFX ----------------
+struct Voice {
+    bool on = false;
+    Sfx type;
+    float t = 0, dur = 0, vol = 1, pitch = 1, pan = 0;
+    float ph = 0, ph2 = 0, lp = 0, lp2 = 0, hp = 0;
+};
+Voice g_voices[40];
+
+float sfxDuration(Sfx s) {
+    switch (s) {
+    case SFX_SHOOT: return 0.22f;
+    case SFX_HARVEST_WOOD: return 0.12f;
+    case SFX_HARVEST_STONE: return 0.1f;
+    case SFX_HARVEST_ORE: return 0.25f;
+    case SFX_HARVEST_GEM: return 0.5f;
+    case SFX_BREAK: return 0.6f;
+    case SFX_MOB_HIT: return 0.14f;
+    case SFX_MOB_DIE: return 0.55f;
+    case SFX_HURT: return 0.35f;
+    case SFX_PICKUP: return 0.32f;
+    case SFX_JUMP: return 0.15f;
+    case SFX_LAND: return 0.14f;
+    case SFX_STEP: return 0.07f;
+    case SFX_HOP: return 0.2f;
+    case SFX_UI: return 0.08f;
+    case SFX_SPLASH: return 0.5f;
+    default: return 0.1f;
+    }
+}
+
+float sfxSample(Voice& v) {
+    float t = v.t, d = v.dur, k = t / d;  // k: 0..1 progress
+    float p = v.pitch;
+    float out = 0;
+    auto osc = [&](float f) { v.ph += f * p / SR; v.ph -= std::floor(v.ph); return std::sin(TAU * v.ph); };
+    auto osc2 = [&](float f) { v.ph2 += f * p / SR; v.ph2 -= std::floor(v.ph2); return std::sin(TAU * v.ph2); };
+    auto lowp = [&](float x, float a) { v.lp += a * (x - v.lp); return v.lp; };
+    switch (v.type) {
+    case SFX_SHOOT: {
+        float f = 1400.0f * std::exp(-k * 5.0f) + 140.0f;
+        v.ph += f * p / SR; v.ph -= std::floor(v.ph);
+        float sq = v.ph < 0.5f ? 1.0f : -1.0f;
+        float env = std::exp(-k * 6.0f);
+        out = (sq * 0.35f + osc2(f * 0.5f) * 0.4f) * env + lowp(noise(), 0.3f) * std::exp(-k * 25.0f) * 0.6f;
+        out *= 0.55f;
+        break;
+    }
+    case SFX_HARVEST_WOOD: {
+        float env = std::exp(-k * 9.0f);
+        out = (lowp(noise(), 0.12f) * 2.2f + osc(180.0f) * 0.5f) * env * 0.6f;
+        break;
+    }
+    case SFX_HARVEST_STONE: {
+        float env = std::exp(-k * 12.0f);
+        float n = noise();
+        v.hp = n - v.lp2; v.lp2 = n;
+        out = (v.hp * 0.5f + lowp(n, 0.2f) * 0.8f) * env * 0.6f;
+        break;
+    }
+    case SFX_HARVEST_ORE: {
+        float env = std::exp(-k * 7.0f);
+        out = (osc(1250.0f) * 0.4f + osc2(1870.0f) * 0.25f) * env + lowp(noise(), 0.3f) * std::exp(-k * 30.0f) * 0.5f;
+        out *= 0.5f;
+        break;
+    }
+    case SFX_HARVEST_GEM: {
+        float env = std::exp(-k * 4.0f);
+        float m = std::sin(TAU * v.ph2 * 3.5f);
+        v.ph2 += 900.0f * p / SR; v.ph2 -= std::floor(v.ph2);
+        v.ph += (1800.0f + m * 600.0f * env) * p / SR; v.ph -= std::floor(v.ph);
+        out = std::sin(TAU * v.ph) * env * 0.3f;
+        break;
+    }
+    case SFX_BREAK: {
+        float env = std::exp(-k * 5.0f);
+        float thump = std::sin(TAU * v.ph) * std::exp(-k * 9.0f);
+        v.ph += (120.0f * std::exp(-k * 3.0f) + 40.0f) * p / SR; v.ph -= std::floor(v.ph);
+        out = (lowp(noise(), 0.08f + 0.2f * (1 - k)) * 1.8f * env + thump * 0.8f) * 0.6f;
+        break;
+    }
+    case SFX_MOB_HIT: {
+        float f = 520.0f * std::exp(-k * 3.0f) + 200.0f;
+        float env = std::exp(-k * 8.0f);
+        out = (osc(f) * 0.6f + lowp(noise(), 0.4f) * 0.3f * std::exp(-k * 20.0f)) * env * 0.6f;
+        break;
+    }
+    case SFX_MOB_DIE: {
+        float f = 600.0f * std::exp(-k * 4.0f) + 60.0f;
+        float wob = 1.0f + 0.15f * std::sin(TAU * 18.0f * t);
+        float env = (1 - k) * (1 - k);
+        out = (osc(f * wob) * 0.5f + lowp(noise(), 0.06f) * 1.2f) * env * 0.6f;
+        break;
+    }
+    case SFX_HURT: {
+        float env = std::exp(-k * 6.0f);
+        float f = 90.0f + 60.0f * std::exp(-k * 8.0f);
+        float s = osc(f);
+        s = std::tanh(s * 4.0f);
+        out = (s * 0.5f + lowp(noise(), 0.05f) * 1.0f) * env * 0.7f;
+        break;
+    }
+    case SFX_PICKUP: {
+        float f = k < 0.45f ? 1046.5f : 1568.0f;  // C6 then G6
+        float kk = k < 0.45f ? k / 0.45f : (k - 0.45f) / 0.55f;
+        float env = std::exp(-kk * 5.0f) * (1 - k * 0.3f);
+        out = (osc(f) * 0.6f + osc2(f * 2.0f) * 0.15f) * env * 0.35f;
+        break;
+    }
+    case SFX_JUMP: {
+        float env = std::exp(-k * 8.0f);
+        out = (lowp(noise(), 0.1f) * 1.2f + osc(160.0f + 200.0f * k) * 0.25f) * env * 0.35f;
+        break;
+    }
+    case SFX_LAND:
+    case SFX_STEP: {
+        float env = std::exp(-k * 10.0f);
+        out = (lowp(noise(), 0.07f) * 2.0f + osc(70.0f) * 0.4f) * env * (v.type == SFX_LAND ? 0.6f : 0.22f);
+        break;
+    }
+    case SFX_HOP: {
+        float f = 180.0f + 320.0f * k;
+        float env = std::sin(3.14159265f * k);
+        out = osc(f) * env * 0.35f;
+        break;
+    }
+    case SFX_UI: {
+        out = osc(880.0f) * std::exp(-k * 10.0f) * 0.25f;
+        break;
+    }
+    case SFX_SPLASH: {
+        float env = std::exp(-k * 4.0f);
+        float n = noise();
+        v.hp = n - v.lp2; v.lp2 = n;
+        out = (lowp(v.hp, 0.5f) * 1.2f + osc(300.0f + 900.0f * frand()) * 0.05f) * env * 0.5f;
+        break;
+    }
+    default: break;
+    }
+    return out * v.vol;
+}
+
+// ---------------- Music ----------------
+enum Inst { I_PAD, I_BASS, I_BELL, I_FLUTE, I_KICK, I_SHAKER, I_HEART, I_SHIMMER, I_DRONE, I_COUNT };
+struct Note {
+    bool on = false;
+    int inst;
+    float freq, t, dur, vol, pan;
+    float ph[3] = {0, 0, 0};
+    float lp = 0;
+};
+Note g_notes[64];
+float g_bus[I_COUNT], g_busTarget[I_COUNT];
+float g_padCutoff = 1200.0f, g_padCutTarget = 1200.0f;
+float g_masterLP = 0, g_masterLPa = 1.0f, g_masterLPTarget = 1.0f;
+float g_duck = 1.0f;
+
+struct Scale { int root; int n; int s[7]; };
+const Scale SCALES[5] = {
+    {50, 5, {0, 2, 4, 7, 9}},           // Meadows: D major pentatonic
+    {45, 7, {0, 2, 3, 5, 7, 9, 10}},    // Forest: A dorian
+    {52, 7, {0, 1, 4, 5, 7, 8, 10}},    // Desert: E phrygian dominant
+    {48, 7, {0, 2, 4, 6, 7, 9, 11}},    // Highlands: C lydian
+    {49, 5, {0, 3, 5, 7, 10}},          // Snowcaps: C# minor pentatonic
+};
+int g_scale = 0, g_pendingScale = 0;
+long long g_sample = 0;
+int g_step = -1;
+int g_chordDeg = 0, g_prog = 0, g_fluteDeg = 7;
+float g_bpm = 68.0f;
+
+float scaleNote(int deg, int octave) {
+    const Scale& sc = SCALES[g_scale];
+    int o = deg >= 0 ? deg / sc.n : -((-deg + sc.n - 1) / sc.n);
+    int i = deg - o * sc.n;
+    return (float)(sc.root + sc.s[i] + 12 * (o + octave));
+}
+
+void trigger(int inst, float midi, float dur, float vol, float pan) {
+    if (g_bus[inst] < 0.005f && g_busTarget[inst] < 0.005f) return;
+    for (auto& n : g_notes)
+        if (!n.on) {
+            n = Note{};
+            n.on = true;
+            n.inst = inst;
+            n.freq = mtof(midi);
+            n.dur = dur;
+            n.vol = vol;
+            n.pan = pan;
+            for (float& p : n.ph) p = frand();
+            return;
+        }
+}
+
+void sequencerStep(int step) {
+    // step: 16th notes; 16 per bar
+    int inBar = step % 16;
+    int bar = step / 16;
+    if (inBar == 0 && bar % 2 == 0) {
+        g_scale = g_pendingScale;
+        static const int progs[4][4] = {{0, 3, 4, 2}, {0, 5, 3, 4}, {0, 2, 5, 3}, {0, 4, 1, 3}};
+        if (bar % 8 == 0) g_prog = (int)(frand() * 4) & 3;
+        g_chordDeg = progs[g_prog][(bar / 2) % 4];
+        float beat = 60.0f / g_bpm;
+        float d = beat * 8.0f;
+        trigger(I_PAD, scaleNote(g_chordDeg, 0), d, 0.22f, -0.4f);
+        trigger(I_PAD, scaleNote(g_chordDeg + 2, 0), d, 0.18f, 0.4f);
+        trigger(I_PAD, scaleNote(g_chordDeg + 4, 0), d, 0.16f, 0.0f);
+        trigger(I_PAD, scaleNote(g_chordDeg, 1), d, 0.1f, 0.2f);
+        trigger(I_DRONE, scaleNote(0, -1), d, 0.25f, 0.0f);
+    }
+    float beat = 60.0f / g_bpm;
+    if (inBar == 0 || inBar == 8 || (inBar == 14 && frand() < 0.3f)) trigger(I_BASS, scaleNote(g_chordDeg, -1), beat * 1.6f, 0.5f, 0.0f);
+    if (inBar % 2 == 0 && frand() < 0.16f) {
+        int deg = g_chordDeg + (int)(frand() * 7);
+        trigger(I_BELL, scaleNote(deg, 2), beat * 3.0f, 0.22f, frand() * 1.4f - 0.7f);
+    }
+    if (inBar % 4 == 0 && frand() < 0.35f) {
+        g_fluteDeg += (int)(frand() * 5) - 2;
+        if (g_fluteDeg < 3) g_fluteDeg = 5;
+        if (g_fluteDeg > 12) g_fluteDeg = 9;
+        trigger(I_FLUTE, scaleNote(g_fluteDeg, 1), beat * (1.0f + (int)(frand() * 3)), 0.2f, 0.25f);
+    }
+    if (inBar == 0 || inBar == 8 || (inBar == 10 && frand() < 0.5f)) trigger(I_KICK, 40, 0.4f, 0.8f, 0.0f);
+    if (inBar % 2 == 1) trigger(I_SHAKER, 0, 0.08f, inBar % 4 == 3 ? 0.35f : 0.2f, 0.3f);
+    if (inBar % 4 == 0) {
+        trigger(I_HEART, 30, 0.18f, 0.9f, 0.0f);
+    }
+    if (inBar % 4 == 1) trigger(I_HEART, 30, 0.16f, 0.6f, 0.0f);
+    if (inBar == 4 && frand() < 0.5f) trigger(I_SHIMMER, scaleNote(g_chordDeg + (int)(frand() * 5), 3), beat * 6.0f, 0.12f, frand() * 1.6f - 0.8f);
+}
+
+float noteSample(Note& n, float& panOut) {
+    float t = n.t, d = n.dur;
+    float out = 0;
+    panOut = n.pan;
+    auto adv = [&](int i, float f) { n.ph[i] += f / SR; n.ph[i] -= std::floor(n.ph[i]); return n.ph[i]; };
+    switch (n.inst) {
+    case I_PAD: {
+        float a = clamp01(t / 1.8f), r = clamp01((d + 2.5f - t) / 2.5f);
+        float env = a * r;
+        float s = 0;
+        for (int i = 0; i < 3; i++) {
+            float det = 1.0f + (i - 1) * 0.004f;
+            float ph = adv(i, n.freq * det);
+            s += (2.0f * ph - 1.0f);
+        }
+        float aLP = 1.0f - std::exp(-TAU * g_padCutoff / SR);
+        n.lp += aLP * (s - n.lp);
+        out = n.lp * env * 0.33f;
+        if (t > d + 2.5f) n.on = false;
+        break;
+    }
+    case I_DRONE: {
+        float a = clamp01(t / 3.0f), r = clamp01((d + 3.0f - t) / 3.0f);
+        out = (std::sin(TAU * adv(0, n.freq)) + 0.5f * std::sin(TAU * adv(1, n.freq * 1.059f))) * a * r * 0.35f;
+        if (t > d + 3.0f) n.on = false;
+        break;
+    }
+    case I_BASS: {
+        float env = clamp01(t / 0.01f) * std::exp(-t * 2.2f);
+        float s = std::sin(TAU * adv(0, n.freq));
+        float tri = std::fabs(adv(1, n.freq) * 4.0f - 2.0f) - 1.0f;
+        out = (s * 0.8f + tri * 0.25f) * env;
+        if (t > d) n.on = false;
+        break;
+    }
+    case I_BELL: {
+        float env = clamp01(t / 0.004f) * std::exp(-t * 2.5f);
+        float mod = std::sin(TAU * adv(1, n.freq * 3.5f)) * 2.5f * std::exp(-t * 4.0f);
+        n.ph[0] += n.freq / SR;
+        n.ph[0] -= std::floor(n.ph[0]);
+        out = std::sin(TAU * n.ph[0] + mod) * env;
+        if (t > d) n.on = false;
+        break;
+    }
+    case I_FLUTE: {
+        float a = clamp01(t / 0.18f), r = clamp01((d + 0.4f - t) / 0.4f);
+        float vib = 1.0f + 0.006f * std::sin(TAU * 5.0f * t) * clamp01(t / 0.6f);
+        float s = std::sin(TAU * adv(0, n.freq * vib)) + 0.2f * std::sin(TAU * adv(1, n.freq * 2.0f * vib));
+        n.lp += 0.05f * (noise() - n.lp);
+        out = (s + n.lp * 0.6f) * a * r;
+        if (t > d + 0.4f) n.on = false;
+        break;
+    }
+    case I_KICK: {
+        float f = 45.0f + 120.0f * std::exp(-t * 30.0f);
+        out = std::sin(TAU * adv(0, f)) * std::exp(-t * 7.0f);
+        if (t > d) n.on = false;
+        break;
+    }
+    case I_SHAKER: {
+        float nz = noise();
+        float hp = nz - n.lp;
+        n.lp = nz;
+        out = hp * std::exp(-t * 45.0f) * 0.6f;
+        if (t > d) n.on = false;
+        break;
+    }
+    case I_HEART: {
+        float f = 50.0f + 25.0f * std::exp(-t * 20.0f);
+        out = std::sin(TAU * adv(0, f)) * std::exp(-t * 14.0f) * clamp01(t / 0.005f);
+        if (t > d) n.on = false;
+        break;
+    }
+    case I_SHIMMER: {
+        float a = clamp01(t / 1.5f), r = clamp01((d + 2.0f - t) / 2.0f);
+        float trem = 0.7f + 0.3f * std::sin(TAU * 6.0f * t);
+        out = (std::sin(TAU * adv(0, n.freq)) + 0.4f * std::sin(TAU * adv(1, n.freq * 2.01f))) * a * r * trem;
+        if (t > d + 2.0f) n.on = false;
+        break;
+    }
+    default: n.on = false;
+    }
+    return out * n.vol;
+}
+
+void updateTargets(const MusicState& m) {
+    float day = 1.0f - m.night;
+    int b = m.biome < 0 || m.biome > 4 ? 0 : m.biome;
+    g_pendingScale = b;
+    static const float bell[5] = {0.7f, 0.6f, 0.35f, 0.5f, 0.85f};
+    static const float flute[5] = {0.55f, 0.3f, 0.7f, 0.6f, 0.2f};
+    static const float bass[5] = {0.45f, 0.55f, 0.5f, 0.5f, 0.25f};
+    g_busTarget[I_PAD] = 0.6f;
+    g_busTarget[I_DRONE] = 0.15f + 0.35f * m.night + 0.3f * (1 - m.hp) + (b == 4 ? 0.2f : 0.0f);
+    g_busTarget[I_BASS] = bass[b] * (0.6f + 0.4f * day) + 0.3f * m.danger;
+    g_busTarget[I_BELL] = bell[b] * (0.4f + 0.6f * day) * (1.0f - 0.6f * m.danger);
+    g_busTarget[I_FLUTE] = flute[b] * day * (1.0f - m.danger) * (0.5f + 0.5f * m.hp);
+    g_busTarget[I_KICK] = m.danger * 0.9f;
+    g_busTarget[I_SHAKER] = m.danger * 0.7f + (b == 2 ? 0.15f * day : 0.0f);
+    g_busTarget[I_HEART] = clamp01((0.45f - m.hp) / 0.35f);
+    g_busTarget[I_SHIMMER] = 0.15f + 0.6f * m.night + 0.3f * m.altitude;
+    g_padCutTarget = (500.0f + 1700.0f * day + 800.0f * m.altitude) * (0.45f + 0.55f * m.hp);
+    g_masterLPTarget = m.underwater > 0.5f ? 0.04f : 1.0f;
+    g_bpm = 66.0f + 26.0f * m.danger;
+}
+
+// ---------------- Reverb (Schroeder) ----------------
+struct Comb { float buf[4000]; int n, i = 0; float fb, lp = 0; float tick(float x) { float y = buf[i]; lp += 0.35f * (y - lp); buf[i] = x + lp * fb; if (++i >= n) i = 0; return y; } };
+struct Allpass { float buf[1200]; int n, i = 0; float tick(float x) { float y = buf[i]; float o = -x + y; buf[i] = x + y * 0.5f; if (++i >= n) i = 0; return o; } };
+Comb g_combL[4], g_combR[4];
+Allpass g_apL[2], g_apR[2];
+void initReverb() {
+    const int cl[4] = {1557, 1617, 1491, 1422}, ap[2] = {556, 441};
+    for (int k = 0; k < 4; k++) {
+        memset(g_combL[k].buf, 0, sizeof g_combL[k].buf);
+        memset(g_combR[k].buf, 0, sizeof g_combR[k].buf);
+        g_combL[k].n = cl[k] * 2;
+        g_combR[k].n = cl[k] * 2 + 46;
+        g_combL[k].fb = g_combR[k].fb = 0.84f;
+    }
+    for (int k = 0; k < 2; k++) {
+        memset(g_apL[k].buf, 0, sizeof g_apL[k].buf);
+        memset(g_apR[k].buf, 0, sizeof g_apR[k].buf);
+        g_apL[k].n = ap[k];
+        g_apR[k].n = ap[k] + 23;
+    }
+}
+
+void render(int16_t* out, int frames) {
+    SfxCmd cmds[64];
+    int nc = 0;
+    MusicState ms;
+    float vM, vMu, vS;
+    EnterCriticalSection(&g_cs);
+    nc = g_qn;
+    memcpy(cmds, g_queue, sizeof(SfxCmd) * nc);
+    g_qn = 0;
+    ms = g_musicShared;
+    vM = g_vMaster; vMu = g_vMusic; vS = g_vSfx;
+    LeaveCriticalSection(&g_cs);
+    for (int c = 0; c < nc; c++) {
+        Voice* slot = nullptr;
+        for (auto& v : g_voices) if (!v.on) { slot = &v; break; }
+        if (!slot) { slot = &g_voices[0]; for (auto& v : g_voices) if (v.t / v.dur > slot->t / slot->dur) slot = &v; }
+        *slot = Voice{};
+        slot->on = true;
+        slot->type = cmds[c].s;
+        slot->dur = sfxDuration(cmds[c].s) / std::max(0.3f, cmds[c].pitch);
+        slot->vol = cmds[c].vol;
+        slot->pitch = cmds[c].pitch;
+        slot->pan = cmds[c].pan;
+    }
+    updateTargets(ms);
+    float smooth = 1.0f - std::exp(-(float)frames / (SR * 1.5f));
+    for (int i = 0; i < I_COUNT; i++) g_bus[i] += (g_busTarget[i] - g_bus[i]) * smooth;
+    g_padCutoff += (g_padCutTarget - g_padCutoff) * smooth;
+    g_masterLPa += (g_masterLPTarget - g_masterLPa) * (1.0f - std::exp(-(float)frames / (SR * 0.2f)));
+    float duckTarget = ms.paused > 0.5f ? 0.35f : 1.0f;
+    g_duck += (duckTarget - g_duck) * smooth;
+
+    const double samplesPerStep = SR * 60.0 / g_bpm / 4.0;
+    static double stepAcc = 0;
+    for (int f = 0; f < frames; f++) {
+        stepAcc += 1.0;
+        if (stepAcc >= samplesPerStep || g_step < 0) {
+            stepAcc = 0;
+            g_step++;
+            sequencerStep(g_step);
+        }
+        float mL = 0, mR = 0;
+        for (auto& n : g_notes) {
+            if (!n.on) continue;
+            float pan;
+            float s = noteSample(n, pan) * g_bus[n.inst];
+            n.t += 1.0f / SR;
+            mL += s * (0.5f - pan * 0.5f) * 1.4f;
+            mR += s * (0.5f + pan * 0.5f) * 1.4f;
+        }
+        float sL = 0, sR = 0;
+        for (auto& v : g_voices) {
+            if (!v.on) continue;
+            float s = sfxSample(v);
+            v.t += 1.0f / SR;
+            if (v.t >= v.dur) v.on = false;
+            sL += s * (0.5f - v.pan * 0.5f) * 1.6f;
+            sR += s * (0.5f + v.pan * 0.5f) * 1.6f;
+        }
+        // reverb: music heavy, sfx light
+        float rin = (mL + mR) * 0.5f * 0.6f + (sL + sR) * 0.5f * 0.15f;
+        float rl = 0, rr = 0;
+        for (int k = 0; k < 4; k++) { rl += g_combL[k].tick(rin); rr += g_combR[k].tick(rin); }
+        for (int k = 0; k < 2; k++) { rl = g_apL[k].tick(rl); rr = g_apR[k].tick(rr); }
+        float L = (mL * 0.7f + rl * 0.35f) * vMu * g_duck + sL * vS;
+        float R = (mR * 0.7f + rr * 0.35f) * vMu * g_duck + sR * vS;
+        g_masterLP += g_masterLPa * (L - g_masterLP);
+        static float lpR = 0;
+        lpR += g_masterLPa * (R - lpR);
+        L = std::tanh(g_masterLP * vM * 1.2f);
+        R = std::tanh(lpR * vM * 1.2f);
+        out[f * 2] = (int16_t)(L * 30000.0f);
+        out[f * 2 + 1] = (int16_t)(R * 30000.0f);
+    }
+    g_sample += frames;
+}
+
+DWORD WINAPI audioThread(void*) {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+    for (int i = 0; i < NBUF; i++) {
+        render(g_pcm[i], BUF_FRAMES);
+        waveOutWrite(g_wo, &g_hdr[i], sizeof(WAVEHDR));
+    }
+    while (g_run) {
+        WaitForSingleObject(g_event, 50);
+        for (int i = 0; i < NBUF; i++)
+            if (g_hdr[i].dwFlags & WHDR_DONE) {
+                render(g_pcm[i], BUF_FRAMES);
+                g_hdr[i].dwFlags &= ~WHDR_DONE;
+                waveOutWrite(g_wo, &g_hdr[i], sizeof(WAVEHDR));
+            }
+    }
+    return 0;
+}
+
+}  // namespace
+
+namespace audio {
+
+bool init() {
+    InitializeCriticalSection(&g_cs);
+    initReverb();
+    WAVEFORMATEX fmt{};
+    fmt.wFormatTag = WAVE_FORMAT_PCM;
+    fmt.nChannels = 2;
+    fmt.nSamplesPerSec = SR;
+    fmt.wBitsPerSample = 16;
+    fmt.nBlockAlign = 4;
+    fmt.nAvgBytesPerSec = SR * 4;
+    g_event = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    if (waveOutOpen(&g_wo, WAVE_MAPPER, &fmt, (DWORD_PTR)g_event, 0, CALLBACK_EVENT) != MMSYSERR_NOERROR) return false;
+    for (int i = 0; i < NBUF; i++) {
+        g_hdr[i] = WAVEHDR{};
+        g_hdr[i].lpData = (LPSTR)g_pcm[i];
+        g_hdr[i].dwBufferLength = BUF_FRAMES * 4;
+        waveOutPrepareHeader(g_wo, &g_hdr[i], sizeof(WAVEHDR));
+    }
+    g_run = true;
+    g_thread = CreateThread(nullptr, 0, audioThread, nullptr, 0, nullptr);
+    return true;
+}
+
+void shutdown() {
+    if (!g_run) return;
+    g_run = false;
+    SetEvent(g_event);
+    WaitForSingleObject(g_thread, 1000);
+    waveOutReset(g_wo);
+    for (int i = 0; i < NBUF; i++) waveOutUnprepareHeader(g_wo, &g_hdr[i], sizeof(WAVEHDR));
+    waveOutClose(g_wo);
+}
+
+void play(Sfx s, float vol, float pitch, float pan) {
+    if (!g_run || vol < 0.01f) return;
+    EnterCriticalSection(&g_cs);
+    if (g_qn < 64) g_queue[g_qn++] = {s, vol, pitch, pan < -1 ? -1 : (pan > 1 ? 1 : pan)};
+    LeaveCriticalSection(&g_cs);
+}
+
+void setMusic(const MusicState& m) {
+    if (!g_run) return;
+    EnterCriticalSection(&g_cs);
+    g_musicShared = m;
+    LeaveCriticalSection(&g_cs);
+}
+
+void setVolumes(float master, float music, float sfx) {
+    EnterCriticalSection(&g_cs);
+    g_vMaster = master;
+    g_vMusic = music;
+    g_vSfx = sfx;
+    LeaveCriticalSection(&g_cs);
+}
+
+}  // namespace audio

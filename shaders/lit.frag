@@ -1,0 +1,63 @@
+#version 450
+#include "common.glsl"
+layout(location = 0) in vec3 wp;
+layout(location = 1) in vec3 wn;
+layout(location = 2) in vec3 wc;
+layout(location = 3) in vec4 mat;
+layout(location = 4) in float alpha;
+layout(location = 0) out vec4 o;
+
+void main() {
+    vec3 N = normalize(wn);
+    vec3 V = normalize(u.cam.xyz - wp);
+    vec3 L = u.sun.xyz;
+    vec3 base = wc;
+    float gloss = mat.x, refl = mat.y, emis = mat.z;
+    int type = int(mat.w + 0.5);
+    float a = alpha;
+
+    if (type == 2) {
+        // Terrain: layered noise breakup and soft strata on steep faces (Bryce-style procedural texture).
+        float n = vnoise(wp.xz * 0.35) * 0.45 + vnoise(wp.xz * 1.9) * 0.25 + vnoise(wp.xz * 0.04) * 0.3;
+        base *= 0.78 + 0.42 * n;
+        float steep = clamp(1.0 - N.y, 0.0, 1.0);
+        float strata = sin(wp.y * 1.7 + vnoise(wp.xz * 0.08) * 5.0) * 0.5 + 0.5;
+        base *= 1.0 - steep * 0.35 * strata;
+        if (dot(N, V) < -0.2) N = -N;
+    }
+    if (type == 1) {
+        float t = u.params.x;
+        vec2 q = wp.xz;
+        vec3 wn2 = vec3(0.0, 1.0, 0.0);
+        wn2.x += (sin(q.x * 0.21 + t * 1.3) + 0.5 * sin(q.x * 0.53 + q.y * 0.31 + t * 2.1) + 0.3 * sin(q.y * 1.7 - t * 3.0)) * 0.05;
+        wn2.z += (sin(q.y * 0.19 - t * 1.1) + 0.5 * sin(q.y * 0.61 - q.x * 0.27 + t * 1.7) + 0.3 * sin(q.x * 1.9 + t * 2.6)) * 0.05;
+        N = normalize(wn2);
+        if (u.cam.y < wp.y) N = -N;
+    }
+
+    float ndl = max(dot(N, L), 0.0);
+    vec3 skyAmb = u.skyTop.rgb * 0.6 + vec3(0.1, 0.1, 0.11);
+    vec3 gndAmb = vec3(0.2, 0.17, 0.13);
+    vec3 amb = mix(gndAmb, skyAmb, N.y * 0.5 + 0.5);
+    vec3 H = normalize(L + V);
+    float sp = pow(max(dot(N, H), 0.0), mix(6.0, 400.0, gloss)) * gloss * 1.6;
+    vec3 col = base * (amb + ndl * u.sunCol.rgb * 1.1) + sp * u.sunCol.rgb * step(0.0, ndl);
+
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
+    if (type == 1) {
+        vec3 R = reflect(-V, N);
+        vec3 env = skyColor(R, false);
+        float fr = 0.04 + 0.96 * fres;
+        col = mix(base * (amb + ndl * 0.5), env, clamp(fr + 0.25, 0.0, 1.0)) + sp * u.sunCol.rgb * 2.0;
+        a = mix(0.55, 0.97, clamp(fr * 2.0 + 0.2, 0.0, 1.0));
+    } else if (refl > 0.0) {
+        vec3 R = reflect(-V, N);
+        vec3 env = skyColor(R, false);
+        if (R.y < 0.0) env = mix(env, vec3(0.25, 0.22, 0.18), clamp(-R.y * 4.0, 0.0, 1.0));
+        float fr = refl + (1.0 - refl) * fres * 0.6;
+        col = mix(col, env * mix(vec3(1.0), base, 0.65), clamp(fr, 0.0, 1.0)) + sp * u.sunCol.rgb * 0.5;
+    }
+    col += base * emis * 2.2;
+    col = applyFog(col, wp);
+    o = vec4(tonemap(col), a);
+}

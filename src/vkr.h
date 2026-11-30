@@ -1,0 +1,123 @@
+#pragma once
+#ifndef VK_USE_PLATFORM_WIN32_KHR
+#define VK_USE_PLATFORM_WIN32_KHR
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <vulkan/vulkan.h>
+#include <vector>
+#include <string>
+#include <cstdint>
+#include "bmath.h"
+
+void logf(const char* fmt, ...);
+void fatal(const char* msg);
+std::string exeDir();
+
+struct Vertex { float px, py, pz, nx, ny, nz, r, g, b; };
+// mat: x = gloss (0..1), y = reflectivity, z = emissive, w = material type (0 solid, 1 water, 2 terrain)
+struct Instance { float m[16]; float col[4]; float mat[4]; };
+struct HudVert { float x, y, u, v, r, g, b, a; };
+struct FrameUBO {
+    m4 vp, ivp;
+    v4 cam;     // xyz camera position, w view distance
+    v4 sun;     // xyz direction to sun
+    v4 sunCol;
+    v4 fogCol;  // horizon colour
+    v4 skyTop;
+    v4 params;  // x time, y fog density, z screen width, w screen height
+};
+
+enum MeshId { MESH_SPHERE, MESH_CUBE, MESH_CYL, MESH_CONE, MESH_OCTA, MESH_TORUS, MESH_ROCK, MESH_QUAD, MESH_COUNT };
+
+struct DrawLists {
+    std::vector<Instance> opaque[MESH_COUNT];
+    std::vector<Instance> blend[MESH_COUNT];
+    std::vector<Instance> view[MESH_COUNT];
+    std::vector<HudVert> hud;
+    void clear() {
+        for (auto& v : opaque) v.clear();
+        for (auto& v : blend) v.clear();
+        for (auto& v : view) v.clear();
+        hud.clear();
+    }
+};
+
+constexpr int TERRAIN_N = 33;  // vertices per chunk side
+constexpr int TERRAIN_SLOTS = 640;
+constexpr uint32_t MAX_INST = 1 << 16;
+constexpr uint32_t MAX_HUD = 1 << 17;
+constexpr int FRAMES = 2;
+
+struct GpuBuf { VkBuffer buf = VK_NULL_HANDLE; VkDeviceMemory mem = VK_NULL_HANDLE; void* map = nullptr; };
+
+struct Renderer {
+    // public info
+    uint32_t width = 0, height = 0;
+    uint64_t frameNo = 0;
+    int fontCellW = 24, fontCellH = 36, fontAdvance = 16, atlasW = 512, atlasH = 256;
+
+    bool init(HWND hwnd, HINSTANCE hi, bool validate);
+    void shutdown();
+    void requestResize() { needResize = true; }
+    Vertex* terrainSlot(int s) { return (Vertex*)terrainVB.map + (size_t)s * TERRAIN_N * TERRAIN_N; }
+    void render(const FrameUBO& ubo, const std::vector<int>& slots, DrawLists& dl);
+
+    // internals
+    HWND hwnd{};
+    bool needResize = false, validation = false;
+    VkInstance instance{};
+    VkDebugUtilsMessengerEXT messenger{};
+    VkSurfaceKHR surface{};
+    VkPhysicalDevice phys{};
+    VkPhysicalDeviceMemoryProperties memProps{};
+    VkDevice device{};
+    VkQueue queue{};
+    uint32_t qfam = 0;
+    VkSwapchainKHR swapchain{};
+    VkFormat format{};
+    VkExtent2D extent{};
+    std::vector<VkImage> images;
+    std::vector<VkImageView> views;
+    std::vector<VkFramebuffer> framebuffers;
+    std::vector<VkSemaphore> renderDone;
+    VkImage depthImg{};
+    VkDeviceMemory depthMem{};
+    VkImageView depthView{};
+    VkRenderPass renderPass{};
+    VkDescriptorSetLayout dsl{};
+    VkPipelineLayout layout{};
+    VkPipeline pTerrain{}, pObj{}, pBlend{}, pSky{}, pHud{};
+    VkCommandPool pool{};
+    VkDescriptorPool dpool{};
+    VkSampler sampler{};
+    VkImage fontImg{};
+    VkDeviceMemory fontMem{};
+    VkImageView fontView{};
+    GpuBuf terrainVB, terrainIB, meshVB, meshIB;
+    uint32_t terrainIndexCount = 0;
+    struct MeshInfo { uint32_t firstIndex, indexCount; int32_t vertexOffset; } meshes[MESH_COUNT]{};
+    struct Frame {
+        VkCommandBuffer cmd;
+        VkSemaphore imgAvail;
+        VkFence fence;
+        GpuBuf ubo, inst, hud;
+        VkDescriptorSet ds;
+    } frames[FRAMES]{};
+    int cur = 0;
+
+    uint32_t memType(uint32_t bits, VkMemoryPropertyFlags want, VkMemoryPropertyFlags fallback);
+    GpuBuf makeBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool preferDevice);
+    void createSwapchain();
+    void destroySwapchain();
+    void recreateSwapchain();
+    VkShaderModule loadShader(const char* name);
+    VkPipeline makePipeline(const char* vs, const char* fs, int kind, bool blend, bool depthTest, bool depthWrite);
+    void createFont();
+    void createMeshes();
+};
