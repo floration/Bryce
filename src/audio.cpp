@@ -248,7 +248,7 @@ float g_padCutoff = 1200.0f, g_padCutTarget = 1200.0f;
 float g_masterLP = 0, g_masterLPa = 1.0f, g_masterLPTarget = 1.0f;
 float g_duck = 1.0f;
 // ambience
-float g_wind = 0, g_birds = 0, g_insects = 0, g_waterAmb = 0;
+float g_wind = 0, g_birds = 0, g_insects = 0, g_waterAmb = 0, g_rainAmb = 0, g_rainLP = 0, g_rainHP = 0;
 float g_windLP[2] = {0, 0}, g_windLP2[2] = {0, 0}, g_waterLP = 0, g_cricketPh = 0, g_ambT = 0;
 float g_chirpT = 2.0f;
 
@@ -489,6 +489,7 @@ void render(int16_t* out, int frames) {
     g_birds += (ms.birds - g_birds) * sa;
     g_insects += (ms.insects - g_insects) * sa;
     g_waterAmb += (ms.water - g_waterAmb) * sa;
+    g_rainAmb += (ms.rain - g_rainAmb) * sa;
     // Random birdsong chirps, panned around the listener.
     g_chirpT -= (float)frames / SR;
     if (g_chirpT <= 0 && ms.paused < 0.5f) {
@@ -557,8 +558,16 @@ void render(int16_t* out, int frames) {
         }
         g_waterLP += 0.015f * (noise() - g_waterLP);
         float lap = g_waterLP * g_waterAmb * (0.6f + 0.4f * std::sin(g_ambT * 1.3f)) * 1.2f;
-        sL += windL + crick * 0.8f + lap;
-        sR += windR + crick + lap * 0.9f;
+        float rainS = 0;
+        if (g_rainAmb > 0.01f) {  // rain: bright hiss plus random droplet ticks
+            float n = noise();
+            g_rainHP = n - g_rainLP;
+            g_rainLP += 0.3f * (n - g_rainLP);
+            float drop = frand() < 0.002f * g_rainAmb ? noise() * 0.6f : 0.0f;
+            rainS = (g_rainHP * 0.18f + g_rainLP * 0.12f + drop) * g_rainAmb;
+        }
+        sL += windL + crick * 0.8f + lap + rainS;
+        sR += windR + crick + lap * 0.9f + rainS * 0.95f;
         // reverb: music heavy, sfx light
         float rin = (mL + mR) * 0.5f * 0.6f + (sL + sR) * 0.5f * 0.15f;
         float rl = 0, rr = 0;

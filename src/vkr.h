@@ -38,6 +38,10 @@ struct FrameUBO {
     m4 lightVP;  // sun/moon shadow map projection
     v4 shadow;   // x enabled, y half extent, z texel size in world units
     v4 cloudSun; // light colour reaching the cloud layer (sun or moon)
+    v4 cloudA[10];  // per cloud type: cover (after weather), density, altitude, thickness
+    v4 cloudB[10];  // scale, erosion, warp, softness
+    v4 cloudC[10];  // stretch, wind, light absorption, type
+    v4 skyP[9];    // sky settings (see sky.cpp)
 };
 
 enum MeshId { MESH_SPHERE, MESH_CUBE, MESH_CYL, MESH_CONE, MESH_OCTA, MESH_TORUS, MESH_ROCK, MESH_QUAD, MESH_COUNT };
@@ -111,6 +115,17 @@ struct Renderer {
     VkFramebuffer shadowFB{};
     VkPipeline pShadowT{}, pShadowO{};
     void createShadow();
+    // half-resolution sky target (the expensive sky/cloud shader runs at 1/4 the pixels)
+    VkImage skyImg{};
+    VkDeviceMemory skyMem{};
+    VkImageView skyView{};
+    VkRenderPass skyPass{};
+    VkFramebuffer skyFB{};
+    VkPipeline pSkyHalf{};
+    uint32_t skyW = 0, skyH = 0;
+    void createSkyTarget();
+    void destroySkyTarget();
+    void bindSkyDescriptor();
     VkPipeline makeShadowPipeline(const char* vs, int kind);
     VkCommandPool pool{};
     VkDescriptorPool dpool{};
@@ -136,7 +151,7 @@ struct Renderer {
     void destroySwapchain();
     void recreateSwapchain();
     VkShaderModule loadShader(const char* name);
-    VkPipeline makePipeline(const char* vs, const char* fs, int kind, bool blend, bool depthTest, bool depthWrite);
+    VkPipeline makePipeline(const char* vs, const char* fs, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass = VK_NULL_HANDLE);
     void createFont();
     void createMeshes();
 };

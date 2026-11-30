@@ -22,6 +22,7 @@ struct MusicState {
     float birds = 0.0f;     // 0..1 birdsong density (day, wooded)
     float insects = 0.0f;   // 0..1 night insects
     float water = 0.0f;     // 0..1 nearby water
+    float rain = 0.0f;      // 0..1 rainfall
 };
 
 namespace audio {

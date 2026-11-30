@@ -921,7 +921,8 @@ void drawHud(float night) {
         char b[96];
         Biome bm = biomeAt(P.pos.x, P.pos.z, P.pos.y);
         int mins = (int)(tod * 24 * 60);
-        snprintf(b, sizeof b, "%s   %02d:%02d %s", BIOME_NAMES[bm], mins / 60, mins % 60, night > 0.5f ? "(night)" : "");
+        extern const char* g_weatherName;
+        snprintf(b, sizeof b, "%s   %s   %02d:%02d %s", BIOME_NAMES[bm], g_weatherName, mins / 60, mins % 60, night > 0.5f ? "(night)" : "");
         float s = 24 * ui;
         hText(HW - textW(b, s) - 24 * ui, 60 * ui, s, b, {1, 1, 1, 0.95f});
         snprintf(b, sizeof b, "%d fps", (int)(g_fps + 0.5f));

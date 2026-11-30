@@ -233,16 +233,23 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     b[2].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     b[2].descriptorCount = 1;
     b[2].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+    VkDescriptorSetLayoutBinding b3{};
+    b3.binding = 3;
+    b3.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    b3.descriptorCount = 1;
+    b3.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+    VkDescriptorSetLayoutBinding ball[4] = {b[0], b[1], b[2], b3};
     VkDescriptorSetLayoutCreateInfo dlci{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
-    dlci.bindingCount = 3;
-    dlci.pBindings = b;
+    dlci.bindingCount = 4;
+    dlci.pBindings = ball;
     VK(vkCreateDescriptorSetLayout(device, &dlci, nullptr, &dsl));
     VkPipelineLayoutCreateInfo plci{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     plci.setLayoutCount = 1;
     plci.pSetLayouts = &dsl;
     VK(vkCreatePipelineLayout(device, &plci, nullptr, &layout));
 
-    pSky = makePipeline("sky.vert.spv", "sky.frag.spv", 2, false, true, false);  // only where nothing was drawn
+    pSky = makePipeline("sky.vert.spv", "sky_composite.frag.spv", 2, false, true, false);  // upsampled sky, only where nothing was drawn
+    pSkyHalf = makePipeline("sky.vert.spv", "sky.frag.spv", 2, false, false, false, skyPass);
     pTerrain = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true);
     pObj = makePipeline("object.vert.spv", "lit.frag.spv", 1, false, true, true);
     pBlend = makePipeline("object.vert.spv", "lit.frag.spv", 1, true, true, false);
@@ -270,7 +277,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     terrainIB = makeBuffer(ti.size() * 4, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, true);
     memcpy(terrainIB.map, ti.data(), ti.size() * 4);
 
-    VkDescriptorPoolSize ps[2] = {{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, FRAMES}, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, FRAMES * 2}};
+    VkDescriptorPoolSize ps[2] = {{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, FRAMES}, {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, FRAMES * 3}};
     VkDescriptorPoolCreateInfo dpci{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
     dpci.maxSets = FRAMES;
     dpci.poolSizeCount = 2;
@@ -316,6 +323,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
         w[1].pImageInfo = &dii;
         vkUpdateDescriptorSets(device, 3, w, 0, nullptr);
     }
+    bindSkyDescriptor();
     return true;
 }
 
@@ -396,6 +404,7 @@ void Renderer::createSwapchain() {
         fci.layers = 1;
         VK(vkCreateFramebuffer(device, &fci, nullptr, &framebuffers[i]));
     }
+    createSkyTarget();
     renderDone.resize(n);
     for (auto& s : renderDone) {
         VkSemaphoreCreateInfo sci{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
@@ -404,6 +413,7 @@ void Renderer::createSwapchain() {
 }
 
 void Renderer::destroySwapchain() {
+    destroySkyTarget();
     for (auto f : framebuffers) vkDestroyFramebuffer(device, f, nullptr);
     for (auto v : views) vkDestroyImageView(device, v, nullptr);
     for (auto s : renderDone) vkDestroySemaphore(device, s, nullptr);
@@ -425,6 +435,7 @@ void Renderer::recreateSwapchain() {
     vkDeviceWaitIdle(device);
     destroySwapchain();
     createSwapchain();
+    bindSkyDescriptor();
 }
 
 VkShaderModule Renderer::loadShader(const char* name) {
@@ -446,7 +457,7 @@ VkShaderModule Renderer::loadShader(const char* name) {
 }
 
 // kind: 0 terrain, 1 instanced object, 2 sky (no input), 3 hud
-VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int kind, bool blend, bool depthTest, bool depthWrite) {
+VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass) {
     VkShaderModule vs = loadShader(vsName), fs = loadShader(fsName);
     VkPipelineShaderStageCreateInfo st[2]{};
     st[0].sType = st[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -526,7 +537,7 @@ VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int ki
     ci.pColorBlendState = &cbs;
     ci.pDynamicState = &dys;
     ci.layout = layout;
-    ci.renderPass = renderPass;
+    ci.renderPass = pass ? pass : renderPass;
     VkPipeline p;
     VK(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &ci, nullptr, &p));
     vkDestroyShaderModule(device, vs, nullptr);
@@ -853,6 +864,22 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     vkBeginCommandBuffer(cmd, &bi);
+    // ---- half-resolution sky pass ----
+    {
+        VkRenderPassBeginInfo kbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
+        kbi.renderPass = skyPass;
+        kbi.framebuffer = skyFB;
+        kbi.renderArea = {{0, 0}, {skyW, skyH}};
+        vkCmdBeginRenderPass(cmd, &kbi, VK_SUBPASS_CONTENTS_INLINE);
+        VkViewport kvp{0, 0, (float)skyW, (float)skyH, 0, 1};
+        VkRect2D ksc{{0, 0}, {skyW, skyH}};
+        vkCmdSetViewport(cmd, 0, 1, &kvp);
+        vkCmdSetScissor(cmd, 0, 1, &ksc);
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &F.ds, 0, nullptr);
+        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pSkyHalf);
+        vkCmdDraw(cmd, 3, 1, 0, 0);
+        vkCmdEndRenderPass(cmd);
+    }
     // ---- shadow pass: depth from the sun/moon ----
     {
         VkClearValue sc{};
@@ -1023,6 +1050,8 @@ void Renderer::shutdown() {
         vkDestroySemaphore(device, F.imgAvail, nullptr);
         vkDestroyFence(device, F.fence, nullptr);
     }
+    vkDestroyPipeline(device, pSkyHalf, nullptr);
+    vkDestroyRenderPass(device, skyPass, nullptr);
     vkDestroyPipeline(device, pShadowT, nullptr);
     vkDestroyPipeline(device, pShadowO, nullptr);
     vkDestroyFramebuffer(device, shadowFB, nullptr);
@@ -1192,4 +1221,104 @@ VkPipeline Renderer::makeShadowPipeline(const char* vsName, int kind) {
     VK(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &ci, nullptr, &p));
     vkDestroyShaderModule(device, vs, nullptr);
     return p;
+}
+
+// ---------------- half-resolution sky target ----------------
+void Renderer::createSkyTarget() {
+    if (!skyPass) {
+        VkAttachmentDescription att{};
+        att.format = VK_FORMAT_R16G16B16A16_SFLOAT;
+        att.samples = VK_SAMPLE_COUNT_1_BIT;
+        att.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        att.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        att.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        att.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        att.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        att.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        VkAttachmentReference cref{0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+        VkSubpassDescription sub{};
+        sub.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+        sub.colorAttachmentCount = 1;
+        sub.pColorAttachments = &cref;
+        VkSubpassDependency dep[2]{};
+        dep[0].srcSubpass = VK_SUBPASS_EXTERNAL;
+        dep[0].dstSubpass = 0;
+        dep[0].srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        dep[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        dep[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        dep[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        dep[1].srcSubpass = 0;
+        dep[1].dstSubpass = VK_SUBPASS_EXTERNAL;
+        dep[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        dep[1].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        dep[1].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        dep[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        VkRenderPassCreateInfo rpci{VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO};
+        rpci.attachmentCount = 1;
+        rpci.pAttachments = &att;
+        rpci.subpassCount = 1;
+        rpci.pSubpasses = &sub;
+        rpci.dependencyCount = 2;
+        rpci.pDependencies = dep;
+        VK(vkCreateRenderPass(device, &rpci, nullptr, &skyPass));
+    }
+    skyW = std::max(1u, extent.width / 2);
+    skyH = std::max(1u, extent.height / 2);
+    VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
+    ici.imageType = VK_IMAGE_TYPE_2D;
+    ici.format = VK_FORMAT_R16G16B16A16_SFLOAT;
+    ici.extent = {skyW, skyH, 1};
+    ici.mipLevels = 1;
+    ici.arrayLayers = 1;
+    ici.samples = VK_SAMPLE_COUNT_1_BIT;
+    ici.tiling = VK_IMAGE_TILING_OPTIMAL;
+    ici.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+    VK(vkCreateImage(device, &ici, nullptr, &skyImg));
+    VkMemoryRequirements req;
+    vkGetImageMemoryRequirements(device, skyImg, &req);
+    VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+    mai.allocationSize = req.size;
+    mai.memoryTypeIndex = memType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0);
+    VK(vkAllocateMemory(device, &mai, nullptr, &skyMem));
+    VK(vkBindImageMemory(device, skyImg, skyMem, 0));
+    VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+    vci.image = skyImg;
+    vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
+    vci.format = VK_FORMAT_R16G16B16A16_SFLOAT;
+    vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    VK(vkCreateImageView(device, &vci, nullptr, &skyView));
+    VkFramebufferCreateInfo fci{VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
+    fci.renderPass = skyPass;
+    fci.attachmentCount = 1;
+    fci.pAttachments = &skyView;
+    fci.width = skyW;
+    fci.height = skyH;
+    fci.layers = 1;
+    VK(vkCreateFramebuffer(device, &fci, nullptr, &skyFB));
+}
+
+void Renderer::destroySkyTarget() {
+    if (skyFB) vkDestroyFramebuffer(device, skyFB, nullptr);
+    if (skyView) vkDestroyImageView(device, skyView, nullptr);
+    if (skyImg) vkDestroyImage(device, skyImg, nullptr);
+    if (skyMem) vkFreeMemory(device, skyMem, nullptr);
+    skyFB = VK_NULL_HANDLE;
+    skyView = VK_NULL_HANDLE;
+    skyImg = VK_NULL_HANDLE;
+    skyMem = VK_NULL_HANDLE;
+}
+
+void Renderer::bindSkyDescriptor() {
+    if (!skyView) return;
+    for (auto& F : frames) {
+        if (!F.ds) continue;
+        VkDescriptorImageInfo kii{sampler, skyView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        VkWriteDescriptorSet w{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+        w.dstSet = F.ds;
+        w.dstBinding = 3;
+        w.descriptorCount = 1;
+        w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        w.pImageInfo = &kii;
+        vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
+    }
 }

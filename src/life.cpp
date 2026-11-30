@@ -137,7 +137,8 @@ static bool spawnCritter(int type, float night) {
 }
 
 // ---------------- motes ----------------
-enum MoteType { MO_POLLEN, MO_LEAF, MO_SNOW, MO_DUST };
+enum MoteType { MO_POLLEN, MO_LEAF, MO_SNOW, MO_DUST, MO_RAIN };
+extern float g_rain;
 struct Mote { v3 p, v, col; float life, size, spin; int type; };
 static std::vector<Mote> motes;
 
@@ -301,16 +302,32 @@ void updateLife(float dt, float night) {
     // Motes
     int wantMotes = 140;
     for (int i = (int)motes.size(); i < wantMotes; i++) spawnMote(night);
+    // Rain streaks around the camera.
+    int rainWant = (int)(g_rain * 500);
+    int rainHave = 0;
+    for (auto& m : motes) rainHave += m.type == MO_RAIN;
+    for (int i = rainHave; i < rainWant; i++) {
+        Mote m{};
+        float a = rng.range(0, 2 * PI), d = rng.range(3.0f, 18.0f);
+        m.p = eye + v3{std::cos(a) * d, rng.range(4.0f, 14.0f), std::sin(a) * d};
+        m.v = {g_wind * 3.0f, -22.0f, g_wind * 1.0f};
+        m.type = MO_RAIN;
+        m.col = {0.7f, 0.75f, 0.85f};
+        m.size = 0.006f;
+        m.life = 2.0f;
+        motes.push_back(m);
+    }
     for (auto& m : motes) {
         m.life -= dt;
         m.spin += dt * 3.0f;
-        v3 drift = windDir * (g_wind * (m.type == MO_DUST ? 4.0f : (m.type == MO_LEAF ? 2.0f : 0.8f)));
+        v3 drift = m.type == MO_RAIN ? v3{0, 0, 0} : windDir * (g_wind * (m.type == MO_DUST ? 4.0f : (m.type == MO_LEAF ? 2.0f : 0.8f)));
         float flutter = m.type == MO_LEAF ? std::sin(m.spin * 1.7f) * 0.8f : (m.type == MO_POLLEN ? std::sin(m.spin) * 0.15f : 0);
         m.p += (m.v + drift + v3{flutter, 0, std::cos(m.spin) * flutter}) * dt;
         if (m.p.y < terrainHeight(m.p.x, m.p.z)) m.life = 0;
         v3 rel = m.p - eye;
         float r2 = rel.x * rel.x + rel.z * rel.z + rel.y * rel.y;
-        if (r2 > 30 * 30 || r2 < 3.0f * 3.0f) m.life = 0;  // never drift right in front of the camera
+        if (m.type != MO_RAIN && (r2 > 30 * 30 || r2 < 3.0f * 3.0f)) m.life = 0;  // never drift right in front of the camera
+        if (m.type == MO_RAIN && (r2 > 30 * 30 || m.p.y < terrainHeight(m.p.x, m.p.z) + 0.05f)) m.life = 0;
     }
     motes.erase(std::remove_if(motes.begin(), motes.end(), [](const Mote& m) { return m.life <= 0; }), motes.end());
 }
@@ -391,7 +408,9 @@ void drawLife() {
     }
     for (auto& m : motes) {
         float a = clampf(m.life, 0, 1);
-        if (m.type == MO_LEAF)
+        if (m.type == MO_RAIN)
+            DL.blend[MESH_CYL].push_back(mk(segment(m.p, m.p + m.v * 0.022f, m.size), m.col, 0.18f, 0.3f, 0, 0.0f));
+        else if (m.type == MO_LEAF)
             DL.blend[MESH_CUBE].push_back(mk(translate(m.p) * rotY(m.spin) * rotX(m.spin * 0.7f) * scale({m.size, 0.008f, m.size * 0.6f}), m.col, a, 0.3f, 0, 0.1f));
         else
             B(MESH_SPHERE, translate(m.p) * scale({m.size, m.size, m.size}), m.col, a * (m.type == MO_POLLEN ? 0.45f : 0.8f), 0.0f);

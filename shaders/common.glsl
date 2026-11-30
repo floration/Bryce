@@ -14,6 +14,10 @@ layout(set = 0, binding = 0) uniform FrameU {
     mat4 lightVP;      // shadow map projection
     vec4 shadow;       // x enabled, y half extent, z texel size
     vec4 cloudSun;     // light colour at cloud altitude
+    vec4 cloudA[10];    // cover, density, altitude, thickness
+    vec4 cloudB[10];    // scale, erosion, warp, softness
+    vec4 cloudC[10];    // stretch, wind, light absorption, type
+    vec4 skyP[9];      // sky settings
 } u;
 
 const float PI_ = 3.14159265;
@@ -54,25 +58,153 @@ float fbm2(vec2 p) {
     return s;
 }
 
-// ---------------- clouds ----------------
-vec2 cloudWind() { return vec2(u.atmo.w * 9.0, u.atmo.w * 3.5); }
+// ---------------- clouds (shared by the sky and the terrain's cloud shadows) ----------------
+float fbm6(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 6; i++) { s += a * vnoise(p); p = p * 2.07 + vec2(3.1, 1.7); a *= 0.5; } return s; }
+float galaxyDust(vec2 uv) { return fbm6(uv); }
+float worley2(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    float md = 1.0;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(x, y);
+            vec2 r = g + hash33(vec3(i + g, 3.7)).xy - f;
+            md = min(md, dot(r, r));
+        }
+    return sqrt(md);
+}
+float worley3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    float md = 1.0;
+    for (int z = -1; z <= 1; z++)
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++) {
+                vec3 g = vec3(x, y, z);
+                vec3 r = g + hash33(i + g) - f;
+                md = min(md, dot(r, r));
+            }
+    return sqrt(md);
+}
+float planetR() { return u.skyP[3].w * 1000.0; }
+float altitudeOf(vec3 p) { return length(p - vec3(u.cam.x, -planetR(), u.cam.z)) - planetR(); }
 
-// Large-scale coverage (0..1) at a horizontal position.
-float cloudCoverage(vec2 xz) {
-    vec2 q = (xz + cloudWind()) * 0.00032;
-    float c = vnoise(q) * 0.55 + vnoise(q * 2.1 + 5.3) * 0.28 + vnoise(q * 4.7 + 1.7) * 0.17;
-    return clamp((c - (1.0 - u.atmo.z)) * 2.2, 0.0, 1.0);
+// Nearest of a sparse set of storm cells: returns distance (world units) and the cell's random id.
+vec2 stormCell(vec2 xz, float cellSize) {
+    vec2 g0 = floor(xz / cellSize);
+    float best = 1e9, id = 0.0;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++) {
+            vec2 g = g0 + vec2(x, y);
+            vec3 h = hash33(vec3(g, 91.0));
+            vec2 c = (g + 0.2 + h.xy * 0.6) * cellSize;
+            float d = length(xz - c);
+            if (d < best) { best = d; id = h.z; }
+        }
+    return vec2(best, id);
 }
 
-// Fraction of sunlight reaching a point after passing the cloud layer.
+// Density of one cloud type at a point. Types follow the classic chart:
+// 0 stratus, 1 stratocumulus, 2 cumulus, 3 nimbostratus, 4 cumulonimbus,
+// 5 altocumulus, 6 altostratus, 7 cirrocumulus, 8 cirrostratus, 9 cirrus.
+float layerDensity(vec4 A, vec4 B, vec4 C, vec3 p, bool cheap) {
+    float h = (altitudeOf(p) - A.z) / A.w;
+    if (h < 0.0 || h > 1.0 || A.x <= 0.0) return 0.0;
+    float type = C.w, sc = B.x, soft = B.w, cloudT = u.atmo.w;
+    vec2 wind = vec2(cloudT * 9.0, cloudT * 3.5) * C.y;
+    vec3 q = p + vec3(wind.x, cloudT * 0.6, wind.y);
+    vec2 dir = normalize(vec2(0.8, 0.35));
+    vec2 xz = vec2(dot(q.xz, dir), dot(q.xz, vec2(-dir.y, dir.x)) * C.x);
+    float d = 0.0;
+    if (type < 0.5) {            // stratus: low, smooth, featureless grey sheet
+        vec2 s = xz * 0.00008 * sc; s += vec2(vnoise(s * 3.0), 0.0) * B.z * 0.3;
+        float cov = smoothstep(1.0 - A.x, 1.0 - A.x + soft, fbm6(s));
+        d = cov * smoothstep(0.0, 0.3, h) * smoothstep(1.0, 0.75, h);
+        if (!cheap) d *= 1.0 - B.y * vnoise3(q * 0.008 * sc);
+    } else if (type < 1.5) {     // stratocumulus: patches of rounded lumps
+        vec2 s = xz * 0.0009 * sc; s += vec2(vnoise(s * 0.5), vnoise(s * 0.5 + 5.0)) * B.z;
+        float patchy = smoothstep(0.5 - A.x * 0.5, 0.5 - A.x * 0.5 + soft, fbm6(s * 0.18));
+        float lumps = 1.0 - worley2(s * 2.2);
+        float prof = smoothstep(0.0, 0.25, h) * smoothstep(1.0, 0.4 + lumps * 0.3, h);
+        d = clamp(patchy * prof * (0.5 + lumps * 0.7) - 0.2, 0.0, 1.0);
+        if (!cheap) d = clamp(d - vnoise3(q * 0.02 * sc) * B.y, 0.0, 1.0);
+    } else if (type < 2.5) {     // cumulus: detached puffs with flat bases and cauliflower tops
+        vec2 s = xz * 0.00032 * sc; s += vec2(vnoise(s), vnoise(s + 3.0)) * B.z * 0.6;
+        float cov = clamp((fbm6(s) - (1.0 - A.x)) * 2.2, 0.0, 1.0);
+        float top = 0.35 + 0.65 * cov;
+        float prof = smoothstep(0.0, 0.1, h) * smoothstep(top, top * 0.5, h);
+        float wor = cheap ? vnoise3(q * 0.0035 * sc) : 1.0 - worley3(q * 0.0026 * sc);
+        float base = clamp((cov * prof - (1.0 - (wor * 0.65 + vnoise3(q * 0.004 * sc) * 0.35)) * 0.6) / max(soft, 0.05), 0.0, 1.0);
+        if (base > 0.0 && !cheap) {
+            float det = vnoise3(q * 0.016 * sc) * 0.6 + (1.0 - worley3(q * 0.011 * sc)) * 0.4;
+            base = clamp(base - det * B.y * (1.0 - h * 0.5), 0.0, 1.0);
+        }
+        d = base;
+    } else if (type < 3.5) {     // nimbostratus: thick dark rain layer with a ragged base
+        vec2 s = xz * 0.00006 * sc;
+        float cov = smoothstep(1.0 - A.x, 1.0 - A.x + soft, fbm6(s + vec2(vnoise(s * 4.0) * B.z, 0.0)));
+        float hb = 0.18 * fbm6(xz * 0.0006);
+        d = cov * smoothstep(hb, hb + 0.12, h) * smoothstep(1.0, 0.7, h);
+        if (!cheap) d *= 0.75 + 0.5 * vnoise3(q * 0.003 * sc) - B.y * 0.4 * vnoise3(q * 0.012 * sc);
+    } else if (type < 4.5) {     // cumulonimbus: rare towering cells with a flat anvil on top
+        float cellSize = 9000.0 / sc;
+        vec2 cell = stormCell(xz, cellSize);
+        if (cell.y > A.x) return 0.0;  // only some cells grow into storms
+        float tower = mix(1300.0, 1900.0, h) * (0.8 + 0.4 * cell.y / max(A.x, 0.01));
+        float anvil = smoothstep(0.72, 0.86, h) * (2600.0 + 2200.0 * smoothstep(0.86, 1.0, h));
+        float r = max(tower * smoothstep(0.92, 0.75, h), anvil);
+        float billow = (cheap ? vnoise3(q * 0.0015 * sc) : worley3(q * 0.0011 * sc)) - 0.5;
+        billow *= 700.0;
+        if (!cheap) billow += (vnoise3(q * 0.004 * sc) - 0.5) * 300.0 * (1.0 + B.y);
+        d = smoothstep(r, r * (1.0 - soft * 0.6), cell.x + billow);
+        d *= smoothstep(0.0, 0.04, h) * smoothstep(1.0, 0.94, h);
+        d *= mix(1.0, 0.45, smoothstep(0.8, 0.95, h));  // thinner, icy anvil
+    } else if (type < 5.5) {     // altocumulus: rounded masses in patches and rolls
+        vec2 s = xz * 0.0035 * sc; s += vec2(vnoise(s * 0.6), vnoise(s * 0.6 + 5.0)) * B.z;
+        float cells = 1.0 - worley2(s), sz = vnoise(s * 0.35) * 0.3;
+        float patchy = smoothstep(1.0 - A.x, 1.0 - A.x + 0.3, fbm6(xz * 0.00022 + 3.0));
+        d = smoothstep(0.6 - sz, 0.6 - sz + soft, cells) * (1.0 - B.y + B.y * vnoise(s * 2.3)) * patchy * smoothstep(0.0, 0.3, h) * smoothstep(1.0, 0.6, h);
+    } else if (type < 6.5) {     // altostratus: greyish sheet, sun shows as through frosted glass
+        vec2 s = xz * 0.00012 * sc; s += vec2(vnoise(s * 2.0), 0.0) * B.z;
+        d = smoothstep(1.0 - A.x, 1.0 - A.x + soft, fbm6(s)) * (1.0 - B.y * vnoise(s * 30.0));
+    } else if (type < 7.5) {     // cirrocumulus: tiny grains and ripples in rows
+        vec2 s = xz * 0.012 * sc; s.y *= 0.55; s += vec2(vnoise(s * 0.3), vnoise(s * 0.3 + 2.0)) * B.z;
+        float grains = 1.0 - worley2(s);
+        float ripple = 0.5 + 0.5 * sin(s.y * 2.2 + vnoise(s * 0.2) * 4.0);
+        float patchy = smoothstep(1.0 - A.x, 1.0 - A.x + 0.35, fbm6(xz * 0.0003 + 7.0));
+        d = smoothstep(0.55, 0.55 + soft, grains * (0.7 + 0.3 * ripple)) * patchy * (1.0 - B.y * 0.5 * vnoise(s * 3.0));
+    } else if (type < 8.5) {     // cirrostratus: smooth, transparent veil with faint fibres
+        vec2 s = xz * 0.00005 * sc;
+        float veil = smoothstep(1.0 - A.x, 1.0 - A.x + soft, fbm6(s + 11.0));
+        float fib = fbm6(xz * vec2(0.0001, 0.0012) * sc + vec2(fbm6(s * 3.0) * B.z, 0.0));
+        d = veil * (0.75 + 0.5 * fib * B.y);
+    } else {                     // cirrus: thin hair-like strands
+        vec2 s = xz * vec2(0.0011, 0.0011) * sc; s += vec2(fbm6(s * 0.5) * B.z, 0.0);
+        float v = fbm6(s * vec2(0.1, 1.0));
+        float hooks = vnoise(xz * 0.0004 * sc);
+        d = smoothstep(0.5, 0.5 + soft, v) * smoothstep(1.0 - A.x, 1.0 - A.x + 0.3, hooks) * (1.0 - B.y * vnoise(s * 8.0)) * smoothstep(0.0, 0.3, h) * smoothstep(1.0, 0.6, h);
+    }
+    return max(d, 0.0) * A.y;
+}
+
+// Fraction of sunlight reaching a point after passing the low and rain cloud decks (types 0-4).
 float cloudShadow(vec3 p) {
     vec3 L = u.sunDir.xyz;
     if (L.y < 0.03) return 1.0;
-    float t = ((CLOUD_BOT + CLOUD_TOP) * 0.5 - p.y) / L.y;
-    if (t < 0.0) return 1.0;
-    vec2 q = p.xz + L.xz * t;
-    return mix(1.0, 0.45, smoothstep(0.1, 0.45, cloudCoverage(q)));
+    float lit = 1.0;
+    for (int i = 0; i < 5; i++) {
+        vec4 A = u.cloudA[i];
+        if (A.x <= 0.0) continue;
+        float mid = A.z + A.w * (i == 4 ? 0.2 : 0.45);
+        float t = (mid - p.y) / L.y;
+        if (t < 0.0) continue;
+        float d = layerDensity(A, u.cloudB[i], u.cloudC[i], p + L * t, true);
+        lit *= exp(-d * 0.03 * u.cloudC[i].z * min(A.w, 1500.0) * 0.5);
+    }
+    return mix(0.35, 1.0, lit);
 }
+
+// legacy helpers
+vec2 cloudWind() { return vec2(u.atmo.w * 9.0, u.atmo.w * 3.5); }
+float cloudCoverage(vec2 xz) { return u.cloudA[1].x; }
 
 // ---------------- sky colours ----------------
 vec3 horizonColor(vec3 d) {
@@ -136,7 +268,7 @@ float shaftLight(vec3 dir, float dist, out float span) {
     const int N = 16;
     for (int i = 0; i < N; i++) {
         vec3 p = u.cam.xyz + dir * span * ((float(i) + jit) / float(N));
-        lit += shadowAt(p, vec3(0.0), false) * cloudShadow(p);
+        lit += shadowAt(p, vec3(0.0), false);
     }
     return lit / float(N);
 }

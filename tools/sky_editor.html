@@ -43,6 +43,7 @@
       <button id="reset">Reset to game</button>
       <label class="chk"><input type="checkbox" id="animate"> animate time of day</label>
       <label class="chk"><input type="checkbox" id="animClouds" checked> clouds drift</label>
+      <label class="chk">weather preview <select id="weather"></select></label>
     </div>
     <div id="groups"></div>
     <textarea id="out" placeholder="settings JSON appears here"></textarea>
@@ -50,14 +51,34 @@
 </div>
 <script>
 // ---------------------------------------------------------------- parameters
-const LAYERS = ["Stratocumulus (low lumps)", "Cumulus (puffs)", "Altocumulus (cloudlets)", "Altostratus (veil)", "Cirrus (ice streaks)"];
+const LAYERS = ["Stratus", "Stratocumulus", "Cumulus", "Nimbostratus", "Cumulonimbus", "Altocumulus", "Altostratus", "Cirrocumulus", "Cirrostratus", "Cirrus"];
+// Draw order: highest first (indices into LAYERS).
+const DRAW_ORDER = [9, 7, 8, 5, 6, 4, 3, 2, 1, 0];
 const LAYER_DEFAULTS = [
   // on, cover, density, altitude, thickness, scale, erosion, warp, softness, stretch, wind, lightAbsorb
-  [1, 0.30, 0.45, 650, 250, 1.0, 0.25, 0.3, 0.45, 1.0, 0.7, 1.0],
-  [1, 0.55, 0.55, 1000, 600, 1.0, 0.40, 0.2, 0.40, 1.0, 1.0, 1.0],
-  [1, 0.25, 0.35, 2300, 140, 1.0, 0.30, 1.4, 0.30, 1.0, 1.3, 0.6],
-  [1, 0.20, 0.12, 3000, 350, 1.0, 0.10, 0.5, 0.60, 1.0, 1.8, 0.4],
-  [1, 0.40, 0.16, 6000, 250, 1.0, 0.20, 2.0, 0.40, 10.0, 2.5, 0.3],
+  [1, 0.50, 0.35, 350, 250, 1.0, 0.30, 0.5, 0.35, 1, 0.6, 1.0],
+  [1, 0.30, 0.45, 650, 250, 1.0, 0.25, 0.3, 0.45, 1, 0.7, 1.0],
+  [1, 0.55, 0.55, 1000, 600, 1.0, 0.40, 0.2, 0.40, 1, 1.0, 1.0],
+  [1, 0.60, 0.50, 700, 2200, 1.0, 0.40, 0.6, 0.35, 1, 0.8, 1.2],
+  [1, 0.35, 0.70, 1000, 8000, 1.0, 0.40, 0.0, 0.50, 1, 0.6, 1.0],
+  [1, 0.25, 0.35, 2300, 140, 1.0, 0.30, 1.4, 0.30, 1, 1.3, 0.6],
+  [1, 0.20, 0.12, 3000, 350, 1.0, 0.10, 0.5, 0.60, 1, 1.8, 0.4],
+  [1, 0.40, 0.55, 6200, 150, 1.0, 0.30, 0.8, 0.25, 1, 2.2, 0.35],
+  [1, 0.40, 0.06, 5600, 300, 1.0, 0.60, 1.0, 0.50, 1, 2.0, 0.3],
+  [1, 0.66, 0.28, 4880, 250, 1.23, 1.0, 3.0, 0.36, 10, 2.5, 0.11],
+];
+// Weather presets: multipliers on cover and density per cloud type (same as the game).
+const WEATHER = [
+  ["Clear", [0,0,0,0,0,0,0,0,0,0], [1,1,1,1,1,1,1,1,1,1]],
+  ["Fair weather", [0,0,1,0,0,0,0,0,0,0.4], [1,1,0.9,1,1,1,1,1,1,0.8]],
+  ["Mackerel sky", [0,0,0.3,0,0,1.3,0,1.2,0,0.5], [1,1,0.8,1,1,1.1,1,1,1,1]],
+  ["High thin cloud", [0,0,0,0,0,0,0,0,1.3,1.2], [1,1,1,1,1,1,1,1,1.2,1.1]],
+  ["Overcast", [1.6,1,0,0,0,0,1.8,0,0,0], [1.3,1.2,1,1,1,1,2.2,1,1,1]],
+  ["Rain", [1,0,0,1.6,0,0,0.6,0,0,0], [1.2,1,1,1.3,1,1,1.5,1,1,1]],
+  ["Thunderstorm", [0,0.6,1.2,0.3,1.6,0,0,0,0,0.3], [1,1,1.2,1,1.2,1,1,1,1,1]],
+  ["Mixed", [0,1,1,0,0,1,1,0,0,1], [1,1,1,1,1,1,1,1,1,1]],
+  ["Variety", [0,1,0.4,0,0,1,0,0.7,0,1], [1,1,1,1,1,1,1,1,1,1]],
+  ["All layers (raw settings)", [1,1,1,1,1,1,1,1,1,1], [1,1,1,1,1,1,1,1,1,1]],
 ];
 const LAYER_FIELDS = [
   ["on", 0, 1, 1], ["cover", 0, 1, 0.01], ["density", 0, 1.5, 0.01], ["altitude", 200, 9000, 10], ["thickness", 20, 2000, 10],
@@ -66,28 +87,29 @@ const LAYER_FIELDS = [
 ];
 const GROUPS = {
   "Camera & time": [
-    ["timeOfDay", 0, 1, 0.001, 0.30], ["yaw", -180, 180, 0.5, 60], ["pitch", -10, 89, 0.5, 18], ["fov", 40, 140, 1, 100],
+    ["timeOfDay", 0, 1, 0.001, 0.2306], ["yaw", -180, 180, 0.5, -31.75], ["pitch", -10, 89, 0.5, 27.5], ["fov", 40, 140, 1, 100],
     ["renderScale", 0.25, 1, 0.05, 0.5], ["cloudTime", 0, 3000, 1, 200],
   ],
   "Atmosphere": [
-    ["sunIntensity", 2, 60, 0.5, 22], ["rayleigh", 0.1, 4, 0.01, 1.0], ["mie", 0, 6, 0.01, 1.0], ["mieG", 0.5, 0.95, 0.005, 0.76],
-    ["exposure", 0.2, 3, 0.01, 0.6], ["nightExposure", 0.5, 4, 0.01, 1.3], ["sunDiscSize", 0.1, 3, 0.01, 1.0], ["sunGlow", 0, 3, 0.01, 1.0],
+    ["sunIntensity", 2, 60, 0.5, 22], ["rayleigh", 0.1, 4, 0.01, 0.1], ["mie", 0, 6, 0.01, 2.31], ["mieG", 0.5, 0.95, 0.005, 0.69],
+    ["exposure", 0.2, 3, 0.01, 0.6], ["nightExposure", 0.5, 4, 0.01, 1.05], ["sunDiscSize", 0.1, 3, 0.01, 1.0], ["sunGlow", 0, 3, 0.01, 1.0],
   ],
   "Cloud lighting": [
-    ["steps", 8, 64, 1, 32], ["forwardG", 0.3, 0.95, 0.01, 0.85], ["backG", -0.6, 0, 0.01, -0.3], ["silverLining", 0, 5, 0.05, 2.0],
-    ["multiScatter", 0, 1, 0.01, 0.5], ["ambientSky", 0, 4, 0.05, 2.2], ["groundBounce", 0, 2, 0.05, 1.0], ["powder", 0, 1, 0.01, 0.5],
-    ["cloudSunBoost", 0.5, 6, 0.05, 3.2], ["curvature", 5, 200, 1, 60],
+    ["steps", 8, 64, 1, 32], ["forwardG", 0.3, 0.95, 0.01, 0.95], ["backG", -0.6, 0, 0.01, -0.6], ["silverLining", 0, 5, 0.05, 2],
+    ["multiScatter", 0, 1, 0.01, 0], ["ambientSky", 0, 4, 0.05, 2.55], ["groundBounce", 0, 2, 0.05, 1.35], ["powder", 0, 1, 0.01, 1],
+    ["cloudSunBoost", 0.5, 6, 0.05, 3.55], ["curvature", 5, 200, 1, 109],
   ],
   "Night sky": [
-    ["starDensity", 0, 2, 0.01, 1.0], ["starBrightness", 0, 3, 0.01, 1.0], ["starColor", 0, 1, 0.01, 0.7], ["twinkle", 0, 1, 0.01, 0.25],
-    ["bandWidth", 0.02, 0.4, 0.005, 0.095], ["bandTilt", -90, 90, 1, 20], ["bandStars", 0, 3, 0.01, 1.0], ["bandGlow", 0, 2, 0.01, 0.6],
-    ["bandMottle", 0, 2, 0.01, 0.6], ["dustLanes", 0, 1, 0.01, 0.85], ["coreBrightness", 0, 3, 0.01, 1.0], ["coreWarmth", 0, 1, 0.01, 0.7],
-    ["nebulaCount", 0, 40, 1, 24], ["nebulaSize", 0.2, 3, 0.01, 1.0], ["nebulaIntensity", 0, 3, 0.01, 1.0], ["nebulaFilaments", 0, 1, 0.01, 0.55],
-    ["moonSize", 0.2, 4, 0.01, 1.0], ["moonHalo", 0, 2, 0.01, 1.0], ["airglow", 0, 3, 0.01, 1.0], ["shootingStars", 0, 1, 1, 1],
+    ["starDensity", 0, 2, 0.01, 2], ["starBrightness", 0, 3, 0.01, 1.53], ["starColor", 0, 1, 0.01, 1], ["twinkle", 0, 1, 0.01, 0.14],
+    ["bandWidth", 0.02, 0.4, 0.005, 0.16], ["bandTilt", -90, 90, 1, 45], ["bandStars", 0, 3, 0.01, 3], ["bandGlow", 0, 2, 0.01, 0.17],
+    ["bandMottle", 0, 2, 0.01, 0.31], ["dustLanes", 0, 1, 0.01, 1], ["coreBrightness", 0, 3, 0.01, 3], ["coreWarmth", 0, 1, 0.01, 1],
+    ["nebulaCount", 0, 40, 1, 40], ["nebulaSize", 0.2, 3, 0.01, 0.35], ["nebulaIntensity", 0, 3, 0.01, 0.69], ["nebulaFilaments", 0, 1, 0.01, 1],
+    ["moonSize", 0.2, 4, 0.01, 2.18], ["moonHalo", 0, 2, 0.01, 2], ["airglow", 0, 3, 0.01, 0.25], ["shootingStars", 0, 1, 1, 1],
   ],
 };
 
 const params = {};
+const wsel = () => document.getElementById("weather");
 const defaults = {};
 function setDefaults() {
   for (const g in GROUPS) for (const [k, , , , d] of GROUPS[g]) { params[k] = d; defaults[k] = d; }
@@ -118,16 +140,18 @@ function buildUI() {
   }
   LAYERS.forEach((name, i) => {
     const d = document.createElement("details");
-    const su = document.createElement("summary"); su.textContent = "Clouds: " + name; d.appendChild(su);
+    const su = document.createElement("summary"); su.textContent = "Clouds " + (i + 1) + ": " + name; d.appendChild(su);
     LAYER_FIELDS.forEach(([f, mn, mx, st], j) => addSlider(d, f, mn, mx, st, () => params.layers[i][j], v => params.layers[i][j] = v));
     groupsEl.appendChild(d);
   });
 }
 buildUI();
+WEATHER.forEach((w, i) => { const o = document.createElement("option"); o.value = i; o.textContent = w[0]; wsel().appendChild(o); });
+wsel().value = 7;
 
 document.getElementById("copy").onclick = async () => {
   const o = {}; for (const k in params) if (k !== "layers") o[k] = +(+params[k]).toFixed(4);
-  o.layers = {}; LAYERS.forEach((n, i) => { const L = {}; LAYER_FIELDS.forEach(([f], j) => L[f] = +(+params.layers[i][j]).toFixed(4)); o.layers[n.split(" ")[0]] = L; });
+  o.layers = {}; LAYERS.forEach((n, i) => { const L = {}; LAYER_FIELDS.forEach(([f], j) => L[f] = +(+params.layers[i][j]).toFixed(4)); o.layers[n] = L; }); o.weatherPreview = WEATHER[+wsel().value][0];
   const txt = JSON.stringify(o, null, 1);
   document.getElementById("out").value = txt;
   try { await navigator.clipboard.writeText(txt); document.getElementById("copy").textContent = "Copied!"; setTimeout(() => document.getElementById("copy").textContent = "Copy settings", 1500); } catch (e) {}
@@ -146,9 +170,10 @@ uniform vec3 uCamF, uCamR, uCamU; uniform float uTanHalf, uAspect;
 uniform vec3 uSun, uMoon; uniform float uNight;
 uniform float uSunI, uRay, uMie, uMieG, uExposure, uSunDisc, uSunGlow;
 uniform float uSteps, uFwdG, uBackG, uSilver, uMulti, uAmbSky, uGround, uPowder, uCloudSun, uPlanet;
-uniform vec4 uLA[5]; // on*cover, density, altitude, thickness
-uniform vec4 uLB[5]; // scale, erosion, warp, softness
-uniform vec4 uLC[5]; // stretch, wind, absorb, type
+uniform vec4 uLA[10]; // cover (after weather), density, altitude, thickness  -- uploaded highest layer first
+uniform vec4 uLB[10]; // scale, erosion, warp, softness
+uniform vec4 uLC[10]; // stretch, wind, absorb, type
+uniform float uOvercast, uHaloCover;
 uniform float uStarD, uStarB, uStarC, uTwinkle, uBandW, uBandTilt, uBandStars, uBandGlow, uBandMottle, uLanes, uCore, uCoreWarm;
 uniform float uNebN, uNebSize, uNebI, uNebFil, uMoonSize, uMoonHalo, uAirglow, uShoot;
 const float PI=3.14159265;
@@ -191,53 +216,110 @@ vec3 sunTrans(vec3 L, float alt){ vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6)*uRay; flo
 // ---- clouds ----
 vec2 shell(vec3 ro, vec3 rd, float r){ vec3 c=vec3(ro.x,-uPlanet,ro.z); vec3 oc=ro-c; float b=dot(oc,rd), cc=dot(oc,oc)-r*r, h=b*b-cc; if(h<0.) return vec2(-1.); h=sqrt(h); return vec2(-b-h,-b+h); }
 float altOf(vec3 p){ return length(p-vec3(0.,-uPlanet,0.))-uPlanet; }
-float layerDensity(vec4 A, vec4 B, vec4 C, vec3 p, bool cheap){
-  float h=(altOf(p)-A.z)/A.w; if(h<0.||h>1.||A.x<=0.) return 0.;
-  float type=C.w; float sc=B.x;
-  vec2 wind=vec2(uCloudT*9.,uCloudT*3.5)*C.y;
-  vec3 q=p+vec3(wind.x,uCloudT*.6,wind.y);
-  // optional stretch along the wind (cirrus streaks)
-  vec2 dir=normalize(vec2(.8,.35));
-  vec2 xz=vec2(dot(q.xz,dir), dot(q.xz,vec2(-dir.y,dir.x))*C.x);
-  float soft=B.w;
-  float d=0.;
-  if(type<0.5){ // stratocumulus: broad patches of flattened lumps
-    vec2 s=xz*.0009*sc; s+=vec2(vnoise(s*.5),vnoise(s*.5+5.))*B.z;
-    float patchy=smoothstep(.5-A.x*.5,.5-A.x*.5+soft,fbm(s*.18));
-    float lumps=1.-worley2(s*2.2);
-    float prof=smoothstep(0.,.25,h)*smoothstep(1.,.4+lumps*.3,h);
-    d=clamp(patchy*prof*(.5+lumps*.7)-.2,0.,1.);
-    if(!cheap) d=clamp(d-vnoise3(q*.02*sc)*B.y,0.,1.);
-  } else if(type<1.5){ // cumulus: billowy towers
-    vec2 s=xz*.00032*sc; s+=vec2(vnoise(s),vnoise(s+3.))*B.z*.6;
-    float cov=clamp((fbm(s)-(1.-A.x))*2.2,0.,1.);
-    float top=.35+.65*cov; float prof=smoothstep(0.,.1,h)*smoothstep(top,top*.5,h);
-    float wor=1.-worley3(q*.0026*sc);
-    float base=clamp((cov*prof-(1.-(wor*.65+vnoise3(q*.004*sc)*.35))*.6)/max(soft,.05),0.,1.);
-    if(base>0.&&!cheap){ float det=vnoise3(q*.016*sc)*.6+(1.-worley3(q*.011*sc))*.4; base=clamp(base-det*B.y*(1.-h*.5),0.,1.); }
-    d=base;
-  } else if(type<2.5){ // altocumulus: warped cloudlet fields
-    vec2 s=xz*.0035*sc; s+=vec2(vnoise(s*.6),vnoise(s*.6+5.))*B.z;
-    float cells=1.-worley2(s); float sz=vnoise(s*.35)*.3;
-    float patchy=smoothstep(1.-A.x,1.-A.x+.3,fbm(xz*.00022+3.));
-    d=smoothstep(.6-sz,.6-sz+soft,cells)*(1.-B.y+B.y*vnoise(s*2.3))*patchy*smoothstep(0.,.3,h)*smoothstep(1.,.6,h);
-  } else if(type<3.5){ // altostratus: smooth thin veil
-    vec2 s=xz*.00012*sc; s+=vec2(vnoise(s*2.),0.)*B.z;
-    d=smoothstep(1.-A.x,1.-A.x+soft,fbm(s))*(1.-B.y*vnoise(s*30.));
-  } else { // cirrus: wind-stretched ice streaks with hooks
-    vec2 s=xz*vec2(.0011,.0011)*sc; s+=vec2(fbm(s*.5)*B.z,0.);
-    float v=fbm(s*vec2(.1,1.));
-    float hooks=vnoise(xz*.0004*sc);
-    d=smoothstep(.5,.5+soft,v)*smoothstep(1.-A.x,1.-A.x+.3,hooks)*(1.-B.y*vnoise(s*8.))*smoothstep(0.,.3,h)*smoothstep(1.,.6,h);
-  }
-  return d*A.y;
+// Nearest of a sparse set of storm cells: returns distance (world units) and the cell's random id.
+vec2 stormCell(vec2 xz, float cellSize) {
+    vec2 g0 = floor(xz / cellSize);
+    float best = 1e9, id = 0.0;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++) {
+            vec2 g = g0 + vec2(x, y);
+            vec3 h = hash33(vec3(g, 91.0));
+            vec2 c = (g + 0.2 + h.xy * 0.6) * cellSize;
+            float d = length(xz - c);
+            if (d < best) { best = d; id = h.z; }
+        }
+    return vec2(best, id);
 }
+
+// Density of one cloud type at a point. Types follow the classic chart:
+// 0 stratus, 1 stratocumulus, 2 cumulus, 3 nimbostratus, 4 cumulonimbus,
+// 5 altocumulus, 6 altostratus, 7 cirrocumulus, 8 cirrostratus, 9 cirrus.
+float layerDensity(vec4 A, vec4 B, vec4 C, vec3 p, bool cheap) {
+    float h = (altOf(p) - A.z) / A.w;
+    if (h < 0.0 || h > 1.0 || A.x <= 0.0) return 0.0;
+    float type = C.w, sc = B.x, soft = B.w, cloudT = uCloudT;
+    vec2 wind = vec2(cloudT * 9.0, cloudT * 3.5) * C.y;
+    vec3 q = p + vec3(wind.x, cloudT * 0.6, wind.y);
+    vec2 dir = normalize(vec2(0.8, 0.35));
+    vec2 xz = vec2(dot(q.xz, dir), dot(q.xz, vec2(-dir.y, dir.x)) * C.x);
+    float d = 0.0;
+    if (type < 0.5) {            // stratus: low, smooth, featureless grey sheet
+        vec2 s = xz * 0.00008 * sc; s += vec2(vnoise(s * 3.0), 0.0) * B.z * 0.3;
+        float cov = smoothstep(1.0 - A.x, 1.0 - A.x + soft, fbm(s));
+        d = cov * smoothstep(0.0, 0.3, h) * smoothstep(1.0, 0.75, h);
+        if (!cheap) d *= 1.0 - B.y * vnoise3(q * 0.008 * sc);
+    } else if (type < 1.5) {     // stratocumulus: patches of rounded lumps
+        vec2 s = xz * 0.0009 * sc; s += vec2(vnoise(s * 0.5), vnoise(s * 0.5 + 5.0)) * B.z;
+        float patchy = smoothstep(0.5 - A.x * 0.5, 0.5 - A.x * 0.5 + soft, fbm(s * 0.18));
+        float lumps = 1.0 - worley2(s * 2.2);
+        float prof = smoothstep(0.0, 0.25, h) * smoothstep(1.0, 0.4 + lumps * 0.3, h);
+        d = clamp(patchy * prof * (0.5 + lumps * 0.7) - 0.2, 0.0, 1.0);
+        if (!cheap) d = clamp(d - vnoise3(q * 0.02 * sc) * B.y, 0.0, 1.0);
+    } else if (type < 2.5) {     // cumulus: detached puffs with flat bases and cauliflower tops
+        vec2 s = xz * 0.00032 * sc; s += vec2(vnoise(s), vnoise(s + 3.0)) * B.z * 0.6;
+        float cov = clamp((fbm(s) - (1.0 - A.x)) * 2.2, 0.0, 1.0);
+        float top = 0.35 + 0.65 * cov;
+        float prof = smoothstep(0.0, 0.1, h) * smoothstep(top, top * 0.5, h);
+        float wor = cheap ? vnoise3(q * 0.0035 * sc) : 1.0 - worley3(q * 0.0026 * sc);
+        float base = clamp((cov * prof - (1.0 - (wor * 0.65 + vnoise3(q * 0.004 * sc) * 0.35)) * 0.6) / max(soft, 0.05), 0.0, 1.0);
+        if (base > 0.0 && !cheap) {
+            float det = vnoise3(q * 0.016 * sc) * 0.6 + (1.0 - worley3(q * 0.011 * sc)) * 0.4;
+            base = clamp(base - det * B.y * (1.0 - h * 0.5), 0.0, 1.0);
+        }
+        d = base;
+    } else if (type < 3.5) {     // nimbostratus: thick dark rain layer with a ragged base
+        vec2 s = xz * 0.00006 * sc;
+        float cov = smoothstep(1.0 - A.x, 1.0 - A.x + soft, fbm(s + vec2(vnoise(s * 4.0) * B.z, 0.0)));
+        float hb = 0.18 * fbm(xz * 0.0006);
+        d = cov * smoothstep(hb, hb + 0.12, h) * smoothstep(1.0, 0.7, h);
+        if (!cheap) d *= 0.75 + 0.5 * vnoise3(q * 0.003 * sc) - B.y * 0.4 * vnoise3(q * 0.012 * sc);
+    } else if (type < 4.5) {     // cumulonimbus: rare towering cells with a flat anvil on top
+        float cellSize = 9000.0 / sc;
+        vec2 cell = stormCell(xz, cellSize);
+        if (cell.y > A.x) return 0.0;  // only some cells grow into storms
+        float tower = mix(1300.0, 1900.0, h) * (0.8 + 0.4 * cell.y / max(A.x, 0.01));
+        float anvil = smoothstep(0.72, 0.86, h) * (2600.0 + 2200.0 * smoothstep(0.86, 1.0, h));
+        float r = max(tower * smoothstep(0.92, 0.75, h), anvil);
+        float billow = (cheap ? vnoise3(q * 0.0015 * sc) : worley3(q * 0.0011 * sc)) - 0.5;
+        billow *= 700.0;
+        if (!cheap) billow += (vnoise3(q * 0.004 * sc) - 0.5) * 300.0 * (1.0 + B.y);
+        d = smoothstep(r, r * (1.0 - soft * 0.6), cell.x + billow);
+        d *= smoothstep(0.0, 0.04, h) * smoothstep(1.0, 0.94, h);
+        d *= mix(1.0, 0.45, smoothstep(0.8, 0.95, h));  // thinner, icy anvil
+    } else if (type < 5.5) {     // altocumulus: rounded masses in patches and rolls
+        vec2 s = xz * 0.0035 * sc; s += vec2(vnoise(s * 0.6), vnoise(s * 0.6 + 5.0)) * B.z;
+        float cells = 1.0 - worley2(s), sz = vnoise(s * 0.35) * 0.3;
+        float patchy = smoothstep(1.0 - A.x, 1.0 - A.x + 0.3, fbm(xz * 0.00022 + 3.0));
+        d = smoothstep(0.6 - sz, 0.6 - sz + soft, cells) * (1.0 - B.y + B.y * vnoise(s * 2.3)) * patchy * smoothstep(0.0, 0.3, h) * smoothstep(1.0, 0.6, h);
+    } else if (type < 6.5) {     // altostratus: greyish sheet, sun shows as through frosted glass
+        vec2 s = xz * 0.00012 * sc; s += vec2(vnoise(s * 2.0), 0.0) * B.z;
+        d = smoothstep(1.0 - A.x, 1.0 - A.x + soft, fbm(s)) * (1.0 - B.y * vnoise(s * 30.0));
+    } else if (type < 7.5) {     // cirrocumulus: tiny grains and ripples in rows
+        vec2 s = xz * 0.012 * sc; s.y *= 0.55; s += vec2(vnoise(s * 0.3), vnoise(s * 0.3 + 2.0)) * B.z;
+        float grains = 1.0 - worley2(s);
+        float ripple = 0.5 + 0.5 * sin(s.y * 2.2 + vnoise(s * 0.2) * 4.0);
+        float patchy = smoothstep(1.0 - A.x, 1.0 - A.x + 0.35, fbm(xz * 0.0003 + 7.0));
+        d = smoothstep(0.55, 0.55 + soft, grains * (0.7 + 0.3 * ripple)) * patchy * (1.0 - B.y * 0.5 * vnoise(s * 3.0));
+    } else if (type < 8.5) {     // cirrostratus: smooth, transparent veil with faint fibres
+        vec2 s = xz * 0.00005 * sc;
+        float veil = smoothstep(1.0 - A.x, 1.0 - A.x + soft, fbm(s + 11.0));
+        float fib = fbm(xz * vec2(0.0001, 0.0012) * sc + vec2(fbm(s * 3.0) * B.z, 0.0));
+        d = veil * (0.75 + 0.5 * fib * B.y);
+    } else {                     // cirrus: thin hair-like strands
+        vec2 s = xz * vec2(0.0011, 0.0011) * sc; s += vec2(fbm(s * 0.5) * B.z, 0.0);
+        float v = fbm(s * vec2(0.1, 1.0));
+        float hooks = vnoise(xz * 0.0004 * sc);
+        d = smoothstep(0.5, 0.5 + soft, v) * smoothstep(1.0 - A.x, 1.0 - A.x + 0.3, hooks) * (1.0 - B.y * vnoise(s * 8.0)) * smoothstep(0.0, 0.3, h) * smoothstep(1.0, 0.6, h);
+    }
+    return max(d, 0.0) * A.y;
+}
+
 vec4 cloudLayer(vec4 A, vec4 B, vec4 C, vec3 ro, vec3 rd, vec3 L, vec3 lc, vec3 skyAmb, vec3 gAmb){
   if(A.x<=0.||rd.y<-.02) return vec4(0.,0.,0.,1.);
   float t0=shell(ro,rd,uPlanet+A.z).y, t1=shell(ro,rd,uPlanet+A.z+A.w).y;
   if(t0<=0.||t1<=t0) return vec4(0.,0.,0.,1.);
-  t1=min(t1,t0+A.w*14.);
-  float type=C.w; float n=type<1.5?uSteps:max(6.,uSteps*.3);
+  t1=min(t1,t0+max(A.w*3.,7000.));
+  float type=C.w; bool vol=type>1.5&&type<4.5; float n=vol?uSteps:max(6.,uSteps*.3);
   float dt=(t1-t0)/n; float t=t0+dt*hash12(gl_FragCoord.xy+fract(uTime*7.13)*97.);
   float T=1.; vec3 S=vec3(0.); float mu=dot(rd,L);
   float sigma=.03*C.z;
@@ -272,9 +354,11 @@ vec3 starLayer(vec3 d,float scale,float thr,float bright){
   float mag=pow((h.x-thr)/(1.-thr),2.5);
   return col*core*mag*bright*tw*uStarB;
 }
+uniform float uTod;
 vec3 nightSky(vec3 d){
+  // celestial sphere: one full turn per day around a tilted pole
   vec3 pole=normalize(vec3(0.,.8,-.6));
-  vec3 sd=rotAxis(pole,-uTime*0.0)*d;
+  vec3 sd=rotAxis(pole,-uTod*2.*PI)*d;
   vec3 col=vec3(0.);
   float tilt=radians(uBandTilt);
   vec3 gN=normalize(vec3(.35*cos(tilt),.25+sin(tilt),.9));
@@ -340,7 +424,8 @@ void main(){
   col+=atmo(dd,M,.12,trM)*vec3(.75,.85,1.1);
   col+=night*(vec3(.008,.024,.022)*exp(-max(d.y,0.)*7.)+vec3(.002,.003,.008)*exp(-max(d.y,0.)*2.))*uAirglow;
   vec3 sunT=sunTrans(S,10.); float sunUp=smoothstep(-.04,.06,S.y);
-  vec3 sunCol=sunT*1.1*sunUp;
+  vec3 sunCol=sunT*1.1*sunUp*(1.-.7*uOvercast);
+  { float l=dot(col,vec3(.333)); col=mix(col,vec3(l),uOvercast*.6)*(1.-.55*uOvercast); }
   vec3 zen; vec3 tz; zen=atmo(vec3(0.,1.,0.),S,uSunI,tz)+atmo(vec3(0.,1.,0.),M,.12,tz)*vec3(.75,.85,1.1);
   // sun disc
   float sAng=acos(clamp(dot(d,S),-1.,1.)); float sR=.0095*uSunDisc; vec3 disc=vec3(0.);
@@ -353,10 +438,14 @@ void main(){
   // clouds, top layer first
   vec3 L=S.y>-.05?S:M;
   vec3 lc=S.y>-.05?sunTrans(S,1400.)*uCloudSun*smoothstep(-.08,.02,S.y):vec3(.07,.09,.14)*smoothstep(-.02,.1,M.y);
+  zen*=(1.-.55*uOvercast);
   vec3 skyAmb=zen*uAmbSky+vec3(.002,.003,.005);
   vec3 gAmb=(sunCol*max(S.y,0.)*vec3(.3,.33,.28)+zen*.75)*uGround+vec3(.002);
+  float halo=exp(-pow((sAng-.384)/.012,2.));
+  col+=sunCol*halo*uHaloCover*6.*vec3(1.15,1.,.85)*step(0.,S.y);
   vec3 cloudCol=col;
-  for(int i=4;i>=0;i--){
+  for(int i=0;i<10;i++){
+    if(uLA[i].x<=0.) continue;
     vec4 c=cloudLayer(uLA[i],uLB[i],uLC[i],vec3(0.,2.,0.),d,L,lc,skyAmb,gAmb);
     // aerial perspective for distant clouds
     cloudCol=cloudCol*c.a+c.rgb;
@@ -439,7 +528,12 @@ function frame(now) {
   for (const k in map) u1(k, params[map[k]]);
   u1("uPlanet", params.curvature * 1000);
   const A = [], B = [], C = [];
-  params.layers.forEach((L, i) => { A.push(L[0] * L[1], L[2], L[3], L[4]); B.push(L[5], L[6], L[7], L[8]); C.push(L[9], L[10], L[11], i); });
+  const W = WEATHER[+wsel().value];
+  DRAW_ORDER.forEach(i => { const L = params.layers[i];
+    const cover = L[0] > 0.5 ? Math.min(1, L[1] * W[1][i]) : 0;
+    A.push(cover, L[2] * W[2][i], L[3], L[4]); B.push(L[5], L[6], L[7], L[8]); C.push(L[9], L[10], L[11], i); });
+  const oc = Math.min(1, params.layers[0][1] * W[1][0] + params.layers[3][1] * W[1][3] * 1.2 + params.layers[6][1] * W[1][6] * 0.3);
+  u1("uOvercast", oc); u1("uHaloCover", Math.min(1, params.layers[8][1] * W[1][8]) * params.layers[8][2] * W[2][8]); u1("uTod", params.timeOfDay);
   gl.uniform4fv(loc.uLA, A); gl.uniform4fv(loc.uLB, B); gl.uniform4fv(loc.uLC, C);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   requestAnimationFrame(frame);

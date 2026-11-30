@@ -6,7 +6,12 @@
 #include <vector>
 #include <algorithm>
 
-void computeSky(FrameUBO& U, v3 sunDir, v3 moonDir, float night, float camY);
+void computeSky(FrameUBO& U, v3 sunDir, v3 moonDir, float night, float camY, double time);
+extern int g_weatherForce;
+extern float g_rain, g_storm, g_overcast;
+int weatherCount();
+static float g_flash = 0, g_thunderT = -1, g_nextBolt = 6;
+extern const char* g_weatherName;
 
 // ============================================================ globals
 Renderer R;
@@ -702,11 +707,18 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         float sunPhase = (tod - 0.25f) * 2 * PI;
         v3 sunDir = norm({std::cos(sunPhase) * 0.8f, std::sin(sunPhase), -0.4f});
         v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
-        computeSky(U, sunDir, moonDir, night, eye.y);
+        computeSky(U, sunDir, moonDir, night, eye.y, gtime);
         // Weather: cloud cover drifts slowly between clear and overcast.
         float t = (float)gtime;
         float cover = 0.45f + 0.22f * std::sin(t * 0.0031f + 1.0f) + 0.12f * std::sin(t * 0.0113f);
         U.atmo = {tod, night, clampf(cover, 0.12f, 0.85f), t};
+        // Lightning: the whole sky and the clouds flash, thunder follows a moment later.
+        if (g_flash > 0.01f) {
+            v3 f = v3{0.55f, 0.6f, 0.8f} * (g_flash * 2.0f);
+            U.skyTop = {U.skyTop.x + f.x, U.skyTop.y + f.y, U.skyTop.z + f.z, 1};
+            for (auto& h : U.horizon) h = {h.x + f.x * 0.5f, h.y + f.y * 0.5f, h.z + f.z * 0.5f, 1};
+            U.cloudSun = {U.cloudSun.x + f.x, U.cloudSun.y + f.y, U.cloudSun.z + f.z, 1};
+        }
         if (eye.y < SEA_LEVEL) {
             for (auto& h : U.horizon) h = {0.04f, 0.15f, 0.21f, 1};
             U.fogCol = {0.04f, 0.15f, 0.21f, 1};
@@ -744,7 +756,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
                 if (dx * dx + dz * dz < 230.0f * 230.0f) shadowSlots.push_back(ch.slot);
             }
     }
-    U.params = {(float)gtime, eye.y < SEA_LEVEL ? 0.05f : 0.0008f, (float)R.width, (float)R.height};
+    U.params = {(float)gtime, eye.y < SEA_LEVEL ? 0.05f : 0.0008f * (1.0f + 2.5f * g_rain + g_overcast), (float)R.width, (float)R.height};
     DL.hud.clear();
     drawHud(night);
     LARGE_INTEGER a, b, f; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a);
@@ -770,6 +782,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (const char* t = strstr(cmdLine, "-pitch ")) shotPitch = (float)atof(t + 7);
         if (const char* t = strstr(cmdLine, "-yaw ")) shotYaw = (float)atof(t + 5);
         if (const char* t = strstr(cmdLine, "-frames ")) smokeFrames = std::max(10, atoi(t + 8));
+        if (const char* t = strstr(cmdLine, "-weather ")) g_weatherForce = atoi(t + 9);
     }
     SetProcessDPIAware();
     WNDCLASSA wc{};
@@ -857,6 +870,10 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (menuClose) { menuClose = false; menuOpen = false; setCapture(true); }
         if (pressed(VK_F11)) toggleFullscreen();
         if (pressed(VK_F1)) showHelp = !showHelp;
+        if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural
+            g_weatherForce = g_weatherForce + 1 >= weatherCount() ? -1 : g_weatherForce + 1;
+            msg(g_weatherForce < 0 ? "Weather: natural" : "Weather forced", {0.7f, 0.85f, 1});
+        }
         if (pressed('M')) { musicOn = !musicOn; audio::setVolumes(0.8f, musicOn ? 0.174f : 0.0f, 0.9f); msg(musicOn ? "Music on" : "Music off"); }
         if (pressed('N') && !g_captured && !menuOpen) newGame();
 
@@ -877,6 +894,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateProjectiles(dt);
             updateRuins(dt);
             updateLife(dt, night);
+            // Thunderstorms: random lightning with delayed thunder.
+            g_flash = std::max(0.0f, g_flash - dt * 6.0f);
+            g_nextBolt -= dt;
+            if (g_storm > 0.5f && g_nextBolt <= 0) {
+                g_nextBolt = rng.range(5.0f, 16.0f);
+                g_flash = rng.range(0.6f, 1.0f);
+                g_thunderT = rng.range(0.6f, 3.0f);
+            }
+            if (g_thunderT > 0) {
+                g_thunderT -= dt;
+                if (g_thunderT <= 0) { audio::play(SFX_RUMBLE, 1.0f, 0.35f); audio::play(SFX_BREAK, 0.7f, 0.3f); }
+            }
             for (auto& p : parts) {
                 p.life -= dt;
                 if (p.grav) p.v.y -= 14.0f * dt;
@@ -904,6 +933,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         ms.underwater = eye.y < SEA_LEVEL ? 1.0f : 0.0f;
         ms.paused = active ? 0.0f : 1.0f;
         ms.altitude = clampf(P.pos.y / 160.0f, 0, 1);
+        ms.rain = active ? g_rain : 0.0f;
         {
             Biome hb = (Biome)ms.biome;
             float wooded = hb == BIOME_FOREST ? 1.0f : hb == BIOME_PLAINS ? 0.6f : hb == BIOME_MOUNTAIN ? 0.35f : 0.1f;
