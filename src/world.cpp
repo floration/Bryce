@@ -4,13 +4,15 @@
 #include <algorithm>
 
 const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps"};
-const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper", "Iron", "Gold", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks"};
+const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper ingot", "Iron ingot", "Gold ingot", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks",
+                                       "Raw copper", "Raw iron", "Raw gold"};
 const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log",
                                     "Leaves", "Birch leaves", "Pine needles", "Birch log", "Redwood log", "Palm log", "Cactus",
                                     "Copper ore", "Iron ore", "Gold ore", "Crystal ore", "Ruby ore"};
 const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.9f, 0.48f, 0.25f}, {0.75f, 0.78f, 0.85f},
                                   {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f},
-                                  {0.86f, 0.78f, 0.55f}, {0.72f, 0.53f, 0.32f}, {0.55f, 0.55f, 0.58f}};
+                                  {0.86f, 0.78f, 0.55f}, {0.72f, 0.53f, 0.32f}, {0.55f, 0.55f, 0.58f},
+                                  {0.75f, 0.42f, 0.25f}, {0.72f, 0.62f, 0.55f}, {0.85f, 0.7f, 0.25f}};
 //                                   name              hp  rad   hitH  hard item       yield tier tree
 const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD, 3, 5, 0, true},
                                     {"Oak tree", 30, 1.6f, 2.8f, 1.0f, IT_WOOD, 4, 6, 0, true},
@@ -565,9 +567,9 @@ int blockItem(uint8_t b) {
     case B_PLANKS: return IT_PLANKS;
     case B_BRICKS: return IT_BRICKS;
     case B_LOG: case B_BIRCH_LOG: case B_REDWOOD_LOG: case B_PALM_LOG: return IT_WOOD;
-    case B_COPPER_ORE: return IT_COPPER;
-    case B_IRON_ORE: return IT_IRON;
-    case B_GOLD_ORE: return IT_GOLD;
+    case B_COPPER_ORE: return IT_RAW_COPPER;
+    case B_IRON_ORE: return IT_RAW_IRON;
+    case B_GOLD_ORE: return IT_RAW_GOLD;
     case B_CRYSTAL_ORE: return IT_CRYSTAL;
     case B_RUBY_ORE: return IT_RUBY;
     default: return -1;
@@ -893,6 +895,8 @@ void World::genContent(Chunk& c, double time) {
         ~DecorGone() {  // drop plants the player already broke
             auto& v = c->decor;
             v.erase(std::remove_if(v.begin(), v.end(), [&](const Decor& d) { return w->removedDecor.count(gridKey(vfloor(d.pos.x), vfloor(d.pos.z))) != 0; }), v.end());
+            for (auto& kv : w->placedDecor)  // and add the ones they planted here
+                if ((int)std::floor(kv.second.pos.x / CHUNK_SIZE) == c->cx && (int)std::floor(kv.second.pos.z / CHUNK_SIZE) == c->cz) v.push_back(kv.second);
         }
     } decorGone{this, &c};
     for (auto& res : c.res) {

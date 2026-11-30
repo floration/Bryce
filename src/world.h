@@ -42,7 +42,8 @@ int surfaceTop(int bx, int bz);  // block index above the highest solid block
 float raycastBlocks(v3 o, v3 d, float maxDist, int* hit = nullptr, int* normal = nullptr);
 
 // ---------- items & resources ----------
-enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY, IT_GEL, IT_BERRY, IT_DIRT, IT_SAND, IT_PLANKS, IT_BRICKS, IT_COUNT };
+enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY, IT_GEL, IT_BERRY, IT_DIRT, IT_SAND, IT_PLANKS, IT_BRICKS,
+           IT_RAW_COPPER, IT_RAW_IRON, IT_RAW_GOLD, IT_COUNT };  // raw ores are smelted into ingots in a furnace
 // Resource items that can be placed as full blocks (B_AIR if not placeable).
 uint8_t itemBlock(int item);
 int blockItem(uint8_t b);  // item dropped when the block is broken (-1 none)
@@ -110,6 +111,7 @@ struct World {
     std::unordered_map<uint32_t, double> depleted;  // resource id -> respawn time
     std::unordered_set<uint32_t> openedChests;
     std::unordered_set<int64_t> removedDecor;  // plants broken by the player (block column key)
+    std::unordered_map<int64_t, Decor> placedDecor;  // plants placed by the player
 
     void init();
     void update(Renderer& r, v3 center, double time, int budget);

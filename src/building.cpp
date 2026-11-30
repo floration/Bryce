@@ -8,7 +8,7 @@
 #define COST(w, s, cu, fe, au, cr, ru, gel) {w, s, cu, fe, au, cr, ru, gel, 0}
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
-                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE };
+                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -26,6 +26,7 @@ const PieceDef PIECES[] = {
     {"Forge", SH_FORGE, {0.45f, 0.42f, 0.4f}, -1, 0},
     {"Arcane Anvil", SH_ANVIL, {0.25f, 0.22f, 0.3f}, -1, 2},
     {"Crafting table", SH_TABLE, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
+    {"Furnace", SH_FURNACE, {0.5f, 0.48f, 0.46f}, TL_FURNACE_SIDE, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -44,6 +45,7 @@ const ToolDef TOOLS[TOOL_COUNT] = {
     {"Wooden Axe", TK_AXE, 11, 2.7f, 0.55f, 0.85f, 0, false, false, {0.66f, 0.48f, 0.29f}},
     {"Wooden Pick", TK_PICK, 7, 2.6f, 0.55f, 1.0f, 0, false, false, {0.66f, 0.48f, 0.29f}},
     {"Wooden Sword", TK_SWORD, 16, 2.9f, 0.45f, 0.5f, 0, false, false, {0.66f, 0.48f, 0.29f}},
+    {"Shears", TK_SHEARS, 3, 2.4f, 0.4f, 0.4f, 0, false, false, {0.8f, 0.82f, 0.88f}},
     {"Hand", TK_HAND, 4, 2.4f, 0.4f, 0.5f, 0, false, false, {0.85f, 0.68f, 0.55f}},
 };
 const ArmorDef ARMOR[5] = {{"No armor", 0}, {"Gel Armor", 20}, {"Copper Armor", 45}, {"Iron Armor", 80}, {"Crystal Armor", 130}};
@@ -61,17 +63,23 @@ const char* itemName(int id) {
     if (id >= 0 && id < IT_COUNT) return ITEM_NAMES[id];
     if (isToolItem(id)) return TOOLS[id - ID_TOOL].name;
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].name;
+    if (isPlantItem(id)) {
+        static const char* N[PLANT_KINDS] = {"Tall grass", "Yellow flower", "Red flower", "Purple flower", "White flower", "Orange flower", "Blue flower", "Bush", "Reeds"};
+        return N[id - ID_PLANT];
+    }
     return "?";
 }
 v3 itemColor(int id) {
     if (id >= 0 && id < IT_COUNT) return itemBlock(id) != B_AIR ? blockBaseColor(itemBlock(id)) : ITEM_COLORS[id];
     if (isToolItem(id)) return TOOLS[id - ID_TOOL].color;
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].color;
+    if (isPlantItem(id)) { int k = id - ID_PLANT; return k == 0 ? v3{0.42f, 0.62f, 0.2f} : k == 7 ? v3{0.26f, 0.48f, 0.18f} : v3{1, 1, 1}; }
     return {1, 0, 1};
 }
 int itemTile(int id) {
     if (id >= 0 && id < IT_COUNT) { uint8_t b = itemBlock(id); return b != B_AIR ? blockTile(b, 0) : -1; }
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].tile;
+    if (isPlantItem(id)) return TL_TALLGRASS + (id - ID_PLANT);
     return -1;
 }
 
@@ -142,6 +150,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_VOXEL: out.push_back(cellBox(o, {0, 0, 0}, {2, 2, 2})); break;  // ghost only
     case SH_CHEST: out.push_back({o + v3{0.12f, 0, 0.12f}, o + v3{1.88f, 1.76f, 1.88f}}); break;
     case SH_TABLE: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_FURNACE: out.push_back({o, o + v3{2, 2, 2}}); break;
     default: break;
     }
 }
@@ -287,6 +296,8 @@ Recipe RECIPES[] = {
     {"Wood door", "Two blocks tall, RMB / F", ST_HAND, "PP/PP/PP", RK_ITEM, PI_(P_WOOD_DOOR), 0, 1},
     {"Stone door", "Two blocks tall", ST_HAND, "BB/BB/BB", RK_ITEM, PI_(P_STONE_DOOR), 0, 1},
     {"Bed", "Sets your respawn point", ST_HAND, "EEE/PPP", RK_ITEM, PI_(P_BED), 0, 1},
+    {"Furnace", "Smelts raw ore into ingots (RMB it)", ST_HAND, "SSS/S.S/SSS", RK_ITEM, PI_(P_FURNACE), 0, 1},
+    {"Shears", "Collect grass, flowers, bushes and reeds", ST_HAND, "I./.I", RK_TOOL, T_SHEARS, 0},
     {"Forge", "Copper and iron gear are made next to it", ST_HAND, "SSS/C.C/SSS", RK_ITEM, PI_(P_FORGE), 0, 1},
     {"Arcane Anvil", "Crystal gear is made next to it", ST_FORGE, "III/.X./GGG", RK_ITEM, PI_(P_ANVIL), 2, 1},
     {"Wooden Axe", "11 dmg, chops faster", ST_HAND, "PP/PP/.P", RK_TOOL, T_WOOD_AXE, 0},
@@ -496,6 +507,7 @@ static Decor* aimDecor(float maxT, float& tOut, Box* boxOut) {
 }
 static void removeDecor(Decor* d) {
     W.removedDecor.insert(gridKey(vfloor(d->pos.x), vfloor(d->pos.z)));
+    W.placedDecor.erase(gridKey(vfloor(d->pos.x), vfloor(d->pos.z)));
     Chunk* c = W.chunkAt(d->pos.x, d->pos.z);
     if (!c) return;
     for (size_t i = 0; i < c->decor.size(); i++)
@@ -587,9 +599,38 @@ void updateBuild(float dt, bool place) {
     int held = heldItem();
     uint8_t vox = held >= 0 && held < IT_COUNT ? itemBlock(held) : (uint8_t)B_AIR;
     bool isPiece = isPieceItem(held) && held - ID_PIECE < PIECE_COUNT;
-    if (vox == B_AIR && !isPiece) return;
+    bool plant = isPlantItem(held);
+    if (vox == B_AIR && !isPiece && !plant) return;
     Aim a = aimAt(REACH);
     if (!a.hit) return;
+    if (plant) {  // plants go on top of a grass, dirt or sand block
+        if (a.piece || a.n[1] != 1) return;
+        int x = a.cell[0], y = a.cell[1] + 1, z = a.cell[2];
+        uint8_t below = blockAt(x, y - 1, z);
+        bool ok = (below == B_GRASS || below == B_DIRT || below == B_SAND || below == B_REDSAND) && !solidAt(x, y, z) && pieceAt(x, y, z) < 0;
+        Chunk* ch = W.chunkAt((x + 0.5f) * VOX, (z + 0.5f) * VOX);
+        if (ch) for (auto& d : ch->decor) if (vfloor(d.pos.x) == x && vfloor(d.pos.z) == z) ok = false;
+        ghost.x = x; ghost.y = y; ghost.z = z;
+        ghostShow = ghostVoxel = true;
+        ghostValid = ok && ch;
+        if (!place || placeCd > 0 || !ghostValid) return;
+        placeCd = 0.22f;
+        static const int TYPES[PLANT_KINDS] = {DEC_GRASS, DEC_FLOWER, DEC_FLOWER, DEC_FLOWER, DEC_FLOWER, DEC_FLOWER, DEC_FLOWER, DEC_SHRUB, DEC_REED};
+        static const v3 COLS[PLANT_KINDS] = {{0.35f, 0.5f, 0.15f}, {1.0f, 0.95f, 0.3f}, {0.95f, 0.3f, 0.35f}, {0.7f, 0.45f, 1.0f}, {1.0f, 1.0f, 1.0f},
+                                             {1.0f, 0.55f, 0.15f}, {0.4f, 0.6f, 1.0f}, {0.2f, 0.38f, 0.14f}, {0.35f, 0.45f, 0.18f}};
+        int k = held - ID_PLANT;
+        Decor d{};
+        d.pos = {(x + 0.5f) * VOX, y * VOX, (z + 0.5f) * VOX};
+        d.col = COLS[k];
+        d.scale = 1;
+        d.type = (uint8_t)TYPES[k];
+        ch->decor.push_back(d);
+        W.removedDecor.erase(gridKey(x, z));
+        W.placedDecor[gridKey(x, z)] = d;
+        takeHeld(1);
+        audio::play(SFX_STEP, 0.5f, 1.4f);
+        return;
+    }
     // The cell in front of the face we hit.
     int c[3];
     if (a.piece) {
@@ -611,7 +652,7 @@ void updateBuild(float dt, bool place) {
             bool upper = a.nrm.y < -0.5f || (std::fabs(a.nrm.y) < 0.5f && fy > 0.5f);
             g.rot = upper ? 4 : 0;
         }
-        if (def->shape == SH_CHEST || isFurniture(g.def)) g.rot = (uint8_t)((q + 2) & 3);  // face the player
+        if (def->shape == SH_CHEST || def->shape == SH_FURNACE || isFurniture(g.def)) g.rot = (uint8_t)((q + 2) & 3);  // face the player
     }
     ghost = g;
     ghostShow = true;
@@ -645,6 +686,7 @@ void updateBuild(float dt, bool place) {
         msg("Respawn point set at your bed.", {0.7f, 0.9f, 1});
     }
     if (def->shape == SH_CHEST) chests[chestKey(g)] = std::vector<Slot>(CHEST_SLOTS);
+    if (def->shape == SH_FURNACE) furnaces[chestKey(g)] = FurnaceState{};
     if (def->shape == SH_CAMPFIRE) msg("The fire keeps wild creatures away.", {1, 0.75f, 0.4f});
     audio::play(def->tile == TL_STONE || def->tile == TL_BRICKS ? SFX_HARVEST_STONE : SFX_HARVEST_WOOD, 0.9f, 1.1f);
 }
@@ -664,7 +706,8 @@ bool mineAimed(float dt) {
             v3 col = d->type == DEC_FLOWER ? d->col : d->col * 1.2f;
             burst(d->pos + v3{0, 0.6f, 0}, col, 10, 3, 0.08f, 0.5f, true, 0.0f);
             audio::play(SFX_STEP, 0.5f, 1.5f);
-            if (d->type == DEC_SHRUB && rng.f() < 0.25f) dropItem(d->pos - v3{0, 0.6f, 0}, IT_BERRY, 1);
+            if (curTool() == T_SHEARS && d->type != DEC_PEBBLE) dropItem(d->pos - v3{0, 0.6f, 0}, ID_PLANT + decorTile(*d) - TL_TALLGRASS, 1);  // shears keep the plant
+            else if (d->type == DEC_SHRUB && rng.f() < 0.25f) dropItem(d->pos - v3{0, 0.6f, 0}, IT_BERRY, 1);
             removeDecor(d);
             prog = 0;
             return true;
@@ -723,6 +766,13 @@ bool mineAimed(float dt) {
     if (a.piece) {
         const Piece pc = pieces[a.pidx];
         if (PIECES[pc.def].shape == SH_CHEST) spillChest(pc);
+        if (PIECES[pc.def].shape == SH_FURNACE) {
+            auto it = furnaces.find(chestKey(pc));
+            if (it != furnaces.end()) {
+                for (Slot* sl : {&it->second.in, &it->second.fuel, &it->second.out}) if (sl->item >= 0) dropItem(pieceCenter(pc), sl->item, sl->count);
+                furnaces.erase(it);
+            }
+        }
         pieces.erase(pieces.begin() + a.pidx);
         dropItem(pieceCenter(pc) - v3{0, 0.8f, 0}, ID_PIECE + pc.def, 1);
         if (PIECES[pc.def].shape == SH_BED) {
@@ -750,7 +800,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 11;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 12;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -791,6 +841,12 @@ void saveGame() {
     n = (uint32_t)W.removedDecor.size();
     W1(f, n);
     for (auto k : W.removedDecor) W1(f, k);
+    n = (uint32_t)W.placedDecor.size();
+    W1(f, n);
+    for (auto& kv : W.placedDecor) { W1(f, kv.first); W1(f, kv.second); }
+    n = (uint32_t)furnaces.size();
+    W1(f, n);
+    for (auto& kv : furnaces) { W1(f, kv.first); W1(f, kv.second); }
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -799,12 +855,27 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 11;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 12;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
-    if (ver >= 10) ok = ok && R1(f, G);
-    else {  // v9 and older: 11 tool slots (no wooden tools)
+    if (ver >= 12) ok = ok && R1(f, G);
+    else if (ver >= 10) {  // v10-v11: 14 tool slots
+        struct GearV11 {
+            bool owned[14];
+            int legacyHotbar[9];
+            int armor;
+            bool sprintBoots, jumpBoots, dashBoots;
+            int vitality;
+            bool wardenCore, colossusHeart, prismCrown;
+        } o{};
+        ok = ok && R1(f, o);
+        G = Gear{};
+        for (int i = 0; i < 13; i++) G.owned[i] = o.owned[i];
+        memcpy(G.legacyHotbar, o.legacyHotbar, sizeof o.legacyHotbar);
+        G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
+        G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
+    } else {  // v9 and older: 11 tool slots (no wooden tools)
         struct GearV9 {
             bool owned[11];
             int legacyHotbar[9];
@@ -821,7 +892,7 @@ bool loadGame() {
         G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
         G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
     }
-    for (int i = 0; ok && i < (ver >= 9 ? (int)IT_COUNT : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 12 ? (int)IT_COUNT : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {
@@ -921,6 +992,12 @@ bool loadGame() {
         uint32_t nd = 0;
         if (R1(f, nd)) for (uint32_t i = 0; ok && i < nd; i++) { int64_t k; ok = R1(f, k); if (ok) W.removedDecor.insert(k); }
     }
+    if (ok && ver >= 12) {
+        uint32_t np = 0;
+        if (R1(f, np)) for (uint32_t i = 0; ok && i < np; i++) { int64_t k; Decor d; ok = R1(f, k) && R1(f, d); if (ok) W.placedDecor[k] = d; }
+        uint32_t nf = 0;
+        if (ok && R1(f, nf)) for (uint32_t i = 0; ok && i < nf; i++) { int64_t k; FurnaceState fs; ok = R1(f, k) && R1(f, fs); if (ok) furnaces[k] = fs; }
+    }
     if (ver < 9) {
         // v9: floors/walls are gone. Old pieces become slabs, stairs and full blocks; the hotbar becomes the first 10 slots.
         static const int OLD_TO_NEW[18] = {-1, P_PLANK_SLAB, -2, -2, P_PLANK_STAIRS, P_BRICK_SLAB, -3, -3, P_BRICK_STAIRS,
@@ -965,6 +1042,8 @@ void newGame() {
     W.depleted.clear();
     W.openedChests.clear();
     W.removedDecor.clear();
+    W.placedDecor.clear();
+    furnaces.clear();
     for (auto& kv : W.chunks) {
         (void)kv;
     }
@@ -998,6 +1077,7 @@ int toolFamily(int t) {
     case TK_PICK: case TK_DRILL: return 1;
     case TK_SWORD: return 2;
     case TK_BLASTER: case TK_LANCE: return 3;
+    case TK_SHEARS: return 5;
     default: return 4;
     }
 }

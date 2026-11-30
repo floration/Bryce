@@ -10,12 +10,14 @@ std::vector<Drop> drops;
 
 int stackMax(int item) {
     if (isToolItem(item)) return 1;
+    if (isPlantItem(item)) return 64;
     if (isPieceItem(item)) {
         PieceShape sh = PIECES[item - ID_PIECE].shape;
         return sh == SH_SLAB || sh == SH_STAIRS ? 99 : 16;
     }
     switch (item) {
     case IT_SAND: case IT_PLANKS: case IT_BRICKS: return 99;
+    case IT_RAW_COPPER: case IT_RAW_IRON: case IT_RAW_GOLD: return 50;
     case IT_WOOD: case IT_STONE: case IT_DIRT: return 99;
     case IT_COPPER: case IT_IRON: case IT_GOLD: case IT_GEL: return 50;
     default: return 30;  // gems, berries
@@ -156,4 +158,46 @@ void returnCraftGrid() {
             if (left > 0) dropItem(P.pos, s.item, left);
             s = Slot{};
         }
+}
+
+// ---------------- furnaces ----------------
+std::unordered_map<int64_t, FurnaceState> furnaces;
+int64_t openFurnaceKey = -1;
+int smeltResult(int item) {
+    switch (item) {
+    case IT_RAW_COPPER: return IT_COPPER;
+    case IT_RAW_IRON: return IT_IRON;
+    case IT_RAW_GOLD: return IT_GOLD;
+    default: return -1;
+    }
+}
+float fuelTime(int item) {
+    if (item == IT_WOOD) return 15.0f;   // a log smelts 5 items
+    if (item == IT_PLANKS) return 4.5f;  // a plank smelts 1.5
+    return 0;
+}
+// Furnaces keep working while you're away: burn fuel while there is something to smelt.
+void updateFurnaces(float dt) {
+    const float SMELT = 3.0f;  // seconds per item
+    for (auto& kv : furnaces) {
+        FurnaceState& f = kv.second;
+        int res = f.in.item >= 0 ? smeltResult(f.in.item) : -1;
+        bool room = res >= 0 && (f.out.item < 0 || (f.out.item == res && f.out.count < stackMax(res)));
+        if (f.burn <= 0 && room && f.fuel.item >= 0 && fuelTime(f.fuel.item) > 0) {  // light the next piece of fuel
+            f.burnMax = f.burn = fuelTime(f.fuel.item);
+            if (--f.fuel.count <= 0) f.fuel = Slot{};
+        }
+        if (f.burn > 0) {
+            f.burn -= dt;
+            if (room) {
+                f.prog += dt;
+                if (f.prog >= SMELT) {
+                    f.prog = 0;
+                    if (--f.in.count <= 0) f.in = Slot{};
+                    if (f.out.item < 0) { f.out.item = (int16_t)res; f.out.count = 0; }
+                    f.out.count++;
+                }
+            } else f.prog = 0;
+        } else f.prog = std::max(0.0f, f.prog - dt * 2);
+    }
 }

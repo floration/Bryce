@@ -473,6 +473,16 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         addB(MESH_SPHERE, translate(c + v3{0, 0.7f, 0}) * scale({0.9f, 0.8f, 0.9f}), {1.0f, 0.45f, 0.12f}, 0.05f + 0.02f * std::sin(t * 7), 0, 0, 2.0f);
         break;
     }
+    case SH_FURNACE: {
+        static const v3 FR4[4] = {{0, 0, -1}, {1, 0, 0}, {0, 0, 1}, {-1, 0, 0}};
+        v3 f = FR4[pc.rot & 3], r = cross(v3{0, 1, 0}, f);
+        auto it = furnaces.find(chestKey(pc));
+        bool lit = it != furnaces.end() && it->second.burn > 0;
+        float glow = lit ? 0.35f + 0.1f * std::sin((float)gtime * 9.0f) : 0.0f;
+        DL.opaque[MESH_CUBE].push_back(mkInst(basis(r, {0, 1, 0}, f, o + v3{1, 1, 1}), def.color, 1, 0.2f, 0, glow, 10.0f + TL_FURNACE_SIDE));
+        if (lit && rng.f() < 0.08f) parts.push_back({o + v3{1, 2.1f, 1}, v3{0, 1.2f, 0}, {0.35f, 0.33f, 0.32f}, 1.5f, 1.5f, 0.12f, false, 0.0f});  // smoke
+        break;
+    }
     case SH_TABLE: {
         boxT({o, o + v3{2, 2, 2}}, def.color, TL_PLANKS, 0.15f);
         // darker crafting-grid top
@@ -756,6 +766,13 @@ static void drawViewmodel() {
         addV(MESH_TORUS, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.07f, 0.1f, 0.07f}), {1.0f, 0.8f, 0.3f}, 0.95f, 0.7f);
         addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.2f, 0.15f, 0.25f}, 0.4f, 0.1f);
         break;
+    case TK_SHEARS:
+        for (int k = -1; k <= 1; k += 2) {
+            m4 Bl = S * translate({0.02f * k, 0.1f, 0}) * rotZ(0.18f * k);
+            addV(MESH_CUBE, Bl * translate({0, 0.1f, 0}) * scale({0.012f, 0.11f, 0.006f}), td.color, 0.95f, 0.7f);
+            addV(MESH_TORUS, Bl * translate({0, -0.06f, 0}) * rotX(PI / 2) * scale({0.03f, 0.02f, 0.03f}), {0.8f, 0.2f, 0.2f}, 0.4f, 0.1f);
+        }
+        break;
     case TK_HAND: {
         int held = heldItem();
         if (held >= 0) {  // a block or placeable in hand
@@ -926,6 +943,7 @@ static const char* ICON_GEM[8] = {"........", "...cc...", "..cwcc..", ".cwcccd."
 static const char* ICON_BOX[8] = {"........", ".dddddd.", ".dccccd.", ".dcwccd.", ".dccccd.", ".dccccd.", ".dddddd.", "........"};
 static const char* ICON_DOOR[8] = {"..dddd..", "..dccd..", "..dccd..", "..dccw..", "..dccd..", "..dccd..", "..dccd..", "..dddd.."};
 static const char* ICON_FIRE[8] = {"...c....", "..cwc...", "..cwwc..", ".cwwwc..", "..cwc...", ".hhhhhh.", "h.h..h.h", "........"};
+static const char* ICON_SHEARS[8] = {"c.....c.", ".c...c..", "..c.c...", "...c....", "..d.d...", ".dd.dd..", "d.d.d.d.", ".d...d.."};
 static const char* ICON_LAMP[8] = {"..cccc..", "..cwwc..", "..cccc..", "...hh...", "...hh...", "...hh...", "...hh...", "..hhhh.."};
 
 static void hQuad(v2 a, v2 b, v2 c, v2 d, v4 col) {
@@ -966,6 +984,16 @@ static void drawIcon(int id, float x, float y, float sz) {
     v3 c = itemColor(id);
     float p = sz / 8;
     int tl = itemTile(id);
+    if (isPlantItem(id) && !R.blockPx.empty()) {  // plants: the flat sprite
+        float q = sz / 16;
+        for (int j = 0; j < 16; j++)
+            for (int i = 0; i < 16; i++) {
+                const uint8_t* px = &R.blockPx[(((tl / 16) * 16 + j) * 256 + (tl % 16) * 16 + i) * 4];
+                if (px[3] < 128) continue;
+                hRect(x + i * q, y + j * q, q + 0.6f, q + 0.6f, {std::min(1.0f, c.x * px[0] / 128.0f), std::min(1.0f, c.y * px[1] / 128.0f), std::min(1.0f, c.z * px[2] / 128.0f), 1});
+            }
+        return;
+    }
     if (tl >= 0 && !R.blockPx.empty()) {
         // 3D isometric block icon
         PieceShape sh = isPieceItem(id) ? PIECES[id - ID_PIECE].shape : SH_VOXEL;
@@ -988,6 +1016,7 @@ static void drawIcon(int id, float x, float y, float sz) {
         case TK_PICK: pat = ICON_PICK; break;
         case TK_SWORD: pat = ICON_SWORD; break;
         case TK_DRILL: pat = ICON_DRILL; break;
+        case TK_SHEARS: pat = ICON_SHEARS; break;
         default: pat = ICON_GUN; break;
         }
     } else if (isPieceItem(id)) {
@@ -1160,6 +1189,39 @@ static void drawInventoryMenu(float ui) {
     snprintf(title, sizeof title, "Backpack  %d / %d", used, packSize - HOTBAR);
     float yBack = y + 34 * ui;
     y = grid(pack, HOTBAR, packSize, yBack, 1, title);
+    auto furnIt = openFurnaceKey >= 0 ? furnaces.find(openFurnaceKey) : furnaces.end();
+    if (furnIt != furnaces.end()) {  // furnace: input, fuel, output
+        FurnaceState& fs = furnIt->second;
+        float fx = x0 + gw + 50 * ui, fy = yBack;
+        hText(fx, fy - 32 * ui, 24 * ui, "Furnace", {1, 0.9f, 0.6f, 1});
+        float pw = sz * 3.4f, ph = sz * 3 + gap * 2;
+        hRect(fx - 8 * ui, fy - 8 * ui, pw + 16 * ui, ph + 16 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+        if (mouseX >= fx - 8 * ui && mouseX < fx + pw + 8 * ui && mouseY >= fy - 8 * ui && mouseY < fy + ph + 8 * ui) overPanel = true;
+        struct FS { Slot* s; float x, y; const char* tip; } fsl[3] = {{&fs.in, fx, fy, "Raw ore"}, {&fs.fuel, fx, fy + 2 * (sz + gap), "Fuel: logs or planks"}, {&fs.out, fx + sz * 2.4f, fy + sz + gap, "Ingots"}};
+        for (auto& e : fsl) {
+            bool hv = mouseX >= e.x && mouseX < e.x + sz && mouseY >= e.y && mouseY < e.y + sz;
+            hRect(e.x, e.y, sz, sz, hv ? v4{0.35f, 0.3f, 0.2f, 0.95f} : v4{0.17f, 0.16f, 0.2f, 0.95f});
+            drawSlotContents(*e.s, e.x, e.y, sz, ui);
+            if (!hv) continue;
+            if (e.s->item >= 0) hover = e.s;
+            else hText(mouseX + 14 * ui, mouseY + 10 * ui, 18 * ui, e.tip, {0.9f, 0.9f, 1, 0.9f});
+            if (menuClick || menuRClick) {
+                if (e.s == &fs.out && !shift && !menuRClick && cursorSlot.item >= 0 && cursorSlot.item != fs.out.item) {}  // can't put things into the output
+                else slotClick(*e.s, menuRClick, shift, 3, chest);
+                syncInv();
+                audio::play(SFX_UI, 0.4f, 1.1f);
+                menuClick = menuRClick = false;
+            }
+        }
+        // flame (fuel left) between input and fuel, arrow (progress) toward the output
+        float fl = fs.burn > 0 ? fs.burn / std::max(0.01f, fs.burnMax) : 0;
+        float flx = fx + sz * 0.3f, fly = fy + sz + gap + sz * 0.15f, flh = sz * 0.7f;
+        hRect(flx, fly, sz * 0.4f, flh, {0.2f, 0.15f, 0.1f, 0.9f});
+        hRect(flx, fly + flh * (1 - fl), sz * 0.4f, flh * fl, {1.0f, 0.55f, 0.15f, 0.95f});
+        float ax = fx + sz * 1.15f, ay = fy + sz + gap + sz * 0.4f, aw = sz * 1.1f;
+        hRect(ax, ay, aw, sz * 0.2f, {0.25f, 0.25f, 0.28f, 0.9f});
+        hRect(ax, ay, aw * std::min(1.0f, fs.prog / 3.0f), sz * 0.2f, {1, 1, 1, 0.9f});
+    } else
     // crafting grid + result, to the right of the backpack
     {
         int n = craftN;
@@ -1441,7 +1503,7 @@ void drawHud(float night) {
             if (cur.ranged) snprintf(b, sizeof b, "%s: %.0f dmg ranged", cur.name, cur.dmg);
             else snprintf(b, sizeof b, "%s: %.0f dmg   mining power %.1f, up to %s", cur.name, cur.dmg, cur.power, tiers[cur.tier]);
         } else if (held == IT_BERRY) snprintf(b, sizeof b, "Berry: RMB or H to eat (+15 HP)");
-        else if ((held < IT_COUNT && itemBlock(held) != B_AIR) || isPieceItem(held)) snprintf(b, sizeof b, "%s: RMB to place", itemName(held));
+        else if ((held < IT_COUNT && itemBlock(held) != B_AIR) || isPieceItem(held) || isPlantItem(held)) snprintf(b, sizeof b, "%s: RMB to place", itemName(held));
         else snprintf(b, sizeof b, "%s", itemName(held));
         hTextC(cx, y - 30 * ui, 20 * ui, b, {1, 1, 1, 0.7f});
     }
@@ -1488,6 +1550,10 @@ void drawHud(float night) {
         float a = clampf(helpT, 0, 1);
         hTextC(cx, HH * 0.24f, 24 * ui, "You start with nothing: punch a tree for logs, put a log in your 1x1 grid (E) for planks, then make a Crafting table.", {1, 1, 1, a});
         hTextC(cx, HH * 0.24f + 32 * ui, 24 * ui, "Follow the ! markers on the compass to the boss arenas. Each boss unlocks the next tier.", {1, 1, 1, a});
+    }
+    {
+        extern float g_sleepFade;
+        if (g_sleepFade > 0) hRect(0, 0, HW, HH, {0, 0, 0.02f, std::min(1.0f, g_sleepFade * 1.5f)});
     }
     if (dead) {
         hRect(0, 0, HW, HH, {0.1f, 0, 0, 0.5f});

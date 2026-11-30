@@ -96,6 +96,7 @@ static bool keys[256], keysPrev[256];
 bool mouseL = false;
 static bool mouseR = false, mouseLPrev = false, mouseRPrev = false;
 static int g_prevHeld = -1;
+float g_sleepFade = 0;  // black fade after sleeping
 static float mdx, mdy;
 static int wheel;
 static bool g_fullscreen = false;
@@ -761,6 +762,28 @@ static void updatePlayer(float dt) {
             if (!chests.count(openChestKey)) chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
             g_openInventory = true;
             rUsed = true;
+        } else if ((ci = aimedShape(SH_FURNACE)) >= 0) {
+            openFurnaceKey = chestKey(pieces[ci]);
+            if (!furnaces.count(openFurnaceKey)) furnaces[openFurnaceKey] = FurnaceState{};
+            openChestKey = -1;
+            g_openInventory = true;
+            rUsed = true;
+        } else if ((ci = aimedShape(SH_BED)) >= 0) {
+            // Sleep: only at night, and not with monsters close by. Wakes you at sunrise and sets your spawn.
+            bool isNight = tod > 0.74f || tod < 0.24f;
+            bool threat = false;
+            for (auto& m : mobs) if (m.alive && m.aggro && len(m.pos - P.pos) < 18) threat = true;
+            spawnPoint = pieceOrigin(pieces[ci]) + v3{1.0f, 0.6f, 1.0f};
+            hasBedSpawn = true;
+            if (!isNight) msg("You can only sleep at night. Respawn point set.", {0.7f, 0.9f, 1});
+            else if (threat) msg("You can't sleep, there are monsters nearby.", {1, 0.5f, 0.4f});
+            else {
+                tod = 0.26f;
+                g_sleepFade = 1.0f;
+                P.hp = P.maxHp();
+                msg("You slept through the night.", {1, 0.9f, 0.6f});
+            }
+            rUsed = true;
         } else if ((ci = aimedShape(SH_TABLE)) >= 0 || (ci = aimedShape(SH_WORKBENCH)) >= 0) {
             craftN = PIECES[pieces[ci].def].shape == SH_TABLE ? 2 : 3;
             openChestKey = -1;
@@ -998,6 +1021,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             containerAdd(chests[openChestKey], IT_IRON, 33);
             menuOpen = true;
             menuMode = 2;
+            if (strstr(cmdLine, "-furnace")) {  // a burning furnace smelting raw iron, plus some plants
+                openChestKey = -1;
+                openFurnaceKey = 777;
+                FurnaceState fs;
+                fs.in.item = IT_RAW_IRON; fs.in.count = 6;
+                fs.fuel.item = IT_PLANKS; fs.fuel.count = 5;
+                fs.out.item = IT_IRON; fs.out.count = 2;
+                fs.burn = 3; fs.burnMax = 4.5f; fs.prog = 1.5f;
+                furnaces[777] = fs;
+                for (int k = 0; k < PLANT_KINDS; k++) packAdd(ID_PLANT + k, 3);
+                giveTool(T_SHEARS);
+            }
             if (strstr(cmdLine, "-craft")) {  // a 3x3 bench grid holding a stone pick shape
                 openChestKey = -1;
                 craftN = 3;
@@ -1102,7 +1137,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             openChestKey = -1;
             if (wasSettings) saveSettings(); else setCapture(true);
         }
-        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 1; }
+        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 1; openFurnaceKey = -1; }
         if (pressed(VK_F11)) { toggleFullscreen(); S.fullscreen = g_fullscreen; saveSettings(); }
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural
@@ -1138,6 +1173,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateRuins(dt);
             updateDrops(dt);
             updateFallingTrees(dt);
+            updateFurnaces(dt);
+            g_sleepFade = std::max(0.0f, g_sleepFade - dt * 0.5f);
             updateLife(dt, night);
             // Thunderstorms: random lightning with delayed thunder.
             g_flash = std::max(0.0f, g_flash - dt * 6.0f);

@@ -1,6 +1,17 @@
-PLAYTEST: melee reach = tool reach
+PLAYTEST: beds, shears, furnace
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (old saves convert to save v12)
 
-- Every weapon (and your fist) now reaches as far as mining/placing does: 5 blocks
-- You hit the mob your crosshair is actually on (no more wide cone), and you can't hit through walls
+BEDS
+- RMB a bed at night to sleep: the screen fades and you wake at sunrise with full HP. It also sets your respawn.
+- You can't sleep in the daytime or with angry monsters nearby (within ~9 blocks).
+
+SHEARS  (2 iron ingots, diagonal, at a Crafting table: I. / .I)
+- Breaking grass, flowers, bushes or reeds with shears drops them as items
+- Hold one and RMB the top of a grass/dirt/sand block to plant it back; planted plants are saved
+
+FURNACE  (8 stone ring at a Crafting bench: SSS / S.S / SSS)
+- Ore blocks now drop Raw copper / Raw iron / Raw gold. Recipes need ingots, so smelt them first.
+- RMB the furnace: top slot = raw ore, bottom slot = fuel (a log burns 15s, a plank 4.5s), right slot = ingots
+- 3 seconds per ingot; it keeps smelting while you walk away, glows and smokes while lit
+- Crystal and ruby are gems and don't need smelting

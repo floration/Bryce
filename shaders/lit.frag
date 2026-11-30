@@ -37,7 +37,7 @@ void main() {
         // 40+: UVs from the unit cube (held items, drops). Chests pick front/top tiles from the object normal.
         bool objUV = type >= 100;
         int tl = objUV ? type - 100 : type - 10;
-        if (objUV && tl >= 23 && dot(N, V) < 0.0) N = -N;  // two-sided plant sprites
+        if (objUV && tl >= 23 && tl <= 31 && dot(N, V) < 0.0) N = -N;  // two-sided plant sprites
         vec3 an = objUV ? abs(lnrm) : abs(N);
         vec3 q = objUV ? tuv * 0.5 + 0.5 : wp * 0.5;
         vec2 uv = an.x > 0.5 ? q.zy : (an.y > 0.5 ? q.xz : q.xy);
@@ -45,6 +45,7 @@ void main() {
         float tile = float(tl);
         if ((tl == 9 || tl == 16) && abs(lnrm.y) > 0.5) tile = 10.0;  // log rings
         if (tl == 13) { if (abs(lnrm.y) > 0.5) tile = 15.0; else if (lnrm.z > 0.5) tile = 14.0; }
+        if (tl == 32) { if (abs(lnrm.y) > 0.5) tile = 34.0; else if (lnrm.z > 0.5) tile = 33.0; }  // furnace
         base *= tileTex(tile, uv);
     } else if (type == 2) {
         // Terrain: layered noise breakup and soft strata on steep faces (Bryce-style procedural texture).

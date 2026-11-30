@@ -8,10 +8,10 @@
 
 // ---------------- gear ----------------
 // Every tool can attack, harvest and dig; they differ in damage, harvest power and tier.
-enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAND };
+enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAND, TK_SHEARS };
 enum ToolId {
     T_STICK, T_STONE_AXE, T_STONE_PICK, T_COPPER_SWORD, T_COPPER_PICK, T_IRON_BLADE, T_IRON_DRILL,
-    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_WOOD_AXE, T_WOOD_PICK, T_WOOD_SWORD, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
+    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_WOOD_AXE, T_WOOD_PICK, T_WOOD_SWORD, T_SHEARS, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
 };
 struct ToolDef {
     const char* name;
@@ -28,7 +28,7 @@ extern const ArmorDef ARMOR[5];
 constexpr int HOTBAR = 10;  // the first 10 inventory slots, keys 1-0
 
 struct Gear {
-    bool owned[TOOL_COUNT] = {};
+    bool owned[32] = {};  // by tool id (fixed size so new tools don't change the save layout)
     int legacyHotbar[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};  // save v8 and older (tool ids)
     int armor = 0;
     bool sprintBoots = false, jumpBoots = false, dashBoots = false;
@@ -49,7 +49,7 @@ struct Player {
 };
 
 // ---------------- building ----------------
-enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE };
+enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE };
 // Placeable non-cube items: slabs, stairs, doors, chest and stations. tile = 8x8 texture (-1 none).
 struct PieceDef { const char* name; PieceShape shape; v3 color; int tile; int req; };  // req: 0 none, 2 colossus heart
 extern const PieceDef PIECES[];
@@ -96,6 +96,9 @@ int aimedShape(int shape);
 constexpr int ID_TOOL = 100, ID_PIECE = 200;
 inline bool isToolItem(int id) { return id >= ID_TOOL && id < ID_TOOL + TOOL_COUNT; }
 inline bool isPieceItem(int id) { return id >= ID_PIECE && id < ID_PIECE + 64; }
+// Plants picked up with shears: ID_PLANT + (tile - TL_TALLGRASS): grass, 6 flowers, bush, reed.
+constexpr int ID_PLANT = 300, PLANT_KINDS = 9;
+inline bool isPlantItem(int id) { return id >= ID_PLANT && id < ID_PLANT + PLANT_KINDS; }
 const char* itemName(int id);
 v3 itemColor(int id);
 int itemTile(int id);  // texture tile for icons and held blocks (-1 none)
@@ -257,6 +260,14 @@ int toolFamily(int t);
 void dropItem(v3 p, int item, int count);
 void updateDrops(float dt);
 int64_t chestKey(const Piece& p);
+// Furnaces: input (raw ore), fuel (logs/planks) and output, keyed like chests.
+struct FurnaceState { Slot in, fuel, out; float burn = 0, burnMax = 1, prog = 0; };
+extern std::unordered_map<int64_t, FurnaceState> furnaces;
+extern int64_t openFurnaceKey;   // furnace shown in the inventory screen, or -1
+int smeltResult(int item);       // ingot for a raw ore (-1 if it can't be smelted)
+float fuelTime(int item);        // seconds of burning (0 = not fuel)
+void updateFurnaces(float dt);
+int decorTile(const Decor& d);   // draw.cpp: sprite tile of a plant
 extern int64_t openChestKey;     // chest shown in the inventory screen, or -1
 extern bool menuRClick;
 int aimedChest();                // placed storage chest under the crosshair, or -1

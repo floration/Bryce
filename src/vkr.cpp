@@ -1469,6 +1469,17 @@ void Renderer::createAtlas() {
                     if (fleck) { r = oc[0] / 0.5f; g = oc[1] / 0.48f; b = oc[2] / 0.46f; v = h(x, y, t + 90) > 0.5f ? 0.95f : 0.78f; }
                     break;
                 }
+                case TL_FURNACE_SIDE: case TL_FURNACE_FRONT: case TL_FURNACE_TOP: {
+                    // cobbled stone with a rim; the front has a dark firebox and a grate
+                    v = 0.78f + 0.3f * h(x / 2, y / 2, TL_STONE + 40) + 0.08f * n;
+                    if (x == 0 || x == 15 || y == 0 || y == 15) v = 0.62f;
+                    if (t == TL_FURNACE_FRONT) {
+                        if (y >= 8 && y <= 13 && x >= 3 && x <= 12) v = (y == 8 || x == 3 || x == 12) ? 0.45f : 0.16f;
+                        if (y >= 3 && y <= 5 && x >= 4 && x <= 11 && (x % 2 == 0)) v = 0.3f;
+                    }
+                    if (t == TL_FURNACE_TOP && x >= 5 && x <= 10 && y >= 5 && y <= 10) v = 0.55f;
+                    break;
+                }
                 case TL_TALLGRASS: {  // blades, tinted by the grass colour
                     solid = false;
                     static const int BX[7] = {1, 3, 5, 7, 9, 11, 14};
