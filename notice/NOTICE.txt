@@ -1,10 +1,8 @@
-PLAYTEST: wooden tools
+PLAYTEST: 16x16 block textures
 
 Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-New 3x3 recipes at the Crafting bench (P = plank):
-- Wooden Axe    PP / PP / .P     chops faster than a stick
-- Wooden Pick   PPP / .P. / .P.  digs stone faster (can't mine ores; you need a stone pick for copper)
-- Wooden Sword  P / P / P        16 damage
-Better tools still replace worse ones of the same kind (stick -> wooden axe -> stone axe, wooden pick -> stone pick, ...).
-Existing saves load fine (save format v10).
+- Every block texture is now 16x16 instead of 8x8 (grass, dirt, sand, stone, snow, planks, bricks,
+  logs and rings, leaves, needles, cactus, chest, and the five ores)
+- Inventory icons use the new textures too
+- If you prefer the chunkier 8x8 look, say so and I'll switch back (it's one setting in the texture generator)

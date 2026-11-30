@@ -916,26 +916,28 @@ static void hQuad(v2 a, v2 b, v2 c, v2 d, v4 col) {
 static void isoBox(float ox, float oy, float S, v3 c, int tTop, int tLeft, int tRight, v3 mn, v3 mx) {
     float H = S * 0.56f;
     auto P = [&](float x, float y, float z) { return v2{ox + (x - z) * S * 0.5f, oy + (x + z) * S * 0.25f + (1.0f - y) * H}; };
+    // Texture tiles are TS x TS; small icons are drawn with fewer, bigger cells (N per edge).
+    const int TS = 16, A = 256, N = S >= 34 ? 16 : 8, step = TS / N;
     auto texel = [&](int tl, int i, int j, float shade) {
-        i = std::clamp(i, 0, 7); j = std::clamp(j, 0, 7);
-        const uint8_t* px = &R.blockPx[(((tl / 16) * 8 + j) * 128 + (tl % 16) * 8 + i) * 4];
+        i = std::clamp(i, 0, N - 1) * step; j = std::clamp(j, 0, N - 1) * step;
+        const uint8_t* px = &R.blockPx[(((tl / 16) * TS + j) * A + (tl % 16) * TS + i) * 4];
         return v4{std::min(1.0f, c.x * px[0] / 128.0f * shade), std::min(1.0f, c.y * px[1] / 128.0f * shade), std::min(1.0f, c.z * px[2] / 128.0f * shade), 1};
     };
-    const float e = 1.0f / 8, g = 0.004f;  // texel size, tiny overlap to hide seams
-    for (int a = (int)std::floor(mn.x * 8 + 0.01f); a < (int)std::ceil(mx.x * 8 - 0.01f); a++)
-        for (int b = (int)std::floor(mn.z * 8 + 0.01f); b < (int)std::ceil(mx.z * 8 - 0.01f); b++) {
+    const float e = 1.0f / N, g = 0.004f;  // texel size, tiny overlap to hide seams
+    for (int a = (int)std::floor(mn.x * N + 0.01f); a < (int)std::ceil(mx.x * N - 0.01f); a++)
+        for (int b = (int)std::floor(mn.z * N + 0.01f); b < (int)std::ceil(mx.z * N - 0.01f); b++) {
             float x0 = a * e, z0 = b * e;
             hQuad(P(x0 - g, mx.y, z0 - g), P(x0 + e + g, mx.y, z0 - g), P(x0 + e + g, mx.y, z0 + e + g), P(x0 - g, mx.y, z0 + e + g), texel(tTop, a, b, 1.0f));
         }
-    for (int a = (int)std::floor(mn.x * 8 + 0.01f); a < (int)std::ceil(mx.x * 8 - 0.01f); a++)
-        for (int r = (int)std::floor((1 - mx.y) * 8 + 0.01f); r < (int)std::ceil((1 - mn.y) * 8 - 0.01f); r++) {
+    for (int a = (int)std::floor(mn.x * N + 0.01f); a < (int)std::ceil(mx.x * N - 0.01f); a++)
+        for (int r = (int)std::floor((1 - mx.y) * N + 0.01f); r < (int)std::ceil((1 - mn.y) * N - 0.01f); r++) {
             float x0 = a * e, y1 = 1 - r * e;
             hQuad(P(x0 - g, y1 + g, mx.z), P(x0 + e + g, y1 + g, mx.z), P(x0 + e + g, y1 - e - g, mx.z), P(x0 - g, y1 - e - g, mx.z), texel(tLeft, a, r, 0.78f));
         }
-    for (int b = (int)std::floor(mn.z * 8 + 0.01f); b < (int)std::ceil(mx.z * 8 - 0.01f); b++)
-        for (int r = (int)std::floor((1 - mx.y) * 8 + 0.01f); r < (int)std::ceil((1 - mn.y) * 8 - 0.01f); r++) {
+    for (int b = (int)std::floor(mn.z * N + 0.01f); b < (int)std::ceil(mx.z * N - 0.01f); b++)
+        for (int r = (int)std::floor((1 - mx.y) * N + 0.01f); r < (int)std::ceil((1 - mn.y) * N - 0.01f); r++) {
             float z0 = b * e, y1 = 1 - r * e;
-            hQuad(P(mx.x, y1 + g, z0 + e + g), P(mx.x, y1 + g, z0 - g), P(mx.x, y1 - e - g, z0 - g), P(mx.x, y1 - e - g, z0 + e + g), texel(tRight, 7 - b, r, 0.6f));
+            hQuad(P(mx.x, y1 + g, z0 + e + g), P(mx.x, y1 + g, z0 - g), P(mx.x, y1 - e - g, z0 - g), P(mx.x, y1 - e - g, z0 + e + g), texel(tRight, N - 1 - b, r, 0.6f));
         }
 }
 

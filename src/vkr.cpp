@@ -1391,7 +1391,7 @@ void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<int>& ids) {
 // ---------------- block texture atlas (procedural 8x8 tiles) ----------------
 // Each texel is a colour multiplier stored at half scale (128 = 1.0) so tiles can both darken and brighten.
 void Renderer::createAtlas() {
-    const int A = 128, T = 8;
+    const int A = 256, T = 16;  // 16x16 tiles of 16x16 texels
     std::vector<uint8_t> px(A * A * 4, 128);
     auto h = [](int x, int y, int t) { uint32_t v = (uint32_t)(x * 73856093) ^ (uint32_t)(y * 19349663) ^ (uint32_t)(t * 83492791); v ^= v >> 13; v *= 0x5bd1e995; v ^= v >> 15; return (v & 1023) / 1023.0f; };
     auto put = [&](int tile, int x, int y, float r, float g, float b) {
@@ -1399,60 +1399,73 @@ void Renderer::createAtlas() {
         uint8_t* p = &px[(ty * A + tx) * 4];
         p[0] = (uint8_t)std::min(255.0f, r * 128.0f); p[1] = (uint8_t)std::min(255.0f, g * 128.0f); p[2] = (uint8_t)std::min(255.0f, b * 128.0f); p[3] = 255;
     };
+    // soft 2-texel clumps on top of per-texel noise
+    auto clump = [&](int x, int y, int t) { return 0.6f * h(x / 2, y / 2, t + 31) + 0.4f * h(x, y, t); };
     for (int t = 0; t < TL_COUNT; t++)
         for (int y = 0; y < T; y++)
             for (int x = 0; x < T; x++) {
-                float n = h(x, y, t), v = 1.0f;
+                float n = h(x, y, t), c = clump(x, y, t), v = 1.0f;
                 float r = 1, g = 1, b = 1;
                 switch (t) {
-                case TL_GRASS_TOP: v = 0.82f + 0.36f * n; if (n > 0.85f) v *= 1.15f; break;
-                case TL_GRASS_SIDE:
-                    v = 0.8f + 0.35f * n;
-                    if (y < 2 || (y == 2 && n > 0.5f)) { r = 0.9f; g = 1.9f; b = 0.85f; }  // green fringe on the dirt-coloured side
+                case TL_GRASS_TOP: v = 0.8f + 0.36f * c; if (n > 0.9f) v *= 1.15f; if (n < 0.06f) v *= 0.8f; break;
+                case TL_GRASS_SIDE: {
+                    v = 0.8f + 0.35f * c;
+                    int fringe = 3 + (h(x, 0, t + 5) > 0.5f) + (h(x, 1, t + 6) > 0.75f) * 2;  // ragged green edge
+                    if (y < fringe) { r = 0.9f; g = 1.9f; b = 0.85f; v = 0.85f + 0.3f * n; }
                     break;
-                case TL_DIRT: v = 0.78f + 0.4f * n; if (n > 0.9f) v = 0.62f; break;
-                case TL_SAND: v = 0.9f + 0.2f * n; break;
-                case TL_STONE: v = 0.8f + 0.3f * n; if (h(x / 2, y / 2, t + 9) > 0.75f) v *= 0.78f; break;
-                case TL_SNOW: v = 0.95f + 0.1f * n; break;
-                case TL_SNOW_SIDE: v = 0.85f + 0.25f * n; if (y < 2 || (y == 2 && n > 0.4f)) { r = 1.7f; g = 1.75f; b = 1.8f; } break;
+                }
+                case TL_DIRT: v = 0.78f + 0.4f * c; if (n > 0.93f) v = 0.6f; if (n < 0.04f) v = 1.2f; break;
+                case TL_SAND: v = 0.9f + 0.18f * c; if (n > 0.96f) v = 0.8f; break;
+                case TL_STONE: v = 0.8f + 0.3f * n; if (h(x / 3, y / 3, t + 9) > 0.72f) v *= 0.8f; if (h(x / 4, y / 2, t + 12) > 0.85f) v *= 1.12f; break;
+                case TL_SNOW: v = 0.95f + 0.08f * c; break;
+                case TL_SNOW_SIDE: {
+                    v = 0.85f + 0.25f * n;
+                    int fringe = 3 + (h(x, 0, t + 5) > 0.45f) * 2;
+                    if (y < fringe) { r = 1.7f; g = 1.75f; b = 1.8f; v = 0.97f + 0.05f * n; }
+                    break;
+                }
                 case TL_PLANKS: {
-                    int row = y / 2;
-                    bool seam = (y % 2) == 1 || x == ((row * 3) % T);
-                    v = seam ? 0.7f : 0.95f + 0.12f * n;
+                    int row = y / 4;
+                    bool seam = (y % 4) == 3 || x == ((row * 7 + 3) % T);
+                    v = seam ? 0.68f : 0.92f + 0.1f * h(x / 3, y, t) + 0.06f * n;
+                    if (!seam && h(x, row, t + 3) > 0.94f) v = 0.75f;  // knots
                     break;
                 }
                 case TL_BRICKS: {
-                    int row = y / 2;
-                    bool mortar = (y % 2) == 1 || ((x + (row % 2) * 2) % 4) == 0;
-                    v = mortar ? 1.35f : 0.85f + 0.2f * n;
+                    int row = y / 4;
+                    bool mortar = (y % 4) == 3 || ((x + (row % 2) * 4) % 8) == 0;
+                    v = mortar ? 1.35f : 0.82f + 0.12f * h((x + (row % 2) * 4) / 8, row, t) + 0.12f * n;
                     break;
                 }
-                case TL_LOG_SIDE: v = (x % 3 == 0 ? 0.75f : 1.0f) * (0.88f + 0.2f * n); break;
-                case TL_BIRCH_SIDE: v = 1.0f; if (h(x, y / 2, t) > 0.8f) v = 0.25f; break;
+                case TL_LOG_SIDE: v = ((x % 4 == 0) ? 0.72f : (x % 4 == 2 ? 0.9f : 1.0f)) * (0.88f + 0.18f * h(x, y / 3, t)); break;
+                case TL_BIRCH_SIDE: v = 1.0f - 0.08f * n; if (h(x / 2, y / 3, t) > 0.8f) v = 0.22f; if ((y % 5 == 0) && h(x, y, t + 7) > 0.6f) v = 0.6f; break;
                 case TL_LOG_TOP: {
-                    float dx = x - 3.5f, dy = y - 3.5f, d = std::sqrt(dx * dx + dy * dy);
-                    v = (((int)d) % 2 ? 0.85f : 1.1f) * (0.95f + 0.1f * n);
-                    if (d > 3.3f) v = 0.7f;
+                    float dx = x - 7.5f, dy = y - 7.5f, d = std::sqrt(dx * dx + dy * dy);
+                    v = (((int)(d / 1.5f)) % 2 ? 0.86f : 1.08f) * (0.95f + 0.1f * n);
+                    if (d > 6.8f) v = 0.65f + 0.1f * n;  // bark rim
                     break;
                 }
-                case TL_LEAVES: v = n > 0.82f ? 0.45f : 0.8f + 0.45f * n; break;
-                case TL_NEEDLES: v = ((x + y) % 2) ? 0.75f + 0.3f * n : 1.05f + 0.15f * n; break;
-                case TL_CACTUS: v = (x == 1 || x == 6) ? 0.75f : 1.0f + 0.15f * n; if ((x == 1 || x == 6) && y % 3 == 0) v = 1.6f; break;
-                case TL_CHEST_SIDE: v = (y == 0 || y == 7 || x == 0 || x == 7) ? 0.7f : (y % 3 == 0 ? 0.8f : 1.0f + 0.1f * n); break;
-                case TL_CHEST_FRONT:
-                    v = (y == 0 || y == 7 || x == 0 || x == 7) ? 0.7f : 1.0f + 0.1f * n;
-                    if (y == 3) v = 0.6f;
-                    if ((x == 3 || x == 4) && (y == 3 || y == 4)) { r = 2.0f; g = 1.6f; b = 0.6f; v = 1; }  // latch
+                case TL_LEAVES: v = n > 0.85f ? 0.4f : 0.72f + 0.5f * c; break;
+                case TL_NEEDLES: v = ((x + y * 3) % 4 == 0) ? 1.15f + 0.1f * n : 0.7f + 0.35f * c; break;
+                case TL_CACTUS:
+                    v = (x == 2 || x == 7 || x == 12) ? 0.72f : 1.0f + 0.12f * n;
+                    if ((x == 2 || x == 7 || x == 12) && y % 4 == 1) v = 1.6f;  // spines
                     break;
-                case TL_CHEST_TOP: v = (x == 0 || x == 7 || y == 0 || y == 7) ? 0.7f : 1.0f + 0.1f * n; break;
+                case TL_CHEST_SIDE: v = (y <= 1 || y >= 14 || x <= 1 || x >= 14) ? 0.68f : (y == 6 ? 0.7f : 0.95f + 0.1f * h(x / 3, y, t) + 0.05f * n); break;
+                case TL_CHEST_FRONT:
+                    v = (y <= 1 || y >= 14 || x <= 1 || x >= 14) ? 0.68f : 0.95f + 0.1f * h(x / 3, y, t) + 0.05f * n;
+                    if (y == 6) v = 0.6f;
+                    if (x >= 6 && x <= 9 && y >= 5 && y <= 9) { r = 2.0f; g = 1.6f; b = 0.6f; v = (x == 6 || x == 9 || y == 5 || y == 9) ? 0.75f : 1.0f; }  // latch
+                    break;
+                case TL_CHEST_TOP: v = (x <= 1 || x >= 14 || y <= 1 || y >= 14) ? 0.68f : 0.95f + 0.1f * h(x / 3, y, t) + 0.05f * n; break;
                 case TL_ORE_COPPER: case TL_ORE_IRON: case TL_ORE_GOLD: case TL_ORE_CRYSTAL: case TL_ORE_RUBY: {
                     // stone with coloured flecks; the vertex colour is the stone grey, so flecks are ore/stone ratios
                     static const float OC[5][3] = {{0.95f, 0.5f, 0.25f}, {0.85f, 0.72f, 0.62f}, {1.0f, 0.82f, 0.2f}, {0.35f, 0.9f, 1.0f}, {1.0f, 0.15f, 0.3f}};
                     const float* oc = OC[t - TL_ORE_COPPER];
                     v = 0.8f + 0.3f * h(x, y, TL_STONE);
-                    if (h(x / 2, y / 2, TL_STONE + 9) > 0.75f) v *= 0.78f;
-                    bool fleck = h(x, y, t + 50) > 0.62f && h(x / 2 + 3, y / 2, t + 70) > 0.35f;
-                    if (fleck) { r = oc[0] / 0.5f; g = oc[1] / 0.48f; b = oc[2] / 0.46f; v = h(x, y, t + 90) > 0.5f ? 0.95f : 0.8f; }
+                    if (h(x / 3, y / 3, TL_STONE + 9) > 0.72f) v *= 0.8f;
+                    bool fleck = h(x / 2, y / 2, t + 50) > 0.6f && h(x, y, t + 70) > 0.3f;
+                    if (fleck) { r = oc[0] / 0.5f; g = oc[1] / 0.48f; b = oc[2] / 0.46f; v = h(x, y, t + 90) > 0.5f ? 0.95f : 0.78f; }
                     break;
                 }
                 default: break;
