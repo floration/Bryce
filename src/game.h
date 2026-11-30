@@ -58,7 +58,7 @@ struct Piece { int x, y, z; uint8_t def, rot, open; };  // open: door state
 constexpr float CELL = 2.0f;
 constexpr float PLAYER_H = 1.8f * CELL;      // 3.6 units
 constexpr float PLAYER_R = 0.6f;
-constexpr float EYE_H = PLAYER_H - 0.25f;
+constexpr float EYE_H = 1.6f * CELL;          // eye at 1.6 blocks
 constexpr float PLAYER_MID = PLAYER_H * 0.5f;
 bool isFurniture(int def);  // 2x2 footprint pieces (stations, bed, lamp, campfire)
 v3 pieceOrigin(const Piece& p);
