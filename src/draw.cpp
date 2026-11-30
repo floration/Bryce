@@ -299,7 +299,7 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
             v3 b = c + v3{std::cos(a) * 0.12f, 0.15f, std::sin(a) * 0.12f};
             addB(MESH_CONE, translate(b) * scale(v3{0.22f, 0.9f * fl, 0.22f} * (1.0f - i * 0.15f)), i == 0 ? v3{1.0f, 0.85f, 0.4f} : v3{1.0f, 0.45f, 0.1f}, 0.8f, 0, 0, 4.0f);
         }
-        addB(MESH_SPHERE, translate(c + v3{0, 0.6f, 0}) * scale({1.6f, 1.2f, 1.6f}), {1.0f, 0.55f, 0.2f}, 0.08f + 0.03f * std::sin(t * 7), 0, 0, 3.0f);
+        addB(MESH_SPHERE, translate(c + v3{0, 0.7f, 0}) * scale({0.9f, 0.8f, 0.9f}), {1.0f, 0.45f, 0.12f}, 0.05f + 0.02f * std::sin(t * 7), 0, 0, 2.0f);
         break;
     }
     case SH_BED: {

@@ -42,6 +42,9 @@ struct FrameUBO {
     v4 cloudB[10];  // scale, erosion, warp, softness
     v4 cloudC[10];  // stretch, wind, light absorption, type
     v4 skyP[9];    // sky settings (see sky.cpp)
+    v4 lightPos[32];  // point lights: xyz position, w radius
+    v4 lightCol[32];  // rgb colour * intensity
+    v4 lightInfo;     // x count
 };
 
 enum MeshId { MESH_SPHERE, MESH_CUBE, MESH_CYL, MESH_CONE, MESH_OCTA, MESH_TORUS, MESH_ROCK, MESH_QUAD, MESH_COUNT };

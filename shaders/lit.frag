@@ -61,6 +61,21 @@ void main() {
         float fr = refl + (1.0 - refl) * fres * 0.6;
         col = mix(col, env * mix(vec3(1.0), base, 0.65), clamp(fr, 0.0, 1.0)) + sp * u.sunCol.rgb * 0.5;
     }
+    // Point lights (campfires, lamps, forges...): soft falloff to zero at their radius.
+    int nl = int(u.lightInfo.x);
+    for (int i = 0; i < 32; i++) {
+        if (i >= nl) break;
+        vec3 lv = u.lightPos[i].xyz - wp;
+        float dist = length(lv), r = u.lightPos[i].w;
+        if (dist >= r) continue;
+        vec3 ld = lv / max(dist, 1e-3);
+        float f = 1.0 - dist / r;
+        float att = f * f / (1.0 + dist * dist * 0.08);
+        float wrap = type == 2 ? max(dot(N, ld), 0.0) : max(dot(N, ld) * 0.8 + 0.2, 0.0);
+        vec3 Hl = normalize(ld + V);
+        float spl = pow(max(dot(N, Hl), 0.0), mix(6.0, 300.0, gloss)) * gloss;
+        col += u.lightCol[i].rgb * att * (base * wrap + spl * 0.6);
+    }
     col += base * emis * 2.2;
     col = applyFog(col, wp);
     o = vec4(tonemap(col), a);

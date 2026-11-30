@@ -756,6 +756,35 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
                 if (dx * dx + dz * dz < 230.0f * 230.0f) shadowSlots.push_back(ch.slot);
             }
     }
+    // Point lights from placed light sources, nearest first.
+    {
+        struct PL { v3 p; v3 c; float r, d2; };
+        static std::vector<PL> pls;
+        pls.clear();
+        float t = (float)gtime;
+        for (auto& pc : pieces) {
+            PieceShape sh = PIECES[pc.def].shape;
+            v3 o = pieceOrigin(pc);
+            PL l{};
+            if (sh == SH_CAMPFIRE) {
+                float fl = 0.82f + 0.12f * std::sin(t * 11.0f + o.x) + 0.08f * std::sin(t * 23.0f + o.z) + 0.05f * std::sin(t * 37.0f);
+                l = {o + v3{1, 0.9f, 1}, v3{1.0f, 0.55f, 0.22f} * (3.2f * fl), 16.0f * (0.95f + 0.05f * fl), 0};
+            } else if (sh == SH_LAMP) l = {o + v3{1, 2.15f, 1}, v3{1.0f, 0.82f, 0.55f} * 2.4f, 13.0f, 0};
+            else if (sh == SH_FORGE) l = {o + v3{1, 1.6f, 1}, v3{1.0f, 0.45f, 0.12f} * (1.8f + 0.2f * std::sin(t * 7.0f + o.x)), 9.0f, 0};
+            else if (sh == SH_ANVIL) l = {o + v3{1, 1.7f, 1}, v3{0.7f, 0.4f, 1.0f} * 1.4f, 7.0f, 0};
+            else continue;
+            v3 dd = l.p - eye;
+            l.d2 = dot(dd, dd);
+            if (l.d2 < 400.0f * 400.0f) pls.push_back(l);
+        }
+        std::sort(pls.begin(), pls.end(), [](const PL& a, const PL& b) { return a.d2 < b.d2; });
+        int n = std::min((int)pls.size(), 32);
+        for (int i = 0; i < n; i++) {
+            U.lightPos[i] = V4(pls[i].p, pls[i].r);
+            U.lightCol[i] = V4(pls[i].c, 1);
+        }
+        U.lightInfo = {(float)n, 0, 0, 0};
+    }
     U.params = {(float)gtime, eye.y < SEA_LEVEL ? 0.05f : 0.0008f * (1.0f + 2.5f * g_rain + g_overcast), (float)R.width, (float)R.height};
     DL.hud.clear();
     drawHud(night);
@@ -818,6 +847,24 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (!shotPath.empty()) {
         if (shotTod >= 0) tod = shotTod;
         P.yaw = shotYaw;
+        if (strstr(cmdLine, "-lights")) {  // test scene: a campfire, lamps and a forge in front of the camera
+            v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
+            auto put = [&](PieceShape sh, v3 at) {
+                for (int i = 0; i < PIECE_COUNT; i++)
+                    if (PIECES[i].shape == sh) {
+                        Piece pc{};
+                        pc.def = (uint8_t)i;
+                        pc.x = (int)std::floor(at.x - 1); pc.z = (int)std::floor(at.z - 1);
+                        pc.y = (int)std::floor(terrainHeight(at.x, at.z));
+                        pieces.push_back(pc);
+                        return;
+                    }
+            };
+            put(SH_CAMPFIRE, P.pos + f * 7.0f);
+            put(SH_LAMP, P.pos + f * 11.0f + r * 6.0f);
+            put(SH_LAMP, P.pos + f * 13.0f - r * 7.0f);
+            put(SH_FORGE, P.pos + f * 9.0f - r * 4.0f);
+        }
     } else if (g_smoke) {
         for (int t = 0; t < TOOL_COUNT; t++) giveTool(t);  // exercise every code path
         P.pos = g_arenas[0].pos + v3{0, 0, -g_arenas[0].radius + 6};  // walk into the first arena

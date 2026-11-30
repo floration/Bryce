@@ -18,6 +18,9 @@ layout(set = 0, binding = 0) uniform FrameU {
     vec4 cloudB[10];    // scale, erosion, warp, softness
     vec4 cloudC[10];    // stretch, wind, light absorption, type
     vec4 skyP[9];      // sky settings
+    vec4 lightPos[32]; // point lights: xyz, radius
+    vec4 lightCol[32]; // colour * intensity
+    vec4 lightInfo;    // x count
 } u;
 
 const float PI_ = 3.14159265;
@@ -307,7 +310,8 @@ vec3 tonemap(vec3 c) {
     c *= u.moon.w;
     // Night vision: the moonlit scene fades toward a cool blue-grey (the sky keeps its colour).
     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c = mix(c, lum * vec3(0.7, 0.85, 1.15), u.atmo.y * 0.55);
+    // Only dim areas lose colour; firelight and lamps keep their warmth.
+    c = mix(c, lum * vec3(0.7, 0.85, 1.15), u.atmo.y * 0.55 * (1.0 - smoothstep(0.015, 0.12, lum)));
     const float a = 2.51, b = 0.03, cc = 2.43, dd = 0.59, e = 0.14;
     return clamp((c * (a * c + b)) / (c * (cc * c + dd) + e), 0.0, 1.0);
 }
