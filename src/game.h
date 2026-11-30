@@ -49,11 +49,11 @@ struct Player {
 };
 
 // ---------------- building ----------------
-enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED };
+enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR };
 struct PieceDef { const char* name; PieceShape shape; int cost[IT_COUNT]; v3 color; int req; };  // req: 0 none, 2 colossus heart
 extern const PieceDef PIECES[];
 extern const int PIECE_COUNT;
-struct Piece { int x, y, z; uint8_t def, rot; };
+struct Piece { int x, y, z; uint8_t def, rot, open; };  // open: door state
 enum Station { ST_HAND, ST_WORKBENCH, ST_FORGE, ST_ANVIL };
 
 // ---------------- crafting ----------------
@@ -156,7 +156,10 @@ void newGame();
 void drawWorld();
 void drawHud(float night);
 extern float HW, HH, mouseX, mouseY;
-extern bool menuOpen, menuClick;
+extern bool menuOpen, menuClick, menuClose;
+extern int menuMode;  // 0 crafting, 1 build menu
+bool losBlocked(v3 a, v3 b);  // walls/buildings between two points
+bool toggleDoorAimed();
 extern const Resource* hudRes;
 extern float hudResFrac;
 extern std::string hudHint;

@@ -11,7 +11,8 @@ extern bool showHelp;
 extern std::vector<Msg> msgs;
 
 float HW, HH, mouseX, mouseY;
-bool menuOpen = false, menuClick = false;
+bool menuOpen = false, menuClick = false, menuClose = false;
+int menuMode = 0;
 const Resource* hudRes = nullptr;
 float hudResFrac = 0;
 std::string hudHint;
@@ -248,6 +249,37 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         boxO({o + v3{0.3f, 0.9f, 0.6f}, o + v3{1.7f, 1.1f, 1.4f}}, {0.35f, 0.33f, 0.4f}, 0.8f, 0.5f);
         float t = (float)gtime;
         addO(MESH_OCTA, translate(o + v3{1, 1.7f + std::sin(t * 2) * 0.1f, 1}) * rotY(t) * scale({0.25f, 0.4f, 0.25f}), {0.8f, 0.4f, 1.0f}, 1.0f, 0.4f, 1.5f);
+        break;
+    }
+    case SH_DOOR: {
+        Piece q = pc;
+        q.open = 0;
+        bx.clear();
+        if (pc.open) q.rot = (uint8_t)((pc.rot + 3) & 3);  // swung open against the hinge side
+        pieceBoxes(q, bx);
+        if (bx.empty()) break;
+        Box b = bx[0];
+        v3 frame = def.color * 0.75f;
+        bool alongX = (b.mx.x - b.mn.x) > (b.mx.z - b.mn.z);
+        // panel
+        Box panel = b;
+        if (alongX) { panel.mn.x += 0.12f; panel.mx.x -= 0.12f; } else { panel.mn.z += 0.12f; panel.mx.z -= 0.12f; }
+        panel.mx.y -= 0.1f;
+        boxO(panel, def.color, 0.25f);
+        // planks / bands
+        for (int k = 0; k < 2; k++) {
+            Box band = panel;
+            band.mn.y = panel.mn.y + 0.45f + k * 0.9f;
+            band.mx.y = band.mn.y + 0.1f;
+            band.mn = band.mn - v3{alongX ? 0 : 0.02f, 0, alongX ? 0.02f : 0};
+            band.mx = band.mx + v3{alongX ? 0 : 0.02f, 0, alongX ? 0.02f : 0};
+            boxO(band, frame, 0.3f);
+        }
+        v3 hc = (panel.mn + panel.mx) * 0.5f;
+        v3 handle = alongX ? v3{panel.mx.x - 0.25f, hc.y, hc.z} : v3{hc.x, hc.y, panel.mx.z - 0.25f};
+        float out = 0.16f;
+        addO(MESH_SPHERE, translate(handle + v3{alongX ? 0 : out, 0, alongX ? out : 0}) * scale({0.06f, 0.06f, 0.06f}), {1.0f, 0.8f, 0.3f}, 0.95f, 0.6f);
+        addO(MESH_SPHERE, translate(handle - v3{alongX ? 0 : out, 0, alongX ? out : 0}) * scale({0.06f, 0.06f, 0.06f}), {1.0f, 0.8f, 0.3f}, 0.95f, 0.6f);
         break;
     }
     case SH_CAMPFIRE: {
@@ -677,6 +709,49 @@ static void drawCraftMenu(float ui) {
     menuClick = false;
 }
 
+static void drawBuildMenu(float ui) {
+    const int cols = 4;
+    float cw = 260 * ui, chh = 118 * ui, gap = 12 * ui;
+    int rows = (PIECE_COUNT + cols - 1) / cols;
+    float w = cols * cw + (cols + 1) * gap, h = rows * chh + (rows + 1) * gap + 70 * ui;
+    float x0 = (HW - w) / 2, y0 = std::max(10.0f, (HH - h) / 2);
+    hRect(0, 0, HW, HH, {0, 0, 0, 0.45f});
+    hRect(x0, y0, w, h, {0.08f, 0.07f, 0.1f, 0.92f});
+    hTextC(HW / 2, y0 + 14 * ui, 32 * ui, "Build  (click a piece, B / ESC to close)", {1, 0.9f, 0.6f, 1});
+    for (int i = 0; i < PIECE_COUNT; i++) {
+        const PieceDef& d = PIECES[i];
+        float x = x0 + gap + (i % cols) * (cw + gap), y = y0 + 60 * ui + gap + (i / cols) * (chh + gap);
+        bool hover = mouseX >= x && mouseX < x + cw && mouseY >= y && mouseY < y + chh;
+        bool locked = d.req == 2 && !G.colossusHeart, afford = canAfford(d.cost);
+        v4 bg = i == buildPiece ? v4{0.45f, 0.35f, 0.15f, 0.8f} : hover ? v4{0.3f, 0.27f, 0.2f, 0.8f} : v4{0.15f, 0.14f, 0.18f, 0.7f};
+        hRect(x, y, cw, chh, bg);
+        // swatch hinting at the shape
+        float sw = 56 * ui, sx = x + 12 * ui, sy = y + 14 * ui;
+        v4 sc{d.color.x, d.color.y, d.color.z, 1};
+        switch (d.shape) {
+        case SH_FLOOR: hRect(sx, sy + sw * 0.7f, sw, sw * 0.2f, sc); break;
+        case SH_WALL: hRect(sx + sw * 0.4f, sy, sw * 0.2f, sw, sc); break;
+        case SH_DOOR: hRect(sx + sw * 0.25f, sy, sw * 0.5f, sw, sc); hRect(sx + sw * 0.62f, sy + sw * 0.5f, 5 * ui, 5 * ui, {1, 0.8f, 0.3f, 1}); break;
+        case SH_STAIRS: for (int k = 0; k < 4; k++) hRect(sx + k * sw / 4, sy + sw - (k + 1) * sw / 4, sw / 4, (k + 1) * sw / 4, sc); break;
+        case SH_CAMPFIRE: hRect(sx + sw * 0.2f, sy + sw * 0.75f, sw * 0.6f, sw * 0.15f, sc); hRect(sx + sw * 0.35f, sy + sw * 0.3f, sw * 0.3f, sw * 0.45f, {1, 0.55f, 0.15f, 1}); break;
+        case SH_LAMP: hRect(sx + sw * 0.45f, sy + sw * 0.25f, sw * 0.1f, sw * 0.75f, {0.4f, 0.3f, 0.2f, 1}); hRect(sx + sw * 0.35f, sy, sw * 0.3f, sw * 0.3f, sc); break;
+        default: hRect(sx, sy, sw, sw, sc); break;
+        }
+        hText(x + 80 * ui, y + 12 * ui, 22 * ui, d.name, {1, 1, 1, locked ? 0.5f : 1.0f});
+        std::string cost = costStr(d.cost);
+        hText(x + 80 * ui, y + 44 * ui, 17 * ui, cost.c_str(), afford ? v4{0.75f, 1, 0.7f, 1} : v4{1, 0.55f, 0.45f, 1});
+        const char* note = locked ? "needs Colossus Heart" : d.shape == SH_BED ? "sets respawn" : d.shape == SH_CAMPFIRE ? "repels mobs" : d.shape == SH_DOOR ? "E / F to open" :
+                           d.shape == SH_WORKBENCH ? "crafting tier 1" : d.shape == SH_FORGE ? "crafting tier 2" : d.shape == SH_ANVIL ? "crafting tier 3" : "";
+        hText(x + 80 * ui, y + 72 * ui, 16 * ui, note, {0.85f, 0.85f, 0.95f, 0.8f});
+        if (hover && menuClick) {
+            buildPiece = i;
+            menuClose = true;
+            audio::play(SFX_UI, 0.6f, 1.2f);
+        }
+    }
+    menuClick = false;
+}
+
 static void drawCompass(float ui) {
     float cx = HW / 2, y = 14 * ui, w = 640 * ui;
     hRect(cx - w / 2, y, w, 34 * ui, {0, 0, 0, 0.35f});
@@ -802,7 +877,7 @@ void drawHud(float night) {
             char b[160];
             snprintf(b, sizeof b, "%s  (%s)", d.name, costStr(d.cost).c_str());
             hTextC(cx, y - 66 * ui, 26 * ui, b, canAfford(d.cost) ? v4{1, 1, 1, 1} : v4{1, 0.55f, 0.45f, 1});
-            hTextC(cx, y - 34 * ui, 20 * ui, "Q/E piece   R rotate   LMB place   RMB remove (full refund)", {1, 1, 1, 0.75f});
+            hTextC(cx, y - 34 * ui, 20 * ui, "B build menu   Q/E piece   R rotate   LMB place   RMB remove (full refund)", {1, 1, 1, 0.75f});
         } else {
             static const char* tiers[5] = {"wood/stone", "copper", "iron", "gold/crystal", "ruby"};
             char b[160];
@@ -867,7 +942,7 @@ void drawHud(float night) {
         hTextC(cx, cy - 100 * ui, 64 * ui, "VICTORY", {1, 0.9f, 0.5f, a});
         hTextC(cx, cy - 20 * ui, 26 * ui, "The Prism Tyrant has fallen. The world is yours to keep building.", {1, 1, 1, a});
     }
-    if (menuOpen) drawCraftMenu(ui);
+    if (menuOpen) { if (menuMode == 1) drawBuildMenu(ui); else drawCraftMenu(ui); }
     else if (!g_captured && !g_smoke) {
         hRect(0, 0, HW, HH, {0, 0, 0, 0.55f});
         const char* lines[] = {"BRYCE  (prototype build 2)", "", "Click to play", "",

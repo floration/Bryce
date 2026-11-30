@@ -15,6 +15,8 @@ const PieceDef PIECES[] = {
     {"Stone wall", SH_WALL, COST(0, 3, 0, 0, 0, 0, 0, 0), {0.6f, 0.6f, 0.62f}, 0},
     {"Stone block", SH_BLOCK, COST(0, 4, 0, 0, 0, 0, 0, 0), {0.58f, 0.58f, 0.6f}, 0},
     {"Stone stairs", SH_STAIRS, COST(0, 4, 0, 0, 0, 0, 0, 0), {0.62f, 0.62f, 0.64f}, 0},
+    {"Wood door", SH_DOOR, COST(4, 0, 0, 0, 0, 0, 0, 0), {0.55f, 0.38f, 0.22f}, 0},
+    {"Stone door", SH_DOOR, COST(1, 4, 0, 0, 0, 0, 0, 0), {0.55f, 0.55f, 0.58f}, 0},
     {"Campfire", SH_CAMPFIRE, COST(5, 4, 0, 0, 0, 0, 0, 0), {0.5f, 0.35f, 0.2f}, 0},
     {"Bed", SH_BED, COST(10, 0, 0, 0, 0, 0, 0, 4), {0.75f, 0.25f, 0.25f}, 0},
     {"Lamp", SH_LAMP, COST(1, 0, 0, 0, 0, 0, 0, 1), {1.0f, 0.85f, 0.5f}, 0},
@@ -80,6 +82,13 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
         break;
     }
     case SH_BLOCK: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_DOOR: {
+        if (p.open) break;  // open doors don't block
+        static const v3 mn[4] = {{0, 0, 0}, {1.75f, 0, 0}, {0, 0, 1.75f}, {0, 0, 0}};
+        static const v3 mx[4] = {{2, 2, 0.25f}, {2, 2, 2}, {2, 2, 2}, {0.25f, 2, 2}};
+        out.push_back({o + mn[p.rot & 3], o + mx[p.rot & 3]});
+        break;
+    }
     case SH_STAIRS:
         for (int i = 0; i < 4; i++) {
             float a = i * 0.5f, b = a + 0.5f, h = (i + 1) * 0.5f;
@@ -240,7 +249,7 @@ void craft(int i) {
 static int layerOf(const Piece& p) {
     PieceShape s = PIECES[p.def].shape;
     if (s == SH_FLOOR) return 0;
-    if (s == SH_WALL) return 1 + (p.rot & 3);
+    if (s == SH_WALL || s == SH_DOOR) return 1 + (p.rot & 3);
     return 5;
 }
 static int findPiece(int x, int y, int z, int layer) {
@@ -296,7 +305,7 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     float yaw = std::atan2(camF.x, -camF.z);
     int q = ((int)std::floor((yaw + PI / 4) / (PI / 2)) % 4 + 4) % 4;  // 0 north(-z),1 east,2 south,3 west
     g.rot = (uint8_t)((q + buildRot) & 3);
-    if (def.shape == SH_WALL && hitBox && pidx >= 0 && PIECES[pieces[pidx].def].shape == SH_FLOOR && nb.y > 0.5f) {
+    if ((def.shape == SH_WALL || def.shape == SH_DOOR) && hitBox && pidx >= 0 && PIECES[pieces[pidx].def].shape == SH_FLOOR && nb.y > 0.5f) {
         // Walls on a floor: snap to the edge nearest the aim point.
         float fx = p.x - g.x * 2, fz = p.z - g.z * 2;
         float dN = fz, dS = 2 - fz, dW = fx, dE = 2 - fx, m = std::min(std::min(dN, dS), std::min(dW, dE));
@@ -304,7 +313,7 @@ void updateBuild(float dt, bool lmb, bool rmb) {
     }
     ghost = g;
     bool occupied = findPiece(g.x, g.y, g.z, layerOf(g)) >= 0;
-    if (def.shape != SH_FLOOR && def.shape != SH_WALL && findPiece(g.x, g.y, g.z, 5) >= 0) occupied = true;
+    if (def.shape != SH_FLOOR && def.shape != SH_WALL && def.shape != SH_DOOR && findPiece(g.x, g.y, g.z, 5) >= 0) occupied = true;
     std::vector<Box> bx;
     pieceBoxes(g, bx);
     bool blocksPlayer = false;
@@ -343,7 +352,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 3;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 4;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -372,14 +381,18 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && (ver == 2 || ver == 3);
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 4;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod) && R1(f, G);
     for (int i = 0; ok && i < IT_COUNT; i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
-    if (ok && R1(f, n)) { pieces.resize(n); for (auto& p : pieces) ok = ok && R1(f, p); }
+    if (ok && R1(f, n)) {
+        pieces.resize(n);
+        for (auto& p : pieces) ok = ok && R1(f, p);
+        if (ver < 4) for (auto& p : pieces) p.open = 0;  // byte was padding before doors existed
+    }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { int64_t k; float v; ok = R1(f, k) && R1(f, v); g_edits[k] = v; }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { uint32_t k; double v; ok = R1(f, k) && R1(f, v); W.depleted[k] = v; }
     if (ok && R1(f, n)) for (uint32_t i = 0; ok && i < n; i++) { uint32_t k; ok = R1(f, k); W.openedChests.insert(k); }
@@ -469,4 +482,41 @@ bool toolSuperseded(int t) {
 int curTool() {
     int t = slot >= 0 && slot < HOTBAR_MAX ? G.hotbar[slot] : -1;
     return t < 0 ? T_STICK : t;
+}
+
+bool losBlocked(v3 a, v3 b) {
+    v3 d = b - a;
+    float L = len(d);
+    if (L < 0.01f) return false;
+    d = d * (1.0f / L);
+    float t;
+    v3 n;
+    return rayBoxes(a, d, L, t, n, nullptr);
+}
+
+bool toggleDoorAimed() {
+    float best = 4.0f;
+    int hit = -1;
+    std::vector<Box> bx;
+    for (size_t i = 0; i < pieces.size(); i++) {
+        Piece& p = pieces[i];
+        if (PIECES[p.def].shape != SH_DOOR) continue;
+        v3 c{p.x * 2 + 1.0f, p.y * 2 + 1.0f, p.z * 2 + 1.0f};
+        if (len(c - eye) > 5) continue;
+        Piece q = p;
+        q.open = 0;  // test against the closed slab so open doors can be clicked too
+        bx.clear();
+        pieceBoxes(q, bx);
+        for (auto& b : bx) {
+            Box e{b.mn - v3{0.3f, 0, 0.3f}, b.mx + v3{0.3f, 0, 0.3f}};
+            float t;
+            v3 n;
+            if (rayBox(eye, camF, e, t, n) && t < best) { best = t; hit = (int)i; }
+        }
+    }
+    if (hit < 0) return false;
+    Piece& p = pieces[hit];
+    p.open = !p.open;
+    audio::play(SFX_HARVEST_WOOD, 0.7f, p.open ? 0.7f : 0.55f);
+    return true;
 }

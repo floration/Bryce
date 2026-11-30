@@ -606,7 +606,8 @@ static void updatePlayer(float dt) {
         audio::play(SFX_PICKUP, 0.6f, 0.7f);
         msg("Ate a berry (+15 HP)", ITEM_COLORS[IT_BERRY]);
     }
-    if (pressed('E') && TOOLS[curTool()].kind != TK_HAMMER) openChest();
+    if (pressed('E') && TOOLS[curTool()].kind != TK_HAMMER && !toggleDoorAimed()) openChest();
+    if (pressed('F') && toggleDoorAimed()) {}
 
     // Hotbar
     int prev = slot;
@@ -778,11 +779,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (menuOpen) { menuOpen = false; setCapture(true); }
             else setCapture(false);
         }
-        if (pressed('C') || pressed(VK_TAB)) {
+        if (pressed('B') && !(menuOpen && menuMode == 0)) {
+            menuMode = 1;
+            menuOpen = !menuOpen;
+            setCapture(!menuOpen);
+            audio::play(SFX_UI, 0.5f);
+        } else if ((pressed('C') || pressed(VK_TAB)) && !(menuOpen && menuMode == 1)) {
+            menuMode = 0;
             menuOpen = !menuOpen;
             setCapture(!menuOpen);
             audio::play(SFX_UI, 0.5f);
         }
+        if (menuClose) { menuClose = false; menuOpen = false; setCapture(true); }
         if (pressed(VK_F11)) toggleFullscreen();
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed('M')) { musicOn = !musicOn; audio::setVolumes(0.8f, musicOn ? 0.174f : 0.0f, 0.9f); msg(musicOn ? "Music on" : "Music off"); }
