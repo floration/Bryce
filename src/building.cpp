@@ -41,6 +41,9 @@ const ToolDef TOOLS[TOOL_COUNT] = {
     {"Spark Blaster", TK_BLASTER, 18, 0, 0.22f, 0.6f, 3, true, false, {0.4f, 0.95f, 1.0f}},
     {"Crystal Drill", TK_DRILL, 18, 3.0f, 0.4f, 3.8f, 4, false, false, {0.5f, 0.9f, 1.0f}},
     {"Prism Lance", TK_LANCE, 46, 0, 0.32f, 0.9f, 4, true, true, {1.0f, 0.4f, 0.8f}},
+    {"Wooden Axe", TK_AXE, 11, 2.7f, 0.55f, 0.85f, 0, false, false, {0.66f, 0.48f, 0.29f}},
+    {"Wooden Pick", TK_PICK, 7, 2.6f, 0.55f, 1.0f, 0, false, false, {0.66f, 0.48f, 0.29f}},
+    {"Wooden Sword", TK_SWORD, 16, 2.9f, 0.45f, 0.5f, 0, false, false, {0.66f, 0.48f, 0.29f}},
     {"Hand", TK_HAND, 4, 2.4f, 0.4f, 0.5f, 0, false, false, {0.85f, 0.68f, 0.55f}},
 };
 const ArmorDef ARMOR[5] = {{"No armor", 0}, {"Gel Armor", 20}, {"Copper Armor", 45}, {"Iron Armor", 80}, {"Crystal Armor", 130}};
@@ -286,6 +289,9 @@ Recipe RECIPES[] = {
     {"Bed", "Sets your respawn point", ST_HAND, "EEE/PPP", RK_ITEM, PI_(P_BED), 0, 1},
     {"Forge", "Copper and iron gear are made next to it", ST_HAND, "SSS/C.C/SSS", RK_ITEM, PI_(P_FORGE), 0, 1},
     {"Arcane Anvil", "Crystal gear is made next to it", ST_FORGE, "III/.X./GGG", RK_ITEM, PI_(P_ANVIL), 2, 1},
+    {"Wooden Axe", "11 dmg, chops faster", ST_HAND, "PP/PP/.P", RK_TOOL, T_WOOD_AXE, 0},
+    {"Wooden Pick", "Digs stone faster (no ores)", ST_HAND, "PPP/.P./.P.", RK_TOOL, T_WOOD_PICK, 0},
+    {"Wooden Sword", "16 dmg", ST_HAND, "P/P/P", RK_TOOL, T_WOOD_SWORD, 0},
     {"Stone Axe", "16 dmg, fast on wood", ST_HAND, "SS/SP/.P", RK_TOOL, T_STONE_AXE, 0},
     {"Stone Pick", "Mines copper ore", ST_HAND, "SSS/.P./.P.", RK_TOOL, T_STONE_PICK, 0},
     {"Gel Armor", "+20 max HP", ST_HAND, "E.E/EEE/EEE", RK_ARMOR, 1, 0},
@@ -644,7 +650,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 9;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 10;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -690,10 +696,28 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 9;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 10;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
-    ok = ok && R1(f, gtime) && R1(f, tod) && R1(f, G);
+    ok = ok && R1(f, gtime) && R1(f, tod);
+    if (ver >= 10) ok = ok && R1(f, G);
+    else {  // v9 and older: 11 tool slots (no wooden tools)
+        struct GearV9 {
+            bool owned[11];
+            int legacyHotbar[9];
+            int armor;
+            bool sprintBoots, jumpBoots, dashBoots;
+            int vitality;
+            bool wardenCore, colossusHeart, prismCrown;
+        } o{};
+        ok = ok && R1(f, o);
+        G = Gear{};
+        for (int i = 0; i < 10; i++) G.owned[i] = o.owned[i];
+        memcpy(G.legacyHotbar, o.legacyHotbar, sizeof o.legacyHotbar);
+        for (int& t : G.legacyHotbar) if (t == 10) t = -1;  // the old hammer
+        G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
+        G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
+    }
     for (int i = 0; ok && i < (ver >= 9 ? (int)IT_COUNT : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
@@ -878,7 +902,7 @@ void giveTool(int t) {
         if (!isToolItem(id)) continue;
         int h = id - ID_TOOL;
         if (toolFamily(h) != toolFamily(t)) continue;
-        if (h >= t) return;  // already have this or better
+        if (toolRank(h) >= toolRank(t)) return;  // already have this or better
         pack[i].item = (int16_t)(ID_TOOL + t);
         if (i < HOTBAR) slot = i;
         msg(std::string(TOOLS[h].name) + " upgraded to " + TOOLS[t].name, {0.6f, 1, 0.6f});
@@ -888,9 +912,10 @@ void giveTool(int t) {
     int left = packAdd(ID_TOOL + t, 1);
     if (left) dropItem(P.pos, ID_TOOL + t, 1);
 }
+int toolRank(int t) { return TOOLS[t].tier * 1000 + (int)(TOOLS[t].dmg * 10) + (int)(TOOLS[t].power * 10); }
 bool toolSuperseded(int t) {
-    for (int u = t + 1; u < T_HAND; u++)
-        if (G.owned[u] && toolFamily(u) == toolFamily(t)) return true;
+    for (int u = 0; u < T_HAND; u++)
+        if (u != t && G.owned[u] && toolFamily(u) == toolFamily(t) && toolRank(u) > toolRank(t)) return true;
     return false;
 }
 bool hasToolOrBetter(int t) {
@@ -898,7 +923,7 @@ bool hasToolOrBetter(int t) {
         for (auto& s : v)
             if (isToolItem(s.item)) {
                 int u = s.item - ID_TOOL;
-                if (u >= t && toolFamily(u) == toolFamily(t)) return true;
+                if (toolFamily(u) == toolFamily(t) && toolRank(u) >= toolRank(t)) return true;
             }
         return false;
     };

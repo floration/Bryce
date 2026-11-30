@@ -11,7 +11,7 @@
 enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAND };
 enum ToolId {
     T_STICK, T_STONE_AXE, T_STONE_PICK, T_COPPER_SWORD, T_COPPER_PICK, T_IRON_BLADE, T_IRON_DRILL,
-    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
+    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_WOOD_AXE, T_WOOD_PICK, T_WOOD_SWORD, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
 };
 struct ToolDef {
     const char* name;
@@ -72,6 +72,7 @@ enum Station { ST_HAND, ST_WORKBENCH, ST_FORGE, ST_ANVIL };
 // ---------------- crafting ----------------
 enum RecipeKind { RK_TOOL, RK_ARMOR, RK_SPRINT, RK_JUMP, RK_DASH, RK_PACK, RK_ITEM };
 void giveTool(int t);
+int toolRank(int t);  // quality within a family
 bool toolSuperseded(int t);  // a better tool of the same family is owned
 int curTool();  // tool in the selected hotbar slot, or T_HAND
 int heldItem(); // item id in the selected hotbar slot (-1 empty)

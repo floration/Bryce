@@ -1,17 +1,10 @@
-PLAYTEST: grid crafting, underground ores, tree felling, empty start
+PLAYTEST: wooden tools
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (start a New world from the pause menu to try the empty start)
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-- You start with nothing. Punch a tree for logs.
-- Crafting is shaped, Minecraft style:
-    E (inventory)         -> 1x1 grid   (log -> 4 planks, 1 plank -> Crafting table)
-    Crafting table (RMB)  -> 2x2 grid   (stick, Crafting bench, stone bricks, campfire, lamp)
-    Crafting bench (RMB)  -> 3x3 grid   (tools, chest, slabs, stairs, doors, bed, forge, armor...)
-  Lay the shape out, click the result (Shift+click crafts as many as possible). Mirrored shapes work.
-  Copper/iron gear also needs a Forge next to you, crystal gear the Arcane Anvil.
-- C opens the recipe book showing every shape and which grid it needs.
-- Ores no longer sit on the surface. They're blocks inside stone: dig down, explore caves, or look at
-  bare mountain sides. Copper near the top, iron a bit deeper, gold/crystal deeper, ruby deepest.
-  Ores need the right pick tier (stone pick for copper, copper pick for iron, iron drill for gold/crystal, crystal drill for ruby).
-- Cutting the bottom log of a natural tree fells the whole tree ("Timber!") and gives all its wood.
-  Logs you placed yourself never fell; cutting higher up a trunk only removes that block.
+New 3x3 recipes at the Crafting bench (P = plank):
+- Wooden Axe    PP / PP / .P     chops faster than a stick
+- Wooden Pick   PPP / .P. / .P.  digs stone faster (can't mine ores; you need a stone pick for copper)
+- Wooden Sword  P / P / P        16 damage
+Better tools still replace worse ones of the same kind (stick -> wooden axe -> stone axe, wooden pick -> stone pick, ...).
+Existing saves load fine (save format v10).
