@@ -342,7 +342,7 @@ void updateProjectiles(float dt) {
         p.p += p.v * dt;
         bool hit = false;
         if (losBlocked(prevP, p.p)) hit = true;  // walls stop shots
-        if (p.p.y < terrainHeight(p.p.x, p.p.z) || solidWorld(p.p.x, p.p.y, p.p.z)) hit = true;
+        if (solidWorld(p.p.x, p.p.y, p.p.z)) hit = true;
         if (p.hostile) {
             v3 pc = P.pos + v3{0, PLAYER_MID, 0};
             if (!dead && (len(p.p - pc) < p.r + 0.7f || len(p.p - (pc + v3{0, 1.0f, 0})) < p.r + 0.7f || len(p.p - (pc - v3{0, 1.0f, 0})) < p.r + 0.7f)) {

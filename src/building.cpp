@@ -439,7 +439,7 @@ Recipe RECIPES[] = {
     {"Gel leggings", "+5 max HP (wear it)", ST_HAND, "EEE/E.E/E.E", RK_ITEM, ARMOR_ITEM(1, 2), 0, 1},
     {"Gel boots", "+3 max HP (wear it)", ST_HAND, "E.E/E.E", RK_ITEM, ARMOR_ITEM(1, 3), 0, 1},
     {"Torch belt", "Trinket: lights the area around you", ST_HAND, "UUU/O.O", RK_ITEM, ID_TRINKET + TR_TORCH, 0, 1},
-    {"Gel Satchel", "Backpack 24 -> 32 slots", ST_HAND, "UUU/U.U/UUU", RK_PACK, HOTBAR + 32, 0},
+    {"Leather Satchel", "Backpack 24 -> 32 slots", ST_HAND, "UUU/U.U/UUU", RK_PACK, HOTBAR + 32, 0},
     {"Copper Sword", "28 dmg", ST_FORGE, "C/C/K", RK_TOOL, T_COPPER_SWORD, 0},
     {"Copper Pick", "Mines iron ore", ST_FORGE, "CCC/.K./.K.", RK_TOOL, T_COPPER_PICK, 0},
     {"Copper helmet", "+9 max HP (wear it)", ST_FORGE, "CCC/C.C", RK_ITEM, ARMOR_ITEM(2, 0), 0, 1},
@@ -921,7 +921,8 @@ bool mineAimed(float dt) {
     } else {
         type = blockAt(a.cell[0], a.cell[1], a.cell[2]);
         stony = type == B_STONE || type == B_BRICKS || isOre(type) || type == B_COBBLE || type == B_SMOOTH_STONE || type == B_RED_BRICKS;
-        if (oreTier(type) > t.tier) {
+        bool digger = t.kind == TK_PICK || t.kind == TK_DRILL;
+        if (oreTier(type) > (digger ? t.tier : 0)) {
             static const char* need[5] = {"", "Needs a stone pickaxe", "Needs a copper pickaxe", "Needs an iron drill", "Needs a crystal drill"};
             hudHint = std::string(BLOCK_NAMES[type]) + ": " + need[oreTier(type)];
             prog = 0;
@@ -1251,7 +1252,11 @@ bool loadGame() {
         pack.insert(pack.end(), back.begin(), back.end());
         setPackSize(HOTBAR + std::max(24, (int)back.size()));
     }
-    for (auto& c : chests) if (c.second.size() < (size_t)CHEST_SLOTS) c.second.resize(CHEST_SLOTS);
+    for (auto& p : pieces) {
+        if (PIECES[p.def].shape != SH_CHEST) continue;
+        auto it = chests.find(chestKey(p));
+        if (it != chests.end() && it->second.size() < (size_t)CHEST_SLOTS) it->second.resize(CHEST_SLOTS);
+    }
     syncInv();
     fclose(f);
     if (!ok) logf("save file damaged, partially loaded\n");

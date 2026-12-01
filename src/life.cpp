@@ -42,8 +42,8 @@ bool safeZone(v3 p, float extra, v3* centre) {
         else continue;
         r += extra;
         v3 c = pieceCenter(pc);
-        float dx = p.x - c.x, dz = p.z - c.z;
-        if (dx * dx + dz * dz < r * r) {
+        float dx = p.x - c.x, dz = p.z - c.z, dy = p.y - c.y;
+        if (dx * dx + dz * dz < r * r && std::fabs(dy) < 12.0f + extra) {  // ~6 blocks up or down
             if (centre) *centre = c;
             return true;
         }
@@ -125,7 +125,7 @@ static bool spawnCritter(int type, float night) {
     case CR_DEER: {
         float d = rng.range(25, 70);
         float x = P.pos.x + std::cos(a) * d, z = P.pos.z + std::sin(a) * d;
-        if (!landOk(x, z) || safeZone({x, 0, z}, 0, nullptr)) return false;
+        if (!landOk(x, z) || safeZone({x, terrainHeight(x, z), z}, 0, nullptr)) return false;
         Biome b = biomeAt(x, z, terrainHeight(x, z));
         if (b == BIOME_DESERT || b == BIOME_SNOW) return false;
         c.p = {x, terrainHeight(x, z), z};

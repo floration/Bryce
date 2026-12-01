@@ -146,7 +146,7 @@ void updateDrops(float dt) {
             d.v.z *= std::exp(-dt * 3.0f);
         }
         d.p += d.v * dt;
-        float g = terrainHeight(d.p.x, d.p.z) + 0.35f;
+        float g = groundBelow(d.p.x, d.p.y + 0.5f, d.p.z) + 0.35f;  // first floor below (caves, under roofs)
         if (d.p.y < g) { d.p.y = g; d.v.y = 0; }
         if (canTake && dist < 1.8f) {
             int left = packAdd(d.item, d.count);
