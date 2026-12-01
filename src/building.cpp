@@ -9,7 +9,7 @@
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
                 P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER,
-                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS };
+                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -39,6 +39,8 @@ const PieceDef PIECES[] = {
     {"Hopper", SH_HOPPER, {0.5f, 0.5f, 0.54f}, TL_HOPPER, 0},
     {"Item frame", SH_FRAME, {0.62f, 0.44f, 0.26f}, -1, 0},
     {"Painting canvas", SH_CANVAS, {0.9f, 0.86f, 0.75f}, -1, 0},
+    {"Wood fence", SH_FENCE, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
+    {"Cobblestone wall", SH_STONEWALL, {0.5f, 0.49f, 0.47f}, TL_COBBLE, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -203,6 +205,19 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_SAPLING: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.4f, 1.5f}}); break;
     case SH_WIRE: out.push_back({o + v3{0.6f, 0, 0.6f}, o + v3{1.4f, 0.16f, 1.4f}}); break;
     case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_FENCE: case SH_STONEWALL: {  // a post plus an arm toward each joined neighbour
+        bool wall = PIECES[p.def].shape == SH_STONEWALL;
+        float pw = wall ? 0.5f : 0.25f, aw = wall ? 0.38f : 0.12f, ph = wall ? 2.1f : 2.0f, ah = wall ? 1.75f : 1.7f;
+        out.push_back({o + v3{1 - pw, 0, 1 - pw}, o + v3{1 + pw, ph, 1 + pw}});
+        static const int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (auto& d : D) {
+            if (!fenceConnects(p, d[0], d[1])) continue;
+            v3 a = o + v3{1, 0, 1}, b2 = a + v3{(float)d[0], ah, (float)d[1]};
+            float sx = d[0] ? 0 : aw, sz = d[1] ? 0 : aw;
+            out.push_back({v3{std::min(a.x, b2.x) - sx, a.y + (wall ? 0 : 0.5f), std::min(a.z, b2.z) - sz}, v3{std::max(a.x, b2.x) + sx, b2.y, std::max(a.z, b2.z) + sz}});
+        }
+        break;
+    }
     case SH_FRAME: case SH_CANVAS: {
         v3 n = wallNormal(p.rot);
         float in = PIECES[p.def].shape == SH_FRAME ? 0.2f : 0.25f, m = PIECES[p.def].shape == SH_FRAME ? 0.35f : 0.1f;
@@ -229,7 +244,11 @@ void gatherBoxes(v3 p, float rad, std::vector<Box>& out) {
         v3 c = pieceCenter(pc);
         PieceShape sh = PIECES[pc.def].shape;
         if (sh == SH_TORCH || sh == SH_LADDER || sh == SH_SAPLING || sh == SH_WIRE || sh == SH_FRAME || sh == SH_CANVAS) continue;  // no collision: walk through torches, wires and saplings, climb ladders
-        if (std::fabs(c.x - p.x) < rad + 2 && std::fabs(c.z - p.z) < rad + 2) pieceBoxes(pc, out);
+        if (std::fabs(c.x - p.x) >= rad + 2 || std::fabs(c.z - p.z) >= rad + 2) continue;
+        size_t first = out.size();
+        pieceBoxes(pc, out);
+        if (sh == SH_FENCE || sh == SH_STONEWALL)
+            for (size_t k = first; k < out.size(); k++) { out[k].mn.y = pc.y * CELL; out[k].mx.y = pc.y * CELL + 3.0f; }  // 1.5 blocks: no jumping over
     }
     W.forNearbyRuins(p, rad + 12, [&](Ruin& r) { ruinBoxes(r, out); });
     for (int k = 0; k < ARENA_COUNT; k++) {
@@ -368,6 +387,18 @@ Recipe RECIPES[] = {
     {"Bonemeal x3", "RMB a sapling to grow it, or grass to sprout flowers", ST_HAND, "N", RK_ITEM, IT_BONEMEAL, 0, 3},
     {"Bonemeal x9", "From a bone block", ST_HAND, "J", RK_ITEM, IT_BONEMEAL, 0, 9},
     {"Bone block", "Building block", ST_HAND, "NNN/NNN/NNN", RK_ITEM, IT_BONE_BLOCK, 0, 1},
+    {"Wood fence x3", "Too tall to jump over; joins neighbours", ST_HAND, "PKP/PKP", RK_ITEM, PI_(P_FENCE), 0, 3},
+    {"Cobblestone wall x6", "Too tall to jump over; joins neighbours", ST_HAND, "SSS/SSS", RK_ITEM, PI_(P_STONEWALL), 0, 6},
+    {"Copper block", "9 copper ingots", ST_HAND, "CCC/CCC/CCC", RK_ITEM, IT_COPPER_BLOCK, 0, 1},
+    {"Iron block", "9 iron ingots", ST_HAND, "III/III/III", RK_ITEM, IT_IRON_BLOCK, 0, 1},
+    {"Gold block", "9 gold ingots", ST_HAND, "GGG/GGG/GGG", RK_ITEM, IT_GOLD_BLOCK, 0, 1},
+    {"Crystal block", "9 crystals", ST_HAND, "XXX/XXX/XXX", RK_ITEM, IT_CRYSTAL_BLOCK, 0, 1},
+    {"Ruby block", "9 rubies", ST_HAND, "RRR/RRR/RRR", RK_ITEM, IT_RUBY_BLOCK, 0, 1},
+    {"Copper ingots x9", "Back out of a copper block", ST_HAND, "c", RK_ITEM, IT_COPPER, 0, 9},
+    {"Iron ingots x9", "Back out of an iron block", ST_HAND, "i", RK_ITEM, IT_IRON, 0, 9},
+    {"Gold ingots x9", "Back out of a gold block", ST_HAND, "g", RK_ITEM, IT_GOLD, 0, 9},
+    {"Crystals x9", "Back out of a crystal block", ST_HAND, "x", RK_ITEM, IT_CRYSTAL, 0, 9},
+    {"Rubies x9", "Back out of a ruby block", ST_HAND, "r", RK_ITEM, IT_RUBY, 0, 9},
     {"Item frame", "Hang on a wall, RMB to show an item", ST_HAND, "KKK/KUK/KKK", RK_ITEM, PI_(P_FRAME), 0, 1},
     {"Painting canvas", "Hang on a wall: a random painting", ST_HAND, "UU/UU", RK_ITEM, PI_(P_CANVAS), 0, 1},
     {"Leather helmet", "+6 max HP (wear it)", ST_HAND, "UUU/U.U", RK_ITEM, ARMOR_ITEM(5, 0), 0, 1},
@@ -430,7 +461,8 @@ const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
 static int letterItem(char c) {
     switch (c) {
-    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH; case 'W': return IT_GLASS; case 'N': return IT_BONE; case 'J': return IT_BONE_BLOCK; case 'U': return IT_LEATHER; case 'H': return ID_PIECE + P_CHEST;
+    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH; case 'W': return IT_GLASS; case 'N': return IT_BONE; case 'J': return IT_BONE_BLOCK; case 'U': return IT_LEATHER;
+    case 'c': return IT_COPPER_BLOCK; case 'i': return IT_IRON_BLOCK; case 'g': return IT_GOLD_BLOCK; case 'x': return IT_CRYSTAL_BLOCK; case 'r': return IT_RUBY_BLOCK; case 'H': return ID_PIECE + P_CHEST;
     case 'C': return IT_COPPER; case 'I': return IT_IRON; case 'G': return IT_GOLD; case 'X': return IT_CRYSTAL;
     case 'R': return IT_RUBY; case 'E': return IT_GEL; case 'Y': return IT_BERRY; case 'D': return IT_DIRT; case 'A': return IT_SAND;
     default: return -1;
@@ -561,6 +593,12 @@ static int pieceAt(int x, int y, int z) {
     return -1;
 }
 int pieceAtCell(int x, int y, int z) { return pieceAt(x, y, z); }
+bool fenceConnects(const Piece& p, int dx, int dz) {
+    int x = p.x + dx, z = p.z + dz;
+    if (solidAt(x, p.y, z)) return true;
+    int j = pieceAt(x, p.y, z);
+    return j >= 0 && PIECES[pieces[j].def].shape == PIECES[p.def].shape;
+}
 static int layerOf(const Piece& p) { (void)p; return 5; }  // legacy saves: one piece per cell
 
 struct Aim {
@@ -881,6 +919,7 @@ bool mineAimed(float dt) {
         }
         bool log = type == B_LOG || type == B_BIRCH_LOG || type == B_REDWOOD_LOG || type == B_PALM_LOG;
         bool leafy = type == B_LEAVES || type == B_BIRCH_LEAVES || type == B_NEEDLES;
+        if (type >= B_COPPER_BLOCK && type <= B_RUBY_BLOCK) stony = true;
         hard = isOre(type) ? 2.0f : stony ? 1.6f : type == B_SNOW ? 0.35f : leafy ? 0.12f : type == B_CACTUS ? 0.4f : type == B_GLASS ? 0.3f : (log || type == B_PLANKS) ? 1.0f : 0.6f;
         name = BLOCK_NAMES[type];
     }
@@ -946,7 +985,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 17;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 18;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -1010,7 +1049,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 17;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 18;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
@@ -1047,7 +1086,7 @@ bool loadGame() {
         G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
         G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
     }
-    for (int i = 0; ok && i < (ver >= 17 ? (int)IT_COUNT : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 18 ? (int)IT_COUNT : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {

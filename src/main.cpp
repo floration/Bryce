@@ -1085,17 +1085,48 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         // Export every 16x16 block texture, tinted as drawn in-game, as a 1-row BMP strip, then quit.
         char path[260] = {};
         sscanf(ap + 7, "%259s", path);
-        static const uint8_t TINT_BLOCK[TL_COUNT] = {B_GRASS, B_DIRT, B_DIRT, B_SAND, B_STONE, B_SNOW, B_STONE, B_PLANKS, B_BRICKS, B_LOG,
-                                                     B_LOG, B_LEAVES, B_CACTUS, B_AIR, B_AIR, B_AIR, B_BIRCH_LOG, B_NEEDLES,
-                                                     B_STONE, B_STONE, B_STONE, B_STONE, B_STONE};
+        // Representative in-game colour for each tile (what the vertex colour usually is).
+        auto tint = [](int t) -> v3 {
+            switch (t) {
+            case TL_GRASS_TOP: return blockBaseColor(B_GRASS);
+            case TL_GRASS_SIDE: case TL_DIRT: return blockBaseColor(B_DIRT);
+            case TL_SAND: return blockBaseColor(B_SAND);
+            case TL_SNOW: return blockBaseColor(B_SNOW);
+            case TL_PLANKS: case TL_LADDER: return blockBaseColor(B_PLANKS);
+            case TL_BRICKS: return blockBaseColor(B_BRICKS);
+            case TL_LOG_SIDE: case TL_LOG_TOP: return blockBaseColor(B_LOG);
+            case TL_BIRCH_SIDE: return blockBaseColor(B_BIRCH_LOG);
+            case TL_LEAVES: case TL_BUSH: case TL_SAPLING: return blockBaseColor(B_LEAVES);
+            case TL_NEEDLES: return blockBaseColor(B_NEEDLES);
+            case TL_CACTUS: return blockBaseColor(B_CACTUS);
+            case TL_CHEST_SIDE: case TL_CHEST_FRONT: case TL_CHEST_TOP: return {0.62f, 0.42f, 0.24f};
+            case TL_TALLGRASS: return {0.42f, 0.62f, 0.2f};
+            case TL_COBBLE: return blockBaseColor(B_COBBLE);
+            case TL_SMOOTH_STONE: return blockBaseColor(B_SMOOTH_STONE);
+            case TL_CLAY: return blockBaseColor(B_CLAY);
+            case TL_GLASS: return blockBaseColor(B_GLASS);
+            case TL_GRAVEL: return blockBaseColor(B_GRAVEL);
+            case TL_RED_BRICKS: return blockBaseColor(B_RED_BRICKS);
+            case TL_BONE_SIDE: case TL_BONE_TOP: return blockBaseColor(B_BONE);
+            case TL_COPPER_BLOCK: case TL_IRON_BLOCK: case TL_GOLD_BLOCK: return blockBaseColor(B_IRON_BLOCK);
+            case TL_CRYSTAL_BLOCK: return blockBaseColor(B_CRYSTAL_BLOCK);
+            case TL_RUBY_BLOCK: return blockBaseColor(B_RUBY_BLOCK);
+            case TL_HOPPER: return {0.5f, 0.5f, 0.54f};
+            default:
+                if (t >= TL_FLOWER_YELLOW && t <= TL_REED && t != TL_BUSH) return {1, 1, 1};
+                if (t >= TL_GEN_SIDE && t <= TL_SOLAR_TOP) return {0.62f, 0.62f, 0.66f};
+                return blockBaseColor(B_STONE);  // stone, snow sides, ores, furnace
+            }
+        };
         const int T = 16, Wd = TL_COUNT * T;
         std::vector<uint8_t> rows((size_t)Wd * T * 3);
         for (int t = 0; t < TL_COUNT; t++) {
-            v3 c = TINT_BLOCK[t] == B_AIR ? v3{0.62f, 0.42f, 0.24f} : blockBaseColor(TINT_BLOCK[t]);
+            v3 c = tint(t);
             for (int y = 0; y < T; y++)
                 for (int x = 0; x < T; x++) {
                     const uint8_t* q = &R.blockPx[(((t / 16) * T + y) * 256 + (t % 16) * T + x) * 4];
                     uint8_t* o = &rows[((size_t)(T - 1 - y) * Wd + t * T + x) * 3];
+                    if (q[3] == 0) { o[0] = 30; o[1] = 22; o[2] = 24; continue; }  // cut-out texels show the sheet background
                     o[2] = (uint8_t)std::min(255.0f, c.x * q[0] * 2.0f);
                     o[1] = (uint8_t)std::min(255.0f, c.y * q[1] * 2.0f);
                     o[0] = (uint8_t)std::min(255.0f, c.z * q[2] * 2.0f);
@@ -1111,7 +1142,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             memcpy(hd + 10, &off, 4); memcpy(hd + 14, &hs, 4); memcpy(hd + 18, &w32, 4); memcpy(hd + 22, &h32, 4);
             memcpy(hd + 26, &planes, 2); memcpy(hd + 28, &bpp, 2); memcpy(hd + 34, &img, 4);
             fwrite(hd, 1, 54, f);
-            fwrite(rows.data(), 1, rows.size(), f);  // width*3 = 1104, a multiple of 4: no row padding
+            fwrite(rows.data(), 1, rows.size(), f);  // TL_COUNT*16*3 bytes per row; padded rows are not needed while that's a multiple of 4
             fclose(f);
         }
         R.shutdown();
@@ -1143,6 +1174,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 equip[3].item = ARMOR_ITEM(2, 3); equip[3].count = 1;
                 equip[4].item = ID_TRINKET + TR_TORCH; equip[4].count = 1;
                 equip[5].item = ID_TRINKET + TR_SPRINT; equip[5].count = 1;
+                packAdd(IT_GOLD_BLOCK, 2); packAdd(IT_CRYSTAL_BLOCK, 1); packAdd(ID_PIECE + 28, 6); packAdd(ID_PIECE + 29, 6);
                 packAdd(IT_BONE, 12); packAdd(IT_BONEMEAL, 9); packAdd(IT_RAW_MEAT, 5); packAdd(IT_COOKED_MEAT, 3); packAdd(IT_LEATHER, 7); packAdd(IT_BONE_BLOCK, 4);
                 packAdd(ARMOR_ITEM(5, 1), 1);
                 packAdd(ARMOR_ITEM(1, 2), 1); packAdd(ARMOR_ITEM(4, 1), 1); packAdd(ID_TRINKET + TR_MAGNET, 1); packAdd(ID_TRINKET + TR_REGEN, 1);
@@ -1207,6 +1239,21 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 pc.x = c[0]; pc.y = c[1]; pc.z = c[2];
                 pc.rot = (uint8_t)(i == 3 ? 2 : 0);
                 pieces.push_back(pc);
+            }
+            {  // fences, walls and a row of metal/gem blocks closer to the camera
+                for (int i = 0; i < 4; i++) {
+                    cellAt(P.pos + f * 7.0f + r * (float)(i * 2 - 8), c);
+                    Piece fp{};
+                    fp.def = 28;  // P_FENCE
+                    fp.x = c[0]; fp.y = c[1]; fp.z = c[2];
+                    pieces.push_back(fp);
+                    cellAt(P.pos + f * 7.0f + r * (float)(i * 2 + 2), c);
+                    fp.def = 29;  // P_STONEWALL
+                    fp.x = c[0]; fp.y = c[1]; fp.z = c[2];
+                    pieces.push_back(fp);
+                }
+                uint8_t mb[5] = {B_COPPER_BLOCK, B_IRON_BLOCK, B_GOLD_BLOCK, B_CRYSTAL_BLOCK, B_RUBY_BLOCK};
+                for (int i = 0; i < 5; i++) { cellAt(P.pos + f * 14.0f + r * (float)(i * 2 - 4), c); W.setBlock(R, c[0], c[1], c[2], mb[i]); }
             }
             {  // a bed lying across the view
                 cellAt(P.pos + f * 6.0f + r * 2.0f, c);

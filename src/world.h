@@ -24,7 +24,8 @@ inline int64_t gridKey(int x, int z) { return ((int64_t)x << 32) ^ (int64_t)(uin
 enum BlockType : uint8_t { B_AIR, B_GRASS, B_DIRT, B_SAND, B_REDSAND, B_STONE, B_SNOW, B_PLANKS, B_BRICKS, B_LOG,
                            B_LEAVES, B_BIRCH_LEAVES, B_NEEDLES, B_BIRCH_LOG, B_REDWOOD_LOG, B_PALM_LOG, B_CACTUS,
                            B_COPPER_ORE, B_IRON_ORE, B_GOLD_ORE, B_CRYSTAL_ORE, B_RUBY_ORE,
-                           B_COBBLE, B_SMOOTH_STONE, B_CLAY, B_GLASS, B_GRAVEL, B_RED_BRICKS, B_BONE, B_COUNT };
+                           B_COBBLE, B_SMOOTH_STONE, B_CLAY, B_GLASS, B_GRAVEL, B_RED_BRICKS, B_BONE,
+                           B_COPPER_BLOCK, B_IRON_BLOCK, B_GOLD_BLOCK, B_CRYSTAL_BLOCK, B_RUBY_BLOCK, B_COUNT };
 inline bool isOre(uint8_t b) { return b >= B_COPPER_ORE && b <= B_RUBY_ORE; }
 inline bool isLogBlock(uint8_t b) { return b == B_LOG || (b >= B_BIRCH_LOG && b <= B_PALM_LOG); }
 int oreTier(uint8_t b);  // tool tier needed to mine it
@@ -46,7 +47,8 @@ float raycastBlocks(v3 o, v3 d, float maxDist, int* hit = nullptr, int* normal =
 enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY, IT_GEL, IT_BERRY, IT_DIRT, IT_SAND, IT_PLANKS, IT_BRICKS,
            IT_RAW_COPPER, IT_RAW_IRON, IT_RAW_GOLD,
            IT_COBBLE, IT_SMOOTH_STONE, IT_CLAY, IT_GLASS, IT_GRAVEL, IT_RED_BRICKS, IT_STICK, IT_BUCKET, IT_WATER_BUCKET,
-           IT_BONE, IT_BONEMEAL, IT_BONE_BLOCK, IT_RAW_MEAT, IT_COOKED_MEAT, IT_LEATHER, IT_COUNT };
+           IT_BONE, IT_BONEMEAL, IT_BONE_BLOCK, IT_RAW_MEAT, IT_COOKED_MEAT, IT_LEATHER,
+           IT_COPPER_BLOCK, IT_IRON_BLOCK, IT_GOLD_BLOCK, IT_CRYSTAL_BLOCK, IT_RUBY_BLOCK, IT_COUNT };
 int foodValue(int item);  // HP restored when eaten (0 = not food)  // raw ores are smelted into ingots in a furnace
 // Resource items that can be placed as full blocks (B_AIR if not placeable).
 uint8_t itemBlock(int item);

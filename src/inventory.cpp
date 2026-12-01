@@ -15,12 +15,12 @@ int stackMax(int item) {
     if (isSaplingItem(item)) return 64;
     if (isPieceItem(item)) {
         PieceShape sh = PIECES[item - ID_PIECE].shape;
-        return sh == SH_SLAB || sh == SH_STAIRS || sh == SH_WIRE ? 99 : 16;
+        return sh == SH_SLAB || sh == SH_STAIRS || sh == SH_WIRE || sh == SH_FENCE || sh == SH_STONEWALL ? 99 : 16;
     }
     switch (item) {
     case IT_SAND: case IT_PLANKS: case IT_BRICKS: case IT_COBBLE: case IT_SMOOTH_STONE: case IT_CLAY: case IT_GLASS: case IT_GRAVEL: case IT_RED_BRICKS: return 99;
     case IT_STICK: case IT_BONE: case IT_BONEMEAL: case IT_RAW_MEAT: case IT_COOKED_MEAT: case IT_LEATHER: return 64;
-    case IT_BONE_BLOCK: return 99;
+    case IT_BONE_BLOCK: case IT_COPPER_BLOCK: case IT_IRON_BLOCK: case IT_GOLD_BLOCK: case IT_CRYSTAL_BLOCK: case IT_RUBY_BLOCK: return 99;
     case IT_BUCKET: case IT_WATER_BUCKET: return 1;
     case IT_RAW_COPPER: case IT_RAW_IRON: case IT_RAW_GOLD: return 50;
     case IT_WOOD: case IT_STONE: case IT_DIRT: return 99;

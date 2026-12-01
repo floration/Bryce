@@ -1,22 +1,16 @@
-PLAYTEST: bones, meat and leather
+PLAYTEST: texture pass, lit icons, fences, walls, metal blocks
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v17)
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v18)
 
-MOB DROPS (everything mobs drop now lands on the ground as items)
-- Spikers, Scuttlers, Frostlings and Spitters drop Bones, Raw meat and Leather (Spitters: no leather)
-- Ores from mobs come out raw, Monoliths drop cobblestone
+TEXTURES
+- The texture generator now lives in its own file (src/textures.cpp) with shared helpers (smooth noise,
+  brick bonds, metal bevels). Reworked: grass, dirt, stone, planks (grain, nails), stone bricks, bark, leaves, bricks.
+- Full sheet of all 63 tiles: docs/textures.png
 
-BONES
-- 1 bone -> 3 Bonemeal (inventory 1x1). Bone block = 9 bones (bench), and a bone block -> 9 bonemeal
-- Bonemeal: RMB a sapling to grow it instantly, or RMB a grass block to sprout grass and flowers around it
+INVENTORY ICONS
+- Block icons have baked lighting: lit back edges and top lip, sides darken toward the bottom
 
-MEAT
-- Raw meat cooks into Cooked meat in a furnace
-- RMB (or H) to eat food: berry +15, raw meat +5, cooked meat +25
-
-LEATHER (U)
-- Leather armor: a new tier with helmet/chestplate/leggings/boots (between gel and copper)
-- Trinkets now use leather: Torch belt (UUU / torch . torch), Sprint/Jump/Dash Boots (metal row over U.U),
-  Gel Satchel (UUU/U.U/UUU), Explorer's Pack (ICI/U.U/ICI)
-- Item frame (KKK/KUK/KKK): hang on a wall, RMB with an item to display it, RMB again to take it back
-- Painting canvas (UU/UU at a table): hang on a wall for a random little landscape painting
+NEW
+- Wood fence x3 (PKP / PKP) and Cobblestone wall x6 (SSS / SSS): join to each other and to solid blocks,
+  1.5 blocks tall for collision so mobs and you can't jump over
+- Copper, iron, gold, crystal and ruby blocks: 9 of the material in a 3x3, and back to 9 in the 1x1 grid

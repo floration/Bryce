@@ -50,7 +50,9 @@ struct Player {
 
 // ---------------- building ----------------
 enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE, SH_TORCH, SH_LADDER,
-                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS };
+                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS, SH_FENCE, SH_STONEWALL };
+// Fences and walls join to the same kind of piece or to a solid block on each side (dx, dz).
+bool fenceConnects(const struct Piece& p, int dx, int dz);
 // Wall-mounted pieces (torch, ladder): rot 0-3 = the wall face normal (-z, +x, +z, -x), 4 = standing on the floor.
 inline v3 wallNormal(int rot) { static const v3 N[4] = {{0, 0, -1}, {1, 0, 0}, {0, 0, 1}, {-1, 0, 0}}; return N[rot & 3]; }
 // Placeable non-cube items: slabs, stairs, doors, chest and stations. tile = 8x8 texture (-1 none).

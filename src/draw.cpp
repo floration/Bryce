@@ -500,6 +500,23 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
     case SH_LADDER:
         for (auto& b : bx) boxT(b, def.color, TL_LADDER, 0.15f);
         break;
+    case SH_FENCE: case SH_STONEWALL: {
+        bool wall = def.shape == SH_STONEWALL;
+        float pw = wall ? 0.5f : 0.25f, ph = wall ? 2.1f : 2.0f;
+        boxT({o + v3{1 - pw, 0, 1 - pw}, o + v3{1 + pw, ph, 1 + pw}}, def.color, def.tile, 0.15f);
+        static const int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (auto& d : D) {
+            if (!fenceConnects(pc, d[0], d[1])) continue;
+            v3 a = o + v3{1, 0, 1}, b2 = a + v3{(float)d[0], 0, (float)d[1]};
+            auto arm = [&](float y0, float y1, float w) {
+                float sx = d[0] ? 0 : w, sz = d[1] ? 0 : w;
+                boxT({v3{std::min(a.x, b2.x) - sx, a.y + y0, std::min(a.z, b2.z) - sz}, v3{std::max(a.x, b2.x) + sx, a.y + y1, std::max(a.z, b2.z) + sz}}, def.color, def.tile, 0.15f);
+            };
+            if (wall) arm(0, 1.75f, 0.38f);
+            else { arm(0.55f, 0.8f, 0.1f); arm(1.3f, 1.55f, 0.1f); }  // two rails
+        }
+        break;
+    }
     case SH_FRAME: {  // wooden border, backing and the item it shows
         v3 n = wallNormal(pc.rot);
         if (bx.empty()) break;
@@ -1088,20 +1105,35 @@ static void isoBox(float ox, float oy, float S, v3 c, int tTop, int tLeft, int t
         return v4{std::min(1.0f, c.x * px[0] / 128.0f * shade), std::min(1.0f, c.y * px[1] / 128.0f * shade), std::min(1.0f, c.z * px[2] / 128.0f * shade), 1};
     };
     const float e = 1.0f / N, g = 0.004f;  // texel size, tiny overlap to hide seams
+    // Baked lighting: light from the upper left. The top is brightest toward the back corner, sides darken toward the
+    // bottom, and the edges facing the light get a thin highlight so the block reads as a solid.
+    int topRow = (int)std::floor((1 - mx.y) * N + 0.01f);
+    auto topShade = [&](int a, int b) {
+        float s = 1.08f - 0.16f * (a + b) / (2.0f * N);
+        if (a == (int)std::floor(mn.x * N + 0.01f) || b == (int)std::floor(mn.z * N + 0.01f)) s *= 1.12f;  // back edges catch the light
+        return s;
+    };
+    auto sideShade = [&](float base, int r, bool lit, bool corner) {
+        float s = base * (1.02f - 0.22f * (r - topRow) / (float)N);
+        if (r == topRow) s *= 1.14f;  // top lip
+        if (lit) s *= 1.06f;
+        if (corner) s *= 0.94f;
+        return s;
+    };
     for (int a = (int)std::floor(mn.x * N + 0.01f); a < (int)std::ceil(mx.x * N - 0.01f); a++)
         for (int b = (int)std::floor(mn.z * N + 0.01f); b < (int)std::ceil(mx.z * N - 0.01f); b++) {
             float x0 = a * e, z0 = b * e;
-            hQuad(P(x0 - g, mx.y, z0 - g), P(x0 + e + g, mx.y, z0 - g), P(x0 + e + g, mx.y, z0 + e + g), P(x0 - g, mx.y, z0 + e + g), texel(tTop, a, b, 1.0f));
+            hQuad(P(x0 - g, mx.y, z0 - g), P(x0 + e + g, mx.y, z0 - g), P(x0 + e + g, mx.y, z0 + e + g), P(x0 - g, mx.y, z0 + e + g), texel(tTop, a, b, topShade(a, b)));
         }
     for (int a = (int)std::floor(mn.x * N + 0.01f); a < (int)std::ceil(mx.x * N - 0.01f); a++)
         for (int r = (int)std::floor((1 - mx.y) * N + 0.01f); r < (int)std::ceil((1 - mn.y) * N - 0.01f); r++) {
             float x0 = a * e, y1 = 1 - r * e;
-            hQuad(P(x0 - g, y1 + g, mx.z), P(x0 + e + g, y1 + g, mx.z), P(x0 + e + g, y1 - e - g, mx.z), P(x0 - g, y1 - e - g, mx.z), texel(tLeft, a, r, 0.78f));
+            hQuad(P(x0 - g, y1 + g, mx.z), P(x0 + e + g, y1 + g, mx.z), P(x0 + e + g, y1 - e - g, mx.z), P(x0 - g, y1 - e - g, mx.z), texel(tLeft, a, r, sideShade(0.8f, r, a == 0, x0 + e >= mx.x - 0.001f)));
         }
     for (int b = (int)std::floor(mn.z * N + 0.01f); b < (int)std::ceil(mx.z * N - 0.01f); b++)
         for (int r = (int)std::floor((1 - mx.y) * N + 0.01f); r < (int)std::ceil((1 - mn.y) * N - 0.01f); r++) {
             float z0 = b * e, y1 = 1 - r * e;
-            hQuad(P(mx.x, y1 + g, z0 + e + g), P(mx.x, y1 + g, z0 - g), P(mx.x, y1 - e - g, z0 - g), P(mx.x, y1 - e - g, z0 + e + g), texel(tRight, N - 1 - b, r, 0.6f));
+            hQuad(P(mx.x, y1 + g, z0 + e + g), P(mx.x, y1 + g, z0 - g), P(mx.x, y1 - e - g, z0 - g), P(mx.x, y1 - e - g, z0 + e + g), texel(tRight, N - 1 - b, r, sideShade(0.6f, r, z0 + e >= mx.z - 0.001f, false)));
         }
 }
 
@@ -1125,7 +1157,16 @@ static void drawIcon(int id, float x, float y, float sz) {
         uint8_t b = id < IT_COUNT ? itemBlock(id) : (uint8_t)B_AIR;
         int tTop = b != B_AIR ? blockTile(b, 2) : tl, tSide = b != B_AIR ? blockTile(b, 0) : tl;
         float ox = x + sz * 0.5f, oy = y + sz * 0.02f, S = sz * 0.98f;
-        if (sh == SH_SLAB) isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0}, {1, 0.5f, 1});
+        if (sh == SH_FENCE) {  // two posts joined by rails, drawn back to front
+            isoBox(ox, oy, S, c, tl, tl, tl, {0.08f, 0, 0.4f}, {0.3f, 1, 0.6f});
+            isoBox(ox, oy, S, c, tl, tl, tl, {0.3f, 0.55f, 0.45f}, {0.7f, 0.7f, 0.55f});
+            isoBox(ox, oy, S, c, tl, tl, tl, {0.3f, 0.2f, 0.45f}, {0.7f, 0.35f, 0.55f});
+            isoBox(ox, oy, S, c, tl, tl, tl, {0.7f, 0, 0.4f}, {0.92f, 1, 0.6f});
+        } else if (sh == SH_STONEWALL) {
+            isoBox(ox, oy, S, c, tl, tl, tl, {0.0f, 0, 0.3f}, {0.3f, 1, 0.7f});
+            isoBox(ox, oy, S, c, tl, tl, tl, {0.3f, 0, 0.35f}, {0.7f, 0.8f, 0.65f});
+            isoBox(ox, oy, S, c, tl, tl, tl, {0.7f, 0, 0.3f}, {1.0f, 1, 0.7f});
+        } else if (sh == SH_SLAB) isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0}, {1, 0.5f, 1});
         else if (sh == SH_STAIRS) {
             isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0}, {1, 1, 0.5f});
             isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0.5f}, {1, 0.5f, 1});
