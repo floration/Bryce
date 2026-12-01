@@ -264,6 +264,17 @@ float g_bus[I_COUNT], g_busTarget[I_COUNT];
 float g_padCutoff = 1200.0f, g_padCutTarget = 1200.0f;
 float g_masterLP = 0, g_masterLPa = 1.0f, g_masterLPTarget = 1.0f;
 float g_duck = 1.0f;
+// Mix: ambience and music step back whenever something that matters happens (damage, hits, enemies).
+float g_combat = 0;  // 1 right after a combat/enemy sound, fades over ~1.5 s
+float g_danger = 0;
+static bool isCombatSfx(Sfx s) {
+    switch (s) {
+    case SFX_HURT: case SFX_MOB_HIT: case SFX_MOB_DIE: case SFX_HITMARK: case SFX_SHOOT:
+    case SFX_CHITTER: case SFX_CROAK: case SFX_GLOOP: case SFX_HOP: return true;
+    default: return false;
+    }
+}
+static bool isAmbientSfx(Sfx s) { return s == SFX_CHIRP; }
 // ambience
 float g_wind = 0, g_birds = 0, g_insects = 0, g_waterAmb = 0, g_rainAmb = 0, g_rainLP = 0, g_rainHP = 0;
 float g_windLP[2] = {0, 0}, g_windLP2[2] = {0, 0}, g_waterLP = 0, g_cricketPh = 0, g_ambT = 0;
@@ -492,6 +503,8 @@ void render(int16_t* out, int frames) {
         slot->vol = cmds[c].vol;
         slot->pitch = cmds[c].pitch;
         slot->pan = cmds[c].pan;
+        if (isCombatSfx(cmds[c].s) && cmds[c].vol > 0.08f) g_combat = 1.0f;
+        if (cmds[c].s == SFX_HURT) slot->vol *= 1.25f;  // taking damage always cuts through
     }
     updateTargets(ms);
     float smooth = 1.0f - std::exp(-(float)frames / (SR * 1.5f));
@@ -522,6 +535,8 @@ void render(int16_t* out, int frames) {
                 }
         }
     }
+    g_combat *= std::exp(-(float)frames / (SR * 1.5f));
+    g_danger += (ms.danger - g_danger) * sa;
     float duckTarget = ms.paused > 0.5f ? 0.35f : 1.0f;
     g_duck += (duckTarget - g_duck) * smooth;
 
@@ -543,14 +558,16 @@ void render(int16_t* out, int frames) {
             mL += s * (0.5f - pan * 0.5f) * 1.4f;
             mR += s * (0.5f + pan * 0.5f) * 1.4f;
         }
-        float sL = 0, sR = 0;
+        float sL = 0, sR = 0, aL = 0, aR = 0;  // gameplay effects, and ambience (its own bus)
         for (auto& v : g_voices) {
             if (!v.on) continue;
             float s = sfxSample(v);
             v.t += 1.0f / SR;
             if (v.t >= v.dur) v.on = false;
-            sL += s * (0.5f - v.pan * 0.5f) * 1.6f;
-            sR += s * (0.5f + v.pan * 0.5f) * 1.6f;
+            float& L = isAmbientSfx(v.type) ? aL : sL;
+            float& R = isAmbientSfx(v.type) ? aR : sR;
+            L += s * (0.5f - v.pan * 0.5f) * 1.6f;
+            R += s * (0.5f + v.pan * 0.5f) * 1.6f;
         }
         // Ambience: wind (band-limited noise with gusts), crickets, water lapping.
         g_ambT += 1.0f / SR;
@@ -580,20 +597,24 @@ void render(int16_t* out, int frames) {
             float drop = frand() < 0.002f * g_rainAmb ? noise() * 0.6f : 0.0f;
             rainS = (g_rainHP * 0.18f + g_rainLP * 0.12f + drop) * g_rainAmb;
         }
-        sL += windL + crick * 0.8f + lap + rainS;
-        sR += windR + crick + lap * 0.9f + rainS * 0.95f;
+        // Ambience bus: well under the gameplay sounds, and it steps further back in a fight.
+        float ambGain = 0.5f * (1.0f - 0.65f * g_combat) * (1.0f - 0.4f * g_danger);
+        sL += (aL + windL + crick * 0.8f + lap + rainS) * ambGain;
+        sR += (aR + windR + crick + lap * 0.9f + rainS * 0.95f) * ambGain;
         // reverb: music heavy, sfx light
         float rin = (mL + mR) * 0.5f * 0.6f + (sL + sR) * 0.5f * 0.15f;
         float rl = 0, rr = 0;
         for (int k = 0; k < 4; k++) { rl += g_combL[k].tick(rin); rr += g_combR[k].tick(rin); }
         for (int k = 0; k < 2; k++) { rl = g_apL[k].tick(rl); rr = g_apR[k].tick(rr); }
-        float L = (mL * 0.7f + rl * 0.35f) * vMu * g_duck + sL * vS;
-        float R = (mR * 0.7f + rr * 0.35f) * vMu * g_duck + sR * vS;
+        // Music sits under everything (0.6 trim on top of the slider) and dips a little in a fight.
+        float musGain = 0.6f * vMu * g_duck * (1.0f - 0.3f * g_combat);
+        float L = (mL * 0.7f + rl * 0.35f) * musGain + sL * vS;
+        float R = (mR * 0.7f + rr * 0.35f) * musGain + sR * vS;
         g_masterLP += g_masterLPa * (L - g_masterLP);
         static float lpR = 0;
         lpR += g_masterLPa * (R - lpR);
-        L = std::tanh(g_masterLP * vM * 1.2f);
-        R = std::tanh(lpR * vM * 1.2f);
+        L = std::tanh(g_masterLP * vM);  // soft limiter; less drive so busy moments don't flatten everything
+        R = std::tanh(lpR * vM);
         out[f * 2] = (int16_t)(L * 30000.0f);
         out[f * 2 + 1] = (int16_t)(R * 30000.0f);
     }
