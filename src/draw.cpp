@@ -676,6 +676,23 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         addO(MESH_CUBE, H * translate({0, 0.36f, -0.1f}) * scale({0.08f, 0.06f, 0.2f}), {0.56f, 0.86f, 0.88f}, 0.9f, 0.3f, pw > 0 ? 1.0f : 0.1f);
         break;
     }
+    case SH_FISHER: {  // fishing machine: a brass body with a little crane arm reaching over the water, a line and a bobber
+        v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
+        int64_t k = chestKey(pc);
+        auto it = powerLevel.find(k);
+        float pw = it != powerLevel.end() ? it->second : 0.0f;
+        DL.opaque[MESH_CUBE].push_back(mkInst(basis(r, {0, 1, 0}, f, o + v3{1, 0.7f, 1}) * scale({0.85f, 0.7f, 0.85f}), def.color, 1, 0.5f, 0.15f, 0, 10.0f + TL_GEN_SIDE));
+        v3 iron{0.24f, 0.23f, 0.22f}, wood{0.5f, 0.34f, 0.2f};
+        m4 B = basis(r, {0, 1, 0}, f, o + v3{1, 1.4f, 1});
+        addO(MESH_CUBE, B * translate({0, 0.35f, 0}) * scale({0.08f, 0.35f, 0.08f}), iron, 0.4f, 0.3f);           // mast
+        addO(MESH_CUBE, B * translate({0, 0.72f, 1.1f}) * scale({0.06f, 0.06f, 1.2f}), wood, 0.2f);              // arm out over the water
+        float bob = std::sin((float)gtime * 2.5f + o.x) * 0.06f * (pw > 0 ? 1.0f : 0.0f);
+        v3 tip = o + v3{1, 2.12f, 1} + f * 2.25f, bob3 = o + v3{1, 0.15f + bob, 1} + f * 2.25f;
+        addO(MESH_CYL, segment(tip, bob3 + v3{0, 0.1f, 0}, 0.008f), {0.85f, 0.82f, 0.74f}, 0.3f);
+        addO(MESH_CUBE, translate(bob3 + v3{0, 0.06f, 0}) * scale({0.09f, 0.06f, 0.09f}), {0.9f, 0.86f, 0.76f}, 0.5f);
+        addO(MESH_CUBE, translate(bob3 - v3{0, 0.05f, 0}) * scale({0.09f, 0.06f, 0.09f}), {0.72f, 0.2f, 0.14f}, 0.5f);
+        break;
+    }
     case SH_HARVESTER: {  // harvester: a brass-and-iron body with a copper reel on the front that turns while it works
         v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
         auto it = powerLevel.find(chestKey(pc));

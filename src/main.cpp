@@ -654,7 +654,7 @@ static void updatePlayer(float dt) {
             } else speed *= lerpf(1.0f, 0.3f, clampf(slopeDeg / 60.0f, 0, 1) * uphill);
         }
     }
-    float accel = P.onGround ? 60.0f : (P.inWater ? 20.0f : 14.0f);
+    float accel = P.onGround ? 60.0f : (P.inWater ? 20.0f : 42.0f);  // strong air control, Minecraft-style
     v3 hv{P.vel.x, 0, P.vel.z};
     v3 diff = wish * speed - hv;
     float dl = len(diff), maxd = accel * dt;
@@ -898,11 +898,11 @@ static void updatePlayer(float dt) {
             g_openInventory = true;
             rUsed = true;
         } else if (!sneak && ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0 ||
-                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0 || (ci = aimedShape(SH_CRATE)) >= 0 || (ci = aimedShape(SH_EXPORTER)) >= 0 || (ci = aimedShape(SH_HARVESTER)) >= 0)) {
+                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0 || (ci = aimedShape(SH_CRATE)) >= 0 || (ci = aimedShape(SH_EXPORTER)) >= 0 || (ci = aimedShape(SH_HARVESTER)) >= 0 || (ci = aimedShape(SH_FISHER)) >= 0)) {
             int sh = PIECES[pieces[ci].def].shape;
             openChestTitle = sh == SH_HOPPER ? "Hopper" : sh == SH_MINER ? "Miner (output)" : sh == SH_PLACER ? "Placer (blocks and saplings to place)" :
                              sh == SH_SORTER ? "Sorter filter (items that may pass)" : sh == SH_CRAFTER ? "Auto crafter (lay out 1 of each as a template)" :
-                             sh == SH_CRATE ? "Storage crate" : sh == SH_HARVESTER ? "Harvester (seeds to plant; harvest lands here if nothing is behind it)" : sh == SH_EXPORTER ? "Exporter filter (sends this item out of its front)" : "Generator (fuel)";
+                             sh == SH_CRATE ? "Storage crate" : sh == SH_HARVESTER ? "Harvester (seeds to plant; harvest lands here if nothing is behind it)" : sh == SH_FISHER ? "Fishing machine (catches land here if nothing is behind it)" : sh == SH_EXPORTER ? "Exporter filter (sends this item out of its front)" : "Generator (fuel)";
             openChestKey = chestKey(pieces[ci]);
             auto& c = chests[openChestKey];
             if (c.empty()) c.resize(machineSlots(sh));
@@ -1904,6 +1904,32 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
         if (strstr(cmdLine, "-fish") && frame == smokeFrames - 2)
             logf("fish test: bobber %s, in water %d, bites %d, at %.1f %.1f %.1f liquid %d%c", g_bobber.active ? "out" : "gone", (int)g_bobber.inWater, g_bitesSeen, g_bobber.p.x, g_bobber.p.y, g_bobber.p.z, liquidAt(vfloor(g_bobber.p.x), vfloor(g_bobber.p.y), vfloor(g_bobber.p.z)), 10);
+        static int64_t fisherChest = -1;
+        if (frame == 10 && strstr(cmdLine, "-fisher")) {  // test: battery + fishing machine facing a 3x3 pond 2 deep, chest behind
+            v3 f = norm(v3{camF.x, 0, camF.z});
+            int cx = vfloor(P.pos.x + f.x * 8), cz = vfloor(P.pos.z + f.z * 8), cy = surfaceTop(cx, cz);
+            auto def = [](PieceShape sh) { for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == sh) return i; return 0; };
+            v3 hf = wallNormal(0);
+            Piece m{}; m.def = (uint8_t)def(SH_FISHER); m.x = cx; m.y = cy; m.z = cz;
+            Piece b{}; b.def = (uint8_t)def(SH_BATTERY); b.x = cx + (int)hf.z; b.y = cy; b.z = cz + (int)hf.x;
+            Piece c{}; c.def = (uint8_t)def(SH_CHEST); c.x = cx - (int)hf.x; c.y = cy; c.z = cz - (int)hf.z;
+            pieces.push_back(m); pieces.push_back(b); pieces.push_back(c);
+            g_battery[chestKey(b)] = BATTERY_CAP;
+            chests[chestKey(c)] = std::vector<Slot>(CHEST_SLOTS);
+            fisherChest = chestKey(c);
+            for (int fwd = 1; fwd <= 3; fwd++)
+                for (int lat = -1; lat <= 1; lat++)
+                    for (int dy = -1; dy <= 0; dy++) {
+                        int x = cx + (int)hf.x * fwd - (int)hf.z * lat, z = cz + (int)hf.z * fwd + (int)hf.x * lat;
+                        W.setBlock(R, x, cy + dy, z, B_AIR);
+                        setLiquid(x, cy + dy, z, 8);
+                    }
+        }
+        if (strstr(cmdLine, "-fisher") && frame == smokeFrames - 2 && fisherChest >= 0) {
+            int n = 0;
+            for (auto& sl : chests[fisherChest]) if (sl.item >= 0) n += sl.count;
+            logf("fisher test: %d catches in the chest after %.0f s%c", n, gtime, 10);
+        }
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
             v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});

@@ -9,7 +9,7 @@
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
                 P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER,
-                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY, P_ELAMP, P_CRATE, P_TERMINAL, P_EXPORTER, P_CROP, P_HARVESTER };
+                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY, P_ELAMP, P_CRATE, P_TERMINAL, P_EXPORTER, P_CROP, P_HARVESTER, P_FISHER };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -53,6 +53,7 @@ const PieceDef PIECES[] = {
     {"Exporter", SH_EXPORTER, {0.62f, 0.62f, 0.66f}, -1, 0},
     {"Wheat", SH_CROP, {0.55f, 0.6f, 0.3f}, -1, 0},
     {"Harvester", SH_HARVESTER, {0.62f, 0.62f, 0.66f}, -1, 0},
+    {"Fishing machine", SH_FISHER, {0.62f, 0.62f, 0.66f}, -1, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -218,7 +219,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_SAPLING: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.4f, 1.5f}}); break;
     case SH_CROP: out.push_back({o + v3{0.1f, 0, 0.1f}, o + v3{1.9f, 0.4f + 0.35f * (p.rot & 3), 1.9f}}); break;
     case SH_WIRE: out.push_back({o + v3{0.6f, 0, 0.6f}, o + v3{1.4f, 0.16f, 1.4f}}); break;
-    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: out.push_back({o, o + v3{2, 2, 2}}); break;
     case SH_TURRET: out.push_back({o + v3{0.15f, 0, 0.15f}, o + v3{1.85f, 2, 1.85f}}); break;
     case SH_PIPE: out.push_back({o + v3{0.6f, 0.6f, 0.6f}, o + v3{1.4f, 1.4f, 1.4f}}); break;
     case SH_FENCE: case SH_STONEWALL: {  // a post plus an arm toward each joined neighbour
@@ -402,6 +403,7 @@ Recipe RECIPES[] = {
     {"Sorter", "Put in a pipe line: items matching its filter take its route first", ST_HAND, "IWI/WHW/IWI", RK_ITEM, PI_(P_SORTER), 0, 1},
     {"Auto crafter", "Powered: crafts from a template you lay out (keeps one of each)", ST_HAND, "III/IZI/ICI", RK_ITEM, PI_(P_CRAFTER), 0, 1},
     {"Laser turret", "Powered (0.5): shoots monsters within 10 blocks", ST_FORGE, ".X./ICI/III", RK_ITEM, PI_(P_TURRET), 0, 1},
+    {"Fishing machine", "Powered (0.5): fishes the water in front of it; catches go behind (more water, more fish)", ST_FORGE, "IFI/ICI/III", RK_ITEM, PI_(P_FISHER), 0, 1},
     {"Harvester", "Powered (1): reaps ripe wheat in a 5x5 patch in front and replants it; output goes behind", ST_FORGE, "IKI/ICI/IQI", RK_ITEM, PI_(P_HARVESTER), 0, 1},
     {"Fishing rod", "RMB: cast into water; RMB again when the bobber dips", ST_HAND, "..K/.KU/K.U", RK_ITEM, ID_TOOL + T_ROD, 0, 1},
     {"Bread", "Three wheat in a row. Restores 30 HP", ST_HAND, "QQQ", RK_ITEM, IT_BREAD, 0, 1},
@@ -489,7 +491,7 @@ const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
 static int letterItem(char c) {
     switch (c) {
-    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH; case 'W': return IT_GLASS; case 'N': return IT_BONE; case 'J': return IT_BONE_BLOCK; case 'U': return IT_LEATHER; case 'Z': return ID_PIECE + P_TABLE; case 'Q': return IT_WHEAT;
+    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH; case 'W': return IT_GLASS; case 'N': return IT_BONE; case 'J': return IT_BONE_BLOCK; case 'U': return IT_LEATHER; case 'Z': return ID_PIECE + P_TABLE; case 'Q': return IT_WHEAT; case 'F': return ID_TOOL + T_ROD;
     case 'c': return IT_COPPER_BLOCK; case 'i': return IT_IRON_BLOCK; case 'g': return IT_GOLD_BLOCK; case 'x': return IT_CRYSTAL_BLOCK; case 'r': return IT_RUBY_BLOCK; case 'H': return ID_PIECE + P_CHEST;
     case 'C': return IT_COPPER; case 'I': return IT_IRON; case 'G': return IT_GOLD; case 'X': return IT_CRYSTAL;
     case 'R': return IT_RUBY; case 'E': return IT_GEL; case 'Y': return IT_BERRY; case 'D': return IT_DIRT; case 'A': return IT_SAND;
@@ -707,7 +709,7 @@ static void removeDecor(Decor* d) {
 static bool fullCubeShape(PieceShape s) {
     switch (s) {
     case SH_BLOCK: case SH_VOXEL: case SH_TABLE: case SH_FURNACE: case SH_GENERATOR: case SH_SOLAR: case SH_MINER:
-    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: return true;
+    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: return true;
     default: return false;
     }
 }

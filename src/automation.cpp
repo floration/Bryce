@@ -16,7 +16,7 @@ static std::unordered_map<int64_t, float> turretT;  // turret: time toward the n
 int machineSlots(int shape) {
     switch (shape) {
     case SH_HOPPER: return 5;
-    case SH_MINER: case SH_PLACER: case SH_HARVESTER: return 9;
+    case SH_MINER: case SH_PLACER: case SH_HARVESTER: case SH_FISHER: return 9;
     case SH_GENERATOR: case SH_EXPORTER: return 1;
     case SH_CRATE: return CRATE_SLOTS;
     case SH_SORTER: case SH_CRAFTER: return 9;
@@ -24,7 +24,7 @@ int machineSlots(int shape) {
     }
 }
 bool isConductor(int shape) {
-    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP || shape == SH_TERMINAL || shape == SH_HARVESTER;
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP || shape == SH_TERMINAL || shape == SH_HARVESTER || shape == SH_FISHER;
 }
 static void frontOf(const Piece& p, int& x, int& y, int& z) {
     v3 f = wallNormal(p.rot);
@@ -189,6 +189,7 @@ static void updatePower(float dt, float day) {
             if (sh == SH_ELAMP) demand += 0.25f;
             if (sh == SH_TERMINAL) demand += 1.0f;  // two solar panels' worth
             if (sh == SH_HARVESTER) demand += 1.0f;
+            if (sh == SH_FISHER) demand += 0.5f;
         }
         // Batteries on the network: room left to charge (so a generator will run to fill them too).
         float room = 0, stored = 0;
@@ -335,6 +336,35 @@ static void updateHarvester(const Piece& p, float dt) {
             return;
         }
 }
+// Fishing machine: fishes the 3x3 of water in front of it (at its level and one below). A catch takes about
+// 20 s at full power with all 18 cells of water, slower with less (none: it waits). Mostly raw fish, sometimes a
+// bone or leather. Catches go into the container or pipe behind, else its 9 slots, else the ground.
+static void updateFisher(const Piece& p, float dt) {
+    int64_t k = chestKey(p);
+    auto& inv = chests[k];
+    if (inv.size() < 9) inv.resize(9);
+    v3 f = wallNormal(p.rot);
+    int fx = (int)f.x, fz = (int)f.z, bx = p.x - fx, bz = p.z - fz;
+    int water = 0;
+    for (int fwd = 1; fwd <= 3; fwd++)
+        for (int lat = -1; lat <= 1; lat++)
+            for (int dy = -1; dy <= 0; dy++)
+                if (liquidAt(p.x + fx * fwd - fz * lat, p.y + dy, p.z + fz * fwd + fx * lat) > 0) water++;
+    if (water == 0) return;
+    float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+    float& t = workT[k];
+    t += dt * pw * (water / 18.0f);
+    if (t < 20.0f) return;
+    t = 0;
+    float r = rng.f();
+    int item = r < 0.85f ? IT_RAW_FISH : r < 0.93f ? IT_BONE : IT_LEATHER;
+    v3 at = pieceOrigin(p) + v3{1, 1, 1} + f * 3.0f;
+    int left = insertAt(p.x, p.y, p.z, bx, p.y, bz, item, 1);
+    if (left) left = containerAdd(inv, item, left);
+    if (left) dropItem(pieceOrigin(p) + v3{1, 2.3f, 1}, item, left);
+    burst(at, {0.8f, 0.9f, 1.0f}, 10, 2.5f, 0.06f, 0.5f, true, 0.2f);
+    playAt(SFX_SPLASH, at, 0.4f, 1.8f);
+}
 // Auto crafter: its 9 slots are a 3x3 crafting grid. Lay the recipe out with one item per slot as a template;
 // hoppers/pipes top the slots up, and whenever every used slot has a spare it crafts once (every 2s at full power)
 // and pushes the result out of its front (into a container or pipe), or drops it there.
@@ -378,6 +408,7 @@ static void updateMachines(float dt) {
         if (sh == SH_QUARRY) { updateQuarry(p, dt); continue; }
         if (sh == SH_CRAFTER) { updateCrafter(p, dt); continue; }
         if (sh == SH_HARVESTER) { updateHarvester(p, dt); continue; }
+        if (sh == SH_FISHER) { updateFisher(p, dt); continue; }
         if (sh != SH_MINER && sh != SH_PLACER && sh != SH_HOPPER) continue;
         int64_t k = chestKey(p);
         auto& inv = chests[k];

@@ -1117,6 +1117,25 @@ S['fish'] = """
 ................
 ................"""
 
+
+S['fisher'] = """
+................
+.....oooooooooo.
+.....oHHHHHHHHo.
+.....oooooooo5o.
+....o4o......5..
+....o3o......5..
+..oooooooo...5..
+..o444444o..o5o.
+..o432223o..oho.
+..o432223o..o5o.
+..o432223o...o..
+..o432223o......
+..o433333o......
+..o322222o......
+..oooooooo......
+................"""
+
 # ---- palettes (dark -> light) ----
 WOOD = ['5a3c22', '845b35', 'ab7e51']             # h H j
 OUT = '1e1712'
@@ -1192,7 +1211,7 @@ ITEMS = [
     ('SH_DOOR', 'door', 'brass', 'none'), ('SH_CAMPFIRE', 'campfire', 'stone', 'fire'), ('SH_BED', 'bed', 'wood', 'sheet'),
     ('SH_LAMP', 'lamp', 'brass', 'glass'), ('SH_WORKBENCH', 'workbench', 'iron', 'none'), ('SH_FORGE', 'forge', 'stone', 'fire'),
     ('SH_ANVIL', 'anvil', 'iron', 'none'), ('SH_TORCH', 'torch', 'brass', 'fire'), ('SH_WIRE', 'wire', 'copper', 'none'),
-    ('SH_FRAME', 'frame', 'wood', 'sheet'), ('SH_TURRET', 'turret', 'iron', 'crystal'), ('SH_BATTERY', 'battery', 'brass', 'crystal'), ('SH_ELAMP', 'elamp', 'brass', 'crystal'), ('SH_CRATE', 'crate', 'iron', 'none'), ('SH_TERMINAL', 'terminal', 'brass', 'crystal'), ('SH_EXPORTER', 'exporter', 'iron', 'copper'), ('SH_HARVESTER', 'harvester', 'brass', 'copper'), ('SH_CANVAS', 'canvas', 'wood', 'canvas'), ('SH_PIPE', 'pipe', 'brass', 'none'),
+    ('SH_FRAME', 'frame', 'wood', 'sheet'), ('SH_TURRET', 'turret', 'iron', 'crystal'), ('SH_BATTERY', 'battery', 'brass', 'crystal'), ('SH_ELAMP', 'elamp', 'brass', 'crystal'), ('SH_CRATE', 'crate', 'iron', 'none'), ('SH_TERMINAL', 'terminal', 'brass', 'crystal'), ('SH_EXPORTER', 'exporter', 'iron', 'copper'), ('SH_HARVESTER', 'harvester', 'brass', 'copper'), ('SH_FISHER', 'fisher', 'brass', 'line'), ('SH_CANVAS', 'canvas', 'wood', 'canvas'), ('SH_PIPE', 'pipe', 'brass', 'none'),
 ]
 
 def rgb(hx): return (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
