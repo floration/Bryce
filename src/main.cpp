@@ -851,7 +851,7 @@ static void updatePlayer(float dt) {
             }
             rUsed = true;
         } else if ((ci = aimedShape(SH_TABLE)) >= 0 || (ci = aimedShape(SH_WORKBENCH)) >= 0) {
-            craftN = 3;  // crafting table and bench: 3x3
+            craftN = 3;  // crafting table: 3x3 (old benches are turned into tables on load)
             openChestKey = -1;
             g_openInventory = true;
             rUsed = true;
