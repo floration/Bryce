@@ -717,7 +717,10 @@ static void updatePlayer(float dt) {
             audio::play(SFX_STEP, 0.6f, rng.range(0.85f, 1.15f));
         }
     }
-    if (gtime - P.lastHurt > 6.0 && P.hp < P.maxHp()) P.hp = std::min(P.maxHp(), P.hp + 3.0f * dt);
+    {
+        bool regen = hasTrinket(TR_REGEN);
+        if (gtime - P.lastHurt > (regen ? 2.5 : 6.0) && P.hp < P.maxHp()) P.hp = std::min(P.maxHp(), P.hp + (regen ? 9.0f : 3.0f) * dt);
+    }
     auto eatBerry = [&](int fromSlot) {
         if (P.hp >= P.maxHp()) return false;
         Slot& sl = pack[fromSlot];
@@ -953,6 +956,10 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
             l.d2 = dot(dd, dd);
             if (l.d2 < 400.0f * 400.0f) pls.push_back(l);
         }
+        if (hasTrinket(TR_TORCH) && !dead) {  // torch belt: a warm light that follows you
+            float fl = 0.92f + 0.08f * std::sin(t * 11.0f);
+            pls.push_back({P.pos + v3{0.3f, 2.4f, 0.3f}, v3{1.0f, 0.7f, 0.35f} * (1.0f * fl), 20.0f, 0});
+        }
         std::sort(pls.begin(), pls.end(), [](const PL& a, const PL& b) { return a.d2 < b.d2; });
         int n = std::min((int)pls.size(), 32);
         for (int i = 0; i < n; i++) {
@@ -1068,6 +1075,16 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             containerAdd(chests[openChestKey], IT_IRON, 33);
             menuOpen = true;
             menuMode = 2;
+            if (strstr(cmdLine, "-gear")) {  // some worn armor and trinkets, plus spare pieces in the pack
+                equip[0].item = ARMOR_ITEM(3, 0); equip[0].count = 1;
+                equip[1].item = ARMOR_ITEM(3, 1); equip[1].count = 1;
+                equip[3].item = ARMOR_ITEM(2, 3); equip[3].count = 1;
+                equip[4].item = ID_TRINKET + TR_TORCH; equip[4].count = 1;
+                equip[5].item = ID_TRINKET + TR_SPRINT; equip[5].count = 1;
+                packAdd(ARMOR_ITEM(1, 2), 1); packAdd(ARMOR_ITEM(4, 1), 1); packAdd(ID_TRINKET + TR_MAGNET, 1); packAdd(ID_TRINKET + TR_REGEN, 1);
+                syncInv();
+                openChestKey = -1;
+            }
             if (strstr(cmdLine, "-furnace")) {  // a burning furnace smelting raw iron, plus some plants
                 openChestKey = -1;
                 openFurnaceKey = 777;

@@ -979,6 +979,11 @@ static const char* ICON_FIRE[8] = {"...c....", "..cwc...", "..cwwc..", ".cwwwc..
 static const char* ICON_SHEARS[8] = {"c.....c.", ".c...c..", "..c.c...", "...c....", "..d.d...", ".dd.dd..", "d.d.d.d.", ".d...d.."};
 static const char* ICON_BUCKET[8] = {"........", "d......d", "dccccccd", ".dccccd.", ".dccccd.", ".dccccd.", "..dddd..", "........"};
 static const char* ICON_WBUCKET[8] = {"........", "d......d", "dwwwwwwd", ".dccccd.", ".dccccd.", ".dccccd.", "..dddd..", "........"};
+static const char* ICON_HELMET[8] = {"........", "..cccc..", ".cwcccc.", ".cccccc.", ".cd..dc.", ".c....c.", "........", "........"};
+static const char* ICON_CHEST[8] = {".cc..cc.", "cwccccdc", "cccccccc", ".cccccc.", ".cccccc.", ".cccccc.", ".dddddd.", "........"};
+static const char* ICON_LEGS[8] = {".cccccc.", ".cwcccc.", ".ccddcc.", ".cc..cc.", ".cc..cc.", ".cc..cc.", ".dd..dd.", "........"};
+static const char* ICON_BOOTS[8] = {"........", "........", ".cc..cc.", ".cc..cc.", ".cw..cw.", "ccc.ccc.", "ddd.ddd.", "........"};
+static const char* ICON_BELT[8] = {"........", "........", "hhhhhhhh", "hwhccchh", "hhhcdchh", "hhhhhhhh", "........", "........"};
 static const char* ICON_LAMP[8] = {"..cccc..", "..cwwc..", "..cccc..", "...hh...", "...hh...", "...hh...", "...hh...", "..hhhh.."};
 
 static void hQuad(v2 a, v2 b, v2 c, v2 d, v4 col) {
@@ -1045,6 +1050,11 @@ static void drawIcon(int id, float x, float y, float sz) {
     }
     const char** pat = ICON_GEM;
     if (id == IT_STICK) pat = ICON_STICK;
+    if (isArmorItem(id)) { static const char** P4[4] = {ICON_HELMET, ICON_CHEST, ICON_LEGS, ICON_BOOTS}; pat = P4[armorPart(id)]; }
+    if (isTrinketItem(id)) {
+        int k = id - ID_TRINKET;
+        pat = k == TR_TORCH ? ICON_BELT : (k == TR_SPRINT || k == TR_JUMP || k == TR_DASH) ? ICON_BOOTS : ICON_GEM;
+    }
     if (id == IT_BUCKET) pat = ICON_BUCKET;
     if (id == IT_WATER_BUCKET) { pat = ICON_WBUCKET; c = {0.72f, 0.74f, 0.78f}; }
     if (isToolItem(id)) {
@@ -1091,9 +1101,9 @@ static int recipeIcon(const Recipe& r) {
     return r.kind == RK_ARMOR ? IT_IRON : IT_GEL;  // upgrades: a stand-in icon
 }
 static void drawCraftMenu(float ui) {
-    const int cols = 3;
+    const int cols = 4;
     int rows = (RECIPE_COUNT + cols - 1) / cols;
-    float cw = 470 * ui, rowH = 58 * ui, gap = 12 * ui;
+    float cw = 400 * ui, rowH = 52 * ui, gap = 10 * ui;
     float w = cols * cw + (cols + 1) * gap, h = rows * rowH + 120 * ui;
     float x0 = (HW - w) / 2, y0 = std::max(6.0f, (HH - h) / 2);
     hRect(0, 0, HW, HH, {0, 0, 0, 0.45f});
@@ -1143,6 +1153,12 @@ static int rangeAdd(std::vector<Slot>& c, int b, int e, int item, int n) {
 static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<Slot>* chest) {
     if (shift && !right) {
         if (sl.item < 0) return;
+        if ((region == 0 || region == 1) && (isArmorItem(sl.item) || isTrinketItem(sl.item))) {  // wear it
+            int target = -1;
+            if (isArmorItem(sl.item)) target = armorPart(sl.item);
+            else for (int i = EQUIP_ARMOR; i < EQUIP_ARMOR + EQUIP_BELT; i++) if (equip[i].item < 0) { target = i; break; }
+            if (target >= 0) { std::swap(equip[target], sl); syncEquip(); return; }
+        }
         int left = sl.count;
         if (region == 2 || region == 3) left = rangeAdd(pack, 0, packSize, sl.item, left);                 // chest / grid -> pack
         else if (chest) left = rangeAdd(*chest, 0, (int)chest->size(), sl.item, left);                     // pack -> chest
@@ -1228,6 +1244,38 @@ static void drawInventoryMenu(float ui) {
     char title[64];
     snprintf(title, sizeof title, "Backpack  %d / %d", used, packSize - HOTBAR);
     float yBack = y + 34 * ui;
+    {  // equipment: armor column and toolbelt column, left of the backpack
+        float ex = x0 - 2 * (sz + gap) - 44 * ui, ey = yBack;
+        hText(ex, ey - 32 * ui, 24 * ui, "Gear", {1, 0.9f, 0.6f, 1});
+        float pw = 2 * (sz + gap) - gap, ph = 4 * (sz + gap) - gap;
+        hRect(ex - 8 * ui, ey - 8 * ui, pw + 16 * ui, ph + 16 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+        if (mouseX >= ex - 8 * ui && mouseX < ex + pw + 8 * ui && mouseY >= ey - 8 * ui && mouseY < ey + ph + 8 * ui) overPanel = true;
+        static const char* LBL[8] = {"Head", "Chest", "Legs", "Feet", "Belt", "Belt", "Belt", "Belt"};
+        for (int i = 0; i < EQUIP_ARMOR + EQUIP_BELT; i++) {
+            float x = ex + (i / 4) * (sz + gap), yy = ey + (i % 4) * (sz + gap);
+            bool hv = mouseX >= x && mouseX < x + sz && mouseY >= yy && mouseY < yy + sz;
+            hRect(x, yy, sz, sz, hv ? v4{0.35f, 0.3f, 0.2f, 0.95f} : i < 4 ? v4{0.17f, 0.18f, 0.24f, 0.95f} : v4{0.2f, 0.17f, 0.14f, 0.95f});
+            if (equip[i].item < 0) hTextC(x + sz / 2, yy + sz / 2 - 8 * ui, 14 * ui, LBL[i], {1, 1, 1, 0.3f});
+            drawSlotContents(equip[i], x, yy, sz, ui);
+            if (!hv) continue;
+            if (equip[i].item >= 0) hover = &equip[i];
+            if (menuClick || menuRClick) {
+                int c = cursorSlot.item;
+                bool fits = c < 0 || (i < EQUIP_ARMOR ? isArmorItem(c) && armorPart(c) == i : isTrinketItem(c));
+                if (fits) {
+                    if (shift && equip[i].item >= 0) { int left = rangeAdd(pack, 0, packSize, equip[i].item, equip[i].count); if (!left) equip[i] = Slot{}; }
+                    else std::swap(equip[i], cursorSlot);
+                    syncEquip();
+                    syncInv();
+                    audio::play(SFX_UI, 0.5f, 1.0f);
+                } else audio::play(SFX_UI, 0.4f, 0.6f);
+                menuClick = menuRClick = false;
+            }
+        }
+        char ab[48];
+        snprintf(ab, sizeof ab, "Armor +%d HP", (int)armorHp());
+        hText(ex, ey + ph + 14 * ui, 17 * ui, ab, {0.8f, 0.9f, 1, 0.9f});
+    }
     y = grid(pack, HOTBAR, packSize, yBack, 1, title);
     auto furnIt = openFurnaceKey >= 0 ? furnaces.find(openFurnaceKey) : furnaces.end();
     if (furnIt != furnaces.end()) {  // furnace: input, fuel, output
@@ -1550,10 +1598,11 @@ void drawHud(float night) {
     // gear and boss keys
     {
         float x = 24 * ui, y = 64 * ui;
-        std::string gear = std::string(ARMOR[G.armor].name);
-        if (G.sprintBoots) gear += ", Sprint";
-        if (G.jumpBoots) gear += ", Jump";
-        if (G.dashBoots) gear += ", Dash";
+        char gb[32];
+        snprintf(gb, sizeof gb, "Armor +%d HP", (int)armorHp());
+        std::string gear = armorHp() > 0 ? gb : "No armor";
+        for (int i = EQUIP_ARMOR; i < EQUIP_ARMOR + EQUIP_BELT; i++)
+            if (equip[i].item >= 0) gear += std::string(", ") + itemName(equip[i].item);
         hText(x, y, 18 * ui, gear.c_str(), {0.8f, 0.9f, 1, 0.8f});
         {
             int used = 0;

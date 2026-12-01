@@ -65,6 +65,20 @@ const char* itemName(int id) {
     if (id >= 0 && id < IT_COUNT) return ITEM_NAMES[id];
     if (isToolItem(id)) return TOOLS[id - ID_TOOL].name;
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].name;
+    if (isArmorItem(id)) {
+        static std::string names[16];
+        int k = id - ID_ARMOR;
+        if (names[k].empty()) {
+            static const char* T[4] = {"Gel", "Copper", "Iron", "Crystal"};
+            static const char* PN[4] = {"helmet", "chestplate", "leggings", "boots"};
+            names[k] = std::string(T[k / 4]) + " " + PN[k % 4];
+        }
+        return names[k].c_str();
+    }
+    if (isTrinketItem(id)) {
+        static const char* N[TR_COUNT] = {"Torch belt", "Sprint Boots", "Jump Boots", "Dash Boots", "Magnet charm", "Regen charm"};
+        return N[id - ID_TRINKET];
+    }
     if (isPlantItem(id)) {
         static const char* N[PLANT_KINDS] = {"Tall grass", "Yellow flower", "Red flower", "Purple flower", "White flower", "Orange flower", "Blue flower", "Bush", "Reeds"};
         return N[id - ID_PLANT];
@@ -75,6 +89,14 @@ v3 itemColor(int id) {
     if (id >= 0 && id < IT_COUNT) return itemBlock(id) != B_AIR ? blockBaseColor(itemBlock(id)) : ITEM_COLORS[id];
     if (isToolItem(id)) return TOOLS[id - ID_TOOL].color;
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].color;
+    if (isArmorItem(id)) {
+        static const v3 C[4] = {{0.5f, 1.0f, 0.4f}, {0.95f, 0.55f, 0.3f}, {0.8f, 0.83f, 0.9f}, {0.45f, 0.9f, 1.0f}};
+        return C[(id - ID_ARMOR) / 4];
+    }
+    if (isTrinketItem(id)) {
+        static const v3 C[TR_COUNT] = {{1.0f, 0.7f, 0.3f}, {0.4f, 0.9f, 1.0f}, {0.6f, 1.0f, 0.5f}, {0.9f, 0.5f, 1.0f}, {0.85f, 0.25f, 0.25f}, {1.0f, 0.45f, 0.6f}};
+        return C[id - ID_TRINKET];
+    }
     if (isPlantItem(id)) { int k = id - ID_PLANT; return k == 0 ? v3{0.42f, 0.62f, 0.2f} : k == 7 ? v3{0.26f, 0.48f, 0.18f} : v3{1, 1, 1}; }
     return {1, 0, 1};
 }
@@ -85,7 +107,7 @@ int itemTile(int id) {
     return -1;
 }
 
-float Player::maxHp() const { return 100.0f + ARMOR[G.armor].hp + G.vitality * 10.0f; }
+float Player::maxHp() const { return 100.0f + armorHp() + G.vitality * 10.0f; }
 
 // ---------------- collision geometry ----------------
 bool isFurniture(int def) {
@@ -329,28 +351,43 @@ Recipe RECIPES[] = {
     {"Wooden Sword", "16 dmg", ST_HAND, "P/P/K", RK_TOOL, T_WOOD_SWORD, 0},
     {"Stone Axe", "16 dmg, fast on wood", ST_HAND, "SS/SK/.K", RK_TOOL, T_STONE_AXE, 0},
     {"Stone Pick", "Mines copper ore", ST_HAND, "SSS/.K./.K.", RK_TOOL, T_STONE_PICK, 0},
-    {"Gel Armor", "+20 max HP", ST_HAND, "E.E/EEE/EEE", RK_ARMOR, 1, 0},
+    {"Gel helmet", "+4 max HP (wear it)", ST_HAND, "EEE/E.E", RK_ITEM, ARMOR_ITEM(1, 0), 0, 1},
+    {"Gel chestplate", "+8 max HP (wear it)", ST_HAND, "E.E/EEE/EEE", RK_ITEM, ARMOR_ITEM(1, 1), 0, 1},
+    {"Gel leggings", "+5 max HP (wear it)", ST_HAND, "EEE/E.E/E.E", RK_ITEM, ARMOR_ITEM(1, 2), 0, 1},
+    {"Gel boots", "+3 max HP (wear it)", ST_HAND, "E.E/E.E", RK_ITEM, ARMOR_ITEM(1, 3), 0, 1},
+    {"Torch belt", "Trinket: lights the area around you", ST_HAND, "EEE/O.O", RK_ITEM, ID_TRINKET + TR_TORCH, 0, 1},
     {"Gel Satchel", "Backpack 24 -> 32 slots", ST_HAND, "LEL/E.E/LEL", RK_PACK, HOTBAR + 32, 0},
     {"Copper Sword", "28 dmg", ST_FORGE, "C/C/K", RK_TOOL, T_COPPER_SWORD, 0},
     {"Copper Pick", "Mines iron ore", ST_FORGE, "CCC/.K./.K.", RK_TOOL, T_COPPER_PICK, 0},
-    {"Copper Armor", "+45 max HP", ST_FORGE, "C.C/CEC/CCC", RK_ARMOR, 2, 0},
-    {"Sprint Boots", "+25% move speed", ST_FORGE, "C.C/E.E", RK_SPRINT, 1, 0},
+    {"Copper helmet", "+9 max HP (wear it)", ST_FORGE, "CCC/C.C", RK_ITEM, ARMOR_ITEM(2, 0), 0, 1},
+    {"Copper chestplate", "+18 max HP (wear it)", ST_FORGE, "C.C/CCC/CCC", RK_ITEM, ARMOR_ITEM(2, 1), 0, 1},
+    {"Copper leggings", "+11 max HP (wear it)", ST_FORGE, "CCC/C.C/C.C", RK_ITEM, ARMOR_ITEM(2, 2), 0, 1},
+    {"Copper boots", "+7 max HP (wear it)", ST_FORGE, "C.C/C.C", RK_ITEM, ARMOR_ITEM(2, 3), 0, 1},
+    {"Sprint Boots", "Trinket: +25% move speed", ST_FORGE, "C.C/E.E", RK_ITEM, ID_TRINKET + TR_SPRINT, 0, 1},
     {"Iron Blade", "44 dmg", ST_FORGE, "I/I/K", RK_TOOL, T_IRON_BLADE, 1},
     {"Iron Drill", "Mines gold and crystal ore", ST_FORGE, "III/.I./.C.", RK_TOOL, T_IRON_DRILL, 1},
     {"Spark Blaster", "Ranged 18 dmg", ST_FORGE, "III/CE./C..", RK_TOOL, T_SPARK_BLASTER, 1},
-    {"Iron Armor", "+80 max HP", ST_FORGE, "I.I/III/III", RK_ARMOR, 3, 1},
-    {"Jump Boots", "Double jump", ST_FORGE, "I.I/E.E", RK_JUMP, 1, 1},
+    {"Iron helmet", "+16 max HP (wear it)", ST_FORGE, "III/I.I", RK_ITEM, ARMOR_ITEM(3, 0), 1, 1},
+    {"Iron chestplate", "+32 max HP (wear it)", ST_FORGE, "I.I/III/III", RK_ITEM, ARMOR_ITEM(3, 1), 1, 1},
+    {"Iron leggings", "+20 max HP (wear it)", ST_FORGE, "III/I.I/I.I", RK_ITEM, ARMOR_ITEM(3, 2), 1, 1},
+    {"Iron boots", "+12 max HP (wear it)", ST_FORGE, "I.I/I.I", RK_ITEM, ARMOR_ITEM(3, 3), 1, 1},
+    {"Magnet charm", "Trinket: pulls items from far away", ST_FORGE, "I.I/I.I/.G.", RK_ITEM, ID_TRINKET + TR_MAGNET, 1, 1},
+    {"Regen charm", "Trinket: heal faster and sooner", ST_FORGE, "YYY/YGY/YYY", RK_ITEM, ID_TRINKET + TR_REGEN, 1, 1},
+    {"Jump Boots", "Trinket: double jump", ST_FORGE, "I.I/E.E", RK_ITEM, ID_TRINKET + TR_JUMP, 1, 1},
     {"Explorer's Pack", "Backpack 32 -> 40 slots", ST_FORGE, "ICI/E.E/ICI", RK_PACK, HOTBAR + 40, 1},
     {"Crystal Drill", "Mines ruby ore", ST_ANVIL, "XXX/.K./.K.", RK_TOOL, T_CRYSTAL_DRILL, 2},
     {"Prism Lance", "Ranged 46 dmg, pierces", ST_ANVIL, ".R./XRX/.G.", RK_TOOL, T_PRISM_LANCE, 2},
-    {"Crystal Armor", "+130 max HP", ST_ANVIL, "X.X/XRX/XXX", RK_ARMOR, 4, 2},
-    {"Dash Boots", "Q to dash", ST_ANVIL, "X.X/E.E", RK_DASH, 1, 2},
+    {"Crystal helmet", "+26 max HP (wear it)", ST_ANVIL, "XXX/X.X", RK_ITEM, ARMOR_ITEM(4, 0), 2, 1},
+    {"Crystal chestplate", "+52 max HP (wear it)", ST_ANVIL, "X.X/XXX/XXX", RK_ITEM, ARMOR_ITEM(4, 1), 2, 1},
+    {"Crystal leggings", "+32 max HP (wear it)", ST_ANVIL, "XXX/X.X/X.X", RK_ITEM, ARMOR_ITEM(4, 2), 2, 1},
+    {"Crystal boots", "+20 max HP (wear it)", ST_ANVIL, "X.X/X.X", RK_ITEM, ARMOR_ITEM(4, 3), 2, 1},
+    {"Dash Boots", "Trinket: Q to dash", ST_ANVIL, "X.X/E.E", RK_ITEM, ID_TRINKET + TR_DASH, 2, 1},
 };
 const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
 static int letterItem(char c) {
     switch (c) {
-    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK;
+    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH;
     case 'C': return IT_COPPER; case 'I': return IT_IRON; case 'G': return IT_GOLD; case 'X': return IT_CRYSTAL;
     case 'R': return IT_RUBY; case 'E': return IT_GEL; case 'Y': return IT_BERRY; case 'D': return IT_DIRT; case 'A': return IT_SAND;
     default: return -1;
@@ -847,7 +884,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 13;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 14;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -894,6 +931,9 @@ void saveGame() {
     n = (uint32_t)furnaces.size();
     W1(f, n);
     for (auto& kv : furnaces) { W1(f, kv.first); W1(f, kv.second); }
+    n = (uint32_t)equip.size();
+    W1(f, n);
+    for (auto& sl : equip) W1(f, sl);
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -902,7 +942,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 13;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 14;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
@@ -1045,6 +1085,20 @@ bool loadGame() {
         uint32_t nf = 0;
         if (ok && R1(f, nf)) for (uint32_t i = 0; ok && i < nf; i++) { int64_t k; FurnaceState fs; ok = R1(f, k) && R1(f, fs); if (ok) furnaces[k] = fs; }
     }
+    equip.assign(EQUIP_ARMOR + EQUIP_BELT, Slot{});
+    if (ok && ver >= 14) {
+        uint32_t ne = 0;
+        if (R1(f, ne)) for (uint32_t i = 0; ok && i < ne; i++) { Slot sl; ok = R1(f, sl); if (ok && i < equip.size()) equip[i] = sl; }
+    } else {
+        // v13 and older: armor was a tier and boots were flags. Wear the matching pieces and trinkets instead.
+        if (G.armor > 0 && G.armor <= 4)
+            for (int k = 0; k < 4; k++) { equip[k].item = (int16_t)ARMOR_ITEM(G.armor, k); equip[k].count = 1; }
+        int b = EQUIP_ARMOR;
+        if (G.sprintBoots) { equip[b].item = ID_TRINKET + TR_SPRINT; equip[b++].count = 1; }
+        if (G.jumpBoots) { equip[b].item = ID_TRINKET + TR_JUMP; equip[b++].count = 1; }
+        if (G.dashBoots) { equip[b].item = ID_TRINKET + TR_DASH; equip[b++].count = 1; }
+        G.armor = 0;
+    }
     if (ver < 9) {
         // v9: floors/walls are gone. Old pieces become slabs, stairs and full blocks; the hotbar becomes the first 10 slots.
         static const int OLD_TO_NEW[18] = {-1, P_PLANK_SLAB, -2, -2, P_PLANK_STAIRS, P_BRICK_SLAB, -3, -3, P_BRICK_STAIRS,
@@ -1091,6 +1145,7 @@ void newGame() {
     W.removedDecor.clear();
     W.placedDecor.clear();
     furnaces.clear();
+    equip.assign(EQUIP_ARMOR + EQUIP_BELT, Slot{});
     for (auto& kv : W.chunks) {
         (void)kv;
     }

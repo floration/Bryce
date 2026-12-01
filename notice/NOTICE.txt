@@ -1,27 +1,15 @@
-PLAYTEST: quick additions batch
+PLAYTEST: armor slots + toolbelt
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (old saves convert to save v13)
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (old saves convert to save v14)
 
-NEW BLOCKS / ITEMS
-- Breaking stone gives Cobblestone. Furnace: cobblestone -> Stone -> Smooth stone
-- Clay (found under sand on sea and lake beds) -> furnace -> Bricks (red)
-- Sand -> furnace -> Glass (see-through)
-- Gravel: on sea/lake beds and in pockets underground
-- Sticks are an item now: 2 planks stacked = 4 sticks. Tools use sticks as handles (see the recipe book, C)
-- Bucket (I.I / .I. at a bench): RMB the water surface to fill it, RMB again to pour it out
-- Recipes that said "stone" now take cobblestone; stone bricks need smelted stone (TT/TT)
-
-TORCHES & LADDERS
-- Torch x4 = log over stick. Put it on a floor or on the side of a block; it lights the area
-- Ladder x3 = K.K / KKK / K.K (sticks). Place on the side of a block, then climb with W or Space,
-  hold Shift to stop, no fall damage while on it
-
-LIGHTS
-- Campfire, lamp, torch, forge, anvil and a lit furnace all reach about twice as far but are softer
-
-WATER
-- Swim into a shore wall holding W or Space and you climb out
-
-MENUS
-- Inventory, crafting, chests and the furnace no longer pause the game (only the Esc pause screen does).
-  Your character stands still while a menu is open.
+GEAR (left of the backpack in the inventory, E)
+- 4 armor slots: Head, Chest, Legs, Feet. Each tier (gel, copper, iron, crystal) has a helmet, chestplate,
+  leggings and boots, crafted with Minecraft shapes (see the recipe book, C). Each piece adds max HP;
+  a full set gives the same as the old one-click armor.
+- 4 toolbelt slots for trinkets:
+    Torch belt     (EEE / torch . torch)   a warm light that follows you
+    Sprint Boots / Jump Boots / Dash Boots  (now trinkets you wear on the belt)
+    Magnet charm   (I.I / I.I / .G.)       items fly to you from much farther
+    Regen charm    (YYY / YGY / YYY)       heal sooner and faster
+- Click to put on / take off, Shift+click an armor piece or trinket in your pack to wear it
+- Old saves: your old armor tier becomes a full set you're wearing, owned boots go on the belt

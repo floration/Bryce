@@ -117,6 +117,15 @@ inline bool isPieceItem(int id) { return id >= ID_PIECE && id < ID_PIECE + 64; }
 // Plants picked up with shears: ID_PLANT + (tile - TL_TALLGRASS): grass, 6 flowers, bush, reed.
 constexpr int ID_PLANT = 300, PLANT_KINDS = 9;
 inline bool isPlantItem(int id) { return id >= ID_PLANT && id < ID_PLANT + PLANT_KINDS; }
+// Armor pieces: ID_ARMOR + (tier-1)*4 + part (0 helmet, 1 chestplate, 2 leggings, 3 boots), tier 1 gel .. 4 crystal.
+constexpr int ID_ARMOR = 400;
+#define ARMOR_ITEM(tier, part) (ID_ARMOR + ((tier) - 1) * 4 + (part))
+inline bool isArmorItem(int id) { return id >= ID_ARMOR && id < ID_ARMOR + 16; }
+inline int armorPart(int id) { return (id - ID_ARMOR) % 4; }
+// Trinkets worn on the toolbelt.
+enum Trinket { TR_TORCH, TR_SPRINT, TR_JUMP, TR_DASH, TR_MAGNET, TR_REGEN, TR_COUNT };
+constexpr int ID_TRINKET = 450;
+inline bool isTrinketItem(int id) { return id >= ID_TRINKET && id < ID_TRINKET + TR_COUNT; }
 const char* itemName(int id);
 v3 itemColor(int id);
 int itemTile(int id);  // texture tile for icons and held blocks (-1 none)
@@ -263,6 +272,12 @@ extern std::unordered_map<int64_t, std::vector<Slot>> chests;  // placed storage
 extern std::vector<Drop> drops;
 constexpr int CHEST_SLOTS = 50;  // 10 x 5
 int stackMax(int item);
+// Equipment: slots 0-3 armor (helmet, chestplate, leggings, boots), 4-7 the toolbelt (trinkets).
+constexpr int EQUIP_ARMOR = 4, EQUIP_BELT = 4;
+extern std::vector<Slot> equip;
+float armorHp();
+bool hasTrinket(int t);
+void syncEquip();  // refresh trinket effects (G.sprintBoots etc.) from the toolbelt
 void syncInv();                  // recompute inv[] totals from the backpack
 void setPackSize(int n);
 int containerAdd(std::vector<Slot>& c, int item, int n);  // returns what did not fit

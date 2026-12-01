@@ -11,6 +11,7 @@ std::vector<Drop> drops;
 int stackMax(int item) {
     if (isToolItem(item)) return 1;
     if (isPlantItem(item)) return 64;
+    if (isArmorItem(item) || isTrinketItem(item)) return 1;
     if (isPieceItem(item)) {
         PieceShape sh = PIECES[item - ID_PIECE].shape;
         return sh == SH_SLAB || sh == SH_STAIRS ? 99 : 16;
@@ -26,7 +27,26 @@ int stackMax(int item) {
     }
 }
 
+std::vector<Slot> equip(EQUIP_ARMOR + EQUIP_BELT);
+float armorHp() {
+    static const float TIER_HP[5] = {0, 20, 45, 80, 130}, PART[4] = {0.2f, 0.4f, 0.25f, 0.15f};
+    float hp = 0;
+    for (int i = 0; i < EQUIP_ARMOR; i++)
+        if (isArmorItem(equip[i].item)) hp += TIER_HP[(equip[i].item - ID_ARMOR) / 4 + 1] * PART[armorPart(equip[i].item)];
+    return hp;
+}
+bool hasTrinket(int t) {
+    for (int i = EQUIP_ARMOR; i < EQUIP_ARMOR + EQUIP_BELT; i++) if (equip[i].item == ID_TRINKET + t) return true;
+    return false;
+}
+void syncEquip() {
+    G.sprintBoots = hasTrinket(TR_SPRINT);
+    G.jumpBoots = hasTrinket(TR_JUMP);
+    G.dashBoots = hasTrinket(TR_DASH);
+    if (P.hp > P.maxHp()) P.hp = P.maxHp();
+}
 void syncInv() {
+    syncEquip();
     for (int i = 0; i < IT_COUNT; i++) inv[i] = 0;
     for (auto& s : pack)
         if (s.item >= 0 && s.item < IT_COUNT) inv[s.item] += s.count;
@@ -115,7 +135,8 @@ void updateDrops(float dt) {
         v3 to = P.pos + v3{0, PLAYER_MID, 0} - d.p;
         float dist = len(to);
         bool canTake = !dead && d.t > 0.8f && packRoom(d.item);
-        if (canTake && dist < 4.5f) {  // drift toward the player once they're close
+        float pull = hasTrinket(TR_MAGNET) ? 14.0f : 4.5f;
+        if (canTake && dist < pull) {  // drift toward the player once they're close
             d.v = d.v * std::exp(-dt * 6.0f) + to * (dt * 40.0f / std::max(dist, 0.5f));
         } else {
             d.v.y -= 20.0f * dt;
