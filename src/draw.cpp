@@ -702,9 +702,20 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         break;
     }
     case SH_LAMP:
-        addO(MESH_CYL, segment(o + v3{1, 0, 1}, o + v3{1, 2.0f, 1}, 0.08f), {0.4f, 0.3f, 0.2f}, 0.2f);
-        addO(MESH_SPHERE, translate(o + v3{1, 2.15f, 1}) * scale({0.22f, 0.22f, 0.22f}), {1.0f, 0.85f, 0.5f}, 0.5f, 0, 4.0f);
-        addB(MESH_SPHERE, translate(o + v3{1, 2.15f, 1}) * scale({0.6f, 0.6f, 0.6f}), {1.0f, 0.8f, 0.45f}, 0.12f, 0, 0, 3.0f);
+    {  // a lantern post: iron pole and foot, a brass-framed lantern with a glowing pane on each side
+        v3 iron{0.2f, 0.19f, 0.18f}, brass{0.62f, 0.45f, 0.2f}, L = o + v3{1, 2.15f, 1};
+        addO(MESH_CUBE, translate(o + v3{1, 0.06f, 1}) * scale({0.22f, 0.06f, 0.22f}), iron, 0.3f, 0.2f);
+        addO(MESH_CUBE, translate(o + v3{1, 0.95f, 1}) * scale({0.06f, 0.9f, 0.06f}), iron, 0.3f, 0.2f);
+        addO(MESH_CUBE, translate(L) * scale({0.15f, 0.17f, 0.15f}), {1.0f, 0.8f, 0.45f}, 0.5f, 0, 4.0f);
+        for (int k = 0; k < 4; k++) {
+            float sx = (k & 1) ? 0.17f : -0.17f, sz = (k & 2) ? 0.17f : -0.17f;
+            addO(MESH_CUBE, translate(L + v3{sx, 0, sz}) * scale({0.03f, 0.2f, 0.03f}), brass, 0.6f, 0.5f);
+        }
+        addO(MESH_CUBE, translate(L + v3{0, 0.22f, 0}) * scale({0.22f, 0.04f, 0.22f}), brass, 0.6f, 0.5f);
+        addO(MESH_CUBE, translate(L + v3{0, 0.3f, 0}) * scale({0.1f, 0.05f, 0.1f}), brass, 0.6f, 0.5f);
+        addO(MESH_CUBE, translate(L - v3{0, 0.21f, 0}) * scale({0.2f, 0.03f, 0.2f}), brass, 0.6f, 0.5f);
+        addB(MESH_SPHERE, translate(L) * scale({0.6f, 0.6f, 0.6f}), {1.0f, 0.8f, 0.45f}, 0.12f, 0, 0, 3.0f);
+    }
         break;
     }
 }
@@ -952,6 +963,46 @@ static void drawBoss() {
 // ============================================================ viewmodel
 static m4 viewBasis() { return basis(camR, camU, -camF, eye); }
 
+// Placeables that are flat in hand (drawn as their sprite slab); every other placeable shows its real 3D model.
+static bool flatPiece(int id) {
+    if (!isPieceItem(id)) return false;
+    PieceShape sh = PIECES[id - ID_PIECE].shape;
+    return sh == SH_DOOR || sh == SH_TORCH || sh == SH_LADDER || sh == SH_WIRE || sh == SH_FRAME || sh == SH_CANVAS || sh == SH_SAPLING;
+}
+// A placeable's real model, shrunk so its largest side is 1 and centred on M's origin.
+// Draws the piece as placed at the origin, then re-homes the instances it added (world UVs become object UVs).
+static void drawPieceModel(int id, const m4& M, bool view) {
+    Piece pc{};
+    pc.def = (uint8_t)(id - ID_PIECE);
+    pc.rot = PIECES[pc.def].shape == SH_TORCH ? 4 : 0;
+    std::vector<Box> bx;
+    pieceBoxes(pc, bx);
+    if (bx.empty()) return;
+    Box all = bx[0];
+    for (auto& b : bx) { all.mn = v3{std::min(all.mn.x, b.mn.x), std::min(all.mn.y, b.mn.y), std::min(all.mn.z, b.mn.z)}; all.mx = v3{std::max(all.mx.x, b.mx.x), std::max(all.mx.y, b.mx.y), std::max(all.mx.z, b.mx.z)}; }
+    v3 ext = all.mx - all.mn, ctr = (all.mn + all.mx) * 0.5f;
+    float k = 1.0f / std::max(0.01f, std::max(ext.x, std::max(ext.y, ext.z)));
+    m4 Pre = M * scale({k, k, k}) * translate(v3{0, 0, 0} - ctr);
+    size_t before[2][MESH_COUNT];
+    for (int m = 0; m < MESH_COUNT; m++) { before[0][m] = DL.opaque[m].size(); before[1][m] = DL.blend[m].size(); }
+    drawPiece(pc, false, true);
+    for (int pass = 0; pass < 2; pass++)
+        for (int m = 0; m < MESH_COUNT; m++) {
+            auto& list = pass == 0 ? DL.opaque[m] : DL.blend[m];
+            for (size_t i = before[pass][m]; i < list.size(); i++) {
+                Instance in = list[i];
+                m4 X;
+                memcpy(X.m, in.m, sizeof X.m);
+                X = Pre * X;
+                memcpy(in.m, X.m, sizeof in.m);
+                if (in.mat[3] >= 10.0f && in.mat[3] < 100.0f) in.mat[3] += 90.0f;  // world-aligned texture -> per-face
+                if (view) { if (pass == 0) DL.view[m].push_back(in); }  // glows and glass halos stay out of the hand
+                else list[i] = in;
+            }
+            if (view) list.resize(before[pass][m]);
+        }
+}
+
 static const uint8_t* iconSprite(int id);
 // An icon sprite built as a slab of little cubes (like a held item in a block game): one pixel thick,
 // same-coloured runs merged. Sprite plane: x right, y up, both -0.5..0.5; thickness 1/16 along z.
@@ -990,8 +1041,11 @@ static void drawViewmodel() {
     // Swing: rotate down-left through an arc (used by every hand tool).
     m4 S = C * translate({0.02f, -0.05f, 0.1f}) * rotZ(arc * 0.9f) * rotX(-0.9f + arc * -1.4f) * translate({0, 0.05f, 0});
     int held = heldItem();
-    const uint8_t* spr = held >= 0 ? iconSprite(held) : nullptr;
-    if (spr) {  // tools and items: the icon as a little voxel slab, held like a tool (head up and forward)
+    const uint8_t* spr = held >= 0 && (!isPieceItem(held) || flatPiece(held)) ? iconSprite(held) : nullptr;
+    if (isPieceItem(held) && !flatPiece(held)) {  // a placeable object: its real model, small, in the hand
+        m4 B = C * translate({0.02f, 0.0f - arc * 0.06f, -0.08f}) * rotX(0.3f + arc * 0.5f) * rotY(0.75f) * scale({0.2f, 0.2f, 0.2f});
+        drawPieceModel(held, B, true);
+    } else if (spr) {  // tools and items: the icon as a little voxel slab, held like a tool (head up and forward)
         float use = td.kind == TK_DRILL && mouseL ? std::sin((float)gtime * 25) * 0.01f : 0;
         bool gun = td.kind == TK_BLASTER || td.kind == TK_LANCE || td.kind == TK_DRILL;
         m4 B = gun ? C * translate({0.0f, 0.02f + use, -0.08f}) * rotY(-PI / 2) * rotZ(gun && td.kind != TK_LANCE ? 0.0f : -0.6f) * scale({0.42f, 0.42f, 0.42f})
@@ -1092,6 +1146,10 @@ void drawWorld() {
         float t = (float)gtime;
         v3 c = d.p + v3{0, 0.15f * std::sin(t * 3.0f + d.p.x), 0};
         int tl = itemTile(d.item);
+        if (isPieceItem(d.item) && !flatPiece(d.item) && len(d.p - eye) < 40) {
+            drawPieceModel(d.item, translate(c + v3{0, 0.2f, 0}) * rotY(t * 1.5f + d.p.z) * scale({0.6f, 0.6f, 0.6f}), false);
+            continue;
+        }
         const uint8_t* spr = tl < 0 ? iconSprite(d.item) : nullptr;
         if (spr && len(d.p - eye) < 40) { voxelSprite(spr, translate(c + v3{0, 0.25f, 0}) * rotY(t * 1.5f + d.p.z) * scale({0.75f, 0.75f, 0.75f}), 0); continue; }
         DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * rotY(t * 1.5f + d.p.z) * scale({0.28f, 0.28f, 0.28f}), itemColor(d.item), 1, 0.8f, 0.2f, tl >= 0 ? 0.0f : 0.25f, tl >= 0 ? 100.0f + tl : 0.0f));
