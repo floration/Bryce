@@ -160,14 +160,14 @@ static v3 terrainColor(float x, float z, float h, v3 n) {
     Biome b = biomeAt(x, z, h);
     float steep = 1.0f - n.y;
     float var = fbm(x * 0.02f, z * 0.02f, 2, 91);
-    v3 grass = lerp3(v3{0.30f, 0.46f, 0.15f}, v3{0.42f, 0.5f, 0.17f}, clampf(var + 0.5f, 0, 1));
+    v3 grass = lerp3(v3{0.32f, 0.45f, 0.17f}, v3{0.44f, 0.49f, 0.20f}, clampf(var + 0.5f, 0, 1));
     v3 forest{0.17f, 0.32f, 0.11f}, sand{0.82f, 0.72f, 0.5f}, red{0.72f, 0.36f, 0.2f};
-    v3 rock{0.48f, 0.44f, 0.40f}, snow{0.92f, 0.93f, 0.96f}, beach{0.86f, 0.8f, 0.6f}, mud{0.36f, 0.3f, 0.22f};
+    v3 rock{0.48f, 0.44f, 0.40f}, snow{0.93f, 0.92f, 0.89f}, beach{0.86f, 0.8f, 0.6f}, mud{0.36f, 0.3f, 0.22f};
     v3 ground = lerp3(grass, forest, smoothstepf(-0.02f, -0.18f, t));
     ground = lerp3(ground, lerp3(sand, red, smoothstepf(0.0f, 1.0f, std::fabs(std::sin(h * 0.12f)))), smoothstepf(0.14f, 0.28f, t));
     if (h < 2.5f) ground = lerp3(beach, ground, smoothstepf(1.0f, 2.5f, h));
     if (h < 0) ground = lerp3(mud, v3{0.45f, 0.42f, 0.33f}, clampf(var + 0.5f, 0, 1));
-    if (b == BIOME_JUNGLE) ground = lerp3(v3{0.16f, 0.5f, 0.1f}, v3{0.25f, 0.58f, 0.12f}, clampf(var + 0.5f, 0, 1));
+    if (b == BIOME_JUNGLE) ground = lerp3(v3{0.20f, 0.45f, 0.13f}, v3{0.28f, 0.52f, 0.15f}, clampf(var + 0.5f, 0, 1));
     if (b == BIOME_SAVANNA) ground = lerp3(v3{0.5f, 0.52f, 0.2f}, v3{0.6f, 0.56f, 0.24f}, clampf(var + 0.5f, 0, 1));
     if (b == BIOME_SWAMP && h >= 0) ground = lerp3(v3{0.26f, 0.34f, 0.16f}, v3{0.33f, 0.38f, 0.2f}, clampf(var + 0.5f, 0, 1));
     v3 c = lerp3(ground, b == BIOME_DESERT ? red * 0.85f : rock, smoothstepf(0.22f, 0.42f, steep));
@@ -765,33 +765,33 @@ Chunk* World::chunkAt(float x, float z) {
 // ---------- block mesher ----------
 v3 blockBaseColor(uint8_t t) {
     switch (t) {
-    case B_GRASS: return v3{0.36f, 0.56f, 0.24f};
+    case B_GRASS: return v3{0.40f, 0.54f, 0.25f};
     case B_DIRT: return v3{0.42f, 0.31f, 0.2f};
     case B_SAND: return v3{0.86f, 0.78f, 0.55f};
     case B_REDSAND: return v3{0.74f, 0.4f, 0.22f};
-    case B_SNOW: return v3{0.93f, 0.94f, 0.97f};
+    case B_SNOW: return v3{0.94f, 0.93f, 0.90f};
     case B_PLANKS: return v3{0.66f, 0.48f, 0.29f};
-    case B_BRICKS: return v3{0.5f, 0.5f, 0.52f};
+    case B_BRICKS: return v3{0.54f, 0.50f, 0.46f};
     case B_LOG: return v3{0.42f, 0.29f, 0.17f};
-    case B_LEAVES: return v3{0.26f, 0.5f, 0.14f};
-    case B_BIRCH_LEAVES: return v3{0.55f, 0.68f, 0.2f};
-    case B_NEEDLES: return v3{0.12f, 0.34f, 0.16f};
-    case B_BIRCH_LOG: return v3{0.85f, 0.85f, 0.8f};
+    case B_LEAVES: return v3{0.30f, 0.47f, 0.16f};
+    case B_BIRCH_LEAVES: return v3{0.55f, 0.63f, 0.24f};
+    case B_NEEDLES: return v3{0.17f, 0.33f, 0.17f};
+    case B_BIRCH_LOG: return v3{0.86f, 0.83f, 0.76f};
     case B_REDWOOD_LOG: return v3{0.5f, 0.24f, 0.14f};
     case B_PALM_LOG: return v3{0.55f, 0.42f, 0.28f};
-    case B_CACTUS: return v3{0.25f, 0.5f, 0.25f};
-    case B_COPPER_ORE: case B_IRON_ORE: case B_GOLD_ORE: case B_CRYSTAL_ORE: case B_RUBY_ORE: return v3{0.5f, 0.48f, 0.46f};
-    case B_COBBLE: return v3{0.5f, 0.49f, 0.47f};
-    case B_SMOOTH_STONE: return v3{0.6f, 0.6f, 0.6f};
-    case B_CLAY: return v3{0.6f, 0.62f, 0.68f};
-    case B_GLASS: return v3{0.85f, 0.95f, 1.0f};
-    case B_GRAVEL: return v3{0.52f, 0.5f, 0.48f};
+    case B_CACTUS: return v3{0.32f, 0.48f, 0.24f};
+    case B_COPPER_ORE: case B_IRON_ORE: case B_GOLD_ORE: case B_CRYSTAL_ORE: case B_RUBY_ORE: return v3{0.52f, 0.49f, 0.45f};
+    case B_COBBLE: return v3{0.52f, 0.49f, 0.45f};
+    case B_SMOOTH_STONE: return v3{0.62f, 0.60f, 0.56f};
+    case B_CLAY: return v3{0.64f, 0.60f, 0.58f};
+    case B_GLASS: return v3{0.88f, 0.94f, 0.92f};
+    case B_GRAVEL: return v3{0.54f, 0.50f, 0.46f};
     case B_RED_BRICKS: return v3{0.62f, 0.3f, 0.24f};
-    case B_BONE: return v3{0.9f, 0.88f, 0.8f};
+    case B_BONE: return v3{0.90f, 0.86f, 0.76f};
     case B_COPPER_BLOCK: case B_IRON_BLOCK: case B_GOLD_BLOCK: return v3{0.78f, 0.78f, 0.78f};  // the tile carries the metal tint
     case B_CRYSTAL_BLOCK: return v3{0.35f, 0.85f, 1.0f};
     case B_RUBY_BLOCK: return v3{0.95f, 0.18f, 0.3f};
-    default: return v3{0.5f, 0.48f, 0.46f};
+    default: return v3{0.52f, 0.49f, 0.45f};
     }
 }
 int blockTile(uint8_t t, int f) {

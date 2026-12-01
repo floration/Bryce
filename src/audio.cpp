@@ -93,14 +93,22 @@ float sfxSample(Voice& v) {
         for (int h = 1; h <= 4; h++) o += std::sin(TAU * f * h * tt) * std::exp(-tt * decay * (0.6f + 0.6f * h)) / (float)h;
         return o * std::min(1.0f, tt * 800.0f);
     };
+    // A small bell or struck metal: inharmonic partials, the higher ones dying faster.
+    auto bell = [&](float f, float tt, float decay) {
+        if (tt < 0) return 0.0f;
+        f *= p;
+        static const float R[4] = {1.0f, 2.76f, 5.40f, 8.93f}, A[4] = {1.0f, 0.5f, 0.25f, 0.12f};
+        float o = 0;
+        for (int h = 0; h < 4; h++) o += std::sin(TAU * f * R[h] * tt) * A[h] * std::exp(-tt * decay * (1.0f + h * 0.8f));
+        return o * std::min(1.0f, tt * 2000.0f);
+    };
     switch (v.type) {
-    case SFX_SHOOT: {
-        float f = 1400.0f * std::exp(-k * 5.0f) + 140.0f;
-        v.ph += f * p / SR; v.ph -= std::floor(v.ph);
-        float sq = v.ph < 0.5f ? 1.0f : -1.0f;
-        float env = std::exp(-k * 6.0f);
-        out = (sq * 0.35f + osc2(f * 0.5f) * 0.4f) * env + lowp(noise(), 0.3f) * std::exp(-k * 25.0f) * 0.6f;
-        out *= 0.55f;
+    case SFX_SHOOT: {  // a crystal shot: a sharp air crack with a glassy ring (the old world's crystal power)
+        float crack = lowp(noise(), 0.5f) * std::exp(-t * 60.0f);
+        float ring = bell(1320.0f, t, 18.0f);
+        float body = std::sin(TAU * v.ph) * std::exp(-k * 7.0f);
+        v.ph += (420.0f * std::exp(-k * 6.0f) + 110.0f) * p / SR; v.ph -= std::floor(v.ph);
+        out = (crack * 0.9f + ring * 0.35f + body * 0.45f) * 0.55f;
         break;
     }
     case SFX_HARVEST_WOOD: {
@@ -115,18 +123,13 @@ float sfxSample(Voice& v) {
         out = (v.hp * 0.5f + lowp(n, 0.2f) * 0.8f) * env * 0.6f;
         break;
     }
-    case SFX_HARVEST_ORE: {
-        float env = std::exp(-k * 7.0f);
-        out = (osc(1250.0f) * 0.4f + osc2(1870.0f) * 0.25f) * env + lowp(noise(), 0.3f) * std::exp(-k * 30.0f) * 0.5f;
-        out *= 0.5f;
+    case SFX_HARVEST_ORE: {  // pick on ore: a stone chip with a short metallic ring
+        float chip = lowp(noise(), 0.3f) * std::exp(-t * 70.0f);
+        out = (chip * 0.8f + bell(780.0f, t, 22.0f) * 0.35f) * 0.6f;
         break;
     }
-    case SFX_HARVEST_GEM: {
-        float env = std::exp(-k * 4.0f);
-        float m = std::sin(TAU * v.ph2 * 3.5f);
-        v.ph2 += 900.0f * p / SR; v.ph2 -= std::floor(v.ph2);
-        v.ph += (1800.0f + m * 600.0f * env) * p / SR; v.ph -= std::floor(v.ph);
-        out = std::sin(TAU * v.ph) * env * 0.3f;
+    case SFX_HARVEST_GEM: {  // crystal: a clear chime that rings on
+        out = (bell(1046.5f, t, 6.0f) * 0.3f + bell(1568.0f, t, 8.0f) * 0.15f + lowp(noise(), 0.3f) * std::exp(-t * 80.0f) * 0.4f) * 0.7f;
         break;
     }
     case SFX_BREAK: {
@@ -136,10 +139,10 @@ float sfxSample(Voice& v) {
         out = (lowp(noise(), 0.08f + 0.2f * (1 - k)) * 1.8f * env + thump * 0.8f) * 0.6f;
         break;
     }
-    case SFX_MOB_HIT: {
-        float f = 520.0f * std::exp(-k * 3.0f) + 200.0f;
-        float env = std::exp(-k * 8.0f);
-        out = (osc(f) * 0.6f + lowp(noise(), 0.4f) * 0.3f * std::exp(-k * 20.0f)) * env * 0.6f;
+    case SFX_MOB_HIT: {  // a blow landing: a dull thump with a scuff
+        float thump = std::sin(TAU * v.ph) * std::exp(-k * 10.0f);
+        v.ph += (180.0f * std::exp(-k * 8.0f) + 70.0f) * p / SR; v.ph -= std::floor(v.ph);
+        out = (thump * 0.8f + lowp(noise(), 0.25f) * std::exp(-k * 14.0f) * 0.7f) * 0.6f;
         break;
     }
     case SFX_MOB_DIE: {
@@ -238,8 +241,8 @@ float sfxSample(Voice& v) {
         out = osc(f) * std::sin(3.14159f * k) * 0.25f;
         break;
     }
-    case SFX_HITMARK: {
-        out = (osc(1800.0f) * 0.5f + osc2(2700.0f) * 0.3f) * std::exp(-k * 6.0f) * 0.3f;
+    case SFX_HITMARK: {  // confirm tick: a small, bright wooden knock
+        out = (pluck(1174.7f, t, 40.0f) * 0.3f + lowp(noise(), 0.6f) * std::exp(-t * 600.0f) * 0.4f) * 0.8f;
         break;
     }
     default: break;
@@ -352,7 +355,7 @@ float noteSample(Note& n, float& panOut) {
         float env = a * r;
         float s = 0;
         for (int i = 0; i < 3; i++) {
-            float det = 1.0f + (i - 1) * 0.004f;
+            float det = (1.0f + (i - 1) * 0.004f) * (1.0f + 0.003f * std::sin(TAU * 4.8f * t + i) * clamp01(t / 1.2f));  // bowed: a little vibrato
             float ph = adv(i, n.freq * det);
             s += (2.0f * ph - 1.0f);
         }
@@ -368,20 +371,16 @@ float noteSample(Note& n, float& panOut) {
         if (t > d + 3.0f) n.on = false;
         break;
     }
-    case I_BASS: {
-        float env = clamp01(t / 0.01f) * std::exp(-t * 2.2f);
-        float s = std::sin(TAU * adv(0, n.freq));
-        float tri = std::fabs(adv(1, n.freq) * 4.0f - 2.0f) - 1.0f;
-        out = (s * 0.8f + tri * 0.25f) * env;
+    case I_BASS: {  // plucked low string
+        float o = std::sin(TAU * adv(0, n.freq)) + 0.35f * std::sin(TAU * adv(1, n.freq * 2.0f)) * std::exp(-t * 6.0f);
+        out = o * clamp01(t / 0.006f) * std::exp(-t * 2.4f) * 0.85f;
         if (t > d) n.on = false;
         break;
     }
-    case I_BELL: {
-        float env = clamp01(t / 0.004f) * std::exp(-t * 2.5f);
-        float mod = std::sin(TAU * adv(1, n.freq * 3.5f)) * 2.5f * std::exp(-t * 4.0f);
-        n.ph[0] += n.freq / SR;
-        n.ph[0] -= std::floor(n.ph[0]);
-        out = std::sin(TAU * n.ph[0] + mod) * env;
+    case I_BELL: {  // plucked string (harp / guitar): harmonics with the bright ones fading first
+        float o = 0;
+        for (int h = 1; h <= 5; h++) o += std::sin(TAU * n.freq * h * t + h) * std::exp(-t * (1.2f + 1.6f * h)) / (float)h;
+        out = o * clamp01(t / 0.003f) * 1.1f;
         if (t > d) n.on = false;
         break;
     }
@@ -394,9 +393,10 @@ float noteSample(Note& n, float& panOut) {
         if (t > d + 0.4f) n.on = false;
         break;
     }
-    case I_KICK: {
-        float f = 45.0f + 120.0f * std::exp(-t * 30.0f);
-        out = std::sin(TAU * adv(0, f)) * std::exp(-t * 7.0f);
+    case I_KICK: {  // frame drum: a low skin thump with a soft slap
+        float f = 62.0f + 70.0f * std::exp(-t * 18.0f);
+        n.lp += 0.2f * (noise() - n.lp);
+        out = std::sin(TAU * adv(0, f)) * std::exp(-t * 9.0f) + n.lp * std::exp(-t * 40.0f) * 0.8f;
         if (t > d) n.on = false;
         break;
     }
