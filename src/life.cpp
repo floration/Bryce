@@ -126,7 +126,7 @@ static bool spawnCritter(int type, float night) {
     case CR_DEER: {
         float d = rng.range(25, 70);
         float x = P.pos.x + std::cos(a) * d, z = P.pos.z + std::sin(a) * d;
-        if (!landOk(x, z) || safeZone({x, 0, z}, 0, nullptr)) return false;
+        if (!landOk(x, z) || safeZone({x, terrainHeight(x, z), z}, 0, nullptr)) return false;
         Biome b = biomeAt(x, z, terrainHeight(x, z));
         if (b == BIOME_DESERT || b == BIOME_SNOW) return false;
         c.p = {x, terrainHeight(x, z), z};

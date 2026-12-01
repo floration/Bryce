@@ -266,6 +266,12 @@ static void updateCrafter(const Piece& p, float dt) {
     int ri = matchRecipe(g, 3);
     if (ri < 0 || RECIPES[ri].kind != RK_ITEM || !recipeUnlocked(ri)) return;
     const Recipe& r = RECIPES[ri];
+    if (r.station == ST_FORGE || r.station == ST_ANVIL) {  // forge/anvil recipes need that station next to the crafter
+        int want = r.station == ST_FORGE ? SH_FORGE : SH_ANVIL;
+        bool stationNear = false;
+        for (auto& q : pieces) if (PIECES[q.def].shape == want && len(pieceCenter(q) - pieceCenter(p)) < 7) stationNear = true;
+        if (!stationNear) return;
+    }
     int fx, fy, fz;
     frontOf(p, fx, fy, fz);
     int left = insertAt(p.x, p.y, p.z, fx, fy, fz, r.value, r.count);

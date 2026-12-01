@@ -121,7 +121,12 @@ Texel paint(int t, int x, int y) {
         if (s3 > 0.62f && h(x + 1, y + 1, t) < 0.4f) v *= 1.15f;
         break;
     }
-    case TL_NEEDLES: v = ((x + y * 3) % 4 == 0) ? 1.15f + 0.1f * n : 0.7f + 0.35f * c; break;
+    case TL_NEEDLES: {  // short broken needle strokes instead of one continuous diagonal
+        bool stroke = ((x + y * 3) % 4 == 0) && h(x / 3, y / 2, t + 11) > 0.3f;
+        v = stroke ? 1.12f + 0.1f * n : 0.72f + 0.3f * c;
+        if (n < 0.05f) v *= 0.75f;
+        break;
+    }
     case TL_CACTUS:
         v = (x == 2 || x == 7 || x == 12) ? 0.72f : 1.0f + 0.12f * n;
         if ((x == 2 || x == 7 || x == 12) && y % 4 == 1) v = 1.6f;  // spines
@@ -135,12 +140,16 @@ Texel paint(int t, int x, int y) {
     case TL_CHEST_TOP: v = (x <= 1 || x >= 14 || y <= 1 || y >= 14) ? 0.68f : 0.95f + 0.1f * h(x / 3, y, t) + 0.05f * n; break;
     case TL_ORE_COPPER: case TL_ORE_IRON: case TL_ORE_GOLD: case TL_ORE_CRYSTAL: case TL_ORE_RUBY: {
         // stone with coloured flecks; the vertex colour is the stone grey, so flecks are ore/stone ratios
-        static const float OC[5][3] = {{0.95f, 0.5f, 0.25f}, {0.85f, 0.72f, 0.62f}, {1.0f, 0.82f, 0.2f}, {0.35f, 0.9f, 1.0f}, {1.0f, 0.15f, 0.3f}};
+        static const float OC[5][3] = {{0.95f, 0.5f, 0.25f}, {0.92f, 0.8f, 0.68f}, {1.0f, 0.82f, 0.2f}, {0.35f, 0.9f, 1.0f}, {1.0f, 0.15f, 0.3f}};
         const float* oc = OC[t - TL_ORE_COPPER];
-        v = 0.8f + 0.3f * h(x, y, TL_STONE);
-        if (h(x / 3, y / 3, TL_STONE + 9) > 0.72f) v *= 0.8f;
-        bool fleck = h(x / 2, y / 2, t + 50) > 0.6f && h(x, y, t + 70) > 0.3f;
-        if (fleck) { r = oc[0] / 0.5f; g = oc[1] / 0.48f; b = oc[2] / 0.46f; v = h(x, y, t + 90) > 0.5f ? 0.95f : 0.78f; }
+        // same soft blotches as plain stone, so ore blocks sit in the rock instead of looking grainier
+        v = 0.78f + 0.26f * smooth((float)x, (float)y, TL_STONE, 8) + 0.12f * n;
+        if (smooth((float)x + 3, (float)y, TL_STONE + 5, 4) > 0.72f) v *= 0.84f;
+        // flecks in a few clusters, each with a dark rim so they read against the stone
+        bool fleck = h(x / 2, y / 2, t + 50) > 0.7f && h(x, y, t + 70) > 0.3f;
+        bool rimFleck = !fleck && (h((x + 1) / 2, y / 2, t + 50) > 0.7f || h(x / 2, (y + 1) / 2, t + 50) > 0.7f);
+        if (rimFleck) v *= 0.7f;
+        if (fleck) { r = oc[0] / 0.5f; g = oc[1] / 0.48f; b = oc[2] / 0.46f; v = (h(x, y, t + 90) > 0.5f ? 0.95f : 0.78f) * (t == TL_ORE_IRON ? 1.12f : 1.0f); }
         break;
     }
     case TL_FURNACE_SIDE: case TL_FURNACE_FRONT: case TL_FURNACE_TOP: {
@@ -216,7 +225,7 @@ Texel paint(int t, int x, int y) {
         v = (x == 0 || x == 15 || y == 0 || y == 15) ? 1.05f : 1.4f;
         break;
     }
-    case TL_GRAVEL: v = n < 0.18f ? 0.45f : 0.6f + 0.55f * h(x / 2, y / 2, t) + 0.1f * n; break;
+    case TL_GRAVEL: v = n < 0.14f ? 0.58f : 0.72f + 0.38f * h(x / 2, y / 2, t) + 0.08f * n; break;  // softer contrast
     case TL_RED_BRICKS: {
         int row = y / 4;
         if (mortar(x, y, 4, 8)) { r = 1.4f; g = 2.2f; b = 2.3f; v = 0.72f; break; }  // pale mortar against the red tint

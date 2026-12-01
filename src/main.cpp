@@ -359,6 +359,7 @@ static void breakResource(Resource& target, int toolId) {
 static float harvestRate(int toolId, const ResDef& def) {
     const ToolDef& t = TOOLS[toolId];
     if (t.tier < def.tier) return 0;
+    if (def.tier > 0 && !def.tree && t.kind != TK_PICK && t.kind != TK_DRILL) return 0;  // ore veins need a pick or drill
     float p = t.power;
     if (t.kind == TK_AXE && def.tree) p *= 1.6f;
     if ((t.kind == TK_PICK || t.kind == TK_DRILL) && def.tree) p *= 0.7f;
@@ -446,7 +447,7 @@ static bool harvest(float dt) {
     if (swingT <= 0.05f) swingT = 1.0f;
     float rate = harvestRate(tid, def);
     if (rate <= 0) {
-        static const char* need[5] = {"", "Needs a stone-tier tool", "Needs a copper-tier tool", "Needs an iron-tier tool", "Needs a crystal-tier tool"};
+        static const char* need[5] = {"", "Needs a stone pickaxe", "Needs a copper pickaxe", "Needs an iron drill", "Needs a crystal drill"};
         hudHint = need[def.tier];
         harvestTick -= dt;
         if (harvestTick <= 0) { harvestTick = 0.5f; audio::play(SFX_HARVEST_STONE, 0.4f, 1.6f); }
