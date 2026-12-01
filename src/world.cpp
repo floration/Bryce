@@ -1259,7 +1259,7 @@ static void genObjects(Chunk& c) {
             break;
         default: break;
         }
-        if (type < 0 || (type >= RES_COPPER && type <= RES_RUBY)) continue;  // ores live underground as blocks now
+        if (type < 0 || type == RES_ROCK || (type >= RES_COPPER && type <= RES_RUBY)) continue;  // no boulders; ores live underground as blocks now
         Resource res{};
         res.type = (uint8_t)type;
         res.scale = RES_DEFS[type].tree ? rng.range(0.8f, 1.35f) : rng.range(0.7f, 1.3f);
