@@ -73,6 +73,7 @@ float sfxDuration(Sfx s) {
     case SFX_CHIRP: return 0.45f;
     case SFX_CRITTER: return 0.15f;
     case SFX_HITMARK: return 0.06f;
+    case SFX_PLACE: return 0.16f;
     default: return 0.1f;
     }
 }
@@ -164,6 +165,13 @@ float sfxSample(Voice& v) {
     case SFX_STEP: {
         float env = std::exp(-k * 10.0f);
         out = (lowp(noise(), 0.07f) * 2.0f + osc(70.0f) * 0.4f) * env * (v.type == SFX_LAND ? 0.6f : 0.22f);
+        break;
+    }
+    case SFX_PLACE: {  // setting a block down: a solid knock (pitch picks the material) with a short gritty click
+        float thump = std::sin(TAU * v.ph) * std::exp(-k * 14.0f);
+        v.ph += (260.0f * std::exp(-k * 6.0f) + 90.0f) * p / SR; v.ph -= std::floor(v.ph);
+        float click = lowp(noise(), 0.35f) * std::exp(-k * 45.0f);
+        out = (thump * 0.75f + click * 1.1f + lowp(noise(), 0.1f) * std::exp(-k * 12.0f) * 0.6f) * 0.55f;
         break;
     }
     case SFX_HOP: {

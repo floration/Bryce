@@ -876,7 +876,10 @@ void updateBuild(float dt, bool place) {
     if (def && def->shape == SH_BED) { int hx, hz; bedHead(g.rot, hx, hz); removeDecorAt(c[0] + hx, c[1], c[2] + hz); }
     if (ghostVoxel) {
         W.setBlock(R, c[0], c[1], c[2], vox);
-        audio::play(vox == B_STONE || vox == B_BRICKS ? SFX_HARVEST_STONE : SFX_STEP, 0.9f, 0.8f);
+        bool hardB = vox == B_STONE || vox == B_BRICKS || vox == B_COBBLE || vox == B_SMOOTH_STONE || vox == B_RED_BRICKS || isOre(vox) || (vox >= B_COPPER_BLOCK && vox <= B_RUBY_BLOCK) || vox == B_BONE;
+        bool woodB = isLogBlock(vox) || vox == B_PLANKS || vox == B_CACTUS;
+        float pitch = vox == B_GLASS ? 1.6f : hardB ? 1.15f : woodB ? 0.9f : 0.7f;  // soft blocks (dirt, sand, leaves) knock low
+        audio::play(SFX_PLACE, 0.9f, pitch * rng.range(0.95f, 1.05f));
         return;
     }
     pieces.push_back(g);
@@ -890,7 +893,7 @@ void updateBuild(float dt, bool place) {
     if (machineSlots(def->shape)) chests[chestKey(g)] = std::vector<Slot>(machineSlots(def->shape));
 
     if (def->shape == SH_CAMPFIRE) msg("The fire keeps wild creatures away.", {1, 0.75f, 0.4f});
-    audio::play(def->tile == TL_STONE || def->tile == TL_BRICKS ? SFX_HARVEST_STONE : SFX_HARVEST_WOOD, 0.9f, 1.1f);
+    audio::play(SFX_PLACE, 0.9f, (def->tile == TL_STONE || def->tile == TL_BRICKS ? 1.15f : 0.9f) * rng.range(0.95f, 1.05f));
 }
 
 // Hold LMB on a block or placed piece to break it; it drops as an item.
