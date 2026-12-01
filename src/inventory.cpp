@@ -198,6 +198,7 @@ int smeltResult(int item) {
     case IT_CLAY: return IT_RED_BRICKS;     // clay -> bricks
     case IT_SAND: case IT_RED_SAND: return IT_GLASS;  // sand -> glass
     case IT_RAW_MEAT: return IT_COOKED_MEAT;  // cook meat
+    case IT_RAW_FISH: return IT_COOKED_FISH;
     default: return -1;
     }
 }

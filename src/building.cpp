@@ -72,6 +72,7 @@ const ToolDef TOOLS[TOOL_COUNT] = {
     {"Wooden Pick", TK_PICK, 7, 2.6f, 0.55f, 1.0f, 0, false, false, {0.66f, 0.48f, 0.29f}},
     {"Wooden Sword", TK_SWORD, 16, 2.9f, 0.45f, 0.5f, 0, false, false, {0.66f, 0.48f, 0.29f}},
     {"Shears", TK_SHEARS, 3, 2.4f, 0.4f, 0.4f, 0, false, false, {0.8f, 0.82f, 0.88f}},
+    {"Fishing rod", TK_ROD, 2, 2.4f, 0.4f, 0.3f, 0, false, false, {0.6f, 0.45f, 0.28f}},
     {"Hand", TK_HAND, 4, 2.4f, 0.4f, 0.5f, 0, false, false, {0.85f, 0.68f, 0.55f}},
 };
 const ArmorDef ARMOR[5] = {{"No armor", 0}, {"Gel Armor", 20}, {"Copper Armor", 45}, {"Iron Armor", 80}, {"Crystal Armor", 130}};
@@ -402,6 +403,7 @@ Recipe RECIPES[] = {
     {"Auto crafter", "Powered: crafts from a template you lay out (keeps one of each)", ST_HAND, "III/IZI/ICI", RK_ITEM, PI_(P_CRAFTER), 0, 1},
     {"Laser turret", "Powered (0.5): shoots monsters within 10 blocks", ST_FORGE, ".X./ICI/III", RK_ITEM, PI_(P_TURRET), 0, 1},
     {"Harvester", "Powered (1): reaps ripe wheat in a 5x5 patch in front and replants it; output goes behind", ST_FORGE, "IKI/ICI/IQI", RK_ITEM, PI_(P_HARVESTER), 0, 1},
+    {"Fishing rod", "RMB: cast into water; RMB again when the bobber dips", ST_HAND, "..K/.KU/K.U", RK_ITEM, ID_TOOL + T_ROD, 0, 1},
     {"Bread", "Three wheat in a row. Restores 30 HP", ST_HAND, "QQQ", RK_ITEM, IT_BREAD, 0, 1},
     {"Storage crate", "50 slots. Crates that touch each other or a terminal pool their storage", ST_HAND, "PIP/IHI/PIP", RK_ITEM, PI_(P_CRATE), 0, 1},
     {"Storage terminal", "Powered (1): see, take from and craft with everything in its connected crates", ST_FORGE, "WXW/ICI/IHI", RK_ITEM, PI_(P_TERMINAL), 0, 1},
@@ -1128,7 +1130,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 22;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 23;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -1235,7 +1237,7 @@ bool loadGame() {
         G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
         G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
     }
-    for (int i = 0; ok && i < (ver >= 22 ? (int)IT_COUNT : ver >= 19 ? (int)IT_WHEAT_SEEDS : ver >= 18 ? 36 : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 23 ? (int)IT_COUNT : ver >= 22 ? (int)IT_RAW_FISH : ver >= 19 ? (int)IT_WHEAT_SEEDS : ver >= 18 ? 36 : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {

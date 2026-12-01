@@ -54,7 +54,7 @@ enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY,
            IT_BONE, IT_BONEMEAL, IT_BONE_BLOCK, IT_RAW_MEAT, IT_COOKED_MEAT, IT_LEATHER,
            IT_COPPER_BLOCK, IT_IRON_BLOCK, IT_GOLD_BLOCK, IT_CRYSTAL_BLOCK, IT_RUBY_BLOCK,
            IT_BIRCH_LOG, IT_REDWOOD_LOG, IT_PALM_LOG, IT_RED_SAND,
-           IT_WHEAT_SEEDS, IT_WHEAT, IT_BREAD, IT_COUNT };
+           IT_WHEAT_SEEDS, IT_WHEAT, IT_BREAD, IT_RAW_FISH, IT_COOKED_FISH, IT_COUNT };
 inline bool isLogItem(int i) { return i == IT_WOOD || i == IT_BIRCH_LOG || i == IT_REDWOOD_LOG || i == IT_PALM_LOG; }
 int foodValue(int item);  // HP restored when eaten (0 = not food)  // raw ores are smelted into ingots in a furnace
 // Resource items that can be placed as full blocks (B_AIR if not placeable).

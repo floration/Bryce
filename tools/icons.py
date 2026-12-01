@@ -1080,6 +1080,43 @@ S['harvester'] = """
 ................
 ................"""
 
+
+S['rod'] = """
+.............oo.
+............ojo.
+...........ojHo.
+..........ojHo5.
+.........ojHo..5
+........ojHo...5
+.......ojHo....5
+......ojHo.....5
+.....ojHo......5
+....ojHo.......5
+...o66o........5
+..ojHo........o5
+.ojHo........o44
+.oHo..........o.
+..o.............
+................"""
+
+S['fish'] = """
+................
+................
+................
+................
+.....oooooo...oo
+...oo344w44o.o4o
+..o3o44444443o3o
+.o34w444444443oo
+.o344444444443o.
+.o233444444333oo
+..o2233333322o3o
+...oo222222oo.o2
+.....oooooo...oo
+................
+................
+................"""
+
 # ---- palettes (dark -> light) ----
 WOOD = ['5a3c22', '845b35', 'ab7e51']             # h H j
 OUT = '1e1712'
@@ -1104,6 +1141,8 @@ P = {
     'wheat':   ['7a5a1c', 'a8822e', 'cfa848', 'ead07a'],
     'bread':   ['6b3a18', '9a5a28', 'c4843c', 'e0aa62'],
     'seed':    ['5a4a22', '7d6a30', 'a08a44', 'c4ae66'],
+    'fish':    ['3f5560', '5f7f8a', '8aa8ae', 'c4d6d4'],
+    'cookedfish': ['6b3a18', '9a5a28', 'c4843c', 'e0aa62'],
     'gelarm':  ['3f6e2a', '5e9638', '84bc52', 'b8e08a'],
 }
 SEC = {
@@ -1119,6 +1158,7 @@ SEC = {
     'canvas': ['b8ac94', '7fa05a', 'e6dfcf'],
     'copper': ['6b3320', 'c46a3a', 'e09060'],
     'stone':  ['4a4540', '7d756b', '9b9387'],
+    'line':   ['d9d2c0', 'd9d2c0', 'd9d2c0'],
     'leather': ['4e3020', '8f5c38', 'b07a4f'],
 }
 
@@ -1130,6 +1170,7 @@ ITEMS = [
     ('IT_BERRY', 'berry', 'berry', 'wood'),
     ('IT_RAW_COPPER', 'rawore', 'copper', 'stone'), ('IT_RAW_IRON', 'rawore', 'iron', 'stone'), ('IT_RAW_GOLD', 'rawore', 'gold', 'stone'),
     ('IT_WHEAT_SEEDS', 'seeds', 'seed', 'none'), ('IT_WHEAT', 'wheat', 'wheat', 'wood'), ('IT_BREAD', 'bread', 'bread', 'none'),
+    ('IT_RAW_FISH', 'fish', 'fish', 'none'), ('IT_COOKED_FISH', 'fish', 'cookedfish', 'none'),
     ('IT_STICK', 'stick', 'wood', 'none'), ('IT_BUCKET', 'bucket', 'iron', 'iron'), ('IT_WATER_BUCKET', 'wbucket', 'iron', 'water'),
     ('IT_BONE', 'bone', 'bone', 'none'), ('IT_BONEMEAL', 'bonemeal', 'bone', 'leather'),
     ('IT_RAW_MEAT', 'meat', 'rawmeat', 'none'), ('IT_COOKED_MEAT', 'meat', 'cooked', 'none'), ('IT_LEATHER', 'leather', 'leather', 'none'),
@@ -1138,7 +1179,7 @@ ITEMS = [
     ('TOOL+3', 'sword', 'copper', 'grip'), ('TOOL+4', 'pick', 'copper', 'none'), ('TOOL+5', 'sword', 'iron', 'grip'),
     ('TOOL+6', 'drill', 'iron', 'iron'), ('TOOL+7', 'blaster', 'crystal', 'copper'), ('TOOL+8', 'drill', 'crystal', 'iron'),
     ('TOOL+9', 'lance', 'ruby', 'crystal'), ('TOOL+10', 'axe', 'wood', 'none'), ('TOOL+11', 'pick', 'wood', 'none'),
-    ('TOOL+12', 'sword', 'wood', 'grip'), ('TOOL+13', 'shears', 'iron', 'grip'),
+    ('TOOL+12', 'sword', 'wood', 'grip'), ('TOOL+13', 'shears', 'iron', 'grip'), ('TOOL+14', 'rod', 'iron', 'line'),
     # armor: tier (gel, copper, iron, crystal, leather) x part (helmet, chest, legs, boots)
 ] + [('ARMOR+%d' % (t * 4 + p), part, mat, 'iron' if t < 4 else 'wood')
      for t, mat in enumerate(['gelarm', 'copper', 'iron', 'crystal', 'leather'])

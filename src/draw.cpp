@@ -1280,6 +1280,13 @@ void drawWorld() {
         if (spr && len(d.p - eye) < 40) { voxelSprite(spr, translate(c + v3{0, 0.25f, 0}) * rotY(t * 1.5f + d.p.z) * scale({0.75f, 0.75f, 0.75f}), 0); continue; }
         DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * rotY(t * 1.5f + d.p.z) * scale({0.28f, 0.28f, 0.28f}), itemColor(d.item), 1, 0.8f, 0.2f, tl >= 0 ? 0.0f : 0.25f, tl >= 0 ? 100.0f + tl : 0.0f));
     }
+    if (g_bobber.active) {  // fishing: a red-and-cream bobber and a thin line back to the rod tip
+        v3 bp = g_bobber.p;
+        addO(MESH_CUBE, translate(bp + v3{0, 0.06f, 0}) * scale({0.09f, 0.06f, 0.09f}), {0.9f, 0.86f, 0.76f}, 0.5f);
+        addO(MESH_CUBE, translate(bp - v3{0, 0.05f, 0}) * scale({0.09f, 0.06f, 0.09f}), {0.72f, 0.2f, 0.14f}, 0.5f);
+        v3 tip = eye + camR * 0.35f + camU * 0.05f + camF * 1.1f;
+        addO(MESH_CYL, segment(tip, bp + v3{0, 0.1f, 0}, 0.008f), {0.85f, 0.82f, 0.74f}, 0.3f);
+    }
     for (auto& p : projs) addB(MESH_SPHERE, translate(p.p) * scale({p.r, p.r, p.r}), p.col, 0.9f, 0.6f, 0, 1.5f);
     for (auto& p : parts) {
         float a = clampf(p.life / p.max * 2, 0, 1);

@@ -100,6 +100,46 @@ bool g_running = true, g_captured = false, g_smoke = false;
 float g_cloudCover = 0.45f;  // sky cloud cover 0.12..0.85 (drives solar output too)
 float g_crouch = 0;  // 0 standing .. 1 crouched (smoothed)
 bool g_pickReq = false;  // middle click this frame
+Bobber g_bobber;
+static int g_bitesSeen = 0;  // for the -fish test
+// The bobber flies, lands, floats on water and waits for a bite (5-15 s, sooner in rain). A bite dips it for
+// about a second: reel in then to land the catch. It snaps back if you switch away from the rod or walk off.
+static void updateBobber(float dt) {
+    Bobber& b = g_bobber;
+    if (!b.active) return;
+    extern float g_rain;
+    if (curTool() != T_ROD || len(b.p - P.pos) > 40.0f || dead) { b.active = false; return; }
+    int x = vfloor(b.p.x), y = vfloor(b.p.y), z = vfloor(b.p.z);
+    int L = liquidAt(x, y, z);
+    if (!b.inWater) {
+        b.v.y -= GRAVITY * 0.6f * dt;
+        b.p += b.v * dt;
+        if (L > 0) {  // splash down
+            b.inWater = true;
+            b.v = {0, 0, 0};
+            b.biteT = rng.range(5.0f, 15.0f) * (1.0f - 0.4f * g_rain);
+            playAt(SFX_SPLASH, b.p, 0.35f, 1.6f);
+        } else if (solidAt(x, y, z)) { b.v = {0, 0, 0}; b.p.y = (y + 1) * VOX; }  // resting on the ground: nothing will bite
+        return;
+    }
+    float surf = y * VOX + VOX * 0.875f * (L == 8 ? 1.0f : L / 8.0f);
+    if (L <= 0) surf = b.p.y;
+    float bob = std::sin((float)gtime * 3.0f) * 0.04f;
+    if (b.bitingT > 0) {
+        b.bitingT -= dt;
+        b.p.y = surf - 0.25f;  // pulled under
+        if (b.bitingT <= 0) b.biteT = rng.range(5.0f, 15.0f);  // got away
+    } else {
+        b.p.y = surf + bob;
+        b.biteT -= dt;
+        if (b.biteT <= 0) {
+            b.bitingT = 1.0f;
+            g_bitesSeen++;
+            playAt(SFX_SPLASH, b.p, 0.6f, 2.0f);
+            burst(b.p, {0.8f, 0.9f, 1.0f}, 10, 2, 0.05f, 0.5f, true, 0.2f);
+        }
+    }
+}
 int g_menuWheel = 0;     // mouse wheel turned while a menu is open (draw.cpp consumes it)
 // Frame spike profiler: section times (ms) of the current frame, logged when a frame runs long.
 static double g_prof[8];
@@ -909,6 +949,27 @@ static void updatePlayer(float dt) {
             g_openInventory = true;
             rUsed = true;
         } else if (!sneak && openChest()) rUsed = true;
+        else if (curTool() == T_ROD) {  // fishing: cast, or reel in (a catch if it's biting)
+            Bobber& b = g_bobber;
+            if (!b.active) {
+                b = Bobber{};
+                b.active = true;
+                b.p = eye + camF * 0.8f;
+                b.v = camF * 16.0f + v3{0, 4.0f, 0};
+                audio::play(SFX_JUMP, 0.4f, 1.8f);
+            } else {
+                if (b.inWater && b.bitingT > 0) {
+                    float r = rng.f();
+                    int item = r < 0.82f ? IT_RAW_FISH : r < 0.9f ? IT_BONE : r < 0.96f ? IT_LEATHER : IT_STICK;
+                    addItem((Item)item, 1);
+                    msg(std::string("Caught: ") + itemName(item), {0.7f, 0.85f, 0.9f});
+                    audio::play(SFX_PICKUP, 0.8f);
+                    burst(b.p, {0.8f, 0.9f, 1.0f}, 12, 3, 0.06f, 0.6f, true, 0.2f);
+                } else audio::play(SFX_UI, 0.3f, 0.8f);
+                b.active = false;
+            }
+            rUsed = true;
+        }
         else if (heldItem() >= 0 && foodValue(heldItem()) > 0) { eatFood(slot); rUsed = true; }
         else if (heldItem() == IT_BONEMEAL) {  // grow a sapling now, or sprout grass and flowers around a grass block
             int si = aimedShape(SH_SAPLING);
@@ -1618,6 +1679,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             profMark(1);
             updateFurnaces(dt);
             updateLiquids(dt);
+            updateBobber(dt);
             updateAutomation(dt);
             profMark(3);
             g_sleepFade = std::max(0.0f, g_sleepFade - dt * 0.5f);
@@ -1829,6 +1891,19 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             for (auto& pc : pieces) if (PIECES[pc.def].shape == SH_CROP) ((pc.rot & 3) == 3 ? ripe : young)++;
             logf("harvest test: %d wheat in the chest behind, %d ripe left, %d replanted%c", wheat, ripe, young, 10);
         }
+        if (frame == 10 && strstr(cmdLine, "-fish")) {  // test: a little pond in front, rod in hand, bobber cast into it
+            v3 f = norm(v3{camF.x, 0, camF.z});
+            int cx = vfloor(P.pos.x + f.x * 7), cz = vfloor(P.pos.z + f.z * 7), cy = surfaceTop(cx, cz);
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++) { W.setBlock(R, cx + dx, cy - 1, cz + dz, B_AIR); setLiquid(cx + dx, cy - 1, cz + dz, 8); }
+            for (int k = 0; k < HOTBAR; k++) pack[k] = Slot{(int16_t)(ID_TOOL + T_ROD), 1};  // the smoke test cycles slots
+            slot = 0;
+            g_bobber = Bobber{};
+            g_bobber.active = true;
+            g_bobber.p = v3{(cx + 0.5f) * VOX, cy * VOX + 1.0f, (cz + 0.5f) * VOX};
+        }
+        if (strstr(cmdLine, "-fish") && frame == smokeFrames - 2)
+            logf("fish test: bobber %s, in water %d, bites %d, at %.1f %.1f %.1f liquid %d%c", g_bobber.active ? "out" : "gone", (int)g_bobber.inWater, g_bitesSeen, g_bobber.p.x, g_bobber.p.y, g_bobber.p.z, liquidAt(vfloor(g_bobber.p.x), vfloor(g_bobber.p.y), vfloor(g_bobber.p.z)), 10);
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
             v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});

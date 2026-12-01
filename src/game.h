@@ -8,10 +8,10 @@
 
 // ---------------- gear ----------------
 // Every tool can attack, harvest and dig; they differ in damage, harvest power and tier.
-enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAND, TK_SHEARS };
+enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAND, TK_SHEARS, TK_ROD };
 enum ToolId {
     T_STICK, T_STONE_AXE, T_STONE_PICK, T_COPPER_SWORD, T_COPPER_PICK, T_IRON_BLADE, T_IRON_DRILL,
-    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_WOOD_AXE, T_WOOD_PICK, T_WOOD_SWORD, T_SHEARS, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
+    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_WOOD_AXE, T_WOOD_PICK, T_WOOD_SWORD, T_SHEARS, T_ROD, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
 };
 struct ToolDef {
     const char* name;
@@ -224,7 +224,10 @@ int storageTake(const std::vector<int64_t>& crates, int item, int n);  // return
 int storageAdd(const std::vector<int64_t>& crates, int item, int n);   // returns what didn't fit
 int pieceIndexByKey(int64_t key);
 bool terminalPowered(int64_t key);                             // has its full 1 power
-bool litArea(v3 p);   // inside the light of a torch, lamp, campfire...: monsters can't spawn there (life.cpp)          // middle click: bring the aimed block/object's item into your hand
+bool litArea(v3 p);
+// Fishing (main.cpp): the bobber, if cast.
+struct Bobber { bool active = false, inWater = false; v3 p{0, 0, 0}, v{0, 0, 0}; float biteT = 0, bitingT = 0; };
+extern Bobber g_bobber;   // inside the light of a torch, lamp, campfire...: monsters can't spawn there (life.cpp)          // middle click: bring the aimed block/object's item into your hand
 void decorSupportChanged(int bx, int by, int bz);  // a plant on a removed block breaks
 bool pieceBlocksWater(int x, int y, int z);  // a full-cube piece fills this cell
 bool washablePieceItem(int item);            // torches, saplings, wire: can't go in water
