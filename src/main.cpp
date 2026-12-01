@@ -1202,7 +1202,8 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         ortho.m[14] = 0.0f;
         ortho.m[15] = 1.0f;
         U.lightVP = ortho * view;
-        bool on = L.y > 0.04f && S.shadows;
+        bool on = false;  // classic lighting: no shadow map (light levels per block instead)
+        (void)S.shadows;
         U.shadow = {on ? 1.0f : 0.0f, half, texel, 0};
         if (on)
             for (auto& kv : W.chunks) {
@@ -1264,7 +1265,9 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         }
         // z: how much direct sun gets through the clouds (one number for the whole scene, instead of per-pixel cloud shadows)
         float sunThrough = clampf(1.0f - 0.55f * g_overcast - 0.25f * g_rain, 0.35f, 1.0f);
-        U.lightInfo = {(float)n, g_camSky, sunThrough, 0};  // y: how much open sky the camera sees (0 deep underground)
+        // daylight: scales the sky light level (1 at day, 0.2 = moonlight); lightDir is the moon at night, so use 'night'
+        float daylight = (0.2f + 0.8f * (1.0f - night)) * (0.75f + 0.25f * sunThrough);
+        U.lightInfo = {(float)n, g_camSky, daylight, 0};  // y: how much open sky the camera sees (0 deep underground)
     }
     float groundAbove = terrainHeight(eye.x, eye.z) - eye.y;  // > 0 when the camera is underground
     bool underwater = eyeUnderwater();

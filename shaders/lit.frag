@@ -21,12 +21,12 @@ vec3 tileTex(float tile, vec2 uv) {
 layout(location = 0) out vec4 o;
 
 void main() {
-    vec3 N = normalize(wn);
-    vec3 V = normalize(u.cam.xyz - wp);
-    vec3 L = u.sun.xyz;
     vec3 base = wc;
     float gloss = mat.x, refl = mat.y, emis = mat.z;
     int type = int(mat.w + 0.5);
+    vec3 N = type == 2 ? vec3(0.0, 1.0, 0.0) : normalize(wn);  // terrain's normal slot carries its light levels
+    vec3 V = normalize(u.cam.xyz - wp);
+    vec3 L = u.sun.xyz;
     float a = alpha;
     // Terrain faces carry how much open sky they see (0 deep in caves) in the fraction of their tile id.
     float skyVis = (type == 2 && tuv.z > 0.5) ? clamp((fract(tuv.z) - 0.05) / 0.4, 0.0, 1.0) : 1.0;
@@ -70,48 +70,30 @@ void main() {
         if (u.cam.y < wp.y) N = -N;
     }
 
-    // Simple lighting: one shadow-map lookup (the sampler filters it) and an overall dimming under heavy cloud.
-    float shadow = shadowAt(wp, N, false) * u.lightInfo.z;
-    float ndl = max(dot(N, L), 0.0) * shadow * skyVis;
-    // Ambient follows the actual sky: bright blue by day, dim and cool at night.
-    float sunLum = dot(u.sunCol.rgb, vec3(0.3, 0.5, 0.2));
-    vec3 skyAmb = u.skyTop.rgb * 1.1 + vec3(0.003, 0.004, 0.007);
-    vec3 gndAmb = vec3(0.2, 0.17, 0.13) * clamp(sunLum * 0.55, 0.008, 1.0);
-    // Underground: terrain dims with its own sky visibility, everything else with the camera's.
-    float objSky = type == 2 ? 1.0 : mix(0.08, 1.0, u.lightInfo.y);
-    vec3 amb = mix(gndAmb, skyAmb, N.y * 0.5 + 0.5) * mix(0.03, 1.0, skyVis) * objSky;
-    vec3 H = normalize(L + V);
-    float sp = pow(max(dot(N, H), 0.0), mix(6.0, 400.0, gloss)) * gloss * 1.6;
-    vec3 col = base * (amb + ndl * u.sunCol.rgb * 1.1) + sp * u.sunCol.rgb * shadow * step(0.0, ndl);
-
-    float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
-    if (type == 1) {
-        vec3 R = reflect(-V, N);
-        vec3 env = skyColor(R, false);
-        float fr = 0.04 + 0.96 * fres;
-        col = mix(base * (amb + ndl * 0.5), env, clamp(fr + 0.25, 0.0, 1.0)) + sp * u.sunCol.rgb * 2.0;
-        a = mix(0.55, 0.97, clamp(fr * 2.0 + 0.2, 0.0, 1.0));
-    } else if (refl > 0.0) {
-        vec3 R = reflect(-V, N);
-        vec3 env = skyColor(R, false);
-        if (R.y < 0.0) env = mix(env, vec3(0.25, 0.22, 0.18), clamp(-R.y * 4.0, 0.0, 1.0));
-        float fr = refl + (1.0 - refl) * fres * 0.6;
-        col = mix(col, env * mix(vec3(1.0), base, 0.65), clamp(fr, 0.0, 1.0)) + sp * u.sunCol.rgb * 0.5;
+    // Classic block lighting: every face carries a sky level and a block level (0..1 = 0..15). Daylight scales
+    // the sky part (one uniform), the brighter of the two picks the brightness on the old 0.8^n curve.
+    // Terrain gets its levels baked per face (and its face shade in the vertex colour); objects get the levels
+    // of the cell they're in (packed in mat.y) and a fixed shade per facing.
+    float day = u.lightInfo.z;
+    float sky, blk, shadeF = 1.0;
+    if (type == 2) { sky = wn.x; blk = wn.y; }
+    else {
+        float pk = floor(mat.y + 0.5);
+        sky = floor(pk / 16.0) / 15.0; blk = mod(pk, 16.0) / 15.0;
+        vec3 n = normalize(wn);
+        shadeF = n.y > 0.0 ? mix(0.7, 1.0, n.y) : mix(0.7, 0.5, -n.y);
+        if (abs(n.y) < 0.5) shadeF = mix(0.8, 0.6, abs(n.x) / max(abs(n.x) + abs(n.z), 1e-3));
     }
-    // Point lights (campfires, lamps, forges...): soft falloff to zero at their radius.
-    int nl = int(u.lightInfo.x);
-    for (int i = 0; i < 32; i++) {
-        if (i >= nl) break;
-        vec3 lv = u.lightPos[i].xyz - wp;
-        float dist = length(lv), r = u.lightPos[i].w;
-        if (dist >= r) continue;
-        vec3 ld = lv / max(dist, 1e-3);
-        float f = 1.0 - dist / r;
-        float att = f * f / (1.0 + dist * dist * 0.025);  // gentle falloff so torches light a room
-        float wrap = type == 2 ? max(dot(N, ld), 0.0) : max(dot(N, ld) * 0.8 + 0.2, 0.0);
-        vec3 Hl = normalize(ld + V);
-        float spl = pow(max(dot(N, Hl), 0.0), mix(6.0, 300.0, gloss)) * gloss;
-        col += u.lightCol[i].rgb * att * (base * wrap + spl * 0.6);
+    float sl = sky * 15.0 * day, bl = blk * 15.0;
+    float bright = 0.035 + 0.965 * pow(0.8, 15.0 - max(sl, bl));
+    vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
+    vec3 col = base * bright * tint * shadeF * 1.2;  // 1.2: full light, matched to the old sun + sky brightness
+    if (type == 1) {  // water: a little sky reflection on top
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
+        vec3 env = skyColor(reflect(-V, N), false);
+        float fr = 0.04 + 0.96 * fres;
+        col = mix(col, env * max(day, 0.15), clamp(fr + 0.2, 0.0, 1.0));
+        a = mix(0.55, 0.97, clamp(fr * 2.0 + 0.2, 0.0, 1.0));
     }
     col += base * emis * 2.2;
     col = applyFog(col, wp);

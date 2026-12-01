@@ -1,12 +1,17 @@
-PLAYTEST: liquids
+PLAYTEST: classic block lighting (for speed)
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v20)
+Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-- Water is now its own liquid layer (not a block): you walk and swim through it, and blocks can be placed into it
-- Water sits a little lower than a full block (the sea surface too)
-- Bucket: RMB water to fill it, RMB with a water bucket to place a water source on the face you aim at
-- Placed water flows: it falls, spreads up to 4 blocks across the ground, and fills holes and channels
-- Infinite water: the sea never runs out, and a source with two sources beside it (over solid ground)
-  refills itself, so a 2x2 pool is infinitely refillable. A lone source is used up when you scoop it.
-- Digging into the ground below sea level next to the sea lets the sea in
-- You swim in any water, not just the sea
+Lighting now works like classic Minecraft:
+- Sunlight falls straight down and spreads sideways into shade and caves, one step dimmer per block.
+- Every block face gets one flat light level. There are no shadow maps and no per-pixel lights.
+- Torches, lamps, campfires, lit furnaces and lava light the blocks around them. A powered crystal lamp reaches 3x as far as a torch.
+- Night simply turns the sky light down to moonlight.
+- Clouds are flat now too.
+
+On the test machine this cut the render from about 13 ms to about 3.2 ms (roughly 78 fps to 270 fps, view distance 16).
+
+Things to check:
+1. Does day, night and a torch-lit cave look right?
+2. Place and break a torch: the light should update within a moment.
+3. Does it feel smoother? The fps counter is in the top right.

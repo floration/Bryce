@@ -1,6 +1,7 @@
 // Procedural terrain, rivers, biomes, resources, decorations, set pieces and chunk streaming.
 #include "world.h"
 #include "vkr.h"
+#include "lightmap.h"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -974,6 +975,16 @@ static int textureFreedom(uint8_t t, int f) {
     }
 }
 
+// The light sources that can reach chunk (cx, cz), and a hash of them (to notice when one appears, goes or changes).
+static uint32_t chunkLightSources(int cx, int cz, std::vector<int>& out) {
+    const int N = CHUNK_BLOCKS, M = 42;  // the farthest any source reaches
+    out.clear();
+    lightSourcesIn(cx * N - M, cz * N - M, cx * N + N - 1 + M, cz * N + N - 1 + M, out);
+    uint32_t h = 2166136261u;
+    for (int v : out) h = (h ^ (uint32_t)v) * 16777619u;
+    return h;
+}
+
 void World::genMesh(Chunk& c, Renderer& r, int lod) {
     const int N = (int)(CHUNK_SIZE / VOX);  // 32 blocks per chunk side
     int ox = c.cx * N, oz = c.cz * N;
@@ -1100,6 +1111,41 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                 }
             }
         }
+        // Classic block lighting for this chunk (plus its one-block border): opaque cells and light sources in,
+        // a sky level and a block level per cell out (lightmap.cpp). Kept on the chunk for lighting objects.
+        static std::vector<uint8_t> opq, emit, skyL, blkL;
+        static std::vector<int> srcs;
+        {
+            size_t nCells = (size_t)W * W * H;
+            opq.assign(nCells, 0);
+            emit.assign(nCells, 0);
+            skyL.resize(nCells);
+            blkL.resize(nCells);
+            for (size_t q = 0; q < nCells; q++) { uint8_t b = T[q]; opq[q] = b != B_AIR && b != B_GLASS; }
+            // Light sources in or near this chunk: x, y, z, level. One outside the grid enters at the nearest
+            // border cell, weakened by the distance (what's in between outside the chunk isn't checked).
+            c.lightSig = chunkLightSources(c.cx, c.cz, srcs);
+            for (size_t q = 0; q + 4 <= srcs.size(); q += 4) {
+                int sx = srcs[q] - ox + 1, ly = srcs[q + 1], sz = srcs[q + 2] - oz + 1, lv = srcs[q + 3];
+                int li = std::clamp(sx, 0, W - 1), lj = std::clamp(sz, 0, W - 1);
+                lv -= std::abs(sx - li) + std::abs(sz - lj);
+                if (lv <= 1 || ly < y0 || ly > y1) continue;
+                size_t e = idx(li, lj, ly);
+                if (opq[e] && (li != sx || lj != sz)) continue;
+                emit[e] = (uint8_t)std::max<int>(emit[e], lv);
+            }
+            for (size_t r = 0; r + 4 <= c.lavaRuns.size(); r += 4)  // lava lakes glow
+                for (int x = c.lavaRuns[r]; x <= c.lavaRuns[r + 1]; x++) {
+                    int li = x - ox + 1, lj = c.lavaRuns[r + 3] - oz + 1, ly = c.lavaRuns[r + 2];
+                    if (li >= 0 && lj >= 0 && li < W && lj < W && ly >= y0 && ly <= y1) emit[idx(li, lj, ly)] = 15;
+                }
+            computeLight(W, H, W, opq.data(), emit.data(), skyL.data(), blkL.data());
+            for (auto& b : blkL) b = std::min<uint8_t>(b, 15);  // brighter-than-15 sources just reach farther
+            c.light.resize(nCells);
+            for (size_t q = 0; q < nCells; q++) c.light[q] = (uint8_t)((skyL[q] << 4) | blkL[q]);
+            c.lightY0 = y0;
+            c.lightH = H;
+        }
         auto solid = [&](int i, int j, int y) {
             if (y < y0) return true;
             if (y > y1) return false;
@@ -1174,7 +1220,14 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                         int deep = top[nj2 * W + ni2] - ny2;
                         float sky = deep <= 0 ? 1.0f : std::max(0.0f, 1.0f - deep / 5.0f);
                         sky *= sky;
-                        quad(v, A, B, C, D, n, col * a0, col * a1, col * a2, col * a3, tile, 1, 1, rot, flip, sky);
+                        // the light of the open cell this face looks into, and a fixed shade per facing (top brightest)
+                        float ls = 1.0f, lb = 0.0f;
+                        if (ny2 >= y0 && ny2 <= y1) { size_t li = idx(ni2, nj2, ny2); ls = skyL[li] / 15.0f; lb = blkL[li] / 15.0f; }
+                        static const float FSH[6] = {0.6f, 0.6f, 1.0f, 0.5f, 0.8f, 0.8f};
+                        v3 lc{ls, lb, 0};
+                        (void)n;
+                        float fs = FSH[f];
+                        quad(v, A, B, C, D, lc, col * (a0 * fs), col * (a1 * fs), col * (a2 * fs), col * (a3 * fs), tile, 1, 1, rot, flip, sky);
                         c.minH = std::min(c.minH, Y0);
                         c.maxH = std::max(c.maxH, Y1);
                     }
@@ -1182,6 +1235,7 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
             }
     } else {
         std::vector<uint8_t>().swap(c.base);  // not needed out here
+        std::vector<uint8_t>().swap(c.light);
         c.lavaRuns.clear();
         c.baseY1 = -1;
         std::vector<int>().swap(c.colTop);
@@ -1205,7 +1259,8 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                 uint8_t st = surfaceType(bx + s / 2, bz + s / 2, t);
                 v3 g = terrainColor(cx2, cz2, Y1, terrainNormal(cx2, cz2));
                 v3 top = blockColor(st, bx, t, bz, g);
-                quad(v, {X0, Y1, Z0}, {X0, Y1, Z1}, {X1, Y1, Z1}, {X1, Y1, Z0}, {0, 1, 0}, top, top, top, top, blockTile(st, 2), (float)s, (float)s);
+                const v3 LIT{1, 0, 0};  // far land: full sky light, no block light (the normal slot carries light levels)
+                quad(v, {X0, Y1, Z0}, {X0, Y1, Z1}, {X1, Y1, Z1}, {X1, Y1, Z0}, LIT, top, top, top, top, blockTile(st, 2), (float)s, (float)s);
                 v3 side = st == B_GRASS ? blockColor(B_DIRT, bx, t, bz, g) : st == B_SNOW ? blockColor(B_STONE, bx, t, bz, g) : top * 0.9f;
                 int sideTile = st == B_GRASS ? TL_DIRT : st == B_SNOW ? TL_STONE : blockTile(st, 0);
                 int nb[4] = {CT[j * (M + 2) + i + 1], CT[j * (M + 2) + i - 1], CT[(j + 1) * (M + 2) + i], CT[(j - 1) * (M + 2) + i]};
@@ -1213,10 +1268,10 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                     if (nb[f] >= t) continue;
                     float Y0 = nb[f] * VOX;
                     v3 hi = side, lo = side * 0.8f;
-                    if (f == 0) quad(v, {X1, Y0, Z0}, {X1, Y1, Z0}, {X1, Y1, Z1}, {X1, Y0, Z1}, {1, 0, 0}, lo, hi, hi, lo, sideTile, (float)s, (float)(t - nb[f]));
-                    if (f == 1) quad(v, {X0, Y0, Z1}, {X0, Y1, Z1}, {X0, Y1, Z0}, {X0, Y0, Z0}, {-1, 0, 0}, lo, hi, hi, lo, sideTile, (float)s, (float)(t - nb[f]));
-                    if (f == 2) quad(v, {X1, Y0, Z1}, {X1, Y1, Z1}, {X0, Y1, Z1}, {X0, Y0, Z1}, {0, 0, 1}, lo, hi, hi, lo, sideTile, (float)s, (float)(t - nb[f]));
-                    if (f == 3) quad(v, {X0, Y0, Z0}, {X0, Y1, Z0}, {X1, Y1, Z0}, {X1, Y0, Z0}, {0, 0, -1}, lo, hi, hi, lo, sideTile, (float)s, (float)(t - nb[f]));
+                    if (f == 0) quad(v, {X1, Y0, Z0}, {X1, Y1, Z0}, {X1, Y1, Z1}, {X1, Y0, Z1}, LIT, lo * 0.6f, hi * 0.6f, hi * 0.6f, lo * 0.6f, sideTile, (float)s, (float)(t - nb[f]));
+                    if (f == 1) quad(v, {X0, Y0, Z1}, {X0, Y1, Z1}, {X0, Y1, Z0}, {X0, Y0, Z0}, LIT, lo * 0.6f, hi * 0.6f, hi * 0.6f, lo * 0.6f, sideTile, (float)s, (float)(t - nb[f]));
+                    if (f == 2) quad(v, {X1, Y0, Z1}, {X1, Y1, Z1}, {X0, Y1, Z1}, {X0, Y0, Z1}, LIT, lo * 0.8f, hi * 0.8f, hi * 0.8f, lo * 0.8f, sideTile, (float)s, (float)(t - nb[f]));
+                    if (f == 3) quad(v, {X0, Y0, Z0}, {X0, Y1, Z0}, {X1, Y1, Z0}, {X1, Y0, Z0}, LIT, lo * 0.8f, hi * 0.8f, hi * 0.8f, lo * 0.8f, sideTile, (float)s, (float)(t - nb[f]));
                     c.minH = std::min(c.minH, Y0);
                 }
                 c.minH = std::min(c.minH, Y1);
@@ -1486,6 +1541,18 @@ void World::remesh(Renderer& r, Chunk& c, int lod) {
 }
 
 void decorSupportChanged(int bx, int by, int bz);  // building.cpp
+extern World W;
+int lightAt(int x, int y, int z) {
+    const int GW = CHUNK_BLOCKS + 2;
+    int cx = chunkOfBlock(x), cz = chunkOfBlock(z);
+    auto f = W.chunks.find(World::key(cx, cz));
+    if (f == W.chunks.end() || f->second.light.empty()) return 15 << 4;
+    const Chunk& c = f->second;
+    int i = x - cx * CHUNK_BLOCKS + 1, j = z - cz * CHUNK_BLOCKS + 1;
+    if (y < c.lightY0) return 0;
+    if (y >= c.lightY0 + c.lightH) return 15 << 4;
+    return c.light[((size_t)(y - c.lightY0) * GW + j) * GW + i];
+}
 void World::setBlock(Renderer& r, int bx, int by, int bz, uint8_t type) {
     auto& col = g_vox[gridKey(bx, bz)];
     bool found = false;
@@ -1553,6 +1620,20 @@ void World::update(Renderer& r, v3 center, double time, int budget) {
         Chunk& c = kv.second;
         int dx = c.cx - ccx, dz = c.cz - ccz;
         if (c.base.empty() && dx * dx + dz * dz <= 41) askPrep(c.cx, c.cz);
+    }
+    // Relight nearby chunks whose light sources changed (a torch placed or broken, a lamp powered, a furnace lit).
+    static double nextLightCheck = 0;
+    if (time >= nextLightCheck) {
+        nextLightCheck = time + 0.25;
+        static std::vector<int> tmp;
+        int relit = 0;
+        for (auto& kv : chunks) {
+            Chunk& c = kv.second;
+            if (c.lod != 0 || c.light.empty() || relit >= 3) continue;
+            int dx = c.cx - ccx, dz = c.cz - ccz;
+            if (dx * dx + dz * dz > 9) continue;
+            if (chunkLightSources(c.cx, c.cz, tmp) != c.lightSig) { remesh(r, c, c.lod); relit++; }
+        }
     }
     // Swap detail levels as the player moves (closest first, a couple per frame).
     int swaps = 2;

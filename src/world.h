@@ -39,7 +39,9 @@ int oreTier(uint8_t b);  // tool tier needed to mine it
 int blockTile(uint8_t t, int f);
 v3 blockBaseColor(uint8_t t);
 v3 tileTint(int tile);
-bool lavaNatural(int x, int y, int z);  // the world began with lava here (lakes deep down, rare surface pits)  // usual vertex colour of an atlas tile (textures.cpp)
+bool lavaNatural(int x, int y, int z);
+int lightAt(int x, int y, int z);  // (sky << 4 | block) at a cell, from the meshed chunk (15 << 4 = open sky if unknown)
+void lightSourcesIn(int x0, int z0, int x1, int z1, std::vector<int>& out);  // building.cpp: x, y, z, level  // the world began with lava here (lakes deep down, rare surface pits)  // usual vertex colour of an atlas tile (textures.cpp)
 extern const char* BLOCK_NAMES[B_COUNT];
 inline int vfloor(float v) { return (int)std::floor(v / VOX); }
 // Player edits: column -> list of (block y, type). Anything not listed is procedural.
@@ -132,6 +134,9 @@ struct Chunk {
     std::vector<int> colTop;    // unedited surface top per column (with border)
     std::vector<v3> colGrass;   // and its grass colour
     std::vector<int> lavaRuns;  // natural lava surfaces: (x0, x1, y, z) runs, found when the chunk is meshed
+    std::vector<uint8_t> light;  // block lighting: (sky << 4 | block) per cell, same layout as base, rows lightY0..
+    int lightY0 = 0, lightH = 0;
+    uint32_t lightSig = 0;      // hash of the light sources it was lit with (a change relights it)
 };
 
 struct World {

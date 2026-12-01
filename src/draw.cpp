@@ -20,11 +20,22 @@ float hudResFrac = 0;
 std::string hudHint;
 
 // ============================================================ helpers
-static Instance mkInst(const m4& M, v3 c, float a, float gloss, float refl, float emis, float type) {
+// Classic lighting: an object takes the light level (sky << 4 | block) of the cell it stands in, packed into mat.y
+// (the shader no longer does reflections, so that slot is free). Cached per cell for the frame's many parts.
+static int cellLight(v3 p) {
+    int bx = (int)std::floor(p.x / VOX), by = (int)std::floor(p.y / VOX), bz = (int)std::floor(p.z / VOX);
+    static int lx = INT32_MIN, ly, lz, lv;
+    if (bx == lx && by == ly && bz == lz) return lv;
+    lx = bx; ly = by; lz = bz;
+    return lv = lightAt(bx, by, bz);
+}
+static Instance mkInst(const m4& M, v3 c, float a, float gloss, float refl, float emis, float type, int light = -1) {
+    (void)refl;
     Instance i;
     memcpy(i.m, M.m, sizeof i.m);
     i.col[0] = c.x; i.col[1] = c.y; i.col[2] = c.z; i.col[3] = a;
-    i.mat[0] = gloss; i.mat[1] = refl; i.mat[2] = emis; i.mat[3] = type;
+    if (light < 0) light = cellLight({M.m[12], M.m[13], M.m[14]});
+    i.mat[0] = gloss; i.mat[1] = (float)light; i.mat[2] = emis; i.mat[3] = type;
     return i;
 }
 std::vector<v3> g_hotLights;  // lava and flames near the camera, for point lights
@@ -34,7 +45,7 @@ static void addO(MeshId m, const m4& M, v3 c, float gloss = 0.3f, float refl = 0
     DL.opaque[m].push_back(mkInst(g_usePre ? g_pre * M : M, c, 1, gloss, refl, emis, 0));
 }
 static void addB(MeshId m, const m4& M, v3 c, float a, float gloss = 0.3f, float refl = 0, float emis = 0, float type = 0) { DL.blend[m].push_back(mkInst(M, c, a, gloss, refl, emis, type)); }
-static void addV(MeshId m, const m4& M, v3 c, float gloss = 0.8f, float refl = 0.5f, float emis = 0) { DL.view[m].push_back(mkInst(M, c, 1, gloss, refl, emis, 0)); }
+static void addV(MeshId m, const m4& M, v3 c, float gloss = 0.8f, float refl = 0.5f, float emis = 0) { DL.view[m].push_back(mkInst(M, c, 1, gloss, refl, emis, 0, cellLight(eye))); }
 static void boxO(const Box& b, v3 c, float gloss = 0.2f, float refl = 0, float emis = 0) {
     v3 ctr = (b.mn + b.mx) * 0.5f, he = (b.mx - b.mn) * 0.5f;
     addO(MESH_CUBE, translate(ctr) * scale(he), c, gloss, refl, emis);

@@ -1713,3 +1713,28 @@ int aimedChest() {
     }
     return hit;
 }
+
+// Classic lighting: the block-light sources whose cell lies in [x0..x1] x [z0..z1] (block coords), as x, y, z, level.
+// Levels above 15 reach farther at full brightness (stored light is capped at 15): the crystal lamp shines
+// three times as far as a torch.
+void lightSourcesIn(int x0, int z0, int x1, int z1, std::vector<int>& out) {
+    for (auto& pc : pieces) {
+        if (pc.x < x0 || pc.x > x1 || pc.z < z0 || pc.z > z1) continue;
+        PieceShape sh = PIECES[pc.def].shape;
+        int lv = 0;
+        if (sh == SH_TORCH) lv = 14;
+        else if (sh == SH_LAMP || sh == SH_CAMPFIRE) lv = 15;
+        else if (sh == SH_FORGE) lv = 12;
+        else if (sh == SH_ANVIL) lv = 7;
+        else if (sh == SH_ELAMP) {
+            auto it = powerLevel.find(chestKey(pc));
+            if (it == powerLevel.end() || it->second <= 0.01f) continue;
+            lv = 42;
+        } else if (sh == SH_FURNACE) {
+            auto it = furnaces.find(chestKey(pc));
+            if (it == furnaces.end() || it->second.burn <= 0) continue;
+            lv = 13;
+        }
+        if (lv) out.insert(out.end(), {pc.x, pc.y, pc.z, lv});
+    }
+}
