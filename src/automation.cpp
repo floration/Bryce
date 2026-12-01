@@ -16,7 +16,7 @@ static std::unordered_map<int64_t, float> turretT;  // turret: time toward the n
 int machineSlots(int shape) {
     switch (shape) {
     case SH_HOPPER: return 5;
-    case SH_MINER: case SH_PLACER: return 9;
+    case SH_MINER: case SH_PLACER: case SH_HARVESTER: return 9;
     case SH_GENERATOR: case SH_EXPORTER: return 1;
     case SH_CRATE: return CRATE_SLOTS;
     case SH_SORTER: case SH_CRAFTER: return 9;
@@ -24,7 +24,7 @@ int machineSlots(int shape) {
     }
 }
 bool isConductor(int shape) {
-    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP || shape == SH_TERMINAL;
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP || shape == SH_TERMINAL || shape == SH_HARVESTER;
 }
 static void frontOf(const Piece& p, int& x, int& y, int& z) {
     v3 f = wallNormal(p.rot);
@@ -188,6 +188,7 @@ static void updatePower(float dt, float day) {
             if (sh == SH_TURRET) demand += 0.5f;  // a turret runs on one solar panel
             if (sh == SH_ELAMP) demand += 0.25f;
             if (sh == SH_TERMINAL) demand += 1.0f;  // two solar panels' worth
+            if (sh == SH_HARVESTER) demand += 1.0f;
         }
         // Batteries on the network: room left to charge (so a generator will run to fill them too).
         float room = 0, stored = 0;
@@ -256,8 +257,11 @@ static void updateQuarry(const Piece& p, float dt) {
     t = 0;
     int& s = quarryScan[k];
     for (int tries = 0; tries < 400 && s < QUARRY_DEPTH * 25; tries++, s++) {  // skip air quickly
+        // a 5x5 pit starting at the block in front of the quarry, from its own level down
         int layer = s / 25, cell = s % 25;
-        int x = p.x + cell % 5 - 2, z = p.z + cell / 5 - 2, y = p.y - 1 - layer;
+        v3 f = wallNormal(p.rot);
+        int fx = (int)f.x, fz = (int)f.z, lat = cell % 5 - 2, fwd = 1 + cell / 5;
+        int x = p.x + fx * fwd - fz * lat, z = p.z + fz * fwd + fx * lat, y = p.y - layer;
         uint8_t b = blockAt(x, y, z);
         if (b == B_AIR || pieceAtCell(x, y, z) >= 0 || oreTier(b) > 3) continue;
         W.setBlock(R, x, y, z, B_AIR);
@@ -272,6 +276,64 @@ static void updateQuarry(const Piece& p, float dt) {
         s++;
         return;
     }
+}
+// Harvester: every second at full power it reaps one ripe wheat in the 5x5 patch in front (replanting it with
+// one of the seeds), or plants a seed from its inventory on bare dirt there. Harvest goes into the container or
+// pipe behind it, else its own 9 slots, else onto the ground.
+static void updateHarvester(const Piece& p, float dt) {
+    int64_t k = chestKey(p);
+    auto& inv = chests[k];
+    if (inv.size() < 9) inv.resize(9);
+    float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+    float& t = workT[k];
+    t += dt * pw;
+    if (t < 1.0f) return;
+    t = 0;
+    v3 f = wallNormal(p.rot);
+    int fx = (int)f.x, fz = (int)f.z, bx = p.x - fx, bz = p.z - fz;
+    auto out = [&](int item, int n, v3 at) {
+        int left = insertAt(p.x, p.y, p.z, bx, p.y, bz, item, n);
+        if (left) left = containerAdd(inv, item, left);
+        if (left) dropItem(at, item, left);
+    };
+    int cropDef = -1;
+    for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == SH_CROP) cropDef = i;
+    for (int cell = 0; cell < 25; cell++)
+        for (int dy = -1; dy <= 1; dy++) {
+            int lat = cell % 5 - 2, fwd = 1 + cell / 5;
+            int x = p.x + fx * fwd - fz * lat, z = p.z + fz * fwd + fx * lat, y = p.y + dy;
+            int pi = pieceAtCell(x, y, z);
+            if (pi >= 0 && PIECES[pieces[pi].def].shape == SH_CROP && (pieces[pi].rot & 3) == 3) {
+                Piece& c = pieces[pi];
+                v3 at = pieceCenter(c);
+                c.rot = 0;  // reaped and replanted in one go (one of the seeds goes back in the ground)
+                saplingAge[chestKey(c)] = 0;
+                out(IT_WHEAT, 1, at);
+                int seeds = rng.irange(0, 2);
+                if (seeds) out(IT_WHEAT_SEEDS, seeds, at);
+                tracers.push_back({pieceOrigin(p) + v3{1, 1, 1} + f * 0.9f, at, {0.82f, 0.66f, 0.3f}, 0.2f, 0.2f, 0.04f});
+                burst(at, {0.82f, 0.66f, 0.3f}, 8, 2.5f, 0.06f, 0.5f, true, 0.0f);
+                playAt(SFX_HARVEST_WOOD, at, 0.4f, 1.6f);
+                return;
+            }
+        }
+    // nothing ripe: plant a seed on bare dirt in the patch
+    for (int cell = 0; cell < 25 && cropDef >= 0; cell++)
+        for (int dy = -1; dy <= 1; dy++) {
+            int lat = cell % 5 - 2, fwd = 1 + cell / 5;
+            int x = p.x + fx * fwd - fz * lat, z = p.z + fz * fwd + fx * lat, y = p.y + dy;
+            if (blockAt(x, y - 1, z) != B_DIRT || solidAt(x, y, z) || pieceAtCell(x, y, z) >= 0 || liquidAt(x, y, z) > 0) continue;
+            Slot* seed = nullptr;
+            for (auto& sl : inv) if (sl.item == IT_WHEAT_SEEDS) { seed = &sl; break; }
+            if (!seed) return;
+            if (--seed->count <= 0) *seed = Slot{};
+            Piece c{};
+            c.def = (uint8_t)cropDef;
+            c.x = x; c.y = y; c.z = z;
+            pieces.push_back(c);
+            saplingAge[chestKey(c)] = 0;
+            return;
+        }
 }
 // Auto crafter: its 9 slots are a 3x3 crafting grid. Lay the recipe out with one item per slot as a template;
 // hoppers/pipes top the slots up, and whenever every used slot has a spare it crafts once (every 2s at full power)
@@ -315,6 +377,7 @@ static void updateMachines(float dt) {
         int sh = PIECES[p.def].shape;
         if (sh == SH_QUARRY) { updateQuarry(p, dt); continue; }
         if (sh == SH_CRAFTER) { updateCrafter(p, dt); continue; }
+        if (sh == SH_HARVESTER) { updateHarvester(p, dt); continue; }
         if (sh != SH_MINER && sh != SH_PLACER && sh != SH_HOPPER) continue;
         int64_t k = chestKey(p);
         auto& inv = chests[k];

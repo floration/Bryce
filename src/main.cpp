@@ -858,11 +858,11 @@ static void updatePlayer(float dt) {
             g_openInventory = true;
             rUsed = true;
         } else if (!sneak && ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0 ||
-                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0 || (ci = aimedShape(SH_CRATE)) >= 0 || (ci = aimedShape(SH_EXPORTER)) >= 0)) {
+                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0 || (ci = aimedShape(SH_CRATE)) >= 0 || (ci = aimedShape(SH_EXPORTER)) >= 0 || (ci = aimedShape(SH_HARVESTER)) >= 0)) {
             int sh = PIECES[pieces[ci].def].shape;
             openChestTitle = sh == SH_HOPPER ? "Hopper" : sh == SH_MINER ? "Miner (output)" : sh == SH_PLACER ? "Placer (blocks and saplings to place)" :
                              sh == SH_SORTER ? "Sorter filter (items that may pass)" : sh == SH_CRAFTER ? "Auto crafter (lay out 1 of each as a template)" :
-                             sh == SH_CRATE ? "Storage crate" : sh == SH_EXPORTER ? "Exporter filter (sends this item out of its front)" : "Generator (fuel)";
+                             sh == SH_CRATE ? "Storage crate" : sh == SH_HARVESTER ? "Harvester (seeds to plant; harvest lands here if nothing is behind it)" : sh == SH_EXPORTER ? "Exporter filter (sends this item out of its front)" : "Generator (fuel)";
             openChestKey = chestKey(pieces[ci]);
             auto& c = chests[openChestKey];
             if (c.empty()) c.resize(machineSlots(sh));
@@ -1801,6 +1801,33 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 pieces.push_back(c);
             }
             pack[0] = Slot{IT_WHEAT_SEEDS, 12}; pack[1] = Slot{IT_WHEAT, 9}; pack[2] = Slot{IT_BREAD, 3};
+        }
+        static int64_t harvChest = -1;
+        if (frame == 10 && strstr(cmdLine, "-harvest")) {  // test: battery + harvester, ripe wheat in front, a chest behind
+            v3 f = norm(v3{camF.x, 0, camF.z});
+            int cx = vfloor(P.pos.x + f.x * 8), cz = vfloor(P.pos.z + f.z * 8), cy = surfaceTop(cx, cz);
+            auto def = [](PieceShape sh) { for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == sh) return i; return 0; };
+            Piece h{}; h.def = (uint8_t)def(SH_HARVESTER); h.x = cx; h.y = cy; h.z = cz; h.rot = 0;
+            v3 hf = wallNormal(0);
+            Piece b{}; b.def = (uint8_t)def(SH_BATTERY); b.x = cx + 1; b.y = cy; b.z = cz;
+            Piece c{}; c.def = (uint8_t)def(SH_CHEST); c.x = cx - (int)hf.x; c.y = cy; c.z = cz - (int)hf.z;
+            pieces.push_back(h); pieces.push_back(b); pieces.push_back(c);
+            g_battery[chestKey(b)] = BATTERY_CAP;
+            chests[chestKey(c)] = std::vector<Slot>(CHEST_SLOTS);
+            harvChest = chestKey(c);
+            for (int fwd = 1; fwd <= 5; fwd++)
+                for (int lat = -2; lat <= 2; lat++) {
+                    int x = cx + (int)hf.x * fwd - (int)hf.z * lat, z = cz + (int)hf.z * fwd + (int)hf.x * lat;
+                    for (int yy = cy; yy < cy + 4; yy++) W.setBlock(R, x, yy, z, B_AIR);
+                    W.setBlock(R, x, cy - 1, z, B_DIRT);
+                    if ((fwd + lat) % 2 == 0) { Piece cr{}; cr.def = (uint8_t)def(SH_CROP); cr.x = x; cr.y = cy; cr.z = z; cr.rot = 3; pieces.push_back(cr); }
+                }
+        }
+        if (strstr(cmdLine, "-harvest") && frame == smokeFrames - 2 && harvChest >= 0) {
+            int wheat = 0, ripe = 0, young = 0;
+            for (auto& sl : chests[harvChest]) if (sl.item == IT_WHEAT) wheat += sl.count;
+            for (auto& pc : pieces) if (PIECES[pc.def].shape == SH_CROP) ((pc.rot & 3) == 3 ? ripe : young)++;
+            logf("harvest test: %d wheat in the chest behind, %d ripe left, %d replanted%c", wheat, ripe, young, 10);
         }
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
