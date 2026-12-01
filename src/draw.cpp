@@ -1523,6 +1523,8 @@ static int rangeAdd(std::vector<Slot>& c, int b, int e, int item, int n) {
         if (c[i].item < 0) { int k = std::min(n, mx); c[i].item = (int16_t)item; c[i].count = (int16_t)k; n -= k; }
     return n;
 }
+// Shift held with the button down: every slot the mouse passes over is shift-clicked once (quick-moving a row).
+static std::vector<const Slot*> g_dragDone;
 static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<Slot>* chest) {
     if (shift && !right) {
         if (sl.item < 0) return;
@@ -1531,6 +1533,22 @@ static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<
             if (isArmorItem(sl.item)) target = armorPart(sl.item);
             else for (int i = EQUIP_ARMOR; i < EQUIP_ARMOR + EQUIP_BELT; i++) if (equip[i].item < 0) { target = i; break; }
             if (target >= 0) { std::swap(equip[target], sl); syncEquip(); return; }
+        }
+        if ((region == 0 || region == 1) && openFurnaceKey >= 0) {  // furnace open: smeltables to the input, fuel to the fuel slot
+            auto it = furnaces.find(openFurnaceKey);
+            if (it != furnaces.end()) {
+                Slot* dst = smeltResult(sl.item) >= 0 ? &it->second.in : fuelTime(sl.item) > 0 ? &it->second.fuel : nullptr;
+                if (dst && (dst->item < 0 || dst->item == sl.item)) {
+                    int have = dst->item < 0 ? 0 : dst->count, k = std::min((int)sl.count, stackMax(sl.item) - have);
+                    if (k > 0) {
+                        dst->item = sl.item;
+                        dst->count = (int16_t)(have + k);
+                        sl.count = (int16_t)(sl.count - k);
+                        if (sl.count <= 0) sl = Slot{};
+                    }
+                }
+                return;
+            }
         }
         int left = sl.count;
         if (region == 2 || region == 3) left = rangeAdd(pack, 0, packSize, sl.item, left);                 // chest / grid -> pack
@@ -1581,6 +1599,7 @@ static void drawInventoryMenu(float ui) {
     float total = (chest ? chestRows * (sz + gap) + 70 * ui : 0) + backRows * (sz + gap) + 60 * ui + (sz + gap) + 30 * ui;
     float x0 = (HW - gw) / 2, y = std::max(50 * ui, (HH - total) / 2);
     bool shift = GetKeyState(VK_SHIFT) < 0;
+    if (!menuMouseDown) g_dragDone.clear();
     bool overPanel = false;
     const Slot* hover = nullptr;
     auto grid = [&](std::vector<Slot>& c, int b, int e, float gy, int region, const char* title) {
@@ -1603,10 +1622,16 @@ static void drawInventoryMenu(float ui) {
             if (!h) continue;
             if (c[i].item >= 0) hover = &c[i];
             if (menuClick || menuRClick) {
+                if (shift && menuClick) g_dragDone.push_back(&c[i]);
                 slotClick(c[i], menuRClick, shift, region, chest);
                 syncInv();
                 audio::play(SFX_UI, 0.4f, menuRClick ? 0.9f : 1.2f);
                 menuClick = menuRClick = false;
+            } else if (shift && menuMouseDown && c[i].item >= 0 && std::find(g_dragDone.begin(), g_dragDone.end(), &c[i]) == g_dragDone.end()) {
+                g_dragDone.push_back(&c[i]);
+                slotClick(c[i], false, true, region, chest);
+                syncInv();
+                audio::play(SFX_UI, 0.3f, 1.3f);
             }
         }
         return gy + rows * (sz + gap) - gap;

@@ -831,6 +831,19 @@ static void updatePlayer(float dt) {
     }
     static bool rUsed = false;
     bool rPress = trigR && !mouseRPrev;
+    // Holding RMB and sweeping the crosshair onto another object uses it too (doors, chests, beds...).
+    {
+        static int64_t lastRKey = -2;
+        int64_t curKey = -1;
+        float tt;
+        v3 nn;
+        int pi = -1;
+        if (rayBoxes(eye, camF, REACH, tt, nn, &pi) && pi >= 0) curKey = chestKey(pieces[pi]);
+        bool swipe = trigR && mouseRPrev && curKey >= 0 && curKey != lastRKey;
+        if (rPress || swipe) lastRKey = curKey;
+        if (!trigR) lastRKey = -2;
+        if (swipe) { rPress = true; rUsed = false; }
+    }
     if (!trigR) rUsed = false;
     if (rPress && !g_smoke) {
         int ci;
