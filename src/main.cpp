@@ -635,6 +635,11 @@ static void updatePlayer(float dt) {
     static bool wasInWater = false;
     wasInWater = P.inWater;
     P.inWater = liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + PLAYER_MID), vfloor(P.pos.z)) > 0;  // any water, the sea is no different
+    // Getting out: anything wet (feet in water, or just left it) counts as swimming for climbing a bank.
+    static float sinceWet = 99.0f;
+    bool feetWet = liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + 0.3f), vfloor(P.pos.z)) > 0;
+    sinceWet = (P.inWater || feetWet) ? 0.0f : sinceWet + dt;
+    bool swimming = sinceWet < 0.4f;
     // C crouches (slow, won't walk off ledges, always places instead of using things); Shift sprints.
     bool crouch = keys['C'] != 0 && !P.inWater;
     g_crouch += ((crouch ? 1.0f : 0.0f) - g_crouch) * (1.0f - std::exp(-dt * 14.0f));
@@ -744,14 +749,14 @@ static void updatePlayer(float dt) {
         }
         v3 up = tryP;
         up.y = (vfloor(np.y + 0.02f) + 1) * VOX;
-        if ((wasGround || P.inWater) && up.y - np.y <= STEP_H + 0.05f && !bodyHits(up)) {
+        if ((wasGround || swimming) && up.y - np.y <= STEP_H + 0.05f && !bodyHits(up)) {
             g_stepSmooth += up.y - np.y;
             np = up;
             continue;
         }
         if (axis == 0) P.vel.x = 0; else P.vel.z = 0;
         // Swimming against a bank: climb up and out (like jumping out of water in Minecraft).
-        if (P.inWater && (keys[VK_SPACE] || keys['W'])) P.vel.y = std::max(P.vel.y, 7.5f);
+        if (swimming && (keys[VK_SPACE] || keys['W'])) P.vel.y = std::max(P.vel.y, 10.0f);  // enough (with the step-up) to clear a bank at the stronger gravity
     }
     W.forNearbyRes(np, 6, [&](Resource& r) {
         if (r.type == RES_BERRY) return;
@@ -1929,6 +1934,22 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             int n = 0;
             for (auto& sl : chests[fisherChest]) if (sl.item >= 0) n += sl.count;
             logf("fisher test: %d catches in the chest after %.0f s%c", n, gtime, 10);
+        }
+        static v3 swimStart{0, 0, 0};
+        if (strstr(cmdLine, "-swimout")) {  // test: stand in a 5x5 pool, 2 deep, and hold W toward the bank
+            if (frame == 10) {
+                int cx = vfloor(P.pos.x), cz = vfloor(P.pos.z), cy = surfaceTop(cx, cz);
+                for (int dz = -2; dz <= 2; dz++)
+                    for (int dx = -2; dx <= 2; dx++)
+                        for (int dy = -2; dy <= -1; dy++) { W.setBlock(R, cx + dx, cy + dy, cz + dz, B_AIR); setLiquid(cx + dx, cy + dy, cz + dz, 8); }
+                P.pos = v3{(cx + 0.5f) * VOX, (cy - 2) * VOX + 0.05f, (cz + 0.5f) * VOX};
+                P.vel = {0, 0, 0};
+                P.yaw = PI * 0.5f;  // face +x
+                swimStart = P.pos;
+            }
+            if (frame > 10) keys['W'] = 1;
+            if (frame == smokeFrames - 2)
+                logf("swimout test: moved %.1f sideways, %.1f up, in water %d, on ground %d%c", P.pos.x - swimStart.x, P.pos.y - swimStart.y, (int)P.inWater, (int)P.onGround, 10);
         }
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
