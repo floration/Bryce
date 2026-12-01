@@ -1,0 +1,74 @@
+#pragma once
+// Blocks and items of the rebuilt game. Ids are stable and only ever appended: saves store them directly.
+// Nothing here depends on the window, the GPU or other game state, so tests can use it headless.
+#include <cstdint>
+
+// ---------------- textures ----------------
+// 16x16 tiles in a 256x256 atlas (16 x 16 tiles), filled by atlas.cpp from tools/atlas.py.
+enum Tex : uint8_t {
+    TX_NONE = 255,
+    TX_GRASS_TOP = 0, TX_GRASS_SIDE, TX_DIRT, TX_STONE, TX_SAND, TX_GRAVEL, TX_CLAY, TX_COBBLE,
+    TX_LOG_SIDE, TX_LOG_TOP, TX_BIRCH_SIDE, TX_PINE_SIDE, TX_LEAVES, TX_BIRCH_LEAVES, TX_NEEDLES, TX_PLANKS,
+    TX_BEDROCK, TX_WATER, TX_TALLGRASS, TX_REEDS, TX_LOOSE_STONES, TX_FLINT_PEBBLES, TX_STICKS, TX_SNOW,
+    TX_COUNT
+};
+
+// ---------------- blocks ----------------
+enum Block : uint8_t {
+    B_AIR, B_GRASS, B_DIRT, B_STONE, B_SAND, B_GRAVEL, B_CLAY, B_WATER,
+    B_LOG, B_LEAVES, B_BIRCH_LOG, B_BIRCH_LEAVES, B_PINE_LOG, B_NEEDLES, B_COBBLE, B_PLANKS, B_BEDROCK,
+    // ground cover: no collision, drawn as crossed sprites or flat on the ground
+    B_TALLGRASS, B_REEDS, B_LOOSE_STONES, B_FLINT_PEBBLES, B_FALLEN_STICKS,
+    // stations and other model blocks: one cell, drawn as a model, their state lives at the block (see station.h)
+    B_STUDY, B_POTBENCH, B_RACK, B_KILN, B_PILE, B_PINBOARD,
+    B_COUNT
+};
+enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
+enum ToolKind : uint8_t { TOOL_NONE, TOOL_AXE, TOOL_HAMMER, TOOL_DIGGER, TOOL_KNIFE };
+
+struct BlockDef {
+    const char* name;
+    Shape shape;
+    uint8_t top, side, bottom;  // Tex
+    float hardness;             // seconds to break with the bare hand
+    uint8_t tool;               // tool that speeds it up
+    uint8_t needs;              // tool needed to get anything at all (TOOL_NONE: the hand works)
+    int drop, dropN;            // item and count when broken (-1 nothing)
+    bool flammable;
+};
+extern const BlockDef BLOCKS[B_COUNT];
+inline bool solidBlock(uint8_t b) { return b < B_COUNT && b != B_PILE && (BLOCKS[b].shape == SH_CUBE || BLOCKS[b].shape == SH_MODEL); }
+// Anything the cursor can aim at: solid blocks, the belongings pile and ground cover.
+inline bool targetable(uint8_t b) { return b != B_AIR && b != B_WATER && b < B_COUNT; }
+inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && b != B_LEAVES && b != B_BIRCH_LEAVES && b != B_NEEDLES; }
+inline bool isLeaves(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES; }
+inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG; }
+inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
+inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
+// Blocks the player can stand inside (air, water, ground cover).
+inline bool passable(uint8_t b) { return !solidBlock(b); }
+
+// ---------------- items ----------------
+// One id space: placeable blocks use their block id (< 256), other items 256 and up, written documents 1000+.
+enum Item : int {
+    IT_GRASS = B_GRASS, IT_DIRT = B_DIRT, IT_SAND = B_SAND, IT_GRAVEL = B_GRAVEL,
+    IT_LOG = B_LOG, IT_BIRCH_LOG = B_BIRCH_LOG, IT_PINE_LOG = B_PINE_LOG,
+    IT_STONE = B_COBBLE, IT_COBBLE = B_COBBLE, IT_PLANKS = B_PLANKS,
+    IT_STUDY = B_STUDY, IT_POTBENCH = B_POTBENCH, IT_RACK = B_RACK, IT_KILN = B_KILN, IT_PINBOARD = B_PINBOARD,
+    IT_STICK = 256, IT_FLINT, IT_FIBER, IT_CORDAGE, IT_CLAY, IT_REED, IT_PAPER,
+    IT_POT_WET, IT_POT_LEATHER, IT_POT_DRY, IT_POT, IT_POT_WATER, IT_SHARDS, IT_FORMER,
+    IT_LAST_MATERIAL,
+    IT_KNIFE = 300, IT_AXE, IT_HAMMER, IT_DIGGER, IT_LAST_TOOL,
+};
+constexpr int ID_DOC = 1000, MAX_DOCS = 999;
+constexpr int ID_NEW_NOTEBOOK = ID_DOC + MAX_DOCS;  // recipe result: a fresh notebook is made when it is crafted
+inline bool isDocItem(int id) { return id >= ID_DOC && id <= ID_NEW_NOTEBOOK; }
+inline bool isToolItem(int id) { return id >= IT_KNIFE && id < IT_LAST_TOOL; }
+inline bool isLogItem(int id) { return id == IT_LOG || id == IT_BIRCH_LOG || id == IT_PINE_LOG; }
+bool validItem(int id);
+const char* itemName(int id);  // documents: "Written document" (the game names them from their contents)
+int stackMax(int id);
+uint8_t itemBlock(int id);     // block placed by this item, B_AIR if none
+int toolKind(int id);          // ToolKind of a tool item
+float toolSpeed(int id, uint8_t block);  // break speed multiplier with this item in hand (1 = bare hand)
+bool canHarvest(int id, uint8_t block);  // whether breaking it with this in hand gives its drop

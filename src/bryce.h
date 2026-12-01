@@ -1,0 +1,102 @@
+#pragma once
+// Shared state of the rebuilt game (window and renderer side). The rules that need no window live in
+// blocks/voxel/gen/pack/recipes/pottery_core and are tested headless.
+#include "vkr.h"
+#include "voxel.h"
+#include "recipes.h"
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+// ---------------- player ----------------
+constexpr float P_W = 0.6f, P_H = 1.8f, P_EYE = 1.62f, REACH = 5.0f;
+struct Player {
+    v3 pos{0, 0, 0}, vel{0, 0, 0};  // feet centre
+    float yaw = 0, pitch = 0;
+    float hp = 100, air = 10, fallFrom = 0;
+    bool onGround = false, inWater = false, headInWater = false;
+    int sel = 0;  // hotbar slot
+};
+
+// Items lying in the world (a full pack spills here; picked up by walking over them).
+struct Drop { v3 p; int item, count; float age; };
+
+// ---------------- globals ----------------
+extern Renderer R;
+extern DrawLists DL;
+extern VoxelWorld W;
+extern Player PL;
+extern Pack PK;
+extern pot::State g_pot;
+extern std::vector<Drop> g_drops;
+// Station storage by block key: study table (notebook, sample), pin board (one document), belongings pile.
+extern std::unordered_map<int64_t, std::vector<Slot>> g_store;
+extern std::unordered_map<int64_t, uint8_t> g_facing;  // model blocks: 0-3, the side that faces the player who placed it
+extern double g_time;     // seconds of world time
+extern float g_tod;       // time of day 0..1 (0.25 sunrise, 0.5 noon)
+extern float g_rain;      // 0..1
+extern v3 g_eye, g_fwd;   // camera
+extern m4 g_VP;
+extern bool g_smoke;
+extern std::string g_dir;  // folder of the exe (saves, settings)
+
+// ---------------- messages and hints ----------------
+void say(const std::string& s, bool good = true);
+extern std::string g_hint;  // one line under the crosshair this frame
+
+// ---------------- play.cpp ----------------
+int heldItem();
+bool takeHeld(int n);
+void giveOrDrop(int item, int n, v3 at);
+void giveOrDrop(const std::vector<Slot>& items, v3 at);
+void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch);
+void updateInteract(float dt, bool lmb, bool rmbPressed);
+void updateDrops(float dt);
+bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz);
+extern float g_breakProg;
+extern int g_breakX, g_breakY, g_breakZ;
+void killPlayer(const char* why);
+void newWorld(uint32_t seed, bool fixture);
+v3 blockCentre(int x, int y, int z);
+
+// ---------------- station.cpp (pottery in the world) ----------------
+enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE };
+extern int g_screen;
+extern int64_t g_openKey;  // station open in SCR_STATION
+extern uint8_t g_openBlock;
+extern int g_readDoc;      // document item shown in SCR_READ
+extern int64_t g_readBoardKey;
+pot::Doc* docOfItem(int item);
+std::string itemLabel(int item);  // documents get their real name
+pot::Doc* carriedNotebook();
+const char* methodSourceAt(v3 at);
+bool stationUse(int x, int y, int z);      // RMB on a station: true if handled
+void stationGone(int x, int y, int z, uint8_t b);  // a station was broken: contents come out exactly once
+void stationShiftClick(Slot& s);           // shift-click in the pack while a station is open
+void stationShape(int n);
+bool potFill();                            // RMB with a fired pot aimed at water
+void potPour();
+void updateStations(float dt);
+void resultsSeen();
+void stationHint(int x, int y, int z, uint8_t b);
+void deathPile(v3 at);
+void studyNow();
+void copyEntry(int entry);
+void bindBook();
+void copyIntoNotebook();
+void pinboardTake();
+
+// ---------------- mesh.cpp ----------------
+void meshChunks(int budget);        // build meshes for dirty chunks near the player
+void freeAllMeshes();
+void collectChunkSlots(std::vector<int>& out);
+void drawModels();                  // stations, drops, held item, break overlay, water
+// ---------------- ui.cpp ----------------
+void drawUI(float dt);
+extern float g_mouseX, g_mouseY;
+extern bool g_click, g_rclick, g_shift;
+extern int g_wheelMenu;
+
+// ---------------- save.cpp ----------------
+bool saveGame();
+bool loadGame();

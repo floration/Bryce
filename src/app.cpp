@@ -1,0 +1,361 @@
+// Bryce (rebuilt): window, input, the main loop and the frame. Raw Win32 + Vulkan.
+#include "bryce.h"
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+
+void computeSky(FrameUBO& U, v3 sunDir, v3 moonDir, float night, float camY, double time);
+
+Renderer R;
+DrawLists DL;
+VoxelWorld W;
+double g_time = 0;
+float g_tod = 0.3f;
+v3 g_eye, g_fwd{0, 0, -1};
+m4 g_VP;
+bool g_smoke = false;
+std::string g_dir;
+int g_viewChunks = 10;
+bool g_wantResume = false, g_wantNew = false, g_wantQuit = false;
+
+static HWND g_hwnd;
+static bool g_running = true, g_captured = false, g_fullscreen = false;
+static bool keys[256], keysPrev[256];
+static bool mouseL = false, mouseR = false, mouseRPrev = false;
+static float mdx = 0, mdy = 0;
+static int wheel = 0;
+static WINDOWPLACEMENT g_wpPrev{sizeof(WINDOWPLACEMENT)};
+static const float DAY_LEN = 1200.0f;  // a full day is 20 minutes
+
+static bool pressed(int k) { return keys[k] && !keysPrev[k]; }
+static void clipToWindow() {
+    RECT r;
+    GetClientRect(g_hwnd, &r);
+    POINT a{r.left, r.top}, b{r.right, r.bottom};
+    ClientToScreen(g_hwnd, &a);
+    ClientToScreen(g_hwnd, &b);
+    RECT cr{a.x, a.y, b.x, b.y};
+    ClipCursor(&cr);
+}
+static void setCapture(bool c) {
+    if (c == g_captured) return;
+    g_captured = c;
+    if (c) { clipToWindow(); while (ShowCursor(FALSE) >= 0) {} }
+    else { ClipCursor(nullptr); while (ShowCursor(TRUE) < 0) {} }
+    mouseL = mouseR = false;
+}
+static void toggleFullscreen() {
+    DWORD style = GetWindowLong(g_hwnd, GWL_STYLE);
+    if (!g_fullscreen) {
+        MONITORINFO mi{sizeof(mi)};
+        if (GetWindowPlacement(g_hwnd, &g_wpPrev) && GetMonitorInfo(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTOPRIMARY), &mi)) {
+            SetWindowLong(g_hwnd, GWL_STYLE, style & ~WS_OVERLAPPEDWINDOW);
+            SetWindowPos(g_hwnd, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left,
+                         mi.rcMonitor.bottom - mi.rcMonitor.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+    } else {
+        SetWindowLong(g_hwnd, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
+        SetWindowPlacement(g_hwnd, &g_wpPrev);
+        SetWindowPos(g_hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+    }
+    g_fullscreen = !g_fullscreen;
+    if (g_captured) clipToWindow();
+}
+
+static LRESULT CALLBACK wndProc(HWND hw, UINT m, WPARAM wp, LPARAM lp) {
+    switch (m) {
+    case WM_INPUT: {
+        RAWINPUT ri;
+        UINT sz = sizeof(ri);
+        if (GetRawInputData((HRAWINPUT)lp, RID_INPUT, &ri, &sz, sizeof(RAWINPUTHEADER)) != (UINT)-1 && ri.header.dwType == RIM_TYPEMOUSE &&
+            !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
+            mdx += (float)ri.data.mouse.lLastX;
+            mdy += (float)ri.data.mouse.lLastY;
+        }
+        break;
+    }
+    case WM_KEYDOWN: case WM_SYSKEYDOWN:
+        if (wp < 256) keys[wp] = true;
+        if (m == WM_SYSKEYDOWN && wp == VK_F4) break;
+        return 0;
+    case WM_KEYUP: case WM_SYSKEYUP:
+        if (wp < 256) keys[wp] = false;
+        return 0;
+    case WM_MOUSEMOVE:
+        g_mouseX = (float)(short)LOWORD(lp);
+        g_mouseY = (float)(short)HIWORD(lp);
+        return 0;
+    case WM_LBUTTONDOWN:
+        if (g_screen != SCR_NONE) g_click = true;
+        else if (!g_captured) setCapture(true);
+        else mouseL = true;
+        return 0;
+    case WM_LBUTTONUP: mouseL = false; return 0;
+    case WM_RBUTTONDOWN:
+        if (g_screen != SCR_NONE) g_rclick = true;
+        else if (g_captured) mouseR = true;
+        return 0;
+    case WM_RBUTTONUP: mouseR = false; return 0;
+    case WM_MOUSEWHEEL:
+        if (g_screen != SCR_NONE) g_wheelMenu += GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA;
+        else wheel += GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA;
+        return 0;
+    case WM_SIZE:
+        R.requestResize();
+        if (g_captured) clipToWindow();
+        return 0;
+    case WM_ACTIVATE:
+        if (LOWORD(wp) == WA_INACTIVE) { setCapture(false); memset(keys, 0, sizeof keys); if (g_screen == SCR_NONE && !g_smoke) g_screen = SCR_PAUSE; }
+        return 0;
+    case WM_CLOSE: g_running = false; return 0;
+    }
+    return DefWindowProcA(hw, m, wp, lp);
+}
+
+// ---------------- settings ----------------
+static void loadSettings() {
+    FILE* f = fopen((g_dir + "settings.ini").c_str(), "r");
+    if (!f) return;
+    char line[128];
+    while (fgets(line, sizeof line, f)) {
+        int v;
+        if (sscanf(line, "view_chunks = %d", &v) == 1) g_viewChunks = std::max(4, std::min(24, v));
+        if (sscanf(line, "vsync = %d", &v) == 1) R.vsync = v != 0;
+    }
+    fclose(f);
+}
+
+// ---------------- the smoke self-test: the pottery loop through the game's own functions ----------------
+static void smokeSelfTest() {
+    v3 sp = PL.pos;
+    int bx = (int)std::floor(sp.x) + 2, bz = (int)std::floor(sp.z);
+    int placed = 0;
+    int ys[5];
+    uint8_t st[5] = {B_STUDY, B_POTBENCH, B_RACK, B_KILN, B_PINBOARD};
+    for (int i = 0; i < 5; i++) {
+        int x = bx + i, z = bz + 2;
+        int y = W.topSolid(x, z) + 1;
+        ys[i] = y;
+        W.set(x, y, z, st[i]);
+        placed += W.get(x, y, z) == st[i];
+    }
+    int nb = pot::newDoc(g_pot.docs, pot::NOTEBOOK, "Field notebook");
+    PK.add(IT_CLAY, 4);
+    PK.add(IT_LOG, 2);
+    int clay0 = PK.count(IT_CLAY);
+    // study clay at the table
+    auto& t = g_store[blockKey(bx, ys[0], bz + 2)];
+    t.resize(pot::TABLE_SLOTS);
+    t[0] = Slot{(int16_t)nb, 1};
+    t[1] = Slot{(int16_t)IT_CLAY, 1};
+    PK.remove(IT_CLAY, 1);
+    g_openKey = blockKey(bx, ys[0], bz + 2);
+    g_openBlock = B_STUDY;
+    studyNow();
+    bool studied = pot::docFind(*docOfItem(nb), "obs:clay") != nullptr;
+    PK.add(nb, 1);  // carry the notebook again
+    t[0] = Slot{};
+    // shape, dry, fire, water-test
+    g_openKey = blockKey(bx + 1, ys[1], bz + 2);
+    g_openBlock = B_POTBENCH;
+    stationShape(1);
+    bool shaped = PK.count(IT_POT_WET) == 1;
+    auto& rack = g_pot.racks[blockKey(bx + 2, ys[2], bz + 2)];
+    PK.remove(IT_POT_WET, 1);
+    pot::rackPut(rack, IT_POT_WET);
+    for (int i = 0; i < 400; i++) pot::rackTick(rack, 1.0f, false);
+    std::vector<Slot> dried = pot::rackDismantle(rack);
+    auto& kiln = g_pot.kilns[blockKey(bx + 3, ys[3], bz + 2)];
+    pot::kilnLoad(kiln, dried.empty() ? IT_POT_WET : dried[0].item);
+    kiln.fuel = Slot{(int16_t)IT_LOG, 1};
+    PK.remove(IT_LOG, 1);
+    kiln.mode = pot::STEADY;
+    pot::kilnStart(kiln);
+    for (int i = 0; i < 400 && kiln.phase != pot::DONE; i++) pot::kilnTick(kiln, 1.0f, g_pot.trials);
+    bool fired = kiln.phase == pot::DONE;
+    pot::kilnTakeAll(kiln, PK);
+    bool intact = PK.count(IT_POT) == 1;
+    pot::Result r = pot::waterTest(g_pot, carriedNotebook());
+    bool method = pot::docHasMethod(*docOfItem(nb));
+    logf("pottery self-test: %d stations placed, study=%d shape=%d fired=%d intact=%d method=%d (%s) clay %d->%d\n",
+         placed, studied, shaped, fired, intact, method, r.msg.c_str(), clay0, PK.count(IT_CLAY));
+    g_openKey = -1;
+    g_screen = SCR_NONE;
+}
+
+// ---------------- the frame ----------------
+static void frame(float dt) {
+    // camera
+    float eyeH = P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);
+    g_eye = PL.pos + v3{0, eyeH, 0};
+    g_fwd = {std::sin(PL.yaw) * std::cos(PL.pitch), std::sin(PL.pitch), -std::cos(PL.yaw) * std::cos(PL.pitch)};
+    float aspect = R.height ? (float)R.width / R.height : 1.0f;
+    float vfov = 2.0f * std::atan(std::tan(90.0f * PI / 180.0f * 0.5f) / aspect);
+    m4 proj = perspective(vfov, aspect, 0.05f, 1000.0f);
+    g_VP = proj * lookDir(g_eye, g_fwd, {0, 1, 0});
+    FrameUBO U{};
+    U.vp = g_VP;
+    U.ivp = inverse(g_VP);
+    float viewDist = g_viewChunks * (float)CS - 6;
+    U.cam = V4(g_eye, viewDist);
+    // sun and moon
+    float ph = (g_tod - 0.25f) * 2 * PI;  // 0 at sunrise, PI/2 at noon
+    v3 sunDir = norm({std::cos(ph) * 0.85f, std::sin(ph), -0.35f});
+    v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
+    float night = 1.0f - smoothstepf(-0.12f, 0.12f, sunDir.y);
+    computeSky(U, sunDir, moonDir, night, g_eye.y, g_time);
+    extern float g_overcast;
+    U.sun = V4(sunDir.y > 0 ? sunDir : moonDir, 0);
+    U.atmo = {g_tod, night, 0.45f, (float)g_time};
+    bool under = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)) == B_WATER;
+    if (under) { for (auto& h : U.horizon) h = {0.04f, 0.15f, 0.21f, 1}; U.fogCol = {0.04f, 0.15f, 0.21f, 1}; }
+    float daylight = (0.2f + 0.8f * (1.0f - night)) * (1.0f - 0.25f * g_overcast);
+    U.lightInfo = {0, 1, daylight, 0};
+    U.shadow = {0, 1, 1, 0};
+    U.params = {(float)g_time, under ? 0.08f : 0.0015f * (1.0f + 2.0f * g_rain), (float)R.width, (float)R.height};
+    // scene
+    DL.clear();
+    static std::vector<int> slots;
+    slots.clear();
+    collectChunkSlots(slots);
+    drawModels();
+    drawUI(dt);
+    static std::vector<int> none;
+    R.render(U, slots, none, DL);
+}
+
+int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
+    g_dir = exeDir();
+    bool validate = strstr(cmdLine, "-validate") != nullptr;
+    int smokeFrames = 0;
+    if (const char* s = strstr(cmdLine, "-smoke")) { g_smoke = true; smokeFrames = atoi(s + 6); if (smokeFrames <= 0) smokeFrames = 300; }
+    std::string shotPath;
+    float shotTod = -1, shotPitch = -0.15f, shotYaw = -PI / 2;
+    if (const char* s = strstr(cmdLine, "-shot ")) {
+        char buf[260] = {};
+        sscanf(s + 6, "%259s", buf);
+        shotPath = buf;
+        g_smoke = true;
+        smokeFrames = 120;
+        if (const char* t = strstr(cmdLine, "-tod ")) shotTod = (float)atof(t + 5);
+        if (const char* t = strstr(cmdLine, "-pitch ")) shotPitch = (float)atof(t + 7);
+        if (const char* t = strstr(cmdLine, "-yaw ")) shotYaw = (float)atof(t + 5);
+    }
+    bool fixture = strstr(cmdLine, "-pottery") != nullptr;
+    SetProcessDPIAware();
+    WNDCLASSA wc{};
+    wc.style = CS_OWNDC;
+    wc.lpfnWndProc = wndProc;
+    wc.hInstance = hi;
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    wc.lpszClassName = "BryceGame";
+    RegisterClassA(&wc);
+    RECT r{0, 0, 1600, 900};
+    AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
+    int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
+    int ww = r.right - r.left, wh = r.bottom - r.top;
+    int wx = (sw - ww) / 2, wy = (sh - wh) / 2;
+    if (!shotPath.empty()) { wx = -ww - 4000; wy = 0; }
+    g_hwnd = CreateWindowExA(0, "BryceGame", "Bryce", WS_OVERLAPPEDWINDOW | WS_VISIBLE, wx, wy, ww, wh, nullptr, nullptr, hi, nullptr);
+    RAWINPUTDEVICE rid{0x01, 0x02, 0, g_hwnd};
+    RegisterRawInputDevices(&rid, 1, sizeof(rid));
+    loadSettings();
+    if (g_smoke) R.vsync = false;
+    if (!R.init(g_hwnd, hi, validate)) return 1;
+    pot::loadTuning((g_dir + "pottery.cfg").c_str());
+
+    if (g_smoke || fixture || !loadGame()) newWorld(g_smoke ? 1 : (uint32_t)GetTickCount(), fixture);
+    if (!shotPath.empty()) { if (shotTod >= 0) g_tod = shotTod; PL.pitch = shotPitch; PL.yaw = shotYaw; }
+    if (!g_smoke) setCapture(true);
+
+    LARGE_INTEGER freq, last, now;
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&last);
+    int frameNo = 0;
+    double fpsAcc = 0, smokeStart = 0;
+    int fpsN = 0;
+    float saveT = 0;
+    while (g_running) {
+        MSG m;
+        while (PeekMessageA(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageA(&m); }
+        if (!g_running) break;
+        QueryPerformanceCounter(&now);
+        double dtd = (double)(now.QuadPart - last.QuadPart) / freq.QuadPart;
+        last = now;
+        float dt = (float)std::min(dtd, 0.05);
+        if (g_smoke) dt = 1.0f / 60;
+        g_shift = keys[VK_SHIFT];
+        // menus
+        if (pressed(VK_ESCAPE)) {
+            if (g_screen == SCR_NONE) { g_screen = SCR_PAUSE; setCapture(false); }
+            else if (g_screen == SCR_PAUSE) g_wantResume = true;
+            else { if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
+        }
+        if (pressed('E') && (g_screen == SCR_NONE || g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_READ)) {
+            if (g_screen == SCR_NONE) g_screen = SCR_PACK;
+            else { if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
+        }
+        if (pressed(VK_F11)) toggleFullscreen();
+        if (g_wantResume) { g_wantResume = false; g_screen = SCR_NONE; }
+        if (g_wantNew) { g_wantNew = false; newWorld((uint32_t)GetTickCount(), false); g_screen = SCR_NONE; }
+        if (g_wantQuit) { g_running = false; break; }
+        bool menu = g_screen != SCR_NONE;
+        if (!g_smoke) setCapture(!menu && GetForegroundWindow() == g_hwnd);
+        // look
+        if (g_captured && !menu) {
+            PL.yaw += mdx * 0.0022f;
+            PL.pitch = clampf(PL.pitch - mdy * 0.0022f, -1.55f, 1.55f);
+        }
+        mdx = mdy = 0;
+        if (!menu) {
+            for (int i = 0; i < HOTBAR; i++) if (pressed('1' + i)) PL.sel = i;
+            if (wheel) { PL.sel = ((PL.sel - wheel) % HOTBAR + HOTBAR) % HOTBAR; wheel = 0; }
+            if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you
+                int it = heldItem();
+                takeHeld(1);
+                g_drops.push_back({g_eye + g_fwd * 1.2f, it, 1, -0.5f});
+            }
+        }
+        wheel = 0;
+        // world
+        bool paused = g_screen == SCR_PAUSE;
+        if (!paused) {
+            g_time += dt;
+            g_tod = std::fmod(g_tod + dt / DAY_LEN, 1.0f);
+            g_hint.clear();
+            if (g_smoke) {
+                PL.yaw += dt * 0.4f;
+                updatePlayer(dt, true, false, false, false, frameNo % 90 < 10, false, false);
+            } else {
+                updatePlayer(dt, !menu && keys['W'], !menu && keys['S'], !menu && keys['A'], !menu && keys['D'], !menu && keys[VK_SPACE], keys[VK_SHIFT], keys['C'] || keys[VK_CONTROL]);
+            }
+            updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu);
+            updateDrops(dt);
+            updateStations(dt);
+        }
+        mouseRPrev = mouseR;
+        meshChunks(frameNo < 3 ? 400 : 4);
+        frame(dt);
+        memcpy(keysPrev, keys, sizeof keys);
+        frameNo++;
+        if (!g_smoke) {
+            saveT += dt;
+            if (saveT > 60) { saveT = 0; saveGame(); }
+        } else {
+            if (frameNo == 40) smokeSelfTest();
+            if (frameNo == 60) smokeStart = (double)now.QuadPart / freq.QuadPart;
+            if (frameNo > 60) { fpsAcc += dtd; fpsN++; }
+            if (!shotPath.empty() && frameNo == smokeFrames - 1) R.capturePath = shotPath;
+            if (frameNo >= smokeFrames) {
+                logf("smoke test ok: %d frames, %.1f fps, %zu chunks\n", frameNo, fpsN ? fpsN / fpsAcc : 0.0, W.chunks.size());
+                (void)smokeStart;
+                break;
+            }
+        }
+    }
+    if (!g_smoke) saveGame();
+    freeAllMeshes();
+    R.shutdown();
+    return 0;
+}

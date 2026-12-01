@@ -1,0 +1,133 @@
+// Headless tests of the rebuilt world, pack and crafting (no window, no GPU).
+#include "../src/recipes.h"
+#include "../src/voxel.h"
+#include <cstring>
+#include <cstdio>
+#include <cstdlib>
+
+static int passed = 0, failed = 0;
+#define CHECK(c) do { if (c) passed++; else { failed++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
+
+// Nearest block of a kind to (x, z) within r columns (any height); distance in blocks, -1 if none.
+static float nearest(VoxelWorld& w, int x0, int z0, int r, uint8_t want) {
+    float best = -1;
+    for (int z = z0 - r; z <= z0 + r; z++)
+        for (int x = x0 - r; x <= x0 + r; x++) {
+            int top = w.topSolid(x, z);
+            for (int y = std::max(1, top - 3); y <= std::min(CH - 1, top + 12); y++)
+                if (w.get(x, y, z) == want) {
+                    float d = std::sqrt((float)((x - x0) * (x - x0) + (z - z0) * (z - z0)));
+                    if (best < 0 || d < best) best = d;
+                }
+        }
+    return best;
+}
+
+static void testStart(uint32_t seed) {
+    VoxelWorld w;
+    w.reset(seed);
+    v3 sp = w.gen.spawnPoint();
+    int sx = (int)std::floor(sp.x), sz = (int)std::floor(sp.z), sy = (int)std::floor(sp.y);
+    CHECK(sy > SEA);                                     // on dry land
+    CHECK(!w.solid(sx, sy, sz) && !w.solid(sx, sy + 1, sz));  // room to stand
+    CHECK(w.solid(sx, sy - 1, sz));
+    float water = nearest(w, sx, sz, 24, B_WATER), clay = nearest(w, sx, sz, 24, B_CLAY);
+    float logs = std::min(nearest(w, sx, sz, 40, B_LOG) < 0 ? 999 : nearest(w, sx, sz, 40, B_LOG),
+                          std::min(nearest(w, sx, sz, 40, B_BIRCH_LOG) < 0 ? 999 : nearest(w, sx, sz, 40, B_BIRCH_LOG),
+                                   nearest(w, sx, sz, 40, B_PINE_LOG) < 0 ? 999 : nearest(w, sx, sz, 40, B_PINE_LOG)));
+    float flint = nearest(w, sx, sz, 40, B_FLINT_PEBBLES), stones = nearest(w, sx, sz, 40, B_LOOSE_STONES);
+    float fiber = nearest(w, sx, sz, 30, B_TALLGRASS), reeds = nearest(w, sx, sz, 30, B_REEDS);
+    float sticks = nearest(w, sx, sz, 40, B_FALLEN_STICKS);
+    printf("seed %u: water %.0f clay %.0f wood %.0f flint %.0f stones %.0f grass %.0f reeds %.0f sticks %.0f\n", seed, water, clay, logs, flint, stones, fiber, reeds, sticks);
+    CHECK(water >= 0 && water < 14);
+    CHECK(clay >= 0 && clay < 14);
+    CHECK(logs < 40);
+    CHECK(flint >= 0 && stones >= 0 && fiber >= 0 && reeds >= 0 && sticks >= 0);
+    // the clay is reachable from the surface (not under water)
+    int cx, cy, cz;
+    w.gen.clayBank(cx, cy, cz);
+    CHECK(w.get(cx, cy, cz) == B_CLAY && cy >= SEA);
+}
+
+static void testSaveLoad() {
+    VoxelWorld w;
+    w.reset(5);
+    w.set(3, 60, 4, B_PLANKS);
+    w.set(-20, 50, -33, B_AIR);
+    w.get(200, 10, 200);  // an unedited chunk
+    FILE* f = tmpfile();
+    w.save(f);
+    rewind(f);
+    VoxelWorld b;
+    b.reset(5);
+    CHECK(b.load(f));
+    fclose(f);
+    CHECK(b.chunks.size() == 2);
+    CHECK(b.get(3, 60, 4) == B_PLANKS && b.get(-20, 50, -33) == B_AIR);
+    CHECK(b.get(200, 10, 200) == w.get(200, 10, 200));
+}
+
+static int total(Pack& p) {
+    int n = 0;
+    for (auto& s : p.s) n += s.item >= 0 ? s.count : 0;
+    return n + (p.cursor.item >= 0 ? p.cursor.count : 0);
+}
+
+static void testPack() {
+    Pack p;
+    CHECK(p.add(IT_DIRT, 100) == 0 && p.count(IT_DIRT) == 100);
+    CHECK(p.add(IT_KNIFE, 1) == 0);
+    int t = total(p);
+    for (int i = 0; i < PACK; i++) { p.click(i, i & 1); p.click((i * 7) % PACK, false); p.click((i * 5) % PACK, true); }
+    for (int i = 0; i < PACK; i++) p.quickMove(i);
+    CHECK(total(p) == t);
+    if (p.cursor.item >= 0) { p.add(p.cursor.item, p.cursor.count); p.cursor = Slot{}; }
+    CHECK(total(p) == t && p.count(IT_DIRT) == 100 && p.count(IT_KNIFE) == 1);
+    // full pack: add returns what didn't fit
+    Pack q;
+    for (auto& s : q.s) s = Slot{(int16_t)IT_SAND, 64};
+    CHECK(q.add(IT_FLINT, 3) == 3 && q.room(IT_FLINT) == 0 && q.room(IT_SAND) == 0);
+    CHECK(!q.remove(IT_FLINT, 1) && q.remove(IT_SAND, 64) && q.room(IT_FLINT) == 64);
+}
+
+static int craftByName(Pack& p, pot::State& s, const char* name) {
+    for (int i = 0; i < RECIPE_COUNT; i++)
+        if (!strcmp(RECIPES[i].name, name)) return craft(p, i, s).ok ? 1 : 0;
+    return 0;
+}
+
+static void testCraftChain() {
+    // From what lies on the ground at the start to every pottery station.
+    Pack p;
+    pot::State s;
+    p.add(IT_FIBER, 15); p.add(IT_FLINT, 2); p.add(IT_STICK, 6); p.add(IT_STONE, 9); p.add(IT_REED, 6); p.add(IT_CLAY, 4);
+    CHECK(!craftByName(p, s, "Planks"));  // no axe yet
+    CHECK(craftByName(p, s, "Cordage") && craftByName(p, s, "Cordage") && craftByName(p, s, "Cordage") && craftByName(p, s, "Cordage") && craftByName(p, s, "Cordage"));
+    CHECK(craftByName(p, s, "Flint knife") && craftByName(p, s, "Stone axe") && craftByName(p, s, "Stone hammer"));
+    CHECK(p.count(IT_FLINT) == 0 && p.count(IT_CORDAGE) == 3);
+    p.add(IT_LOG, 3); p.add(IT_BIRCH_LOG, 2);
+    for (int i = 0; i < 5; i++) CHECK(craftByName(p, s, "Planks"));
+    CHECK(p.count(IT_PLANKS) == 15 && have(p, ANY_LOG) == 0);
+    CHECK(craftByName(p, s, "Sticks") && craftByName(p, s, "Sticks"));
+    CHECK(craftByName(p, s, "Study table") && craftByName(p, s, "Potter's bench") && craftByName(p, s, "Drying rack") && craftByName(p, s, "Rough kiln"));
+    CHECK(craftByName(p, s, "Paper") && craftByName(p, s, "Paper"));
+    CHECK(craftByName(p, s, "Field notebook"));
+    CHECK(s.docs.size() == 1 && p.count(ID_DOC) == 1 && p.count(IT_PAPER) == 0);
+    CHECK(craftByName(p, s, "Sticks") && craftByName(p, s, "Pot former") && craftByName(p, s, "Pin board"));
+    CHECK(p.count(IT_STUDY) == 1 && p.count(IT_KILN) == 1 && p.count(IT_RACK) == 1 && p.count(IT_POTBENCH) == 1);
+    // a full pack refuses without consuming anything
+    Pack q;
+    for (auto& x : q.s) x = Slot{(int16_t)IT_SAND, 64};
+    q.s[0] = Slot{(int16_t)IT_FIBER, 6};
+    q.s[1] = Slot{(int16_t)IT_CORDAGE, 64};
+    CHECK(!craftByName(q, s, "Cordage") && q.count(IT_FIBER) == 6);
+}
+
+int main() {
+    for (uint32_t seed : {1u, 2u, 3u, 1234u, 98765u}) testStart(seed);
+    testSaveLoad();
+    testPack();
+    testCraftChain();
+    printf("core tests: %d passed, %d failed\n", passed, failed);
+    return failed ? 1 : 0;
+}

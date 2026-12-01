@@ -1,6 +1,6 @@
 // CPU side of the sky: the same Rayleigh/Mie model as sky.frag, evaluated for a handful of
 // directions each frame to drive scene lighting, ambient, fog and reflections.
-#include "game.h"
+#include "vkr.h"
 
 namespace {
 const float Rg = 6360e3f, Ra = 6420e3f;

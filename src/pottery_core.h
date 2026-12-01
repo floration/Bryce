@@ -2,16 +2,13 @@
 // Pottery and field notes: the rules and state of the clay-to-pot loop, with no window, GPU or game globals,
 // so tests/pottery_test.cpp can drive it headless. The game side (pieces, input, drawing) is in pottery.cpp.
 #include "slot.h"
-#include "world.h"  // item ids
+#include "blocks.h"  // item ids
 #include <cstdio>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-// Written documents (notebooks, loose pages, bound books) are unique items: ID_DOC + index into the document list.
-constexpr int ID_DOC = 1000, MAX_DOCS = 999;
-constexpr int ID_NEW_NOTEBOOK = ID_DOC + MAX_DOCS;  // recipe result: a fresh notebook is made when it is crafted
-inline bool isDocItem(int id) { return id >= ID_DOC && id <= ID_NEW_NOTEBOOK; }
+// Written documents (notebooks, loose pages, bound books) are unique items: ID_DOC + index (blocks.h).
 
 namespace pot {
 
@@ -22,7 +19,7 @@ struct Tuning {
     float hard = 45;     // seconds for a hard firing (fast, but too much for a rough kiln)
     int batch = 3;       // pots shaped at once with a former
     int pagePaper = 1, bookPaper = 3;
-    float copyRange = 16;  // a pinned copy within this distance (world units) of a bench counts as "at the station"
+    float copyRange = 8;  // a pinned copy within this many blocks of a bench counts as "at the station"
 };
 extern Tuning T;
 bool loadTuning(const char* path);  // key = value lines; false if the file isn't there

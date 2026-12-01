@@ -99,7 +99,7 @@ static void testKilnOutcomes() {
     CHECK(pot::kilnLoad(k, IT_POT_LEATHER));
     CHECK(!pot::kilnLoad(k, IT_POT_DRY));  // three at most
     CHECK(pot::kilnCantStart(k) != nullptr);  // no fuel
-    k.fuel = Slot{(int16_t)IT_WOOD, 2};
+    k.fuel = Slot{(int16_t)IT_LOG, 2};
     CHECK(pot::kilnStart(k));
     CHECK(k.fuel.count == 1);  // one log per firing
     CHECK(!pot::kilnLoad(k, IT_POT_DRY));  // closed while firing
@@ -127,7 +127,7 @@ static void testKilnUnloadConservation() {
     pot::TrialLog log;
     pot::Kiln k;
     for (int i = 0; i < 3; i++) pot::kilnLoad(k, IT_POT_DRY);
-    k.fuel = Slot{(int16_t)IT_WOOD, 1};
+    k.fuel = Slot{(int16_t)IT_LOG, 1};
     pot::kilnStart(k);
     pot::kilnTick(k, pot::T.steady, log);
     // Pack with room for exactly one pot: one comes out, two stay in the kiln.
@@ -145,11 +145,11 @@ static void testKilnUnloadConservation() {
     // Dismantling mid-firing returns the unfired ware; the log is already burnt.
     pot::Kiln m;
     pot::kilnLoad(m, IT_POT_DRY);
-    m.fuel = Slot{(int16_t)IT_WOOD, 3};
+    m.fuel = Slot{(int16_t)IT_LOG, 3};
     pot::kilnStart(m);
     auto out2 = pot::kilnDismantle(m);
     int dry = 0, logs = 0;
-    for (auto& s : out2) { dry += s.item == IT_POT_DRY ? s.count : 0; logs += s.item == IT_WOOD ? s.count : 0; }
+    for (auto& s : out2) { dry += s.item == IT_POT_DRY ? s.count : 0; logs += s.item == IT_LOG ? s.count : 0; }
     CHECK(dry == 1 && logs == 2);
 }
 
@@ -157,7 +157,7 @@ static void testReloadMidFiring() {
     pot::State st;
     pot::Kiln& k = st.kilns[7];
     pot::kilnLoad(k, IT_POT_DRY);
-    k.fuel = Slot{(int16_t)IT_WOOD, 1};
+    k.fuel = Slot{(int16_t)IT_LOG, 1};
     pot::kilnStart(k);
     pot::kilnTick(k, pot::T.steady * 0.6f, st.trials);
     FILE* f = tmpfile();
@@ -186,7 +186,7 @@ static void testKnowledge() {
     // An experienced player fires a good pot with no notebook along: the result is kept to write up later.
     pot::Kiln k;
     pot::kilnLoad(k, IT_POT_DRY);
-    k.fuel = Slot{(int16_t)IT_WOOD, 1};
+    k.fuel = Slot{(int16_t)IT_LOG, 1};
     pot::kilnStart(k);
     pot::kilnTick(k, pot::T.steady, st.trials);
     CHECK(st.trials.hasUnrecorded());

@@ -1,10 +1,10 @@
 # Bryce
 
-A procedural first-person shooter / base-builder in raw C++, Vulkan and Win32. No third-party libraries:
-everything (terrain, meshes, font, music, sound effects) is generated in code.
+A first-person industrial survival game in raw C++, Vulkan and Win32 (no third-party libraries). You start on a
+riverbank with nothing; the campaign runs from clay and stone to a self-expanding industrial network.
 
-Theme: **Hearth & Wild**, a handmade frontier homestead in an overgrown wilderness over the ruins of a fallen crystal
-civilization. Textures, UI and sound follow the style guide in [docs/THEME.md](docs/THEME.md).
+This is a rebuild: none of the earlier Bryce gameplay carries over. Each system is recreated to fit the new design,
+one increment at a time. Kept from before: the Vulkan renderer, the sky, the window plumbing and the math.
 
 ## Build
 
@@ -12,39 +12,33 @@ Requirements: MinGW-w64 `g++` on PATH and the Vulkan SDK (`VULKAN_SDK`, default 
 
 ```
 build.bat
-build\Bryce.exe
+build\Bryce.exe              play (autosaves to build\world.sav)
+build\Bryce.exe -pottery     a new world with the pottery stations and materials in your pack
+build\Bryce.exe -smoke 600   unattended run with a pottery self-test; log in build\bryce_log.txt
+tests\run_tests.bat          headless tests: world generation, pack, crafting, pottery, save/reload
 ```
-
-Options: `-validate` turns on Vulkan validation (log in `build\bryce_log.txt`), `-smoke N` runs N frames unattended and exits.
 
 ## Controls
 
-WASD move, Shift sprint, C crouch (slow, no falling off edges, always places; dives in water), hold Space to keep jumping, Space jump / swim (double jump with boots), Q dash (boots). Middle click picks the block or object you look at into your hand.
-1-9 hotbar (mouse wheel cycles). Every tool fights, mines and digs at its own efficiency; tool tier gates ores. LMB attack / harvest, RMB dig. The Build Hammer places (LMB) and removes (RMB) pieces.
-Build mode: Q/E piece, R rotate, Shift+LMB paint. Tab recipe book, E open chest, H eat berry, M music, F11 fullscreen, Esc pause, N (on pause screen) new world.
+WASD move, Space jump/swim up, Shift sprint, C or Ctrl crouch (won't walk off edges). Mouse look.
+Hold left button: break the block you aim at. Right button: use a station, place a block, read a document,
+fill a pot from water. 1-9 or the wheel: hotbar. E: pack and crafting. Q: drop one. Esc: pause. F11: fullscreen.
 
-## Progression
+## Now in the game (increment A, clay to pot)
 
-Stick > Workbench: stone axe/pick > Forge: copper gear > **Grove Warden** (forest arena) > iron drill, blaster, jump boots
-> gold & crystal > **Dune Colossus** (desert arena) > Arcane Anvil: crystal drill, Prism Lance > ruby > **Prism Tyrant** (snow peak, final boss).
-Ruins hold guarded chests with loot and vitality shards. Lamps stop wild spawns near your base. The game autosaves to build\save.dat.
+- A riverbank start: finite water, a clay bank a few steps away, trees, tall grass, reeds, loose stones and flint.
+- Hand crafting from the pack: cordage, flint knife, stone axe and hammer, digging stick, planks, sticks, paper,
+  field notebook, and the pottery stations.
+- Pottery: study table, potter's bench, drying rack, rough kiln, pin board; a written method enables batches.
+- Death leaves everything you carried in a pile where you fell.
+- Timings in `build\pottery.cfg` (see `tests\pottery.cfg.example`).
 
 ## Layout
 
-- `src/vkr.*` Vulkan renderer (sky, terrain slots, instanced primitives, viewmodel, HUD, GDI-built font atlas)
-- `src/world.*` noise terrain, biomes, resources, chunk streaming
-- `src/audio.*` waveOut mixer: synthesized SFX and adaptive generative music with reverb
-- `src/main.cpp` window, input, player, weapons, mobs, harvesting, HUD
-- `shaders/` GLSL compiled with glslc by `build.bat`
-
-## Roadmap
-
-1. Playable FPS on procedural terrain, mobs, harvesting, procedural audio (build 1)
-2. Building, digging, crafting, upgrades, ruins, three bosses and the full progression loop (build 2)
-3. (merged into 2)
-4. Automation (drills, conveyors, smelters)
-5. Enemy bases that scout and raid you without destroying your base, and can be farmed
-6. Dungeons and boss arenas with unique loot that gates progression
-7. Stunning sky pass:
-   - Day: raymarched volumetric clouds lit by sun and skylight, physically based atmospheric scattering (Rayleigh/Mie) so colors shift as the sun dips, warm bounce light on cloud undersides, god rays.
-   - Night: dense star field, a big galaxy band, distant galaxies and nebulae, drifting asteroids and shooting stars.
+- `src/blocks.*` block and item ids (stable, append only); `src/voxel.*` chunks, ray casts, saves of edited chunks;
+  `src/gen.cpp` terrain; `src/pack.*` the inventory; `src/recipes.*` crafting; `src/pottery_core.*` pottery rules.
+  These need no window or GPU and are tested in `tests/`.
+- `src/mesh.cpp` greedy chunk meshing with classic light (`src/lightmap.*`); `src/play.cpp` the player;
+  `src/station.cpp` pottery in the world; `src/ui.cpp` HUD and screens; `src/save.cpp`; `src/app.cpp` window and loop.
+- `src/vkr.*` renderer, `src/sky.cpp` + `shaders/` sky and lighting.
+- `tools/atlas.py` builds `src/atlas_data.h` from the 16x16 textures in `assets/tex/` plus provisional tiles and icons.

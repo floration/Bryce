@@ -241,7 +241,7 @@ Entry studyEntry(int item, bool* ok) {
         e.body = "Grey-brown, fine and sticky when wet. It takes and holds a shape, and stiffens as it dries in the air. "
                  "A dried lump softens again in water; a lump that has been in a fire stays hard.\n"
                  "Worth trying: shaping a pot, letting it dry right through, then firing it. "
-                 "Also: bricks (fired in a furnace), and daubing a stone kiln to hold its heat.";
+                 "Also: daubing the stones of a kiln so it holds its heat.";
     } else if (item == IT_POT || item == IT_POT_WATER) {
         e.key = "obs:pot";
         e.title = "Fired clay pot";
@@ -255,11 +255,11 @@ Entry studyEntry(int item, bool* ok) {
         e.key = "obs:greenware";
         e.title = "Unfired pot";
         e.body = "Wet clay is dark; as it dries it turns pale and light. Leather-hard pots are firm but still cool and damp to the touch.";
-    } else if (item == IT_SAND || item == IT_RED_SAND) {
+    } else if (item == IT_SAND) {
         e.key = "obs:sand";
         e.title = "Sand";
         e.body = "Gritty and loose; it won't hold a shape by itself. Mixed into clay it might keep pots from shrinking and cracking.";
-    } else if (item == IT_COBBLE || item == IT_STONE) {
+    } else if (item == IT_STONE) {
         e.key = "obs:stone";
         e.title = "River stone";
         e.body = "Hard and heavy; it doesn't burn or crack in a campfire. Good for a fire pit or the walls of a kiln.";

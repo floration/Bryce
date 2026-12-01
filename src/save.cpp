@@ -1,0 +1,81 @@
+// Saving: one file next to the exe. A fresh format for the rebuilt game ("BRYR"); older Bryce saves are not read.
+#include "bryce.h"
+#include <cstring>
+
+static const uint32_t MAGIC = 0x52595242;  // "BRYR"
+static const uint32_t VERSION = 1;
+
+template <class T> static void put(FILE* f, const T& v) { fwrite(&v, sizeof(T), 1, f); }
+template <class T> static bool get(FILE* f, T& v) { return fread(&v, sizeof(T), 1, f) == 1; }
+
+static std::string savePath() { return g_dir + "world.sav"; }
+
+bool saveGame() {
+    if (g_smoke) return false;
+    std::string tmp = savePath() + ".tmp";
+    FILE* f = fopen(tmp.c_str(), "wb");
+    if (!f) return false;
+    put(f, MAGIC); put(f, VERSION);
+    put(f, W.gen.seed); put(f, g_time); put(f, g_tod); put(f, g_rain);
+    put(f, PL.pos); put(f, PL.yaw); put(f, PL.pitch); put(f, PL.hp); put(f, PL.sel);
+    for (auto& s : PK.s) put(f, s);
+    put(f, PK.cursor);
+    put(f, (uint32_t)g_drops.size());
+    for (auto& d : g_drops) { put(f, d.p); put(f, d.item); put(f, d.count); }
+    put(f, (uint32_t)g_store.size());
+    for (auto& kv : g_store) {
+        put(f, kv.first); put(f, (uint32_t)kv.second.size());
+        for (auto& s : kv.second) put(f, s);
+    }
+    put(f, (uint32_t)g_facing.size());
+    for (auto& kv : g_facing) { put(f, kv.first); put(f, kv.second); }
+    pot::save(f, g_pot);
+    W.save(f);
+    bool ok = !ferror(f);
+    fclose(f);
+    if (!ok) return false;
+    MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
+    return true;
+}
+
+bool loadGame() {
+    FILE* f = fopen(savePath().c_str(), "rb");
+    if (!f) return false;
+    uint32_t magic = 0, ver = 0, seed = 0;
+    bool ok = get(f, magic) && magic == MAGIC && get(f, ver) && ver == VERSION && get(f, seed);
+    if (ok) {
+        newWorld(seed, false);
+        ok = get(f, g_time) && get(f, g_tod) && get(f, g_rain) && get(f, PL.pos) && get(f, PL.yaw) && get(f, PL.pitch) && get(f, PL.hp) && get(f, PL.sel);
+        for (auto& s : PK.s) ok = ok && get(f, s);
+        ok = ok && get(f, PK.cursor);
+        uint32_t n = 0;
+        ok = ok && get(f, n) && n < 100000;
+        for (uint32_t i = 0; ok && i < n; i++) {
+            Drop d{};
+            ok = get(f, d.p) && get(f, d.item) && get(f, d.count);
+            g_drops.push_back(d);
+        }
+        ok = ok && get(f, n) && n < 1000000;
+        for (uint32_t i = 0; ok && i < n; i++) {
+            int64_t k; uint32_t m = 0;
+            ok = get(f, k) && get(f, m) && m < 4096;
+            std::vector<Slot> v(ok ? m : 0);
+            for (auto& s : v) ok = ok && get(f, s);
+            if (ok) g_store[k] = v;
+        }
+        ok = ok && get(f, n) && n < 1000000;
+        for (uint32_t i = 0; ok && i < n; i++) {
+            int64_t k; uint8_t v;
+            ok = get(f, k) && get(f, v);
+            if (ok) g_facing[k] = v;
+        }
+        ok = ok && pot::load(f, g_pot) && W.load(f);
+        PL.fallFrom = PL.pos.y;
+        PL.sel = std::max(0, std::min(HOTBAR - 1, PL.sel));
+        if (PL.hp <= 0) PL.hp = 100;
+    }
+    fclose(f);
+    if (!ok) { logf("world.sav could not be read; starting a new world\n"); return false; }
+    logf("loaded world.sav (seed %u, %zu edited chunks)\n", W.gen.seed, W.chunks.size());
+    return true;
+}
