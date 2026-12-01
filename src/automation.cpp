@@ -17,13 +17,14 @@ int machineSlots(int shape) {
     switch (shape) {
     case SH_HOPPER: return 5;
     case SH_MINER: case SH_PLACER: return 9;
-    case SH_GENERATOR: return 1;
+    case SH_GENERATOR: case SH_EXPORTER: return 1;
+    case SH_CRATE: return CRATE_SLOTS;
     case SH_SORTER: case SH_CRAFTER: return 9;
     default: return 0;
     }
 }
 bool isConductor(int shape) {
-    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP;
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP || shape == SH_TERMINAL;
 }
 static void frontOf(const Piece& p, int& x, int& y, int& z) {
     v3 f = wallNormal(p.rot);
@@ -49,7 +50,7 @@ static int insertDirect(int x, int y, int z, int item, int n) {
         return n - put;
     }
     if (sh == SH_GENERATOR && fuelTime(item) <= 0) return n;  // generators only take fuel
-    if (sh == SH_SORTER || sh == SH_PIPE) return n;               // pass-through pieces aren't containers
+    if (sh == SH_SORTER || sh == SH_PIPE || sh == SH_EXPORTER) return n;               // pass-through pieces aren't containers
     if (sh == SH_CRAFTER) {  // crafters only top up the template: stack onto matching slots, never fill empty ones
         auto& c = chests[k];
         if (c.empty()) c.resize(9);
@@ -135,7 +136,7 @@ static int takeOneAt(int x, int y, int z, bool blocksOnly = false) {
         return it;
     }
     if (sh != SH_CHEST && !machineSlots(sh)) return -1;
-    if (sh == SH_SORTER || sh == SH_CRAFTER) return -1;  // filters and templates stay put
+    if (sh == SH_SORTER || sh == SH_CRAFTER || sh == SH_EXPORTER) return -1;  // filters and templates stay put
     auto it = chests.find(k);
     if (it == chests.end()) return -1;
     for (int s = (int)it->second.size() - 1; s >= 0; s--) {
@@ -186,6 +187,7 @@ static void updatePower(float dt, float day) {
             if (sh == SH_CRAFTER) demand += 2;
             if (sh == SH_TURRET) demand += 0.5f;  // a turret runs on one solar panel
             if (sh == SH_ELAMP) demand += 0.25f;
+            if (sh == SH_TERMINAL) demand += 1.0f;  // two solar panels' worth
         }
         // Batteries on the network: room left to charge (so a generator will run to fill them too).
         float room = 0, stored = 0;
@@ -434,6 +436,29 @@ static void updateSaplings(float dt) {
     }
 }
 
+// Exporters: a few times a second, take items matching the filter out of the storage network and push them
+// into whatever sits in front (a container, or an item pipe that routes them on). What doesn't fit goes back.
+static void updateExporters(float dt) {
+    static float acc = 0;
+    acc += dt;
+    if (acc < 0.25f) return;
+    acc = 0;
+    for (size_t i = 0; i < pieces.size(); i++) {
+        const Piece& p = pieces[i];
+        if (PIECES[p.def].shape != SH_EXPORTER) continue;
+        auto f = chests.find(chestKey(p));
+        if (f == chests.end() || f->second.empty() || f->second[0].item < 0) continue;
+        int item = f->second[0].item;
+        int fx, fy, fz;
+        frontOf(p, fx, fy, fz);
+        if (pieceAtCell(fx, fy, fz) < 0) continue;
+        std::vector<int64_t> crates = storageCrates((int)i);
+        int got = storageTake(crates, item, 2);
+        if (got <= 0) continue;
+        int left = insertAt(p.x, p.y, p.z, fx, fy, fz, item, got);
+        if (left > 0) storageAdd(crates, item, left);
+    }
+}
 // Laser turrets: while powered, zap the nearest monster within 10 blocks that it can see (faster with full power).
 static void updateTurrets(float dt) {
     for (auto& p : pieces) {
@@ -480,5 +505,6 @@ void updateAutomation(float dt) {
     if (acc >= 0.25f) { updatePower(acc, day); acc = 0; }
     updateMachines(dt);
     updateTurrets(dt);
+    updateExporters(dt);
     updateSaplings(dt);
 }

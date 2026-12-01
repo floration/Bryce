@@ -951,6 +951,61 @@ S['elamp'] = """
 ................
 ................"""
 
+
+S['crate'] = """
+................
+.oooooooooooooo.
+.o2hhhhhhhhhh2o.
+.ohHHHHHHHHHHho.
+.ohjjjjjjjjjjho.
+.ohhhhhhhhhhhho.
+.ohHHHo44oHHHho.
+.ohjjjo33ojjjho.
+.ohhhhoooohhhho.
+.ohHHHHHHHHHHho.
+.ohjjjjjjjjjjho.
+.ohhhhhhhhhhhho.
+.o2hhhhhhhhhh2o.
+.oooooooooooooo.
+................
+................"""
+
+S['terminal'] = """
+................
+.oooooooooooooo.
+.o333333333333o.
+.o3oooooooooo3o.
+.o3o77o77o77o3o.
+.o3o55o55o55o3o.
+.o3o77o77o77o3o.
+.o3o55o55o55o3o.
+.o3o77o6wo77o3o.
+.o3oooooooooo3o.
+.o222222222222o.
+.oooooooooooooo.
+..o4444444444o..
+..o2222222222o..
+..oooooooooooo..
+................"""
+
+S['exporter'] = """
+................
+.oooooooooooo...
+.o3333333333o...
+.o3222222223o...
+.o32222222234oo.
+.o322222223433o.
+.o32222222345o..
+.o322222223455o.
+.o32222222345o..
+.o322222223433o.
+.o32222222234oo.
+.o3222222223o...
+.o3333333333o...
+.oooooooooooo...
+................
+................"""
+
 # ---- palettes (dark -> light) ----
 WOOD = ['5a3c22', '845b35', 'ab7e51']             # h H j
 OUT = '1e1712'
@@ -1018,7 +1073,7 @@ ITEMS = [
     ('SH_DOOR', 'door', 'brass', 'none'), ('SH_CAMPFIRE', 'campfire', 'stone', 'fire'), ('SH_BED', 'bed', 'wood', 'sheet'),
     ('SH_LAMP', 'lamp', 'brass', 'glass'), ('SH_WORKBENCH', 'workbench', 'iron', 'none'), ('SH_FORGE', 'forge', 'stone', 'fire'),
     ('SH_ANVIL', 'anvil', 'iron', 'none'), ('SH_TORCH', 'torch', 'brass', 'fire'), ('SH_WIRE', 'wire', 'copper', 'none'),
-    ('SH_FRAME', 'frame', 'wood', 'sheet'), ('SH_TURRET', 'turret', 'iron', 'crystal'), ('SH_BATTERY', 'battery', 'brass', 'crystal'), ('SH_ELAMP', 'elamp', 'brass', 'crystal'), ('SH_CANVAS', 'canvas', 'wood', 'canvas'), ('SH_PIPE', 'pipe', 'brass', 'none'),
+    ('SH_FRAME', 'frame', 'wood', 'sheet'), ('SH_TURRET', 'turret', 'iron', 'crystal'), ('SH_BATTERY', 'battery', 'brass', 'crystal'), ('SH_ELAMP', 'elamp', 'brass', 'crystal'), ('SH_CRATE', 'crate', 'iron', 'none'), ('SH_TERMINAL', 'terminal', 'brass', 'crystal'), ('SH_EXPORTER', 'exporter', 'iron', 'copper'), ('SH_CANVAS', 'canvas', 'wood', 'canvas'), ('SH_PIPE', 'pipe', 'brass', 'none'),
 ]
 
 def rgb(hx): return (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))

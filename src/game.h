@@ -50,7 +50,7 @@ struct Player {
 
 // ---------------- building ----------------
 enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE, SH_TORCH, SH_LADDER,
-                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS, SH_FENCE, SH_STONEWALL, SH_QUARRY, SH_PIPE, SH_SORTER, SH_CRAFTER, SH_TURRET, SH_BATTERY, SH_ELAMP };
+                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS, SH_FENCE, SH_STONEWALL, SH_QUARRY, SH_PIPE, SH_SORTER, SH_CRAFTER, SH_TURRET, SH_BATTERY, SH_ELAMP, SH_CRATE, SH_TERMINAL, SH_EXPORTER };
 // Fences and walls join to the same kind of piece or to a solid block on each side (dx, dz).
 bool fenceConnects(const struct Piece& p, int dx, int dz);
 // Wall-mounted pieces (torch, ladder): rot 0-3 = the wall face normal (-z, +x, +z, -x), 4 = standing on the floor.
@@ -214,6 +214,16 @@ void updateBuild(float dt, bool place);  // ghost preview + RMB placement of the
 bool mineAimed(float dt);  // LMB: break the block or piece under the crosshair; false if nothing in reach
 void pickAimed();
 void testCritters();  // life.cpp test helper
+// Powered storage (storage.cpp): crates, terminal and exporters that touch form a network.
+constexpr int CRATE_SLOTS = 50;
+extern int64_t g_terminalKey;                                   // open terminal screen (-1 none)
+std::vector<int64_t> storageCrates(int pieceIdx);               // crate keys in the network of this piece
+std::vector<std::pair<int, int>> storageList(const std::vector<int64_t>& crates);  // (item, total), most first
+int storageFree(const std::vector<int64_t>& crates);            // empty slots
+int storageTake(const std::vector<int64_t>& crates, int item, int n);  // returns how many were taken
+int storageAdd(const std::vector<int64_t>& crates, int item, int n);   // returns what didn't fit
+int pieceIndexByKey(int64_t key);
+bool terminalPowered(int64_t key);                             // has its full 1 power
 bool litArea(v3 p);   // inside the light of a torch, lamp, campfire...: monsters can't spawn there (life.cpp)          // middle click: bring the aimed block/object's item into your hand
 void decorSupportChanged(int bx, int by, int bz);  // a plant on a removed block breaks
 bool pieceBlocksWater(int x, int y, int z);  // a full-cube piece fills this cell

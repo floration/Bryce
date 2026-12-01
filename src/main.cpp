@@ -858,13 +858,20 @@ static void updatePlayer(float dt) {
             g_openInventory = true;
             rUsed = true;
         } else if (!sneak && ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0 ||
-                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0)) {
+                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0 || (ci = aimedShape(SH_CRATE)) >= 0 || (ci = aimedShape(SH_EXPORTER)) >= 0)) {
             int sh = PIECES[pieces[ci].def].shape;
             openChestTitle = sh == SH_HOPPER ? "Hopper" : sh == SH_MINER ? "Miner (output)" : sh == SH_PLACER ? "Placer (blocks and saplings to place)" :
-                             sh == SH_SORTER ? "Sorter filter (items that may pass)" : sh == SH_CRAFTER ? "Auto crafter (lay out 1 of each as a template)" : "Generator (fuel)";
+                             sh == SH_SORTER ? "Sorter filter (items that may pass)" : sh == SH_CRAFTER ? "Auto crafter (lay out 1 of each as a template)" :
+                             sh == SH_CRATE ? "Storage crate" : sh == SH_EXPORTER ? "Exporter filter (sends this item out of its front)" : "Generator (fuel)";
             openChestKey = chestKey(pieces[ci]);
             auto& c = chests[openChestKey];
             if (c.empty()) c.resize(machineSlots(sh));
+            g_openInventory = true;
+            rUsed = true;
+        } else if (!sneak && (ci = aimedShape(SH_TERMINAL)) >= 0) {  // storage terminal: the network's contents plus a 3x3 grid
+            g_terminalKey = chestKey(pieces[ci]);
+            craftN = 3;
+            openChestKey = -1;
             g_openInventory = true;
             rUsed = true;
         } else if (!sneak && (ci = aimedShape(SH_FRAME)) >= 0) {  // item frames: put the held item in, or take what's shown out
@@ -1554,7 +1561,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             openChestKey = -1;
             if (wasSettings) saveSettings(); else setCapture(true);
         }
-        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 2; openFurnaceKey = -1; }
+        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 2; openFurnaceKey = -1; g_terminalKey = -1; }
         if (pressed(VK_F11)) { toggleFullscreen(); S.fullscreen = g_fullscreen; saveSettings(); }
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural
@@ -1742,6 +1749,39 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             Piece t{}; t.def = (uint8_t)defT; t.x = tx; t.z = tz; t.y = surfaceTop(tx, tz); t.rot = 4;
             pieces.push_back(b); pieces.push_back(l); pieces.push_back(t);
             g_battery[chestKey(b)] = BATTERY_CAP;
+        }
+        static int64_t testChestKey = -1;
+        if (frame == 10 && strstr(cmdLine, "-storage")) {  // test: battery -> terminal, two crates, an exporter feeding a chest
+            v3 f = norm(v3{camF.x, 0, camF.z});
+            int cx = vfloor(P.pos.x + f.x * 10), cz = vfloor(P.pos.z + f.z * 10), cy = surfaceTop(cx, cz);
+            auto def = [](PieceShape sh) { for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == sh) return i; return 0; };
+            auto put = [&](PieceShape sh, int dx, int dy, int dz, int rot) { Piece p{}; p.def = (uint8_t)def(sh); p.x = cx + dx; p.y = cy + dy; p.z = cz + dz; p.rot = (uint8_t)rot; pieces.push_back(p); return p; };
+            Piece bat = put(SH_BATTERY, -1, 0, 0, 0);
+            Piece term = put(SH_TERMINAL, 0, 0, 0, 0);
+            Piece c1 = put(SH_CRATE, 1, 0, 0, 0);
+            Piece c2 = put(SH_CRATE, 2, 0, 0, 0);
+            Piece ex = put(SH_EXPORTER, 1, 1, 0, 0);
+            v3 ef = wallNormal(0);
+            Piece ch = put(SH_CHEST, 1 + (int)ef.x, 1, (int)ef.z, 0);
+            g_battery[chestKey(bat)] = BATTERY_CAP;
+            chests[chestKey(ch)] = std::vector<Slot>(CHEST_SLOTS);
+            testChestKey = chestKey(ch);
+            chests[chestKey(c1)] = std::vector<Slot>(CRATE_SLOTS);
+            chests[chestKey(c2)] = std::vector<Slot>(CRATE_SLOTS);
+            for (int k = 0; k < 40; k++) chests[chestKey(c1)][k] = Slot{IT_DIRT, 64};
+            for (int k = 0; k < 6; k++) chests[chestKey(c2)][k] = Slot{IT_RAW_COPPER, 64};
+            chests[chestKey(c2)][6] = Slot{IT_PLANKS, 30}; chests[chestKey(c2)][7] = Slot{IT_RUBY, 5}; chests[chestKey(c2)][8] = Slot{IT_GLASS, 12};
+            chests[chestKey(ex)] = std::vector<Slot>(1);
+            chests[chestKey(ex)][0] = Slot{IT_RAW_COPPER, 1};
+            g_terminalKey = chestKey(term);
+            craftN = 3;
+            menuOpen = true;
+            menuMode = 2;
+        }
+        if (strstr(cmdLine, "-storage") && frame == smokeFrames - 2 && testChestKey >= 0) {
+            int got = 0;
+            for (auto& sl : chests[testChestKey]) if (sl.item == IT_RAW_COPPER) got += sl.count;
+            logf("storage test: exporter moved %d raw copper into the chest, terminal %s%c", got, terminalPowered(g_terminalKey) ? "powered" : "unpowered", 10);
         }
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera

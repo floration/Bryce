@@ -676,6 +676,49 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         addO(MESH_CUBE, H * translate({0, 0.36f, -0.1f}) * scale({0.08f, 0.06f, 0.2f}), {0.56f, 0.86f, 0.88f}, 0.9f, 0.3f, pw > 0 ? 1.0f : 0.1f);
         break;
     }
+    case SH_CRATE: {  // a plank crate with dark iron corner bands and a brass label plate on each side
+        v3 iron{0.24f, 0.23f, 0.22f}, brass{0.62f, 0.45f, 0.2f};
+        boxT({o + v3{0.06f, 0, 0.06f}, o + v3{1.94f, 1.9f, 1.94f}}, def.color, TL_PLANKS, 0.2f);
+        for (int k = 0; k < 4; k++) {
+            float x = (k & 1) ? 1.8f : 0.0f, z = (k & 2) ? 1.8f : 0.0f;
+            boxO({o + v3{x, 0, z}, o + v3{x + 0.2f, 1.92f, z + 0.2f}}, iron, 0.4f, 0.3f);
+        }
+        boxO({o + v3{0.0f, 1.8f, 0.0f}, o + v3{2.0f, 1.95f, 2.0f}}, iron, 0.4f, 0.3f);
+        for (int side = 0; side < 4; side++) {
+            v3 f = wallNormal(side), r = cross(v3{0, 1, 0}, f);
+            addO(MESH_CUBE, basis(r, {0, 1, 0}, f, o + v3{1, 1.05f, 1} + f * 0.95f) * scale({0.35f, 0.18f, 0.02f}), brass, 0.6f, 0.5f);
+        }
+        break;
+    }
+    case SH_TERMINAL: {  // storage terminal: iron casing, brass trim, a crystal screen with rows of entries when powered
+        v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
+        bool on = terminalPowered(chestKey(pc));
+        v3 brass{0.62f, 0.45f, 0.2f};
+        boxT({o + v3{0.05f, 0, 0.05f}, o + v3{1.95f, 1.95f, 1.95f}}, def.color, TL_IRON_BLOCK, 0.4f);
+        m4 F = basis(r, {0, 1, 0}, f, o + v3{1, 1.1f, 1} + f * 0.96f);
+        addO(MESH_CUBE, F * scale({0.75f, 0.6f, 0.03f}), brass, 0.6f, 0.5f);
+        addO(MESH_CUBE, F * translate({0, 0, 0.02f}) * scale({0.65f, 0.5f, 0.03f}), on ? v3{0.3f, 0.55f, 0.58f} : v3{0.06f, 0.08f, 0.08f}, 0.9f, 0.2f, on ? 1.0f : 0.0f);
+        if (on)
+            for (int row = 0; row < 4; row++)
+                for (int col = 0; col < 3; col++)
+                    addO(MESH_CUBE, F * translate({-0.42f + col * 0.42f, 0.33f - row * 0.22f, 0.05f}) * scale({0.14f, 0.06f, 0.01f}), {0.77f, 0.94f, 0.92f}, 0.9f, 0.2f, 1.8f);
+        addO(MESH_CUBE, F * translate({0, -0.8f, 0.02f}) * scale({0.6f, 0.12f, 0.06f}), brass, 0.6f, 0.5f);  // keyboard ledge
+        break;
+    }
+    case SH_EXPORTER: {  // exporter: an iron block with a copper spout on its front
+        v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
+        v3 copper{0.7f, 0.38f, 0.2f};
+        boxT({o + v3{0.1f, 0, 0.1f}, o + v3{1.9f, 1.9f, 1.9f}}, def.color, TL_IRON_BLOCK, 0.4f);
+        m4 F = basis(r, {0, 1, 0}, f, o + v3{1, 0.95f, 1} + f * 0.95f);
+        addO(MESH_CUBE, F * translate({0, 0, 0.1f}) * scale({0.45f, 0.45f, 0.12f}), copper, 0.6f, 0.5f);
+        addO(MESH_CUBE, F * translate({0, 0, 0.2f}) * scale({0.28f, 0.28f, 0.05f}), {0.1f, 0.07f, 0.05f}, 0.4f, 0.1f);
+        auto fl = chests.find(chestKey(pc));  // the filter item, shown as a small block on top
+        if (fl != chests.end() && !fl->second.empty() && fl->second[0].item >= 0) {
+            int tl = itemTile(fl->second[0].item);
+            DL.opaque[MESH_CUBE].push_back(mkInst(translate(o + v3{1, 2.15f, 1}) * rotY((float)gtime) * scale({0.22f, 0.22f, 0.22f}), itemColor(fl->second[0].item), 1, 0.4f, 0.1f, 0.2f, tl >= 0 ? 100.0f + tl : 0.0f));
+        }
+        break;
+    }
     case SH_ELAMP: {  // crystal lamp: an iron foot and cap, brass corner posts, glass sides around a crystal that glows when powered
         auto it = powerLevel.find(chestKey(pc));
         float pw = it != powerLevel.end() ? it->second : 0.0f;
@@ -1564,6 +1607,15 @@ static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<
                 return;
             }
         }
+        if ((region == 0 || region == 1) && g_terminalKey >= 0) {  // terminal open: shift-click stores it in the network
+            int ti = pieceIndexByKey(g_terminalKey);
+            if (ti >= 0 && terminalPowered(g_terminalKey)) {
+                int left2 = storageAdd(storageCrates(ti), sl.item, sl.count);
+                sl.count = (int16_t)left2;
+                if (left2 <= 0) sl = Slot{};
+            }
+            return;
+        }
         int left = sl.count;
         if (region == 2 || region == 3) left = rangeAdd(pack, 0, packSize, sl.item, left);                 // chest / grid -> pack
         else if (chest) left = rangeAdd(*chest, 0, (int)chest->size(), sl.item, left);                     // pack -> chest
@@ -1609,8 +1661,8 @@ static void drawInventoryMenu(float ui) {
     float sz = 58 * ui, gap = 6 * ui, gw = cols * (sz + gap) - gap;
     auto chestIt = openChestKey >= 0 ? chests.find(openChestKey) : chests.end();
     std::vector<Slot>* chest = chestIt != chests.end() ? &chestIt->second : nullptr;
-    int backRows = (packSize - HOTBAR + cols - 1) / cols, chestRows = chest ? ((int)chest->size() + cols - 1) / cols : 0;
-    float total = (chest ? chestRows * (sz + gap) + 70 * ui : 0) + backRows * (sz + gap) + 60 * ui + (sz + gap) + 30 * ui;
+    int backRows = (packSize - HOTBAR + cols - 1) / cols, chestRows = chest ? ((int)chest->size() + cols - 1) / cols : g_terminalKey >= 0 ? 5 : 0;
+    float total = (chest || g_terminalKey >= 0 ? chestRows * (sz + gap) + 70 * ui : 0) + backRows * (sz + gap) + 60 * ui + (sz + gap) + 30 * ui;
     float x0 = (HW - gw) / 2, y = std::max(50 * ui, (HH - total) / 2);
     bool shift = GetKeyState(VK_SHIFT) < 0;
     if (!menuMouseDown) g_dragDone.clear();
@@ -1659,6 +1711,69 @@ static void drawInventoryMenu(float ui) {
             hText(x0 + 3 * (sz + gap) + 20 * ui, y - 34 * ui - 2 * (sz + gap), 20 * ui, ri >= 0 ? RECIPES[ri].name : "no recipe matches", ri >= 0 ? v4{0.70f, 0.80f, 0.50f, 1} : v4{0.92f, 0.48f, 0.34f, 1});
         }
         cols = HOTBAR;
+    } else if (g_terminalKey >= 0) {  // storage terminal: everything in the network, most first, scrollable
+        int ti = pieceIndexByKey(g_terminalKey);
+        bool on = ti >= 0 && terminalPowered(g_terminalKey);
+        std::vector<int64_t> crates = ti >= 0 ? storageCrates(ti) : std::vector<int64_t>{};
+        std::vector<std::pair<int, int>> list = on ? storageList(crates) : std::vector<std::pair<int, int>>{};
+        const int rowsV = 5;
+        float gy = y + 34 * ui, ph = rowsV * (sz + gap) - gap;
+        char tt[128];
+        if (on) snprintf(tt, sizeof tt, "Storage terminal   %d kinds in %d crates, %d slots free", (int)list.size(), (int)crates.size(), storageFree(crates));
+        else snprintf(tt, sizeof tt, "Storage terminal   no power (needs 1: two solar panels)");
+        hText(x0, gy - 32 * ui, 24 * ui, tt, on ? UI_OCHRE : v4{0.92f, 0.48f, 0.34f, 1});
+        hPanel(x0 - 8 * ui, gy - 8 * ui, gw + 16 * ui, ph + 16 * ui);
+        bool overT = mouseX >= x0 - 8 * ui && mouseX < x0 + gw + 22 * ui && mouseY >= gy - 8 * ui && mouseY < gy + ph + 8 * ui;
+        if (overT) overPanel = true;
+        static int tscroll = 0;
+        int totalRows = std::max(1, ((int)list.size() + cols - 1) / cols);
+        if (overT && g_menuWheel != 0) { tscroll -= g_menuWheel; g_menuWheel = 0; }
+        tscroll = std::max(0, std::min(tscroll, totalRows - rowsV));
+        if (totalRows > rowsV) {
+            float bx = x0 + gw + 12 * ui, th = (ph + 16 * ui) * rowsV / (float)totalRows;
+            hRect(bx, gy - 8 * ui, 6 * ui, ph + 16 * ui, withA(UI_WALNUT_D, 0.9f));
+            hRect(bx, gy - 8 * ui + (ph + 16 * ui - th) * tscroll / (float)(totalRows - rowsV), 6 * ui, th, UI_BRASS);
+        }
+        static Slot tipSlot;
+        for (int r = 0; r < rowsV; r++)
+            for (int c = 0; c < cols; c++) {
+                int idx = (tscroll + r) * cols + c;
+                float x = x0 + c * (sz + gap), yy = gy + r * (sz + gap);
+                bool h = on && mouseX >= x && mouseX < x + sz && mouseY >= yy && mouseY < yy + sz;
+                hSlot(x, yy, sz, h ? UI_OAK : UI_WALNUT);
+                bool has = idx < (int)list.size();
+                if (has) {
+                    int item = list[idx].first, cnt = list[idx].second;
+                    drawIcon(item, x + sz * 0.16f, y + 0 * ui + (yy - y) + sz * 0.12f, sz * 0.68f);
+                    char cb[16];
+                    if (cnt < 1000) snprintf(cb, sizeof cb, "%d", cnt);
+                    else if (cnt < 10000) snprintf(cb, sizeof cb, "%.1fk", cnt / 1000.0f);
+                    else snprintf(cb, sizeof cb, "%dk", cnt / 1000);
+                    hText(x + sz - textW(cb, 16 * ui) - 3 * ui, yy + sz - 19 * ui, 16 * ui, cb, UI_CREAM);
+                    if (h) { tipSlot = Slot{(int16_t)item, (int16_t)std::min(cnt, 32000)}; hover = &tipSlot; }
+                }
+                if (!h || !(menuClick || menuRClick)) continue;
+                if (cursorSlot.item >= 0) {  // put what you hold into storage (RMB: just one)
+                    int n = menuRClick ? 1 : cursorSlot.count;
+                    int left = storageAdd(crates, cursorSlot.item, n);
+                    cursorSlot.count = (int16_t)(cursorSlot.count - (n - left));
+                    if (cursorSlot.count <= 0) cursorSlot = Slot{};
+                } else if (has) {  // take a stack (RMB: half a stack; Shift: straight into the backpack)
+                    int item = list[idx].first, cnt = list[idx].second;
+                    int want = std::min(cnt, stackMax(item));
+                    if (menuRClick) want = (want + 1) / 2;
+                    int got = storageTake(crates, item, want);
+                    if (shift && !menuRClick) {
+                        int left = rangeAdd(pack, 0, packSize, item, got);
+                        if (left > 0) storageAdd(crates, item, left);
+                    } else cursorSlot = Slot{(int16_t)item, (int16_t)got};
+                }
+                syncInv();
+                audio::play(SFX_UI, 0.4f, menuRClick ? 0.9f : 1.2f);
+                menuClick = menuRClick = false;
+            }
+        if (!on) hTextC(x0 + gw / 2, gy + ph / 2 - 14 * ui, 26 * ui, "No power: items are safe, but out of reach", withA(UI_CREAM, 0.8f));
+        y = gy + ph + 34 * ui;
     }
     int used = 0;
     for (int i = HOTBAR; i < packSize; i++) used += pack[i].item >= 0;
