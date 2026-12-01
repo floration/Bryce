@@ -9,6 +9,9 @@ const char* openChestTitle = "Chest";
 static const int P_SAPLING_DEF = 19;  // PIECES index of the sapling
 static std::unordered_map<int64_t, float> workT;   // per-machine work timer
 static std::unordered_map<int64_t, float> genBurn; // generator: seconds of fuel left
+std::unordered_map<int64_t, float> g_battery;       // battery: stored power-seconds
+std::unordered_map<int64_t, v3> g_turretAim;        // turret: barrel direction
+static std::unordered_map<int64_t, float> turretT;  // turret: time toward the next shot
 
 int machineSlots(int shape) {
     switch (shape) {
@@ -20,7 +23,7 @@ int machineSlots(int shape) {
     }
 }
 bool isConductor(int shape) {
-    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER;
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY;
 }
 static void frontOf(const Piece& p, int& x, int& y, int& z) {
     v3 f = wallNormal(p.rot);
@@ -181,14 +184,25 @@ static void updatePower(float dt, float day) {
             if (sh == SH_PLACER) demand += 2;
             if (sh == SH_QUARRY) demand += 4;
             if (sh == SH_CRAFTER) demand += 2;
+            if (sh == SH_TURRET) demand += 0.5f;  // a turret runs on one solar panel
         }
+        // Batteries on the network: room left to charge (so a generator will run to fill them too).
+        float room = 0, stored = 0;
+        std::vector<int64_t> bats;
+        for (int i : net)
+            if (PIECES[pieces[i].def].shape == SH_BATTERY) {
+                int64_t k = chestKey(pieces[i]);
+                bats.push_back(k);
+                stored += g_battery[k];
+                room += BATTERY_CAP - g_battery[k];
+            }
         for (int i : net) {
             int sh = PIECES[pieces[i].def].shape;
             int64_t k = chestKey(pieces[i]);
             if (sh == SH_SOLAR) supply += 0.5f * day;  // weak on purpose: a quarry needs a field of 8
             if (sh == SH_GENERATOR) {
                 float& b = genBurn[k];
-                if (b <= 0 && demand > 0) {  // light the next piece of fuel (generators burn twice as long as a furnace)
+                if (b <= 0 && (demand > 0 || room > 1.0f)) {  // light the next piece of fuel (generators burn twice as long as a furnace)
                     auto c = chests.find(k);
                     if (c != chests.end() && !c->second.empty() && c->second[0].item >= 0 && fuelTime(c->second[0].item) > 0) {
                         b = fuelTime(c->second[0].item) * 2.0f;
@@ -197,8 +211,20 @@ static void updatePower(float dt, float day) {
                 }
                 if (b > 0) {
                     supply += 6;
-                    if (demand > 0) b -= dt;
+                    if (demand > 0 || room > 1.0f) b -= dt;
                 }
+            }
+        }
+        // Spare power charges the batteries; a shortfall is drawn from them (shared evenly).
+        if (!bats.empty()) {
+            float net_ = (supply - demand) * dt;
+            if (net_ > 0) {
+                float give = std::min(net_, room);
+                for (auto k : bats) { float r = BATTERY_CAP - g_battery[k]; g_battery[k] += room > 0 ? give * r / room : 0; }
+            } else if (net_ < 0 && stored > 0) {
+                float take = std::min(-net_, stored);
+                for (auto k : bats) g_battery[k] -= take * g_battery[k] / stored;
+                supply += take / std::max(dt, 1e-4f);
             }
         }
         float ratio = demand > 0 ? std::min(1.0f, supply / demand) : (supply > 0 ? 1.0f : 0.0f);
@@ -407,11 +433,47 @@ static void updateSaplings(float dt) {
     }
 }
 
+// Laser turrets: while powered, zap the nearest monster within 10 blocks that it can see (faster with full power).
+static void updateTurrets(float dt) {
+    for (auto& p : pieces) {
+        if (PIECES[p.def].shape != SH_TURRET) continue;
+        int64_t k = chestKey(p);
+        float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+        v3 head = pieceOrigin(p) + v3{1, 1.55f, 1};
+        if (!g_turretAim.count(k)) g_turretAim[k] = {0, 0, -1};
+        float& t = turretT[k];
+        t += dt * pw;
+        Mob* best = nullptr;
+        float bd = 20.0f;  // 10 blocks
+        for (auto& m : mobs) {
+            if (!m.alive) continue;
+            float d = len(m.center - head);
+            if (d < bd && !losBlocked(head + norm(m.center - head) * 1.0f, m.center)) { bd = d; best = &m; }
+        }
+        bool bossTarget = boss.active && len(boss.center - head) < 20.0f && !best;
+        v3 target = best ? best->center : bossTarget ? boss.center : v3{0, 0, 0};
+        if (pw > 0 && (best || bossTarget)) {
+            v3 want = norm(target - head);
+            v3& aim = g_turretAim[k];
+            aim = norm(aim + (want - aim) * std::min(1.0f, dt * 10.0f));
+        }
+        if (t < 0.5f) continue;
+        t = 0;
+        if (!best && !bossTarget) continue;
+        v3 dir = norm(target - head);
+        tracers.push_back({head + dir * 0.9f, target, {0.56f, 0.86f, 0.88f}, 0.12f, 0.12f, 0.05f});
+        playAt(SFX_SHOOT, head, 0.45f, 1.4f);
+        if (best) damageMob(*best, 9.0f, dir);
+        else damageBoss(9.0f, dir);
+    }
+}
+
 void updateAutomation(float dt) {
     static float acc = 0;
     acc += dt;
     float day = (tod > 0.19f && tod < 0.81f) ? 1.0f : 0.0f;  // the sun is up 4:00-20:00
     if (acc >= 0.25f) { updatePower(acc, day); acc = 0; }
     updateMachines(dt);
+    updateTurrets(dt);
     updateSaplings(dt);
 }

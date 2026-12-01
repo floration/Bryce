@@ -9,7 +9,7 @@
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
                 P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER,
-                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER };
+                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -45,6 +45,8 @@ const PieceDef PIECES[] = {
     {"Item pipe", SH_PIPE, {0.75f, 0.8f, 0.85f}, -1, 0},
     {"Sorter", SH_SORTER, {0.65f, 0.5f, 0.85f}, TL_IRON_BLOCK, 0},
     {"Auto crafter", SH_CRAFTER, {0.7f, 0.7f, 0.74f}, TL_IRON_BLOCK, 0},
+    {"Laser turret", SH_TURRET, {0.62f, 0.62f, 0.66f}, -1, 0},
+    {"Battery", SH_BATTERY, {0.62f, 0.62f, 0.66f}, -1, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -208,7 +210,8 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
         break;
     case SH_SAPLING: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.4f, 1.5f}}); break;
     case SH_WIRE: out.push_back({o + v3{0.6f, 0, 0.6f}, o + v3{1.4f, 0.16f, 1.4f}}); break;
-    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_TURRET: out.push_back({o + v3{0.15f, 0, 0.15f}, o + v3{1.85f, 2, 1.85f}}); break;
     case SH_PIPE: out.push_back({o + v3{0.6f, 0.6f, 0.6f}, o + v3{1.4f, 1.4f, 1.4f}}); break;
     case SH_FENCE: case SH_STONEWALL: {  // a post plus an arm toward each joined neighbour
         bool wall = PIECES[p.def].shape == SH_STONEWALL;
@@ -390,6 +393,8 @@ Recipe RECIPES[] = {
     {"Item pipe x8", "Carries items pushed in by hoppers, miners and quarries to containers", ST_HAND, "IWI", RK_ITEM, PI_(P_PIPE), 0, 8},
     {"Sorter", "Put in a pipe line: items matching its filter take its route first", ST_HAND, "IWI/WHW/IWI", RK_ITEM, PI_(P_SORTER), 0, 1},
     {"Auto crafter", "Powered: crafts from a template you lay out (keeps one of each)", ST_HAND, "III/IZI/ICI", RK_ITEM, PI_(P_CRAFTER), 0, 1},
+    {"Laser turret", "Powered (0.5): shoots monsters within 10 blocks", ST_FORGE, ".X./ICI/III", RK_ITEM, PI_(P_TURRET), 0, 1},
+    {"Battery", "Stores 64 solar-panel minutes; charges from spare power", ST_HAND, "ICI/CEC/ICI", RK_ITEM, PI_(P_BATTERY), 0, 1},
     {"Quarry", "Powered: digs a 5x5 shaft straight down; items go into the container above it", ST_FORGE, "IGI/ICI/IGI", RK_ITEM, PI_(P_QUARRY), 0, 1},
     {"Hopper", "Pulls items from above, pushes them forward", ST_HAND, "I.I/IHI/.I.", RK_ITEM, PI_(P_HOPPER), 0, 1},
     {"Bonemeal x3", "RMB a sapling to grow it, or grass to sprout flowers", ST_HAND, "N", RK_ITEM, IT_BONEMEAL, 0, 3},
@@ -687,7 +692,7 @@ static void removeDecor(Decor* d) {
 static bool fullCubeShape(PieceShape s) {
     switch (s) {
     case SH_BLOCK: case SH_VOXEL: case SH_TABLE: case SH_FURNACE: case SH_GENERATOR: case SH_SOLAR: case SH_MINER:
-    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: return true;
+    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: return true;
     default: return false;
     }
 }
@@ -1088,7 +1093,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 20;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 21;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -1147,6 +1152,9 @@ void saveGame() {
     n = (uint32_t)g_liquid.size();
     W1(f, n);
     for (auto& kv : g_liquid) { W1(f, kv.first); W1(f, kv.second); }
+    n = (uint32_t)g_battery.size();
+    W1(f, n);
+    for (auto& kv : g_battery) { W1(f, kv.first); W1(f, kv.second); }
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -1302,6 +1310,7 @@ bool loadGame() {
     saplingAge.clear();
     W.grownTrees.clear();
     g_liquid.clear();
+    g_battery.clear();
     if (ok && ver >= 14) {
         uint32_t ne = 0;
         if (R1(f, ne)) for (uint32_t i = 0; ok && i < ne; i++) { Slot sl; ok = R1(f, sl); if (ok && i < equip.size()) equip[i] = sl; }
@@ -1311,6 +1320,8 @@ bool loadGame() {
         if (ok && ver >= 16 && R1(f, ng)) for (uint32_t i = 0; ok && i < ng; i++) { World::GrownTree g; ok = R1(f, g); if (ok) W.grownTrees.push_back(g); }
         uint32_t nl = 0;
         if (ok && ver >= 20 && R1(f, nl)) for (uint32_t i = 0; ok && i < nl; i++) { int64_t k; uint8_t l; ok = R1(f, k) && R1(f, l); if (ok) g_liquid[k] = l; }
+        uint32_t nb = 0;
+        if (ok && ver >= 21 && R1(f, nb)) for (uint32_t i = 0; ok && i < nb; i++) { int64_t k; float c; ok = R1(f, k) && R1(f, c); if (ok) g_battery[k] = c; }
     } else {
         // v13 and older: armor was a tier and boots were flags. Wear the matching pieces and trinkets instead.
         if (G.armor > 0 && G.armor <= 4)

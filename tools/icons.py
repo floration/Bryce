@@ -895,6 +895,43 @@ S['winged_boots'] = """
 ................
 ................"""
 
+
+S['turret'] = """
+................
+................
+........oooooo..
+.......o566667o.
+...ooooo444443o.
+..o4444o3333oo..
+..o3w44o3332o...
+..o333333332o...
+...ooo2222oo....
+.....o2222o.....
+.....o3333o.....
+...oooooooooo...
+..o4444444444o..
+..o2222222222o..
+..oooooooooooo..
+................"""
+
+S['battery'] = """
+................
+.....oo...oo....
+....o55o.o55o...
+..oooooooooooo..
+..o3333333333o..
+..o4444444444o..
+..o23o6667o32o..
+..o23o5666o32o..
+..o23o5566o32o..
+..o23o5556o32o..
+..o23o5555o32o..
+..o4444444444o..
+..o3333333333o..
+..o2222222222o..
+..oooooooooooo..
+................"""
+
 # ---- palettes (dark -> light) ----
 WOOD = ['5a3c22', '845b35', 'ab7e51']             # h H j
 OUT = '1e1712'
@@ -962,7 +999,7 @@ ITEMS = [
     ('SH_DOOR', 'door', 'brass', 'none'), ('SH_CAMPFIRE', 'campfire', 'stone', 'fire'), ('SH_BED', 'bed', 'wood', 'sheet'),
     ('SH_LAMP', 'lamp', 'brass', 'glass'), ('SH_WORKBENCH', 'workbench', 'iron', 'none'), ('SH_FORGE', 'forge', 'stone', 'fire'),
     ('SH_ANVIL', 'anvil', 'iron', 'none'), ('SH_TORCH', 'torch', 'brass', 'fire'), ('SH_WIRE', 'wire', 'copper', 'none'),
-    ('SH_FRAME', 'frame', 'wood', 'sheet'), ('SH_CANVAS', 'canvas', 'wood', 'canvas'), ('SH_PIPE', 'pipe', 'brass', 'none'),
+    ('SH_FRAME', 'frame', 'wood', 'sheet'), ('SH_TURRET', 'turret', 'iron', 'crystal'), ('SH_BATTERY', 'battery', 'brass', 'crystal'), ('SH_CANVAS', 'canvas', 'wood', 'canvas'), ('SH_PIPE', 'pipe', 'brass', 'none'),
 ]
 
 def rgb(hx): return (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))

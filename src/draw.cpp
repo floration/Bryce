@@ -658,6 +658,40 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         DL.opaque[MESH_CUBE].push_back(mkInst(basis(r, {0, 1, 0}, f, o + v3{1, 1, 1}), def.color, 1, 0.5f, 0.15f, glow, 10.0f + def.tile));
         break;
     }
+    case SH_TURRET: {  // laser turret: an iron pedestal, a brass swivel and a crystal-lensed barrel that tracks its target
+        int64_t k = chestKey(pc);
+        auto it = powerLevel.find(k);
+        float pw = it != powerLevel.end() ? it->second : 0.0f;
+        auto ai = g_turretAim.find(k);
+        v3 aim = ai != g_turretAim.end() ? ai->second : v3{0, 0, -1};
+        v3 iron{0.24f, 0.23f, 0.22f}, brass{0.62f, 0.45f, 0.2f};
+        boxT({o + v3{0.2f, 0, 0.2f}, o + v3{1.8f, 0.35f, 1.8f}}, def.color, TL_IRON_BLOCK, 0.4f);
+        boxO({o + v3{0.6f, 0.35f, 0.6f}, o + v3{1.4f, 1.1f, 1.4f}}, iron, 0.4f, 0.3f);
+        v3 head = o + v3{1, 1.55f, 1};
+        float yaw = std::atan2(aim.x, aim.z), pitch = std::asin(clampf(aim.y, -0.9f, 0.9f));
+        m4 H = translate(head) * rotY(yaw) * rotX(-pitch);
+        addO(MESH_CUBE, H * scale({0.42f, 0.32f, 0.42f}), brass, 0.6f, 0.5f);
+        addO(MESH_CUBE, H * translate({0, 0, 0.55f}) * scale({0.12f, 0.12f, 0.4f}), iron, 0.5f, 0.4f);
+        addO(MESH_CUBE, H * translate({0, 0, 0.98f}) * scale({0.15f, 0.15f, 0.05f}), {0.56f, 0.86f, 0.88f}, 0.9f, 0.3f, pw > 0 ? 2.0f : 0.2f);
+        addO(MESH_CUBE, H * translate({0, 0.36f, -0.1f}) * scale({0.08f, 0.06f, 0.2f}), {0.56f, 0.86f, 0.88f}, 0.9f, 0.3f, pw > 0 ? 1.0f : 0.1f);
+        break;
+    }
+    case SH_BATTERY: {  // a brass-banded iron cell with copper terminals and a crystal gauge showing the charge
+        auto it = g_battery.find(chestKey(pc));
+        float ch = it != g_battery.end() ? clampf(it->second / BATTERY_CAP, 0, 1) : 0.0f;
+        v3 brass{0.62f, 0.45f, 0.2f}, copper{0.7f, 0.38f, 0.2f};
+        boxT({o + v3{0.15f, 0, 0.15f}, o + v3{1.85f, 1.7f, 1.85f}}, def.color, TL_IRON_BLOCK, 0.4f);
+        for (float y : {0.25f, 1.45f}) boxO({o + v3{0.1f, y, 0.1f}, o + v3{1.9f, y + 0.12f, 1.9f}}, brass, 0.6f, 0.5f);
+        for (float x : {0.55f, 1.45f}) boxO({o + v3{x - 0.15f, 1.7f, 0.85f}, o + v3{x + 0.15f, 1.95f, 1.15f}}, copper, 0.6f, 0.5f);
+        for (int side = 0; side < 4; side++) {  // gauge on each face: dark glass, lit up to the charge level
+            v3 f = wallNormal(side), r = cross(v3{0, 1, 0}, f);
+            v3 c = o + v3{1, 0.45f, 1} + f * 0.86f;
+            m4 B = basis(r, {0, 1, 0}, f, c);
+            addO(MESH_CUBE, B * translate({0, 0.45f, 0}) * scale({0.22f, 0.45f, 0.02f}), {0.08f, 0.1f, 0.1f}, 0.9f, 0.2f);
+            if (ch > 0.01f) addO(MESH_CUBE, B * translate({0, 0.9f * ch * 0.5f, 0.015f}) * scale({0.18f, 0.45f * ch, 0.02f}), {0.56f, 0.86f, 0.88f}, 0.9f, 0.2f, 1.6f);
+        }
+        break;
+    }
     case SH_HOPPER: {  // a wide bin on top, a narrow funnel below and a spout toward the output side
         v3 f = wallNormal(pc.rot);
         boxT({o + v3{0.1f, 1.1f, 0.1f}, o + v3{1.9f, 2.0f, 1.9f}}, def.color, TL_HOPPER, 0.5f);

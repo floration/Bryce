@@ -1684,6 +1684,31 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             logf("machine test (t=%.1fs): miner power %.2f, block in front %d, miner holds %d\n", gtime, pl != powerLevel.end() ? pl->second : -1.0f,
                  blockAt(g_testMiner.x + (int)f.x, g_testMiner.y, g_testMiner.z + (int)f.z), out);
         }
+        static int turretMobs0 = -1;
+        if (frame == 10 && strstr(cmdLine, "-turret")) {  // test: a turret fed by a charged battery, with monsters around it
+            v3 f = norm(v3{camF.x, 0, camF.z});
+            int cx = vfloor(P.pos.x + f.x * 8), cz = vfloor(P.pos.z + f.z * 8);
+            int cy = surfaceTop(cx, cz);
+            int defT = -1, defB = -1;
+            for (int i = 0; i < PIECE_COUNT; i++) { if (PIECES[i].shape == SH_TURRET) defT = i; if (PIECES[i].shape == SH_BATTERY) defB = i; }
+            Piece b{}; b.def = (uint8_t)defB; b.x = cx; b.y = cy; b.z = cz;
+            Piece t{}; t.def = (uint8_t)defT; t.x = cx + 1; t.y = surfaceTop(cx + 1, cz); t.z = cz;
+            t.y = cy;
+            pieces.push_back(b); pieces.push_back(t);
+            g_battery[chestKey(b)] = BATTERY_CAP;
+            for (int k = 0; k < 3; k++) {
+                v3 p = pieceOrigin(t) + v3{std::cos(k * 2.1f) * 12.0f, 0, std::sin(k * 2.1f) * 12.0f};
+                p.y = terrainHeight(p.x, p.z);
+                spawnMob(MOB_BLOB, p, 1.0f);
+            }
+            turretMobs0 = (int)mobs.size();
+        }
+        if (strstr(cmdLine, "-turret") && frame == smokeFrames - 2) {
+            int alive = 0; float charge = 0;
+            for (auto& m : mobs) if (m.alive) alive++;
+            for (auto& kv : g_battery) charge = kv.second;
+            logf("turret test: %d of %d mobs alive, battery %.0f / %.0f%c", alive, turretMobs0, charge, BATTERY_CAP, 10);
+        }
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
             v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});
             for (int k = 0; k < MOB_COUNT; k++) {
