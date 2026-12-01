@@ -594,10 +594,10 @@ static void updatePlayer(float dt) {
     static bool wasInWater = false;
     wasInWater = P.inWater;
     P.inWater = liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + PLAYER_MID), vfloor(P.pos.z)) > 0;  // any water, the sea is no different
-    // Shift crouches (slow, won't walk off ledges, always places instead of using things); Ctrl sprints.
-    bool crouch = keys[VK_SHIFT] != 0 && !P.inWater;
+    // C crouches (slow, won't walk off ledges, always places instead of using things); Shift sprints.
+    bool crouch = keys['C'] != 0 && !P.inWater;
     g_crouch += ((crouch ? 1.0f : 0.0f) - g_crouch) * (1.0f - std::exp(-dt * 14.0f));
-    bool sprint = keys[VK_CONTROL] != 0 && !crouch;
+    bool sprint = keys[VK_SHIFT] != 0 && !crouch;
     float speed = (crouch ? 3.6f : sprint ? 15.0f : 9.0f) * (P.inWater ? 0.55f : 1.0f) * (G.sprintBoots && !crouch ? 1.25f : 1.0f);
     // Slopes: walking uphill gets slower with steepness; above 60 degrees you can't climb.
     v3 n = terrainNormal(P.pos.x, P.pos.z);
@@ -625,7 +625,7 @@ static void updatePlayer(float dt) {
         P.vel.y -= 6.0f * dt;
         P.vel.y *= std::exp(-dt * 2.5f);
         if (keys[VK_SPACE]) P.vel.y += 16.0f * dt;
-        if (keys[VK_SHIFT]) P.vel.y -= 16.0f * dt;  // dive
+        if (keys['C']) P.vel.y -= 16.0f * dt;  // dive
         else if (liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + PLAYER_H * 0.85f), vfloor(P.pos.z)) > 0) P.vel.y += 9.0f * dt;  // otherwise you drift back up
     } else {
         P.vel.y -= GRAVITY * dt;
@@ -643,17 +643,17 @@ static void updatePlayer(float dt) {
     }
     if (onLadder) {
         if (keys['W'] || keys[VK_SPACE]) P.vel.y = 5.0f;
-        else if (keys[VK_SHIFT]) P.vel.y = 0;  // crouch holds you on a ladder
+        else if (keys['C']) P.vel.y = 0;  // crouch holds you on a ladder
         else P.vel.y = std::max(P.vel.y, -3.0f);
     }
     if (P.onGround && onTerrain && slopeDeg > 60) P.vel += downhill * (20.0f * dt);  // too steep to stand: slide
     if (P.onGround) P.jumpsLeft = G.jumpBoots ? 1 : 0;
-    if (pressed(VK_SPACE) && !P.inWater) {
+    if ((keys[VK_SPACE] || pressed(VK_SPACE)) && !P.inWater) {  // holding Space keeps jumping as you land
         if (P.onGround && !(onTerrain && slopeDeg > 60)) {
             P.vel.y = JUMP_V;
             P.onGround = false;
             audio::play(SFX_JUMP, 0.5f);
-        } else if (P.jumpsLeft > 0) {
+        } else if (P.jumpsLeft > 0 && pressed(VK_SPACE)) {  // the air jump needs a fresh press
             P.jumpsLeft--;
             P.vel.y = JUMP_V * 1.03f;
             burst(P.pos, {0.8f, 0.9f, 1.0f}, 10, 3, 0.08f, 0.4f, false, 1.0f);
@@ -1519,7 +1519,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (!menuOpen) openChestKey = -1;
             setCapture(!menuOpen);
             audio::play(SFX_UI, 0.5f);
-        } else if ((pressed('C') || pressed(VK_TAB)) && !(menuOpen && menuMode == 1)) {
+        } else if (pressed(VK_TAB) && !(menuOpen && menuMode == 1)) {  // recipe book (C is crouch)
             menuMode = 0;
             menuOpen = !menuOpen;
             setCapture(!menuOpen);
