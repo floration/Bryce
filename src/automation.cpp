@@ -16,7 +16,8 @@ static std::unordered_map<int64_t, float> turretT;  // turret: time toward the n
 int machineSlots(int shape) {
     switch (shape) {
     case SH_HOPPER: return 5;
-    case SH_MINER: case SH_PLACER: case SH_HARVESTER: case SH_FISHER: return 9;
+    case SH_MINER: case SH_PLACER: case SH_HARVESTER: case SH_FISHER: case SH_CONSTRUCTOR: case SH_COLLECTOR: case SH_CLEARER: return 9;
+    case SH_BUILDER: return 1;
     case SH_GENERATOR: case SH_EXPORTER: return 1;
     case SH_CRATE: return CRATE_SLOTS;
     case SH_SORTER: case SH_CRAFTER: return 9;
@@ -24,7 +25,7 @@ int machineSlots(int shape) {
     }
 }
 bool isConductor(int shape) {
-    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP || shape == SH_TERMINAL || shape == SH_HARVESTER || shape == SH_FISHER;
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP || shape == SH_TERMINAL || shape == SH_HARVESTER || shape == SH_FISHER || shape == SH_BUILDER || shape == SH_CONSTRUCTOR || shape == SH_COLLECTOR || shape == SH_CLEARER;
 }
 static void frontOf(const Piece& p, int& x, int& y, int& z) {
     v3 f = wallNormal(p.rot);
@@ -50,7 +51,7 @@ static int insertDirect(int x, int y, int z, int item, int n) {
         return n - put;
     }
     if (sh == SH_GENERATOR && fuelTime(item) <= 0) return n;  // generators only take fuel
-    if (sh == SH_SORTER || sh == SH_PIPE || sh == SH_EXPORTER) return n;               // pass-through pieces aren't containers
+    if (sh == SH_SORTER || sh == SH_PIPE || sh == SH_EXPORTER || sh == SH_BUILDER) return n;               // pass-through pieces aren't containers
     if (sh == SH_CRAFTER) {  // crafters only top up the template: stack onto matching slots, never fill empty ones
         auto& c = chests[k];
         if (c.empty()) c.resize(9);
@@ -136,7 +137,7 @@ static int takeOneAt(int x, int y, int z, bool blocksOnly = false) {
         return it;
     }
     if (sh != SH_CHEST && !machineSlots(sh)) return -1;
-    if (sh == SH_SORTER || sh == SH_CRAFTER || sh == SH_EXPORTER) return -1;  // filters and templates stay put
+    if (sh == SH_SORTER || sh == SH_CRAFTER || sh == SH_EXPORTER || sh == SH_BUILDER) return -1;  // filters and templates stay put
     auto it = chests.find(k);
     if (it == chests.end()) return -1;
     for (int s = (int)it->second.size() - 1; s >= 0; s--) {
@@ -190,6 +191,8 @@ static void updatePower(float dt, float day) {
             if (sh == SH_TERMINAL) demand += 1.0f;  // two solar panels' worth
             if (sh == SH_HARVESTER) demand += 1.0f;
             if (sh == SH_FISHER) demand += 0.5f;
+            if (sh == SH_BUILDER || sh == SH_CLEARER) demand += 1.0f;
+            if (sh == SH_CONSTRUCTOR || sh == SH_COLLECTOR) demand += 0.5f;
         }
         // Batteries on the network: room left to charge (so a generator will run to fill them too).
         float room = 0, stored = 0;
@@ -401,6 +404,10 @@ static void updateCrafter(const Piece& p, float dt) {
     if (left) dropItem(pieceOrigin(p) + v3{1, 0.5f, 1} + wallNormal(p.rot) * 1.3f, r.value, left);
     burst(pieceOrigin(p) + v3{1, 2.1f, 1}, {1.0f, 0.9f, 0.5f}, 6, 2, 0.06f, 0.4f, false, 1.0f);
 }
+static void updateBuilder(const Piece& p, float dt);
+static void updateConstructor(const Piece& p, float dt);
+static void updateCollector(const Piece& p, float dt);
+static void updateClearer(const Piece& p, float dt);
 static void updateMachines(float dt) {
     for (size_t i = 0; i < pieces.size(); i++) {
         const Piece p = pieces[i];
@@ -409,6 +416,10 @@ static void updateMachines(float dt) {
         if (sh == SH_CRAFTER) { updateCrafter(p, dt); continue; }
         if (sh == SH_HARVESTER) { updateHarvester(p, dt); continue; }
         if (sh == SH_FISHER) { updateFisher(p, dt); continue; }
+        if (sh == SH_BUILDER) { updateBuilder(p, dt); continue; }
+        if (sh == SH_CONSTRUCTOR) { updateConstructor(p, dt); continue; }
+        if (sh == SH_COLLECTOR) { updateCollector(p, dt); continue; }
+        if (sh == SH_CLEARER) { updateClearer(p, dt); continue; }
         if (sh != SH_MINER && sh != SH_PLACER && sh != SH_HOPPER) continue;
         int64_t k = chestKey(p);
         auto& inv = chests[k];
@@ -507,6 +518,328 @@ static void updateMachines(float dt) {
                 break;
             }
         }
+    }
+}
+
+
+// ================= self-building: blueprints, builder, constructor, collector, clearing machine =================
+std::vector<std::string> g_blueprints;
+
+// The item that places a piece (saplings and crops are planted from their sapling / seeds).
+static int itemForPiece(const Piece& p) {
+    PieceShape sh = PIECES[p.def].shape;
+    if (sh == SH_SAPLING) return ID_SAPLING + (p.rot & 3);
+    if (sh == SH_CROP) return IT_WHEAT_SEEDS;
+    return ID_PIECE + p.def;
+}
+// Pieces whose slots hold settings rather than stock: copied into blueprints (filters, templates, blueprints).
+static bool configShape(int sh) { return sh == SH_SORTER || sh == SH_EXPORTER || sh == SH_CRAFTER || sh == SH_BUILDER; }
+
+// RMB on a blueprint corner: find the nearest other corner (within 32 blocks on each axis) and record everything
+// in the box between them (the corners themselves left out). Local axes are the world's; the builder turns it.
+bool captureBlueprint(int ci) {
+    const Piece a = pieces[ci];
+    int best = -1, bd = 1 << 30;
+    for (size_t i = 0; i < pieces.size(); i++) {
+        if ((int)i == ci || PIECES[pieces[i].def].shape != SH_BPCORNER) continue;
+        const Piece& b = pieces[i];
+        int dx = std::abs(b.x - a.x), dy = std::abs(b.y - a.y), dz = std::abs(b.z - a.z);
+        if (dx > 32 || dy > 32 || dz > 32) continue;
+        if (dx + dy + dz < bd) { bd = dx + dy + dz; best = (int)i; }
+    }
+    if (best < 0) { msg("Place a second blueprint corner (within 32 blocks) first.", {0.92f, 0.48f, 0.34f}); return false; }
+    const Piece b = pieces[best];
+    int x0 = std::min(a.x, b.x), y0 = std::min(a.y, b.y), z0 = std::min(a.z, b.z);
+    int x1 = std::max(a.x, b.x), y1 = std::max(a.y, b.y), z1 = std::max(a.z, b.z);
+    std::string s;
+    char buf[256];
+    snprintf(buf, sizeof buf, "BP1|%d,%d,%d|", x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1);
+    s = buf;
+    int blocks = 0, objs = 0;
+    for (int y = y0; y <= y1; y++)
+        for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++) {
+                uint8_t t = blockAt(x, y, z);
+                if (t != B_AIR) { snprintf(buf, sizeof buf, "B,%d,%d,%d,%d;", x - x0, y - y0, z - z0, t); s += buf; blocks++; }
+            }
+    for (auto& p : pieces) {
+        if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 || p.z < z0 || p.z > z1) continue;
+        int sh = PIECES[p.def].shape;
+        if (sh == SH_BPCORNER) continue;
+        snprintf(buf, sizeof buf, "P,%d,%d,%d,%d,%d", p.x - x0, p.y - y0, p.z - z0, p.def, p.rot);
+        s += buf;
+        if (configShape(sh)) {
+            auto c = chests.find(chestKey(p));
+            if (c != chests.end())
+                for (auto& sl : c->second) {
+                    // an empty builder inside the box means "this same blueprint": that's how a layout copies itself
+                    int v = (sh == SH_BUILDER && sl.item < 0) ? -2 : sl.item;
+                    snprintf(buf, sizeof buf, ",%d", v);
+                    s += buf;
+                }
+            else if (sh == SH_BUILDER) s += ",-2";
+        }
+        s += ";";
+        objs++;
+    }
+    if ((int)g_blueprints.size() >= MAX_BLUEPRINTS) return false;
+    g_blueprints.push_back(s);
+    int id = ID_BLUEPRINT + (int)g_blueprints.size() - 1;
+    addItem((Item)id, 1);
+    char m[128];
+    snprintf(m, sizeof m, "Blueprint recorded: %dx%dx%d, %d blocks and %d objects", x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1, blocks, objs);
+    msg(m, {0.56f, 0.82f, 0.85f});
+    audio::play(SFX_PICKUP, 0.7f, 0.8f);
+    return true;
+}
+
+// The inventory a machine draws from / sends to: the cell behind it. A storage crate there means its whole network.
+static int takeFromBehind(const Piece& p, int item) {
+    v3 f = wallNormal(p.rot);
+    int bx = p.x - (int)f.x, bz = p.z - (int)f.z;
+    int i = pieceAtCell(bx, p.y, bz);
+    if (i < 0) return 0;
+    int sh = PIECES[pieces[i].def].shape;
+    if (sh == SH_CRATE || sh == SH_TERMINAL) return storageTake(storageCrates(i), item, 1);
+    if (sh != SH_CHEST && !machineSlots(sh)) return 0;
+    auto& c = chests[chestKey(pieces[i])];
+    for (auto& sl : c)
+        if (sl.item == item) { if (--sl.count <= 0) sl = Slot{}; return 1; }
+    return 0;
+}
+static int anyFromBehind(const Piece& p, bool placeable) {
+    v3 f = wallNormal(p.rot);
+    int bx = p.x - (int)f.x, bz = p.z - (int)f.z;
+    int i = pieceAtCell(bx, p.y, bz);
+    if (i < 0) return -1;
+    int sh = PIECES[pieces[i].def].shape;
+    auto ok = [&](int it) { return !placeable || (it < IT_COUNT && itemBlock(it) != B_AIR) || isPieceItem(it) || isSaplingItem(it) || it == IT_WHEAT_SEEDS; };
+    if (sh == SH_CRATE || sh == SH_TERMINAL) {
+        auto crates = storageCrates(i);
+        for (auto& e : storageList(crates)) if (ok(e.first) && storageTake(crates, e.first, 1)) return e.first;
+        return -1;
+    }
+    if (sh != SH_CHEST && !machineSlots(sh)) return -1;
+    for (auto& sl : chests[chestKey(pieces[i])])
+        if (sl.item >= 0 && ok(sl.item)) { int it = sl.item; if (--sl.count <= 0) sl = Slot{}; return it; }
+    return -1;
+}
+static void giveBehind(const Piece& p, int item, int n, v3 at) {
+    v3 f = wallNormal(p.rot);
+    int bx = p.x - (int)f.x, bz = p.z - (int)f.z;
+    int j = pieceAtCell(bx, p.y, bz);
+    int left = n;
+    if (j >= 0 && (PIECES[pieces[j].def].shape == SH_CRATE || PIECES[pieces[j].def].shape == SH_TERMINAL)) left = storageAdd(storageCrates(j), item, n);
+    else left = insertAt(p.x, p.y, p.z, bx, p.y, bz, item, n);
+    if (left) left = containerAdd(chests[chestKey(p)], item, left);
+    if (left) dropItem(at, item, left);
+}
+static bool cellEmpty(int x, int y, int z) { return !solidAt(x, y, z) && pieceAtCell(x, y, z) < 0; }
+
+// Put one thing into a world cell: a block (placeable item), or a piece with a facing. False if it can't go there.
+static bool placeAt(int item, int x, int y, int z, int rot, int def = -1) {
+    if (!cellEmpty(x, y, z)) return false;
+    if (item < IT_COUNT && itemBlock(item) != B_AIR && def < 0) { W.setBlock(R, x, y, z, itemBlock(item)); return true; }
+    Piece pc{};
+    pc.x = x; pc.y = y; pc.z = z;
+    pc.rot = (uint8_t)rot;
+    if (def >= 0) pc.def = (uint8_t)def;
+    else if (isPieceItem(item)) pc.def = (uint8_t)(item - ID_PIECE);
+    else if (isSaplingItem(item)) { for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == SH_SAPLING) pc.def = (uint8_t)i; pc.rot = (uint8_t)(item - ID_SAPLING); }
+    else if (item == IT_WHEAT_SEEDS) { for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == SH_CROP) pc.def = (uint8_t)i; pc.rot = 0; }
+    else return false;
+    PieceShape sh = PIECES[pc.def].shape;
+    if ((sh == SH_SAPLING || sh == SH_CROP) && blockAt(x, y - 1, z) != B_GRASS && blockAt(x, y - 1, z) != B_DIRT) return false;
+    pieces.push_back(pc);
+    if (sh == SH_SAPLING || sh == SH_CROP) saplingAge[chestKey(pc)] = 0;
+    if (sh == SH_CHEST) chests[chestKey(pc)] = std::vector<Slot>(CHEST_SLOTS);
+    if (machineSlots(sh)) chests[chestKey(pc)] = std::vector<Slot>(machineSlots(sh));
+    return true;
+}
+
+// One quarter turn of a blueprint's local (x, z): (x, z) -> (-z, x), matching wallNormal's order.
+static void turn(int& x, int& z, int d) { for (int k = 0; k < (d & 3); k++) { int t = x; x = -z; z = t; } }
+
+struct BpEntry { bool piece; int x, y, z, v, rot; std::vector<int> slots; };
+static bool parseBlueprint(const std::string& s, int& sx, int& sy, int& sz, std::vector<BpEntry>& out) {
+    out.clear();
+    if (sscanf(s.c_str(), "BP1|%d,%d,%d|", &sx, &sy, &sz) != 3) return false;
+    size_t p = s.find('|', 4);
+    if (p == std::string::npos) return false;
+    p++;
+    while (p < s.size()) {
+        size_t e = s.find(';', p);
+        if (e == std::string::npos) e = s.size();
+        std::string t = s.substr(p, e - p);
+        p = e + 1;
+        if (t.size() < 3) continue;
+        BpEntry b{};
+        b.piece = t[0] == 'P';
+        std::vector<int> nums;
+        for (size_t q = 2; q < t.size();) {
+            size_t c = t.find(',', q);
+            if (c == std::string::npos) c = t.size();
+            nums.push_back(atoi(t.substr(q, c - q).c_str()));
+            q = c + 1;
+        }
+        if (nums.size() < 4) continue;
+        b.x = nums[0]; b.y = nums[1]; b.z = nums[2]; b.v = nums[3];
+        if (b.piece) { if (nums.size() < 5) continue; b.rot = nums[4]; b.slots.assign(nums.begin() + 5, nums.end()); }
+        out.push_back(b);
+    }
+    std::stable_sort(out.begin(), out.end(), [](const BpEntry& a, const BpEntry& b) { return a.y != b.y ? a.y < b.y : a.piece < b.piece; });  // bottom up, blocks before objects
+    return true;
+}
+
+// Blueprint builder: builds its blueprint in front of it (centred like the quarry, turned to its facing), one
+// thing every 0.25 s at full power, taking items from the container or storage behind it. Cells already holding
+// the right thing are skipped; occupied cells are left alone (clear them first). Built builders, filters and
+// templates get their settings copied, and a built builder gets the same blueprint (so blueprints can nest).
+static std::unordered_map<int64_t, size_t> buildScan;
+static void updateBuilder(const Piece& p, float dt) {
+    int64_t k = chestKey(p);
+    auto& inv = chests[k];
+    if (inv.empty()) inv.resize(1);
+    if (inv[0].item < 0 || !isBlueprintItem(inv[0].item)) return;
+    int bi = inv[0].item - ID_BLUEPRINT;
+    if (bi >= (int)g_blueprints.size()) return;
+    float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+    float& t = workT[k];
+    t += dt * pw;
+    if (t < 0.25f) return;
+    t = 0;
+    static std::unordered_map<int, std::vector<BpEntry>> cache;
+    static std::unordered_map<int, int> sizes[3];
+    auto it = cache.find(bi);
+    if (it == cache.end()) {
+        int sx, sy, sz;
+        std::vector<BpEntry> e;
+        parseBlueprint(g_blueprints[bi], sx, sy, sz, e);
+        sizes[0][bi] = sx; sizes[1][bi] = sy; sizes[2][bi] = sz;
+        it = cache.emplace(bi, std::move(e)).first;
+    }
+    auto& ents = it->second;
+    if (ents.empty()) return;
+    int sx = sizes[0][bi];
+    int d = ((p.rot & 3) - 2 + 4) & 3;  // local +z is the builder's forward
+    size_t& s = buildScan[k];
+    for (size_t tries = 0; tries < ents.size(); tries++) {
+        const BpEntry& e = ents[s % ents.size()];
+        s = (s + 1) % ents.size();
+        int lx = e.x - sx / 2, lz = e.z + 1;
+        turn(lx, lz, d);
+        int x = p.x + lx, y = p.y + e.y, z = p.z + lz;
+        if (!e.piece) {
+            if (blockAt(x, y, z) == e.v) continue;
+            if (!cellEmpty(x, y, z)) continue;
+            int item = blockItem((uint8_t)e.v);
+            if (item < 0 || itemBlock(item) == B_AIR) continue;
+            if (!takeFromBehind(p, item)) continue;
+            W.setBlock(R, x, y, z, itemBlock(item));
+        } else {
+            int j = pieceAtCell(x, y, z);
+            if (j >= 0 && pieces[j].def == e.v) continue;
+            if (!cellEmpty(x, y, z)) continue;
+            Piece want{};
+            want.def = (uint8_t)e.v;
+            int rot = e.rot;
+            if ((rot & 7) < 4) rot = (rot & ~3) | (((rot & 3) + d) & 3);  // turn the facing (rot 4 = standing torch stays)
+            want.rot = (uint8_t)rot;
+            int item = itemForPiece(want);
+            if (!takeFromBehind(p, item)) continue;
+            if (!placeAt(item, x, y, z, rot, e.v)) { giveBehind(p, item, 1, pieceOrigin(p) + v3{1, 2.3f, 1}); continue; }
+            Piece& np = pieces.back();
+            int sh = PIECES[np.def].shape;
+            if (configShape(sh) && !e.slots.empty()) {  // settings: blueprints are copied freely; filter items come from stock
+                auto& c = chests[chestKey(np)];
+                if (c.size() < e.slots.size()) c.resize(e.slots.size());
+                for (size_t q = 0; q < e.slots.size(); q++) {
+                    int si = e.slots[q];
+                    if (si == -2) si = inv[0].item;  // "this same blueprint"
+                    if (si < 0) continue;
+                    if (isBlueprintItem(si) || takeFromBehind(p, si)) c[q] = Slot{(int16_t)si, 1};
+                }
+            }
+        }
+        v3 c{(x + 0.5f) * VOX, (y + 0.5f) * VOX, (z + 0.5f) * VOX};
+        tracers.push_back({pieceOrigin(p) + v3{1, 1.6f, 1}, c, {0.56f, 0.82f, 0.85f}, 0.2f, 0.2f, 0.04f});
+        playAt(SFX_PLACE, c, 0.4f, 1.0f);
+        return;
+    }
+}
+
+// Constructor: places whatever comes first from the container (or storage) behind it into the cell in front,
+// objects turned to face the way the constructor faces. Every 1 s at full power.
+static void updateConstructor(const Piece& p, float dt) {
+    int64_t k = chestKey(p);
+    float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+    float& t = workT[k];
+    t += dt * pw;
+    if (t < 1.0f) return;
+    t = 0;
+    int fx, fy, fz;
+    frontOf(p, fx, fy, fz);
+    if (!cellEmpty(fx, fy, fz)) return;
+    int item = anyFromBehind(p, true);
+    if (item < 0) return;
+    if (!placeAt(item, fx, fy, fz, p.rot & 3)) giveBehind(p, item, 1, pieceOrigin(p) + v3{1, 2.3f, 1});
+    else playAt(SFX_PLACE, v3{(fx + 0.5f) * VOX, (fy + 0.5f) * VOX, (fz + 0.5f) * VOX}, 0.4f, 1.0f);
+}
+
+// Collector: pulls items lying within 8 blocks into the container, pipe or storage behind it.
+static void updateCollector(const Piece& p, float dt) {
+    int64_t k = chestKey(p);
+    float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+    float& t = workT[k];
+    t += dt * pw;
+    if (t < 0.25f) return;
+    t = 0;
+    v3 c = pieceOrigin(p) + v3{1, 1, 1};
+    for (size_t i = 0; i < drops.size(); i++) {
+        Drop& d = drops[i];
+        if (len(d.p - c) > 16.0f) continue;
+        tracers.push_back({c, d.p, {0.56f, 0.82f, 0.85f}, 0.15f, 0.15f, 0.03f});
+        int item = d.item, n = d.count;
+        drops.erase(drops.begin() + i);
+        giveBehind(p, item, n, c + v3{0, 1.3f, 0});
+        return;  // one stack per tick
+    }
+}
+
+// Clearing machine: empties a 5x5 area in front of it, from its own level up 8 blocks: blocks (logs, leaves,
+// dirt, stone...), plants and water. What comes loose goes behind it. Objects (pieces) are never touched.
+static std::unordered_map<int64_t, int> clearScan;
+static void updateClearer(const Piece& p, float dt) {
+    int64_t k = chestKey(p);
+    float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+    float& t = workT[k];
+    t += dt * pw;
+    if (t < 0.25f) return;
+    t = 0;
+    v3 f = wallNormal(p.rot);
+    int fx = (int)f.x, fz = (int)f.z;
+    int& s = clearScan[k];
+    const int TOTAL = 25 * 8;
+    for (int tries = 0; tries < TOTAL; tries++, s = (s + 1) % TOTAL) {
+        int layer = 7 - s / 25, cell = s % 25;  // top layer first so nothing is left hanging
+        int lat = cell % 5 - 2, fwd = 1 + cell / 5;
+        int x = p.x + fx * fwd - fz * lat, z = p.z + fz * fwd + fx * lat, y = p.y + layer;
+        v3 c{(x + 0.5f) * VOX, (y + 0.5f) * VOX, (z + 0.5f) * VOX};
+        if (pieceAtCell(x, y, z) >= 0) continue;
+        uint8_t b = blockAt(x, y, z);
+        if (b != B_AIR) {
+            W.setBlock(R, x, y, z, B_AIR);
+            int item = blockItem(b);
+            if (isLeafBlock(b)) item = -1;
+            if (item >= 0) giveBehind(p, item, 1, pieceOrigin(p) + v3{1, 2.3f, 1});
+            burst(c, blockDustColor(b), 6, 3, 0.08f, 0.5f, true, 0.0f);
+            tracers.push_back({pieceOrigin(p) + v3{1, 1.6f, 1}, c, {1.0f, 0.75f, 0.3f}, 0.2f, 0.2f, 0.04f});
+            s = (s + 1) % TOTAL;
+            return;
+        }
+        int pl = clearDecorAt(x, y, z);
+        if (pl != -2) { if (pl >= 0) giveBehind(p, pl, 1, pieceOrigin(p) + v3{1, 2.3f, 1}); s = (s + 1) % TOTAL; return; }
+        if (liquidAt(x, y, z) > 0 && !isSeaWater(x, y, z)) { setLiquid(x, y, z, 0); s = (s + 1) % TOTAL; return; }
     }
 }
 

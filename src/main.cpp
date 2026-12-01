@@ -903,15 +903,20 @@ static void updatePlayer(float dt) {
             g_openInventory = true;
             rUsed = true;
         } else if (!sneak && ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0 ||
-                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0 || (ci = aimedShape(SH_CRATE)) >= 0 || (ci = aimedShape(SH_EXPORTER)) >= 0 || (ci = aimedShape(SH_HARVESTER)) >= 0 || (ci = aimedShape(SH_FISHER)) >= 0)) {
+                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0 || (ci = aimedShape(SH_CRATE)) >= 0 || (ci = aimedShape(SH_EXPORTER)) >= 0 || (ci = aimedShape(SH_HARVESTER)) >= 0 || (ci = aimedShape(SH_FISHER)) >= 0 ||
+                   (ci = aimedShape(SH_BUILDER)) >= 0 || (ci = aimedShape(SH_CONSTRUCTOR)) >= 0 || (ci = aimedShape(SH_COLLECTOR)) >= 0 || (ci = aimedShape(SH_CLEARER)) >= 0)) {
             int sh = PIECES[pieces[ci].def].shape;
             openChestTitle = sh == SH_HOPPER ? "Hopper" : sh == SH_MINER ? "Miner (output)" : sh == SH_PLACER ? "Placer (blocks and saplings to place)" :
                              sh == SH_SORTER ? "Sorter filter (items that may pass)" : sh == SH_CRAFTER ? "Auto crafter (lay out 1 of each as a template)" :
-                             sh == SH_CRATE ? "Storage crate" : sh == SH_HARVESTER ? "Harvester (seeds to plant; harvest lands here if nothing is behind it)" : sh == SH_FISHER ? "Fishing machine (catches land here if nothing is behind it)" : sh == SH_EXPORTER ? "Exporter filter (sends this item out of its front)" : "Generator (fuel)";
+                             sh == SH_CRATE ? "Storage crate" : sh == SH_HARVESTER ? "Harvester (seeds to plant; harvest lands here if nothing is behind it)" : sh == SH_FISHER ? "Fishing machine (catches land here if nothing is behind it)" : sh == SH_BUILDER ? "Blueprint builder (put a blueprint in)" :
+                             sh == SH_CONSTRUCTOR ? "Constructor (overflow)" : sh == SH_COLLECTOR ? "Collector (overflow)" : sh == SH_CLEARER ? "Clearing machine (overflow)" : sh == SH_EXPORTER ? "Exporter filter (sends this item out of its front)" : "Generator (fuel)";
             openChestKey = chestKey(pieces[ci]);
             auto& c = chests[openChestKey];
             if (c.empty()) c.resize(machineSlots(sh));
             g_openInventory = true;
+            rUsed = true;
+        } else if (!sneak && (ci = aimedShape(SH_BPCORNER)) >= 0) {  // blueprint corner: record the box to the other corner
+            captureBlueprint(ci);
             rUsed = true;
         } else if (!sneak && (ci = aimedShape(SH_TERMINAL)) >= 0) {  // storage terminal: the network's contents plus a 3x3 grid
             g_terminalKey = chestKey(pieces[ci]);
@@ -1950,6 +1955,71 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (frame > 10) keys['W'] = 1;
             if (frame == smokeFrames - 2)
                 logf("swimout test: moved %.1f sideways, %.1f up, in water %d, on ground %d%c", P.pos.x - swimStart.x, P.pos.y - swimStart.y, (int)P.inWater, (int)P.onGround, 10);
+        }
+        static int bpTestBuilder = -1;
+        if (frame == 10 && strstr(cmdLine, "-bptest")) {  // test: record a small layout with a builder inside, then build it elsewhere
+            auto def = [](PieceShape sh) { for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == sh) return i; return 0; };
+            auto put = [&](PieceShape sh, int x, int y, int z, int rot) { Piece p{}; p.def = (uint8_t)def(sh); p.x = x; p.y = y; p.z = z; p.rot = (uint8_t)rot; pieces.push_back(p); if (machineSlots(sh)) chests[chestKey(p)] = std::vector<Slot>(machineSlots(sh)); return (int)pieces.size() - 1; };
+            int x0 = vfloor(P.pos.x) + 6, z0 = vfloor(P.pos.z) - 2, y0 = surfaceTop(x0, z0) + 3;  // a floating test box (air around)
+            for (int dz = 0; dz <= 4; dz++) for (int dx = 0; dx <= 4; dx++) for (int dy = 0; dy <= 3; dy++) W.setBlock(R, x0 + dx, y0 + dy, z0 + dz, B_AIR);
+            for (int dz = 1; dz <= 3; dz++) for (int dx = 1; dx <= 3; dx++) W.setBlock(R, x0 + dx, y0, z0 + dz, B_PLANKS);
+            put(SH_LAMP, x0 + 1, y0 + 1, z0 + 1, 0);
+            put(SH_BUILDER, x0 + 3, y0 + 1, z0 + 3, 2);  // an empty builder inside = "this same blueprint"
+            int ca = put(SH_BPCORNER, x0, y0, z0, 0);
+            put(SH_BPCORNER, x0 + 4, y0 + 2, z0 + 4, 0);
+            captureBlueprint(ca);
+            int bp = ID_BLUEPRINT + (int)g_blueprints.size() - 1;
+            // the builder elsewhere: facing +z (rot 2), chest of supplies behind, a battery beside
+            int bx = x0 - 14, bz = z0, by = surfaceTop(bx, bz);
+            for (int dz = 1; dz <= 6; dz++) for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy <= 4; dy++) W.setBlock(R, bx + dx, by + dy, bz + dz, B_AIR);
+            bpTestBuilder = put(SH_BUILDER, bx, by, bz, 2);
+            chests[chestKey(pieces[bpTestBuilder])][0] = Slot{(int16_t)bp, 1};
+            put(SH_BATTERY, bx + 1, by, bz, 0);
+            g_battery[chestKey(pieces.back())] = BATTERY_CAP;
+            int ch = put(SH_CHEST, bx, by, bz - 1, 0);
+            auto& c = chests[chestKey(pieces[ch])];
+            c.assign(CHEST_SLOTS, Slot{});
+            c[0] = Slot{IT_PLANKS, 64}; c[1] = Slot{(int16_t)(ID_PIECE + def(SH_LAMP)), 4}; c[2] = Slot{(int16_t)(ID_PIECE + def(SH_BUILDER)), 4};
+        }
+        if (strstr(cmdLine, "-bptest") && frame == smokeFrames - 2 && bpTestBuilder >= 0) {
+            int lamps = 0, builders = 0, withBp = 0;
+            for (auto& pc : pieces) {
+                if (PIECES[pc.def].shape == SH_LAMP) lamps++;
+                if (PIECES[pc.def].shape == SH_BUILDER) { builders++; auto c = chests.find(chestKey(pc)); if (c != chests.end() && !c->second.empty() && isBlueprintItem(c->second[0].item)) withBp++; }
+            }
+            int planks = 0;
+            Piece b = pieces[bpTestBuilder];
+            for (int dz = 1; dz <= 6; dz++) for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy <= 3; dy++) planks += blockAt(b.x + dx, b.y + dy, b.z + dz) == B_PLANKS;
+            logf("blueprint test: %zu blueprints, built %d planks; lamps %d, builders %d (%d holding a blueprint)%c", g_blueprints.size(), planks, lamps, builders, withBp, 10);
+        }
+        static int64_t mtCol = -1, mtCon = -1, mtClr = -1;
+        static int mtConX = 0, mtConY = 0, mtConZ = 0, mtClrX = 0, mtClrY = 0, mtClrZ = 0;
+        if (frame == 10 && strstr(cmdLine, "-selfmach")) {  // test: collector, constructor and clearing machine, each on a battery with a chest behind
+            auto def = [](PieceShape sh) { for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == sh) return i; return 0; };
+            auto put = [&](PieceShape sh, int x, int y, int z, int rot) { Piece p{}; p.def = (uint8_t)def(sh); p.x = x; p.y = y; p.z = z; p.rot = (uint8_t)rot; pieces.push_back(p); if (machineSlots(sh)) chests[chestKey(p)] = std::vector<Slot>(machineSlots(sh)); if (sh == SH_CHEST) chests[chestKey(p)] = std::vector<Slot>(CHEST_SLOTS); return p; };
+            int x = vfloor(P.pos.x) + 4, z = vfloor(P.pos.z) - 8;
+            for (int k = 0; k < 3; k++, x += 8) {
+                int y = surfaceTop(x, z);
+                PieceShape sh = k == 0 ? SH_COLLECTOR : k == 1 ? SH_CONSTRUCTOR : SH_CLEARER;
+                Piece m = put(sh, x, y, z, 2);  // facing +z
+                Piece b = put(SH_BATTERY, x + 1, y, z, 0);
+                g_battery[chestKey(b)] = BATTERY_CAP;
+                Piece c = put(SH_CHEST, x, y, z - 1, 0);
+                if (k == 0) { mtCol = chestKey(c); for (int d = 0; d < 6; d++) dropItem(v3{(x + 0.5f + d % 3) * VOX, (y + 1.0f) * VOX, (z + 3.0f + d / 3) * VOX}, IT_COBBLE, 3); }
+                if (k == 1) { mtCon = chestKey(c); chests[chestKey(c)][0] = Slot{IT_COBBLE, 10}; mtConX = x; mtConY = y; mtConZ = z + 1; W.setBlock(R, x, y, z + 1, B_AIR); }
+                if (k == 2) {
+                    mtClr = chestKey(c); mtClrX = x; mtClrY = y; mtClrZ = z;
+                    for (int fwd = 1; fwd <= 5; fwd++) for (int lat = -2; lat <= 2; lat++) for (int dy = 0; dy < 3; dy++) W.setBlock(R, x + lat, y + dy, z + fwd, dy == 2 ? B_LEAVES : B_LOG);
+                }
+            }
+        }
+        if (strstr(cmdLine, "-selfmach") && frame == smokeFrames - 2) {
+            int col = 0, clr = 0, left = 0;
+            for (auto& sl : chests[mtCol]) if (sl.item >= 0) col += sl.count;
+            for (auto& sl : chests[mtClr]) if (sl.item >= 0) clr += sl.count;
+            for (int fwd = 1; fwd <= 5; fwd++) for (int lat = -2; lat <= 2; lat++) for (int dy = 0; dy < 3; dy++) left += blockAt(mtClrX + lat, mtClrY + dy, mtClrZ + fwd) != B_AIR;
+            logf("self-machines test: collector gathered %d, constructor placed %s, clearer took %d items with %d of 75 blocks left%c", col,
+                 blockAt(mtConX, mtConY, mtConZ) == B_COBBLE ? "cobble" : "nothing", clr, left, 10);
         }
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera

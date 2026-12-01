@@ -50,7 +50,8 @@ struct Player {
 
 // ---------------- building ----------------
 enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE, SH_TORCH, SH_LADDER,
-                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS, SH_FENCE, SH_STONEWALL, SH_QUARRY, SH_PIPE, SH_SORTER, SH_CRAFTER, SH_TURRET, SH_BATTERY, SH_ELAMP, SH_CRATE, SH_TERMINAL, SH_EXPORTER, SH_CROP, SH_HARVESTER, SH_FISHER };
+                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS, SH_FENCE, SH_STONEWALL, SH_QUARRY, SH_PIPE, SH_SORTER, SH_CRAFTER, SH_TURRET, SH_BATTERY, SH_ELAMP, SH_CRATE, SH_TERMINAL, SH_EXPORTER, SH_CROP, SH_HARVESTER, SH_FISHER,
+                 SH_BPCORNER, SH_BUILDER, SH_CONSTRUCTOR, SH_COLLECTOR, SH_CLEARER };
 // Fences and walls join to the same kind of piece or to a solid block on each side (dx, dz).
 bool fenceConnects(const struct Piece& p, int dx, int dz);
 // Wall-mounted pieces (torch, ladder): rot 0-3 = the wall face normal (-z, +x, +z, -x), 4 = standing on the floor.
@@ -131,6 +132,12 @@ constexpr int ID_TRINKET = 450;
 inline bool isTrinketItem(int id) { return id >= ID_TRINKET && id < ID_TRINKET + TR_COUNT; }
 // Saplings: ID_SAPLING + kind (0 oak, 1 birch, 2 pine, 3 palm). Planted as a P_SAPLING piece with rot = kind.
 constexpr int ID_SAPLING = 470, SAPLING_KINDS = 4;
+// Blueprints: ID_BLUEPRINT + index into g_blueprints (the layout, stored as a string, saved with the world).
+constexpr int ID_BLUEPRINT = 2000, MAX_BLUEPRINTS = 30000;
+inline bool isBlueprintItem(int id) { return id >= ID_BLUEPRINT && id < ID_BLUEPRINT + MAX_BLUEPRINTS; }
+extern std::vector<std::string> g_blueprints;
+bool captureBlueprint(int cornerIdx);
+int clearDecorAt(int x, int y, int z);  // building.cpp: remove a plant (returns its item, -1 none kept, -2 no plant)  // RMB on a blueprint corner: record the box to the other corner (automation.cpp)
 inline bool isSaplingItem(int id) { return id >= ID_SAPLING && id < ID_SAPLING + SAPLING_KINDS; }
 const char* itemName(int id);
 v3 itemColor(int id);

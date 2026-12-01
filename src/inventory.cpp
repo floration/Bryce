@@ -9,7 +9,7 @@ std::unordered_map<int64_t, std::vector<Slot>> chests;
 std::vector<Drop> drops;
 
 int stackMax(int item) {
-    if (isToolItem(item)) return 1;
+    if (isToolItem(item) || isBlueprintItem(item)) return 1;
     if (isPlantItem(item)) return 64;
     if (isArmorItem(item) || isTrinketItem(item)) return 1;
     if (isSaplingItem(item)) return 64;

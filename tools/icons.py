@@ -1136,6 +1136,115 @@ S['fisher'] = """
 ..oooooooo......
 ................"""
 
+
+S['blueprint'] = """
+................
+..oooooooooooo..
+.o5666666666665o
+.o6777777777776o
+.o67w7o777o7776o
+.o6777o777o7776o
+.o67oooooooo776o
+.o6777o777o7776o
+.o6777o777o7776o
+.o67oooooooo776o
+.o6777o777o7776o
+.o6777777777776o
+.o5666666666665o
+..oooooooooooo..
+................
+................"""
+
+S['corner'] = """
+................
+................
+.......oo.......
+......o77o......
+.....o7ww7o.....
+......o66o......
+.......oo.......
+.......o4o......
+.......o4o......
+.......o4o......
+.......o4oooooo.
+.......o4444443o
+......o44444443o
+.....o322222222o
+.....oooooooooo.
+................"""
+
+S['builder'] = """
+................
+.oooooooooooooo.
+.o444444444444o.
+.o43oooooooo32o.
+.o43o5o6o7oo32o.
+.o43oo66o77o32o.
+.o43o6o6oo7o32o.
+.o43o5o5o7oo32o.
+.o43oooooooo32o.
+.o433333333332o.
+.o43oo3oo3oo32o.
+.o433333333332o.
+.o322222222222o.
+.oooooooooooooo.
+................
+................"""
+
+S['constructor'] = """
+................
+.oooooooooo.....
+.o44444444o.....
+.o43333332o.....
+.o432222oooooo..
+.o43222o666666o.
+.o432222oooooo..
+.o43222o6o......
+.o432222oo......
+.o43333332o.....
+.o32222222o.....
+.oooooooooo.....
+................
+................
+................
+................"""
+
+S['collector'] = """
+................
+.oooooooooo.....
+.o44444444o.oo..
+.o43333332oo66o.
+.o432222oo65556o
+.o43222o6577756o
+.o43222o65777w5o
+.o43222o6577756o
+.o432222oo65556o
+.o43333332oo66o.
+.o32222222o.oo..
+.oooooooooo.....
+................
+................
+................
+................"""
+
+S['clearer'] = """
+................
+.oooooooooo..o..
+.o44444444o.o6o.
+.o43333332oo656o
+.o432222oo65556o
+.o43222o6555556o
+.o43222o655o556o
+.o43222o6555556o
+.o432222oo65556o
+.o43333332oo656o
+.o32222222o.o6o.
+.oooooooooo..o..
+................
+................
+................
+................"""
+
 # ---- palettes (dark -> light) ----
 WOOD = ['5a3c22', '845b35', 'ab7e51']             # h H j
 OUT = '1e1712'
@@ -1178,6 +1287,8 @@ SEC = {
     'copper': ['6b3320', 'c46a3a', 'e09060'],
     'stone':  ['4a4540', '7d756b', '9b9387'],
     'line':   ['d9d2c0', 'd9d2c0', 'd9d2c0'],
+    'paper':  ['3a5a86', '5f86b4', 'a8c4e0'],
+    'steel':  ['77736e', 'a9a39a', 'd8d2c8'],
     'leather': ['4e3020', '8f5c38', 'b07a4f'],
 }
 
@@ -1211,7 +1322,8 @@ ITEMS = [
     ('SH_DOOR', 'door', 'brass', 'none'), ('SH_CAMPFIRE', 'campfire', 'stone', 'fire'), ('SH_BED', 'bed', 'wood', 'sheet'),
     ('SH_LAMP', 'lamp', 'brass', 'glass'), ('SH_WORKBENCH', 'workbench', 'iron', 'none'), ('SH_FORGE', 'forge', 'stone', 'fire'),
     ('SH_ANVIL', 'anvil', 'iron', 'none'), ('SH_TORCH', 'torch', 'brass', 'fire'), ('SH_WIRE', 'wire', 'copper', 'none'),
-    ('SH_FRAME', 'frame', 'wood', 'sheet'), ('SH_TURRET', 'turret', 'iron', 'crystal'), ('SH_BATTERY', 'battery', 'brass', 'crystal'), ('SH_ELAMP', 'elamp', 'brass', 'crystal'), ('SH_CRATE', 'crate', 'iron', 'none'), ('SH_TERMINAL', 'terminal', 'brass', 'crystal'), ('SH_EXPORTER', 'exporter', 'iron', 'copper'), ('SH_HARVESTER', 'harvester', 'brass', 'copper'), ('SH_FISHER', 'fisher', 'brass', 'line'), ('SH_CANVAS', 'canvas', 'wood', 'canvas'), ('SH_PIPE', 'pipe', 'brass', 'none'),
+    ('SH_FRAME', 'frame', 'wood', 'sheet'), ('SH_TURRET', 'turret', 'iron', 'crystal'), ('SH_BATTERY', 'battery', 'brass', 'crystal'), ('SH_ELAMP', 'elamp', 'brass', 'crystal'), ('SH_CRATE', 'crate', 'iron', 'none'), ('SH_TERMINAL', 'terminal', 'brass', 'crystal'), ('SH_EXPORTER', 'exporter', 'iron', 'copper'), ('SH_HARVESTER', 'harvester', 'brass', 'copper'), ('SH_FISHER', 'fisher', 'brass', 'line'), ('SH_BPCORNER', 'corner', 'brass', 'paper'), ('SH_BUILDER', 'builder', 'brass', 'paper'), ('SH_CONSTRUCTOR', 'constructor', 'brass', 'copper'), ('SH_COLLECTOR', 'collector', 'brass', 'crystal'), ('SH_CLEARER', 'clearer', 'brass', 'steel'),
+    ('BLUEPRINT', 'blueprint', 'brass', 'paper'), ('SH_CANVAS', 'canvas', 'wood', 'canvas'), ('SH_PIPE', 'pipe', 'brass', 'none'),
 ]
 
 def rgb(hx): return (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
@@ -1263,6 +1375,7 @@ def main():
         elif key.startswith('ARMOR+'): cid = 'ID_ARMOR + ' + key[6:]
         elif key.startswith('TRINKET+'): cid = 'ID_TRINKET + ' + key[8:]
         elif key.startswith('SH_'): cid = '-(1000 + ' + key + ')'
+        elif key == 'BLUEPRINT': cid = 'ID_BLUEPRINT'
         else: cid = key
         out.append('    {%s, {%s}},' % (cid, ','.join(str(v) for v in data)))
     out.append('};')

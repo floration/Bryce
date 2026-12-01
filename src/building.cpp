@@ -9,7 +9,7 @@
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
                 P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER,
-                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY, P_ELAMP, P_CRATE, P_TERMINAL, P_EXPORTER, P_CROP, P_HARVESTER, P_FISHER };
+                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY, P_ELAMP, P_CRATE, P_TERMINAL, P_EXPORTER, P_CROP, P_HARVESTER, P_FISHER, P_BPCORNER, P_BUILDER, P_CONSTRUCTOR, P_COLLECTOR, P_CLEARER };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -54,6 +54,11 @@ const PieceDef PIECES[] = {
     {"Wheat", SH_CROP, {0.55f, 0.6f, 0.3f}, -1, 0},
     {"Harvester", SH_HARVESTER, {0.62f, 0.62f, 0.66f}, -1, 0},
     {"Fishing machine", SH_FISHER, {0.62f, 0.62f, 0.66f}, -1, 0},
+    {"Blueprint corner", SH_BPCORNER, {0.35f, 0.55f, 0.75f}, -1, 0},
+    {"Blueprint builder", SH_BUILDER, {0.62f, 0.62f, 0.66f}, -1, 0},
+    {"Constructor", SH_CONSTRUCTOR, {0.62f, 0.62f, 0.66f}, -1, 0},
+    {"Collector", SH_COLLECTOR, {0.62f, 0.62f, 0.66f}, -1, 0},
+    {"Clearing machine", SH_CLEARER, {0.62f, 0.62f, 0.66f}, -1, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -90,6 +95,16 @@ v3 mineCell{0, 0, 0};
 const char* itemName(int id) {
     if (id >= 0 && id < IT_COUNT) return ITEM_NAMES[id];
     if (isToolItem(id)) return TOOLS[id - ID_TOOL].name;
+    if (isBlueprintItem(id)) {
+        static std::string nm;
+        int k = id - ID_BLUEPRINT;
+        int sx = 0, sy = 0, sz = 0;
+        if (k < (int)g_blueprints.size()) sscanf(g_blueprints[k].c_str(), "BP1|%d,%d,%d|", &sx, &sy, &sz);
+        char b[64];
+        snprintf(b, sizeof b, "Blueprint #%d (%dx%dx%d)", k + 1, sx, sy, sz);
+        nm = b;
+        return nm.c_str();
+    }
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].name;
     if (isArmorItem(id)) {
         static std::string names[20];
@@ -118,6 +133,7 @@ const char* itemName(int id) {
 v3 itemColor(int id) {
     if (id >= 0 && id < IT_COUNT) return itemBlock(id) != B_AIR ? blockBaseColor(itemBlock(id)) : ITEM_COLORS[id];
     if (isToolItem(id)) return TOOLS[id - ID_TOOL].color;
+    if (isBlueprintItem(id)) return {0.35f, 0.55f, 0.75f};
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].color;
     if (isArmorItem(id)) {
         static const v3 C[5] = {{0.5f, 1.0f, 0.4f}, {0.95f, 0.55f, 0.3f}, {0.8f, 0.83f, 0.9f}, {0.45f, 0.9f, 1.0f}, {0.62f, 0.4f, 0.24f}};
@@ -219,7 +235,8 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_SAPLING: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.4f, 1.5f}}); break;
     case SH_CROP: out.push_back({o + v3{0.1f, 0, 0.1f}, o + v3{1.9f, 0.4f + 0.35f * (p.rot & 3), 1.9f}}); break;
     case SH_WIRE: out.push_back({o + v3{0.6f, 0, 0.6f}, o + v3{1.4f, 0.16f, 1.4f}}); break;
-    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: case SH_BUILDER: case SH_CONSTRUCTOR: case SH_COLLECTOR: case SH_CLEARER: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_BPCORNER: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.0f, 1.5f}}); break;
     case SH_TURRET: out.push_back({o + v3{0.15f, 0, 0.15f}, o + v3{1.85f, 2, 1.85f}}); break;
     case SH_PIPE: out.push_back({o + v3{0.6f, 0.6f, 0.6f}, o + v3{1.4f, 1.4f, 1.4f}}); break;
     case SH_FENCE: case SH_STONEWALL: {  // a post plus an arm toward each joined neighbour
@@ -403,6 +420,11 @@ Recipe RECIPES[] = {
     {"Sorter", "Put in a pipe line: items matching its filter take its route first", ST_HAND, "IWI/WHW/IWI", RK_ITEM, PI_(P_SORTER), 0, 1},
     {"Auto crafter", "Powered: crafts from a template you lay out (keeps one of each)", ST_HAND, "III/IZI/ICI", RK_ITEM, PI_(P_CRAFTER), 0, 1},
     {"Laser turret", "Powered (0.5): shoots monsters within 10 blocks", ST_FORGE, ".X./ICI/III", RK_ITEM, PI_(P_TURRET), 0, 1},
+    {"Blueprint corner x2", "Place two, RMB one: records everything between them as a blueprint", ST_HAND, "WPW", RK_ITEM, PI_(P_BPCORNER), 0, 2},
+    {"Blueprint builder", "Powered (1): builds its blueprint in front, using items from the container or storage behind", ST_FORGE, "XWX/ICI/IHI", RK_ITEM, PI_(P_BUILDER), 0, 1},
+    {"Constructor", "Powered (0.5): places any block or object from the container behind into the space in front", ST_FORGE, "ICI/IOI/IHI", RK_ITEM, PI_(P_CONSTRUCTOR), 0, 1},
+    {"Collector", "Powered (0.5): pulls dropped items within 8 blocks into the container or pipe behind", ST_FORGE, "ICI/CXC/IHI", RK_ITEM, PI_(P_COLLECTOR), 0, 1},
+    {"Clearing machine", "Powered (1): clears blocks, plants and water from a 5x5x8 space in front; drops go behind", ST_FORGE, "IKI/ICI/IHI", RK_ITEM, PI_(P_CLEARER), 0, 1},
     {"Fishing machine", "Powered (0.5): fishes the water in front of it; catches go behind (more water, more fish)", ST_FORGE, "IFI/ICI/III", RK_ITEM, PI_(P_FISHER), 0, 1},
     {"Harvester", "Powered (1): reaps ripe wheat in a 5x5 patch in front and replants it; output goes behind", ST_FORGE, "IKI/ICI/IQI", RK_ITEM, PI_(P_HARVESTER), 0, 1},
     {"Fishing rod", "RMB: cast into water; RMB again when the bobber dips", ST_HAND, "..K/.KU/K.U", RK_ITEM, ID_TOOL + T_ROD, 0, 1},
@@ -709,7 +731,7 @@ static void removeDecor(Decor* d) {
 static bool fullCubeShape(PieceShape s) {
     switch (s) {
     case SH_BLOCK: case SH_VOXEL: case SH_TABLE: case SH_FURNACE: case SH_GENERATOR: case SH_SOLAR: case SH_MINER:
-    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: return true;
+    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: case SH_BUILDER: case SH_CONSTRUCTOR: case SH_COLLECTOR: case SH_CLEARER: return true;
     default: return false;
     }
 }
@@ -738,6 +760,19 @@ void waterWashes(int x, int y, int z) {
         if (PIECES[pc.def].shape == SH_CROP) { saplingAge.erase(chestKey(pc)); dropItem(pieceCenter(pc), IT_WHEAT_SEEDS, 1); }
         else dropItem(pieceCenter(pc), PIECES[pc.def].shape == SH_SAPLING ? ID_SAPLING + (pc.rot & 3) : ID_PIECE + pc.def, 1);
     }
+}
+// The clearing machine takes a plant off a cell; returns the plant's item (grass and pebbles: -1, nothing kept).
+int clearDecorAt(int x, int y, int z) {
+    Chunk* c = W.chunkAt((x + 0.5f) * VOX, (z + 0.5f) * VOX);
+    if (!c) return -2;
+    for (size_t i = 0; i < c->decor.size(); i++) {
+        Decor& d = c->decor[i];
+        if (vfloor(d.pos.x) != x || vfloor(d.pos.z) != z || vfloor(d.pos.y + 0.1f) != y) continue;
+        int item = d.type != DEC_GRASS && d.type != DEC_PEBBLE ? ID_PLANT + decorTile(d) - TL_TALLGRASS : -1;
+        removeDecor(&d);
+        return item;
+    }
+    return -2;  // nothing there
 }
 // A block changed: a plant standing on it (when it's gone) pops off and drops, instead of sinking to the new ground.
 void decorSupportChanged(int bx, int by, int bz) {
@@ -1132,7 +1167,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 23;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 24;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -1194,6 +1229,9 @@ void saveGame() {
     n = (uint32_t)g_battery.size();
     W1(f, n);
     for (auto& kv : g_battery) { W1(f, kv.first); W1(f, kv.second); }
+    n = (uint32_t)g_blueprints.size();
+    W1(f, n);
+    for (auto& bp : g_blueprints) { uint32_t len = (uint32_t)bp.size(); W1(f, len); fwrite(bp.data(), 1, len, f); }
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -1350,6 +1388,7 @@ bool loadGame() {
     W.grownTrees.clear();
     g_liquid.clear();
     g_battery.clear();
+    g_blueprints.clear();
     if (ok && ver >= 14) {
         uint32_t ne = 0;
         if (R1(f, ne)) for (uint32_t i = 0; ok && i < ne; i++) { Slot sl; ok = R1(f, sl); if (ok && i < equip.size()) equip[i] = sl; }
@@ -1361,6 +1400,8 @@ bool loadGame() {
         if (ok && ver >= 20 && R1(f, nl)) for (uint32_t i = 0; ok && i < nl; i++) { int64_t k; uint8_t l; ok = R1(f, k) && R1(f, l); if (ok) g_liquid[k] = l; }
         uint32_t nb = 0;
         if (ok && ver >= 21 && R1(f, nb)) for (uint32_t i = 0; ok && i < nb; i++) { int64_t k; float c; ok = R1(f, k) && R1(f, c); if (ok) g_battery[k] = c; }
+        uint32_t nbp = 0;
+        if (ok && ver >= 24 && R1(f, nbp)) for (uint32_t i = 0; ok && i < nbp; i++) { uint32_t len = 0; ok = R1(f, len) && len < (1u << 24); if (!ok) break; std::string bp(len, ' '); ok = fread(&bp[0], 1, len, f) == len; if (ok) g_blueprints.push_back(bp); }
     } else {
         // v13 and older: armor was a tier and boots were flags. Wear the matching pieces and trinkets instead.
         if (G.armor > 0 && G.armor <= 4)
@@ -1436,6 +1477,8 @@ void newGame() {
     W.placedDecor.clear();
     furnaces.clear();
     g_liquid.clear();
+    g_battery.clear();
+    g_blueprints.clear();
     W.grownTrees.clear();
     saplingAge.clear();
     powerLevel.clear();

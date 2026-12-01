@@ -676,6 +676,44 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         addO(MESH_CUBE, H * translate({0, 0.36f, -0.1f}) * scale({0.08f, 0.06f, 0.2f}), {0.56f, 0.86f, 0.88f}, 0.9f, 0.3f, pw > 0 ? 1.0f : 0.1f);
         break;
     }
+    case SH_BPCORNER: {  // blueprint corner: a little brass stand with a blue crystal marker and three axis arms
+        v3 brass{0.62f, 0.45f, 0.2f}, blue{0.35f, 0.55f, 0.75f};
+        boxO({o + v3{0.7f, 0, 0.7f}, o + v3{1.3f, 0.12f, 1.3f}}, brass, 0.6f, 0.5f);
+        addO(MESH_CUBE, translate(o + v3{1, 0.55f, 1}) * rotY((float)gtime * 0.8f) * rotX(0.6f) * rotZ(0.6f) * scale({0.2f, 0.2f, 0.2f}), blue, 0.9f, 0.3f, 1.2f);
+        boxO({o + v3{1, 0.1f, 0.96f}, o + v3{1.8f, 0.16f, 1.04f}}, {0.75f, 0.3f, 0.25f}, 0.4f);   // x
+        boxO({o + v3{0.96f, 0.1f, 1}, o + v3{1.04f, 0.16f, 1.8f}}, {0.3f, 0.45f, 0.75f}, 0.4f);   // z
+        boxO({o + v3{0.96f, 0.1f, 0.96f}, o + v3{1.04f, 0.95f, 1.04f}}, {0.45f, 0.65f, 0.3f}, 0.4f);  // y
+        break;
+    }
+    case SH_BUILDER: case SH_CONSTRUCTOR: case SH_COLLECTOR: case SH_CLEARER: {
+        // brass body; the front tells them apart: a blue blueprint screen, a placing arm, a crystal funnel, a saw
+        v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
+        auto it = powerLevel.find(chestKey(pc));
+        float pw = it != powerLevel.end() ? it->second : 0.0f;
+        DL.opaque[MESH_CUBE].push_back(mkInst(basis(r, {0, 1, 0}, f, o + v3{1, 1, 1}) * scale({0.92f, 0.95f, 0.92f}), def.color, 1, 0.5f, 0.15f, 0, 10.0f + TL_GEN_SIDE));
+        m4 F = basis(r, {0, 1, 0}, f, o + v3{1, 1, 1} + f * 0.94f);
+        v3 iron{0.24f, 0.23f, 0.22f}, copper{0.7f, 0.38f, 0.2f};
+        if (def.shape == SH_BUILDER) {
+            addO(MESH_CUBE, F * scale({0.6f, 0.5f, 0.03f}), {0.2f, 0.32f, 0.5f}, 0.9f, 0.2f, pw > 0 ? 0.6f : 0.0f);
+            for (int g = -2; g <= 2; g++) {
+                addO(MESH_CUBE, F * translate({g * 0.22f, 0, 0.03f}) * scale({0.01f, 0.48f, 0.01f}), {0.75f, 0.85f, 0.95f}, 0.9f, 0.2f, pw > 0 ? 1.0f : 0.2f);
+                addO(MESH_CUBE, F * translate({0, g * 0.18f, 0.03f}) * scale({0.58f, 0.01f, 0.01f}), {0.75f, 0.85f, 0.95f}, 0.9f, 0.2f, pw > 0 ? 1.0f : 0.2f);
+            }
+        } else if (def.shape == SH_CONSTRUCTOR) {
+            float reach = 0.15f + 0.15f * (0.5f + 0.5f * std::sin((float)gtime * 3.0f)) * (pw > 0 ? 1.0f : 0.0f);
+            addO(MESH_CUBE, F * translate({0, 0, reach}) * scale({0.12f, 0.12f, reach}), iron, 0.4f, 0.3f);
+            addO(MESH_CUBE, F * translate({0, 0, reach * 2}) * scale({0.4f, 0.4f, 0.06f}), copper, 0.6f, 0.5f);
+        } else if (def.shape == SH_COLLECTOR) {
+            for (int ring = 0; ring < 3; ring++)
+                addO(MESH_CUBE, F * translate({0, 0, 0.04f + ring * 0.08f}) * scale({0.55f - ring * 0.14f, 0.55f - ring * 0.14f, 0.04f}), ring == 2 ? v3{0.56f, 0.82f, 0.85f} : copper, 0.7f, 0.4f, ring == 2 && pw > 0 ? 1.5f : 0.0f);
+        } else {  // clearer: a spinning toothed saw
+            float spin = (float)gtime * 6.0f * pw;
+            for (int tth = 0; tth < 8; tth++)
+                addO(MESH_CUBE, F * translate({0, 0, 0.08f}) * rotZ(spin + tth * PI / 4) * translate({0.42f, 0, 0}) * scale({0.12f, 0.05f, 0.04f}), {0.75f, 0.72f, 0.68f}, 0.8f, 0.6f);
+            addO(MESH_CUBE, F * translate({0, 0, 0.06f}) * rotZ(spin) * scale({0.35f, 0.35f, 0.04f}), iron, 0.6f, 0.5f);
+        }
+        break;
+    }
     case SH_FISHER: {  // fishing machine: a brass body with a little crane arm reaching over the water, a line and a bobber
         v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
         int64_t k = chestKey(pc);
@@ -1504,6 +1542,7 @@ static const uint8_t* iconSprite(int id) {
     if (it != cache.end()) return it->second;
     int key = id;
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) key = -(1000 + (int)PIECES[id - ID_PIECE].shape);
+    if (isBlueprintItem(id)) key = ID_BLUEPRINT;
     const uint8_t* found = nullptr;
     for (auto& sp : ICON_SPRITES)
         if (sp.id == key) { found = sp.px; break; }
