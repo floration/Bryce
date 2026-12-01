@@ -500,6 +500,47 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
     case SH_LADDER:
         for (auto& b : bx) boxT(b, def.color, TL_LADDER, 0.15f);
         break;
+    case SH_PIPE: {  // a glass-and-iron node with arms toward joined pipes and containers
+        v3 c = o + v3{1, 1, 1};
+        boxO({c - v3{0.32f, 0.32f, 0.32f}, c + v3{0.32f, 0.32f, 0.32f}}, def.color, 0.9f, 0.4f);
+        static const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (auto& d : D) {
+            int j = pieceAtCell(pc.x + d[0], pc.y + d[1], pc.z + d[2]);
+            if (j < 0) continue;
+            int sh = PIECES[pieces[j].def].shape;
+            bool joins = sh == SH_PIPE || sh == SH_SORTER || sh == SH_CHEST || sh == SH_FURNACE || sh == SH_CRAFTER || machineSlots(sh) > 0;
+            if (!joins) continue;
+            v3 dv{(float)d[0], (float)d[1], (float)d[2]}, a = c, b2 = c + dv * 1.0f;
+            v3 w{d[0] ? 0.0f : 0.2f, d[1] ? 0.0f : 0.2f, d[2] ? 0.0f : 0.2f};
+            boxO({v3{std::min(a.x, b2.x), std::min(a.y, b2.y), std::min(a.z, b2.z)} - w, v3{std::max(a.x, b2.x), std::max(a.y, b2.y), std::max(a.z, b2.z)} + w}, def.color * 0.85f, 0.9f, 0.4f);
+        }
+        break;
+    }
+    case SH_SORTER: {
+        boxT({o + v3{0.15f, 0.15f, 0.15f}, o + v3{1.85f, 1.85f, 1.85f}}, def.color, TL_IRON_BLOCK, 0.6f);
+        // show the first filter item on top
+        auto it = chests.find(chestKey(pc));
+        if (it != chests.end())
+            for (auto& sl : it->second)
+                if (sl.item >= 0) {
+                    int tl = itemTile(sl.item);
+                    DL.opaque[MESH_CUBE].push_back(mkInst(translate(o + v3{1, 2.1f, 1}) * rotY((float)gtime) * scale({0.25f, 0.25f, 0.25f}), itemColor(sl.item), 1, 0.4f, 0.1f, 0.2f, tl >= 0 ? 100.0f + tl : 0.0f));
+                    break;
+                }
+        break;
+    }
+    case SH_CRAFTER: {
+        v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
+        auto pl = powerLevel.find(chestKey(pc));
+        float glow = pl != powerLevel.end() && pl->second > 0 ? 0.12f : 0.0f;
+        DL.opaque[MESH_CUBE].push_back(mkInst(basis(r, {0, 1, 0}, f, o + v3{1, 1, 1}), def.color, 1, 0.5f, 0.15f, glow, 10.0f + TL_IRON_BLOCK));
+        for (int i = 0; i < 3; i++)  // a crafting grid on top
+            for (int k = 0; k < 3; k++)
+                boxO({o + v3{0.2f + i * 0.55f, 2.0f, 0.2f + k * 0.55f}, o + v3{0.65f + i * 0.55f, 2.05f, 0.65f + k * 0.55f}}, {0.35f, 0.28f, 0.2f}, 0.1f);
+        v3 c = o + v3{1, 1, 1} + f * 1.0f;  // output chute
+        boxO({c - v3{0.3f, 0.3f, 0.3f}, c + v3{0.3f, 0.3f, 0.3f}} , def.color * 0.7f, 0.5f, 0.2f);
+        break;
+    }
     case SH_FENCE: case SH_STONEWALL: {
         bool wall = def.shape == SH_STONEWALL;
         float pw = wall ? 0.5f : 0.25f, ph = wall ? 2.1f : 2.0f;
@@ -1329,7 +1370,7 @@ static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<
 
 static void drawInventoryMenu(float ui) {
     hRect(0, 0, HW, HH, {0, 0, 0, 0.45f});
-    const int cols = HOTBAR;
+    int cols = HOTBAR;
     float sz = 58 * ui, gap = 6 * ui, gw = cols * (sz + gap) - gap;
     auto chestIt = openChestKey >= 0 ? chests.find(openChestKey) : chests.end();
     std::vector<Slot>* chest = chestIt != chests.end() ? &chestIt->second : nullptr;
@@ -1367,7 +1408,16 @@ static void drawInventoryMenu(float ui) {
         }
         return gy + rows * (sz + gap) - gap;
     };
-    if (chest) y = grid(*chest, 0, (int)chest->size(), y + 34 * ui, 2, openChestTitle) + 34 * ui;
+    if (chest) {
+        bool crafter = std::strncmp(openChestTitle, "Auto crafter", 12) == 0;
+        if (crafter) cols = 3;  // the crafter's slots are a 3x3 grid
+        y = grid(*chest, 0, (int)chest->size(), y + 34 * ui, 2, openChestTitle) + 34 * ui;
+        if (crafter) {
+            int ri = matchRecipe(*chest, 3);
+            hText(x0 + 3 * (sz + gap) + 20 * ui, y - 34 * ui - 2 * (sz + gap), 20 * ui, ri >= 0 ? RECIPES[ri].name : "no recipe matches", ri >= 0 ? v4{0.7f, 1, 0.7f, 1} : v4{1, 0.6f, 0.5f, 1});
+        }
+        cols = HOTBAR;
+    }
     int used = 0;
     for (int i = HOTBAR; i < packSize; i++) used += pack[i].item >= 0;
     char title[64];

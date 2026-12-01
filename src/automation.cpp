@@ -6,6 +6,7 @@
 std::unordered_map<int64_t, float> saplingAge;
 std::unordered_map<int64_t, float> powerLevel;
 const char* openChestTitle = "Chest";
+static const int P_SAPLING_DEF = 19;  // PIECES index of the sapling
 static std::unordered_map<int64_t, float> workT;   // per-machine work timer
 static std::unordered_map<int64_t, float> genBurn; // generator: seconds of fuel left
 
@@ -14,11 +15,12 @@ int machineSlots(int shape) {
     case SH_HOPPER: return 5;
     case SH_MINER: case SH_PLACER: return 9;
     case SH_GENERATOR: return 1;
+    case SH_SORTER: case SH_CRAFTER: return 9;
     default: return 0;
     }
 }
 bool isConductor(int shape) {
-    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY;
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER;
 }
 static void frontOf(const Piece& p, int& x, int& y, int& z) {
     v3 f = wallNormal(p.rot);
@@ -26,8 +28,8 @@ static void frontOf(const Piece& p, int& x, int& y, int& z) {
 }
 
 // ---------------- containers: chests, machines and furnaces ----------------
-// Put items into whatever container sits in a cell. Returns what didn't fit.
-static int insertAt(int x, int y, int z, int item, int n) {
+// Put items into whatever container sits in a cell (not pipes). Returns what didn't fit.
+static int insertDirect(int x, int y, int z, int item, int n) {
     int i = pieceAtCell(x, y, z);
     if (i < 0 || n <= 0) return n;
     const Piece& p = pieces[i];
@@ -44,10 +46,76 @@ static int insertAt(int x, int y, int z, int item, int n) {
         return n - put;
     }
     if (sh == SH_GENERATOR && fuelTime(item) <= 0) return n;  // generators only take fuel
+    if (sh == SH_SORTER || sh == SH_PIPE) return n;               // pass-through pieces aren't containers
+    if (sh == SH_CRAFTER) {  // crafters only top up the template: stack onto matching slots, never fill empty ones
+        auto& c = chests[k];
+        if (c.empty()) c.resize(9);
+        for (auto& sl : c)
+            if (n > 0 && sl.item == item && sl.count < stackMax(item)) {
+                int put = std::min(n, stackMax(item) - sl.count);
+                sl.count = (int16_t)(sl.count + put);
+                n -= put;
+            }
+        return n;
+    }
     if (sh != SH_CHEST && !machineSlots(sh)) return n;
     auto& c = chests[k];
     if (c.empty()) c.resize(sh == SH_CHEST ? CHEST_SLOTS : machineSlots(sh));
     return containerAdd(c, item, n);
+}
+// Item pipes: an item pushed into a pipe travels through connected pipes and sorters and lands in the first
+// container that takes it. Sorters only let items that match their filter through, and containers reached
+// through a matching sorter are tried first, so a sorter "claims" its items and everything else goes elsewhere.
+static bool isPipeish(int sh) { return sh == SH_PIPE || sh == SH_SORTER; }
+static bool sorterAllows(const Piece& p, int item) {
+    auto it = chests.find(chestKey(p));
+    if (it == chests.end()) return false;
+    for (auto& sl : it->second) if (sl.item == item) return true;
+    return false;
+}
+static int routeItem(int sx, int sy, int sz, int px, int py, int pz, int item, int n) {
+    struct Node { int x, y, z; bool sorted; int d; };
+    struct Dest { int x, y, z; bool sorted; int d; };
+    std::vector<Node> q;
+    std::vector<Dest> dests;
+    std::unordered_map<int64_t, bool> seen;
+    auto keyOf = [](int x, int y, int z) { Piece t{}; t.x = x; t.y = y; t.z = z; return chestKey(t); };
+    int first = pieceAtCell(px, py, pz);
+    if (first < 0) return n;
+    if (PIECES[pieces[first].def].shape == SH_SORTER && !sorterAllows(pieces[first], item)) return n;
+    q.push_back({px, py, pz, PIECES[pieces[first].def].shape == SH_SORTER, 0});
+    seen[keyOf(px, py, pz)] = true;
+    seen[keyOf(sx, sy, sz)] = true;  // never hand it back to where it came from
+    static const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (size_t qi = 0; qi < q.size() && q.size() < 512; qi++) {
+        Node nd = q[qi];
+        for (auto& d : D) {
+            int x = nd.x + d[0], y = nd.y + d[1], z = nd.z + d[2];
+            int64_t k = keyOf(x, y, z);
+            if (seen.count(k)) continue;
+            seen[k] = true;
+            int j = pieceAtCell(x, y, z);
+            if (j < 0) continue;
+            int sh = PIECES[pieces[j].def].shape;
+            if (isPipeish(sh)) {
+                if (sh == SH_SORTER && !sorterAllows(pieces[j], item)) continue;
+                q.push_back({x, y, z, nd.sorted || sh == SH_SORTER, nd.d + 1});
+            } else
+                dests.push_back({x, y, z, nd.sorted, nd.d + 1});
+        }
+    }
+    std::stable_sort(dests.begin(), dests.end(), [](const Dest& a, const Dest& b) { return a.sorted != b.sorted ? a.sorted : a.d < b.d; });
+    for (auto& d : dests) {
+        if (n <= 0) break;
+        n = insertDirect(d.x, d.y, d.z, item, n);
+    }
+    return n;
+}
+// Insert into a cell from a neighbouring source cell: containers take it directly, pipes route it onward.
+static int insertAt(int sx, int sy, int sz, int x, int y, int z, int item, int n) {
+    int i = pieceAtCell(x, y, z);
+    if (i >= 0 && isPipeish(PIECES[pieces[i].def].shape)) return routeItem(sx, sy, sz, x, y, z, item, n);
+    return insertDirect(x, y, z, item, n);
 }
 // Take one item out of a container cell (furnaces give from their output). Returns -1 if none.
 static int takeOneAt(int x, int y, int z, bool blocksOnly = false) {
@@ -64,12 +132,13 @@ static int takeOneAt(int x, int y, int z, bool blocksOnly = false) {
         return it;
     }
     if (sh != SH_CHEST && !machineSlots(sh)) return -1;
+    if (sh == SH_SORTER || sh == SH_CRAFTER) return -1;  // filters and templates stay put
     auto it = chests.find(k);
     if (it == chests.end()) return -1;
     for (int s = (int)it->second.size() - 1; s >= 0; s--) {
         Slot& sl = it->second[s];
         if (sl.item < 0) continue;
-        if (blocksOnly && !(sl.item < IT_COUNT && itemBlock(sl.item) != B_AIR)) continue;
+        if (blocksOnly && !(sl.item < IT_COUNT && itemBlock(sl.item) != B_AIR) && !isSaplingItem(sl.item)) continue;
         int item = sl.item;
         if (--sl.count <= 0) sl = Slot{};
         return item;
@@ -111,6 +180,7 @@ static void updatePower(float dt, float day) {
             if (sh == SH_MINER) demand += 3;
             if (sh == SH_PLACER) demand += 2;
             if (sh == SH_QUARRY) demand += 4;
+            if (sh == SH_CRAFTER) demand += 2;
         }
         for (int i : net) {
             int sh = PIECES[pieces[i].def].shape;
@@ -167,18 +237,49 @@ static void updateQuarry(const Piece& p, float dt) {
         burst(c, blockBaseColor(b), 6, 3, 0.08f, 0.5f, true, 0.0f);
         int item = blockItem(b);
         if (item >= 0) {
-            int left = insertAt(p.x, p.y + 1, p.z, item, 1);
+            int left = insertAt(p.x, p.y, p.z, p.x, p.y + 1, p.z, item, 1);
             if (left) dropItem(top - v3{0, 1.0f, 0}, item, left);  // into the air above the quarry
         }
         s++;
         return;
     }
 }
+// Auto crafter: its 9 slots are a 3x3 crafting grid. Lay the recipe out with one item per slot as a template;
+// hoppers/pipes top the slots up, and whenever every used slot has a spare it crafts once (every 2s at full power)
+// and pushes the result out of its front (into a container or pipe), or drops it there.
+static void updateCrafter(const Piece& p, float dt) {
+    int64_t k = chestKey(p);
+    auto& g = chests[k];
+    if (g.size() < 9) g.resize(9);
+    float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+    float& t = workT[k];
+    t += dt * pw;
+    if (t < 2.0f) return;
+    t = 0;
+    bool any = false;
+    for (auto& sl : g) {
+        if (sl.item < 0) continue;
+        any = true;
+        if (sl.count < 2) return;  // keep the template
+    }
+    if (!any) return;
+    int ri = matchRecipe(g, 3);
+    if (ri < 0 || RECIPES[ri].kind != RK_ITEM || !recipeUnlocked(ri)) return;
+    const Recipe& r = RECIPES[ri];
+    int fx, fy, fz;
+    frontOf(p, fx, fy, fz);
+    int left = insertAt(p.x, p.y, p.z, fx, fy, fz, r.value, r.count);
+    if (left == r.count && pieceAtCell(fx, fy, fz) >= 0) return;  // output blocked: wait
+    for (auto& sl : g) if (sl.item >= 0) sl.count--;
+    if (left) dropItem(pieceOrigin(p) + v3{1, 0.5f, 1} + wallNormal(p.rot) * 1.3f, r.value, left);
+    burst(pieceOrigin(p) + v3{1, 2.1f, 1}, {1.0f, 0.9f, 0.5f}, 6, 2, 0.06f, 0.4f, false, 1.0f);
+}
 static void updateMachines(float dt) {
     for (size_t i = 0; i < pieces.size(); i++) {
         const Piece p = pieces[i];
         int sh = PIECES[p.def].shape;
         if (sh == SH_QUARRY) { updateQuarry(p, dt); continue; }
+        if (sh == SH_CRAFTER) { updateCrafter(p, dt); continue; }
         if (sh != SH_MINER && sh != SH_PLACER && sh != SH_HOPPER) continue;
         int64_t k = chestKey(p);
         auto& inv = chests[k];
@@ -207,7 +308,7 @@ static void updateMachines(float dt) {
                 v3 c{(fx + 0.5f) * VOX, (fy + 0.5f) * VOX, (fz + 0.5f) * VOX};
                 playAt(SFX_BREAK, c, 0.8f, 0.6f);
                 auto give = [&](int item, int n) {
-                    int left = insertAt(bx, p.y, bz, item, n);
+                    int left = insertAt(p.x, p.y, p.z, bx, p.y, bz, item, n);
                     if (left) left = containerAdd(inv, item, left);
                     if (left) dropItem(c - v3{0, 0.8f, 0}, item, left);
                 };
@@ -221,21 +322,35 @@ static void updateMachines(float dt) {
             playAt(SFX_BREAK, c, 0.5f, 1.0f);
             int item = blockItem(b);
             if (item < 0) continue;
-            int left = insertAt(bx, p.y, bz, item, 1);  // into the container behind, else its own inventory
+            int left = insertAt(p.x, p.y, p.z, bx, p.y, bz, item, 1);  // into the container (or pipe) behind, else its own inventory
             if (left) left = containerAdd(inv, item, left);
             if (left) dropItem(c - v3{0, 0.8f, 0}, item, left);
         } else if (sh == SH_PLACER && t >= 1.5f) {
             t = 0;
             if (!cellFreeForBlock(fx, fy, fz)) continue;
+            // Saplings get planted when there's soil under the spot; otherwise blocks are placed.
+            uint8_t soil = blockAt(fx, fy - 1, fz);
+            bool canPlant = soil == B_GRASS || soil == B_DIRT || soil == B_SAND || soil == B_REDSAND;
             int item = -1;
             for (auto& sl : inv)  // its own inventory first
-                if (sl.item >= 0 && sl.item < IT_COUNT && itemBlock(sl.item) != B_AIR) {
+                if (sl.item >= 0 && ((sl.item < IT_COUNT && itemBlock(sl.item) != B_AIR) || (canPlant && isSaplingItem(sl.item)))) {
                     item = sl.item;
                     if (--sl.count <= 0) sl = Slot{};
                     break;
                 }
             if (item < 0) item = takeOneAt(bx, p.y, bz, true);
             if (item < 0) continue;
+            if (isSaplingItem(item) && !canPlant) { containerAdd(inv, item, 1); continue; }  // nowhere to plant it: keep it
+            if (isSaplingItem(item)) {
+                Piece sp{};
+                sp.x = fx; sp.y = fy; sp.z = fz;
+                sp.def = P_SAPLING_DEF;
+                sp.rot = (uint8_t)(item - ID_SAPLING);
+                pieces.push_back(sp);
+                saplingAge[chestKey(sp)] = 0;
+                playAt(SFX_STEP, v3{(fx + 0.5f) * VOX, fy * VOX, (fz + 0.5f) * VOX}, 0.5f, 1.3f);
+                return;  // the pieces list changed
+            }
             W.setBlock(R, fx, fy, fz, itemBlock(item));
             playAt(SFX_STEP, v3{(fx + 0.5f) * VOX, fy * VOX, (fz + 0.5f) * VOX}, 0.6f, 0.8f);
         } else if (sh == SH_HOPPER && t >= 0.4f) {
@@ -257,7 +372,7 @@ static void updateMachines(float dt) {
                 if (sl.item < 0) continue;
                 int target = pieceAtCell(fx, fy, fz) >= 0 ? 0 : (pieceAtCell(p.x, p.y - 1, p.z) >= 0 ? 1 : -1);
                 if (target < 0) break;
-                int left = target == 0 ? insertAt(fx, fy, fz, sl.item, 1) : insertAt(p.x, p.y - 1, p.z, sl.item, 1);
+                int left = target == 0 ? insertAt(p.x, p.y, p.z, fx, fy, fz, sl.item, 1) : insertAt(p.x, p.y, p.z, p.x, p.y - 1, p.z, sl.item, 1);
                 if (left == 0 && --sl.count <= 0) sl = Slot{};
                 break;
             }

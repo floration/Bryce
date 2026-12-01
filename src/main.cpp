@@ -97,6 +97,7 @@ bool mouseL = false;
 static bool mouseR = false, mouseLPrev = false, mouseRPrev = false;
 static int g_prevHeld = -1;
 static Piece g_testMiner{0, -9999, 0, 0, 0, 0}, g_testQuarry{0, -9999, 0, 0, 0, 0};
+static Piece g_farm[4] = {{0, -9999, 0, 0, 0, 0}};
 float g_sleepFade = 0;  // black fade after sleeping
 static float mdx, mdy;
 static int wheel;
@@ -795,9 +796,11 @@ static void updatePlayer(float dt) {
             if (!chests.count(openChestKey)) chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
             g_openInventory = true;
             rUsed = true;
-        } else if ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0) {
+        } else if ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0 ||
+                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0) {
             int sh = PIECES[pieces[ci].def].shape;
-            openChestTitle = sh == SH_HOPPER ? "Hopper" : sh == SH_MINER ? "Miner (output)" : sh == SH_PLACER ? "Placer (blocks to place)" : "Generator (fuel)";
+            openChestTitle = sh == SH_HOPPER ? "Hopper" : sh == SH_MINER ? "Miner (output)" : sh == SH_PLACER ? "Placer (blocks and saplings to place)" :
+                             sh == SH_SORTER ? "Sorter filter (items that may pass)" : sh == SH_CRAFTER ? "Auto crafter (lay out 1 of each as a template)" : "Generator (fuel)";
             openChestKey = chestKey(pieces[ci]);
             auto& c = chests[openChestKey];
             if (c.empty()) c.resize(machineSlots(sh));
@@ -1303,6 +1306,47 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             Piece sp = put(19, 10, 1);                                 // birch sapling
             saplingAge[chestKey(sp)] = 0;
         }
+        if (strstr(cmdLine, "-farm")) {  // test: a self-replanting tree farm with pipes, a sorter and an auto crafter
+            v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)};
+            int face = 0;
+            float bd = -2;
+            for (int k = 0; k < 4; k++) { float dd = dot(wallNormal(k), f); if (dd > bd) { bd = dd; face = k; } }
+            v3 RD = wallNormal(face), Pp = wallNormal((face + 1) & 3);
+            v3 S0 = P.pos + f * 10.0f;
+            int sx = vfloor(S0.x), sz = vfloor(S0.z), sy = surfaceTop(sx, sz);
+            auto cell = [&](int a, int b, int& x, int& z) { x = sx + (int)RD.x * a + (int)Pp.x * b; z = sz + (int)RD.z * a + (int)Pp.z * b; };
+            auto put = [&](int def, int a, int b, int rot) {
+                Piece pc{};
+                pc.def = (uint8_t)def;
+                cell(a, b, pc.x, pc.z);
+                pc.y = sy;
+                for (int yy = sy; yy < sy + 3; yy++) W.setBlock(R, pc.x, yy, pc.z, B_AIR);
+                W.setBlock(R, pc.x, sy - 1, pc.z, B_GRASS);
+                pc.rot = (uint8_t)rot;
+                pieces.push_back(pc);
+                if (machineSlots(PIECES[def].shape)) chests[chestKey(pc)] = std::vector<Slot>(machineSlots(PIECES[def].shape));
+                if (def == 8) chests[chestKey(pc)] = std::vector<Slot>(CHEST_SLOTS);
+                return pc;
+            };
+            auto opp = [](int k) { return (k + 2) & 3; };
+            int faceP = (face + 1) & 3;
+            Piece sap = put(19, 0, 0, 0);                    // the sapling spot (about to grow)
+            saplingAge[chestKey(sap)] = 1e6f;
+            g_farm[0] = put(23, 1, 0, opp(face));            // miner facing the sapling
+            put(31, 2, 0, 0);                                // pipe behind the miner
+            g_farm[1] = put(8, 3, 0, 0);                     // chest for logs
+            put(31, 2, 1, 0);                                // pipe
+            Piece so = put(32, 1, 1, 0);                     // sorter: saplings only
+            chests[chestKey(so)][0] = Slot{(int16_t)(ID_SAPLING + 0), 1};
+            g_farm[2] = put(24, 0, 1, opp(faceP));           // placer facing the sapling spot
+            Piece gen = put(21, 1, -1, 0);                   // generator powering the miner and (via wires) the placer
+            chests[chestKey(gen)][0] = Slot{IT_WOOD, 20};
+            put(20, 0, -1, 0); put(20, -1, -1, 0); put(20, -1, 0, 0); put(20, -1, 1, 0);
+            Piece cr = put(33, 3, 1, face);                  // auto crafter on the pipe line: template = 1 log -> planks
+            chests[chestKey(cr)][0] = Slot{IT_WOOD, 3};
+            g_farm[3] = put(8, 4, 1, 0);                     // chest for planks
+            put(22, 3, 2, 0);                                // solar panel for the crafter
+        }
         if (strstr(cmdLine, "-lights")) {  // test scene: a campfire, lamps and a forge in front of the camera
             v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
             auto put = [&](PieceShape sh, v3 at) {
@@ -1499,6 +1543,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         frame++;
         if (g_shotMode && frame == smokeFrames - 1) R.capturePath = shotPath;
         if (g_shotMode) { tod = shotTod >= 0 ? shotTod : tod; }
+        if (g_shotMode && g_farm[0].y > -9999 && frame == smokeFrames - 2) {
+            auto count = [&](const Piece& p, int item) { int c = 0; for (auto& sl : chests[chestKey(p)]) if (sl.item == item || (item < 0 && sl.item >= 0)) c += sl.count; return c; };
+            int saplings = 0;
+            for (auto& pc : pieces) if (PIECES[pc.def].shape == SH_SAPLING) saplings++;
+            logf("farm test: logs chest %d, placer saplings %d, planted saplings %d, planks chest %d%c", count(g_farm[1], IT_WOOD),
+                 count(g_farm[2], -1), saplings, count(g_farm[3], IT_PLANKS), 10);
+        }
         if (g_shotMode && g_testQuarry.y > -9999 && frame == smokeFrames - 2) {
             Piece qc = g_testQuarry;
             qc.y++;

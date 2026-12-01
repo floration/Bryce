@@ -1,16 +1,26 @@
-PLAYTEST: varied textures, connected glass, quarry
+PLAYTEST: item pipes, sorter, auto crafter, sapling placer
 
 Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-LESS REPETITIVE TEXTURES
-- Every natural block picks its own rotation/mirror of its texture (grass tops, dirt, sand, stone, gravel,
-  clay, leaves, ores, log ends); things with an "up" (grass sides, logs, planks, bricks) only mirror
-- Glass connects: neighbouring glass blocks drop the frame between them, so walls/windows read as one pane
+ITEM PIPES (IWI = 8 pipes, W = glass)
+- Like wires, but for items. Anything a hopper, miner or quarry pushes into a pipe travels through all
+  connected pipes and lands in the nearest container that takes it (chest, furnace, generator, machine, crafter).
 
-QUARRY (forge recipe: IGI / ICI / IGI)
-- Put it on wires with a generator or solar panels (it needs more power than a miner)
-- It digs a 5x5 shaft straight down beneath itself, layer by layer, up to 40 blocks deep,
-  one block every half second at full power (you'll see an orange beam)
-- Everything it digs goes into a chest/hopper/furnace placed right on top of it,
-  or pops out into the air above it if nothing is there
-- It skips placed pieces and ruby ore
+SORTER (IWI / WHW / IWI)
+- Put it in a pipe line and RMB it to set its filter (put one of each item it should accept).
+- Only matching items can pass through it, and containers behind a matching sorter get first pick.
+  So saplings can go to a placer while logs carry on to a chest.
+
+AUTO CRAFTER (III / IZI / ICI, Z = crafting table) - needs power
+- RMB it: its 9 slots are a 3x3 crafting grid. Lay the recipe out with ONE item per slot as a template.
+- Hoppers and pipes only top up those slots. Whenever every used slot has a spare, it crafts once
+  (every 2s) and pushes the result out of its front (into a chest/pipe) or drops it.
+
+PLACER
+- Now also plants saplings when the spot in front has grass/dirt/sand under it.
+
+FULL TREE FARM: sapling spot <- miner (pipe behind it) -> pipes -> sorter[sapling] -> placer facing the same spot,
+and the pipe line also reaches a chest for the logs. Tested: it fells, collects, sorts and replants on its own.
+
+Mobs, for reference: they spawn at random on the surface 22-47 blocks from you (not based on darkness),
+max 9 by day / 21 at night, never near campfires, lamps, beds or the world start.
