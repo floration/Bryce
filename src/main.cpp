@@ -1726,6 +1726,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             for (auto& kv : g_battery) charge = kv.second;
             logf("turret test: %d of %d mobs alive, battery %.0f / %.0f%c", alive, turretMobs0, charge, BATTERY_CAP, 10);
         }
+        if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
             v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});
             for (int k = 0; k < MOB_COUNT; k++) {

@@ -335,75 +335,115 @@ void updateLife(float dt, float night) {
 }
 
 // ---------------- draw ----------------
+// Test (-critters): one of each critter in a row in front of the camera, frozen in place for a screenshot.
+void testCritters() {
+    v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});
+    for (int k = 0; k < CR_COUNT; k++) {
+        if (!spawnCritter(k, k == CR_FIREFLY ? 1.0f : 0.0f) && critters.empty()) continue;
+        Critter& c = critters.back();
+        c.type = k;
+        c.p = P.pos + f * 4.5f + rt * ((k - (CR_COUNT - 1) * 0.5f) * 1.4f);
+        c.p.y = terrainHeight(c.p.x, c.p.z) + (k == CR_BIRD || k == CR_BUTTERFLY || k == CR_FIREFLY ? 1.6f : k == CR_FISH ? 0.6f : 0.0f);
+        c.v = {0, 0, 0.001f};
+        c.yaw = std::atan2(f.x, -f.z) + PI * 0.5f;
+        c.r = 0;
+        c.c = c.p;
+        c.speed = 0;
+    }
+}
 void drawLife() {
     float t = (float)gtime;
     for (auto& c : critters) {
         if (!FR.sphere(c.p, 2.5f)) continue;
+        // Critters are little block creatures, like the monsters (Hearth & Wild): boxes, square eyes, simple swings.
+        auto box = [&](const m4& Bm, v3 at, v3 half, v3 col, float gloss = 0.3f, float em = 0) { O(MESH_CUBE, Bm * translate(at) * scale(half), col, gloss, 0, em); };
+        const v3 eye{0.06f, 0.05f, 0.04f};
         switch (c.type) {
-        case CR_BIRD: {
+        case CR_BIRD: {  // a plump little bird: body, head, ochre beak, flapping wings, a tail
             float yaw = std::atan2(c.v.x, -c.v.z);
-            float flap = std::sin(t * 9.0f + c.t * 0.0f + c.r) * 0.6f;
+            float flap = std::sin(t * 9.0f + c.r) * 0.7f;
             m4 B0 = translate(c.p) * rotY(yaw);
-            O(MESH_SPHERE, B0 * scale({0.12f, 0.1f, 0.32f}), c.col, 0.4f);
-            for (int s = -1; s <= 1; s += 2)
-                O(MESH_CUBE, B0 * rotZ(s * flap) * translate({s * 0.35f, 0, 0}) * scale({0.35f, 0.012f, 0.12f}), c.col * 0.9f, 0.3f);
+            box(B0, {0, 0, 0}, {0.1f, 0.09f, 0.18f}, c.col);
+            box(B0, {0, 0.09f, -0.18f}, {0.08f, 0.08f, 0.08f}, c.col * 1.1f);
+            box(B0, {0, 0.07f, -0.29f}, {0.025f, 0.02f, 0.04f}, {0.85f, 0.62f, 0.25f});
+            for (int s2 = -1; s2 <= 1; s2 += 2) {
+                box(B0 * rotZ(s2 * flap), {s2 * 0.26f, 0.02f, 0.02f}, {0.17f, 0.012f, 0.1f}, c.col * 0.8f);
+                box(B0, {s2 * 0.05f, 0.12f, -0.25f}, {0.015f, 0.015f, 0.01f}, eye, 0.9f);
+            }
+            box(B0, {0, 0.03f, 0.24f}, {0.06f, 0.012f, 0.08f}, c.col * 0.7f);
             break;
         }
-        case CR_BUTTERFLY: {
+        case CR_BUTTERFLY: {  // two pairs of flat painted wings around a dark body
             float flap = std::sin(t * 22.0f + c.phase) * 1.1f;
-            float yaw = c.phase * 0.7f;
-            m4 B0 = translate(c.p) * rotY(yaw);
-            O(MESH_SPHERE, B0 * scale({0.015f, 0.015f, 0.06f}), {0.1f, 0.08f, 0.05f}, 0.2f);
-            for (int s = -1; s <= 1; s += 2)
-                O(MESH_CUBE, B0 * rotZ(s * flap) * translate({s * 0.06f, 0, 0}) * scale({0.06f, 0.004f, 0.05f}), c.col, 0.5f, 0.1f, 0.15f);
+            m4 B0 = translate(c.p) * rotY(c.phase * 0.7f);
+            box(B0, {0, 0, 0}, {0.012f, 0.012f, 0.05f}, {0.1f, 0.08f, 0.05f});
+            for (int s2 = -1; s2 <= 1; s2 += 2) {
+                box(B0 * rotZ(s2 * flap), {s2 * 0.055f, 0, -0.015f}, {0.05f, 0.004f, 0.04f}, c.col, 0.5f, 0.15f);
+                box(B0 * rotZ(s2 * flap), {s2 * 0.045f, 0, 0.035f}, {0.035f, 0.004f, 0.025f}, c.col * 0.75f, 0.5f, 0.1f);
+            }
             break;
         }
-        case CR_FIREFLY: {
+        case CR_FIREFLY: {  // a tiny glowing cube with a soft halo
             float blink = 0.5f + 0.5f * std::sin(t * 2.5f + c.yaw * 7.0f + c.phase * 3.0f);
             blink = blink * blink * blink;
-            B(MESH_SPHERE, translate(c.p) * scale({0.05f, 0.05f, 0.05f}), c.col, 0.4f + 0.6f * blink, 3.0f * blink + 0.3f);
+            B(MESH_CUBE, translate(c.p) * rotY(t + c.phase) * scale({0.035f, 0.035f, 0.035f}), c.col, 0.5f + 0.5f * blink, 3.0f * blink + 0.3f);
             B(MESH_SPHERE, translate(c.p) * scale({0.16f, 0.16f, 0.16f}), c.col, 0.06f * blink, 0.8f);
             break;
         }
-        case CR_FISH: {
+        case CR_FISH: {  // a slab-sided fish: body, a narrower tail section, a wagging fin, eyes
             v3 dir = c.jumpT > 0 ? v3{std::sin(c.yaw), 0, -std::cos(c.yaw)} : norm(c.v);
             float yaw = std::atan2(dir.x, -dir.z), pitch = c.jumpT > 0 ? 0.0f : std::asin(clampf(dir.y, -1, 1));
-            float wig = std::sin(t * 10.0f + c.phase) * 0.3f;
+            float wig = std::sin(t * 10.0f + c.phase) * 0.35f;
             m4 B0 = translate(c.p) * rotY(yaw) * rotX(pitch);
-            O(MESH_SPHERE, B0 * scale({0.1f, 0.14f, 0.38f}), c.col, 0.9f, 0.5f);
-            O(MESH_CONE, B0 * translate({0, 0, 0.32f}) * rotY(wig) * rotX(PI / 2) * scale({0.13f, 0.2f, 0.03f}), c.col * 0.8f, 0.6f, 0.3f);
+            box(B0, {0, 0, -0.06f}, {0.07f, 0.13f, 0.2f}, c.col, 0.8f);
+            box(B0, {0, 0.02f, 0.18f}, {0.05f, 0.08f, 0.08f}, c.col * 0.85f, 0.8f);
+            box(B0 * translate({0, 0, 0.26f}) * rotY(wig), {0, 0, 0.07f}, {0.012f, 0.13f, 0.07f}, c.col * 0.7f, 0.7f);
+            box(B0, {0, 0.15f, -0.04f}, {0.012f, 0.04f, 0.1f}, c.col * 0.7f, 0.7f);  // dorsal fin
+            for (int s2 = -1; s2 <= 1; s2 += 2) box(B0, {s2 * 0.072f, 0.04f, -0.18f}, {0.005f, 0.02f, 0.02f}, eye, 0.9f);
             break;
         }
-        case CR_HOPPER: {
+        case CR_HOPPER: {  // a rabbit: body, head, tall ears, a white tuft of a tail
             float hop = c.r > 0 ? std::fabs(std::sin(c.jumpT * PI)) * 0.35f : 0;
-            m4 B0 = translate(c.p + v3{0, 0.18f + hop, 0}) * rotY(c.yaw);
-            O(MESH_SPHERE, B0 * scale({0.18f, 0.17f, 0.26f}), c.col, 0.3f);
-            O(MESH_SPHERE, B0 * translate({0, 0.14f, -0.22f}) * scale({0.11f, 0.11f, 0.12f}), c.col, 0.3f);
-            for (int s = -1; s <= 1; s += 2) {
-                O(MESH_CUBE, B0 * translate({s * 0.05f, 0.33f, -0.2f}) * rotZ(s * 0.15f) * scale({0.025f, 0.1f, 0.012f}), c.col, 0.3f);
-                O(MESH_SPHERE, B0 * translate({s * 0.06f, 0.17f, -0.31f}) * scale({0.018f, 0.018f, 0.018f}), {0.05f, 0.05f, 0.05f}, 0.9f);
+            m4 B0 = translate(c.p + v3{0, hop, 0}) * rotY(c.yaw);
+            box(B0, {0, 0.17f, 0.03f}, {0.15f, 0.14f, 0.22f}, c.col);
+            box(B0, {0, 0.3f, -0.22f}, {0.1f, 0.1f, 0.1f}, c.col * 1.05f);
+            for (int s2 = -1; s2 <= 1; s2 += 2) {
+                box(B0 * translate({s2 * 0.05f, 0.4f, -0.2f}) * rotZ(s2 * 0.15f), {0, 0.1f, 0}, {0.025f, 0.1f, 0.015f}, c.col);
+                box(B0 * translate({s2 * 0.05f, 0.4f, -0.2f}) * rotZ(s2 * 0.15f), {0, 0.1f, -0.012f}, {0.014f, 0.08f, 0.005f}, {0.82f, 0.62f, 0.58f});
+                box(B0, {s2 * 0.06f, 0.33f, -0.32f}, {0.015f, 0.015f, 0.005f}, eye, 0.9f);
+                box(B0, {s2 * 0.08f, 0.03f, -0.1f}, {0.04f, 0.03f, 0.05f}, c.col * 0.85f);  // front paws
+                box(B0, {s2 * 0.1f, 0.05f, 0.15f}, {0.05f, 0.05f, 0.1f}, c.col * 0.85f);   // haunches
             }
-            O(MESH_SPHERE, B0 * translate({0, 0.05f, 0.25f}) * scale({0.06f, 0.06f, 0.06f}), {0.95f, 0.95f, 0.95f}, 0.2f);
+            box(B0, {0, 0.22f, 0.27f}, {0.05f, 0.05f, 0.04f}, {0.93f, 0.91f, 0.86f});
             break;
         }
-        case CR_DEER: {
+        case CR_DEER: {  // a deer: barrel body, neck, head and snout, branching antlers, four swinging legs, white tail
             float run = c.r > 0 ? std::sin(c.jumpT * PI * 2) : 0;
             float bound = c.r > 6 ? std::fabs(std::sin(c.jumpT * PI)) * 0.3f : 0;
             m4 B0 = translate(c.p + v3{0, bound, 0}) * rotY(c.yaw);
             v3 tan = c.col;
-            O(MESH_SPHERE, B0 * translate({0, 1.0f, 0}) * scale({0.28f, 0.32f, 0.65f}), tan, 0.3f);
-            O(MESH_CYL, B0 * translate({0, 1.15f, -0.5f}) * rotX(-0.6f) * scale({0.09f, 0.55f, 0.09f}), tan, 0.3f);
-            O(MESH_SPHERE, B0 * translate({0, 1.62f, -0.78f}) * scale({0.12f, 0.12f, 0.2f}), tan, 0.3f);
-            for (int s = -1; s <= 1; s += 2) {
-                O(MESH_CYL, B0 * translate({s * 0.08f, 1.72f, -0.72f}) * rotZ(s * 0.5f) * scale({0.015f, 0.3f, 0.015f}), {0.85f, 0.8f, 0.7f}, 0.4f);
-                O(MESH_SPHERE, B0 * translate({s * 0.07f, 1.66f, -0.93f}) * scale({0.022f, 0.022f, 0.022f}), {0.03f, 0.03f, 0.03f}, 0.9f);
+            box(B0, {0, 1.0f, 0}, {0.26f, 0.28f, 0.6f}, tan);
+            box(B0, {0, 0.88f, 0}, {0.2f, 0.12f, 0.5f}, tan * 1.15f);  // paler belly
+            box(B0 * translate({0, 1.2f, -0.5f}) * rotX(-0.55f), {0, 0.25f, 0}, {0.1f, 0.28f, 0.1f}, tan);
+            m4 H = B0 * translate({0, 1.62f, -0.76f});
+            box(H, {0, 0, 0}, {0.13f, 0.13f, 0.16f}, tan);
+            box(H, {0, -0.04f, -0.2f}, {0.08f, 0.07f, 0.07f}, tan * 0.85f);
+            box(H, {0, -0.02f, -0.275f}, {0.03f, 0.025f, 0.01f}, eye, 0.9f);  // nose
+            for (int s2 = -1; s2 <= 1; s2 += 2) {
+                box(H, {s2 * 0.135f, 0.03f, -0.06f}, {0.005f, 0.025f, 0.025f}, eye, 0.9f);
+                box(H, {s2 * 0.16f, 0.12f, 0.04f}, {0.06f, 0.035f, 0.015f}, tan * 0.9f);  // ears
+                v3 ant{0.62f, 0.5f, 0.36f};
+                box(H * translate({s2 * 0.07f, 0.13f, 0.02f}) * rotZ(s2 * 0.35f), {0, 0.18f, 0}, {0.018f, 0.18f, 0.018f}, ant);
+                box(H * translate({s2 * 0.07f, 0.13f, 0.02f}) * rotZ(s2 * 0.35f) * translate({0, 0.22f, 0}) * rotZ(s2 * 0.7f), {0, 0.08f, 0}, {0.015f, 0.08f, 0.015f}, ant);
+                box(H * translate({s2 * 0.07f, 0.13f, 0.02f}) * rotZ(s2 * 0.35f) * translate({0, 0.1f, 0}) * rotX(-0.8f), {0, 0.07f, 0}, {0.015f, 0.07f, 0.015f}, ant);
             }
             for (int i = 0; i < 4; i++) {
-                float x = (i & 1) ? 0.15f : -0.15f, z = (i & 2) ? 0.4f : -0.4f;
+                float x = (i & 1) ? 0.15f : -0.15f, z = (i & 2) ? 0.42f : -0.42f;
                 float swing = run * 0.6f * ((i == 0 || i == 3) ? 1 : -1);
-                O(MESH_CYL, B0 * translate({x, 0.85f, z}) * rotX(PI + swing) * scale({0.04f, 0.85f, 0.04f}), tan * 0.8f, 0.3f);
+                box(B0 * translate({x, 0.82f, z}) * rotX(swing), {0, -0.41f, 0}, {0.05f, 0.41f, 0.05f}, tan * 0.8f);
+                box(B0 * translate({x, 0.82f, z}) * rotX(swing), {0, -0.8f, 0}, {0.055f, 0.03f, 0.06f}, {0.2f, 0.15f, 0.1f});  // hooves
             }
-            O(MESH_SPHERE, B0 * translate({0, 1.15f, 0.62f}) * scale({0.08f, 0.1f, 0.06f}), {0.95f, 0.95f, 0.92f}, 0.2f);
+            box(B0, {0, 1.12f, 0.62f}, {0.07f, 0.09f, 0.04f}, {0.93f, 0.91f, 0.86f});
             break;
         }
         }
