@@ -1517,6 +1517,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             else if (a == 2) { menuOpen = true; menuMode = 3; }
             else if (a == 3) newGame();
             else if (a == 4) g_running = false;
+            else if (a == 5 && !dead) { setCapture(true); hurtPlayer(P.hp + 1.0f, v3{0, 0, 0}); }  // give up and respawn
         }
         if (pressed('N') && !g_captured && !menuOpen) newGame();
 

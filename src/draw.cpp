@@ -1810,12 +1810,13 @@ static void drawPauseMenu(float ui) {
     if (button(x, y, w, h, "Resume", ui, c)) pauseAction = 1;
     else if (button(x, y + 70 * ui, w, h, "Settings", ui, c)) pauseAction = 2;
     else if (button(x, y + 140 * ui, w, h, "New world", ui, c)) pauseAction = 3;
-    else if (button(x, y + 210 * ui, w, h, "Save & quit", ui, c)) pauseAction = 4;
+    else if (button(x, y + 210 * ui, w, h, "Respawn", ui, c)) pauseAction = 5;
+    else if (button(x, y + 280 * ui, w, h, "Save & quit", ui, c)) pauseAction = 4;
     else if (c) pauseAction = 1;  // clicking anywhere else resumes
     const char* lines[] = {"WASD move   SHIFT sprint   SPACE jump / swim   Q dash (boots)",
                            "1-9 hotbar   LMB attack/harvest/place   RMB dig/remove   E use   I inventory   C craft   B build menu",
                            "Progress: stone tools > copper > Grove Warden > iron & gold > Dune Colossus > crystal & ruby > Prism Tyrant"};
-    float ly = y + 300 * ui;
+    float ly = y + 370 * ui;
     for (auto l : lines) { hTextC(cx, ly, 20 * ui, l, withA(UI_CREAM, 0.75f)); ly += 30 * ui; }
 }
 
