@@ -1466,7 +1466,7 @@ static void drawCraftMenu(float ui) {
         hText(x + 104 * ui, y + 4 * ui, 21 * ui, r.name, tc);
         int need = std::max(r.pw, r.ph);
         char b[96];
-        snprintf(b, sizeof b, "%s%s%s", need == 1 ? "inventory 1x1" : need == 2 ? "table 2x2" : "bench 3x3",
+        snprintf(b, sizeof b, "%s%s%s", need <= 2 ? "by hand 2x2" : "crafting table 3x3",
                  r.station == ST_FORGE ? ", next to a Forge" : r.station == ST_ANVIL ? ", next to the Anvil" : "",
                  !unlocked ? (r.req == 1 ? "  (Warden Core)" : "  (Colossus Heart)") : owned ? "  (owned)" : "");
         hText(x + 104 * ui, y + 30 * ui, 16 * ui, b, withA(UI_INK, 0.95f));
@@ -1474,7 +1474,7 @@ static void drawCraftMenu(float ui) {
     }
     float yb = y0 + 54 * ui + rows * rowH + 10 * ui;
     if (hoverDesc && *hoverDesc) hTextC(HW / 2, yb, 22 * ui, hoverDesc, UI_CREAM);
-    hTextC(HW / 2, yb + 30 * ui, 18 * ui, "Lay the shape out in a crafting grid (E: 1x1, Crafting table: 2x2, Crafting bench: 3x3) and take the result.", withA(UI_CREAM, 0.9f));
+    hTextC(HW / 2, yb + 30 * ui, 18 * ui, "Lay the shape out in a crafting grid (E: 2x2 by hand, Crafting table: 3x3) and take the result.", withA(UI_CREAM, 0.9f));
     menuClick = false;
 }
 
@@ -1661,7 +1661,7 @@ static void drawInventoryMenu(float ui) {
     {
         int n = craftN;
         float cx0 = x0 + gw + 50 * ui, cy0 = yBack;
-        const char* gt = n == 1 ? "Crafting 1x1" : n == 2 ? "Crafting table 2x2" : "Crafting bench 3x3";
+        const char* gt = n <= 2 ? "Crafting 2x2" : "Crafting table 3x3";
         hText(cx0, cy0 - 32 * ui, 24 * ui, gt, UI_OCHRE);
         float pw = n * (sz + gap) - gap;
         hPanel(cx0 - 8 * ui, cy0 - 8 * ui, pw + sz * 2 + 16 * ui + 40 * ui, std::max(pw, sz) + 16 * ui);
@@ -2054,7 +2054,7 @@ void drawHud(float night) {
     }
     if (helpT > 0 && g_captured && !menuOpen) {
         float a = clampf(helpT, 0, 1);
-        hTextC(cx, HH * 0.24f, 24 * ui, "You start with nothing: punch a tree for logs, put a log in your 1x1 grid (E) for planks, then make a Crafting table.", {1, 1, 1, a});
+        hTextC(cx, HH * 0.24f, 24 * ui, "You start with nothing: punch a tree for logs, turn them into planks in your 2x2 grid (E), then make a Crafting table from 4 planks.", {1, 1, 1, a});
         hTextC(cx, HH * 0.24f + 32 * ui, 24 * ui, "Follow the ! markers on the compass to the boss arenas. Each boss unlocks the next tier.", {1, 1, 1, a});
     }
     {

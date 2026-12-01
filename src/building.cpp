@@ -370,15 +370,15 @@ bool recipeUnlocked(int i) {
     return req == 0 || (req == 1 && G.wardenCore) || (req == 2 && G.colossusHeart);
 }
 // Shaped recipes. Pattern rows are separated by '/', '.' is an empty cell. The pattern's size decides the grid
-// it needs: 1x1 in the inventory, 2x2 at a Crafting table, 3x3 at a Crafting bench. Mirrored shapes also match.
+// it needs: up to 2x2 by hand in the inventory, 3x3 at a Crafting table (or bench). Mirrored shapes also match.
 // Letters: L log  P planks  K stick  S cobblestone  T stone  B stone bricks  C copper  I iron  G gold  X crystal  R ruby  E gel  Y berry  D dirt  A sand
 #define PI_(i) (ID_PIECE + (i))
 Recipe RECIPES[] = {
     {"Planks x4", "Any log", ST_HAND, "L", RK_ITEM, IT_PLANKS, 0, 4},
-    {"Crafting table", "Place it and RMB: 2x2 crafting", ST_HAND, "P", RK_ITEM, PI_(P_TABLE), 0, 1},
+    {"Crafting table", "Place it and RMB: 3x3 crafting", ST_HAND, "PP/PP", RK_ITEM, PI_(P_TABLE), 0, 1},
     {"Sticks x4", "Handles for tools, torches and ladders", ST_HAND, "P/P", RK_ITEM, IT_STICK, 0, 4},
     {"Torch x4", "Light. Goes on floors and walls", ST_HAND, "L/K", RK_ITEM, PI_(P_TORCH), 0, 4},
-    {"Crafting bench", "Place it and RMB: 3x3 crafting", ST_HAND, "PP/PP", RK_ITEM, PI_(P_WORKBENCH), 0, 1},
+    {"Crafting bench", "A sturdier 3x3 crafting station", ST_HAND, "PPP/K.K", RK_ITEM, PI_(P_WORKBENCH), 0, 1},
     {"Lamp x2", "Light that keeps monsters away", ST_HAND, "E/L", RK_ITEM, PI_(P_LAMP), 0, 2},
     {"Campfire", "Repels mobs", ST_HAND, "LL/SS", RK_ITEM, PI_(P_CAMPFIRE), 0, 1},
     {"Stone bricks x4", "From smelted stone", ST_HAND, "TT/TT", RK_ITEM, IT_BRICKS, 0, 4},

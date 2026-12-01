@@ -851,7 +851,7 @@ static void updatePlayer(float dt) {
             }
             rUsed = true;
         } else if ((ci = aimedShape(SH_TABLE)) >= 0 || (ci = aimedShape(SH_WORKBENCH)) >= 0) {
-            craftN = PIECES[pieces[ci].def].shape == SH_TABLE ? 2 : 3;
+            craftN = 3;  // crafting table and bench: 3x3
             openChestKey = -1;
             g_openInventory = true;
             rUsed = true;
@@ -1502,7 +1502,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             openChestKey = -1;
             if (wasSettings) saveSettings(); else setCapture(true);
         }
-        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 1; openFurnaceKey = -1; }
+        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 2; openFurnaceKey = -1; }
         if (pressed(VK_F11)) { toggleFullscreen(); S.fullscreen = g_fullscreen; saveSettings(); }
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural

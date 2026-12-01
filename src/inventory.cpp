@@ -173,9 +173,9 @@ void returnCursor() {
     cursorSlot = Slot{};
 }
 
-// Crafting grid shown in the inventory screen (1x1 by default, 2x2 at a table, 3x3 at a bench).
+// Crafting grid shown in the inventory screen (2x2 by hand, 3x3 at a crafting table or bench).
 std::vector<Slot> craftGrid(9);
-int craftN = 1;
+int craftN = 2;
 void returnCraftGrid() {
     for (auto& s : craftGrid)
         if (s.item >= 0) {
