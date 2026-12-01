@@ -114,6 +114,12 @@ struct Chunk {
     std::vector<Resource> trees;  // procedural block trees (meshed as voxels; kept here for far-LOD drawing)
     std::vector<Decor> decor;
     std::vector<Ruin> ruins;
+    // Full-detail meshing cache: the procedural blocks and trees of this chunk plus a 1-block border,
+    // without player edits, for block rows baseY0..baseY1. Edits are laid over it, so a remesh skips the noise.
+    std::vector<uint8_t> base;
+    int baseY0 = 0, baseY1 = -1;
+    std::vector<int> colTop;    // unedited surface top per column (with border)
+    std::vector<v3> colGrass;   // and its grass colour
 };
 
 struct World {

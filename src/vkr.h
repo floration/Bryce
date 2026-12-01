@@ -91,6 +91,7 @@ constexpr uint32_t SHADOW_RES = 4096;
 struct GpuBuf { VkBuffer buf = VK_NULL_HANDLE; VkDeviceMemory mem = VK_NULL_HANDLE; void* map = nullptr; };
 
 struct Renderer {
+    double lastFenceMs = 0, lastAcquireMs = 0;  // profiling: time spent waiting on the GPU and the swapchain
     // public info
     uint32_t width = 0, height = 0;
     uint64_t frameNo = 0;

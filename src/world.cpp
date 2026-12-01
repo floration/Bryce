@@ -2,6 +2,11 @@
 #include "world.h"
 #include "vkr.h"
 #include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <mutex>
+#include <thread>
 
 const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps", "Jungle", "Savanna", "Swamp"};
 const char* ITEM_NAMES[IT_COUNT] = {"Oak log", "Stone", "Copper ingot", "Iron ingot", "Gold ingot", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks",
@@ -186,6 +191,7 @@ static float vnoise3(float x, float y, float z, uint32_t s) {
 
 // Procedural column top (block index above the last solid block), cached.
 static std::unordered_map<int64_t, int> g_topCache;
+static std::unordered_map<int64_t, int> g_surfCache;  // surfaceTop of unedited columns
 static int procTop(int bx, int bz) {
     int64_t k = gridKey(bx, bz);
     auto it = g_topCache.find(k);
@@ -201,11 +207,11 @@ static int procTop(int bx, int bz) {
 // plus big caverns (3D noise blobs) from 10 blocks down that get more common with depth. Under seas and lakes
 // a 5-block rock lid keeps them dry.
 static const int CAVE_DEPTH = 64;
-static bool caveAt(int bx, int by, int bz, int top) {
+static bool caveMouth(int bx, int bz) { return perlin(bx * VOX * 0.006f, bz * VOX * 0.006f, 4242) > 0.38f; }  // cave mouths break the surface here
+static bool caveAt(int bx, int by, int bz, int top, bool mouth) {
     int depth = top - by;
     if (top * VOX < 2.0f && depth < 6) return false;  // keep a lid under water
     float x = bx * VOX, y = by * VOX, z = bz * VOX;
-    bool mouth = perlin(x * 0.006f, z * 0.006f, 4242) > 0.38f;  // cave mouths break the surface here
     if (depth < (mouth ? 0 : 3) || depth > CAVE_DEPTH) return false;
     if (depth >= 10) {  // caverns
         float c = vnoise3(x * 0.011f, y * 0.022f, z * 0.011f, 77);
@@ -251,30 +257,46 @@ static uint8_t stoneOrOre(int bx, int by, int bz, int depth) {
     if (depth >= 3 && r < 0.72f) return B_IRON_ORE;
     return B_COPPER_ORE;
 }
-static uint8_t procBlock(int bx, int by, int bz, int top) {
+// The per-column parts of procBlock (worked out once per column when a whole chunk is built).
+struct ColInfo {
+    int top;
+    bool mouth;
+    uint8_t surf;
+    float bed;  // lake and sea bed noise (clay and gravel patches)
+};
+static ColInfo colInfo(int bx, int bz, int top) {
+    ColInfo c{top, caveMouth(bx, bz), surfaceType(bx, bz, top), 0.0f};
+    if (c.surf == B_SAND && top * VOX < 1.0f) c.bed = perlin(bx * 0.09f, bz * 0.09f, 4711);
+    return c;
+}
+static uint8_t procBlockC(int bx, int by, int bz, const ColInfo& ci) {
+    int top = ci.top;
     if (by >= top) return B_AIR;
-    if (caveAt(bx, by, bz, top)) return B_AIR;
+    if (caveAt(bx, by, bz, top, ci.mouth)) return B_AIR;
     if (by == top - 1) {
-        uint8_t s = surfaceType(bx, bz, top);
+        uint8_t s = ci.surf;
         if (s == B_SAND && top * VOX < 1.0f) {  // sea and lake beds
-            float p = perlin(bx * 0.09f, bz * 0.09f, 4711);
-            if (p > 0.28f) return B_CLAY;
-            if (p < -0.32f) return B_GRAVEL;
+            if (ci.bed > 0.28f) return B_CLAY;
+            if (ci.bed < -0.32f) return B_GRAVEL;
         }
         return s == B_STONE ? stoneOrOre(bx, by, bz, 1) : s;  // bare rock (mountain sides) can show ore
     }
     if (by >= top - 4) {
-        uint8_t s = surfaceType(bx, bz, top);
+        uint8_t s = ci.surf;
         if (s == B_SAND && top * VOX < 1.0f && by >= top - 2) {  // lake and sea beds: patches of clay and gravel under the sand
-            float p = perlin(bx * 0.09f, bz * 0.09f, 4711);
-            if (p > 0.28f) return B_CLAY;
-            if (p < -0.32f) return B_GRAVEL;
+            if (ci.bed > 0.28f) return B_CLAY;
+            if (ci.bed < -0.32f) return B_GRAVEL;
         }
         if (s == B_SAND || s == B_REDSAND) return s;
         if (s == B_STONE || s == B_SNOW) return stoneOrOre(bx, by, bz, top - by);
         return B_DIRT;
     }
     return stoneOrOre(bx, by, bz, top - by);
+}
+static uint8_t procBlock(int bx, int by, int bz, int top) {
+    if (by >= top) return B_AIR;
+    if (by < top - 4) return caveAt(bx, by, bz, top, false) ? (uint8_t)B_AIR : stoneOrOre(bx, by, bz, top - by);  // mouths only matter near the top
+    return procBlockC(bx, by, bz, colInfo(bx, bz, top));
 }
 
 // ---------- trees as blocks ----------
@@ -495,8 +517,16 @@ int surfaceTop(int bx, int bz) {
     int top = procTop(bx, bz);
     auto it = g_vox.empty() ? g_vox.end() : g_vox.find(gridKey(bx, bz));
     if (it == g_vox.end()) {
-        // caves never open into the top block unless at a cave mouth
-        while (top > -40 && procBlock(bx, top - 1, bz, procTop(bx, bz)) == B_AIR) top--;
+        // caves never open into the top block unless at a cave mouth (cached: this is called a lot, and the
+        // surface block needs the slope and biome, which cost several noise lookups)
+        auto& cache = g_surfCache;
+        int64_t k = gridKey(bx, bz);
+        auto ci = cache.find(k);
+        if (ci != cache.end()) return ci->second;
+        if (cache.size() > 1000000) cache.clear();
+        int pt = top;
+        while (top > -40 && procBlock(bx, top - 1, bz, pt) == B_AIR) top--;
+        cache[k] = top;
         return top;
     }
     for (auto& e : it->second)
@@ -591,6 +621,131 @@ void ruinBoxes(const Ruin& r, std::vector<Box>& out) {
 }
 v3 ruinChest(const Ruin& r) { return r.c + v3{VOX * 0.5f, VOX * 0.5f, VOX * 0.5f}; }
 
+
+// ---------- background chunk prep ----------
+// The slow part of a full-detail chunk (cave and ore noise for every block, surface heights and colours) only
+// depends on the world seed, so a worker thread works it out ahead of time. The main thread then lays trees and
+// player edits over it and builds the mesh in a couple of ms, so walking around doesn't stutter.
+struct ChunkPrep {
+    int y0 = 0, y1 = -1;
+    std::vector<uint8_t> vol;  // rows y0..y1, (34 x 34) per row
+    std::vector<int> top;
+    std::vector<v3> grass;
+};
+static std::mutex g_prepMx;
+static std::condition_variable g_prepCv;
+static std::deque<int64_t> g_prepQueue;
+static std::unordered_set<int64_t> g_prepAsked;
+static std::unordered_map<int64_t, ChunkPrep> g_prepDone;
+static int g_prepBusy = 0;
+static bool g_prepStarted = false;
+
+static ChunkPrep prepChunk(int cx, int cz) {
+    const int N = CHUNK_BLOCKS, W = N + 2, ox = cx * N, oz = cz * N;
+    ChunkPrep p;
+    std::vector<int> ptop(W * W);
+    std::vector<ColInfo> ci;
+    ci.reserve(W * W);
+    p.top.resize(W * W);
+    p.grass.resize(W * W);
+    int minY = 1 << 30, maxP = -(1 << 30);
+    for (int j = 0; j < W; j++)
+        for (int i = 0; i < W; i++) {
+            int bx = ox + i - 1, bz = oz + j - 1, k = j * W + i;
+            ptop[k] = (int)std::floor(terrainSmooth((bx + 0.5f) * VOX, (bz + 0.5f) * VOX) / VOX + 0.5f);  // same as procTop, without its cache
+            ci.push_back(colInfo(bx, bz, ptop[k]));
+            int t = ptop[k];
+            while (t > -40 && procBlockC(bx, t - 1, bz, ci[k]) == B_AIR) t--;  // same as surfaceTop for an unedited column
+            p.top[k] = t;
+            float x = (bx + 0.5f) * VOX, z = (bz + 0.5f) * VOX;
+            p.grass[k] = terrainColor(x, z, t * VOX, terrainNormal(x, z));
+            minY = std::min(minY, std::min(t, ptop[k]));
+            maxP = std::max(maxP, ptop[k]);
+        }
+    p.y0 = minY - CAVE_DEPTH - 2;
+    p.y1 = maxP;
+    p.vol.assign((size_t)W * W * (p.y1 - p.y0 + 1), B_AIR);
+    for (int j = 0; j < W; j++)
+        for (int i = 0; i < W; i++) {
+            int bx = ox + i - 1, bz = oz + j - 1, k = j * W + i;
+            for (int y = p.y0; y < ptop[k]; y++) p.vol[((size_t)(y - p.y0) * W + j) * W + i] = procBlockC(bx, y, bz, ci[k]);
+        }
+    return p;
+}
+static void prepWorker() {
+    for (;;) {
+        int64_t k;
+        {
+            std::unique_lock<std::mutex> lk(g_prepMx);
+            g_prepCv.wait(lk, [] { return !g_prepQueue.empty(); });
+            k = g_prepQueue.front();
+            g_prepQueue.pop_front();
+            g_prepBusy++;
+        }
+        int cx = (int)(k >> 32), cz = (int)(int32_t)(uint32_t)(k & 0xffffffff);
+        ChunkPrep p = prepChunk(cx, cz);
+        std::lock_guard<std::mutex> lk(g_prepMx);
+        g_prepDone[k] = std::move(p);
+        g_prepBusy--;
+    }
+}
+static void askPrep(int cx, int cz) {
+    int64_t k = World::key(cx, cz);
+    std::lock_guard<std::mutex> lk(g_prepMx);
+    if (!g_prepStarted) {
+        g_prepStarted = true;
+        int n = std::max(1, std::min(3, (int)std::thread::hardware_concurrency() - 2));
+        for (int i = 0; i < n; i++) std::thread(prepWorker).detach();
+    }
+    if (g_prepAsked.count(k)) return;
+    if (g_prepDone.size() > 400) { g_prepDone.clear(); g_prepAsked.clear(); }  // stale ones from places you left
+    g_prepAsked.insert(k);
+    g_prepQueue.push_back(k);
+    g_prepCv.notify_one();
+}
+// Install a finished prep into the chunk (adding the trees). False while it's still being worked on.
+static bool takePrep(Chunk& c) {
+    int64_t k = World::key(c.cx, c.cz);
+    ChunkPrep p;
+    {
+        std::lock_guard<std::mutex> lk(g_prepMx);
+        auto it = g_prepDone.find(k);
+        if (it == g_prepDone.end()) return false;
+        p = std::move(it->second);
+        g_prepDone.erase(it);
+        g_prepAsked.erase(k);
+    }
+    const int N = CHUNK_BLOCKS, W = N + 2, ox = c.cx * N, oz = c.cz * N;
+    int y1 = p.y1;
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) y1 = std::max(y1, chunkTreeVox(c.cx + dx, c.cz + dz).maxY + 1);
+    p.vol.resize((size_t)W * W * (y1 - p.y0 + 1), B_AIR);
+    for (int j = 0; j < W; j++)
+        for (int i = 0; i < W; i++) {
+            int bx = ox + i - 1, bz = oz + j - 1, pt = procTop(bx, bz);
+            if (auto tcol = treeColumn(bx, bz))
+                for (auto& e : *tcol)
+                    if (e.first >= pt && e.first >= p.y0 && e.first <= y1) p.vol[((size_t)(e.first - p.y0) * W + j) * W + i] = e.second;
+        }
+    c.base = std::move(p.vol);
+    c.baseY0 = p.y0;
+    c.baseY1 = y1;
+    c.colTop = std::move(p.top);
+    c.colGrass = std::move(p.grass);
+    return true;
+}
+static void resetPrep() {
+    for (;;) {
+        {
+            std::lock_guard<std::mutex> lk(g_prepMx);
+            g_prepQueue.clear();
+            g_prepDone.clear();
+            g_prepAsked.clear();
+            if (g_prepBusy == 0) return;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+}
 // ---------- chunks ----------
 void World::init() {}
 
@@ -598,6 +753,8 @@ void World::releaseAll(Renderer& r) {
     for (auto& kv : chunks) r.releaseTerrain(kv.second.mesh);
     chunks.clear();
     g_topCache.clear();
+    g_surfCache.clear();
+    resetPrep();
 }
 
 Chunk* World::chunkAt(float x, float z) {
@@ -785,23 +942,42 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
     v.clear();
     c.minH = 1e9f;
     c.maxH = -1e9f;
+    auto pt0 = std::chrono::steady_clock::now();
+    auto pms = [&]() { double r = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - pt0).count(); pt0 = std::chrono::steady_clock::now(); return r; };
+    double P1 = 0, P2 = 0, P3 = 0, P4 = 0;
     if (lod == 0 || lod == 3) {  // full blocks; lod 3 fills deep caves in (they're only meshed near the player)
         // Column tops with a 1-block border.
         const int W = N + 2;
         static int top[(32 + 2) * (32 + 2)], ptop[(32 + 2) * (32 + 2)];
         static v3 grass[(32 + 2) * (32 + 2)];
         int minY = 1 << 30, maxY = -(1 << 30);
+        bool fresh = c.colTop.size() != (size_t)(W * W);
+        if (fresh) { c.colTop.resize(W * W); c.colGrass.resize(W * W); }
         for (int j = 0; j < W; j++)
             for (int i = 0; i < W; i++) {
                 int bx = ox + i - 1, bz = oz + j - 1;
                 int k = j * W + i;
                 ptop[k] = procTop(bx, bz);
-                top[k] = surfaceTop(bx, bz);
+                bool edited = g_vox.count(gridKey(bx, bz)) > 0;
+                if (fresh || edited) {  // the surface and its colour only change where the player edited
+                    top[k] = surfaceTop(bx, bz);
+                    float x = (bx + 0.5f) * VOX, z = (bz + 0.5f) * VOX;
+                    grass[k] = terrainColor(x, z, top[k] * VOX, terrainNormal(x, z));
+                    if (fresh && !edited) { c.colTop[k] = top[k]; c.colGrass[k] = grass[k]; }
+                    if (fresh && edited) { c.colTop[k] = INT32_MIN; }
+                } else {
+                    if (c.colTop[k] == INT32_MIN) {  // first seen edited; work out its unedited values now
+                        int sv = surfaceTop(bx, bz);
+                        float x = (bx + 0.5f) * VOX, z = (bz + 0.5f) * VOX;
+                        c.colTop[k] = sv; c.colGrass[k] = terrainColor(x, z, sv * VOX, terrainNormal(x, z));
+                    }
+                    top[k] = c.colTop[k];
+                    grass[k] = c.colGrass[k];
+                }
                 minY = std::min(minY, std::min(top[k], ptop[k]));
                 maxY = std::max(maxY, std::max(top[k], ptop[k]));
-                float x = (bx + 0.5f) * VOX, z = (bz + 0.5f) * VOX;
-                grass[k] = terrainColor(x, z, top[k] * VOX, terrainNormal(x, z));
             }
+        P1 = pms();
         // edits can place blocks above the procedural top
         for (int j = 0; j < W; j++)
             for (int i = 0; i < W; i++) {
@@ -814,25 +990,41 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
         int y0 = minY - CAVE_DEPTH - 2, y1 = maxY;  // include cave depth
         int H = y1 - y0 + 1;
         static std::vector<uint8_t> T;
-        T.assign((size_t)W * W * H, B_AIR);
         auto idx = [&](int i, int j, int y) { return ((size_t)(y - y0) * W + j) * W + i; };
+        if (c.base.empty() || y0 < c.baseY0) {  // build the procedural volume (the slow part: cave and ore noise)
+            c.baseY0 = y0;
+            c.baseY1 = y1;
+            c.base.assign((size_t)W * W * H, B_AIR);
+            for (int j = 0; j < W; j++)
+                for (int i = 0; i < W; i++) {
+                    int bx = ox + i - 1, bz = oz + j - 1, k = j * W + i;
+                    ColInfo ci = colInfo(bx, bz, ptop[k]);
+                    for (int y = y0; y < std::min(y1 + 1, ptop[k]); y++) c.base[idx(i, j, y)] = procBlockC(bx, y, bz, ci);
+                    if (auto tcol = treeColumn(bx, bz))
+                        for (auto& e : *tcol)
+                            if (e.first >= ptop[k] && e.first >= y0 && e.first <= y1) c.base[idx(i, j, e.first)] = e.second;
+                }
+        } else if (y1 > c.baseY1) {  // built higher than before: the new rows are open air
+            c.base.resize((size_t)W * W * (y1 - c.baseY0 + 1), B_AIR);
+            c.baseY1 = y1;
+        }
+        // Copy the cached rows we need, then fill far caves in (LOD 3) and lay the player's edits over the top.
+        {
+            size_t off = (size_t)(y0 - c.baseY0) * W * W;
+            T.assign(c.base.begin() + off, c.base.begin() + off + (size_t)W * W * H);
+        }
         for (int j = 0; j < W; j++)
             for (int i = 0; i < W; i++) {
                 int bx = ox + i - 1, bz = oz + j - 1, k = j * W + i;
+                if (lod == 3)
+                    for (int y = y0; y < std::min(y1 + 1, ptop[k] - 3); y++)
+                        if (T[idx(i, j, y)] == B_AIR) T[idx(i, j, y)] = B_STONE;  // caves too far away to see into
                 auto it = g_vox.find(gridKey(bx, bz));
-                auto tcol = treeColumn(bx, bz);
-                for (int y = y0; y <= y1; y++) {
-                    uint8_t t = procBlock(bx, y, bz, ptop[k]);
-                    if (lod == 3 && t == B_AIR && y < ptop[k] - 3) t = B_STONE;  // caves too far away to see into
-                    if (t == B_AIR && y >= ptop[k] && tcol)
-                        for (auto& e : *tcol)
-                            if (e.first == y) t = e.second;
-                    if (it != g_vox.end())
-                        for (auto& e : it->second)
-                            if (e.first == y) t = e.second;
-                    T[idx(i, j, y)] = t;
-                }
+                if (it != g_vox.end())
+                    for (auto& e : it->second)
+                        if (e.first >= y0 && e.first <= y1) T[idx(i, j, e.first)] = e.second;
             }
+        P2 = pms();
         auto solid = [&](int i, int j, int y) {
             if (y < y0) return true;
             if (y > y1) return false;
@@ -914,6 +1106,10 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                 }
             }
     } else {
+        std::vector<uint8_t>().swap(c.base);  // not needed out here
+        c.baseY1 = -1;
+        std::vector<int>().swap(c.colTop);
+        std::vector<v3>().swap(c.colGrass);
         // Far away: coarse columns (2x2 or 4x4 blocks), tops and the visible sides only.
         int s = lod == 1 ? 2 : 4, M = N / s;
         auto colTop = [&](int ci, int cj) {  // ci/cj in coarse units relative to chunk, may be -1..M
@@ -951,9 +1147,12 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                 c.maxH = std::max(c.maxH, Y1);
             }
     }
+    P3 = pms();
     if (c.minH > c.maxH) c.minH = c.maxH = 0;
     if (c.mesh >= 0) r.releaseTerrain(c.mesh);
     c.mesh = r.uploadTerrain(v.data(), (uint32_t)v.size());
+    P4 = pms();
+    if (getenv("BRYCE_PROF")) logf("genMesh lod%d: columns %.2f volume %.2f faces %.2f upload %.2f quads %zu%c", lod, P1, P2, P3, P4, v.size() / 4, 10);
     c.lod = lod;
 }
 
@@ -1258,8 +1457,12 @@ void World::update(Renderer& r, v3 center, double time, int budget) {
             want.push_back({ccx + dx, ccz + dz, d});
         }
     std::sort(want.begin(), want.end(), [](const Want& a, const Want& b) { return a.d < b.d; });
+    // Also stop on time, so walking into new land never costs more than a few ms in one frame.
+    auto t0 = std::chrono::steady_clock::now();
+    auto spentMs = [&]() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); };
+    const double maxMs = budget > 100 ? 1e9 : 4.0;  // the big first load isn't limited
     for (auto& w : want) {
-        if (budget <= 0) break;
+        if (budget <= 0 || spentMs() > maxMs) break;
         Chunk c;
         c.cx = w.cx;
         c.cz = w.cz;
@@ -1269,14 +1472,25 @@ void World::update(Renderer& r, v3 center, double time, int budget) {
         budget -= (lod == 0 || lod == 3) ? 3 : 1;
         chunks.emplace(key(w.cx, w.cz), std::move(c));
     }
+    // Work out full detail ahead of time for chunks just outside that range, so it's ready when you walk up.
+    for (auto& kv : chunks) {
+        Chunk& c = kv.second;
+        int dx = c.cx - ccx, dz = c.cz - ccz;
+        if (c.base.empty() && dx * dx + dz * dz <= 41) askPrep(c.cx, c.cz);
+    }
     // Swap detail levels as the player moves (closest first, a couple per frame).
     int swaps = 2;
     for (auto& kv : chunks) {
-        if (swaps <= 0) break;
+        if (swaps <= 0 || spentMs() > maxMs) break;
         Chunk& c = kv.second;
         int dx = c.cx - ccx, dz = c.cz - ccz;
         int lod = lodFor(dx * dx + dz * dz);
-        if (lod != c.lod) { remesh(r, c, lod); swaps--; }
+        if (lod == c.lod) continue;
+        if ((lod == 0 || lod == 3) && c.base.empty()) {  // needs the full-detail data: let the worker make it first
+            if (!takePrep(c)) { askPrep(c.cx, c.cz); continue; }
+        }
+        remesh(r, c, lod);
+        swaps--;
     }
 }
 

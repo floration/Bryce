@@ -857,9 +857,14 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     }
     if (!swapchain || !width || !height) { Sleep(10); return; }
     Frame& F = frames[cur];
+    LARGE_INTEGER q0, q1, q2, qf; QueryPerformanceCounter(&q0); QueryPerformanceFrequency(&qf);
     vkWaitForFences(device, 1, &F.fence, VK_TRUE, UINT64_MAX);
+    QueryPerformanceCounter(&q1);
     uint32_t img = 0;
     VkResult r = vkAcquireNextImageKHR(device, swapchain, UINT64_MAX, F.imgAvail, VK_NULL_HANDLE, &img);
+    QueryPerformanceCounter(&q2);
+    lastFenceMs = (q1.QuadPart - q0.QuadPart) * 1000.0 / qf.QuadPart;
+    lastAcquireMs = (q2.QuadPart - q1.QuadPart) * 1000.0 / qf.QuadPart;
     if (r == VK_ERROR_OUT_OF_DATE_KHR) { needResize = true; return; }
     vkResetFences(device, 1, &F.fence);
     // Free terrain meshes the GPU can no longer be using.

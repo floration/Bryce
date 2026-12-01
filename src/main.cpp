@@ -97,6 +97,10 @@ bool menuRClick = false;
 // ============================================================ platform
 static HWND g_hwnd;
 bool g_running = true, g_captured = false, g_smoke = false;
+// Frame spike profiler: section times (ms) of the current frame, logged when a frame runs long.
+static double g_prof[8];
+static LARGE_INTEGER g_profT, g_profF;
+static void profMark(int i) { LARGE_INTEGER t; QueryPerformanceCounter(&t); g_prof[i] += (t.QuadPart - g_profT.QuadPart) * 1000.0 / g_profF.QuadPart; g_profT = t; }
 static bool g_shotMode = false;
 static float g_shotPitch = 0, g_shotYaw = 0;
 static bool keys[256], keysPrev[256];
@@ -1066,9 +1070,11 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
     g_camSky = clampf(1.0f - (groundAbove - 2.0f) / 8.0f, 0.0f, 1.0f);
     DL.hud.clear();
     drawHud(night);
+    profMark(5);
     LARGE_INTEGER a, b, f; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a);
     R.render(U, slots, shadowSlots, DL);
     QueryPerformanceCounter(&b);
+    profMark(6);
     static double rms = 0; static int rn = 0; rms += (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart; if (++rn == 300) { if (g_smoke) logf("render() avg %.2f ms\n", rms / 300); rms = 0; rn = 0; }
 }
 
@@ -1474,6 +1480,24 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
         QueryPerformanceCounter(&now);
         float dt = (float)((now.QuadPart - last.QuadPart) / (double)freq.QuadPart);
+        {
+            static int spikes = 0;
+            if (dt > 0.03f && frame > 60 && spikes < 400) {
+                spikes++;
+                logf("spike %.1f ms: player %.1f mobs %.1f life+save %.1f liquids+machines %.1f chunks %.1f scene %.1f render %.1f (gpu wait %.1f, acquire %.1f) other %.1f%c", dt * 1000.0,
+                     g_prof[0], g_prof[1], g_prof[2], g_prof[3], g_prof[4], g_prof[5], g_prof[6], R.lastFenceMs, R.lastAcquireMs, g_prof[7], 10);
+            }
+            static double avg[8]; static int an = 0;
+            for (int i = 0; i < 8; i++) avg[i] += g_prof[i];
+            if (++an == 600) {
+                if (g_smoke) logf("frame avg ms: player %.2f mobs %.2f life+save %.2f liquids+machines %.2f chunks %.2f scene %.2f render %.2f%c", avg[0] / an, avg[1] / an, avg[2] / an, avg[3] / an, avg[4] / an, avg[5] / an, avg[6] / an, 10);
+                for (double& v : avg) v = 0;
+                an = 0;
+            }
+            for (double& v : g_prof) v = 0;
+            g_profF = freq;
+            g_profT = now;
+        }
         last = now;
         fpsAcc += dt;
         fpsN++;
@@ -1545,15 +1569,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 memcpy(keys, sk, sizeof sk); memcpy(keysPrev, skp, sizeof skp);
                 mouseL = ml; mouseR = mr;
             } else updatePlayer(dt);
+            profMark(0);
             updateMobs(dt, night);
             updateBoss(dt);
             updateProjectiles(dt);
             updateRuins(dt);
             updateDrops(dt);
             updateFallingTrees(dt);
+            profMark(1);
             updateFurnaces(dt);
             updateLiquids(dt);
             updateAutomation(dt);
+            profMark(3);
             g_sleepFade = std::max(0.0f, g_sleepFade - dt * 0.5f);
             updateLife(dt, night);
             // Thunderstorms: random lightning with delayed thunder.
@@ -1585,7 +1612,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
         mdx = mdy = 0;
         wheel = 0;
+        profMark(2);
         W.update(R, P.pos, gtime, 6);
+        profMark(4);
 
         MusicState ms;
         ms.biome = biomeAt(P.pos.x, P.pos.z, P.pos.y);
@@ -1662,6 +1691,26 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                     if (L < best) { best = L; cell[0] = vfloor(t.pos.x); cell[1] = (int)std::lround(t.pos.y / VOX); cell[2] = vfloor(t.pos.z); }
                 }
             if (best < 1e8f) logf("fell test: %d\n", fellTreeAt(cell[0], cell[1], cell[2]));
+        }
+        if (frame > 120 && strstr(cmdLine, "-run")) {  // test: race across the land to load chunks fast
+            P.pos.x += 30.0f * dt;
+            P.pos.y = std::max(P.pos.y, terrainHeight(P.pos.x, P.pos.z) + 0.1f);
+        }
+        if (frame == 100 && strstr(cmdLine, "-perf")) {  // test: time the usual stutter suspects
+            LARGE_INTEGER a, b;
+            auto ms = [&]() { return (b.QuadPart - a.QuadPart) * 1000.0 / freq.QuadPart; };
+            int bx = vfloor(P.pos.x), bz = vfloor(P.pos.z), by = (int)std::floor(P.pos.y / VOX) - 1;
+            QueryPerformanceCounter(&a); W.setBlock(R, bx + 3, by, bz + 3, B_AIR); QueryPerformanceCounter(&b);
+            logf("perf: one block edit %.2f ms%c", ms(), 10);
+            QueryPerformanceCounter(&a); saveGame(); QueryPerformanceCounter(&b);
+            logf("perf: saveGame %.2f ms%c", ms(), 10);
+            auto& c0 = W.chunks.begin()->second;
+            QueryPerformanceCounter(&a); W.remesh(R, c0, 0); QueryPerformanceCounter(&b);
+            logf("perf: remesh lod0 %.2f ms%c", ms(), 10);
+            QueryPerformanceCounter(&a); W.remesh(R, c0, 3); QueryPerformanceCounter(&b);
+            logf("perf: remesh lod3 %.2f ms%c", ms(), 10);
+            QueryPerformanceCounter(&a); W.remesh(R, c0, 1); QueryPerformanceCounter(&b);
+            logf("perf: remesh lod1 %.2f ms%c", ms(), 10);
         }
         if (g_smoke && !g_shotMode && frame == 30) {
             // Self-test: place a door right in front of the camera and toggle it.
