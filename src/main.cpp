@@ -624,7 +624,8 @@ static void updatePlayer(float dt) {
         P.vel.y -= 6.0f * dt;
         P.vel.y *= std::exp(-dt * 2.5f);
         if (keys[VK_SPACE]) P.vel.y += 16.0f * dt;
-        if (P.pos.y < SEA_LEVEL - PLAYER_H * 0.85f) P.vel.y += 9.0f * dt;
+        if (keys[VK_SHIFT]) P.vel.y -= 16.0f * dt;  // dive
+        else if (P.pos.y < SEA_LEVEL - PLAYER_H * 0.85f) P.vel.y += 9.0f * dt;  // otherwise you drift back up
     } else {
         P.vel.y -= GRAVITY * dt;
     }
