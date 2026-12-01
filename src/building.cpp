@@ -989,6 +989,7 @@ bool mineAimed(float dt) {
         if (isLogBlock(type) && fellTreeAt(a.cell[0], a.cell[1], a.cell[2])) return true;  // cut at the base: the whole tree topples
         W.setBlock(R, a.cell[0], a.cell[1], a.cell[2], B_AIR);
         int it = blockItem(type);
+        if (isLeafBlock(type) && t.kind != TK_SHEARS) it = -1;  // only shears collect leaves
         if (it >= 0) dropItem(mineCell - v3{0, 0.8f, 0}, it, 1);
         int sap = type == B_LEAVES ? 0 : type == B_BIRCH_LEAVES ? 1 : type == B_NEEDLES ? 2 : -1;
         if (sap >= 0 && rng.f() < 0.12f) dropItem(mineCell - v3{0, 0.8f, 0}, ID_SAPLING + sap, 1);  // leaves sometimes drop a sapling

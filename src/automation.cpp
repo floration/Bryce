@@ -235,7 +235,7 @@ static void updateQuarry(const Piece& p, float dt) {
         v3 c{(x + 0.5f) * VOX, (y + 0.5f) * VOX, (z + 0.5f) * VOX}, top = pieceOrigin(p) + v3{1, 2.3f, 1};
         tracers.push_back({pieceOrigin(p) + v3{1, 0.1f, 1}, c, {1.0f, 0.75f, 0.3f}, 0.25f, 0.25f, 0.06f});
         burst(c, blockBaseColor(b), 6, 3, 0.08f, 0.5f, true, 0.0f);
-        int item = blockItem(b);
+        int item = isLeafBlock(b) ? -1 : blockItem(b);  // leaves need shears
         if (item >= 0) {
             int left = insertAt(p.x, p.y, p.z, p.x, p.y + 1, p.z, item, 1);
             if (left) dropItem(top - v3{0, 1.0f, 0}, item, left);  // into the air above the quarry
@@ -327,7 +327,7 @@ static void updateMachines(float dt) {
             v3 c{(fx + 0.5f) * VOX, (fy + 0.5f) * VOX, (fz + 0.5f) * VOX};
             burst(c, blockBaseColor(b), 10, 4, 0.1f, 0.6f, true, 0.0f);
             playAt(SFX_BREAK, c, 0.5f, 1.0f);
-            int item = blockItem(b);
+            int item = isLeafBlock(b) ? -1 : blockItem(b);  // leaves need shears
             if (item < 0) continue;
             int left = insertAt(p.x, p.y, p.z, bx, p.y, bz, item, 1);  // into the container (or pipe) behind, else its own inventory
             if (left) left = containerAdd(inv, item, left);

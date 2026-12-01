@@ -29,6 +29,7 @@ enum BlockType : uint8_t { B_AIR, B_GRASS, B_DIRT, B_SAND, B_REDSAND, B_STONE, B
                            B_COBBLE, B_SMOOTH_STONE, B_CLAY, B_GLASS, B_GRAVEL, B_RED_BRICKS, B_BONE,
                            B_COPPER_BLOCK, B_IRON_BLOCK, B_GOLD_BLOCK, B_CRYSTAL_BLOCK, B_RUBY_BLOCK, B_COUNT };
 inline bool isOre(uint8_t b) { return b >= B_COPPER_ORE && b <= B_RUBY_ORE; }
+inline bool isLeafBlock(uint8_t b) { return b >= B_LEAVES && b <= B_NEEDLES; }
 inline bool isLogBlock(uint8_t b) { return b == B_LOG || (b >= B_BIRCH_LOG && b <= B_PALM_LOG); }
 int oreTier(uint8_t b);  // tool tier needed to mine it
 // Atlas tile (8x8 texture) for a block face: f 0..5 = +x -x +y -y +z -z.
