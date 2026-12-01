@@ -1,5 +1,6 @@
 // Scene and HUD drawing.
 #include "game.h"
+#include "icons_data.h"
 #include <cstdio>
 #include <cstring>
 #include <algorithm>
@@ -1236,6 +1237,19 @@ static void isoBox(float ox, float oy, float S, v3 c, int tTop, int tLeft, int t
         }
 }
 
+// The painted sprite for an item (null if it has none and is drawn another way).
+static const uint8_t* iconSprite(int id) {
+    static std::unordered_map<int, const uint8_t*> cache;
+    auto it = cache.find(id);
+    if (it != cache.end()) return it->second;
+    int key = id;
+    if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) key = -(1000 + (int)PIECES[id - ID_PIECE].shape);
+    const uint8_t* found = nullptr;
+    for (auto& sp : ICON_SPRITES)
+        if (sp.id == key) { found = sp.px; break; }
+    cache[id] = found;
+    return found;
+}
 static void drawIcon(int id, float x, float y, float sz) {
     v3 c = itemColor(id);
     float p = sz / 8;
@@ -1271,6 +1285,16 @@ static void drawIcon(int id, float x, float y, float sz) {
             isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0.5f}, {1, 0.5f, 1});
         } else if (sh == SH_CHEST) isoBox(ox, oy, S, c, TL_CHEST_TOP, TL_CHEST_FRONT, TL_CHEST_SIDE, {0, 0, 0}, {1, 1, 1});
         else isoBox(ox, oy, S, c, tTop, tSide, tSide, {0, 0, 0}, {1, 1, 1});
+        return;
+    }
+    if (const uint8_t* spr = iconSprite(id)) {  // painted 16x16 sprite (tools/icons.py)
+        float q = sz / 16;
+        for (int j = 0; j < 16; j++)
+            for (int i = 0; i < 16; i++) {
+                const uint8_t* px = spr + (j * 16 + i) * 4;
+                if (px[3] < 128) continue;
+                hRect(x + i * q, y + j * q, q + 0.6f, q + 0.6f, {px[0] / 255.0f, px[1] / 255.0f, px[2] / 255.0f, 1});
+            }
         return;
     }
     const char** pat = ICON_GEM;
