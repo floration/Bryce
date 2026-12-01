@@ -1,0 +1,242 @@
+// Saplings, power networks (wires, generators, solar panels) and machines (miner, placer, hopper).
+#include "game.h"
+#include <algorithm>
+#include <cstring>
+
+std::unordered_map<int64_t, float> saplingAge;
+std::unordered_map<int64_t, float> powerLevel;
+const char* openChestTitle = "Chest";
+static std::unordered_map<int64_t, float> workT;   // per-machine work timer
+static std::unordered_map<int64_t, float> genBurn; // generator: seconds of fuel left
+
+int machineSlots(int shape) {
+    switch (shape) {
+    case SH_HOPPER: return 5;
+    case SH_MINER: case SH_PLACER: return 9;
+    case SH_GENERATOR: return 1;
+    default: return 0;
+    }
+}
+bool isConductor(int shape) {
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER;
+}
+static void frontOf(const Piece& p, int& x, int& y, int& z) {
+    v3 f = wallNormal(p.rot);
+    x = p.x + (int)f.x; y = p.y; z = p.z + (int)f.z;
+}
+
+// ---------------- containers: chests, machines and furnaces ----------------
+// Put items into whatever container sits in a cell. Returns what didn't fit.
+static int insertAt(int x, int y, int z, int item, int n) {
+    int i = pieceAtCell(x, y, z);
+    if (i < 0 || n <= 0) return n;
+    const Piece& p = pieces[i];
+    int sh = PIECES[p.def].shape;
+    int64_t k = chestKey(p);
+    if (sh == SH_FURNACE) {
+        FurnaceState& f = furnaces[k];
+        Slot* s = smeltResult(item) >= 0 ? &f.in : fuelTime(item) > 0 ? &f.fuel : nullptr;
+        if (!s || (s->item >= 0 && s->item != item)) return n;
+        int have = s->item < 0 ? 0 : s->count, put = std::min(stackMax(item) - have, n);
+        if (put <= 0) return n;
+        s->item = (int16_t)item;
+        s->count = (int16_t)(have + put);
+        return n - put;
+    }
+    if (sh == SH_GENERATOR && fuelTime(item) <= 0) return n;  // generators only take fuel
+    if (sh != SH_CHEST && !machineSlots(sh)) return n;
+    auto& c = chests[k];
+    if (c.empty()) c.resize(sh == SH_CHEST ? CHEST_SLOTS : machineSlots(sh));
+    return containerAdd(c, item, n);
+}
+// Take one item out of a container cell (furnaces give from their output). Returns -1 if none.
+static int takeOneAt(int x, int y, int z, bool blocksOnly = false) {
+    int i = pieceAtCell(x, y, z);
+    if (i < 0) return -1;
+    const Piece& p = pieces[i];
+    int sh = PIECES[p.def].shape;
+    int64_t k = chestKey(p);
+    if (sh == SH_FURNACE) {
+        FurnaceState& f = furnaces[k];
+        if (f.out.item < 0 || (blocksOnly && !(f.out.item < IT_COUNT && itemBlock(f.out.item) != B_AIR))) return -1;
+        int it = f.out.item;
+        if (--f.out.count <= 0) f.out = Slot{};
+        return it;
+    }
+    if (sh != SH_CHEST && !machineSlots(sh)) return -1;
+    auto it = chests.find(k);
+    if (it == chests.end()) return -1;
+    for (int s = (int)it->second.size() - 1; s >= 0; s--) {
+        Slot& sl = it->second[s];
+        if (sl.item < 0) continue;
+        if (blocksOnly && !(sl.item < IT_COUNT && itemBlock(sl.item) != B_AIR)) continue;
+        int item = sl.item;
+        if (--sl.count <= 0) sl = Slot{};
+        return item;
+    }
+    return -1;
+}
+
+// ---------------- power ----------------
+static void updatePower(float dt, float day) {
+    std::unordered_map<int64_t, int> cell;  // conductor cells -> piece index
+    for (size_t i = 0; i < pieces.size(); i++)
+        if (isConductor(PIECES[pieces[i].def].shape)) cell[chestKey(pieces[i])] = (int)i;
+    std::unordered_map<int64_t, bool> seen;
+    powerLevel.clear();
+    std::vector<int> net, stack;
+    for (auto& kv : cell) {
+        if (seen.count(kv.first)) continue;
+        net.clear();
+        stack.assign(1, kv.second);
+        seen[kv.first] = true;
+        while (!stack.empty()) {  // flood through touching conductors (6 directions)
+            int i = stack.back();
+            stack.pop_back();
+            net.push_back(i);
+            static const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+            for (auto& d : D) {
+                Piece q{};
+                q.x = pieces[i].x + d[0]; q.y = pieces[i].y + d[1]; q.z = pieces[i].z + d[2];
+                int64_t k = chestKey(q);
+                auto it = cell.find(k);
+                if (it == cell.end() || seen.count(k)) continue;
+                seen[k] = true;
+                stack.push_back(it->second);
+            }
+        }
+        float supply = 0, demand = 0;
+        for (int i : net) {
+            int sh = PIECES[pieces[i].def].shape;
+            if (sh == SH_MINER) demand += 3;
+            if (sh == SH_PLACER) demand += 2;
+        }
+        for (int i : net) {
+            int sh = PIECES[pieces[i].def].shape;
+            int64_t k = chestKey(pieces[i]);
+            if (sh == SH_SOLAR) supply += 3.0f * day;
+            if (sh == SH_GENERATOR) {
+                float& b = genBurn[k];
+                if (b <= 0 && demand > 0) {  // light the next piece of fuel (generators burn twice as long as a furnace)
+                    auto c = chests.find(k);
+                    if (c != chests.end() && !c->second.empty() && c->second[0].item >= 0 && fuelTime(c->second[0].item) > 0) {
+                        b = fuelTime(c->second[0].item) * 2.0f;
+                        if (--c->second[0].count <= 0) c->second[0] = Slot{};
+                    }
+                }
+                if (b > 0) {
+                    supply += 6;
+                    if (demand > 0) b -= dt;
+                }
+            }
+        }
+        float ratio = demand > 0 ? std::min(1.0f, supply / demand) : (supply > 0 ? 1.0f : 0.0f);
+        for (int i : net) powerLevel[chestKey(pieces[i])] = ratio;
+    }
+}
+
+// ---------------- machines ----------------
+static bool cellFreeForBlock(int x, int y, int z) {
+    if (solidAt(x, y, z) || pieceAtCell(x, y, z) >= 0) return false;
+    Box b{v3{x * VOX, y * VOX, z * VOX}, v3{(x + 1) * VOX, (y + 1) * VOX, (z + 1) * VOX}};
+    Box pb{P.pos + v3{-PLAYER_R, 0.05f, -PLAYER_R}, P.pos + v3{PLAYER_R, PLAYER_H, PLAYER_R}};
+    bool hitsPlayer = b.mn.x < pb.mx.x && b.mx.x > pb.mn.x && b.mn.y < pb.mx.y && b.mx.y > pb.mn.y && b.mn.z < pb.mx.z && b.mx.z > pb.mn.z;
+    return !hitsPlayer;
+}
+static void updateMachines(float dt) {
+    for (size_t i = 0; i < pieces.size(); i++) {
+        const Piece p = pieces[i];
+        int sh = PIECES[p.def].shape;
+        if (sh != SH_MINER && sh != SH_PLACER && sh != SH_HOPPER) continue;
+        int64_t k = chestKey(p);
+        auto& inv = chests[k];
+        if (inv.empty()) inv.resize(machineSlots(sh));
+        float pw = sh == SH_HOPPER ? 1.0f : (powerLevel.count(k) ? powerLevel[k] : 0.0f);
+        float& t = workT[k];
+        t += dt * pw;
+        int fx, fy, fz;
+        frontOf(p, fx, fy, fz);
+        v3 f = wallNormal(p.rot);
+        int bx = p.x - (int)f.x, bz = p.z - (int)f.z;  // the cell behind
+        if (sh == SH_MINER && t >= 3.0f) {
+            t = 0;
+            uint8_t b = blockAt(fx, fy, fz);
+            if (b == B_AIR || pieceAtCell(fx, fy, fz) >= 0 || oreTier(b) > 2) continue;
+            W.setBlock(R, fx, fy, fz, B_AIR);
+            v3 c{(fx + 0.5f) * VOX, (fy + 0.5f) * VOX, (fz + 0.5f) * VOX};
+            burst(c, blockBaseColor(b), 10, 4, 0.1f, 0.6f, true, 0.0f);
+            playAt(SFX_BREAK, c, 0.5f, 1.0f);
+            int item = blockItem(b);
+            if (item < 0) continue;
+            int left = insertAt(bx, p.y, bz, item, 1);  // into the container behind, else its own inventory
+            if (left) left = containerAdd(inv, item, left);
+            if (left) dropItem(c - v3{0, 0.8f, 0}, item, left);
+        } else if (sh == SH_PLACER && t >= 1.5f) {
+            t = 0;
+            if (!cellFreeForBlock(fx, fy, fz)) continue;
+            int item = -1;
+            for (auto& sl : inv)  // its own inventory first
+                if (sl.item >= 0 && sl.item < IT_COUNT && itemBlock(sl.item) != B_AIR) {
+                    item = sl.item;
+                    if (--sl.count <= 0) sl = Slot{};
+                    break;
+                }
+            if (item < 0) item = takeOneAt(bx, p.y, bz, true);
+            if (item < 0) continue;
+            W.setBlock(R, fx, fy, fz, itemBlock(item));
+            playAt(SFX_STEP, v3{(fx + 0.5f) * VOX, fy * VOX, (fz + 0.5f) * VOX}, 0.6f, 0.8f);
+        } else if (sh == SH_HOPPER && t >= 0.4f) {
+            t = 0;
+            // pull: from the container above, and items lying on top of the hopper
+            bool room = false;
+            for (auto& sl : inv) if (sl.item < 0) room = true;
+            if (room) {
+                int it = takeOneAt(p.x, p.y + 1, p.z);
+                if (it >= 0) containerAdd(inv, it, 1);
+            }
+            v3 top = pieceOrigin(p) + v3{1, 2.0f, 1};
+            for (auto& d : drops) {
+                if (d.count <= 0 || len(d.p - top) > 1.6f) continue;
+                d.count = containerAdd(inv, d.item, d.count);
+            }
+            // push: one item forward into a container, or down if nothing is in front
+            for (auto& sl : inv) {
+                if (sl.item < 0) continue;
+                int target = pieceAtCell(fx, fy, fz) >= 0 ? 0 : (pieceAtCell(p.x, p.y - 1, p.z) >= 0 ? 1 : -1);
+                if (target < 0) break;
+                int left = target == 0 ? insertAt(fx, fy, fz, sl.item, 1) : insertAt(p.x, p.y - 1, p.z, sl.item, 1);
+                if (left == 0 && --sl.count <= 0) sl = Slot{};
+                break;
+            }
+        }
+    }
+}
+
+// ---------------- saplings ----------------
+static void updateSaplings(float dt) {
+    for (size_t i = 0; i < pieces.size(); i++) {
+        const Piece p = pieces[i];
+        if (PIECES[p.def].shape != SH_SAPLING) continue;
+        int64_t k = chestKey(p);
+        float& age = saplingAge[k];
+        age += dt;
+        float need = 90.0f + (hash3(p.x, p.y, p.z) % 600) / 10.0f;  // 1.5 - 2.5 minutes
+        if (age < need) continue;
+        static const int TYPES[SAPLING_KINDS] = {RES_OAK, RES_BIRCH, RES_PINE, RES_PALM};
+        pieces.erase(pieces.begin() + i);
+        saplingAge.erase(k);
+        W.growTree(R, p.x, p.y, p.z, TYPES[p.rot & 3], hash3(p.x, p.z, p.y + 77));
+        burst(pieceOrigin(p) + v3{1, 2, 1}, {0.3f, 0.7f, 0.25f}, 20, 3, 0.1f, 0.8f, false, 0.4f);
+        playAt(SFX_HARVEST_WOOD, pieceOrigin(p), 0.6f, 1.3f);
+        return;  // the pieces list changed; continue next frame
+    }
+}
+
+void updateAutomation(float dt) {
+    static float acc = 0;
+    acc += dt;
+    float day = (tod > 0.27f && tod < 0.73f) ? 1.0f : 0.0f;
+    if (acc >= 0.25f) { updatePower(acc, day); acc = 0; }
+    updateMachines(dt);
+    updateSaplings(dt);
+}

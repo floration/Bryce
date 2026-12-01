@@ -1106,3 +1106,28 @@ bool World::fellTree(Renderer& rr, int bx, int by, int bz, std::vector<FelledBlo
         }
     return false;
 }
+
+int World::growTree(Renderer& rr, int bx, int by, int bz, int resType, uint32_t seed) {
+    Resource t{};
+    t.type = (uint8_t)resType;
+    t.pos = {(bx + 0.5f) * VOX, by * VOX, (bz + 0.5f) * VOX};
+    t.scale = 0.85f + 0.4f * ((seed % 1000) / 1000.0f);
+    t.id = seed;
+    std::unordered_set<int64_t> touched;
+    int placed = 0;
+    forTreeBlocks(t, [&](int x, int y, int z, uint8_t b) {
+        if (blockAt(x, y, z) != B_AIR) return;
+        auto& col = g_vox[gridKey(x, z)];
+        bool found = false;
+        for (auto& e : col) if (e.first == y) { e.second = b; found = true; }
+        if (!found) col.push_back({y, b});
+        placed++;
+        for (int k = -1; k <= 1; k++)
+            for (int j = -1; j <= 1; j++) touched.insert(key(chunkOfBlock(x + j), chunkOfBlock(z + k)));
+    });
+    for (auto k : touched) {
+        auto it = chunks.find(k);
+        if (it != chunks.end() && it->second.lod == 0) remesh(rr, it->second, 0);
+    }
+    return placed;
+}

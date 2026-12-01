@@ -500,6 +500,48 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
     case SH_LADDER:
         for (auto& b : bx) boxT(b, def.color, TL_LADDER, 0.15f);
         break;
+    case SH_SAPLING: {
+        static const v3 C[4] = {{0.3f, 0.55f, 0.18f}, {0.55f, 0.7f, 0.25f}, {0.16f, 0.4f, 0.2f}, {0.3f, 0.62f, 0.22f}};
+        auto it = saplingAge.find(chestKey(pc));
+        float grow = 0.75f + 0.25f * std::min(1.0f, (it != saplingAge.end() ? it->second : 0) / 90.0f);
+        float hw = VOX * 0.4f * grow;
+        for (int k = 0; k < 2; k++) {
+            m4 M = translate(o + v3{1, hw, 1}) * rotY(PI * 0.25f + k * PI * 0.5f) * rotX(-PI * 0.5f) * scale({hw, 1, hw});
+            DL.opaque[MESH_QUAD].push_back(mkInst(M, C[pc.rot & 3] * 1.2f, 1, 0.15f, 0, 0, 100.0f + TL_SAPLING));
+        }
+        break;
+    }
+    case SH_WIRE: {  // a copper strip, with arms toward touching conductors; glows when the network has power
+        auto it = powerLevel.find(chestKey(pc));
+        float pw = it != powerLevel.end() ? it->second : 0.0f;
+        v3 col = pw > 0 ? v3{1.0f, 0.55f, 0.25f} : v3{0.6f, 0.36f, 0.2f};
+        float em = pw > 0 ? 0.6f + 0.3f * std::sin((float)gtime * 6.0f + o.x + o.z) : 0.0f;
+        boxO({o + v3{0.75f, 0, 0.75f}, o + v3{1.25f, 0.14f, 1.25f}}, col, 0.7f, 0.3f, em);
+        static const int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (auto& d : D) {
+            int j = pieceAtCell(pc.x + d[0], pc.y, pc.z + d[1]);
+            if (j < 0 || !isConductor(PIECES[pieces[j].def].shape)) continue;
+            v3 a = o + v3{1, 0, 1}, b = a + v3{(float)d[0], 0, (float)d[1]};
+            boxO({v3{std::min(a.x, b.x) - 0.12f, a.y, std::min(a.z, b.z) - 0.12f}, v3{std::max(a.x, b.x) + 0.12f, a.y + 0.1f, std::max(a.z, b.z) + 0.12f}}, col, 0.7f, 0.3f, em);
+        }
+        break;
+    }
+    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: {
+        v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
+        auto it = powerLevel.find(chestKey(pc));
+        float pw = it != powerLevel.end() ? it->second : 0.0f;
+        float glow = pw > 0 ? 0.15f + 0.1f * std::sin((float)gtime * 5.0f + o.x) : 0.0f;
+        DL.opaque[MESH_CUBE].push_back(mkInst(basis(r, {0, 1, 0}, f, o + v3{1, 1, 1}), def.color, 1, 0.5f, 0.15f, glow, 10.0f + def.tile));
+        break;
+    }
+    case SH_HOPPER: {  // a wide bin on top, a narrow funnel below and a spout toward the output side
+        v3 f = wallNormal(pc.rot);
+        boxT({o + v3{0.1f, 1.1f, 0.1f}, o + v3{1.9f, 2.0f, 1.9f}}, def.color, TL_HOPPER, 0.5f);
+        boxT({o + v3{0.55f, 0.45f, 0.55f}, o + v3{1.45f, 1.1f, 1.45f}}, def.color, TL_HOPPER, 0.5f);
+        v3 c = o + v3{1, 0.6f, 1} + f * 0.75f;
+        boxO({c - v3{0.22f, 0.18f, 0.22f}, c + v3{0.22f, 0.18f, 0.22f}}, def.color * 0.8f, 0.5f, 0.2f);
+        break;
+    }
     case SH_TABLE: {
         boxT({o, o + v3{2, 2, 2}}, def.color, TL_PLANKS, 0.15f);
         // darker crafting-grid top
@@ -1024,7 +1066,7 @@ static void drawIcon(int id, float x, float y, float sz) {
     v3 c = itemColor(id);
     float p = sz / 8;
     int tl = itemTile(id);
-    if (isPlantItem(id) && !R.blockPx.empty()) {  // plants: the flat sprite
+    if ((isPlantItem(id) || isSaplingItem(id)) && !R.blockPx.empty()) {  // plants: the flat sprite
         float q = sz / 16;
         for (int j = 0; j < 16; j++)
             for (int i = 0; i < 16; i++) {
@@ -1238,7 +1280,7 @@ static void drawInventoryMenu(float ui) {
         }
         return gy + rows * (sz + gap) - gap;
     };
-    if (chest) y = grid(*chest, 0, (int)chest->size(), y + 34 * ui, 2, "Chest") + 34 * ui;
+    if (chest) y = grid(*chest, 0, (int)chest->size(), y + 34 * ui, 2, openChestTitle) + 34 * ui;
     int used = 0;
     for (int i = HOTBAR; i < packSize; i++) used += pack[i].item >= 0;
     char title[64];

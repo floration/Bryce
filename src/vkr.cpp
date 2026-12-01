@@ -1502,6 +1502,46 @@ void Renderer::createAtlas() {
                     else v = 0.85f + 0.12f * h((x + (row % 2) * 4) / 8, row, t) + 0.1f * n;
                     break;
                 }
+                case TL_SAPLING: {  // a small sprout: stem and a few leaves, tinted per tree
+                    solid = false;
+                    bool stem = (x == 7 || x == 8) && y >= 8;
+                    float dx = x - 7.5f, dy = y - 6.0f;
+                    bool leaf = dx * dx * 0.6f + dy * dy < 16.0f && n > 0.25f;
+                    bool side = (y == 10 && (x == 4 || x == 5 || x == 10 || x == 11)) || (y == 11 && (x == 5 || x == 10));
+                    if (stem) { solid = true; r = 0.8f; g = 0.55f; b = 0.45f; v = 0.9f; }
+                    else if (leaf || side) { solid = true; v = 0.75f + 0.45f * c; }
+                    break;
+                }
+                case TL_GEN_SIDE: case TL_MINER_SIDE: case TL_PLACER_SIDE: case TL_SOLAR_SIDE: case TL_SOLAR_FRONT:
+                case TL_GEN_TOP: case TL_MINER_TOP: case TL_PLACER_TOP: case TL_HOPPER:
+                case TL_GEN_FRONT: case TL_MINER_FRONT: case TL_PLACER_FRONT: case TL_SOLAR_TOP: {
+                    // brushed metal panel with a dark rim and corner rivets; fronts and tops get their own feature
+                    v = 0.9f + 0.08f * h(x, y / 4, t) + 0.04f * n;
+                    bool rim = x == 0 || x == 15 || y == 0 || y == 15;
+                    if (rim) v = 0.55f;
+                    if ((x == 2 || x == 13) && (y == 2 || y == 13)) v = 1.25f;
+                    if (t == TL_HOPPER) { v = 0.6f + 0.1f * n; if (rim) v = 0.4f; if (x >= 4 && x <= 11 && y >= 4 && y <= 11) v = 0.25f; }
+                    if (t == TL_GEN_FRONT && x >= 4 && x <= 11 && y >= 6 && y <= 12) {  // a fire window
+                        bool bar = x == 6 || x == 9;
+                        if (bar) v = 0.4f;
+                        else { r = 2.0f; g = 1.1f; b = 0.4f; v = 0.7f + 0.3f * n; }
+                    }
+                    if (t == TL_GEN_TOP && (x == 4 || x == 11) && y > 3 && y < 12) v = 0.45f;  // vents
+                    if (t == TL_MINER_FRONT) {  // a drill bit: concentric teeth
+                        float dx = x - 7.5f, dy = y - 7.5f, d = std::sqrt(dx * dx + dy * dy);
+                        if (d < 5.5f) { v = ((int)(d * 1.2f) % 2) ? 0.5f : 1.3f; r = 1.1f; g = 1.0f; b = 0.8f; }
+                        if (d < 1.2f) v = 0.3f;
+                    }
+                    if (t == TL_MINER_TOP && x >= 5 && x <= 10 && y >= 5 && y <= 10) { r = 1.6f; g = 1.0f; b = 0.5f; v = 0.8f; }
+                    if (t == TL_PLACER_FRONT && x >= 4 && x <= 11 && y >= 4 && y <= 11) v = (x == 4 || x == 11 || y == 4 || y == 11) ? 1.3f : 0.2f;  // a push plate
+                    if (t == TL_PLACER_TOP && (x == 7 || x == 8 || y == 7 || y == 8) && x > 3 && x < 12 && y > 3 && y < 12) { r = 0.6f; g = 1.6f; b = 0.6f; v = 0.8f; }
+                    if (t == TL_SOLAR_TOP) {  // blue photovoltaic cells in a silver grid
+                        bool grid = x % 5 == 0 || y % 5 == 0;
+                        if (!grid) { r = 0.45f; g = 0.65f; b = 1.6f; v = 0.55f + 0.15f * h(x / 5, y / 5, t) + 0.05f * n; }
+                        else v = 1.1f;
+                    }
+                    break;
+                }
                 case TL_LADDER: {
                     bool rail = x == 2 || x == 3 || x == 12 || x == 13;
                     bool rung = (y % 4 == 1) && x > 3 && x < 12;

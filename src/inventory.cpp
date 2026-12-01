@@ -12,9 +12,10 @@ int stackMax(int item) {
     if (isToolItem(item)) return 1;
     if (isPlantItem(item)) return 64;
     if (isArmorItem(item) || isTrinketItem(item)) return 1;
+    if (isSaplingItem(item)) return 64;
     if (isPieceItem(item)) {
         PieceShape sh = PIECES[item - ID_PIECE].shape;
-        return sh == SH_SLAB || sh == SH_STAIRS ? 99 : 16;
+        return sh == SH_SLAB || sh == SH_STAIRS || sh == SH_WIRE ? 99 : 16;
     }
     switch (item) {
     case IT_SAND: case IT_PLANKS: case IT_BRICKS: case IT_COBBLE: case IT_SMOOTH_STONE: case IT_CLAY: case IT_GLASS: case IT_GRAVEL: case IT_RED_BRICKS: return 99;

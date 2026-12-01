@@ -8,7 +8,8 @@
 #define COST(w, s, cu, fe, au, cr, ru, gel) {w, s, cu, fe, au, cr, ru, gel, 0}
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
-                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER };
+                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER,
+                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -29,6 +30,13 @@ const PieceDef PIECES[] = {
     {"Furnace", SH_FURNACE, {0.5f, 0.48f, 0.46f}, TL_FURNACE_SIDE, 0},
     {"Torch", SH_TORCH, {1.0f, 0.75f, 0.35f}, -1, 0},
     {"Ladder", SH_LADDER, {0.62f, 0.44f, 0.26f}, TL_LADDER, 0},
+    {"Sapling", SH_SAPLING, {0.35f, 0.6f, 0.2f}, TL_SAPLING, 0},
+    {"Wire", SH_WIRE, {0.9f, 0.5f, 0.25f}, -1, 0},
+    {"Generator", SH_GENERATOR, {0.62f, 0.62f, 0.66f}, TL_GEN_SIDE, 0},
+    {"Solar panel", SH_SOLAR, {0.62f, 0.62f, 0.66f}, TL_SOLAR_SIDE, 0},
+    {"Miner", SH_MINER, {0.62f, 0.62f, 0.66f}, TL_MINER_SIDE, 0},
+    {"Placer", SH_PLACER, {0.62f, 0.62f, 0.66f}, TL_PLACER_SIDE, 0},
+    {"Hopper", SH_HOPPER, {0.5f, 0.5f, 0.54f}, TL_HOPPER, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -79,6 +87,10 @@ const char* itemName(int id) {
         static const char* N[TR_COUNT] = {"Torch belt", "Sprint Boots", "Jump Boots", "Dash Boots", "Magnet charm", "Regen charm"};
         return N[id - ID_TRINKET];
     }
+    if (isSaplingItem(id)) {
+        static const char* N[SAPLING_KINDS] = {"Oak sapling", "Birch sapling", "Pine sapling", "Palm sapling"};
+        return N[id - ID_SAPLING];
+    }
     if (isPlantItem(id)) {
         static const char* N[PLANT_KINDS] = {"Tall grass", "Yellow flower", "Red flower", "Purple flower", "White flower", "Orange flower", "Blue flower", "Bush", "Reeds"};
         return N[id - ID_PLANT];
@@ -97,6 +109,7 @@ v3 itemColor(int id) {
         static const v3 C[TR_COUNT] = {{1.0f, 0.7f, 0.3f}, {0.4f, 0.9f, 1.0f}, {0.6f, 1.0f, 0.5f}, {0.9f, 0.5f, 1.0f}, {0.85f, 0.25f, 0.25f}, {1.0f, 0.45f, 0.6f}};
         return C[id - ID_TRINKET];
     }
+    if (isSaplingItem(id)) { static const v3 C[SAPLING_KINDS] = {{0.3f, 0.55f, 0.18f}, {0.55f, 0.7f, 0.25f}, {0.16f, 0.4f, 0.2f}, {0.3f, 0.62f, 0.22f}}; return C[id - ID_SAPLING]; }
     if (isPlantItem(id)) { int k = id - ID_PLANT; return k == 0 ? v3{0.42f, 0.62f, 0.2f} : k == 7 ? v3{0.26f, 0.48f, 0.18f} : v3{1, 1, 1}; }
     return {1, 0, 1};
 }
@@ -104,6 +117,7 @@ int itemTile(int id) {
     if (id >= 0 && id < IT_COUNT) { uint8_t b = itemBlock(id); return b != B_AIR ? blockTile(b, 0) : -1; }
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].tile;
     if (isPlantItem(id)) return TL_TALLGRASS + (id - ID_PLANT);
+    if (isSaplingItem(id)) return TL_SAPLING;
     return -1;
 }
 
@@ -184,6 +198,9 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
             out.push_back({c - v3{0.2f, 0.5f, 0.2f}, c + v3{0.2f, 0.5f, 0.2f}});
         }
         break;
+    case SH_SAPLING: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.4f, 1.5f}}); break;
+    case SH_WIRE: out.push_back({o + v3{0.6f, 0, 0.6f}, o + v3{1.4f, 0.16f, 1.4f}}); break;
+    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: out.push_back({o, o + v3{2, 2, 2}}); break;
     case SH_LADDER: {
         v3 n = wallNormal(p.rot);
         v3 mn{0, 0, 0}, mx{2, 2, 2};
@@ -200,7 +217,7 @@ void gatherBoxes(v3 p, float rad, std::vector<Box>& out) {
     for (auto& pc : pieces) {
         v3 c = pieceCenter(pc);
         PieceShape sh = PIECES[pc.def].shape;
-        if (sh == SH_TORCH || sh == SH_LADDER) continue;  // no collision: walk through torches, climb ladders
+        if (sh == SH_TORCH || sh == SH_LADDER || sh == SH_SAPLING || sh == SH_WIRE) continue;  // no collision: walk through torches, wires and saplings, climb ladders
         if (std::fabs(c.x - p.x) < rad + 2 && std::fabs(c.z - p.z) < rad + 2) pieceBoxes(pc, out);
     }
     W.forNearbyRuins(p, rad + 12, [&](Ruin& r) { ruinBoxes(r, out); });
@@ -331,6 +348,12 @@ Recipe RECIPES[] = {
     {"Campfire", "Repels mobs", ST_HAND, "LL/SS", RK_ITEM, PI_(P_CAMPFIRE), 0, 1},
     {"Stone bricks x4", "From smelted stone", ST_HAND, "TT/TT", RK_ITEM, IT_BRICKS, 0, 4},
     {"Ladder x3", "Climb with W / Space", ST_HAND, "K.K/KKK/K.K", RK_ITEM, PI_(P_LADDER), 0, 3},
+    {"Wire x8", "Carries power between generators and machines", ST_HAND, "CCC", RK_ITEM, PI_(P_WIRE), 0, 8},
+    {"Generator", "Burns fuel for power (RMB to add fuel)", ST_HAND, "SSS/CIC/SSS", RK_ITEM, PI_(P_GENERATOR), 0, 1},
+    {"Solar panel", "Power while the sun is up", ST_HAND, "WWW/CIC", RK_ITEM, PI_(P_SOLAR), 0, 1},
+    {"Miner", "Powered: breaks the block in front, items go behind", ST_HAND, "III/ICI/SCS", RK_ITEM, PI_(P_MINER), 0, 1},
+    {"Placer", "Powered: places blocks from its inventory or the container behind", ST_HAND, "SSS/SHS/SCS", RK_ITEM, PI_(P_PLACER), 0, 1},
+    {"Hopper", "Pulls items from above, pushes them forward", ST_HAND, "I.I/IHI/.I.", RK_ITEM, PI_(P_HOPPER), 0, 1},
     {"Bucket", "Scoop up water (RMB)", ST_HAND, "I.I/.I.", RK_ITEM, IT_BUCKET, 0, 1},
     {"Chest", "Stores 50 stacks", ST_HAND, "PPP/P.P/PPP", RK_ITEM, PI_(P_CHEST), 0, 1},
     {"Plank slab x6", "Half block", ST_HAND, "PPP", RK_ITEM, PI_(P_PLANK_SLAB), 0, 6},
@@ -387,7 +410,7 @@ const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
 static int letterItem(char c) {
     switch (c) {
-    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH;
+    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH; case 'W': return IT_GLASS; case 'H': return ID_PIECE + P_CHEST;
     case 'C': return IT_COPPER; case 'I': return IT_IRON; case 'G': return IT_GOLD; case 'X': return IT_CRYSTAL;
     case 'R': return IT_RUBY; case 'E': return IT_GEL; case 'Y': return IT_BERRY; case 'D': return IT_DIRT; case 'A': return IT_SAND;
     default: return -1;
@@ -517,6 +540,7 @@ static int pieceAt(int x, int y, int z) {
     }
     return -1;
 }
+int pieceAtCell(int x, int y, int z) { return pieceAt(x, y, z); }
 static int layerOf(const Piece& p) { (void)p; return 5; }  // legacy saves: one piece per cell
 
 struct Aim {
@@ -629,6 +653,8 @@ void updateFallingTrees(float dt) {
             else {
                 if (rng.f() < 0.35f) burst(p, blockBaseColor(b.t), 3, 3, 0.1f, 0.8f, true, 0.0f);
                 if (rng.f() < 0.03f) dropItem(p - v3{0, 0.8f, 0}, IT_BERRY, 1);
+                int sap = b.t == B_LEAVES ? 0 : b.t == B_BIRCH_LEAVES ? 1 : b.t == B_NEEDLES ? 2 : -1;
+                if (sap >= 0 && rng.f() < 0.05f) dropItem(p - v3{0, 0.8f, 0}, ID_SAPLING + sap, 1);
             }
         }
         playAt(SFX_LAND, ft.pivot, 1.0f, 0.5f);
@@ -667,7 +693,7 @@ void updateBuild(float dt, bool place) {
     int held = heldItem();
     uint8_t vox = held >= 0 && held < IT_COUNT ? itemBlock(held) : (uint8_t)B_AIR;
     bool isPiece = isPieceItem(held) && held - ID_PIECE < PIECE_COUNT;
-    bool plant = isPlantItem(held);
+    bool plant = isPlantItem(held) || isSaplingItem(held);
     if (vox == B_AIR && !isPiece && !plant) return;
     Aim a = aimAt(REACH);
     if (!a.hit) return;
@@ -686,6 +712,17 @@ void updateBuild(float dt, bool place) {
         static const int TYPES[PLANT_KINDS] = {DEC_GRASS, DEC_FLOWER, DEC_FLOWER, DEC_FLOWER, DEC_FLOWER, DEC_FLOWER, DEC_FLOWER, DEC_SHRUB, DEC_REED};
         static const v3 COLS[PLANT_KINDS] = {{0.35f, 0.5f, 0.15f}, {1.0f, 0.95f, 0.3f}, {0.95f, 0.3f, 0.35f}, {0.7f, 0.45f, 1.0f}, {1.0f, 1.0f, 1.0f},
                                              {1.0f, 0.55f, 0.15f}, {0.4f, 0.6f, 1.0f}, {0.2f, 0.38f, 0.14f}, {0.35f, 0.45f, 0.18f}};
+        if (isSaplingItem(held)) {  // a sapling becomes a growing piece
+            Piece sp{};
+            sp.x = x; sp.y = y; sp.z = z;
+            sp.def = P_SAPLING;
+            sp.rot = (uint8_t)(held - ID_SAPLING);
+            pieces.push_back(sp);
+            saplingAge[chestKey(sp)] = 0;
+            takeHeld(1);
+            audio::play(SFX_STEP, 0.5f, 1.3f);
+            return;
+        }
         int k = held - ID_PLANT;
         Decor d{};
         d.pos = {(x + 0.5f) * VOX, y * VOX, (z + 0.5f) * VOX};
@@ -721,6 +758,7 @@ void updateBuild(float dt, bool place) {
             g.rot = upper ? 4 : 0;
         }
         if (def->shape == SH_CHEST || def->shape == SH_FURNACE || isFurniture(g.def)) g.rot = (uint8_t)((q + 2) & 3);  // face the player
+        if (def->shape == SH_MINER || def->shape == SH_PLACER || def->shape == SH_HOPPER) g.rot = (uint8_t)q;  // work side points where you look
     }
     bool mountOk = true;
     if (def && (def->shape == SH_TORCH || def->shape == SH_LADDER)) {
@@ -771,6 +809,7 @@ void updateBuild(float dt, bool place) {
     }
     if (def->shape == SH_CHEST) chests[chestKey(g)] = std::vector<Slot>(CHEST_SLOTS);
     if (def->shape == SH_FURNACE) furnaces[chestKey(g)] = FurnaceState{};
+    if (machineSlots(def->shape)) chests[chestKey(g)] = std::vector<Slot>(machineSlots(def->shape));
     if (def->shape == SH_CAMPFIRE) msg("The fire keeps wild creatures away.", {1, 0.75f, 0.4f});
     audio::play(def->tile == TL_STONE || def->tile == TL_BRICKS ? SFX_HARVEST_STONE : SFX_HARVEST_WOOD, 0.9f, 1.1f);
 }
@@ -849,7 +888,8 @@ bool mineAimed(float dt) {
     audio::play(SFX_BREAK, 0.6f, stony ? 1.1f : 0.8f);
     if (a.piece) {
         const Piece pc = pieces[a.pidx];
-        if (PIECES[pc.def].shape == SH_CHEST) spillChest(pc);
+        if (PIECES[pc.def].shape == SH_CHEST || machineSlots(PIECES[pc.def].shape)) spillChest(pc);
+        if (PIECES[pc.def].shape == SH_SAPLING) saplingAge.erase(chestKey(pc));
         if (PIECES[pc.def].shape == SH_FURNACE) {
             auto it = furnaces.find(chestKey(pc));
             if (it != furnaces.end()) {
@@ -858,7 +898,7 @@ bool mineAimed(float dt) {
             }
         }
         pieces.erase(pieces.begin() + a.pidx);
-        dropItem(pieceCenter(pc) - v3{0, 0.8f, 0}, ID_PIECE + pc.def, 1);
+        dropItem(pieceCenter(pc) - v3{0, 0.8f, 0}, PIECES[pc.def].shape == SH_SAPLING ? ID_SAPLING + (pc.rot & 3) : ID_PIECE + pc.def, 1);
         if (PIECES[pc.def].shape == SH_BED) {
             hasBedSpawn = false;
             for (auto& q : pieces)
@@ -870,6 +910,8 @@ bool mineAimed(float dt) {
         W.setBlock(R, a.cell[0], a.cell[1], a.cell[2], B_AIR);
         int it = blockItem(type);
         if (it >= 0) dropItem(mineCell - v3{0, 0.8f, 0}, it, 1);
+        int sap = type == B_LEAVES ? 0 : type == B_BIRCH_LEAVES ? 1 : type == B_NEEDLES ? 2 : -1;
+        if (sap >= 0 && rng.f() < 0.12f) dropItem(mineCell - v3{0, 0.8f, 0}, ID_SAPLING + sap, 1);  // leaves sometimes drop a sapling
     }
     return true;
 }
@@ -884,7 +926,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 14;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 15;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -934,6 +976,9 @@ void saveGame() {
     n = (uint32_t)equip.size();
     W1(f, n);
     for (auto& sl : equip) W1(f, sl);
+    n = (uint32_t)saplingAge.size();
+    W1(f, n);
+    for (auto& kv : saplingAge) { W1(f, kv.first); W1(f, kv.second); }
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -942,7 +987,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 14;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 15;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
@@ -1086,9 +1131,12 @@ bool loadGame() {
         if (ok && R1(f, nf)) for (uint32_t i = 0; ok && i < nf; i++) { int64_t k; FurnaceState fs; ok = R1(f, k) && R1(f, fs); if (ok) furnaces[k] = fs; }
     }
     equip.assign(EQUIP_ARMOR + EQUIP_BELT, Slot{});
+    saplingAge.clear();
     if (ok && ver >= 14) {
         uint32_t ne = 0;
         if (R1(f, ne)) for (uint32_t i = 0; ok && i < ne; i++) { Slot sl; ok = R1(f, sl); if (ok && i < equip.size()) equip[i] = sl; }
+        uint32_t ns = 0;
+        if (ok && ver >= 15 && R1(f, ns)) for (uint32_t i = 0; ok && i < ns; i++) { int64_t k; float a; ok = R1(f, k) && R1(f, a); if (ok) saplingAge[k] = a; }
     } else {
         // v13 and older: armor was a tier and boots were flags. Wear the matching pieces and trinkets instead.
         if (G.armor > 0 && G.armor <= 4)
@@ -1145,6 +1193,8 @@ void newGame() {
     W.removedDecor.clear();
     W.placedDecor.clear();
     furnaces.clear();
+    saplingAge.clear();
+    powerLevel.clear();
     equip.assign(EQUIP_ARMOR + EQUIP_BELT, Slot{});
     for (auto& kv : W.chunks) {
         (void)kv;

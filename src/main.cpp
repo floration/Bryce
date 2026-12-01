@@ -96,6 +96,7 @@ static bool keys[256], keysPrev[256];
 bool mouseL = false;
 static bool mouseR = false, mouseLPrev = false, mouseRPrev = false;
 static int g_prevHeld = -1;
+static Piece g_testMiner{0, -9999, 0, 0, 0, 0};
 float g_sleepFade = 0;  // black fade after sleeping
 static float mdx, mdy;
 static int wheel;
@@ -780,8 +781,17 @@ static void updatePlayer(float dt) {
         int ci;
         if (toggleDoorAimed(false)) rUsed = true;
         else if ((ci = aimedChest()) >= 0) {
+            openChestTitle = "Chest";
             openChestKey = chestKey(pieces[ci]);
             if (!chests.count(openChestKey)) chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
+            g_openInventory = true;
+            rUsed = true;
+        } else if ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0) {
+            int sh = PIECES[pieces[ci].def].shape;
+            openChestTitle = sh == SH_HOPPER ? "Hopper" : sh == SH_MINER ? "Miner (output)" : sh == SH_PLACER ? "Placer (blocks to place)" : "Generator (fuel)";
+            openChestKey = chestKey(pieces[ci]);
+            auto& c = chests[openChestKey];
+            if (c.empty()) c.resize(machineSlots(sh));
             g_openInventory = true;
             rUsed = true;
         } else if ((ci = aimedShape(SH_FURNACE)) >= 0) {
@@ -1146,6 +1156,37 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             packAdd(IT_PLANKS, 30);
             slot = 1;
         }
+        if (strstr(cmdLine, "-machines")) {  // test: generator -> wires -> miner facing a stone pillar, a solar panel, placer, hopper, sapling
+            v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
+            int face = 0;
+            float bd = -2;
+            for (int k = 0; k < 4; k++) { float dd = dot(wallNormal(k), r); if (dd > bd) { bd = dd; face = k; } }  // along the row, toward +r
+            v3 base = P.pos + f * 9.0f - r * 6.0f;
+            int bx = vfloor(base.x), bz = vfloor(base.z), by = surfaceTop(bx, bz);
+            v3 rv = wallNormal(face);
+            auto put = [&](int def, int i, uint8_t rot) {
+                Piece pc{};
+                pc.def = (uint8_t)def;
+                pc.x = bx + (int)rv.x * i; pc.z = bz + (int)rv.z * i; pc.y = surfaceTop(pc.x, pc.z);
+                pc.rot = rot;
+                pieces.push_back(pc);
+                if (machineSlots(PIECES[def].shape)) chests[chestKey(pc)] = std::vector<Slot>(machineSlots(PIECES[def].shape));
+                return pc;
+            };
+            Piece g = put(21, 0, (uint8_t)((face + 2) & 3));          // generator
+            chests[chestKey(g)][0] = Slot{IT_WOOD, 10};
+            put(20, 1, 0); put(20, 2, 0);                              // wires
+            Piece m = put(23, 3, (uint8_t)face);                       // miner facing along the row
+            int mx = m.x + (int)rv.x, mz = m.z + (int)rv.z;
+            W.setBlock(R, mx, m.y, mz, B_STONE);                       // something to mine
+            g_testMiner = m;
+            put(22, 5, (uint8_t)((face + 2) & 3));                     // solar panel
+            Piece pl = put(24, 6, (uint8_t)face);                      // placer (unpowered here)
+            chests[chestKey(pl)][0] = Slot{IT_COBBLE, 5};
+            put(25, 8, (uint8_t)face);                                 // hopper
+            Piece sp = put(19, 10, 1);                                 // birch sapling
+            saplingAge[chestKey(sp)] = 0;
+        }
         if (strstr(cmdLine, "-lights")) {  // test scene: a campfire, lamps and a forge in front of the camera
             v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
             auto put = [&](PieceShape sh, v3 at) {
@@ -1271,6 +1312,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateDrops(dt);
             updateFallingTrees(dt);
             updateFurnaces(dt);
+            updateAutomation(dt);
             g_sleepFade = std::max(0.0f, g_sleepFade - dt * 0.5f);
             updateLife(dt, night);
             // Thunderstorms: random lightning with delayed thunder.
@@ -1341,6 +1383,14 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         frame++;
         if (g_shotMode && frame == smokeFrames - 1) R.capturePath = shotPath;
         if (g_shotMode) { tod = shotTod >= 0 ? shotTod : tod; }
+        if (g_shotMode && g_testMiner.y > -9999 && frame == smokeFrames - 2) {
+            v3 f = wallNormal(g_testMiner.rot);
+            auto pl = powerLevel.find(chestKey(g_testMiner));
+            int out = 0;
+            for (auto& sl : chests[chestKey(g_testMiner)]) if (sl.item >= 0) out += sl.count;
+            logf("machine test: miner power %.2f, block in front %d, miner holds %d\n", pl != powerLevel.end() ? pl->second : -1.0f,
+                 blockAt(g_testMiner.x + (int)f.x, g_testMiner.y, g_testMiner.z + (int)f.z), out);
+        }
         if (frame == 20 && strstr(cmdLine, "-fell")) {  // test: topple the nearest tree in front of the camera
             float best = 1e9f;
             int cell[3] = {0, 0, 0};

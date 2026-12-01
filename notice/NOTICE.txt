@@ -1,15 +1,20 @@
-PLAYTEST: armor slots + toolbelt
+PLAYTEST: saplings, power and machines
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (old saves convert to save v14)
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v15)
 
-GEAR (left of the backpack in the inventory, E)
-- 4 armor slots: Head, Chest, Legs, Feet. Each tier (gel, copper, iron, crystal) has a helmet, chestplate,
-  leggings and boots, crafted with Minecraft shapes (see the recipe book, C). Each piece adds max HP;
-  a full set gives the same as the old one-click armor.
-- 4 toolbelt slots for trinkets:
-    Torch belt     (EEE / torch . torch)   a warm light that follows you
-    Sprint Boots / Jump Boots / Dash Boots  (now trinkets you wear on the belt)
-    Magnet charm   (I.I / I.I / .G.)       items fly to you from much farther
-    Regen charm    (YYY / YGY / YYY)       heal sooner and faster
-- Click to put on / take off, Shift+click an armor piece or trinket in your pack to wear it
-- Old saves: your old armor tier becomes a full set you're wearing, owned boots go on the belt
+SAPLINGS
+- Breaking leaves sometimes drops a sapling (oak, birch or pine); felled trees drop a few too
+- Plant it on grass/dirt/sand with RMB; it grows into a full tree in about 1.5-2.5 minutes
+
+POWER (all made at a Crafting bench, see C)
+- Wire x8 (CCC): lay them next to each other; anything touching (wires, generators, panels, machines) is one network
+- Generator (SSS/CIC/SSS): RMB it and put logs/planks/sticks in; it burns them while machines need power
+- Solar panel (WWW/CIC, W = glass): free power while the sun is up
+- Wires glow when their network has power
+
+MACHINES (their work side points the way you were looking when you placed them)
+- Miner (III/ICI/SCS): powered, breaks the block in front every 3s (up to iron ore); items go into a
+  container behind it (chest, hopper, furnace...) or its own 9-slot inventory (RMB)
+- Placer (SSS/SHS/SCS, H = chest): powered, places blocks in front every 1.5s from its own inventory or the container behind
+- Hopper (I.I/IHI/.I.): no power needed. Pulls items from the container above and items dropped on top,
+  pushes them into the container in front (or below). Feeds furnaces: ores/sand/clay go in the input, fuel in the fuel slot

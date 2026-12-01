@@ -49,7 +49,8 @@ struct Player {
 };
 
 // ---------------- building ----------------
-enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE, SH_TORCH, SH_LADDER };
+enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE, SH_TORCH, SH_LADDER,
+                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER };
 // Wall-mounted pieces (torch, ladder): rot 0-3 = the wall face normal (-z, +x, +z, -x), 4 = standing on the floor.
 inline v3 wallNormal(int rot) { static const v3 N[4] = {{0, 0, -1}, {1, 0, 0}, {0, 0, 1}, {-1, 0, 0}}; return N[rot & 3]; }
 // Placeable non-cube items: slabs, stairs, doors, chest and stations. tile = 8x8 texture (-1 none).
@@ -126,6 +127,9 @@ inline int armorPart(int id) { return (id - ID_ARMOR) % 4; }
 enum Trinket { TR_TORCH, TR_SPRINT, TR_JUMP, TR_DASH, TR_MAGNET, TR_REGEN, TR_COUNT };
 constexpr int ID_TRINKET = 450;
 inline bool isTrinketItem(int id) { return id >= ID_TRINKET && id < ID_TRINKET + TR_COUNT; }
+// Saplings: ID_SAPLING + kind (0 oak, 1 birch, 2 pine, 3 palm). Planted as a P_SAPLING piece with rot = kind.
+constexpr int ID_SAPLING = 470, SAPLING_KINDS = 4;
+inline bool isSaplingItem(int id) { return id >= ID_SAPLING && id < ID_SAPLING + SAPLING_KINDS; }
 const char* itemName(int id);
 v3 itemColor(int id);
 int itemTile(int id);  // texture tile for icons and held blocks (-1 none)
@@ -300,6 +304,17 @@ extern int64_t openFurnaceKey;   // furnace shown in the inventory screen, or -1
 int smeltResult(int item);       // ingot for a raw ore (-1 if it can't be smelted)
 float fuelTime(int item);        // seconds of burning (0 = not fuel)
 void updateFurnaces(float dt);
+
+// ---------------- automation (automation.cpp) ----------------
+// Wires carry power from generators (burn fuel) and solar panels (daytime) to machines in the same network.
+// Miners break the block in front, placers place blocks in front, hoppers move items between containers.
+extern std::unordered_map<int64_t, float> saplingAge;
+extern std::unordered_map<int64_t, float> powerLevel;  // 0..1 per powered piece (for drawing)
+extern const char* openChestTitle;
+int machineSlots(int shape);                    // inventory size of a chest-like piece (0 = none)
+bool isConductor(int shape);
+int pieceAtCell(int x, int y, int z);           // building.cpp
+void updateAutomation(float dt);
 int decorTile(const Decor& d);   // draw.cpp: sprite tile of a plant
 extern int64_t openChestKey;     // chest shown in the inventory screen, or -1
 extern bool menuRClick;

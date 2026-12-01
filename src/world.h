@@ -126,6 +126,8 @@ struct World {
     // Cutting the bottom log of an untouched natural tree fells all of it; returns false otherwise.
     struct FelledBlock { int x, y, z; uint8_t t; };
     bool fellTree(Renderer& r, int bx, int by, int bz, std::vector<FelledBlock>& out);
+    // Grow a tree (RES_* type) whose trunk starts at this block; only fills air. Returns blocks placed.
+    int growTree(Renderer& r, int bx, int by, int bz, int resType, uint32_t seed);
 
     template <class F> void forNearbyRes(v3 p, float rad, F f) {
         int x0 = (int)std::floor((p.x - rad) / CHUNK_SIZE), x1 = (int)std::floor((p.x + rad) / CHUNK_SIZE);
