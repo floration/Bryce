@@ -682,6 +682,40 @@ static void removeDecor(Decor* d) {
     for (size_t i = 0; i < c->decor.size(); i++)
         if (&c->decor[i] == d) { c->decor.erase(c->decor.begin() + i); return; }
 }
+// Water and pieces. Full-cube pieces keep water out; partial ones (slabs, stairs, doors, ladders, fences,
+// chests, beds...) can sit in water; thin ones (torches, saplings, wire) and plants are washed away by it.
+static bool fullCubeShape(PieceShape s) {
+    switch (s) {
+    case SH_BLOCK: case SH_VOXEL: case SH_TABLE: case SH_FURNACE: case SH_GENERATOR: case SH_SOLAR: case SH_MINER:
+    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: return true;
+    default: return false;
+    }
+}
+static bool washableShape(PieceShape s) { return s == SH_TORCH || s == SH_SAPLING || s == SH_WIRE; }
+bool pieceBlocksWater(int x, int y, int z) {
+    int i = pieceAt(x, y, z);
+    return i >= 0 && fullCubeShape(PIECES[pieces[i].def].shape);
+}
+bool washablePieceItem(int item) { return isPieceItem(item) && washableShape(PIECES[item - ID_PIECE].shape); }
+// Water just entered this cell: plants and thin pieces in it break and drop.
+void waterWashes(int x, int y, int z) {
+    Chunk* c = W.chunkAt((x + 0.5f) * VOX, (z + 0.5f) * VOX);
+    if (c)
+        for (size_t i = 0; i < c->decor.size(); i++) {
+            Decor& d = c->decor[i];
+            if (vfloor(d.pos.x) != x || vfloor(d.pos.z) != z || vfloor(d.pos.y + 0.1f) != y) continue;
+            if (d.type != DEC_GRASS && d.type != DEC_PEBBLE) dropItem(d.pos + v3{0, 0.5f, 0}, ID_PLANT + decorTile(d) - TL_TALLGRASS, 1);
+            removeDecor(&d);
+            break;
+        }
+    int pi = pieceAt(x, y, z);
+    if (pi >= 0 && washableShape(PIECES[pieces[pi].def].shape)) {
+        Piece pc = pieces[pi];
+        if (PIECES[pc.def].shape == SH_SAPLING) saplingAge.erase(chestKey(pc));
+        pieces.erase(pieces.begin() + pi);
+        dropItem(pieceCenter(pc), PIECES[pc.def].shape == SH_SAPLING ? ID_SAPLING + (pc.rot & 3) : ID_PIECE + pc.def, 1);
+    }
+}
 // A block changed: a plant standing on it (when it's gone) pops off and drops, instead of sinking to the new ground.
 void decorSupportChanged(int bx, int by, int bz) {
     if (solidAt(bx, by, bz)) return;
@@ -864,6 +898,7 @@ void updateBuild(float dt, bool place) {
     ghostShow = true;
     ghostVoxel = vox != B_AIR;
     bool occupied = solidAt(c[0], c[1], c[2]) || pieceAt(c[0], c[1], c[2]) >= 0;
+    if (isPieceItem(heldItem()) && washablePieceItem(heldItem()) && liquidAt(c[0], c[1], c[2]) > 0) occupied = true;  // torches etc. can't go in water
     if (def && def->shape == SH_DOOR) occupied = occupied || solidAt(c[0], c[1] + 1, c[2]) || pieceAt(c[0], c[1] + 1, c[2]) >= 0;
     if (def && def->shape == SH_BED) {  // the head cell must be free and have floor under it
         int hx, hz;

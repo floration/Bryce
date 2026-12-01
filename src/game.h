@@ -211,10 +211,13 @@ void updateRuins(float dt);
 void gatherBoxes(v3 p, float rad, std::vector<Box>& out);  // pieces, ruins, arenas
 bool rayBoxes(v3 o, v3 d, float maxT, float& t, v3& n, int* pieceIdx);
 void updateBuild(float dt, bool place);  // ghost preview + RMB placement of the held block/piece
-bool mineAimed(float dt);
-void pickAimed();
-void decorSupportChanged(int bx, int by, int bz);  // a plant on a removed block breaks  // middle click: bring the aimed block/object's item into your hand
-bool aimedOutline(std::vector<Box>& out);  // block/piece under the crosshair  // LMB: break the block or piece under the crosshair; false if nothing in reach
+bool mineAimed(float dt);  // LMB: break the block or piece under the crosshair; false if nothing in reach
+void pickAimed();          // middle click: bring the aimed block/object's item into your hand
+void decorSupportChanged(int bx, int by, int bz);  // a plant on a removed block breaks
+bool pieceBlocksWater(int x, int y, int z);  // a full-cube piece fills this cell
+bool washablePieceItem(int item);            // torches, saplings, wire: can't go in water
+void waterWashes(int x, int y, int z);       // water entered: plants and thin pieces there break
+bool aimedOutline(std::vector<Box>& out);  // block/piece under the crosshair
 int nearStation(int station);
 bool canAfford(const int* cost);
 void pay(const int* cost);

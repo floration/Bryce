@@ -15,9 +15,11 @@ static void lunkey(int64_t k, int& x, int& y, int& z) {
     x = sx(k >> 40); y = sx(k >> 20); z = sx(k);
 }
 
+// Full blocks and full-cube pieces keep water out; anything partial can share its cell with water.
+static bool blocksWater(int x, int y, int z) { return solidAt(x, y, z) || pieceBlocksWater(x, y, z); }
 bool isSeaWater(int x, int y, int z) {
     if ((y + 1) * VOX > SEA_LEVEL + 0.01f) return false;  // only at or below sea level
-    if (solidAt(x, y, z)) return false;
+    if (blocksWater(x, y, z)) return false;
     return surfaceTop(x, z) <= y;  // open to the sky (not a cave under land)
 }
 int liquidAt(int x, int y, int z) {
@@ -27,7 +29,7 @@ int liquidAt(int x, int y, int z) {
 }
 void setLiquid(int x, int y, int z, int level) {
     if (level <= 0) g_liquid.erase(lkey(x, y, z));
-    else g_liquid[lkey(x, y, z)] = (uint8_t)level;
+    else { g_liquid[lkey(x, y, z)] = (uint8_t)level; waterWashes(x, y, z); }
     liquidPoke(x, y, z);
 }
 // Is the camera below the water surface of the cell it's in (any water, the sea included)?
@@ -48,13 +50,13 @@ bool liquidRefills(int x, int y, int z) {
     static const int H[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     int sources = 0;
     for (auto& h : H) if (liquidAt(x + h[0], y, z + h[1]) == 8) sources++;
-    bool floor = solidAt(x, y - 1, z) || liquidAt(x, y - 1, z) == 8;
+    bool floor = blocksWater(x, y - 1, z) || liquidAt(x, y - 1, z) == 8;
     return sources >= 2 && floor;
 }
 
 // Work out what a cell should hold now. Returns the new level (0 = dry).
 static int flowLevel(int x, int y, int z) {
-    if (solidAt(x, y, z)) return 0;
+    if (blocksWater(x, y, z)) return 0;
     if (isSeaWater(x, y, z)) return 0;  // sea cells are implicit, never stored
     auto it = g_liquid.find(lkey(x, y, z));
     int cur = it != g_liquid.end() ? it->second : 0;
@@ -68,7 +70,7 @@ static int flowLevel(int x, int y, int z) {
         int L = liquidAt(nx, y, nz);
         if (L <= 0) continue;
         // water only spreads sideways from cells that rest on something (otherwise it falls instead)
-        bool resting = L == 8 || solidAt(nx, y - 1, nz) || liquidAt(nx, y - 1, nz) > 0;
+        bool resting = L == 8 || blocksWater(nx, y - 1, nz) || liquidAt(nx, y - 1, nz) > 0;
         if (!resting) continue;
         best = std::max(best, L == 8 ? 7 : L - 1);
     }
@@ -92,7 +94,7 @@ void updateLiquids(float dt) {
         int cur = it != g_liquid.end() ? it->second : 0;
         if (want == cur) continue;
         if (want <= 0) g_liquid.erase(k);
-        else g_liquid[k] = (uint8_t)want;
+        else { g_liquid[k] = (uint8_t)want; if (cur <= 0) waterWashes(x, y, z); }
         liquidPoke(x, y, z);  // neighbours re-check next tick (water advances one cell per tick)
     }
 }
@@ -108,7 +110,7 @@ void drawLiquids() {
         float hgt = falling ? VOX : VOX * 0.875f * (kv.second == 8 ? 1.0f : kv.second / 8.0f);
         // a side wall wherever the neighbour is open air or shallower water (so steps between levels don't show gaps)
         auto side = [&](int nx, int nz) {
-            if (solidAt(nx, y, nz)) return false;
+            if (blocksWater(nx, y, nz)) return false;
             int L = liquidAt(nx, y, nz);
             return L == 0 || (L < kv.second && L < 8 && liquidAt(nx, y + 1, nz) == 0);
         };
