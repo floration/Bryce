@@ -387,7 +387,7 @@ Recipe RECIPES[] = {
     {"Ladder x3", "Climb with W / Space", ST_HAND, "K.K/KKK/K.K", RK_ITEM, PI_(P_LADDER), 0, 3},
     {"Wire x8", "Carries power between generators and machines", ST_HAND, "CCC", RK_ITEM, PI_(P_WIRE), 0, 8},
     {"Generator", "Burns fuel for power (RMB to add fuel)", ST_HAND, "SSS/CIC/SSS", RK_ITEM, PI_(P_GENERATOR), 0, 1},
-    {"Solar panel", "A little power while the sun is up (a quarry needs 8)", ST_HAND, "WWW/CIC", RK_ITEM, PI_(P_SOLAR), 0, 1},
+    {"Solar panel", "A little power in sunlight, less under clouds (a quarry needs 8 in clear sky)", ST_HAND, "WWW/CIC", RK_ITEM, PI_(P_SOLAR), 0, 1},
     {"Miner", "Powered: breaks the block in front, items go behind", ST_HAND, "III/ICI/SCS", RK_ITEM, PI_(P_MINER), 0, 1},
     {"Placer", "Powered: places blocks from its inventory or the container behind", ST_HAND, "SSS/SHS/SCS", RK_ITEM, PI_(P_PLACER), 0, 1},
     {"Item pipe x8", "Carries items pushed in by hoppers, miners and quarries to containers", ST_HAND, "IWI", RK_ITEM, PI_(P_PIPE), 0, 8},

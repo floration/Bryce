@@ -468,10 +468,14 @@ static void updateTurrets(float dt) {
     }
 }
 
+extern float g_cloudCover, g_overcast, g_rain;
 void updateAutomation(float dt) {
     static float acc = 0;
     acc += dt;
     float day = (tod > 0.19f && tod < 0.81f) ? 1.0f : 0.0f;  // the sun is up 4:00-20:00
+    // Clouds shade the panels: a clear sky gives full output, a heavy overcast or storm only a tenth.
+    float cloud = clampf(std::max(g_overcast, (g_cloudCover - 0.3f) / 0.55f), 0.0f, 1.0f);
+    day *= clampf(1.0f - 0.85f * cloud - 0.1f * g_rain, 0.1f, 1.0f);
     if (acc >= 0.25f) { updatePower(acc, day); acc = 0; }
     updateMachines(dt);
     updateTurrets(dt);

@@ -97,6 +97,7 @@ bool menuRClick = false;
 // ============================================================ platform
 static HWND g_hwnd;
 bool g_running = true, g_captured = false, g_smoke = false;
+float g_cloudCover = 0.45f;  // sky cloud cover 0.12..0.85 (drives solar output too)
 float g_crouch = 0;  // 0 standing .. 1 crouched (smoothed)
 bool g_pickReq = false;  // middle click this frame
 int g_menuWheel = 0;     // mouse wheel turned while a menu is open (draw.cpp consumes it)
@@ -1008,6 +1009,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         float t = (float)gtime;
         float cover = 0.45f + 0.22f * std::sin(t * 0.0031f + 1.0f) + 0.12f * std::sin(t * 0.0113f);
         U.atmo = {tod, night, clampf(cover, 0.12f, 0.85f), t};
+        g_cloudCover = clampf(cover, 0.12f, 0.85f);
         // Lightning: the whole sky and the clouds flash, thunder follows a moment later.
         if (g_flash > 0.01f) {
             v3 f = v3{0.55f, 0.6f, 0.8f} * (g_flash * 2.0f);
