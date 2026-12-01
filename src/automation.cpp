@@ -480,7 +480,7 @@ static void updateMachines(float dt) {
 }
 
 // ---------------- crops ----------------
-// Wheat grows through four stages (rot 0..3), about a minute each; twice as fast with water within 4 blocks.
+// Wheat grows through four stages (rot 0..3), about a minute each, but only with water within 5 blocks.
 static void updateCrops(float dt) {
     static float acc = 0;
     acc += dt;
@@ -489,11 +489,12 @@ static void updateCrops(float dt) {
         if (PIECES[p.def].shape != SH_CROP || (p.rot & 3) == 3) continue;
         int64_t k = chestKey(p);
         bool wet = false;
-        for (int dz = -4; dz <= 4 && !wet; dz++)
-            for (int dx = -4; dx <= 4 && !wet; dx++)
+        for (int dz = -5; dz <= 5 && !wet; dz++)
+            for (int dx = -5; dx <= 5 && !wet; dx++)
                 if (liquidAt(p.x + dx, p.y - 1, p.z + dz) > 0 || liquidAt(p.x + dx, p.y, p.z + dz) > 0) wet = true;
+        if (!wet) continue;  // dry soil: the crop waits
         float& age = saplingAge[k];
-        age += acc * (wet ? 2.0f : 1.0f);
+        age += acc;
         float need = 55.0f + (hash3(p.x, p.y, p.z) % 200) / 10.0f;  // 55-75 s per stage
         if (age >= need) { age = 0; p.rot = (uint8_t)((p.rot & 3) + 1); }
     }
