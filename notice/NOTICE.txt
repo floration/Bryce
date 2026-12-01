@@ -1,21 +1,12 @@
-PLAYTEST: review fixes, brighter torches, craftable recipe list
+PLAYTEST: liquids
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v19)
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v20)
 
-FIXED
-- Items mined in caves (or under your roofs) stay where they drop instead of popping up to the surface
-- Enemy shots work underground and indoors (Frostlings in caves can hit you)
-- Hoppers/generators/machines keep their real slot counts after saving and loading (extra padded slots are spilled)
-- Campfires/beds/lamps only protect their own level (not caves below), and a mob already chasing you keeps chasing
-- Ores need a pickaxe or drill (swords no longer mine them); the Spark Blaster only harvests within normal reach
-- Auto crafter: forge/anvil recipes need that station next to it
-- Big bases with lots of fences/walls/pipes are much cheaper to update
-
-NEW
-- Birch, redwood and palm logs are their own items now and place back as the right log (all count as "log" in recipes)
-- Red sand has its own rippled texture and stays red sand; redwood and palm have their own bark
-- Gel Satchel is now the Leather Satchel
-- Torches and lamps are much brighter with a gentler falloff, so they actually light up a cave or a room
-- Crafting screen (E / table / bench): a "You can craft" list shows everything you can make right now.
-  Click one to lay it out in the grid, Shift+click to craft as many as you can. Red tiles need a Forge/Anvil nearby.
-- Ore, pine needle and gravel textures tidied up
+- Water is now its own liquid layer (not a block): you walk and swim through it, and blocks can be placed into it
+- Water sits a little lower than a full block (the sea surface too)
+- Bucket: RMB water to fill it, RMB with a water bucket to place a water source on the face you aim at
+- Placed water flows: it falls, spreads up to 4 blocks across the ground, and fills holes and channels
+- Infinite water: the sea never runs out, and a source with two sources beside it (over solid ground)
+  refills itself, so a 2x2 pool is infinitely refillable. A lone source is used up when you scoop it.
+- Digging into the ground below sea level next to the sea lets the sea in
+- You swim in any water, not just the sea

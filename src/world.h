@@ -12,7 +12,8 @@ struct Renderer;
 float terrainBase(float x, float z);    // raw procedural height
 float terrainSmooth(float x, float z);  // procedural height with set-piece flattening (generation only)
 float terrainHeight(float x, float z);  // top of the solid blocks in this column (gameplay ground)
-float groundBelow(float x, float y, float z);  // top of the first solid block at or below y (caves, overhangs)
+float groundBelow(float x, float y, float z);
+void liquidPoke(int x, int y, int z);  // a block changed: let nearby water re-flow (liquids.cpp)  // top of the first solid block at or below y (caves, overhangs)
 v3 terrainNormal(float x, float z);     // smooth normal (for slopes / placement tests)
 enum Biome { BIOME_PLAINS, BIOME_FOREST, BIOME_DESERT, BIOME_MOUNTAIN, BIOME_SNOW, BIOME_JUNGLE, BIOME_SAVANNA, BIOME_SWAMP, BIOME_COUNT };
 extern const char* BIOME_NAMES[BIOME_COUNT];

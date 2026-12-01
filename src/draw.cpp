@@ -36,6 +36,20 @@ static void boxO(const Box& b, v3 c, float gloss = 0.2f, float refl = 0, float e
     v3 ctr = (b.mn + b.mx) * 0.5f, he = (b.mx - b.mn) * 0.5f;
     addO(MESH_CUBE, translate(ctr) * scale(he), c, gloss, refl, emis);
 }
+// One water cell: its surface, plus side walls only where the neighbour holds no water (sides: +x -x +z -z).
+void drawWaterCell(int x, int y, int z, float hgt, const bool sides[4]) {
+    v3 c{(x + 0.5f) * VOX, y * VOX + hgt, (z + 0.5f) * VOX};
+    const v3 col{0.06f, 0.2f, 0.3f};
+    addB(MESH_QUAD, translate(c) * scale({VOX * 0.5f, 1, VOX * 0.5f}), col, 0.8f, 0.95f, 0, 0, 1);
+    static const float ang[4] = {PI * 0.5f, -PI * 0.5f, 0.0f, PI};
+    static const v3 off[4] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (int k = 0; k < 4; k++) {
+        if (!sides[k]) continue;
+        v3 sc = v3{(x + 0.5f) * VOX, y * VOX + hgt * 0.5f, (z + 0.5f) * VOX} + off[k] * (VOX * 0.5f);
+        m4 M = translate(sc) * rotY(ang[k]) * rotX(PI * 0.5f) * scale({VOX * 0.5f, 1, hgt * 0.5f});
+        addB(MESH_QUAD, M, col, 0.75f, 0.6f, 0, 0, 1);
+    }
+}
 // Block-textured box (UVs follow the world grid, like the terrain).
 static void boxT(const Box& b, v3 c, int tile, float gloss = 0.2f) {
     v3 ctr = (b.mn + b.mx) * 0.5f, he = (b.mx - b.mn) * 0.5f;
@@ -1064,8 +1078,9 @@ void drawWorld() {
         addB(MESH_CYL, segment(t.a, t.b, t.w), t.c, a, 0, 0, 2.5f);
         addB(MESH_CYL, segment(t.a, t.b, t.w * 3), t.c, a * 0.25f, 0, 0, 2.0f);
     }
+    drawLiquids();
     if (terrainHeight(eye.x, eye.z) < eye.y + 1.0f)  // the sea plane would slice through caves below sea level
-        addB(MESH_QUAD, translate({eye.x, SEA_LEVEL, eye.z}) * scale({3000, 1, 3000}), {0.04f, 0.16f, 0.22f}, 0.85f, 0.95f, 0, 0, 1);
+        addB(MESH_QUAD, translate({eye.x, SEA_LEVEL - VOX * 0.125f, eye.z}) * scale({3000, 1, 3000}), {0.04f, 0.16f, 0.22f}, 0.85f, 0.95f, 0, 0, 1);  // a little below a full block
     if (!dead) drawViewmodel();
 }
 

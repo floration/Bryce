@@ -307,6 +307,17 @@ int smeltResult(int item);       // ingot for a raw ore (-1 if it can't be smelt
 float fuelTime(int item);        // seconds of burning (0 = not fuel)
 void updateFurnaces(float dt);
 
+// ---------------- liquids (liquids.cpp) ----------------
+// Water is its own layer: level 1..8 per cell (8 = source). The sea is implicit, infinite source water.
+extern std::unordered_map<int64_t, uint8_t> g_liquid;
+bool isSeaWater(int x, int y, int z);
+int liquidAt(int x, int y, int z);
+void setLiquid(int x, int y, int z, int level);
+bool liquidRefills(int x, int y, int z);
+void updateLiquids(float dt);
+void drawLiquids();
+void drawWaterCell(int x, int y, int z, float hgt, const bool sides[4]);  // draw.cpp
+
 // ---------------- automation (automation.cpp) ----------------
 // Wires carry power from generators (burn fuel) and solar panels (daytime) to machines in the same network.
 // Miners break the block in front, placers place blocks in front, hoppers move items between containers.

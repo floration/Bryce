@@ -96,6 +96,7 @@ static bool keys[256], keysPrev[256];
 bool mouseL = false;
 static bool mouseR = false, mouseLPrev = false, mouseRPrev = false;
 static int g_prevHeld = -1;
+static bool g_testWater = false;
 static float g_camSky = 1.0f;
 static Piece g_testMiner{0, -9999, 0, 0, 0, 0}, g_testQuarry{0, -9999, 0, 0, 0, 0};
 static Piece g_farm[4] = {{0, -9999, 0, 0, 0, 0}};
@@ -570,7 +571,8 @@ static void updatePlayer(float dt) {
     if (keys['A']) wish -= right;
     if (g_smoke && gtime > 6) wish = fwd;
     if (len(wish) > 0) wish = norm(wish);
-    P.inWater = P.pos.y < SEA_LEVEL - PLAYER_MID && terrainHeight(P.pos.x, P.pos.z) < P.pos.y + PLAYER_H;  // not in caves under the sea level
+    P.inWater = (P.pos.y < SEA_LEVEL - PLAYER_MID && terrainHeight(P.pos.x, P.pos.z) < P.pos.y + PLAYER_H)  // the sea (not caves under it)
+             || liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + PLAYER_MID), vfloor(P.pos.z)) > 0;   // or any water you're in
     bool sprint = keys[VK_SHIFT] != 0;
     float speed = (sprint ? 15.0f : 9.0f) * (P.inWater ? 0.55f : 1.0f) * (G.sprintBoots ? 1.25f : 1.0f);
     // Slopes: walking uphill gets slower with steepness; above 60 degrees you can't climb.
@@ -880,23 +882,39 @@ static void updatePlayer(float dt) {
                 rUsed = true;
             }
         }
-        else if (heldItem() == IT_BUCKET && camF.y < -0.02f && eye.y > SEA_LEVEL) {
-            // Scoop: the water surface must be the first thing the view ray reaches, within reach.
-            float tw = (eye.y - SEA_LEVEL) / -camF.y;
-            float tb = raycastBlocks(eye, camF, tw);
-            v3 wp = eye + camF * tw;
-            if (tw < REACH && tb < 0 && terrainHeight(wp.x, wp.z) < SEA_LEVEL - 0.1f) {
-                pack[slot].item = IT_WATER_BUCKET;
-                syncInv();
-                burst(wp, {0.4f, 0.6f, 0.9f}, 12, 3, 0.08f, 0.6f, true, 0.2f);
-                audio::play(SFX_SPLASH, 0.6f, 1.2f);
+        else if (heldItem() == IT_BUCKET) {
+            // Scoop the first water source along the view (before any solid block). The sea and pools that
+            // refill (two sources beside it) never run dry; a lone source is taken.
+            float tb = raycastBlocks(eye, camF, REACH);
+            float lim = tb >= 0 ? tb : REACH;
+            for (float t = 0.3f; t < lim; t += 0.25f) {
+                v3 q = eye + camF * t;
+                int x = vfloor(q.x), y = vfloor(q.y), z = vfloor(q.z);
+                int L = liquidAt(x, y, z);
+                if (L <= 0) continue;
+                if (L == 8) {
+                    if (!isSeaWater(x, y, z) && !liquidRefills(x, y, z)) setLiquid(x, y, z, 0);
+                    pack[slot].item = IT_WATER_BUCKET;
+                    syncInv();
+                    burst(q, {0.4f, 0.6f, 0.95f}, 12, 3, 0.08f, 0.6f, true, 0.2f);
+                    audio::play(SFX_SPLASH, 0.6f, 1.2f);
+                }
                 rUsed = true;
+                break;
             }
-        } else if (heldItem() == IT_WATER_BUCKET) {  // pour it out
-            pack[slot].item = IT_BUCKET;
-            syncInv();
-            burst(eye + camF * 2.5f, {0.4f, 0.6f, 0.95f}, 30, 4, 0.1f, 0.8f, true, 0.2f);
-            audio::play(SFX_SPLASH, 0.7f, 0.9f);
+        } else if (heldItem() == IT_WATER_BUCKET) {  // place a water source in front of the face you aim at
+            int hb[3], hn[3];
+            float tb = raycastBlocks(eye, camF, REACH, hb, hn);
+            if (tb >= 0) {
+                int x = hb[0] + hn[0], y = hb[1] + hn[1], z = hb[2] + hn[2];
+                if (!solidAt(x, y, z) && pieceAtCell(x, y, z) < 0) {
+                    setLiquid(x, y, z, 8);
+                    pack[slot].item = IT_BUCKET;
+                    syncInv();
+                    burst(v3{(x + 0.5f) * VOX, (y + 0.8f) * VOX, (z + 0.5f) * VOX}, {0.4f, 0.6f, 0.95f}, 20, 3, 0.1f, 0.7f, true, 0.2f);
+                    audio::play(SFX_SPLASH, 0.7f, 0.9f);
+                }
+            }
             rUsed = true;
         }
     }
@@ -1330,6 +1348,15 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 }
             logf("biome test %d: found=%d at %.0f %.0f%c", want, found, P.pos.x, P.pos.z, 10);
         }
+        if (strstr(cmdLine, "-water")) {  // test: a water source on a raised platform spills over the edge
+            v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)};
+            v3 at = P.pos + f * 10.0f;
+            int x = vfloor(at.x), z = vfloor(at.z), y = surfaceTop(x, z);
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++) W.setBlock(R, x + dx, y, z + dz, B_STONE);  // a little 3x3 platform
+            setLiquid(x, y + 1, z, 8);
+            g_testWater = true;
+        }
         if (strstr(cmdLine, "-cave")) {  // test: stand in the nearest cavern, with a torch beside you
             bool found = false;
             for (int rr = 0; rr < 60 && !found; rr++)
@@ -1518,6 +1545,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateDrops(dt);
             updateFallingTrees(dt);
             updateFurnaces(dt);
+            updateLiquids(dt);
             updateAutomation(dt);
             g_sleepFade = std::max(0.0f, g_sleepFade - dt * 0.5f);
             updateLife(dt, night);
@@ -1595,6 +1623,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             for (auto& pc : pieces) if (PIECES[pc.def].shape == SH_SAPLING) saplings++;
             logf("farm test: logs chest %d, placer saplings %d, planted saplings %d, planks chest %d%c", count(g_farm[1], IT_WOOD),
                  count(g_farm[2], -1), saplings, count(g_farm[3], IT_PLANKS), 10);
+        }
+        if (g_shotMode && g_testWater && frame == smokeFrames - 2) {
+            int src = 0, flow = 0;
+            for (auto& kv : g_liquid) (kv.second == 8 ? src : flow)++;
+            logf("water test: %d sources, %d flowing cells%c", src, flow, 10);
         }
         if (g_shotMode && g_testQuarry.y > -9999 && frame == smokeFrames - 2) {
             Piece qc = g_testQuarry;

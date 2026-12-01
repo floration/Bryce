@@ -1,0 +1,109 @@
+// Liquids: their own layer on top of the block grid. A cell can hold water at level 1..8 (8 = a source).
+// The sea is procedural water (any open cell at or below sea level with sky above it) and is always a source,
+// so it never runs out. Water you place flows: it falls, spreads up to 4 cells sideways on the ground, and two
+// sources next to each other over solid ground make a new source (the classic infinite water pool).
+#include "game.h"
+#include <algorithm>
+#include <unordered_set>
+
+std::unordered_map<int64_t, uint8_t> g_liquid;
+static std::unordered_set<int64_t> g_pending;
+
+static int64_t lkey(int x, int y, int z) { return ((int64_t)(x & 0xfffff) << 40) ^ ((int64_t)(y & 0xfffff) << 20) ^ (int64_t)(z & 0xfffff); }
+static void lunkey(int64_t k, int& x, int& y, int& z) {
+    auto sx = [](int64_t v) { v &= 0xfffff; return (int)(v >= 0x80000 ? v - 0x100000 : v); };
+    x = sx(k >> 40); y = sx(k >> 20); z = sx(k);
+}
+
+bool isSeaWater(int x, int y, int z) {
+    if ((y + 1) * VOX > SEA_LEVEL + 0.01f) return false;  // only at or below sea level
+    if (solidAt(x, y, z)) return false;
+    return surfaceTop(x, z) <= y;  // open to the sky (not a cave under land)
+}
+int liquidAt(int x, int y, int z) {
+    auto it = g_liquid.find(lkey(x, y, z));
+    if (it != g_liquid.end()) return it->second;
+    return isSeaWater(x, y, z) ? 8 : 0;
+}
+void setLiquid(int x, int y, int z, int level) {
+    if (level <= 0) g_liquid.erase(lkey(x, y, z));
+    else g_liquid[lkey(x, y, z)] = (uint8_t)level;
+    liquidPoke(x, y, z);
+}
+void liquidPoke(int x, int y, int z) {
+    static const int D[7][3] = {{0, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (auto& d : D) g_pending.insert(lkey(x + d[0], y + d[1], z + d[2]));
+}
+// A placed source that would refill because two sources sit beside it over something to stand on.
+bool liquidRefills(int x, int y, int z) {
+    static const int H[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    int sources = 0;
+    for (auto& h : H) if (liquidAt(x + h[0], y, z + h[1]) == 8) sources++;
+    bool floor = solidAt(x, y - 1, z) || liquidAt(x, y - 1, z) == 8;
+    return sources >= 2 && floor;
+}
+
+// Work out what a cell should hold now. Returns the new level (0 = dry).
+static int flowLevel(int x, int y, int z) {
+    if (solidAt(x, y, z)) return 0;
+    if (isSeaWater(x, y, z)) return 0;  // sea cells are implicit, never stored
+    auto it = g_liquid.find(lkey(x, y, z));
+    int cur = it != g_liquid.end() ? it->second : 0;
+    if (cur == 8) return 8;                  // placed sources stay until you scoop them
+    if (liquidRefills(x, y, z)) return 8;    // infinite water
+    if (liquidAt(x, y + 1, z) > 0) return 7; // falling water
+    static const int H[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    int best = 0;
+    for (auto& h : H) {
+        int nx = x + h[0], nz = z + h[1];
+        int L = liquidAt(nx, y, nz);
+        if (L <= 0) continue;
+        // water only spreads sideways from cells that rest on something (otherwise it falls instead)
+        bool resting = L == 8 || solidAt(nx, y - 1, nz) || liquidAt(nx, y - 1, nz) > 0;
+        if (!resting) continue;
+        best = std::max(best, L == 8 ? 7 : L - 1);
+    }
+    return best >= 4 ? best : 0;  // spreads 4 cells from a source
+}
+
+void updateLiquids(float dt) {
+    static float acc = 0;
+    acc += dt;
+    if (acc < 0.2f || g_pending.empty()) return;
+    acc = 0;
+    std::vector<int64_t> work(g_pending.begin(), g_pending.end());
+    g_pending.clear();
+    int budget = 400;
+    for (int64_t k : work) {
+        if (budget-- <= 0) { g_pending.insert(k); continue; }
+        int x, y, z;
+        lunkey(k, x, y, z);
+        int want = flowLevel(x, y, z);
+        auto it = g_liquid.find(k);
+        int cur = it != g_liquid.end() ? it->second : 0;
+        if (want == cur) continue;
+        if (want <= 0) g_liquid.erase(k);
+        else g_liquid[k] = (uint8_t)want;
+        liquidPoke(x, y, z);  // neighbours re-check next tick (water advances one cell per tick)
+    }
+}
+
+// Visible water: boxes slightly lower than a block (source 7/8, flowing water lower), falling columns full height.
+void drawLiquids() {
+    for (auto& kv : g_liquid) {
+        int x, y, z;
+        lunkey(kv.first, x, y, z);
+        v3 c{(x + 0.5f) * VOX, y * VOX, (z + 0.5f) * VOX};
+        if (std::fabs(c.x - eye.x) > 140 || std::fabs(c.z - eye.z) > 140) continue;
+        bool falling = liquidAt(x, y + 1, z) > 0;
+        float hgt = falling ? VOX : VOX * 0.875f * (kv.second == 8 ? 1.0f : kv.second / 8.0f);
+        // a side wall wherever the neighbour is open air or shallower water (so steps between levels don't show gaps)
+        auto side = [&](int nx, int nz) {
+            if (solidAt(nx, y, nz)) return false;
+            int L = liquidAt(nx, y, nz);
+            return L == 0 || (L < kv.second && L < 8 && liquidAt(nx, y + 1, nz) == 0);
+        };
+        bool sides[4] = {side(x + 1, z), side(x - 1, z), side(x, z + 1), side(x, z - 1)};
+        drawWaterCell(x, y, z, hgt, sides);
+    }
+}

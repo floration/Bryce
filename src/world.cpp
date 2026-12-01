@@ -1232,6 +1232,7 @@ void World::setBlock(Renderer& r, int bx, int by, int bz, uint8_t type) {
             auto it = chunks.find(k);
             if (it != chunks.end()) remesh(r, it->second, it->second.lod == 3 ? 3 : 0);
         }
+    liquidPoke(bx, by, bz);
     (void)by;
 }
 
