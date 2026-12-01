@@ -1,0 +1,8 @@
+# Pottery tuning (seconds). Copy next to Bryce.exe as pottery.cfg to override the defaults.
+dry_seconds = 150
+steady_seconds = 90
+hard_seconds = 45
+batch = 3
+page_paper = 1
+book_paper = 3
+copy_range = 16

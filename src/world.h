@@ -59,7 +59,10 @@ enum Item { IT_WOOD, IT_STONE, IT_COPPER, IT_IRON, IT_GOLD, IT_CRYSTAL, IT_RUBY,
            IT_COPPER_BLOCK, IT_IRON_BLOCK, IT_GOLD_BLOCK, IT_CRYSTAL_BLOCK, IT_RUBY_BLOCK,
            IT_BIRCH_LOG, IT_REDWOOD_LOG, IT_PALM_LOG, IT_RED_SAND,
            IT_WHEAT_SEEDS, IT_WHEAT, IT_BREAD, IT_RAW_FISH, IT_COOKED_FISH,
-           IT_LAVA_BUCKET, IT_ASH, IT_SULFUR, IT_FLINT, IT_SMOKED_WOOD, IT_TNT, IT_COUNT };
+           IT_LAVA_BUCKET, IT_ASH, IT_SULFUR, IT_FLINT, IT_SMOKED_WOOD, IT_TNT,
+           // pottery (save v26): greenware by dryness, fired ware, shards, paper and the batch former
+           IT_POT_WET, IT_POT_LEATHER, IT_POT_DRY, IT_POT, IT_POT_WATER, IT_SHARDS, IT_PAPER, IT_FORMER, IT_COUNT };
+constexpr int IT_COUNT_V25 = IT_TNT + 1;  // items in save v25
 inline bool isLogItem(int i) { return i == IT_WOOD || i == IT_BIRCH_LOG || i == IT_REDWOOD_LOG || i == IT_PALM_LOG; }
 int foodValue(int item);  // HP restored when eaten (0 = not food)  // raw ores are smelted into ingots in a furnace
 // Resource items that can be placed as full blocks (B_AIR if not placeable).

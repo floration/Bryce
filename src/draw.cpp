@@ -644,7 +644,22 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         boxO(b, def.color * 0.7f, 0.2f);
         v3 c = (b.mn + b.mx) * 0.5f + n * 0.1f;
         auto it = chests.find(chestKey(pc));
-        if (it != chests.end() && !it->second.empty() && it->second[0].item >= 0) {
+        if (it != chests.end() && !it->second.empty() && isDocItem(it->second[0].item)) {  // a pinned page, or a book on its peg
+            bool book = docKindOf(it->second[0].item) == pot::BOOK;
+            v3 u = std::fabs(n.x) > 0.5f ? v3{0, 0, 1} : v3{1, 0, 0};
+            v3 pc0 = (b.mn + b.mx) * 0.5f + n * (book ? 0.2f : 0.08f);
+            v3 he = u * (book ? 0.42f : 0.5f) + v3{0, book ? 0.55f : 0.62f, 0} + n * (book ? 0.15f : 0.015f);
+            v3 a = pc0 - he, bb = pc0 + he;
+            Box pg{v3{std::min(a.x, bb.x), std::min(a.y, bb.y), std::min(a.z, bb.z)}, v3{std::max(a.x, bb.x), std::max(a.y, bb.y), std::max(a.z, bb.z)}};
+            boxO(pg, book ? v3{0.42f, 0.24f, 0.18f} : v3{0.92f, 0.89f, 0.8f}, 0.1f);
+            if (!book)
+                for (int l = 0; l < 5; l++) {  // lines of writing
+                    v3 lc = pc0 + n * 0.02f + v3{0, 0.4f - l * 0.2f, 0};
+                    v3 lh = u * (l == 0 ? 0.25f : 0.38f) + v3{0, 0.025f, 0} + n * 0.01f;
+                    v3 la = lc - lh, lb = lc + lh;
+                    boxO({v3{std::min(la.x, lb.x), std::min(la.y, lb.y), std::min(la.z, lb.z)}, v3{std::max(la.x, lb.x), std::max(la.y, lb.y), std::max(la.z, lb.z)}}, {0.3f, 0.26f, 0.22f}, 0.05f);
+                }
+        } else if (it != chests.end() && !it->second.empty() && it->second[0].item >= 0) {
             int id = it->second[0].item, tl = itemTile(id);
             m4 M = translate(c + n * 0.15f) * rotY((float)gtime * 0.0f + (n.x != 0 ? PI * 0.5f : 0)) * scale({0.35f, 0.35f, 0.35f});
             DL.opaque[MESH_CUBE].push_back(mkInst(M, itemColor(id), 1, 0.4f, 0.1f, tl >= 0 ? 0.0f : 0.2f, tl >= 0 ? 100.0f + tl : 0.0f));
@@ -897,6 +912,83 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         boxT({o + v3{0.55f, 0.45f, 0.55f}, o + v3{1.45f, 1.1f, 1.45f}}, def.color, TL_HOPPER, 0.5f);
         v3 c = o + v3{1, 0.6f, 1} + f * 0.75f;
         boxO({c - v3{0.22f, 0.18f, 0.22f}, c + v3{0.22f, 0.18f, 0.22f}}, def.color * 0.8f, 0.5f, 0.2f);
+        break;
+    }
+    case SH_STUDY: {  // a plank desk; the notebook and sample show on top
+        boxT({o + v3{0.1f, 1.3f, 0.25f}, o + v3{1.9f, 1.5f, 1.75f}}, def.color, TL_PLANKS, 0.15f);
+        for (int i = 0; i < 4; i++) {
+            float x = (i & 1) ? 1.7f : 0.3f, z = (i & 2) ? 1.55f : 0.45f;
+            boxT({o + v3{x - 0.1f, 0, z - 0.1f}, o + v3{x + 0.1f, 1.3f, z + 0.1f}}, def.color * 0.8f, TL_PLANKS, 0.15f);
+        }
+        auto it = chests.find(chestKey(pc));
+        if (it != chests.end() && it->second.size() >= 2) {
+            if (it->second[0].item >= 0) boxO({o + v3{0.45f, 1.5f, 0.6f}, o + v3{1.05f, 1.62f, 1.3f}}, {0.5f, 0.34f, 0.2f}, 0.15f);
+            if (it->second[1].item >= 0) {
+                int id = it->second[1].item, tl = itemTile(id);
+                DL.opaque[MESH_CUBE].push_back(mkInst(translate(o + v3{1.45f, 1.68f, 0.95f}) * scale({0.17f, 0.17f, 0.17f}), itemColor(id), 1, 0.3f, 0, 0, tl >= 0 ? 10.0f + tl : 0.0f));
+            }
+        }
+        break;
+    }
+    case SH_POTBENCH: {  // a low bench with a stone wheel
+        boxT({o + v3{0.15f, 0.85f, 0.15f}, o + v3{1.85f, 1.0f, 1.85f}}, def.color, TL_PLANKS, 0.15f);
+        for (int i = 0; i < 4; i++) {
+            float x = (i & 1) ? 1.65f : 0.35f, z = (i & 2) ? 1.65f : 0.35f;
+            boxT({o + v3{x - 0.1f, 0, z - 0.1f}, o + v3{x + 0.1f, 0.85f, z + 0.1f}}, def.color * 0.8f, TL_PLANKS, 0.15f);
+        }
+        addO(MESH_CYL, segment(o + v3{1, 1.0f, 1}, o + v3{1, 1.12f, 1}, 0.6f), {0.5f, 0.48f, 0.45f}, 0.25f);
+        addO(MESH_CYL, segment(o + v3{1, 1.12f, 1}, o + v3{1, 1.42f, 1}, 0.24f), {0.46f, 0.4f, 0.37f}, 0.45f);  // a lump of clay
+        break;
+    }
+    case SH_RACK: {  // posts, two slatted shelves; the pots darken wet and pale as they dry
+        bool ax = (pc.rot & 1) == 0;
+        auto R3 = [&](float a, float y, float b2) { return ax ? v3{a, y, b2} : v3{b2, y, a}; };
+        auto bxr = [&](float a0, float y0, float c0, float a1, float y1, float c1) {
+            v3 p0 = o + R3(a0, y0, c0), p1 = o + R3(a1, y1, c1);
+            return Box{v3{std::min(p0.x, p1.x), std::min(p0.y, p1.y), std::min(p0.z, p1.z)}, v3{std::max(p0.x, p1.x), std::max(p0.y, p1.y), std::max(p0.z, p1.z)}};
+        };
+        for (float a : {0.15f, 1.85f})
+            for (float c : {0.4f, 1.6f}) boxT(bxr(a - 0.08f, 0, c - 0.08f, a + 0.08f, 2.0f, c + 0.08f), def.color * 0.8f, TL_PLANKS, 0.15f);
+        for (float y : {0.6f, 1.45f})
+            for (int sl = 0; sl < 4; sl++) boxT(bxr(0.1f, y, 0.45f + sl * 0.33f, 1.9f, y + 0.06f, 0.6f + sl * 0.33f), def.color, TL_PLANKS, 0.15f);
+        auto it = g_pot.racks.find(chestKey(pc));
+        if (it != g_pot.racks.end())
+            for (int i = 0; i < pot::RACK_SLOTS; i++) {
+                if (it->second.s[i].item < 0) continue;
+                float fr = pot::rackFrac(it->second, i);
+                v3 col = lerp3(v3{0.36f, 0.31f, 0.28f}, v3{0.80f, 0.73f, 0.62f}, fr);
+                v3 base = o + R3(0.45f + i * 0.55f, 0.66f, 1.0f);
+                addO(MESH_CYL, segment(base, base + v3{0, 0.5f, 0}, 0.2f), col, fr < 0.5f ? 0.6f : 0.15f);  // wet clay has a sheen
+                addO(MESH_CYL, segment(base + v3{0, 0.5f, 0}, base + v3{0, 0.58f, 0}, 0.15f), col * 0.9f, 0.2f);
+            }
+        break;
+    }
+    case SH_KILN: {  // a stone kiln daubed with clay; glows and smokes while firing
+        static const v3 FR4[4] = {{0, 0, -1}, {1, 0, 0}, {0, 0, 1}, {-1, 0, 0}};
+        v3 f = FR4[pc.rot & 3];
+        auto it = g_pot.kilns.find(chestKey(pc));
+        bool firing = it != g_pot.kilns.end() && it->second.phase == pot::FIRING;
+        bool done = it != g_pot.kilns.end() && it->second.phase == pot::DONE;
+        boxT({o + v3{0.05f, 0, 0.05f}, o + v3{1.95f, 1.3f, 1.95f}}, {0.58f, 0.56f, 0.53f}, TL_COBBLE, 0.15f);
+        boxT({o + v3{0.3f, 1.3f, 0.3f}, o + v3{1.7f, 1.75f, 1.7f}}, {0.58f, 0.56f, 0.53f}, TL_COBBLE, 0.15f);
+        v3 clay = blockBaseColor(B_CLAY) * 0.95f;
+        boxT({o + v3{0.0f, 1.15f, 0.0f}, o + v3{2.0f, 1.32f, 2.0f}}, clay, TL_CLAY, 0.1f);   // clay daub band
+        boxT({o + v3{0.25f, 1.72f, 0.25f}, o + v3{1.75f, 1.82f, 1.75f}}, clay, TL_CLAY, 0.1f);
+        addO(MESH_CYL, segment(o + v3{1, 1.8f, 1}, o + v3{1, 2.35f, 1}, 0.2f), clay * 0.9f, 0.1f);  // flue
+        v3 mouth = o + v3{1, 0.45f, 1} + f * 0.97f, side = cross(v3{0, 1, 0}, f);
+        v3 he = side * 0.4f + v3{0, 0.32f, 0} + f * 0.05f;
+        v3 a = mouth - he, b2 = mouth + he;
+        float glow = firing ? 2.2f + 0.6f * std::sin((float)gtime * 7.0f + o.x) : done ? 0.25f : 0.0f;
+        boxO({v3{std::min(a.x, b2.x), std::min(a.y, b2.y), std::min(a.z, b2.z)}, v3{std::max(a.x, b2.x), std::max(a.y, b2.y), std::max(a.z, b2.z)}},
+             firing ? v3{1.0f, 0.42f, 0.12f} : v3{0.08f, 0.06f, 0.05f}, 0.2f, 0, glow);
+        if (firing && rng.f() < 0.12f) parts.push_back({o + v3{1, 2.4f, 1}, v3{rng.range(-0.2f, 0.2f), 1.4f, rng.range(-0.2f, 0.2f)}, {0.33f, 0.31f, 0.3f}, 2.2f, 2.2f, 0.16f, false, 0.0f});
+        if (done && rng.f() < 0.03f) parts.push_back({o + v3{1, 2.3f, 1}, v3{0, 0.8f, 0}, {0.75f, 0.75f, 0.75f}, 1.2f, 1.2f, 0.1f, false, 0.0f});
+        break;
+    }
+    case SH_PILE: {  // a bundle and a few things spilled beside it
+        addO(MESH_SPHERE, translate(o + v3{1, 0.35f, 1}) * scale({0.55f, 0.35f, 0.45f}), def.color, 0.15f);
+        addO(MESH_SPHERE, translate(o + v3{1, 0.68f, 1}) * scale({0.16f, 0.12f, 0.16f}), def.color * 0.75f, 0.15f);
+        boxO({o + v3{0.35f, 0, 1.3f}, o + v3{0.75f, 0.18f, 1.6f}}, {0.6f, 0.58f, 0.55f}, 0.3f);
         break;
     }
     case SH_TABLE: {
@@ -1609,6 +1701,7 @@ static const uint8_t* iconSprite(int id) {
     int key = id;
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) key = -(1000 + (int)PIECES[id - ID_PIECE].shape);
     if (isBlueprintItem(id)) key = ID_BLUEPRINT;
+    if (isDocItem(id)) key = -(2000 + docKindOf(id));  // notebook, page, book
     const uint8_t* found = nullptr;
     for (auto& sp : ICON_SPRITES)
         if (sp.id == key) { found = sp.px; break; }
@@ -1778,6 +1871,7 @@ static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<
             else for (int i = EQUIP_ARMOR; i < EQUIP_ARMOR + EQUIP_BELT; i++) if (equip[i].item < 0) { target = i; break; }
             if (target >= 0) { std::swap(equip[target], sl); syncEquip(); return; }
         }
+        if ((region == 0 || region == 1) && (g_potShape == SH_RACK || g_potShape == SH_KILN) && potteryShiftClick(sl)) return;  // pots onto the rack / into the kiln
         if ((region == 0 || region == 1) && openFurnaceKey >= 0) {  // furnace open: smeltables to the input, fuel to the fuel slot
             auto it = furnaces.find(openFurnaceKey);
             if (it != furnaces.end()) {
@@ -1842,7 +1936,272 @@ static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<
     }
 }
 
+// ---------------- pottery stations and the note reader ----------------
+static bool potBtn(float x, float y, float w, float h, const char* label, float ui, bool enabled, bool active = false) {
+    bool hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+    hRect(x, y, w, h, !enabled ? UI_WALNUT_DIM : active ? v4{0.42f, 0.33f, 0.18f, 0.95f} : hover ? withA(UI_OAK, 0.95f) : UI_WALNUT);
+    hFrame(x, y, w, h, withA(UI_BRASS, enabled ? 0.6f : 0.2f), 1.0f);
+    float ts = std::min(20 * ui, h * 0.62f);
+    hTextC(x + w / 2, y + (h - ts) / 2, ts, label, enabled ? UI_CREAM : withA(UI_CREAM, 0.4f));
+    if (hover && enabled && menuClick) { menuClick = false; audio::play(SFX_UI, 0.5f, 1.15f); return true; }
+    return false;
+}
+// Word-wrapped text; returns the height used. draw=false only measures.
+static float wrapText(float x, float y, float w, float size, const std::string& s, v4 c, bool draw = true, float clipTop = -1e9f, float clipBot = 1e9f) {
+    float lh = size * 1.25f, yy = y;
+    size_t i = 0;
+    while (i <= s.size()) {
+        size_t e = s.find('\n', i);
+        if (e == std::string::npos) e = s.size();
+        std::string para = s.substr(i, e - i), line;
+        size_t j = 0;
+        auto flush = [&]() {
+            if (draw && yy >= clipTop && yy + size <= clipBot) hText(x, yy, size, line.c_str(), c);
+            yy += lh;
+            line.clear();
+        };
+        while (j < para.size()) {
+            size_t sp = para.find(' ', j);
+            if (sp == std::string::npos) sp = para.size();
+            std::string word = para.substr(j, sp - j);
+            std::string tryl = line.empty() ? word : line + " " + word;
+            if (!line.empty() && textW(tryl.c_str(), size) > w) { flush(); line = word; }
+            else line = tryl;
+            j = sp + 1;
+        }
+        flush();
+        i = e + 1;
+    }
+    return yy - y;
+}
+static void potSlot(float x, float y, float sz, const Slot& s, const Slot*& hover, float ui, const char* tip = nullptr) {
+    bool hv = mouseX >= x && mouseX < x + sz && mouseY >= y && mouseY < y + sz;
+    hSlot(x, y, sz, hv ? UI_OAK : UI_WALNUT);
+    drawSlotContents(s, x, y, sz, ui);
+    if (hv && s.item >= 0) hover = &s;
+    else if (hv && tip) hText(mouseX + 14 * ui, mouseY + 10 * ui, 18 * ui, tip, withA(UI_CREAM, 0.9f));
+}
+static bool slotHit(float x, float y, float sz) { return mouseX >= x && mouseX < x + sz && mouseY >= y && mouseY < y + sz && (menuClick || menuRClick); }
+// One pot at a time between the cursor and a rack or kiln cell; shift sends it to the pack.
+static void greenwareCell(Slot& cell, bool shift) {
+    Slot& cur = cursorSlot;
+    if (shift && cell.item >= 0) {
+        if (potInv().room(cell.item) >= cell.count) { potInv().add(cell.item, cell.count); cell = Slot{}; }
+        else potSay("No room in your pack.", false);
+    } else if (cur.item < 0 && cell.item >= 0) { cur = cell; cell = Slot{}; }
+    else if (cur.item >= 0 && pot::isGreenware(cur.item) && cell.item < 0) { cell = Slot{cur.item, 1}; if (--cur.count <= 0) cur = Slot{}; }
+    else if (cur.item >= 0 && pot::isGreenware(cur.item) && cur.count == 1 && cell.item >= 0) std::swap(cur, cell);
+    else if (cur.item >= 0 && cur.item == cell.item && cur.count < stackMax(cur.item)) { cur.count++; cell = Slot{}; }
+    else if (cur.item >= 0) potSay("Only unfired pots go here.", false);
+    syncInv();
+    audio::play(SFX_UI, 0.4f, 1.1f);
+    menuClick = menuRClick = false;
+}
+
+static void drawPotteryPanel(float fx, float fy, float sz, float gap, float ui, bool shift, bool& overPanel, const Slot*& hover) {
+    float pw = 3 * (sz + gap) + 170 * ui, ph = 420 * ui;
+    int pi = pieceIndexByKey(g_potKey);
+    if (pi < 0) { potteryClose(); return; }
+    v3 at = pieceCenter(pieces[pi]);
+    if (len(at - P.pos) > 14.0f) { menuClose = true; return; }  // walked away
+    const char* title = g_potShape == SH_RACK ? "Drying rack" : g_potShape == SH_KILN ? "Rough kiln" : g_potShape == SH_POTBENCH ? "Potter's bench" : "Study";
+    hText(fx, fy - 32 * ui, 24 * ui, title, UI_OCHRE);
+    hPanel(fx - 8 * ui, fy - 8 * ui, pw + 16 * ui, ph + 16 * ui);
+    if (mouseX >= fx - 8 * ui && mouseX < fx + pw + 8 * ui && mouseY >= fy - 8 * ui && mouseY < fy + ph + 8 * ui) overPanel = true;
+    float y = fy;
+    char b[200];
+    if (g_potShape == SH_RACK) {
+        pot::Rack& r = g_pot.racks[g_potKey];
+        for (int i = 0; i < pot::RACK_SLOTS; i++) {
+            float x = fx + i * (sz + gap + 30 * ui);
+            if (slotHit(x, y, sz)) greenwareCell(r.s[i], shift);
+            pot::rackNormalize(r);
+            potSlot(x, y, sz, r.s[i], hover, ui, "A wet pot to dry");
+            float fr = pot::rackFrac(r, i);
+            hRect(x, y + sz + 6 * ui, sz, 8 * ui, UI_WALNUT_D);
+            v3 col = lerp3(v3{0.36f, 0.31f, 0.28f}, v3{0.86f, 0.78f, 0.62f}, fr);
+            hRect(x, y + sz + 6 * ui, sz * fr, 8 * ui, {col.x, col.y, col.z, 1});
+            const char* st = r.s[i].item < 0 ? "empty" : r.s[i].item == IT_POT_DRY ? "dry" : r.s[i].item == IT_POT_LEATHER ? "leather-hard" : "wet";
+            hText(x, y + sz + 18 * ui, 16 * ui, st, withA(UI_CREAM, 0.85f));
+        }
+        y += sz + 50 * ui;
+        int x0, y0, z0;
+        x0 = pieces[pi].x; y0 = pieces[pi].y; z0 = pieces[pi].z;
+        extern float g_rain;
+        bool rained = g_rain > 0.3f && surfaceTop(x0, z0) <= y0 + 1;
+        snprintf(b, sizeof b, "A pot dries in about %d s: dark and wet, then leather-hard, then pale and dry.", (int)pot::T.dry);
+        y += wrapText(fx, y, pw, 18 * ui, rained ? "Rain is keeping the pots wet. A roof over the rack keeps them drying." : b, rained ? v4{0.92f, 0.55f, 0.4f, 1} : withA(UI_CREAM, 0.85f));
+        y += wrapText(fx, y + 6 * ui, pw, 17 * ui, "Shift-click pots in your pack to set them on the rack. Fire only dry pots.", withA(UI_INK, 0.95f)) + 6 * ui;
+    } else if (g_potShape == SH_KILN) {
+        pot::Kiln& k = g_pot.kilns[g_potKey];
+        static int64_t seenKey = -1;
+        if (k.phase == pot::DONE && seenKey != g_potKey) { seenKey = g_potKey; potteryResultsSeen(); }
+        if (k.phase != pot::DONE) seenKey = -1;
+        for (int i = 0; i < pot::KILN_SLOTS; i++) {
+            float x = fx + i * (sz + gap + 30 * ui);
+            if (slotHit(x, y, sz)) {
+                if (k.phase == pot::IDLE) greenwareCell(k.ware[i], shift);
+                else if (k.phase == pot::DONE) {
+                    if (!pot::kilnTakeSlot(k, i, potInv()) && k.ware[i].item >= 0) potSay("No room in your pack: it waits in the kiln.", false);
+                    syncInv();
+                    audio::play(SFX_PICKUP, 0.5f, 1.1f);
+                    menuClick = menuRClick = false;
+                } else { potSay("It's firing: wait for it to cool.", false); menuClick = menuRClick = false; }
+            }
+            potSlot(x, y, sz, k.ware[i], hover, ui, k.phase == pot::IDLE ? "A dry pot to fire" : nullptr);
+            if (k.phase == pot::DONE && k.ware[i].item >= 0) hText(x, y + sz + 4 * ui, 15 * ui, pot::outcomeShort(k.outcome[i]), k.outcome[i] == pot::O_INTACT ? v4{0.70f, 0.80f, 0.50f, 1} : v4{0.92f, 0.55f, 0.4f, 1});
+        }
+        y += sz + 28 * ui;
+        // firebox
+        hText(fx, y + sz * 0.3f, 18 * ui, "Fuel", withA(UI_CREAM, 0.85f));
+        float fxs = fx + 60 * ui;
+        if (slotHit(fxs, y, sz)) {
+            Slot& cur = cursorSlot;
+            if (shift && k.fuel.item >= 0) { int left = packAdd(k.fuel.item, k.fuel.count); k.fuel.count = (int16_t)left; if (!left) k.fuel = Slot{}; }
+            else if (cur.item < 0 || pot::isKilnFuel(cur.item)) slotClick(k.fuel, menuRClick, false, 3, nullptr);
+            else potSay("The kiln burns logs.", false);
+            syncInv();
+            audio::play(SFX_UI, 0.4f, 1.1f);
+            menuClick = menuRClick = false;
+        }
+        potSlot(fxs, y, sz, k.fuel, hover, ui, "A log (one per firing)");
+        float bx = fxs + sz + 20 * ui, bw = (pw - (bx - fx) - 10 * ui) / 2;
+        bool idle = k.phase == pot::IDLE;
+        if (potBtn(bx, y, bw, 34 * ui, "Steady fire", ui, idle, k.mode == pot::STEADY)) k.mode = pot::STEADY;
+        if (potBtn(bx + bw + 8 * ui, y, bw, 34 * ui, "Hard fire", ui, idle, k.mode == pot::HARD)) k.mode = pot::HARD;
+        snprintf(b, sizeof b, k.mode == pot::HARD ? "Hard: hot and fast (%d s)" : "Steady: slow, even heat (%d s)", (int)(k.mode == pot::HARD ? pot::T.hard : pot::T.steady));
+        hText(bx, y + 40 * ui, 16 * ui, b, withA(UI_INK, 0.95f));
+        y += sz + 18 * ui;
+        if (k.phase == pot::IDLE) {
+            const char* why = pot::kilnCantStart(k);
+            if (potBtn(fx, y, pw, 40 * ui, "Light the kiln", ui, !why)) {
+                if (pot::kilnStart(k)) { potSay("The kiln is lit. It will take a while: go and do something else.", true); audio::play(SFX_HARVEST_WOOD, 0.6f, 0.6f); }
+            }
+            if (why) hText(fx, y + 46 * ui, 17 * ui, why, v4{0.92f, 0.55f, 0.4f, 1});
+            y += 72 * ui;
+        } else if (k.phase == pot::FIRING) {
+            float fr = k.tMax > 0 ? k.t / k.tMax : 0;
+            hRect(fx, y, pw, 26 * ui, UI_WALNUT_D);
+            hRect(fx, y, pw * fr, 26 * ui, {0.95f, 0.5f, 0.18f, 0.95f});
+            snprintf(b, sizeof b, "Firing (%s): %d%%, about %d s left", k.mode == pot::HARD ? "hard" : "steady", (int)(fr * 100), (int)(k.tMax - k.t + 0.99f));
+            hText(fx + 8 * ui, y + 3 * ui, 18 * ui, b, UI_CREAM);
+            y += 40 * ui;
+        } else {
+            if (potBtn(fx, y, pw, 40 * ui, "Take everything out", ui, true)) {
+                if (pot::kilnTakeAll(k, potInv()) == 0) potSay("No room in your pack: the pots wait in the kiln.", false);
+                syncInv();
+            }
+            y += 50 * ui;
+            for (int i = 0; i < pot::KILN_SLOTS; i++)
+                if (k.ware[i].item >= 0) y += wrapText(fx, y, pw, 16 * ui, std::to_string(i + 1) + ". " + pot::outcomeText(k.outcome[i]), k.outcome[i] == pot::O_INTACT ? v4{0.70f, 0.80f, 0.50f, 1} : v4{0.92f, 0.62f, 0.48f, 1});
+        }
+        y += wrapText(fx, y + 4 * ui, pw, 16 * ui, "Shift-click dry pots and logs in your pack to load them. Up to three pots per firing.", withA(UI_INK, 0.95f)) + 4 * ui;
+    } else if (g_potShape == SH_POTBENCH) {
+        snprintf(b, sizeof b, "Clay in your pack: %d", potInv().count(IT_CLAY));
+        hText(fx, y, 20 * ui, b, UI_CREAM);
+        y += 34 * ui;
+        if (potBtn(fx, y, pw, 42 * ui, "Shape a pot (1 clay)", ui, potInv().count(IT_CLAY) > 0)) potteryShape(1);
+        y += 52 * ui;
+        const char* src = methodSourceAt(at);
+        const char* why = pot::batchBlocked(potInv(), src != nullptr);
+        snprintf(b, sizeof b, "Shape %d with the former (%d clay)", pot::T.batch, pot::T.batch);
+        if (potBtn(fx, y, pw, 42 * ui, b, ui, !why)) potteryShape(pot::T.batch);
+        y += 48 * ui;
+        if (why) y += wrapText(fx, y, pw, 17 * ui, why, v4{0.92f, 0.55f, 0.4f, 1});
+        snprintf(b, sizeof b, "Method: %s", src ? (std::string("read from ") + src).c_str() : "not written anywhere here");
+        y += wrapText(fx, y + 6 * ui, pw, 17 * ui, b, src ? v4{0.70f, 0.80f, 0.50f, 1} : withA(UI_INK, 0.95f)) + 6 * ui;
+        y += wrapText(fx, y + 6 * ui, pw, 16 * ui, "Shaped pots are wet. Dry them on a rack before firing.", withA(UI_INK, 0.95f)) + 6 * ui;
+    } else if (g_potShape == SH_STUDY) {
+        auto& tab = chests[g_potKey];
+        if (tab.size() < pot::TABLE_SLOTS) tab.resize(pot::TABLE_SLOTS);
+        if (potBtn(fx, y, pw, 40 * ui, "Study", ui, tab[0].item >= 0)) { pot::Result r = pot::study(tab, g_pot, potInv()); potSay(r.msg, r.ok); syncInv(); }
+        y += 50 * ui;
+        pot::Doc* nb = docOfItem(tab[0].item);
+        if (!nb || nb->kind != pot::NOTEBOOK) {
+            y += wrapText(fx, y, pw, 17 * ui, "Put your field notebook in the first slot above and a sample beside it, then Study. "
+                                              "The sample comes back; nothing is used up. Results you fired without the notebook get written up here too.", withA(UI_INK, 0.95f));
+        } else {
+            snprintf(b, sizeof b, "Notebook entries (blank paper in your pack: %d)", potInv().count(IT_PAPER));
+            hText(fx, y, 17 * ui, b, UI_OCHRE);
+            y += 26 * ui;
+            int n = (int)nb->e.size();
+            g_potSel = std::max(0, std::min(g_potSel, n - 1));
+            for (int i = 0; i < n && i < 8; i++) {
+                float rh = 26 * ui;
+                bool hv = mouseX >= fx && mouseX < fx + pw && mouseY >= y && mouseY < y + rh;
+                hRect(fx, y, pw, rh - 2 * ui, i == g_potSel ? v4{0.36f, 0.28f, 0.16f, 0.95f} : hv ? withA(UI_OAK, 0.9f) : withA(UI_WALNUT, 0.7f));
+                hText(fx + 6 * ui, y + 3 * ui, 17 * ui, nb->e[i].title.c_str(), nb->e[i].type == pot::E_METHOD ? v4{0.70f, 0.80f, 0.50f, 1} : UI_CREAM);
+                if (hv && menuClick) { g_potSel = i; menuClick = false; audio::play(SFX_UI, 0.4f, 1.2f); }
+                y += rh;
+            }
+            if (n == 0) { hText(fx, y, 17 * ui, "(empty)", withA(UI_CREAM, 0.5f)); y += 26 * ui; }
+            y += 6 * ui;
+            float bw = (pw - 16 * ui) / 3;
+            int tableItem = tab[0].item;
+            snprintf(b, sizeof b, "Copy to page (%d)", pot::T.pagePaper);
+            if (potBtn(fx, y, bw, 36 * ui, b, ui, n > 0)) { pot::Result r = pot::copyToPage(tab, g_pot, g_potSel, potInv()); potSay(r.msg, r.ok); syncInv(); }
+            snprintf(b, sizeof b, "Bind book (%d)", pot::T.bookPaper);
+            if (potBtn(fx + bw + 8 * ui, y, bw, 36 * ui, b, ui, n > 0)) { pot::Result r = pot::bindBook(tab, g_pot, potInv()); potSay(r.msg, r.ok); syncInv(); }
+            if (potBtn(fx + 2 * (bw + 8 * ui), y, bw, 36 * ui, "Read", ui, true)) { g_readDoc = tableItem; g_readFrameKey = -1; }
+            y += 46 * ui;
+        }
+    }
+    if (g_potMsgT > 0 && !g_potMsg.empty()) wrapText(fx, std::max(y + 8 * ui, fy + ph - 70 * ui), pw, 18 * ui, g_potMsg, withA(UI_CREAM, std::min(1.0f, g_potMsgT)));
+}
+
+// The reader: a notebook, a loose page or a book, from your hand or an item frame.
+static void drawReader(float ui) {
+    pot::Doc* d = docOfItem(g_readDoc);
+    if (!d) { g_readDoc = -1; return; }
+    hRect(0, 0, HW, HH, {0.06f, 0.04f, 0.03f, 0.55f});
+    float w = std::min(HW - 40 * ui, 980 * ui), h = HH - 120 * ui, x0 = (HW - w) / 2, y0 = 50 * ui;
+    hPanel(x0, y0, w, h);
+    hRect(x0 + 18 * ui, y0 + 60 * ui, w - 36 * ui, h - 140 * ui, {0.90f, 0.86f, 0.76f, 0.97f});  // the paper
+    hTextC(HW / 2, y0 + 14 * ui, 28 * ui, pot::docName(*d).c_str(), UI_OCHRE);
+    float tx = x0 + 40 * ui, tw = w - 80 * ui, top = y0 + 72 * ui, bot = y0 + h - 92 * ui;
+    static int scroll = 0;
+    static int lastDoc = -1;
+    if (lastDoc != g_readDoc) { scroll = 0; lastDoc = g_readDoc; }
+    if (g_menuWheel != 0) { scroll = std::max(0, scroll - g_menuWheel * 3); g_menuWheel = 0; }
+    float y = top - scroll * 20 * ui;
+    const v4 ink{0.20f, 0.15f, 0.10f, 1}, inkHead{0.42f, 0.22f, 0.10f, 1}, inkGood{0.18f, 0.38f, 0.16f, 1};
+    if (d->e.empty()) wrapText(tx, y, tw, 20 * ui, d->kind == pot::NOTEBOOK ? "Nothing written yet. Study a sample at a study table." : "Blank.", ink, true, top, bot);
+    for (auto& e : d->e) {
+        y += wrapText(tx, y, tw, 22 * ui, e.title, e.type == pot::E_METHOD ? inkGood : inkHead, true, top, bot) + 2 * ui;
+        y += wrapText(tx, y, tw, 18 * ui, e.body, ink, true, top, bot) + 18 * ui;
+    }
+    float contentH = y + scroll * 20 * ui - top;
+    if (contentH > bot - top) hText(x0 + w - 230 * ui, bot + 6 * ui, 15 * ui, "mouse wheel to scroll", withA(UI_CREAM, 0.6f));
+    scroll = std::min(scroll, std::max(0, (int)((contentH - (bot - top)) / (20 * ui)) + 1));
+    float by = y0 + h - 60 * ui, bw = 260 * ui, bx = x0 + 24 * ui;
+    pot::Doc* nb = carriedNotebook();
+    if (d->kind != pot::NOTEBOOK) {
+        if (potBtn(bx, by, bw, 42 * ui, "Copy into my notebook", ui, nb != nullptr)) { pot::Result r = pot::copyInto(*nb, *d); potSay(r.msg, r.ok); }
+        if (!nb) hText(bx, by - 22 * ui, 16 * ui, "(carry a field notebook to copy this)", withA(UI_CREAM, 0.7f));
+        bx += bw + 12 * ui;
+    }
+    if (g_readFrameKey >= 0) {
+        if (potBtn(bx, by, bw, 42 * ui, "Take it down", ui, true)) {
+            auto it = chests.find(g_readFrameKey);
+            if (it != chests.end() && !it->second.empty() && it->second[0].item == g_readDoc) {
+                if (packAdd(it->second[0].item, 1) == 0) { it->second[0] = Slot{}; g_readDoc = -1; g_readFrameKey = -1; menuClose = true; }
+                else potSay("No room in your pack.", false);
+            }
+        }
+        bx += bw + 12 * ui;
+    }
+    if (potBtn(x0 + w - 24 * ui - 180 * ui, by, 180 * ui, 42 * ui, "Close", ui, true)) {
+        bool fromTable = g_potKey >= 0;
+        g_readDoc = -1;
+        g_readFrameKey = -1;
+        if (!fromTable) menuClose = true;
+    }
+    if (g_potMsgT > 0 && !g_potMsg.empty()) hTextC(HW / 2, by - 50 * ui, 18 * ui, g_potMsg.c_str(), withA(UI_CREAM, std::min(1.0f, g_potMsgT)));
+    menuClick = menuRClick = false;
+}
+
 static void drawInventoryMenu(float ui) {
+    if (g_readDoc >= 0) { drawReader(ui); if (g_readDoc >= 0) return; }
     hRect(0, 0, HW, HH, {0.06f, 0.04f, 0.03f, 0.45f});
     int cols = HOTBAR;
     float sz = 58 * ui, gap = 6 * ui, gw = cols * (sz + gap) - gap;
@@ -2001,7 +2360,8 @@ static void drawInventoryMenu(float ui) {
     }
     y = grid(pack, HOTBAR, packSize, yBack, 1, title);
     auto furnIt = openFurnaceKey >= 0 ? furnaces.find(openFurnaceKey) : furnaces.end();
-    if (furnIt != furnaces.end()) {  // furnace: input, fuel, output
+    if (g_potKey >= 0) drawPotteryPanel(x0 + gw + 50 * ui, yBack, sz, gap, ui, shift, overPanel, hover);
+    else if (furnIt != furnaces.end()) {  // furnace: input, fuel, output
         FurnaceState& fs = furnIt->second;
         float fx = x0 + gw + 50 * ui, fy = yBack;
         hText(fx, fy - 32 * ui, 24 * ui, "Furnace", UI_OCHRE);

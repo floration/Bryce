@@ -3,6 +3,7 @@
 #include "vkr.h"
 #include "world.h"
 #include "audio.h"
+#include "pottery_core.h"
 #include <string>
 #include <vector>
 
@@ -51,7 +52,8 @@ struct Player {
 // ---------------- building ----------------
 enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE, SH_TORCH, SH_LADDER,
                  SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS, SH_FENCE, SH_STONEWALL, SH_QUARRY, SH_PIPE, SH_SORTER, SH_CRAFTER, SH_TURRET, SH_BATTERY, SH_ELAMP, SH_CRATE, SH_TERMINAL, SH_EXPORTER, SH_CROP, SH_HARVESTER, SH_FISHER,
-                 SH_BPCORNER, SH_BUILDER, SH_CONSTRUCTOR, SH_COLLECTOR, SH_CLEARER };
+                 SH_BPCORNER, SH_BUILDER, SH_CONSTRUCTOR, SH_COLLECTOR, SH_CLEARER,
+                 SH_STUDY, SH_POTBENCH, SH_RACK, SH_KILN, SH_PILE };  // pottery stations and the dropped-belongings pile
 // Fences and walls join to the same kind of piece or to a solid block on each side (dx, dz).
 bool fenceConnects(const struct Piece& p, int dx, int dz);
 // Wall-mounted pieces (torch, ladder): rot 0-3 = the wall face normal (-z, +x, +z, -x), 4 = standing on the floor.
@@ -301,7 +303,7 @@ bool safeZone(v3 p, float extra, v3* centre);
 extern bool hasBedSpawn;
 
 // ---------------- inventory (inventory.cpp) ----------------
-struct Slot { int16_t item = -1; int16_t count = 0; };
+#include "slot.h"  // struct Slot
 struct Drop { v3 p, v; int item, count; float t; };
 extern std::vector<Slot> pack;   // backpack slots
 extern int packSize;
@@ -392,3 +394,38 @@ void saveSettings();
 void applySettings();
 extern int pauseAction;        // set by the pause screen: 1 resume, 2 settings, 3 new world, 4 quit
 extern bool pauseClick, menuMouseDown;
+
+// ---------------- pottery and field notes (pottery.cpp; rules in pottery_core.cpp) ----------------
+extern pot::State g_pot;
+extern int64_t g_potKey;      // open pottery station (-1 none)
+extern int g_potShape;        // its shape
+extern int g_readDoc;         // document open in the reader (item id, -1 none)
+extern int64_t g_readFrameKey;  // the item frame it hangs in (-1: from the pack)
+extern int g_potSel;          // notebook entry picked at the study table
+extern std::string g_potMsg;
+extern float g_potMsgT;
+void potSay(const std::string& s, bool good);
+pot::Inv& potInv();
+pot::Doc* docOfItem(int item);
+const char* docItemName(int item);
+int docKindOf(int item);
+int newNotebookItem();
+pot::Doc* carriedNotebook();
+const char* methodSourceAt(v3 at);  // where the verified method can be read at this spot (nullptr: nowhere)
+void potteryPieceGone(const Piece& pc);
+bool potteryStationShape(int sh);
+int potteryUse(int pieceIdx);  // 1 open its screen, 2 used directly, 0 not pottery
+void potteryClose();
+bool potteryShiftClick(Slot& sl);
+void potteryShape(int n);
+bool potteryFill();
+bool potteryPour();
+void updatePottery(float dt);
+void potteryResultsSeen();
+void potteryHint();
+void potteryDeathPile();
+void potteryNewWorld(v3 spawn);
+void potteryStarterKit();
+void potteryFixture();
+void potterySave(FILE* f);
+bool potteryLoad(FILE* f);

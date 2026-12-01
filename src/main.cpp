@@ -334,7 +334,7 @@ void hurtPlayer(float dmg, v3 dir) {
         dead = true;
         deathT = 4.0f;
         msg("You were knocked out!", {1, 0.4f, 0.3f});
-        for (int i = IT_WOOD; i <= IT_STONE; i++) packRemove(i, inv[i] / 5);  // lose a share of common materials
+        potteryDeathPile();  // everything carried and worn stays together in a pile where you fell
     }
 }
 
@@ -861,6 +861,7 @@ static void updatePlayer(float dt) {
     bool trigR = mouseR || (g_smoke && ((int)(gtime * 3)) % 5 == 0);
     hudRes = nullptr;
     hudHint.clear();
+    potteryHint();
     if (g_pickReq) { g_pickReq = false; pickAimed(); }  // middle click: pick block
     // LMB: attack mobs in reach, otherwise harvest trees/rocks, otherwise mine the block or piece you aim at.
     if (toolSwap < 0.3f) {
@@ -898,7 +899,7 @@ static void updatePlayer(float dt) {
     }
     if (!trigR) rUsed = false;
     if (rPress && !g_smoke) {
-        int ci;
+        int ci, pu = 0;
         bool sneak = g_crouch > 0.5f;  // crouching: never use things, always place
         if (!sneak && toggleDoorAimed(false)) rUsed = true;
         else if (!sneak && (ci = aimedChest()) >= 0) {
@@ -929,10 +930,18 @@ static void updatePlayer(float dt) {
             openChestKey = -1;
             g_openInventory = true;
             rUsed = true;
+        } else if (!sneak && ((ci = aimedShape(SH_STUDY)) >= 0 || (ci = aimedShape(SH_POTBENCH)) >= 0 || (ci = aimedShape(SH_RACK)) >= 0 ||
+                              (ci = aimedShape(SH_KILN)) >= 0 || (ci = aimedShape(SH_PILE)) >= 0) && (pu = potteryUse(ci)) > 0) {  // pottery stations, dropped belongings
+            if (pu == 1) g_openInventory = true;
+            rUsed = true;
         } else if (!sneak && (ci = aimedShape(SH_FRAME)) >= 0) {  // item frames: put the held item in, or take what's shown out
             auto& c = chests[chestKey(pieces[ci])];
             if (c.empty()) c.resize(1);
-            if (c[0].item >= 0) { dropItem(pieceCenter(pieces[ci]), c[0].item, c[0].count); c[0] = Slot{}; }
+            if (isDocItem(c[0].item)) {  // a pinned page or a book: read it (take it down from the reader)
+                g_readDoc = c[0].item;
+                g_readFrameKey = chestKey(pieces[ci]);
+                g_openInventory = true;
+            } else if (c[0].item >= 0) { dropItem(pieceCenter(pieces[ci]), c[0].item, c[0].count); c[0] = Slot{}; }
             else if (heldItem() >= 0) { c[0].item = (int16_t)heldItem(); c[0].count = 1; takeHeld(1); }
             audio::play(SFX_UI, 0.5f, 1.1f);
             rUsed = true;
@@ -964,6 +973,14 @@ static void updatePlayer(float dt) {
             g_openInventory = true;
             rUsed = true;
         } else if (!sneak && openChest()) rUsed = true;
+        else if (isDocItem(heldItem()) && heldItem() != ID_NEW_NOTEBOOK) {  // read the notebook, page or book in your hand
+            g_readDoc = heldItem();
+            g_readFrameKey = -1;
+            g_openInventory = true;
+            rUsed = true;
+        } else if (heldItem() == IT_POT && potteryFill()) rUsed = true;  // the water test
+        else if (heldItem() == IT_POT_WATER && !potteryFill()) { potteryPour(); rUsed = true; }
+        else if (heldItem() == IT_POT_WATER) rUsed = true;
         else if (curTool() == T_ROD) {  // fishing: cast, or reel in (a catch if it's biting)
             Bobber& b = g_bobber;
             if (!b.active) {
@@ -1614,14 +1631,17 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     } else if (loadGame()) {
         msg("Welcome back.", {1, 0.9f, 0.6f});
     } else {
-        msg("Welcome to Bryce. Grab a stick and survive.", {1, 0.9f, 0.6f});
+        potteryNewWorld(spawnPoint);
+        msg("Welcome to Bryce. Find clay on the riverbank: study it, shape a pot, dry it, fire it.", {1, 0.9f, 0.6f});
     }
+    if (strstr(cmdLine, "-pottery")) potteryFixture();
     W.update(R, P.pos, gtime, 4000);
     if (!strstr(cmdLine, "-cave")) P.pos.y = std::max(P.pos.y, terrainHeight(P.pos.x, P.pos.z));
     bool audioOk = audio::init();
     logf("audio: %s\n", audioOk ? "ok" : "unavailable");
     loadSettings();
     applySettings();
+    if (pot::loadTuning((exeDir() + "pottery.cfg").c_str())) logf("pottery.cfg: dry %.0fs, steady %.0fs, hard %.0fs\n", pot::T.dry, pot::T.steady, pot::T.hard);
 
     LARGE_INTEGER freq, last, now;
     QueryPerformanceFrequency(&freq);
@@ -1687,7 +1707,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             openChestKey = -1;
             if (wasSettings) saveSettings(); else setCapture(true);
         }
-        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 2; openFurnaceKey = -1; g_terminalKey = -1; }
+        if (!(menuOpen && menuMode == 2)) { returnCursor(); returnCraftGrid(); craftN = 2; openFurnaceKey = -1; g_terminalKey = -1; potteryClose(); }
         if (pressed(VK_F11)) { toggleFullscreen(); S.fullscreen = g_fullscreen; saveSettings(); }
         if (pressed(VK_F1)) showHelp = !showHelp;
         if (pressed(VK_F7)) {  // cycle weather for testing: natural -> each state -> natural
@@ -1736,6 +1756,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateFallingTrees(dt);
             profMark(1);
             updateFurnaces(dt);
+            updatePottery(dt);
             updateLiquids(dt);
             updateFire(dt);
             updateBobber(dt);
@@ -2197,6 +2218,45 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             bool a2 = toggleDoorAimed(), o2 = pieces.back().open;
             logf("door self-test: toggle1=%d open=%d toggle2=%d open=%d\n", a1, o1, a2, o2);
             pieces.pop_back();
+        }
+        if (g_smoke && !g_shotMode && frame == 40) {
+            // Self-test: the pottery stations in front of the camera (they stay, so they get drawn), and one
+            // pot through study, rack, kiln and the water test using the game's own backpack.
+            v3 f{std::sin(P.yaw), 0, -std::cos(P.yaw)}, rt{std::cos(P.yaw), 0, std::sin(P.yaw)};
+            int placed = 0;
+            for (int i = 0, k = 0; i < PIECE_COUNT; i++) {
+                if (!potteryStationShape(PIECES[i].shape) && PIECES[i].shape != SH_PILE) continue;
+                v3 at = P.pos + f * 9.0f + rt * (float)((k++ - 2) * 3);
+                Piece pc{};
+                pc.def = (uint8_t)i;
+                pc.x = (int)std::floor(at.x / CELL); pc.z = (int)std::floor(at.z / CELL);
+                pc.y = surfaceTop(pc.x, pc.z);
+                pc.rot = 2;
+                if (pieceAtCell(pc.x, pc.y, pc.z) >= 0) continue;
+                pieces.push_back(pc);
+                placed++;
+                if (PIECES[i].shape == SH_PILE) chests[chestKey(pc)] = std::vector<Slot>{Slot{(int16_t)IT_CLAY, 2}};
+                if (PIECES[i].shape == SH_RACK) { auto& r = g_pot.racks[chestKey(pc)]; pot::rackPut(r, IT_POT_WET); pot::rackPut(r, IT_POT_LEATHER); pot::rackPut(r, IT_POT_DRY); }
+                if (PIECES[i].shape == SH_KILN) { auto& kl = g_pot.kilns[chestKey(pc)]; pot::kilnLoad(kl, IT_POT_DRY); kl.fuel = Slot{(int16_t)IT_WOOD, 2}; pot::kilnStart(kl); }
+            }
+            int clay0 = inv[IT_CLAY];
+            packAdd(IT_CLAY, 3);
+            std::vector<Slot> table(pot::TABLE_SLOTS);
+            int nb = newNotebookItem();
+            table[0] = Slot{(int16_t)nb, 1};
+            table[1] = Slot{(int16_t)IT_CLAY, 1};
+            pot::Result st = pot::study(table, g_pot, potInv());
+            pot::Result sh = pot::shapePots(potInv(), 1, false);
+            pot::Kiln k;
+            pot::kilnLoad(k, IT_POT_DRY);
+            k.fuel = Slot{(int16_t)IT_WOOD, 1};
+            pot::kilnStart(k);
+            pot::kilnTick(k, pot::T.steady, g_pot.trials);
+            int got = pot::kilnTakeAll(k, potInv());
+            pot::Result wt = pot::waterTest(g_pot, docOfItem(nb));
+            (void)wt;
+            logf("pottery self-test: %d stations placed, study=%d shape=%d fired=%d intact=%d method=%d clay %d->%d\n", placed, st.ok, sh.ok, got,
+                 inv[IT_POT], docOfItem(nb) && pot::docHasMethod(*docOfItem(nb)), clay0, inv[IT_CLAY]);
         }
         if (g_smoke && frame >= smokeFrames) {
             logf("smoke test ok: %d frames, %.1f fps, %zu chunks, %zu mobs, %zu pieces, boss %d\n", frame, g_fps, W.chunks.size(), mobs.size(), pieces.size(), boss.active ? boss.kind : -1);

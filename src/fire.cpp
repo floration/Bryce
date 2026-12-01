@@ -26,7 +26,7 @@ static const int D6[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0
 static bool woodenShape(int sh) {
     switch (sh) {
     case SH_DOOR: case SH_CHEST: case SH_BED: case SH_TABLE: case SH_LADDER: case SH_FRAME: case SH_CANVAS:
-    case SH_FENCE: case SH_SAPLING: case SH_CROP: case SH_CRATE: case SH_WORKBENCH: return true;
+    case SH_FENCE: case SH_SAPLING: case SH_CROP: case SH_CRATE: case SH_WORKBENCH: case SH_STUDY: case SH_POTBENCH: case SH_RACK: return true;
     default: return false;
     }
 }

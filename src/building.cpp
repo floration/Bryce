@@ -9,7 +9,8 @@
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
                 P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER,
-                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY, P_ELAMP, P_CRATE, P_TERMINAL, P_EXPORTER, P_CROP, P_HARVESTER, P_FISHER, P_BPCORNER, P_BUILDER, P_CONSTRUCTOR, P_COLLECTOR, P_CLEARER };
+                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY, P_ELAMP, P_CRATE, P_TERMINAL, P_EXPORTER, P_CROP, P_HARVESTER, P_FISHER, P_BPCORNER, P_BUILDER, P_CONSTRUCTOR, P_COLLECTOR, P_CLEARER,
+                P_STUDY, P_POTBENCH, P_RACK, P_KILN, P_PILE };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -59,6 +60,11 @@ const PieceDef PIECES[] = {
     {"Constructor", SH_CONSTRUCTOR, {0.62f, 0.62f, 0.66f}, -1, 0},
     {"Collector", SH_COLLECTOR, {0.62f, 0.62f, 0.66f}, -1, 0},
     {"Clearing machine", SH_CLEARER, {0.62f, 0.62f, 0.66f}, -1, 0},
+    {"Study table", SH_STUDY, {0.66f, 0.48f, 0.29f}, -1, 0},
+    {"Potter's bench", SH_POTBENCH, {0.6f, 0.44f, 0.27f}, -1, 0},
+    {"Drying rack", SH_RACK, {0.62f, 0.46f, 0.28f}, -1, 0},
+    {"Rough kiln", SH_KILN, {0.55f, 0.52f, 0.48f}, -1, 0},
+    {"Dropped belongings", SH_PILE, {0.5f, 0.38f, 0.26f}, -1, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -95,6 +101,7 @@ v3 mineCell{0, 0, 0};
 
 const char* itemName(int id) {
     if (id >= 0 && id < IT_COUNT) return ITEM_NAMES[id];
+    if (isDocItem(id)) return docItemName(id);
     if (isToolItem(id)) return TOOLS[id - ID_TOOL].name;
     if (isBlueprintItem(id)) {
         static std::string nm;
@@ -135,6 +142,7 @@ v3 itemColor(int id) {
     if (id >= 0 && id < IT_COUNT) return itemBlock(id) != B_AIR ? blockBaseColor(itemBlock(id)) : ITEM_COLORS[id];
     if (isToolItem(id)) return TOOLS[id - ID_TOOL].color;
     if (isBlueprintItem(id)) return {0.35f, 0.55f, 0.75f};
+    if (isDocItem(id)) { int k = docKindOf(id); return k == pot::NOTEBOOK ? v3{0.5f, 0.34f, 0.2f} : k == pot::BOOK ? v3{0.42f, 0.24f, 0.18f} : v3{0.92f, 0.89f, 0.8f}; }
     if (isPieceItem(id) && id - ID_PIECE < PIECE_COUNT) return PIECES[id - ID_PIECE].color;
     if (isArmorItem(id)) {
         static const v3 C[5] = {{0.5f, 1.0f, 0.4f}, {0.95f, 0.55f, 0.3f}, {0.8f, 0.83f, 0.9f}, {0.45f, 0.9f, 1.0f}, {0.62f, 0.4f, 0.24f}};
@@ -238,6 +246,11 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_WIRE: out.push_back({o + v3{0.6f, 0, 0.6f}, o + v3{1.4f, 0.16f, 1.4f}}); break;
     case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: case SH_BUILDER: case SH_CONSTRUCTOR: case SH_COLLECTOR: case SH_CLEARER: out.push_back({o, o + v3{2, 2, 2}}); break;
     case SH_BPCORNER: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.0f, 1.5f}}); break;
+    case SH_STUDY: out.push_back({o + v3{0.1f, 0, 0.25f}, o + v3{1.9f, 1.5f, 1.75f}}); break;
+    case SH_POTBENCH: out.push_back({o + v3{0.15f, 0, 0.15f}, o + v3{1.85f, 1.2f, 1.85f}}); break;
+    case SH_RACK: out.push_back({o + v3{0.1f, 0, 0.35f}, o + v3{1.9f, 2.0f, 1.65f}}); break;
+    case SH_KILN: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_PILE: out.push_back({o + v3{0.35f, 0, 0.35f}, o + v3{1.65f, 0.7f, 1.65f}}); break;
     case SH_TURRET: out.push_back({o + v3{0.15f, 0, 0.15f}, o + v3{1.85f, 2, 1.85f}}); break;
     case SH_PIPE: out.push_back({o + v3{0.6f, 0.6f, 0.6f}, o + v3{1.4f, 1.4f, 1.4f}}); break;
     case SH_FENCE: case SH_STONEWALL: {  // a post plus an arm toward each joined neighbour
@@ -278,7 +291,7 @@ void gatherBoxes(v3 p, float rad, std::vector<Box>& out) {
     for (auto& pc : pieces) {
         v3 c = pieceCenter(pc);
         PieceShape sh = PIECES[pc.def].shape;
-        if (sh == SH_TORCH || sh == SH_LADDER || sh == SH_SAPLING || sh == SH_CROP || sh == SH_WIRE || sh == SH_FRAME || sh == SH_CANVAS) continue;  // no collision: walk through torches, wires and saplings, climb ladders
+        if (sh == SH_TORCH || sh == SH_LADDER || sh == SH_SAPLING || sh == SH_CROP || sh == SH_WIRE || sh == SH_FRAME || sh == SH_CANVAS || sh == SH_PILE) continue;  // no collision: walk through torches, wires and saplings, climb ladders
         if (std::fabs(c.x - p.x) >= rad + 2 || std::fabs(c.z - p.z) >= rad + 2) continue;
         size_t first = out.size();
         pieceBoxes(pc, out);
@@ -455,6 +468,7 @@ Recipe RECIPES[] = {
     {"Crystals x9", "Back out of a crystal block", ST_HAND, "x", RK_ITEM, IT_CRYSTAL, 0, 9},
     {"Rubies x9", "Back out of a ruby block", ST_HAND, "r", RK_ITEM, IT_RUBY, 0, 9},
     {"Item frame", "Hang on a wall, RMB to show an item", ST_HAND, "KKK/KUK/KKK", RK_ITEM, PI_(P_FRAME), 0, 1},
+    {"Item frame (plank back)", "Hang on a wall: show an item, or pin up a page or a book", ST_HAND, "KKK/KPK/KKK", RK_ITEM, PI_(P_FRAME), 0, 1},
     {"Painting canvas", "Hang on a wall: a random painting", ST_HAND, "UU/UU", RK_ITEM, PI_(P_CANVAS), 0, 1},
     {"Leather helmet", "+6 max HP (wear it)", ST_HAND, "UUU/U.U", RK_ITEM, ARMOR_ITEM(5, 0), 0, 1},
     {"Leather chestplate", "+12 max HP (wear it)", ST_HAND, "U.U/UUU/UUU", RK_ITEM, ARMOR_ITEM(5, 1), 0, 1},
@@ -472,6 +486,14 @@ Recipe RECIPES[] = {
     {"Stone door", "Two blocks tall", ST_HAND, "BB/BB/BB", RK_ITEM, PI_(P_STONE_DOOR), 0, 1},
     {"Bed", "Sets your respawn point", ST_HAND, "EEE/PPP", RK_ITEM, PI_(P_BED), 0, 1},
     {"Furnace", "Smelts raw ore into ingots (RMB it)", ST_HAND, "SSS/S.S/SSS", RK_ITEM, PI_(P_FURNACE), 0, 1},
+    {"Study table", "Lay your notebook and a sample on it and study; copy notes onto pages, bind books", ST_HAND, "PP/KK", RK_ITEM, PI_(P_STUDY), 0, 1},
+    {"Potter's bench", "Shape a pot from one clay (RMB it)", ST_HAND, "KS/PP", RK_ITEM, PI_(P_POTBENCH), 0, 1},
+    {"Drying rack", "Holds three pots while they dry (keep it out of the rain)", ST_HAND, "KKK/K.K", RK_ITEM, PI_(P_RACK), 0, 1},
+    {"Rough kiln", "Stone daubed with clay: fires pots with one log", ST_HAND, "aSa/S.S/SSS", RK_ITEM, PI_(P_KILN), 0, 1},
+    {"Pot former", "A wooden form: shape three pots at once, once you know the method", ST_HAND, "P/K", RK_ITEM, IT_FORMER, 0, 1},
+    {"Paper x3 (birch bark)", "Thin sheets peeled from birch logs", ST_HAND, "b/b", RK_ITEM, IT_PAPER, 0, 3},
+    {"Paper x3 (reeds)", "Reeds pressed flat and dried", ST_HAND, "eee", RK_ITEM, IT_PAPER, 0, 3},
+    {"Field notebook", "A blank notebook for your observations", ST_HAND, "pp/pK", RK_ITEM, ID_NEW_NOTEBOOK, 0, 1},
     {"Shears", "Collect grass, flowers, bushes and reeds", ST_HAND, "I./.I", RK_TOOL, T_SHEARS, 0},
     {"Forge", "Copper and iron gear are made next to it", ST_HAND, "SSS/C.C/SSS", RK_ITEM, PI_(P_FORGE), 0, 1},
     {"Arcane Anvil", "Crystal gear is made next to it", ST_FORGE, "III/.X./GGG", RK_ITEM, PI_(P_ANVIL), 2, 1},
@@ -518,6 +540,7 @@ static int letterItem(char c) {
     switch (c) {
     case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH; case 'W': return IT_GLASS; case 'N': return IT_BONE; case 'J': return IT_BONE_BLOCK; case 'U': return IT_LEATHER; case 'Z': return ID_PIECE + P_TABLE; case 'Q': return IT_WHEAT; case 'F': return ID_TOOL + T_ROD; case 'V': return IT_SULFUR; case 'M': return IT_GRAVEL; case 'f': return IT_FLINT;
     case 'c': return IT_COPPER_BLOCK; case 'i': return IT_IRON_BLOCK; case 'g': return IT_GOLD_BLOCK; case 'x': return IT_CRYSTAL_BLOCK; case 'r': return IT_RUBY_BLOCK; case 'H': return ID_PIECE + P_CHEST;
+    case 'a': return IT_CLAY; case 'b': return IT_BIRCH_LOG; case 'e': return ID_PLANT + 8; case 'p': return IT_PAPER;
     case 'C': return IT_COPPER; case 'I': return IT_IRON; case 'G': return IT_GOLD; case 'X': return IT_CRYSTAL;
     case 'R': return IT_RUBY; case 'E': return IT_GEL; case 'Y': return IT_BERRY; case 'D': return IT_DIRT; case 'A': return IT_SAND;
     default: return -1;
@@ -535,7 +558,7 @@ static struct RecipeInit {
                 if (row < 3 && col < 3) {
                     r.cells[row * 3 + col] = letterItem(*p);
                     int it = letterItem(*p);
-                    if (it >= 0) r.cost[it]++;
+                    if (it >= 0 && it < IT_COUNT) r.cost[it]++;
                 }
                 col++;
                 r.pw = std::max(r.pw, col);
@@ -582,13 +605,18 @@ bool craftFromGrid(std::vector<Slot>& grid, int n, bool toCursor) {
     if (i < 0 || *recipeBlocked(i)) return false;
     const Recipe& r = RECIPES[i];
     if (r.kind == RK_ITEM) {
+        int out = r.value;
+        if (out == ID_NEW_NOTEBOOK) {  // every notebook is its own document
+            if (toCursor && cursorSlot.item >= 0) return false;
+            out = newNotebookItem();
+        }
         if (toCursor) {
-            if (cursorSlot.item >= 0 && (cursorSlot.item != r.value || cursorSlot.count + r.count > stackMax(r.value))) return false;
-            cursorSlot.item = (int16_t)r.value;
+            if (cursorSlot.item >= 0 && (cursorSlot.item != out || cursorSlot.count + r.count > stackMax(out))) return false;
+            cursorSlot.item = (int16_t)out;
             cursorSlot.count = (int16_t)(cursorSlot.count + r.count);
         } else {
-            int left = packAdd(r.value, r.count);
-            if (left > 0) { dropItem(P.pos, r.value, left); }
+            int left = packAdd(out, r.count);
+            if (left > 0) { dropItem(P.pos, out, left); }
         }
     }
     for (int k = 0; k < n * n; k++)
@@ -734,7 +762,7 @@ static void removeDecor(Decor* d) {
 static bool fullCubeShape(PieceShape s) {
     switch (s) {
     case SH_BLOCK: case SH_VOXEL: case SH_TABLE: case SH_FURNACE: case SH_GENERATOR: case SH_SOLAR: case SH_MINER:
-    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: case SH_BUILDER: case SH_CONSTRUCTOR: case SH_COLLECTOR: case SH_CLEARER: return true;
+    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: case SH_CRATE: case SH_TERMINAL: case SH_EXPORTER: case SH_HARVESTER: case SH_FISHER: case SH_BUILDER: case SH_CONSTRUCTOR: case SH_COLLECTOR: case SH_CLEARER: case SH_KILN: return true;
     default: return false;
     }
 }
@@ -877,7 +905,8 @@ void burnPiece(int idx, bool ash) {
     if (idx < 0 || idx >= (int)pieces.size()) return;
     const Piece pc = pieces[idx];
     PieceShape sh = PIECES[pc.def].shape;
-    if (sh == SH_CHEST || sh == SH_FRAME || machineSlots(sh)) spillChest(pc);
+    if (sh == SH_CHEST || sh == SH_FRAME || sh == SH_STUDY || sh == SH_PILE || machineSlots(sh)) spillChest(pc);
+    potteryPieceGone(pc);
     if (sh == SH_SAPLING || sh == SH_CROP) saplingAge.erase(chestKey(pc));
     pieces.erase(pieces.begin() + idx);
     if (ash) dropItem(pieceCenter(pc), IT_ASH, 1);
@@ -1093,7 +1122,7 @@ bool mineAimed(float dt) {
     const char* name;
     if (a.piece) {
         pd = &PIECES[pieces[a.pidx].def];
-        stony = pd->tile == TL_STONE || pd->tile == TL_BRICKS || pd->shape == SH_FORGE || pd->shape == SH_ANVIL || pd == &PIECES[P_STONE_DOOR];
+        stony = pd->tile == TL_STONE || pd->tile == TL_BRICKS || pd->shape == SH_FORGE || pd->shape == SH_ANVIL || pd->shape == SH_KILN || pd == &PIECES[P_STONE_DOOR];
         hard = stony ? 1.4f : (pd->shape == SH_TORCH || pd->shape == SH_CROP || pd->shape == SH_SAPLING ? 0.05f : (pd->shape == SH_LADDER || pd->shape == SH_FRAME || pd->shape == SH_CANVAS) ? 0.3f : 0.8f);
         name = pd->name;
     } else {
@@ -1135,7 +1164,8 @@ bool mineAimed(float dt) {
     audio::play(SFX_BREAK, 0.6f, stony ? 1.1f : 0.8f);
     if (a.piece) {
         const Piece pc = pieces[a.pidx];
-        if (PIECES[pc.def].shape == SH_CHEST || PIECES[pc.def].shape == SH_FRAME || machineSlots(PIECES[pc.def].shape)) spillChest(pc);
+        if (PIECES[pc.def].shape == SH_CHEST || PIECES[pc.def].shape == SH_FRAME || PIECES[pc.def].shape == SH_STUDY || PIECES[pc.def].shape == SH_PILE || machineSlots(PIECES[pc.def].shape)) spillChest(pc);
+        potteryPieceGone(pc);
         if (PIECES[pc.def].shape == SH_SAPLING) saplingAge.erase(chestKey(pc));
         if (PIECES[pc.def].shape == SH_FURNACE) {
             auto it = furnaces.find(chestKey(pc));
@@ -1145,6 +1175,7 @@ bool mineAimed(float dt) {
             }
         }
         pieces.erase(pieces.begin() + a.pidx);
+        if (PIECES[pc.def].shape == SH_PILE) return true;  // the pile itself is nothing to pick up
         if (PIECES[pc.def].shape == SH_CROP) {  // ripe wheat gives grain and seeds back; green wheat just its seed
             saplingAge.erase(chestKey(pc));
             v3 at = pieceCenter(pc) - v3{0, 0.4f, 0};
@@ -1182,7 +1213,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 25;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 26;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -1247,6 +1278,11 @@ void saveGame() {
     n = (uint32_t)g_blueprints.size();
     W1(f, n);
     for (auto& bp : g_blueprints) { uint32_t len = (uint32_t)bp.size(); W1(f, len); fwrite(bp.data(), 1, len, f); }
+    // v26: items lying on the ground, then pottery (racks, kilns, trials, written documents)
+    n = (uint32_t)drops.size();
+    W1(f, n);
+    for (auto& d : drops) W1(f, d);
+    potterySave(f);
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -1255,7 +1291,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 20;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 26;  // (was <= 20: saves v21-v25 were silently not loaded)
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
@@ -1292,7 +1328,7 @@ bool loadGame() {
         G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
         G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
     }
-    for (int i = 0; ok && i < (ver >= 25 ? (int)IT_COUNT : ver >= 23 ? (int)IT_LAVA_BUCKET : ver >= 22 ? (int)IT_RAW_FISH : ver >= 19 ? (int)IT_WHEAT_SEEDS : ver >= 18 ? 36 : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 26 ? (int)IT_COUNT : ver >= 25 ? (int)IT_COUNT_V25 : ver >= 23 ? (int)IT_LAVA_BUCKET : ver >= 22 ? (int)IT_RAW_FISH : ver >= 19 ? (int)IT_WHEAT_SEEDS : ver >= 18 ? 36 : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {
@@ -1404,6 +1440,8 @@ bool loadGame() {
     g_liquid.clear();
     g_battery.clear();
     g_blueprints.clear();
+    g_pot.clear();
+    potteryClose();
     if (ok && ver >= 14) {
         uint32_t ne = 0;
         if (R1(f, ne)) for (uint32_t i = 0; ok && i < ne; i++) { Slot sl; ok = R1(f, sl); if (ok && i < equip.size()) equip[i] = sl; }
@@ -1417,6 +1455,12 @@ bool loadGame() {
         if (ok && ver >= 21 && R1(f, nb)) for (uint32_t i = 0; ok && i < nb; i++) { int64_t k; float c; ok = R1(f, k) && R1(f, c); if (ok) g_battery[k] = c; }
         uint32_t nbp = 0;
         if (ok && ver >= 24 && R1(f, nbp)) for (uint32_t i = 0; ok && i < nbp; i++) { uint32_t len = 0; ok = R1(f, len) && len < (1u << 24); if (!ok) break; std::string bp(len, ' '); ok = fread(&bp[0], 1, len, f) == len; if (ok) g_blueprints.push_back(bp); }
+        uint32_t nd = 0;
+        if (ok && ver >= 26 && R1(f, nd) && nd < 100000) {
+            drops.clear();
+            for (uint32_t i = 0; ok && i < nd; i++) { Drop d; ok = R1(f, d); if (ok) drops.push_back(d); }
+            ok = ok && potteryLoad(f);
+        }
     } else {
         // v13 and older: armor was a tier and boots were flags. Wear the matching pieces and trinkets instead.
         if (G.armor > 0 && G.armor <= 4)
@@ -1475,6 +1519,7 @@ bool loadGame() {
     auto benchToTable = [](std::vector<Slot>& v) { for (auto& sl : v) if (sl.item == ID_PIECE + P_WORKBENCH) sl.item = ID_PIECE + P_TABLE; };
     benchToTable(pack);
     for (auto& kv : chests) benchToTable(kv.second);
+    if (ok && ver < 26) potteryStarterKit();  // older worlds: a notebook and paper to start the pottery loop
     syncInv();
     fclose(f);
     if (!ok) logf("save file damaged, partially loaded\n");
@@ -1521,6 +1566,7 @@ void newGame() {
     gtime = 0;
     tod = 0.34f;
     slot = 0;
+    potteryNewWorld(spawnPoint);
     msg("A new world begins.", {1, 0.9f, 0.6f});
 }
 

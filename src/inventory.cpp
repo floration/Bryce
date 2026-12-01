@@ -10,6 +10,10 @@ std::vector<Drop> drops;
 
 int stackMax(int item) {
     if (isToolItem(item) || isBlueprintItem(item)) return 1;
+    if (isDocItem(item) || item == IT_FORMER) return 1;  // every notebook, page and book is its own
+    if (item == IT_POT_WET || item == IT_POT_LEATHER || item == IT_POT_DRY || item == IT_POT) return 8;
+    if (item == IT_POT_WATER) return 4;
+    if (item == IT_SHARDS || item == IT_PAPER) return 64;
     if (isPlantItem(item)) return 64;
     if (isArmorItem(item) || isTrinketItem(item)) return 1;
     if (isSaplingItem(item)) return 64;
