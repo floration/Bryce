@@ -18,7 +18,7 @@ int machineSlots(int shape) {
     }
 }
 bool isConductor(int shape) {
-    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER;
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY;
 }
 static void frontOf(const Piece& p, int& x, int& y, int& z) {
     v3 f = wallNormal(p.rot);
@@ -110,6 +110,7 @@ static void updatePower(float dt, float day) {
             int sh = PIECES[pieces[i].def].shape;
             if (sh == SH_MINER) demand += 3;
             if (sh == SH_PLACER) demand += 2;
+            if (sh == SH_QUARRY) demand += 4;
         }
         for (int i : net) {
             int sh = PIECES[pieces[i].def].shape;
@@ -143,10 +144,41 @@ static bool cellFreeForBlock(int x, int y, int z) {
     bool hitsPlayer = b.mn.x < pb.mx.x && b.mx.x > pb.mn.x && b.mn.y < pb.mx.y && b.mx.y > pb.mn.y && b.mn.z < pb.mx.z && b.mx.z > pb.mn.z;
     return !hitsPlayer;
 }
+// Quarry: digs a 5x5 shaft below itself, one block every half second at full power, layer by layer, down to
+// 40 blocks deep. What it digs goes into a container right above it, or pops out on top.
+static std::unordered_map<int64_t, int> quarryScan;
+static const int QUARRY_DEPTH = 40;
+static void updateQuarry(const Piece& p, float dt) {
+    int64_t k = chestKey(p);
+    float pw = powerLevel.count(k) ? powerLevel[k] : 0.0f;
+    float& t = workT[k];
+    t += dt * pw;
+    if (t < 0.5f) return;
+    t = 0;
+    int& s = quarryScan[k];
+    for (int tries = 0; tries < 400 && s < QUARRY_DEPTH * 25; tries++, s++) {  // skip air quickly
+        int layer = s / 25, cell = s % 25;
+        int x = p.x + cell % 5 - 2, z = p.z + cell / 5 - 2, y = p.y - 1 - layer;
+        uint8_t b = blockAt(x, y, z);
+        if (b == B_AIR || pieceAtCell(x, y, z) >= 0 || oreTier(b) > 3) continue;
+        W.setBlock(R, x, y, z, B_AIR);
+        v3 c{(x + 0.5f) * VOX, (y + 0.5f) * VOX, (z + 0.5f) * VOX}, top = pieceOrigin(p) + v3{1, 2.3f, 1};
+        tracers.push_back({pieceOrigin(p) + v3{1, 0.1f, 1}, c, {1.0f, 0.75f, 0.3f}, 0.25f, 0.25f, 0.06f});
+        burst(c, blockBaseColor(b), 6, 3, 0.08f, 0.5f, true, 0.0f);
+        int item = blockItem(b);
+        if (item >= 0) {
+            int left = insertAt(p.x, p.y + 1, p.z, item, 1);
+            if (left) dropItem(top - v3{0, 1.0f, 0}, item, left);  // into the air above the quarry
+        }
+        s++;
+        return;
+    }
+}
 static void updateMachines(float dt) {
     for (size_t i = 0; i < pieces.size(); i++) {
         const Piece p = pieces[i];
         int sh = PIECES[p.def].shape;
+        if (sh == SH_QUARRY) { updateQuarry(p, dt); continue; }
         if (sh != SH_MINER && sh != SH_PLACER && sh != SH_HOPPER) continue;
         int64_t k = chestKey(p);
         auto& inv = chests[k];

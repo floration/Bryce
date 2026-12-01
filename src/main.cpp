@@ -96,7 +96,7 @@ static bool keys[256], keysPrev[256];
 bool mouseL = false;
 static bool mouseR = false, mouseLPrev = false, mouseRPrev = false;
 static int g_prevHeld = -1;
-static Piece g_testMiner{0, -9999, 0, 0, 0, 0};
+static Piece g_testMiner{0, -9999, 0, 0, 0, 0}, g_testQuarry{0, -9999, 0, 0, 0, 0};
 float g_sleepFade = 0;  // black fade after sleeping
 static float mdx, mdy;
 static int wheel;
@@ -1294,6 +1294,12 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             Piece pl = put(24, 6, (uint8_t)face);                      // placer (unpowered here)
             chests[chestKey(pl)][0] = Slot{IT_COBBLE, 5};
             put(25, 8, (uint8_t)face);                                 // hopper
+            Piece qy = put(30, -1, 0);                                 // quarry beside the generator, a chest on top
+            Piece qc = qy;
+            qc.def = 8; qc.y = qy.y + 1;
+            pieces.push_back(qc);
+            chests[chestKey(qc)] = std::vector<Slot>(CHEST_SLOTS);
+            g_testQuarry = qy;
             Piece sp = put(19, 10, 1);                                 // birch sapling
             saplingAge[chestKey(sp)] = 0;
         }
@@ -1493,6 +1499,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         frame++;
         if (g_shotMode && frame == smokeFrames - 1) R.capturePath = shotPath;
         if (g_shotMode) { tod = shotTod >= 0 ? shotTod : tod; }
+        if (g_shotMode && g_testQuarry.y > -9999 && frame == smokeFrames - 2) {
+            Piece qc = g_testQuarry;
+            qc.y++;
+            int got = 0;
+            for (auto& sl : chests[chestKey(qc)]) if (sl.item >= 0) got += sl.count;
+            logf("quarry test: chest above holds %d items%c", got, 10);
+        }
         if (g_shotMode && g_testMiner.y > -9999 && frame == smokeFrames - 2) {
             v3 f = wallNormal(g_testMiner.rot);
             auto pl = powerLevel.find(chestKey(g_testMiner));

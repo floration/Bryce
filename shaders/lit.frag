@@ -46,6 +46,7 @@ void main() {
         if ((tl == 9 || tl == 16) && abs(lnrm.y) > 0.5) tile = 10.0;  // log rings
         if (tl == 13) { if (abs(lnrm.y) > 0.5) tile = 15.0; else if (lnrm.z > 0.5) tile = 14.0; }
         if (tl == 32) { if (abs(lnrm.y) > 0.5) tile = 34.0; else if (lnrm.z > 0.5) tile = 33.0; }  // furnace
+        if (tl == 63) { if (abs(lnrm.y) > 0.5) tile = 65.0; else if (lnrm.z > 0.5) tile = 64.0; }  // quarry
         if (tl >= 43 && tl <= 52 && (tl - 43) % 3 == 0) { if (lnrm.y > 0.5) tile = float(tl + 2); else if (lnrm.z > 0.5) tile = float(tl + 1); }  // machines
         base *= tileTex(tile, uv);
     } else if (type == 2) {

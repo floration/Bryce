@@ -9,7 +9,7 @@
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
                 P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER,
-                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL };
+                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -41,6 +41,7 @@ const PieceDef PIECES[] = {
     {"Painting canvas", SH_CANVAS, {0.9f, 0.86f, 0.75f}, -1, 0},
     {"Wood fence", SH_FENCE, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Cobblestone wall", SH_STONEWALL, {0.5f, 0.49f, 0.47f}, TL_COBBLE, 0},
+    {"Quarry", SH_QUARRY, {0.62f, 0.62f, 0.66f}, TL_QUARRY_SIDE, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -204,7 +205,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
         break;
     case SH_SAPLING: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.4f, 1.5f}}); break;
     case SH_WIRE: out.push_back({o + v3{0.6f, 0, 0.6f}, o + v3{1.4f, 0.16f, 1.4f}}); break;
-    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: out.push_back({o, o + v3{2, 2, 2}}); break;
     case SH_FENCE: case SH_STONEWALL: {  // a post plus an arm toward each joined neighbour
         bool wall = PIECES[p.def].shape == SH_STONEWALL;
         float pw = wall ? 0.5f : 0.25f, aw = wall ? 0.38f : 0.12f, ph = wall ? 2.1f : 2.0f, ah = wall ? 1.75f : 1.7f;
@@ -383,6 +384,7 @@ Recipe RECIPES[] = {
     {"Solar panel", "Power while the sun is up", ST_HAND, "WWW/CIC", RK_ITEM, PI_(P_SOLAR), 0, 1},
     {"Miner", "Powered: breaks the block in front, items go behind", ST_HAND, "III/ICI/SCS", RK_ITEM, PI_(P_MINER), 0, 1},
     {"Placer", "Powered: places blocks from its inventory or the container behind", ST_HAND, "SSS/SHS/SCS", RK_ITEM, PI_(P_PLACER), 0, 1},
+    {"Quarry", "Powered: digs a 5x5 shaft straight down; items go into the container above it", ST_FORGE, "IGI/ICI/IGI", RK_ITEM, PI_(P_QUARRY), 0, 1},
     {"Hopper", "Pulls items from above, pushes them forward", ST_HAND, "I.I/IHI/.I.", RK_ITEM, PI_(P_HOPPER), 0, 1},
     {"Bonemeal x3", "RMB a sapling to grow it, or grass to sprout flowers", ST_HAND, "N", RK_ITEM, IT_BONEMEAL, 0, 3},
     {"Bonemeal x9", "From a bone block", ST_HAND, "J", RK_ITEM, IT_BONEMEAL, 0, 9},

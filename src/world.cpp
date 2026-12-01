@@ -658,14 +658,32 @@ static v3 blockColor(uint8_t t, int bx, int by, int bz, v3 grassTop) {
 }
 
 // Quad with per-corner colours and 8x8 tile UVs (us/vs give the texture repeat across the face).
-static void quad(std::vector<Vertex>& out, v3 a, v3 b, v3 c, v3 d, v3 n, v3 ca, v3 cb, v3 cc, v3 cd, int tile = -1, float us = 1, float vs = 1) {
+// rot turns the texture by 90 degree steps, flip mirrors it left-right (used to break up repeating tiles).
+static void quad(std::vector<Vertex>& out, v3 a, v3 b, v3 c, v3 d, v3 n, v3 ca, v3 cb, v3 cc, v3 cd, int tile = -1, float us = 1, float vs = 1,
+                 int rot = 0, bool flip = false) {
     const float e = 0.001f;
     float tl = (float)(tile + 1), u0 = e, v0 = e, u1 = us - e, v1 = vs - e;
+    if (flip) std::swap(u0, u1);
     // a = bottom-left, b = top-left, c = top-right, d = bottom-right (v = 0 at the top row of the tile)
-    out.push_back({a.x, a.y, a.z, n.x, n.y, n.z, ca.x, ca.y, ca.z, u0, v1, tl});
-    out.push_back({b.x, b.y, b.z, n.x, n.y, n.z, cb.x, cb.y, cb.z, u0, v0, tl});
-    out.push_back({c.x, c.y, c.z, n.x, n.y, n.z, cc.x, cc.y, cc.z, u1, v0, tl});
-    out.push_back({d.x, d.y, d.z, n.x, n.y, n.z, cd.x, cd.y, cd.z, u1, v1, tl});
+    float U[4] = {u0, u0, u1, u1}, V[4] = {v1, v0, v0, v1};
+    auto uv = [&](int k, float& u, float& w) { u = U[(k + rot) & 3]; w = V[(k + rot) & 3]; };
+    float u, w;
+    uv(0, u, w); out.push_back({a.x, a.y, a.z, n.x, n.y, n.z, ca.x, ca.y, ca.z, u, w, tl});
+    uv(1, u, w); out.push_back({b.x, b.y, b.z, n.x, n.y, n.z, cb.x, cb.y, cb.z, u, w, tl});
+    uv(2, u, w); out.push_back({c.x, c.y, c.z, n.x, n.y, n.z, cc.x, cc.y, cc.z, u, w, tl});
+    uv(3, u, w); out.push_back({d.x, d.y, d.z, n.x, n.y, n.z, cd.x, cd.y, cd.z, u, w, tl});
+}
+// How a block's texture may be varied per block: 2 = any rotation and mirror, 1 = mirror only (tiles with an up), 0 = fixed.
+static int textureFreedom(uint8_t t, int f) {
+    switch (t) {
+    case B_DIRT: case B_SAND: case B_REDSAND: case B_STONE: case B_GRAVEL: case B_CLAY: case B_LEAVES: case B_BIRCH_LEAVES:
+    case B_NEEDLES: case B_COPPER_ORE: case B_IRON_ORE: case B_GOLD_ORE: case B_CRYSTAL_ORE: case B_RUBY_ORE:
+        return 2;
+    case B_GRASS: case B_SNOW: return f == 2 || f == 3 ? 2 : 1;
+    case B_LOG: case B_BIRCH_LOG: case B_REDWOOD_LOG: case B_PALM_LOG: case B_BONE: return f == 2 || f == 3 ? 2 : 1;
+    case B_PLANKS: case B_COBBLE: case B_BRICKS: case B_RED_BRICKS: case B_CACTUS: return 1;
+    default: return 0;
+    }
 }
 
 void World::genMesh(Chunk& c, Renderer& r, int lod) {
@@ -772,7 +790,25 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                         default: A = {X0, Y0, Z0}; B = {X0, Y1, Z0}; C = {X1, Y1, Z0}; D = {X1, Y0, Z0};
                             a0 = aoAt(0, -1, 0, -1, 0, 0); a1 = aoAt(0, 1, 0, -1, 0, 0); a2 = aoAt(0, 1, 0, 1, 0, 0); a3 = aoAt(0, -1, 0, 1, 0, 0); break;
                         }
-                        quad(v, A, B, C, D, n, col * a0, col * a1, col * a2, col * a3, tile);
+                        int rot = 0;
+                        bool flip = false;
+                        int freedom = textureFreedom(t, f);
+                        if (freedom) {
+                            uint32_t hv = hash3(bx * 3 + f, y * 31 + bz, 911);
+                            flip = hv & 1;
+                            if (freedom == 2) rot = (hv >> 1) & 3;
+                        }
+                        if (t == B_GLASS) {  // connected glass: no frame on an edge that touches another glass block
+                            v3 rr = (D - A) * (1.0f / VOX), uu = (B - A) * (1.0f / VOX);
+                            auto glassAt = [&](v3 dlt) {
+                                int ii = i + (int)std::lround(dlt.x), jj = j + (int)std::lround(dlt.z), yy = y + (int)std::lround(dlt.y);
+                                if (yy < y0 || yy > y1 || ii < 0 || jj < 0 || ii >= W || jj >= W) return false;
+                                return T[idx(ii, jj, yy)] == B_GLASS;
+                            };
+                            int mask = (glassAt(uu) ? 0 : 1) | (glassAt(uu * -1.0f) ? 0 : 2) | (glassAt(rr * -1.0f) ? 0 : 4) | (glassAt(rr) ? 0 : 8);
+                            tile = TL_GLASS_CT + mask;
+                        }
+                        quad(v, A, B, C, D, n, col * a0, col * a1, col * a2, col * a3, tile, 1, 1, rot, flip);
                         c.minH = std::min(c.minH, Y0);
                         c.maxH = std::max(c.maxH, Y1);
                     }

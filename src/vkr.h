@@ -33,7 +33,10 @@ enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL
             TL_GEN_SIDE, TL_GEN_FRONT, TL_GEN_TOP, TL_MINER_SIDE, TL_MINER_FRONT, TL_MINER_TOP,
             TL_PLACER_SIDE, TL_PLACER_FRONT, TL_PLACER_TOP, TL_SOLAR_SIDE, TL_SOLAR_FRONT, TL_SOLAR_TOP, TL_HOPPER,
             TL_BONE_SIDE, TL_BONE_TOP,
-            TL_COPPER_BLOCK, TL_IRON_BLOCK, TL_GOLD_BLOCK, TL_CRYSTAL_BLOCK, TL_RUBY_BLOCK, TL_COUNT };
+            TL_COPPER_BLOCK, TL_IRON_BLOCK, TL_GOLD_BLOCK, TL_CRYSTAL_BLOCK, TL_RUBY_BLOCK,
+            TL_QUARRY_SIDE, TL_QUARRY_FRONT, TL_QUARRY_TOP,
+            // connected glass: TL_GLASS_CT + mask of borders still drawn (1 top, 2 bottom, 4 left, 8 right)
+            TL_GLASS_CT, TL_GLASS_CT_END = TL_GLASS_CT + 15, TL_COUNT };
 // Paint every tile of the 256x256 block atlas (textures.cpp).
 void paintBlockAtlas(std::vector<uint8_t>& px);
 // mat: x = gloss (0..1), y = reflectivity, z = emissive, w = material type (0 solid, 1 water, 2 terrain)

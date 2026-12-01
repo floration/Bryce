@@ -170,6 +170,21 @@ Texel paint(int t, int x, int y) {
         if (rim(x, y)) v = 0.65f;
         break;
     }
+    case TL_QUARRY_SIDE: case TL_QUARRY_FRONT: case TL_QUARRY_TOP: {
+        v = 0.88f + 0.08f * h(x, y / 4, t) + 0.04f * n;  // heavy steel casing with hazard stripes
+        if (rim(x, y)) v = 0.5f;
+        if (t != TL_QUARRY_TOP && (y <= 2 || y >= 13) && !rim(x, y)) {
+            bool stripe = ((x + y) / 2) % 2 == 0;
+            if (stripe) { r = 1.9f; g = 1.5f; b = 0.3f; v = 0.75f; } else v = 0.3f;
+        }
+        if (t == TL_QUARRY_TOP) {  // the drill head seen from above
+            float dx = x - 7.5f, dy = y - 7.5f, d = std::sqrt(dx * dx + dy * dy);
+            if (d < 5.0f) { v = ((int)(std::atan2(dy, dx) * 2.5f + 8) % 2) ? 1.25f : 0.55f; r = 1.05f; g = 1.0f; b = 0.9f; }
+            if (d < 1.5f) v = 0.3f;
+        }
+        if (t == TL_QUARRY_FRONT && x >= 5 && x <= 10 && y >= 5 && y <= 10) { r = 0.5f; g = 1.8f; b = 0.6f; v = (x + y) % 2 ? 0.9f : 0.6f; }  // status panel
+        break;
+    }
     case TL_COBBLE: {  // irregular rounded stones with dark gaps
         int row = y / 4, ox = (row % 2) * 2;
         int cx = (x + ox) / 4;
@@ -284,7 +299,15 @@ Texel paint(int t, int x, int y) {
         if ((x == 8 || x == 9) && y >= 2 && y <= 6) { solid = true; r = 0.42f; g = 0.26f; b = 0.12f; v = 1; }  // cattail head
         break;
     }
-    default: break;
+    default:
+        if (t >= TL_GLASS_CT && t <= TL_GLASS_CT_END) {  // glass that joins its neighbours: only the edges in the mask get a frame
+            int m = t - TL_GLASS_CT;
+            bool edge = ((m & 1) && y == 0) || ((m & 2) && y == T - 1) || ((m & 4) && x == 0) || ((m & 8) && x == T - 1);
+            bool glint = (x - y == 7 && x >= 9 && x <= 12) || (x - y == 9 && x >= 12 && x <= 13);
+            solid = edge || glint;
+            v = edge ? 1.05f : 1.4f;
+        }
+        break;
     }
     return o;
 }

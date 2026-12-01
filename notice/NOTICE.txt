@@ -1,16 +1,16 @@
-PLAYTEST: texture pass, lit icons, fences, walls, metal blocks
+PLAYTEST: varied textures, connected glass, quarry
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v18)
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 
-TEXTURES
-- The texture generator now lives in its own file (src/textures.cpp) with shared helpers (smooth noise,
-  brick bonds, metal bevels). Reworked: grass, dirt, stone, planks (grain, nails), stone bricks, bark, leaves, bricks.
-- Full sheet of all 63 tiles: docs/textures.png
+LESS REPETITIVE TEXTURES
+- Every natural block picks its own rotation/mirror of its texture (grass tops, dirt, sand, stone, gravel,
+  clay, leaves, ores, log ends); things with an "up" (grass sides, logs, planks, bricks) only mirror
+- Glass connects: neighbouring glass blocks drop the frame between them, so walls/windows read as one pane
 
-INVENTORY ICONS
-- Block icons have baked lighting: lit back edges and top lip, sides darken toward the bottom
-
-NEW
-- Wood fence x3 (PKP / PKP) and Cobblestone wall x6 (SSS / SSS): join to each other and to solid blocks,
-  1.5 blocks tall for collision so mobs and you can't jump over
-- Copper, iron, gold, crystal and ruby blocks: 9 of the material in a 3x3, and back to 9 in the 1x1 grid
+QUARRY (forge recipe: IGI / ICI / IGI)
+- Put it on wires with a generator or solar panels (it needs more power than a miner)
+- It digs a 5x5 shaft straight down beneath itself, layer by layer, up to 40 blocks deep,
+  one block every half second at full power (you'll see an orange beam)
+- Everything it digs goes into a chest/hopper/furnace placed right on top of it,
+  or pops out into the air above it if nothing is there
+- It skips placed pieces and ruby ore

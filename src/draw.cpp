@@ -583,7 +583,7 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         }
         break;
     }
-    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: {
+    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_QUARRY: {
         v3 f = wallNormal(pc.rot), r = cross(v3{0, 1, 0}, f);
         auto it = powerLevel.find(chestKey(pc));
         float pw = it != powerLevel.end() ? it->second : 0.0f;
