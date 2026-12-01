@@ -591,8 +591,9 @@ static void updatePlayer(float dt) {
     if (keys['A']) wish -= right;
     if (g_smoke && gtime > 6) wish = fwd;
     if (len(wish) > 0) wish = norm(wish);
-    P.inWater = (P.pos.y < SEA_LEVEL - PLAYER_MID && terrainHeight(P.pos.x, P.pos.z) < P.pos.y + PLAYER_H)  // the sea (not caves under it)
-             || liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + PLAYER_MID), vfloor(P.pos.z)) > 0;   // or any water you're in
+    static bool wasInWater = false;
+    wasInWater = P.inWater;
+    P.inWater = liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + PLAYER_MID), vfloor(P.pos.z)) > 0;  // any water, the sea is no different
     // Shift crouches (slow, won't walk off ledges, always places instead of using things); Ctrl sprints.
     bool crouch = keys[VK_SHIFT] != 0 && !P.inWater;
     g_crouch += ((crouch ? 1.0f : 0.0f) - g_crouch) * (1.0f - std::exp(-dt * 14.0f));
@@ -625,7 +626,7 @@ static void updatePlayer(float dt) {
         P.vel.y *= std::exp(-dt * 2.5f);
         if (keys[VK_SPACE]) P.vel.y += 16.0f * dt;
         if (keys[VK_SHIFT]) P.vel.y -= 16.0f * dt;  // dive
-        else if (P.pos.y < SEA_LEVEL - PLAYER_H * 0.85f) P.vel.y += 9.0f * dt;  // otherwise you drift back up
+        else if (liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + PLAYER_H * 0.85f), vfloor(P.pos.z)) > 0) P.vel.y += 9.0f * dt;  // otherwise you drift back up
     } else {
         P.vel.y -= GRAVITY * dt;
     }
@@ -709,7 +710,7 @@ static void updatePlayer(float dt) {
         }
         if (axis == 0) P.vel.x = 0; else P.vel.z = 0;
         // Swimming against a bank: climb up and out (like jumping out of water in Minecraft).
-        if (np.y < SEA_LEVEL + 0.3f && np.y > SEA_LEVEL - PLAYER_H && (keys[VK_SPACE] || keys['W'])) P.vel.y = std::max(P.vel.y, 7.5f);
+        if (P.inWater && (keys[VK_SPACE] || keys['W'])) P.vel.y = std::max(P.vel.y, 7.5f);
     }
     W.forNearbyRes(np, 6, [&](Resource& r) {
         if (r.type == RES_BERRY) return;
@@ -750,7 +751,7 @@ static void updatePlayer(float dt) {
         if (fallSpeed < -27) hurtPlayer((-fallSpeed - 27) * 2.0f, {0, 0, 0});
     }
     if (P.inWater) P.onGround = false;
-    if (!P.inWater && np.y < SEA_LEVEL - PLAYER_MID && P.pos.y >= SEA_LEVEL - PLAYER_MID) audio::play(SFX_SPLASH, 0.8f);
+    if (P.inWater && !wasInWater && fallSpeed < -2.0f) audio::play(SFX_SPLASH, 0.8f);
     P.pos = np;
     float hs = std::sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z);
     if (P.onGround && hs > 0.5f) {
@@ -1014,7 +1015,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
             for (auto& h : U.horizon) h = {h.x + f.x * 0.5f, h.y + f.y * 0.5f, h.z + f.z * 0.5f, 1};
             U.cloudSun = {U.cloudSun.x + f.x, U.cloudSun.y + f.y, U.cloudSun.z + f.z, 1};
         }
-        if (eye.y < SEA_LEVEL) {
+        if (eyeUnderwater()) {
             for (auto& h : U.horizon) h = {0.04f, 0.15f, 0.21f, 1};
             U.fogCol = {0.04f, 0.15f, 0.21f, 1};
         }
@@ -1094,7 +1095,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         U.lightInfo = {(float)n, g_camSky, 0, 0};  // y: how much open sky the camera sees (0 deep underground)
     }
     float groundAbove = terrainHeight(eye.x, eye.z) - eye.y;  // > 0 when the camera is underground
-    bool underwater = eye.y < SEA_LEVEL && groundAbove < 0.0f;
+    bool underwater = eyeUnderwater();
     U.params = {(float)gtime, underwater ? 0.05f : 0.0008f * (1.0f + 2.5f * g_rain + g_overcast), (float)R.width, (float)R.height};
     g_camSky = clampf(1.0f - (groundAbove - 2.0f) / 8.0f, 0.0f, 1.0f);
     DL.hud.clear();
@@ -1623,7 +1624,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         ms.hp = P.hp / P.maxHp();
         ms.danger = danger;
         ms.night = night;
-        ms.underwater = eye.y < SEA_LEVEL ? 1.0f : 0.0f;
+        ms.underwater = eyeUnderwater() ? 1.0f : 0.0f;
         ms.paused = active ? 0.0f : 1.0f;
         ms.altitude = clampf(P.pos.y / 160.0f, 0, 1);
         ms.rain = active ? g_rain : 0.0f;

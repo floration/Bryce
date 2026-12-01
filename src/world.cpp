@@ -1407,9 +1407,9 @@ void World::genContent(Chunk& c, double time) {
 void World::remesh(Renderer& r, Chunk& c, int lod) {
     genMesh(c, r, lod);
     for (auto& res : c.res) res.pos.y = terrainHeight(res.pos.x, res.pos.z) - 0.15f * res.scale;
-    for (auto& d : c.decor) d.pos.y = terrainHeight(d.pos.x, d.pos.z);
 }
 
+void decorSupportChanged(int bx, int by, int bz);  // building.cpp
 void World::setBlock(Renderer& r, int bx, int by, int bz, uint8_t type) {
     auto& col = g_vox[gridKey(bx, bz)];
     bool found = false;
@@ -1432,7 +1432,7 @@ void World::setBlock(Renderer& r, int bx, int by, int bz, uint8_t type) {
             if (it != chunks.end()) remesh(r, it->second, it->second.lod == 3 ? 3 : 0);
         }
     liquidPoke(bx, by, bz);
-    (void)by;
+    decorSupportChanged(bx, by, bz);
 }
 
 // In chunks^2: <=2 full blocks with caves, <=5 full blocks with caves filled, <=9 coarse, beyond coarser.

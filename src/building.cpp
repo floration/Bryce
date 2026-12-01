@@ -682,6 +682,20 @@ static void removeDecor(Decor* d) {
     for (size_t i = 0; i < c->decor.size(); i++)
         if (&c->decor[i] == d) { c->decor.erase(c->decor.begin() + i); return; }
 }
+// A block changed: a plant standing on it (when it's gone) pops off and drops, instead of sinking to the new ground.
+void decorSupportChanged(int bx, int by, int bz) {
+    if (solidAt(bx, by, bz)) return;
+    Chunk* c = W.chunkAt((bx + 0.5f) * VOX, (bz + 0.5f) * VOX);
+    if (!c) return;
+    for (size_t i = 0; i < c->decor.size(); i++) {
+        Decor& d = c->decor[i];
+        if (vfloor(d.pos.x) != bx || vfloor(d.pos.z) != bz || vfloor(d.pos.y + 0.1f) != by + 1) continue;
+        if (d.type != DEC_GRASS && d.type != DEC_PEBBLE) dropItem(d.pos + v3{0, 0.5f, 0}, ID_PLANT + decorTile(d) - TL_TALLGRASS, 1);  // grass just breaks
+        burst(d.pos + v3{0, 0.4f, 0}, d.col, 6, 2, 0.06f, 0.5f, true, 0.0f);
+        removeDecor(&d);
+        return;
+    }
+}
 static void removeDecorAt(int bx, int by, int bz) {
     Chunk* c = W.chunkAt((bx + 0.5f) * VOX, (bz + 0.5f) * VOX);
     if (!c) return;

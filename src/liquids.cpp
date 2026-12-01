@@ -30,6 +30,15 @@ void setLiquid(int x, int y, int z, int level) {
     else g_liquid[lkey(x, y, z)] = (uint8_t)level;
     liquidPoke(x, y, z);
 }
+// Is the camera below the water surface of the cell it's in (any water, the sea included)?
+bool eyeUnderwater() {
+    int x = vfloor(eye.x), y = vfloor(eye.y), z = vfloor(eye.z);
+    int L = liquidAt(x, y, z);
+    if (L <= 0) return false;
+    bool falling = liquidAt(x, y + 1, z) > 0;
+    float top = y * VOX + (falling ? VOX : VOX * 0.875f * (L == 8 ? 1.0f : L / 8.0f));
+    return eye.y < top;
+}
 void liquidPoke(int x, int y, int z) {
     static const int D[7][3] = {{0, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
     for (auto& d : D) g_pending.insert(lkey(x + d[0], y + d[1], z + d[2]));

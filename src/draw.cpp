@@ -1168,7 +1168,7 @@ void drawWorld() {
     }
     drawLiquids();
     if (terrainHeight(eye.x, eye.z) < eye.y + 1.0f)  // the sea plane would slice through caves below sea level
-        addB(MESH_QUAD, translate({eye.x, SEA_LEVEL - VOX * 0.125f, eye.z}) * scale({3000, 1, 3000}), {0.04f, 0.16f, 0.22f}, 0.85f, 0.95f, 0, 0, 1);  // a little below a full block
+        addB(MESH_QUAD, translate({eye.x, SEA_LEVEL - VOX * 0.125f, eye.z}) * scale({3000, 1, 3000}), {0.06f, 0.2f, 0.3f}, 0.8f, 0.95f, 0, 0, 1);  // the sea's surface: same height and look as any water cell
     if (!dead) drawViewmodel();
 }
 
@@ -1922,7 +1922,7 @@ void drawHud(float night) {
     HH = (float)R.height;
     float ui = std::max(0.75f, HH / 1080.0f);
     float cx = HW * 0.5f, cy = HH * 0.5f;
-    if (P.inWater && eye.y < SEA_LEVEL) hRect(0, 0, HW, HH, {0.05f, 0.25f, 0.4f, 0.35f});
+    if (eyeUnderwater()) hRect(0, 0, HW, HH, {0.05f, 0.25f, 0.4f, 0.35f});
     if (dmgFlash > 0) hRect(0, 0, HW, HH, {0.8f, 0.05f, 0.02f, dmgFlash * 0.45f});
     v4 ch = withA(UI_CREAM, 0.85f);
     float g = 5 * ui, l = 9 * ui, t = 2 * ui;

@@ -212,7 +212,8 @@ void gatherBoxes(v3 p, float rad, std::vector<Box>& out);  // pieces, ruins, are
 bool rayBoxes(v3 o, v3 d, float maxT, float& t, v3& n, int* pieceIdx);
 void updateBuild(float dt, bool place);  // ghost preview + RMB placement of the held block/piece
 bool mineAimed(float dt);
-void pickAimed();  // middle click: bring the aimed block/object's item into your hand
+void pickAimed();
+void decorSupportChanged(int bx, int by, int bz);  // a plant on a removed block breaks  // middle click: bring the aimed block/object's item into your hand
 bool aimedOutline(std::vector<Box>& out);  // block/piece under the crosshair  // LMB: break the block or piece under the crosshair; false if nothing in reach
 int nearStation(int station);
 bool canAfford(const int* cost);
@@ -313,6 +314,7 @@ void updateFurnaces(float dt);
 extern std::unordered_map<int64_t, uint8_t> g_liquid;
 bool isSeaWater(int x, int y, int z);
 int liquidAt(int x, int y, int z);
+bool eyeUnderwater();  // camera under the surface of any water
 void setLiquid(int x, int y, int z, int level);
 bool liquidRefills(int x, int y, int z);
 void updateLiquids(float dt);
