@@ -99,6 +99,7 @@ static HWND g_hwnd;
 bool g_running = true, g_captured = false, g_smoke = false;
 float g_crouch = 0;  // 0 standing .. 1 crouched (smoothed)
 bool g_pickReq = false;  // middle click this frame
+int g_menuWheel = 0;     // mouse wheel turned while a menu is open (draw.cpp consumes it)
 // Frame spike profiler: section times (ms) of the current frame, logged when a frame runs long.
 static double g_prof[8];
 static LARGE_INTEGER g_profT, g_profF;
@@ -211,7 +212,10 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT msgId, WPARAM wp, LPARAM lp) {
     case WM_MBUTTONDOWN:
         if (g_captured && !menuOpen) g_pickReq = true;
         return 0;
-    case WM_MOUSEWHEEL: wheel += GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA; return 0;
+    case WM_MOUSEWHEEL:
+        if (menuOpen) g_menuWheel += GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA;  // menus scroll; the hotbar stays put
+        else wheel += GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA;
+        return 0;
     case WM_SIZE:
         R.requestResize();
         if (g_captured) clipToWindow();
@@ -1643,6 +1647,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         FrameUBO U{};
         LARGE_INTEGER t0, t1; QueryPerformanceCounter(&t0);
         buildScene(night, day, lightDir, U);
+        g_menuWheel = 0;  // unused scrolling doesn't pile up
         QueryPerformanceCounter(&t1);
         static double sceneMs = 0; sceneMs += (t1.QuadPart - t0.QuadPart) * 1000.0 / freq.QuadPart;
         if (g_smoke && frame % 300 == 299) { size_t ni = 0; for (auto& v : DL.opaque) ni += v.size(); for (auto& v : DL.blend) ni += v.size(); logf("scene+render avg %.2f ms, instances %zu\n", sceneMs / 300, ni); sceneMs = 0; }

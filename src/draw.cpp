@@ -6,6 +6,7 @@
 #include <algorithm>
 
 extern float recoil, toolSwap, swingT;
+extern int g_menuWheel;
 extern bool mouseL, g_captured, g_smoke;
 extern float g_fps, helpT;
 extern bool showHelp;
@@ -1724,12 +1725,26 @@ static void drawInventoryMenu(float ui) {
             const int per = 6;
             hText(cx0, ly, 20 * ui, can.empty() ? "Nothing craftable here yet" : "You can craft:", UI_OCHRE);
             ly += 28 * ui;
-            int rowsShown = std::min(((int)can.size() + per - 1) / per, std::max(1, (int)((HH - ly - 120 * ui) / (cs + 4 * ui))));
-            if (!can.empty()) hPanel(cx0 - 6 * ui, ly - 6 * ui, per * (cs + 4 * ui) + 8 * ui, rowsShown * (cs + 4 * ui) + 8 * ui);
+            int totalRows = ((int)can.size() + per - 1) / per;
+            int rowsShown = std::min(totalRows, std::max(1, (int)((HH - ly - 120 * ui) / (cs + 4 * ui))));
+            // Scrollable: the mouse wheel over the list moves it a row at a time; a brass bar shows where you are.
+            static int scroll = 0;
+            float panelW = per * (cs + 4 * ui) + 8 * ui, panelH = rowsShown * (cs + 4 * ui) + 8 * ui;
+            bool overList = mouseX >= cx0 - 6 * ui && mouseX < cx0 - 6 * ui + panelW + 14 * ui && mouseY >= ly - 6 * ui && mouseY < ly - 6 * ui + panelH;
+            if (overList && g_menuWheel != 0) { scroll -= g_menuWheel; g_menuWheel = 0; }
+            scroll = std::max(0, std::min(scroll, totalRows - rowsShown));
+            if (!can.empty()) hPanel(cx0 - 6 * ui, ly - 6 * ui, panelW, panelH);
+            if (totalRows > rowsShown) {
+                float bx = cx0 - 6 * ui + panelW + 4 * ui, by = ly - 6 * ui;
+                hRect(bx, by, 6 * ui, panelH, withA(UI_WALNUT_D, 0.9f));
+                float th = panelH * rowsShown / (float)totalRows, ty = by + (panelH - th) * scroll / (float)(totalRows - rowsShown);
+                hRect(bx, ty, 6 * ui, th, UI_BRASS);
+            }
             const char* tip = nullptr;
-            for (int q = 0; q < (int)can.size() && q < rowsShown * per; q++) {
+            for (int q = scroll * per; q < (int)can.size() && q < (scroll + rowsShown) * per; q++) {
                 const Recipe& r = RECIPES[can[q]];
-                float x = cx0 + (q % per) * (cs + 4 * ui), yy = ly + (q / per) * (cs + 4 * ui);
+                int qq = q - scroll * per;
+                float x = cx0 + (qq % per) * (cs + 4 * ui), yy = ly + (qq / per) * (cs + 4 * ui);
                 bool hv2 = mouseX >= x && mouseX < x + cs && mouseY >= yy && mouseY < yy + cs;
                 if (hv2) overPanel = true;
                 bool stationOk = nearStation(r.station) != 0;
