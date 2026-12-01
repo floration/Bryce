@@ -1106,6 +1106,28 @@ static void drawBoss() {
 // ============================================================ viewmodel
 static m4 viewBasis() { return basis(camR, camU, -camF, eye); }
 
+// The average colour of a block as drawn (its atlas tile times its tint): what its break dust looks like.
+v3 blockDustColor(uint8_t t) {
+    static v3 cache[256];
+    static bool have[256] = {};
+    if (have[t]) return cache[t];
+    v3 base = blockBaseColor(t);
+    if (R.blockPx.empty()) return base;
+    bool topish = t == B_GRASS || t == B_SNOW || isLeafBlock(t);
+    int tile = blockTile(t, topish ? 2 : 0);
+    double r = 0, g = 0, b = 0;
+    int n = 0;
+    for (int j = 0; j < 16; j++)
+        for (int i = 0; i < 16; i++) {
+            const uint8_t* px = &R.blockPx[(((tile / 16) * 16 + j) * 256 + (tile % 16) * 16 + i) * 4];
+            if (px[3] < 128) continue;
+            r += px[0]; g += px[1]; b += px[2]; n++;
+        }
+    v3 c = n ? v3{base.x * (float)(r / n / 128.0), base.y * (float)(g / n / 128.0), base.z * (float)(b / n / 128.0)} : base;
+    cache[t] = c;
+    have[t] = true;
+    return c;
+}
 // Placeables that are flat in hand (drawn as their sprite slab); every other placeable shows its real 3D model.
 static bool flatPiece(int id) {
     if (!isPieceItem(id)) return false;
@@ -1305,10 +1327,12 @@ void drawWorld() {
         addO(MESH_CYL, segment(tip, bp + v3{0, 0.1f, 0}, 0.008f), {0.85f, 0.82f, 0.74f}, 0.3f);
     }
     for (auto& p : projs) addB(MESH_SPHERE, translate(p.p) * scale({p.r, p.r, p.r}), p.col, 0.9f, 0.6f, 0, 1.5f);
+    // Particles are flat little squares facing the camera (block-game style); they shrink away instead of fading.
     for (auto& p : parts) {
         float a = clampf(p.life / p.max * 2, 0, 1);
-        float s = p.size * (0.5f + 0.5f * a);
-        addB(MESH_SPHERE, translate(p.p) * scale({s, s, s}), p.c, a, 0.5f, 0, p.emis);
+        float s = p.size * (0.35f + 0.65f * a) * 1.1f;
+        m4 Bb = basis(camR, v3{0, 0, 0} - camF, camU, p.p);
+        addO(MESH_QUAD, Bb * scale({s, 1, s}), p.c, 0.2f, 0, p.emis);
     }
     for (auto& t : tracers) {
         float a = clampf(t.life / t.max, 0, 1);

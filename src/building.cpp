@@ -799,7 +799,7 @@ void updateFallingTrees(float dt) {
             p.y = std::max(p.y, terrainHeight(p.x, p.z) + 0.5f);
             if (isLogBlock(b.t)) dropItem(p - v3{0, 0.8f, 0}, blockItem(b.t), 1);  // keeps the tree's wood type
             else {
-                if (rng.f() < 0.35f) burst(p, blockBaseColor(b.t), 3, 3, 0.1f, 0.8f, true, 0.0f);
+                if (rng.f() < 0.35f) burst(p, blockDustColor(b.t), 3, 3, 0.1f, 0.8f, true, 0.0f);
                 if (rng.f() < 0.03f) dropItem(p - v3{0, 0.8f, 0}, IT_BERRY, 1);
                 int sap = b.t == B_LEAVES ? 0 : b.t == B_BIRCH_LEAVES ? 1 : b.t == B_NEEDLES ? 2 : -1;
                 if (sap >= 0 && rng.f() < 0.05f) dropItem(p - v3{0, 0.8f, 0}, ID_SAPLING + sap, 1);
@@ -1072,7 +1072,7 @@ bool mineAimed(float dt) {
     char b[64];
     snprintf(b, sizeof b, "%s  %d%%", name, (int)std::min(99.0f, prog * 100));
     hudHint = b;
-    v3 dust = a.piece ? pd->color : blockBaseColor(type);
+    v3 dust = a.piece ? pd->color : blockDustColor(type);
     tick -= dt;
     if (tick <= 0) {
         tick = 0.25f;

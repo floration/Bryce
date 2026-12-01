@@ -213,6 +213,7 @@ bool rayBoxes(v3 o, v3 d, float maxT, float& t, v3& n, int* pieceIdx);
 void updateBuild(float dt, bool place);  // ghost preview + RMB placement of the held block/piece
 bool mineAimed(float dt);  // LMB: break the block or piece under the crosshair; false if nothing in reach
 void pickAimed();
+v3 blockDustColor(uint8_t t);  // draw.cpp: average colour of a block's texture (break dust)
 void testCritters();  // life.cpp test helper
 // Powered storage (storage.cpp): crates, terminal and exporters that touch form a network.
 constexpr int CRATE_SLOTS = 50;

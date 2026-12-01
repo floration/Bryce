@@ -268,7 +268,7 @@ static void updateQuarry(const Piece& p, float dt) {
         W.setBlock(R, x, y, z, B_AIR);
         v3 c{(x + 0.5f) * VOX, (y + 0.5f) * VOX, (z + 0.5f) * VOX}, top = pieceOrigin(p) + v3{1, 2.3f, 1};
         tracers.push_back({pieceOrigin(p) + v3{1, 0.1f, 1}, c, {1.0f, 0.75f, 0.3f}, 0.25f, 0.25f, 0.06f});
-        burst(c, blockBaseColor(b), 6, 3, 0.08f, 0.5f, true, 0.0f);
+        burst(c, blockDustColor(b), 6, 3, 0.08f, 0.5f, true, 0.0f);
         int item = isLeafBlock(b) ? -1 : blockItem(b);  // leaves need shears
         if (item >= 0) {
             int left = insertAt(p.x, p.y, p.z, p.x, p.y + 1, p.z, item, 1);
@@ -432,7 +432,7 @@ static void updateMachines(float dt) {
                     if (isLogBlock(e.t)) logs++;
                     int s = e.t == B_LEAVES ? 0 : e.t == B_BIRCH_LEAVES ? 1 : e.t == B_NEEDLES ? 2 : -1;
                     if (s >= 0) { sap = s; if (rng.f() < 0.04f) saps++; }
-                    if (rng.f() < 0.3f) burst(v3{(e.x + 0.5f) * VOX, (e.y + 0.5f) * VOX, (e.z + 0.5f) * VOX}, blockBaseColor(e.t), 3, 3, 0.1f, 0.6f, true, 0.0f);
+                    if (rng.f() < 0.3f) burst(v3{(e.x + 0.5f) * VOX, (e.y + 0.5f) * VOX, (e.z + 0.5f) * VOX}, blockDustColor(e.t), 3, 3, 0.1f, 0.6f, true, 0.0f);
                 }
                 v3 c{(fx + 0.5f) * VOX, (fy + 0.5f) * VOX, (fz + 0.5f) * VOX};
                 playAt(SFX_BREAK, c, 0.8f, 0.6f);
@@ -448,7 +448,7 @@ static void updateMachines(float dt) {
             }
             W.setBlock(R, fx, fy, fz, B_AIR);
             v3 c{(fx + 0.5f) * VOX, (fy + 0.5f) * VOX, (fz + 0.5f) * VOX};
-            burst(c, blockBaseColor(b), 10, 4, 0.1f, 0.6f, true, 0.0f);
+            burst(c, blockDustColor(b), 10, 4, 0.1f, 0.6f, true, 0.0f);
             playAt(SFX_BREAK, c, 0.5f, 1.0f);
             int item = isLeafBlock(b) ? -1 : blockItem(b);  // leaves need shears
             if (item < 0) continue;
