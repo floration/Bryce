@@ -206,6 +206,8 @@ float fuelTime(int item) {
     if (isLogItem(item)) return 15.0f;   // a log smelts 5 items
     if (item == IT_PLANKS) return 4.5f;  // a plank smelts 1.5
     if (item == IT_STICK) return 2.25f;
+    if (item == IT_SMOKED_WOOD) return 10.0f;
+    if (item == IT_LAVA_BUCKET) return 15.0f * 100.0f;  // a bucket of lava burns as long as 100 logs
     return 0;
 }
 // Furnaces keep working while you're away: burn fuel while there is something to smelt.
@@ -217,7 +219,9 @@ void updateFurnaces(float dt) {
         bool room = res >= 0 && (f.out.item < 0 || (f.out.item == res && f.out.count < stackMax(res)));
         if (f.burn <= 0 && room && f.fuel.item >= 0 && fuelTime(f.fuel.item) > 0) {  // light the next piece of fuel
             f.burnMax = f.burn = fuelTime(f.fuel.item);
+            bool lava = f.fuel.item == IT_LAVA_BUCKET;
             if (--f.fuel.count <= 0) f.fuel = Slot{};
+            if (lava) { if (f.fuel.item < 0) f.fuel = Slot{IT_BUCKET, 1}; else dropItem(P.pos, IT_BUCKET, 1); }  // the bucket comes back
         }
         if (f.burn > 0) {
             f.burn -= dt;

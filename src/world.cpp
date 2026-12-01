@@ -15,12 +15,14 @@ const char* ITEM_NAMES[IT_COUNT] = {"Oak log", "Stone", "Copper ingot", "Iron in
                                        "Bone", "Bonemeal", "Bone block", "Raw meat", "Cooked meat", "Leather",
                                        "Copper block", "Iron block", "Gold block", "Crystal block", "Ruby block",
                                        "Birch log", "Redwood log", "Palm log", "Red sand",
-                                       "Wheat seeds", "Wheat", "Bread", "Raw fish", "Cooked fish"};
+                                       "Wheat seeds", "Wheat", "Bread", "Raw fish", "Cooked fish",
+                                       "Lava bucket", "Ash", "Sulfur", "Flint", "Smoked wood", "TNT"};
 const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log",
                                     "Leaves", "Birch leaves", "Pine needles", "Birch log", "Redwood log", "Palm log", "Cactus",
                                     "Copper ore", "Iron ore", "Gold ore", "Crystal ore", "Ruby ore",
                                     "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks", "Bone block",
-                                    "Copper block", "Iron block", "Gold block", "Crystal block", "Ruby block"};
+                                    "Copper block", "Iron block", "Gold block", "Crystal block", "Ruby block",
+                                    "Smoked wood", "TNT"};
 const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.9f, 0.48f, 0.25f}, {0.75f, 0.78f, 0.85f},
                                   {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f},
                                   {0.86f, 0.78f, 0.55f}, {0.72f, 0.53f, 0.32f}, {0.55f, 0.55f, 0.58f},
@@ -29,7 +31,7 @@ const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.
                                   {0.62f, 0.3f, 0.24f}, {0.55f, 0.38f, 0.2f}, {0.72f, 0.74f, 0.78f}, {0.3f, 0.5f, 0.95f},
                                   {0.92f, 0.9f, 0.82f}, {0.95f, 0.95f, 0.98f}, {0.9f, 0.88f, 0.8f}, {0.88f, 0.38f, 0.38f}, {0.62f, 0.36f, 0.2f}, {0.6f, 0.38f, 0.22f},
                                   {0.9f, 0.5f, 0.3f}, {0.8f, 0.82f, 0.88f}, {1.0f, 0.82f, 0.25f}, {0.35f, 0.9f, 1.0f}, {1.0f, 0.2f, 0.32f},
-                                  {0.85f, 0.85f, 0.8f}, {0.5f, 0.24f, 0.14f}, {0.55f, 0.42f, 0.28f}, {0.74f, 0.4f, 0.22f}, {0.55f, 0.6f, 0.3f}, {0.85f, 0.7f, 0.35f}, {0.75f, 0.5f, 0.25f}, {0.55f, 0.65f, 0.7f}, {0.75f, 0.5f, 0.3f}};
+                                  {0.85f, 0.85f, 0.8f}, {0.5f, 0.24f, 0.14f}, {0.55f, 0.42f, 0.28f}, {0.74f, 0.4f, 0.22f}, {0.55f, 0.6f, 0.3f}, {0.85f, 0.7f, 0.35f}, {0.75f, 0.5f, 0.25f}, {0.55f, 0.65f, 0.7f}, {0.75f, 0.5f, 0.3f}, {0.72f, 0.74f, 0.78f}, {0.55f, 0.53f, 0.5f}, {0.85f, 0.78f, 0.25f}, {0.3f, 0.3f, 0.32f}, {0.16f, 0.13f, 0.11f}, {0.75f, 0.25f, 0.18f}};
 //                                   name              hp  rad   hitH  hard item       yield tier tree
 const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD, 3, 5, 0, true},
                                     {"Oak tree", 30, 1.6f, 2.8f, 1.0f, IT_WOOD, 4, 6, 0, true},
@@ -259,20 +261,33 @@ static uint8_t stoneOrOre(int bx, int by, int bz, int depth) {
     return B_COPPER_ORE;
 }
 // The per-column parts of procBlock (worked out once per column when a whole chunk is built).
+// ---------- lava ----------
+// Deep lava lakes: cave air at or below LAVA_Y (absolute) under the lake mask fills with lava. Rare surface lava
+// pits: a two-deep hollow in flat-ish dry land (carved by procBlockC), full of lava.
+static const int LAVA_Y = -26;
+static bool lakeMask(int bx, int bz) { return perlin(bx * VOX * 0.0025f, bz * VOX * 0.0025f, 8191) > 0.0f; }
+static bool lavaPitColumn(int bx, int bz, int top) {
+    if (top * VOX < 6.0f) return false;
+    float x = bx * VOX, z = bz * VOX;
+    if (x * x + z * z < 160.0f * 160.0f) return false;  // not by the spawn
+    return perlin(x * 0.0035f, z * 0.0035f, 31337) > 0.5f && perlin(x * 0.02f, z * 0.02f, 31338) > -0.2f;
+}
 struct ColInfo {
     int top;
     bool mouth;
     uint8_t surf;
     float bed;  // lake and sea bed noise (clay and gravel patches)
+    bool pit;   // a surface lava pit
 };
 static ColInfo colInfo(int bx, int bz, int top) {
-    ColInfo c{top, caveMouth(bx, bz), surfaceType(bx, bz, top), 0.0f};
+    ColInfo c{top, caveMouth(bx, bz), surfaceType(bx, bz, top), 0.0f, lavaPitColumn(bx, bz, top)};
     if (c.surf == B_SAND && top * VOX < 1.0f) c.bed = perlin(bx * 0.09f, bz * 0.09f, 4711);
     return c;
 }
 static uint8_t procBlockC(int bx, int by, int bz, const ColInfo& ci) {
     int top = ci.top;
     if (by >= top) return B_AIR;
+    if (ci.pit && by >= top - 2) return B_AIR;  // the lava pit's hollow
     if (caveAt(bx, by, bz, top, ci.mouth)) return B_AIR;
     if (by == top - 1) {
         uint8_t s = ci.surf;
@@ -293,6 +308,16 @@ static uint8_t procBlockC(int bx, int by, int bz, const ColInfo& ci) {
         return B_DIRT;
     }
     return stoneOrOre(bx, by, bz, top - by);
+}
+static uint8_t procBlock(int bx, int by, int bz, int top);
+// Where the world started out with lava (main thread only: uses the height cache).
+static int procTop(int bx, int bz);
+bool lavaNatural(int x, int y, int z) {
+    int top = procTop(x, z);
+    if (y >= top) return false;
+    if (y >= top - 2 && lavaPitColumn(x, z, top)) return true;
+    if (y > LAVA_Y || y >= top - 6 || !lakeMask(x, z)) return false;
+    return procBlock(x, y, z, top) == B_AIR;
 }
 static uint8_t procBlock(int bx, int by, int bz, int top) {
     if (by >= top) return B_AIR;
@@ -792,6 +817,8 @@ v3 blockBaseColor(uint8_t t) {
     case B_COPPER_BLOCK: case B_IRON_BLOCK: case B_GOLD_BLOCK: return v3{0.78f, 0.78f, 0.78f};  // the tile carries the metal tint
     case B_CRYSTAL_BLOCK: return v3{0.35f, 0.85f, 1.0f};
     case B_RUBY_BLOCK: return v3{0.95f, 0.18f, 0.3f};
+    case B_SMOKED_WOOD: return v3{0.16f, 0.13f, 0.11f};
+    case B_TNT: return v3{0.75f, 0.25f, 0.18f};
     default: return v3{0.52f, 0.49f, 0.45f};
     }
 }
@@ -829,6 +856,8 @@ int blockTile(uint8_t t, int f) {
     case B_GOLD_BLOCK: return TL_GOLD_BLOCK;
     case B_CRYSTAL_BLOCK: return TL_CRYSTAL_BLOCK;
     case B_RUBY_BLOCK: return TL_RUBY_BLOCK;
+    case B_SMOKED_WOOD: return TL_SMOKED_WOOD;
+    case B_TNT: return (top || bot) ? TL_TNT_TOP : TL_TNT_SIDE;
     default: return TL_STONE;
     }
 }
@@ -867,6 +896,8 @@ uint8_t itemBlock(int item) {
     case IT_PLANKS: return B_PLANKS;
     case IT_BRICKS: return B_BRICKS;
     case IT_WOOD: return B_LOG;
+    case IT_SMOKED_WOOD: return B_SMOKED_WOOD;
+    case IT_TNT: return B_TNT;
     default: return B_AIR;
     }
 }
@@ -888,6 +919,8 @@ int blockItem(uint8_t b) {
     case B_GOLD_BLOCK: return IT_GOLD_BLOCK;
     case B_CRYSTAL_BLOCK: return IT_CRYSTAL_BLOCK;
     case B_RUBY_BLOCK: return IT_RUBY_BLOCK;
+    case B_SMOKED_WOOD: return IT_SMOKED_WOOD;
+    case B_TNT: return IT_TNT;
     case B_PLANKS: return IT_PLANKS;
     case B_BRICKS: return IT_BRICKS;
     case B_LOG: return IT_WOOD;
@@ -1029,6 +1062,42 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                         if (e.first >= y0 && e.first <= y1) T[idx(i, j, e.first)] = e.second;
             }
         P2 = pms();
+        // Natural lava surfaces in this chunk (lakes deep down, surface pits), as runs along x for drawing.
+        c.lavaRuns.clear();
+        {
+            auto baseAir = [&](int i, int j, int y) { return y >= y0 && y <= y1 && c.base[((size_t)(y - c.baseY0) * W + j) * W + i] == B_AIR; };
+            static bool pitC[34 * 34], maskC[34 * 34];
+            bool anyPit = false;
+            for (int j = 1; j <= N; j++)
+                for (int i = 1; i <= N; i++) {
+                    int k = j * W + i;
+                    pitC[k] = lavaPitColumn(ox + i - 1, oz + j - 1, ptop[k]);
+                    maskC[k] = lakeMask(ox + i - 1, oz + j - 1);
+                    anyPit |= pitC[k];
+                }
+            int yScan0 = y0, yScan1 = anyPit ? y1 : std::min(y1, LAVA_Y);
+            for (int j = 1; j <= N; j++) {
+                int bz = oz + j - 1;
+                for (int y = yScan0; y <= yScan1; y++) {
+                    int run0 = -1;
+                    for (int i = 1; i <= N + 1; i++) {
+                        bool top = false;
+                        if (i <= N) {
+                            int pt = ptop[j * W + i];
+                            bool pitHere = pitC[j * W + i], maskHere = maskC[j * W + i];
+                            auto lavaHere = [&](int yy) {
+                                if (yy >= pt || !baseAir(i, j, yy)) return false;
+                                if (pitHere && yy >= pt - 2) return true;
+                                return maskHere && yy <= LAVA_Y && yy < pt - 6;
+                            };
+                            top = lavaHere(y) && T[idx(i, j, y)] == B_AIR && !lavaHere(y + 1) && (y + 1 > y1 || T[idx(i, j, y + 1)] == B_AIR);
+                        }
+                        if (top && run0 < 0) run0 = ox + i - 1;
+                        if (!top && run0 >= 0) { c.lavaRuns.insert(c.lavaRuns.end(), {run0, ox + i - 2, y, bz}); run0 = -1; }
+                    }
+                }
+            }
+        }
         auto solid = [&](int i, int j, int y) {
             if (y < y0) return true;
             if (y > y1) return false;
@@ -1111,6 +1180,7 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
             }
     } else {
         std::vector<uint8_t>().swap(c.base);  // not needed out here
+        c.lavaRuns.clear();
         c.baseY1 = -1;
         std::vector<int>().swap(c.colTop);
         std::vector<v3>().swap(c.colGrass);

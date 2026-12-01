@@ -79,6 +79,7 @@ const ToolDef TOOLS[TOOL_COUNT] = {
     {"Wooden Sword", TK_SWORD, 16, 2.9f, 0.45f, 0.5f, 0, false, false, {0.66f, 0.48f, 0.29f}},
     {"Shears", TK_SHEARS, 3, 2.4f, 0.4f, 0.4f, 0, false, false, {0.8f, 0.82f, 0.88f}},
     {"Fishing rod", TK_ROD, 2, 2.4f, 0.4f, 0.3f, 0, false, false, {0.6f, 0.45f, 0.28f}},
+    {"Flint and steel", TK_FLINT, 2, 2.4f, 0.4f, 0.3f, 0, false, false, {0.45f, 0.45f, 0.48f}},
     {"Hand", TK_HAND, 4, 2.4f, 0.4f, 0.5f, 0, false, false, {0.85f, 0.68f, 0.55f}},
 };
 const ArmorDef ARMOR[5] = {{"No armor", 0}, {"Gel Armor", 20}, {"Copper Armor", 45}, {"Iron Armor", 80}, {"Crystal Armor", 130}};
@@ -428,6 +429,8 @@ Recipe RECIPES[] = {
     {"Fishing machine", "Powered (0.5): fishes the water in front of it; catches go behind (more water, more fish)", ST_FORGE, "IFI/ICI/III", RK_ITEM, PI_(P_FISHER), 0, 1},
     {"Harvester", "Powered (1): reaps ripe wheat in a 5x5 patch in front and replants it; output goes behind", ST_FORGE, "IKI/ICI/IQI", RK_ITEM, PI_(P_HARVESTER), 0, 1},
     {"Fishing rod", "RMB: cast into water; RMB again when the bobber dips", ST_HAND, "..K/.KU/K.U", RK_ITEM, ID_TOOL + T_ROD, 0, 1},
+    {"Flint and steel", "RMB: set fire to the block face you aim at, or light TNT", ST_HAND, "If", RK_ITEM, ID_TOOL + T_FLINT, 0, 1},
+    {"TNT", "Light it with a torch or flint and steel, then run", ST_HAND, "VA/MK", RK_ITEM, IT_TNT, 0, 1},
     {"Bread", "Three wheat in a row. Restores 30 HP", ST_HAND, "QQQ", RK_ITEM, IT_BREAD, 0, 1},
     {"Storage crate", "50 slots. Crates that touch each other or a terminal pool their storage", ST_HAND, "PIP/IHI/PIP", RK_ITEM, PI_(P_CRATE), 0, 1},
     {"Storage terminal", "Powered (1): see, take from and craft with everything in its connected crates", ST_FORGE, "WXW/ICI/IHI", RK_ITEM, PI_(P_TERMINAL), 0, 1},
@@ -513,7 +516,7 @@ const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
 static int letterItem(char c) {
     switch (c) {
-    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH; case 'W': return IT_GLASS; case 'N': return IT_BONE; case 'J': return IT_BONE_BLOCK; case 'U': return IT_LEATHER; case 'Z': return ID_PIECE + P_TABLE; case 'Q': return IT_WHEAT; case 'F': return ID_TOOL + T_ROD;
+    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK; case 'O': return ID_PIECE + P_TORCH; case 'W': return IT_GLASS; case 'N': return IT_BONE; case 'J': return IT_BONE_BLOCK; case 'U': return IT_LEATHER; case 'Z': return ID_PIECE + P_TABLE; case 'Q': return IT_WHEAT; case 'F': return ID_TOOL + T_ROD; case 'V': return IT_SULFUR; case 'M': return IT_GRAVEL; case 'f': return IT_FLINT;
     case 'c': return IT_COPPER_BLOCK; case 'i': return IT_IRON_BLOCK; case 'g': return IT_GOLD_BLOCK; case 'x': return IT_CRYSTAL_BLOCK; case 'r': return IT_RUBY_BLOCK; case 'H': return ID_PIECE + P_CHEST;
     case 'C': return IT_COPPER; case 'I': return IT_IRON; case 'G': return IT_GOLD; case 'X': return IT_CRYSTAL;
     case 'R': return IT_RUBY; case 'E': return IT_GEL; case 'Y': return IT_BERRY; case 'D': return IT_DIRT; case 'A': return IT_SAND;
@@ -869,6 +872,17 @@ static void spillChest(const Piece& pc) {
     chests.erase(it);
 }
 
+// A piece destroyed by fire or a blast: containers spill; burnt ones leave ash, blasted ones sometimes drop.
+void burnPiece(int idx, bool ash) {
+    if (idx < 0 || idx >= (int)pieces.size()) return;
+    const Piece pc = pieces[idx];
+    PieceShape sh = PIECES[pc.def].shape;
+    if (sh == SH_CHEST || sh == SH_FRAME || machineSlots(sh)) spillChest(pc);
+    if (sh == SH_SAPLING || sh == SH_CROP) saplingAge.erase(chestKey(pc));
+    pieces.erase(pieces.begin() + idx);
+    if (ash) dropItem(pieceCenter(pc), IT_ASH, 1);
+    else if (rng.f() < 0.5f) dropItem(pieceCenter(pc), sh == SH_SAPLING ? ID_SAPLING + (pc.rot & 3) : sh == SH_CROP ? IT_WHEAT_SEEDS : ID_PIECE + pc.def, 1);
+}
 void updateBuild(float dt, bool place) {
     static float placeCd = 0;
     placeCd -= dt;
@@ -1150,6 +1164,7 @@ bool mineAimed(float dt) {
         W.setBlock(R, a.cell[0], a.cell[1], a.cell[2], B_AIR);
         int it = blockItem(type);
         if (isLeafBlock(type) && t.kind != TK_SHEARS) it = -1;  // only shears collect leaves
+        if (type == B_GRAVEL && rng.f() < 0.15f) it = IT_FLINT;  // gravel sometimes gives up a flint
         if (it >= 0) dropItem(mineCell - v3{0, 0.8f, 0}, it, 1);
         int sap = type == B_LEAVES ? 0 : type == B_BIRCH_LEAVES ? 1 : type == B_NEEDLES ? 2 : -1;
         if (sap >= 0 && rng.f() < 0.12f) dropItem(mineCell - v3{0, 0.8f, 0}, ID_SAPLING + sap, 1);  // leaves sometimes drop a sapling
@@ -1167,7 +1182,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 24;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 25;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -1277,7 +1292,7 @@ bool loadGame() {
         G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
         G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
     }
-    for (int i = 0; ok && i < (ver >= 23 ? (int)IT_COUNT : ver >= 22 ? (int)IT_RAW_FISH : ver >= 19 ? (int)IT_WHEAT_SEEDS : ver >= 18 ? 36 : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 25 ? (int)IT_COUNT : ver >= 23 ? (int)IT_LAVA_BUCKET : ver >= 22 ? (int)IT_RAW_FISH : ver >= 19 ? (int)IT_WHEAT_SEEDS : ver >= 18 ? 36 : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {

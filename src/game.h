@@ -8,10 +8,10 @@
 
 // ---------------- gear ----------------
 // Every tool can attack, harvest and dig; they differ in damage, harvest power and tier.
-enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAND, TK_SHEARS, TK_ROD };
+enum ToolKind { TK_STICK, TK_AXE, TK_PICK, TK_SWORD, TK_DRILL, TK_BLASTER, TK_LANCE, TK_HAND, TK_SHEARS, TK_ROD, TK_FLINT };
 enum ToolId {
     T_STICK, T_STONE_AXE, T_STONE_PICK, T_COPPER_SWORD, T_COPPER_PICK, T_IRON_BLADE, T_IRON_DRILL,
-    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_WOOD_AXE, T_WOOD_PICK, T_WOOD_SWORD, T_SHEARS, T_ROD, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
+    T_SPARK_BLASTER, T_CRYSTAL_DRILL, T_PRISM_LANCE, T_WOOD_AXE, T_WOOD_PICK, T_WOOD_SWORD, T_SHEARS, T_ROD, T_FLINT, T_HAND, TOOL_COUNT  // T_HAND: empty hand (never an item)
 };
 struct ToolDef {
     const char* name;
@@ -344,6 +344,20 @@ extern std::unordered_map<int64_t, uint8_t> g_liquid;
 bool isSeaWater(int x, int y, int z);
 int liquidAt(int x, int y, int z);
 bool eyeUnderwater();
+int lavaAt(int x, int y, int z);              // lava level 0..8 (liquids.cpp)
+void setLava(int x, int y, int z, int level);
+void lavaTouches(int x, int y, int z);
+void burnPiece(int idx, bool ash);            // building.cpp: a piece burnt (ash) or blasted away
+bool ignite(int x, int y, int z);             // fire.cpp: light a fire in an open cell
+bool fireAt(int x, int y, int z);
+size_t g_fireCount();
+void primeTnt(int x, int y, int z, float fuse);
+void updateFire(float dt);
+void drawFire(std::vector<v3>& lights);      // fills in the nearest flames for lighting
+extern float g_burnT;                         // seconds you'll keep burning
+void fireQuad(const m4& M, v3 col);            // draw.cpp
+void tntCube(v3 c, bool flash);               // draw.cpp         // fire.cpp: lava just arrived here (burns what it touches)
+void drawLavaCell(int x, int y, int z, float hgt, const bool sides[4]);  // draw.cpp
 void drawSeaNear(int cx, int cz, int half);  // liquids.cpp: the sea around the camera, per cell
 void drawSeaStrip(float x0, float x1, float z0, float z1, float y);  // draw.cpp: a strip of open sea surface  // camera under the surface of any water
 void setLiquid(int x, int y, int z, int level);

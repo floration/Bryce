@@ -27,6 +27,7 @@ static Instance mkInst(const m4& M, v3 c, float a, float gloss, float refl, floa
     i.mat[0] = gloss; i.mat[1] = refl; i.mat[2] = emis; i.mat[3] = type;
     return i;
 }
+std::vector<v3> g_hotLights;  // lava and flames near the camera, for point lights
 static bool g_usePre = false;
 static m4 g_pre;
 static void addO(MeshId m, const m4& M, v3 c, float gloss = 0.3f, float refl = 0, float emis = 0) {
@@ -39,6 +40,55 @@ static void boxO(const Box& b, v3 c, float gloss = 0.2f, float refl = 0, float e
     addO(MESH_CUBE, translate(ctr) * scale(he), c, gloss, refl, emis);
 }
 // One water cell: its surface, plus side walls only where the neighbour holds no water (sides: +x -x +z -z).
+void fireQuad(const m4& M, v3 col) { addB(MESH_CUBE, M, col, 0.85f, 0, 0, 3.0f); }
+void tntCube(v3 c, bool flash) {
+    DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * scale({VOX * 0.5f, VOX * 0.5f, VOX * 0.5f}), flash ? v3{1.6f, 1.6f, 1.6f} : blockBaseColor(B_TNT), 1, 0.3f, 0, flash ? 1.5f : 0.0f, 100.0f + TL_TNT_SIDE));
+}
+// Lava: an opaque, glowing surface (it moves slowly: a gentle swirl of brighter and darker orange).
+static v3 lavaColor(float x, float z) {
+    float t = (float)gtime;
+    float w = 0.5f + 0.25f * std::sin(x * 0.7f + t * 0.6f) + 0.25f * std::sin(z * 0.9f - t * 0.45f);
+    return v3{1.0f, 0.5f, 0.15f} * (0.75f + 0.25f * w);  // the tile's tint (the texture is stored relative to it), gently breathing
+}
+static void lavaQuad(const m4& M, v3 col) { DL.opaque[MESH_QUAD].push_back(mkInst(M, col, 1, 0.3f, 0, 0.4f, 10.0f + TL_LAVA)); }
+void drawLavaCell(int x, int y, int z, float hgt, const bool sides[4]) {
+    v3 c{(x + 0.5f) * VOX, y * VOX + hgt, (z + 0.5f) * VOX};
+    lavaQuad(translate(c) * scale({VOX * 0.5f, 1, VOX * 0.5f}), lavaColor(c.x, c.z));
+    static const float ang[4] = {PI * 0.5f, -PI * 0.5f, 0.0f, PI};
+    static const v3 off[4] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (int k = 0; k < 4; k++) {
+        if (!sides[k]) continue;
+        v3 sc = v3{(x + 0.5f) * VOX, y * VOX + hgt * 0.5f, (z + 0.5f) * VOX} + off[k] * (VOX * 0.5f);
+        lavaQuad(translate(sc) * rotY(ang[k]) * rotX(PI * 0.5f) * scale({VOX * 0.5f, 1, hgt * 0.5f}), lavaColor(sc.x, sc.z) * 0.8f);
+    }
+}
+// The lakes and pits the world started with (found when each chunk was meshed), near the camera.
+static void drawLavaLakes(std::vector<v3>& lights) {
+    int ccx = (int)std::floor(eye.x / CHUNK_SIZE), ccz = (int)std::floor(eye.z / CHUNK_SIZE);
+    for (int dz = -2; dz <= 2; dz++)
+        for (int dx = -2; dx <= 2; dx++) {
+            auto it = W.chunks.find(World::key(ccx + dx, ccz + dz));
+            if (it == W.chunks.end()) continue;
+            const auto& r = it->second.lavaRuns;
+            for (size_t i = 0; i + 4 <= r.size(); i += 4) {
+                int x0 = r[i], x1 = r[i + 1], y = r[i + 2], z = r[i + 3];
+                float yy = y * VOX + VOX * 0.875f;
+                if (std::fabs(yy - eye.y) > 60) continue;
+                // skip cells that were drained or changed since (draw them one by one)
+                int a = x0;
+                for (int x = x0; x <= x1 + 1; x++) {
+                    bool ok = x <= x1 && lavaAt(x, y, z) == 8 && lavaAt(x, y + 1, z) == 0;
+                    if (ok) continue;
+                    if (x > a) {
+                        float cx = (a + x) * 0.5f * VOX, cz = (z + 0.5f) * VOX;
+                        lavaQuad(translate({cx, yy, cz}) * scale({(x - a) * VOX * 0.5f, 1, VOX * 0.5f}), lavaColor(cx, cz));
+                        if (lights.size() < 24 && ((a + z * 3) % 7) == 0) lights.push_back({cx, yy + 1.5f, cz});
+                    }
+                    a = x + 1;
+                }
+            }
+        }
+}
 void drawSeaStrip(float x0, float x1, float z0, float z1, float y) {
     addB(MESH_QUAD, translate({(x0 + x1) * 0.5f, y, (z0 + z1) * 0.5f}) * scale({(x1 - x0) * 0.5f, 1, (z1 - z0) * 0.5f}), {0.06f, 0.2f, 0.3f}, 0.8f, 0.95f, 0, 0, 1);
 }
@@ -1381,6 +1431,9 @@ void drawWorld() {
         addB(MESH_CYL, segment(t.a, t.b, t.w * 3), t.c, a * 0.25f, 0, 0, 2.0f);
     }
     drawLiquids();
+    g_hotLights.clear();
+    drawLavaLakes(g_hotLights);
+    drawFire(g_hotLights);
     {  // the sea: real water cells near the camera, a flat surface beyond (same height and look as any water cell)
         const int half = 40;
         int cx = vfloor(eye.x), cz = vfloor(eye.z);
@@ -2245,6 +2298,14 @@ void drawHud(float night) {
     float ui = std::max(0.75f, HH / 1080.0f);
     float cx = HW * 0.5f, cy = HH * 0.5f;
     if (eyeUnderwater()) hRect(0, 0, HW, HH, {0.05f, 0.25f, 0.4f, 0.35f});
+    if (lavaAt(vfloor(eye.x), vfloor(eye.y), vfloor(eye.z)) > 0) hRect(0, 0, HW, HH, {0.9f, 0.3f, 0.05f, 0.85f});
+    if (g_burnT > 0 && !dead) {  // on fire: flickering orange at the screen's edges
+        float a = std::min(1.0f, g_burnT) * (0.35f + 0.15f * std::sin((float)gtime * 17.0f));
+        float e = 90 * ui;
+        hRect(0, HH - e * 1.6f, HW, e * 1.6f, {1.0f, 0.45f, 0.1f, a});
+        hRect(0, 0, e, HH, {1.0f, 0.4f, 0.1f, a * 0.6f});
+        hRect(HW - e, 0, e, HH, {1.0f, 0.4f, 0.1f, a * 0.6f});
+    }
     if (dmgFlash > 0) hRect(0, 0, HW, HH, {0.8f, 0.05f, 0.02f, dmgFlash * 0.45f});
     v4 ch = withA(UI_CREAM, 0.85f);
     float g = 5 * ui, l = 9 * ui, t = 2 * ui;

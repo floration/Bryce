@@ -644,7 +644,8 @@ static void updatePlayer(float dt) {
     bool crouch = keys['C'] != 0 && !P.inWater;
     g_crouch += ((crouch ? 1.0f : 0.0f) - g_crouch) * (1.0f - std::exp(-dt * 14.0f));
     bool sprint = keys[VK_SHIFT] != 0 && !crouch;
-    float speed = (crouch ? 3.6f : sprint ? 15.0f : 9.0f) * (P.inWater ? 0.55f : 1.0f) * (G.sprintBoots && !crouch ? 1.25f : 1.0f);
+    bool inLava = lavaAt(vfloor(P.pos.x), vfloor(P.pos.y + 0.3f), vfloor(P.pos.z)) > 0;  // thick and slow
+    float speed = (crouch ? 3.6f : sprint ? 15.0f : 9.0f) * (P.inWater ? 0.55f : 1.0f) * (inLava ? 0.35f : 1.0f) * (G.sprintBoots && !crouch ? 1.25f : 1.0f);
     // Slopes: walking uphill gets slower with steepness; above 60 degrees you can't climb.
     v3 n = terrainNormal(P.pos.x, P.pos.z);
     v3 downhill = norm(v3{n.x, 0, n.z});
@@ -667,7 +668,11 @@ static void updatePlayer(float dt) {
     if (!P.onGround && len(wish) == 0) diff = diff * 0.1f;
     P.vel.x += diff.x;
     P.vel.z += diff.z;
-    if (P.inWater) {
+    if (inLava && !P.inWater) {  // wading through lava: sinks slowly, Space struggles upward
+        P.vel.y -= 5.0f * dt;
+        P.vel.y *= std::exp(-dt * 4.0f);
+        if (keys[VK_SPACE]) P.vel.y += 12.0f * dt;
+    } else if (P.inWater) {
         P.vel.y -= 6.0f * dt;
         P.vel.y *= std::exp(-dt * 2.5f);
         if (keys[VK_SPACE]) P.vel.y += 16.0f * dt;
@@ -1032,6 +1037,18 @@ static void updatePlayer(float dt) {
             for (float t = 0.3f; t < lim; t += 0.25f) {
                 v3 q = eye + camF * t;
                 int x = vfloor(q.x), y = vfloor(q.y), z = vfloor(q.z);
+                int LL = lavaAt(x, y, z);
+                if (LL > 0) {  // lava: only a full source fits in the bucket, and it never comes back
+                    if (LL == 8) {
+                        setLava(x, y, z, 0);
+                        pack[slot].item = IT_LAVA_BUCKET;
+                        syncInv();
+                        burst(q, {1.0f, 0.5f, 0.15f}, 12, 3, 0.08f, 0.6f, true, 2.0f);
+                        audio::play(SFX_GLOOP, 0.6f, 0.7f);
+                    }
+                    rUsed = true;
+                    break;
+                }
                 int L = liquidAt(x, y, z);
                 if (L <= 0) continue;
                 if (L == 8) {
@@ -1043,6 +1060,30 @@ static void updatePlayer(float dt) {
                 }
                 rUsed = true;
                 break;
+            }
+        } else if (heldItem() == IT_LAVA_BUCKET) {  // pour the lava out in front of the face you aim at
+            int hb[3], hn[3];
+            float tb = raycastBlocks(eye, camF, REACH, hb, hn);
+            if (tb >= 0) {
+                int x = hb[0] + hn[0], y = hb[1] + hn[1], z = hb[2] + hn[2];
+                if (!solidAt(x, y, z) && pieceAtCell(x, y, z) < 0) {
+                    setLava(x, y, z, 8);
+                    lavaTouches(x, y, z);
+                    pack[slot].item = IT_BUCKET;
+                    syncInv();
+                    audio::play(SFX_GLOOP, 0.7f, 0.6f);
+                }
+            }
+            rUsed = true;
+        } else if (curTool() == T_FLINT || (isPieceItem(heldItem()) && PIECES[heldItem() - ID_PIECE].shape == SH_TORCH)) {
+            // flint and steel: light the block face you aim at (or TNT); a torch only lights TNT (else it's placed)
+            int hb[3], hn[3];
+            float tb = raycastBlocks(eye, camF, REACH, hb, hn);
+            bool flint = curTool() == T_FLINT;
+            if (tb >= 0 && blockAt(hb[0], hb[1], hb[2]) == B_TNT) { primeTnt(hb[0], hb[1], hb[2], 3.0f); rUsed = true; }
+            else if (flint && tb >= 0) {
+                if (ignite(hb[0] + hn[0], hb[1] + hn[1], hb[2] + hn[2])) audio::play(SFX_HITMARK, 0.6f, 0.6f);
+                rUsed = true;
             }
         } else if (heldItem() == IT_WATER_BUCKET) {  // place a water source in front of the face you aim at
             int hb[3], hn[3];
@@ -1188,6 +1229,11 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
             v3 dd = l.p - eye;
             l.d2 = dot(dd, dd);
             if (l.d2 < 400.0f * 400.0f) pls.push_back(l);
+        }
+        extern std::vector<v3> g_hotLights;
+        for (auto& hp : g_hotLights) {  // lava and flames
+            v3 dd = hp - eye;
+            pls.push_back({hp + v3{0, 2.0f, 0}, v3{1.0f, 0.5f, 0.15f} * 2.0f, 40.0f, dot(dd, dd)});
         }
         if (hasTrinket(TR_TORCH) && !dead) {  // torch belt: a warm light that follows you
             float fl = 0.92f + 0.08f * std::sin(t * 11.0f);
@@ -1689,6 +1735,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             profMark(1);
             updateFurnaces(dt);
             updateLiquids(dt);
+            updateFire(dt);
             updateBobber(dt);
             updateAutomation(dt);
             profMark(3);
@@ -2049,6 +2096,51 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
         if (strstr(cmdLine, "-seadrain") && frame == smokeFrames - 2)
             logf("seadrain test: centre water %d, beside the wall outside %d%c", liquidAt(sdX, sdY, sdZ), liquidAt(sdX + 3, sdY, sdZ), 10);
+        static int fireX = 0, fireY = 0, fireZ = 0, tntX = 0, tntY = 0, tntZ = 0;
+        if (frame == 10 && strstr(cmdLine, "-firetest")) {  // test: a little plank-and-log hut set alight, and a TNT block lit in a stone bed
+            int x0 = vfloor(P.pos.x) + 5, z0 = vfloor(P.pos.z) - 2, y0 = surfaceTop(x0, z0);
+            fireX = x0; fireY = y0; fireZ = z0;
+            for (int dz = 0; dz < 4; dz++)
+                for (int dx = 0; dx < 4; dx++)
+                    for (int dy = 0; dy < 3; dy++) {
+                        bool wall = dx == 0 || dx == 3 || dz == 0 || dz == 3;
+                        W.setBlock(R, x0 + dx, y0 + dy, z0 + dz, dy == 2 ? B_LEAVES : wall ? ((dx + dz) % 3 == 0 ? B_LOG : B_PLANKS) : B_AIR);
+                    }
+            ignite(x0 + 1, y0, z0 + 1);
+            ignite(x0 + 2, y0 + 1, z0 + 2);
+            tntX = x0 - 6; tntZ = z0; tntY = surfaceTop(tntX, tntZ);
+            for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) for (int dy = -3; dy <= 0; dy++) W.setBlock(R, tntX + dx, tntY + dy, tntZ + dz, B_STONE);
+            W.setBlock(R, tntX, tntY, tntZ, B_TNT);
+            primeTnt(tntX, tntY, tntZ, 2.0f);
+        }
+        if (strstr(cmdLine, "-firetest") && frame == smokeFrames - 2) {
+            int wood = 0, smoked = 0, stoneGone = 0, ash = 0;
+            for (int dz = 0; dz < 4; dz++) for (int dx = 0; dx < 4; dx++) for (int dy = 0; dy < 3; dy++) {
+                uint8_t b = blockAt(fireX + dx, fireY + dy, fireZ + dz);
+                wood += isFlammableBlock(b) && b != B_SMOKED_WOOD;
+                smoked += b == B_SMOKED_WOOD;
+            }
+            for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) for (int dy = -3; dy <= 0; dy++) stoneGone += blockAt(tntX + dx, tntY + dy, tntZ + dz) == B_AIR;
+            for (auto& d : drops) if (d.item == IT_ASH) ash += d.count;
+            logf("fire test: %d flammable left, %d smoked wood, %d ash dropped, %zu fires burning; TNT blew out %d blocks%c", wood, smoked, ash, g_fireCount(), stoneGone, 10);
+        }
+        if (frame == 10 && strstr(cmdLine, "-lavalake")) {  // test: stand in a cave above a lava lake
+            bool found = false;
+            int px = vfloor(P.pos.x), pz = vfloor(P.pos.z);
+            for (int r = 0; r < 400 && !found; r += 3)
+                for (int k = 0; k < 48 && !found; k++) {
+                    float a = k * 2 * PI / 48;
+                    int x = px + (int)(std::cos(a) * r), z = pz + (int)(std::sin(a) * r);
+                    for (int y = -26; y > -70 && !found; y--)
+                        if (lavaNatural(x, y, z) && !lavaNatural(x, y + 1, z) && !solidAt(x, y + 1, z) && !solidAt(x, y + 2, z) && !solidAt(x, y + 3, z)) {
+                            P.pos = v3{(x + 0.5f) * VOX, (y + 1) * VOX + 2.0f, (z + 0.5f) * VOX};
+                            logf("lava lake found at %d %d %d (r %d)%c", x, y, z, r, 10);
+                            found = true;
+                        }
+                }
+            if (!found) logf("no lava lake found%c", 10);
+            else { Chunk* ch = W.chunkAt(P.pos.x, P.pos.z); logf("chunk lod %d, lava runs %zu, lavaAt %d%c", ch ? ch->lod : -9, ch ? ch->lavaRuns.size() / 4 : 0, lavaAt(vfloor(P.pos.x), vfloor(P.pos.y) - 2, vfloor(P.pos.z)), 10); }
+        }
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
             v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});

@@ -34,6 +34,9 @@ v3 tileTint(int t) {
     case TL_GRAVEL: return blockBaseColor(B_GRAVEL);
     case TL_RED_BRICKS: return blockBaseColor(B_RED_BRICKS);
     case TL_RED_SAND: return blockBaseColor(B_REDSAND);
+    case TL_SMOKED_WOOD: return blockBaseColor(B_SMOKED_WOOD);
+    case TL_TNT_SIDE: case TL_TNT_TOP: return blockBaseColor(B_TNT);
+    case TL_LAVA: return {1.0f, 0.5f, 0.15f};
     case TL_BONE_SIDE: case TL_BONE_TOP: return blockBaseColor(B_BONE);
     case TL_COPPER_BLOCK: case TL_IRON_BLOCK: case TL_GOLD_BLOCK: return blockBaseColor(B_IRON_BLOCK);
     case TL_CRYSTAL_BLOCK: return blockBaseColor(B_CRYSTAL_BLOCK);
@@ -184,6 +187,42 @@ Texel paint(int t, int x, int y) {
         float rip = std::sin(x * 0.7f + y * 1.6f + std::sin(y * 0.8f) * 1.5f);
         c = ramp(SAND, 4, 0.45f + 0.18f * rip + 0.25f * (n - 0.5f));
         if (n > 0.97f) c = hex(0x9c8459);
+        break;
+    }
+    case TL_LAVA: {  // molten rock: bright orange-yellow channels between darker cooling crusts
+        static const uint32_t LV[5] = {0x5a1606, 0x8a2a08, 0xc24a0e, 0xec7a1c, 0xfcc04a};
+        Cell k = cells(x, y, 5, t, 0.9f);
+        float v = 0.25f + 0.25f * h(k.id, 2, t) + 0.15f * smooth((float)x, (float)y, t, 4);
+        if (k.edge < 1.0f) v = 0.85f + 0.15f * n;          // glowing seams between the crust plates
+        else if (k.edge < 1.6f) v += 0.25f;
+        c = ramp(LV, 5, v);
+        break;
+    }
+    case TL_SMOKED_WOOD: {  // charred wood: sooty near-black with cracked plates and the odd ember-brown seam
+        static const uint32_t CH[5] = {0x0d0b0a, 0x171310, 0x211a15, 0x2c231c, 0x3a2d22};
+        int fx = wrap(x + (int)std::lround(1.2f * std::sin(y * 0.45f + (x / 4) * 2.0f)));
+        Cell k = cells(fx, y, 4, t + 3, 0.6f);
+        float v = 0.3f + 0.4f * h(k.id, 1, t) + 0.2f * (n - 0.5f);
+        if (std::fabs(k.dx) > 1.3f && k.edge < 1.0f) v = 0.0f;  // deep cracks
+        c = ramp(CH, 5, v);
+        if (k.edge < 0.6f && h(x, y / 3, t + 9) > 0.8f) c = hex(0x5a2a12);  // a seam that still glowed when it went out
+        if ((y * 7 + x * 3) % 11 == 0 && n > 0.6f) c = hex(0x4a4540);   // grey ash flecks
+        break;
+    }
+    case TL_TNT_SIDE: case TL_TNT_TOP: {  // a bundle of red paper sticks with a pale band; the top shows the stick ends and a fuse
+        static const uint32_t RD[4] = {0x6a1a12, 0x8e2a1a, 0xb03a24, 0xc85236};
+        if (t == TL_TNT_SIDE) {
+            int sx = x % 4;
+            float v = sx == 0 ? 0.05f : sx == 1 ? 0.85f : 0.55f - (sx - 2) * 0.15f;
+            c = ramp(RD, 4, v + 0.06f * (n - 0.5f));
+            if (y >= 6 && y <= 9) c = (y == 6 || y == 9) ? hex(0x6a5e48) : ramp(SAND, 4, 0.5f + 0.2f * (n - 0.5f));  // paper band
+            if (y >= 7 && y <= 8 && (x % 4 == 1)) c = hex(0x2a211a);  // printed dashes on the band
+        } else {
+            float dx = (x % 4) - 1.5f, dy = (y % 4) - 1.5f;
+            c = dx * dx + dy * dy < 1.6f ? ramp(SAND, 4, 0.6f) : ramp(RD, 4, (dx + dy < 0) ? 0.8f : 0.3f);
+            if ((x == 7 || x == 8) && (y == 7 || y == 8)) c = hex(0x1e1712);  // fuse
+            if (x == 8 && y == 6) c = hex(0x6a5e48);
+        }
         break;
     }
     case TL_RED_SAND: {
@@ -575,6 +614,7 @@ Texel paint(int t, int x, int y) {
 // How much natural grain a tile gets (0 = made things that should stay crisp).
 float grit(int t) {
     switch (t) {
+    case TL_SMOKED_WOOD: return 0.2f;
     case TL_BIRCH_SIDE: case TL_SNOW: case TL_SNOW_SIDE: case TL_SAND: case TL_RED_SAND: case TL_CLAY: return 0.22f;
     case TL_LOG_TOP: case TL_CACTUS: case TL_PALM_SIDE: case TL_REDWOOD_SIDE: case TL_LOG_SIDE: case TL_BONE_SIDE: case TL_BONE_TOP: return 0.2f;
     case TL_GRASS_TOP: case TL_GRASS_SIDE: case TL_DIRT: case TL_STONE: case TL_GRAVEL: case TL_COBBLE: case TL_LEAVES: case TL_NEEDLES: return 0.14f;

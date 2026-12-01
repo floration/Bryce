@@ -46,6 +46,7 @@ static void killMob(Mob& m) {
     case MOB_SPIKER:
         drop(IT_GEL, rng.irange(1, 3) + bonus);
         if (rng.f() < 0.3f) drop(IT_RAW_COPPER, rng.irange(1, 2));
+        if (rng.f() < 0.45f) drop(IT_SULFUR, rng.irange(1, 2));
         drop(IT_BONE, rng.irange(0, 2));
         drop(IT_RAW_MEAT, 1);
         if (rng.f() < 0.6f) drop(IT_LEATHER, 1);
@@ -54,10 +55,12 @@ static void killMob(Mob& m) {
         drop(IT_COBBLE, rng.irange(4, 8));
         if (rng.f() < 0.4f) drop(IT_RAW_IRON, rng.irange(1, 2) + bonus);
         if (rng.f() < 0.15f) drop(IT_CRYSTAL, 1);
+        if (rng.f() < 0.5f) drop(IT_SULFUR, rng.irange(1, 3));
         break;
     case MOB_SPITTER:
         drop(IT_GEL, rng.irange(2, 3) + bonus);
         if (rng.f() < 0.25f) drop(IT_RAW_GOLD, 1);
+        if (rng.f() < 0.35f) drop(IT_SULFUR, 1);
         drop(IT_BONE, 1);
         if (rng.f() < 0.5f) drop(IT_RAW_MEAT, 1);
         break;

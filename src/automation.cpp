@@ -214,7 +214,9 @@ static void updatePower(float dt, float day) {
                     auto c = chests.find(k);
                     if (c != chests.end() && !c->second.empty() && c->second[0].item >= 0 && fuelTime(c->second[0].item) > 0) {
                         b = fuelTime(c->second[0].item) * 2.0f;
+                        bool lava = c->second[0].item == IT_LAVA_BUCKET;
                         if (--c->second[0].count <= 0) c->second[0] = Slot{};
+                        if (lava && c->second[0].item < 0) c->second[0] = Slot{IT_BUCKET, 1};
                     }
                 }
                 if (b > 0) {
