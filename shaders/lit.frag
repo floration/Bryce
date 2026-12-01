@@ -70,7 +70,8 @@ void main() {
         if (u.cam.y < wp.y) N = -N;
     }
 
-    float shadow = cloudShadow(wp) * shadowAt(wp, N, true);
+    // Simple lighting: one shadow-map lookup (the sampler filters it) and an overall dimming under heavy cloud.
+    float shadow = shadowAt(wp, N, false) * u.lightInfo.z;
     float ndl = max(dot(N, L), 0.0) * shadow * skyVis;
     // Ambient follows the actual sky: bright blue by day, dim and cool at night.
     float sunLum = dot(u.sunCol.rgb, vec3(0.3, 0.5, 0.2));

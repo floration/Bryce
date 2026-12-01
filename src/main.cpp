@@ -1245,7 +1245,9 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
             U.lightPos[i] = V4(pls[i].p, pls[i].r);
             U.lightCol[i] = V4(pls[i].c, 1);
         }
-        U.lightInfo = {(float)n, g_camSky, 0, 0};  // y: how much open sky the camera sees (0 deep underground)
+        // z: how much direct sun gets through the clouds (one number for the whole scene, instead of per-pixel cloud shadows)
+        float sunThrough = clampf(1.0f - 0.55f * g_overcast - 0.25f * g_rain, 0.35f, 1.0f);
+        U.lightInfo = {(float)n, g_camSky, sunThrough, 0};  // y: how much open sky the camera sees (0 deep underground)
     }
     float groundAbove = terrainHeight(eye.x, eye.z) - eye.y;  // > 0 when the camera is underground
     bool underwater = eyeUnderwater();

@@ -245,58 +245,53 @@ vec3 moonDisc(vec3 d, vec3 md) {
     return halo + vec3(0.95, 0.96, 1.0) * (0.95 - mare * 0.5 - cr) * (0.6 + 0.4 * sqrt(max(1.0 - r * r, 0.0))) * 2.6 * smoothstep(1.0, 0.96, r);
 }
 
+// Simple flat clouds: one blocky layer at a fixed height (voxel-style cells), lit by the sun or moon.
+vec4 flatClouds(vec3 d) {
+    const float H = 380.0;
+    if (d.y < 0.01 || u.cam.y > H) return vec4(0.0);
+    float t = (H - u.cam.y) / d.y;
+    vec2 p = u.cam.xz + d.xz * t + vec2(u.atmo.w * 6.0, u.atmo.w * 2.0);  // drifting with the wind
+    vec2 cell = floor(p / 28.0);                                          // 28-unit blocks
+    float n = vnoise(cell * 0.11) * 0.65 + vnoise(cell * 0.37 + 7.0) * 0.25 + hash12(cell) * 0.1;
+    float stormy = clamp((u.params.y / 0.0008 - 1.0) / 3.0, 0.0, 1.0);  // the haze thickens with rain and overcast
+    float cover = clamp(0.24 + (u.atmo.z - 0.45) * 0.5 + stormy * 0.65, 0.08, 0.95);  // fair weather: about a quarter of the sky
+    float dens = step(1.0 - cover, n);
+    if (dens <= 0.0) return vec4(0.0);
+    vec3 S = u.sunDir.xyz;
+    float day = clamp(S.y * 8.0 + 0.6, 0.0, 1.0);
+    vec3 lit = mix(u.skyTop.rgb * 1.2 + vec3(0.004), u.sunCol.rgb * 1.0 + u.skyTop.rgb * 0.6, day);  // sunlit white by day, warm at dusk
+    float edge = fract(p.x / 28.0) < 0.06 || fract(p.y / 28.0) < 0.06 ? 0.92 : 1.0;  // faint block seams
+    float grey = mix(1.0, 0.55, stormy);                                          // storms darken them
+    float fade = smoothstep(0.01, 0.12, d.y) * exp(-t * 0.00012);
+    return vec4(lit * grey * edge, 0.85 * fade);
+}
+
 void main() {
     vec4 a = u.ivp * vec4(ndc, 1.0, 1.0);
     vec4 b = u.ivp * vec4(ndc, 0.0, 1.0);
     vec3 d = normalize(a.xyz / a.w - b.xyz / b.w);
-    vec3 dd = normalize(vec3(d.x, max(d.y, 0.0) + 0.0005, d.z));
     vec3 S = u.sunDir.xyz, M = u.moon.xyz;
     float night = u.atmo.y;
 
-    vec3 tr, trM;
-    vec3 col = atmosphere(dd, S, u.sunDir.w, tr);
-    col += atmosphere(dd, M, 0.12, trM) * vec3(0.75, 0.85, 1.1);
-    col += night * (vec3(0.008, 0.024, 0.022) * exp(-max(d.y, 0.0) * 7.0) + vec3(0.002, 0.003, 0.008) * exp(-max(d.y, 0.0) * 2.0)) * S_AIRGLOW;
-
-    // Sun disc with a tight bloom.
+    // Gradient sky: the CPU works out the horizon ring and zenith colour (src/sky.cpp); blend between them.
+    vec3 hor = horizonColor(d);
+    // the zenith is a deeper blue than the haze at the horizon (scaled by how bright the sky is now)
+    float bright = dot(u.skyTop.rgb, vec3(0.3, 0.5, 0.2));
+    vec3 zen = mix(u.skyTop.rgb, vec3(0.16, 0.34, 0.78) * bright * 1.6, 0.65);
+    vec3 col = mix(hor, zen, pow(smoothstep(0.0, 1.0, max(d.y, 0.0)), 0.5));
+    float s = max(dot(d, S), 0.0);
+    col += u.sunCol.rgb * (pow(s, 8.0) * 0.18 + pow(s, 64.0) * 0.25) * step(-0.05, S.y);  // glow around the sun
+    // Sun disc.
     float sAng = acos(clamp(dot(d, S), -1.0, 1.0)), sR = 0.0095 * S_SUNDISC;
-    vec3 disc = vec3(0.0);
-    if (sAng < sR) disc = u.sunCol.rgb * 120.0 * (0.4 + 0.6 * pow(max(1.0 - pow(sAng / sR, 2.0), 0.0), 0.4));
-    disc += u.sunCol.rgb * (exp(-sAng * 160.0) * 0.8 + exp(-sAng * 22.0) * 0.12) * S_SUNGLOW;
-    disc *= step(0.0, S.y + 0.02);
-
-    float skyLum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    float nv = night * smoothstep(-0.02, 0.15, d.y) * exp(-skyLum * 60.0);
-    float tl = dot(tr, vec3(0.3, 0.5, 0.2));
-    col += (nightSky(d) * tr + moonDisc(d, M) * tl) * nv + disc;
-
-    // Clouds, highest layer first.
-    vec3 L = S.y > -0.05 ? S : M;
-    vec3 lc = u.cloudSun.rgb;
-    vec3 skyAmb = u.skyTop.rgb * S_AMBSKY + vec3(0.002, 0.003, 0.005);
-    vec3 gAmb = (u.sunCol.rgb * max(S.y, 0.0) * vec3(0.3, 0.33, 0.28) + u.skyTop.rgb * 0.75) * S_GROUND + vec3(0.002);
-    // 22-degree halo when a cirrostratus veil covers the sun.
-    float halo = exp(-pow((sAng - 0.384) / 0.012, 2.0));
-    col += u.sunCol.rgb * halo * u.cloudA[8].x * u.cloudA[8].y * 6.0 * vec3(1.15, 1.0, 0.85) * step(0.0, S.y);
-    // Composite from the highest cloud type down to the lowest.
-    const int order[10] = int[10](9, 7, 8, 5, 6, 4, 3, 2, 1, 0);
-    for (int k = 0; k < 10; k++) {
-        int i = order[k];
-        if (u.cloudA[i].x <= 0.0) continue;
-        vec4 c = cloudLayer(u.cloudA[i], u.cloudB[i], u.cloudC[i], u.cam.xyz, d, L, lc, skyAmb, gAmb);
-        col = col * c.a + c.rgb;
+    if (sAng < sR && S.y > -0.02) col += u.sunCol.rgb * 60.0;
+    // Night: two cheap star layers and the moon.
+    if (night > 0.01 && d.y > 0.0) {
+        float skyLum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        float nv = night * smoothstep(0.0, 0.15, d.y) * exp(-skyLum * 60.0);
+        col += (starLayer(d, 220.0, 0.995, 1.0) + starLayer(d, 520.0, 0.99, 0.6) + moonDisc(d, M)) * nv;
     }
-
-    // God rays in the low haze.
-    if (S.y > 0.0 && d.y > -0.05) {
-        float lit = 0.0;
-        float jit = hash12(gl_FragCoord.xy * 1.7 + fract(u.params.x) * 31.0);
-        float tEnd = d.y > 0.02 ? min((u.cloudA[0].z - u.cam.y) / d.y, 6000.0) : 6000.0;
-        for (int i = 0; i < 5; i++) lit += cloudShadow(u.cam.xyz + d * tEnd * ((float(i) + jit) / 5.0));
-        lit /= 5.0;
-        col *= mix(0.85, 1.0, lit);
-        col += u.sunCol.rgb * phaseHG(dot(d, S), 0.75) * lit * 0.6 * smoothstep(0.35, 0.0, d.y);
-    }
-    if (d.y < 0.0) col = mix(col, horizonColor(d), clamp(-d.y * 6.0, 0.0, 1.0));
+    vec4 c = flatClouds(d);
+    col = mix(col, c.rgb, c.a);
+    if (d.y < 0.0) col = mix(col, hor, clamp(-d.y * 6.0, 0.0, 1.0));
     o = vec4(tonemapRaw(col), 1.0);
 }

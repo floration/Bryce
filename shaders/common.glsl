@@ -275,7 +275,7 @@ float shaftLight(vec3 dir, float dist, out float span) {
     }
     return lit / float(N);
 }
-// Distance fog with god rays: light shafts where the haze is lit through cloud gaps.
+// Distance fog (simple: exponential haze toward the horizon colour; fades to black underground).
 vec3 applyFog(vec3 col, vec3 wp) {
     vec3 dv = wp - u.cam.xyz;
     float dist = length(dv);
@@ -284,18 +284,8 @@ vec3 applyFog(vec3 col, vec3 wp) {
     float density = u.params.y * mix(0.25, 1.0, exp(-hmean * 0.012));
     float f = 1.0 - exp(-dist * density);
     f = max(f, smoothstep(u.cam.w * 0.82, u.cam.w, dist));
-    vec3 fogc = fogColor(d) * u.lightInfo.y;   // underground, the distance fades to black instead of sky
+    vec3 fogc = fogColor(d) * u.lightInfo.y;
     f *= mix(0.35, 1.0, u.lightInfo.y);
-    if (u.sun.y > 0.02 && u.lightInfo.y > 0.01) {
-        float span;
-        float lit = shaftLight(d, dist, span);
-        float mu = dot(d, u.sun.xyz);
-        float shaft = phaseHG(mu, 0.72) * 5.0 + 0.15;
-        fogc *= mix(0.8, 1.0, cloudShadow(u.cam.xyz));
-        // In-scattered light only where the ray is actually lit: shadows carve visible shafts.
-        // Limit the forward glow so terrain toward the sun keeps its contrast.
-        col += u.sunCol.rgb * min(shaft, 1.2) * lit * (1.0 - exp(-span * 0.0035)) * 0.3 * u.lightInfo.y;
-    }
     return mix(col, fogc, clamp(f, 0.0, 1.0));
 }
 
