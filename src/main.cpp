@@ -42,7 +42,14 @@ float recoil = 0, toolSwap = 0, swingT = 0;
 float g_fps = 60, helpT = 16;
 bool showHelp = false;
 
-static const float DAY_LEN = 720.0f;
+static const float DAY_LEN = 1440.0f;  // a full day is 24 minutes: 16 of daylight, 8 of night
+// Sun angle for a time of day: daylight runs from tod 1/6 to 5/6 (4:00 to 20:00 on the clock), night the other third.
+float sunPhaseOf(float t) {
+    const float dayFrac = 2.0f / 3.0f, rise = 0.5f - dayFrac * 0.5f;
+    float u = t - rise;
+    u -= std::floor(u);
+    return u < dayFrac ? u / dayFrac * PI : PI + (u - dayFrac) / (1.0f - dayFrac) * PI;
+}
 static float deathT = 0, fireCd = 0, harvestTick = 0, digCd = 0, g_stepSmooth = 0;
 static bool g_openInventory = false, g_musicOn = true;
 Settings S;
@@ -825,7 +832,7 @@ static void updatePlayer(float dt) {
             rUsed = true;
         } else if ((ci = aimedShape(SH_BED)) >= 0) {
             // Sleep: only at night, and not with monsters close by. Wakes you at sunrise and sets your spawn.
-            bool isNight = tod > 0.74f || tod < 0.24f;
+            bool isNight = tod > 0.82f || tod < 0.18f;
             bool threat = false;
             for (auto& m : mobs) if (m.alive && m.aggro && len(m.pos - P.pos) < 18) threat = true;
             spawnPoint = pieceOrigin(pieces[ci]) + v3{1.0f, 0.6f, 1.0f};
@@ -833,7 +840,7 @@ static void updatePlayer(float dt) {
             if (!isNight) msg("You can only sleep at night. Respawn point set.", {0.7f, 0.9f, 1});
             else if (threat) msg("You can't sleep, there are monsters nearby.", {1, 0.5f, 0.4f});
             else {
-                tod = 0.26f;
+                tod = 0.18f;  // wake at sunrise
                 g_sleepFade = 1.0f;
                 P.hp = P.maxHp();
                 msg("You slept through the night.", {1, 0.9f, 0.6f});
@@ -959,7 +966,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
 
     U.sun = V4(lightDir, 0);
     {
-        float sunPhase = (tod - 0.25f) * 2 * PI;
+        float sunPhase = sunPhaseOf(tod);
         v3 sunDir = norm({std::cos(sunPhase) * 0.8f, std::sin(sunPhase), -0.4f});
         v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
         computeSky(U, sunDir, moonDir, night, eye.y, gtime);
@@ -1518,7 +1525,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (pressed('N') && !g_captured && !menuOpen) newGame();
 
         bool active = g_captured || menuOpen || g_smoke;  // only the Esc pause screen stops time
-        float sunPhase = (tod - 0.25f) * 2 * PI;
+        float sunPhase = sunPhaseOf(tod);
         v3 sunDir = norm({std::cos(sunPhase) * 0.8f, std::sin(sunPhase), -0.4f});
         float day = smoothstepf(-0.1f, 0.12f, sunDir.y), night = 1.0f - day;
         v3 lightDir = sunDir.y > -0.02f ? sunDir : norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f});

@@ -410,7 +410,7 @@ static void updateSaplings(float dt) {
 void updateAutomation(float dt) {
     static float acc = 0;
     acc += dt;
-    float day = (tod > 0.27f && tod < 0.73f) ? 1.0f : 0.0f;
+    float day = (tod > 0.19f && tod < 0.81f) ? 1.0f : 0.0f;  // the sun is up 4:00-20:00
     if (acc >= 0.25f) { updatePower(acc, day); acc = 0; }
     updateMachines(dt);
     updateSaplings(dt);
