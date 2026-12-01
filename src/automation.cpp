@@ -185,7 +185,7 @@ static void updatePower(float dt, float day) {
         for (int i : net) {
             int sh = PIECES[pieces[i].def].shape;
             int64_t k = chestKey(pieces[i]);
-            if (sh == SH_SOLAR) supply += 3.0f * day;
+            if (sh == SH_SOLAR) supply += 0.5f * day;  // weak on purpose: a quarry needs a field of 8
             if (sh == SH_GENERATOR) {
                 float& b = genBurn[k];
                 if (b <= 0 && demand > 0) {  // light the next piece of fuel (generators burn twice as long as a furnace)
