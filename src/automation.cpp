@@ -161,7 +161,28 @@ static void updateMachines(float dt) {
         if (sh == SH_MINER && t >= 3.0f) {
             t = 0;
             uint8_t b = blockAt(fx, fy, fz);
-            if (b == B_AIR || pieceAtCell(fx, fy, fz) >= 0 || oreTier(b) > 2) continue;
+            if (b == B_AIR || pieceAtCell(fx, fy, fz) >= 0 || oreTier(b) > 2) continue;  // pieces (saplings, chests...) are never mined
+            std::vector<World::FelledBlock> fb;
+            if (isLogBlock(b) && W.fellTree(R, fx, fy, fz, fb)) {
+                // Tree farm: cutting a trunk at its base fells the whole tree; the miner collects the wood and a sapling or two.
+                int logs = 0, sap = -1, saps = 0;
+                for (auto& e : fb) {
+                    if (isLogBlock(e.t)) logs++;
+                    int s = e.t == B_LEAVES ? 0 : e.t == B_BIRCH_LEAVES ? 1 : e.t == B_NEEDLES ? 2 : -1;
+                    if (s >= 0) { sap = s; if (rng.f() < 0.04f) saps++; }
+                    if (rng.f() < 0.3f) burst(v3{(e.x + 0.5f) * VOX, (e.y + 0.5f) * VOX, (e.z + 0.5f) * VOX}, blockBaseColor(e.t), 3, 3, 0.1f, 0.6f, true, 0.0f);
+                }
+                v3 c{(fx + 0.5f) * VOX, (fy + 0.5f) * VOX, (fz + 0.5f) * VOX};
+                playAt(SFX_BREAK, c, 0.8f, 0.6f);
+                auto give = [&](int item, int n) {
+                    int left = insertAt(bx, p.y, bz, item, n);
+                    if (left) left = containerAdd(inv, item, left);
+                    if (left) dropItem(c - v3{0, 0.8f, 0}, item, left);
+                };
+                if (logs) give(IT_WOOD, logs);
+                if (sap >= 0) give(ID_SAPLING + sap, std::max(1, saps));
+                continue;
+            }
             W.setBlock(R, fx, fy, fz, B_AIR);
             v3 c{(fx + 0.5f) * VOX, (fy + 0.5f) * VOX, (fz + 0.5f) * VOX};
             burst(c, blockBaseColor(b), 10, 4, 0.1f, 0.6f, true, 0.0f);

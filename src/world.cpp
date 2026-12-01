@@ -1071,6 +1071,7 @@ void World::update(Renderer& r, v3 center, double time, int budget) {
     }
 }
 
+static Resource grownShape(int bx, int by, int bz, int resType, uint32_t seed);
 bool World::fellTree(Renderer& rr, int bx, int by, int bz, std::vector<FelledBlock>& out) {
     out.clear();
     auto edited = [](int x, int y, int z) {
@@ -1079,6 +1080,30 @@ bool World::fellTree(Renderer& rr, int bx, int by, int bz, std::vector<FelledBlo
         for (auto& e : it->second) if (e.first == y) return true;
         return false;
     };
+    // A tree grown from a sapling: cut at its base, everything of it that is still there comes down.
+    for (size_t gi = 0; gi < grownTrees.size(); gi++) {
+        GrownTree gt = grownTrees[gi];
+        if (gt.x != bx || gt.y != by || gt.z != bz) continue;
+        Resource t = grownShape(gt.x, gt.y, gt.z, gt.type, gt.seed);
+        std::unordered_set<int64_t> touched;
+        forTreeBlocks(t, [&](int x, int y, int z, uint8_t b) {
+            auto it = g_vox.find(gridKey(x, z));
+            if (it == g_vox.end()) return;
+            for (auto& e : it->second)
+                if (e.first == y && e.second == b) {
+                    e.second = B_AIR;
+                    out.push_back({x, y, z, b});
+                    for (int k = -1; k <= 1; k++)
+                        for (int j = -1; j <= 1; j++) touched.insert(key(chunkOfBlock(x + j), chunkOfBlock(z + k)));
+                }
+        });
+        grownTrees.erase(grownTrees.begin() + gi);
+        for (auto k : touched) {
+            auto it = chunks.find(k);
+            if (it != chunks.end() && it->second.lod == 0) remesh(rr, it->second, 0);
+        }
+        return !out.empty();
+    }
     if (edited(bx, by, bz) || !isLogBlock(treeBlock(bx, by, bz))) return false;  // player-built logs never fell
     int cx = chunkOfBlock(bx), cz = chunkOfBlock(bz);
     for (int dz = -1; dz <= 1; dz++)
@@ -1107,12 +1132,17 @@ bool World::fellTree(Renderer& rr, int bx, int by, int bz, std::vector<FelledBlo
     return false;
 }
 
-int World::growTree(Renderer& rr, int bx, int by, int bz, int resType, uint32_t seed) {
+static Resource grownShape(int bx, int by, int bz, int resType, uint32_t seed) {
     Resource t{};
     t.type = (uint8_t)resType;
     t.pos = {(bx + 0.5f) * VOX, by * VOX, (bz + 0.5f) * VOX};
     t.scale = 0.85f + 0.4f * ((seed % 1000) / 1000.0f);
     t.id = seed;
+    return t;
+}
+int World::growTree(Renderer& rr, int bx, int by, int bz, int resType, uint32_t seed) {
+    Resource t = grownShape(bx, by, bz, resType, seed);
+    grownTrees.push_back({bx, by, bz, (uint8_t)resType, seed});
     std::unordered_set<int64_t> touched;
     int placed = 0;
     forTreeBlocks(t, [&](int x, int y, int z, uint8_t b) {

@@ -1,20 +1,11 @@
-PLAYTEST: saplings, power and machines
+PLAYTEST: automatic tree farm
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v15)
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (save v16)
 
-SAPLINGS
-- Breaking leaves sometimes drops a sapling (oak, birch or pine); felled trees drop a few too
-- Plant it on grass/dirt/sand with RMB; it grows into a full tree in about 1.5-2.5 minutes
+- Miners never touch saplings (or any placed piece: chests, machines, torches...). They wait until the
+  sapling has grown into a tree.
+- Trees grown from saplings now fell like wild trees when their bottom log is cut, by you or by a miner.
+- A miner that cuts a tree collects all its wood plus a sapling (sometimes two) into the container behind it.
 
-POWER (all made at a Crafting bench, see C)
-- Wire x8 (CCC): lay them next to each other; anything touching (wires, generators, panels, machines) is one network
-- Generator (SSS/CIC/SSS): RMB it and put logs/planks/sticks in; it burns them while machines need power
-- Solar panel (WWW/CIC, W = glass): free power while the sun is up
-- Wires glow when their network has power
-
-MACHINES (their work side points the way you were looking when you placed them)
-- Miner (III/ICI/SCS): powered, breaks the block in front every 3s (up to iron ore); items go into a
-  container behind it (chest, hopper, furnace...) or its own 9-slot inventory (RMB)
-- Placer (SSS/SHS/SCS, H = chest): powered, places blocks in front every 1.5s from its own inventory or the container behind
-- Hopper (I.I/IHI/.I.): no power needed. Pulls items from the container above and items dropped on top,
-  pushes them into the container in front (or below). Feeds furnaces: ores/sand/clay go in the input, fuel in the fuel slot
+Tree farm layout: sapling on grass -> miner facing the sapling's block (powered) -> chest or hopper behind the miner.
+To replant automatically, a placer can't plant saplings yet (it only places blocks); replant by hand for now.

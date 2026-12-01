@@ -926,7 +926,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 15;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 16;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -979,6 +979,9 @@ void saveGame() {
     n = (uint32_t)saplingAge.size();
     W1(f, n);
     for (auto& kv : saplingAge) { W1(f, kv.first); W1(f, kv.second); }
+    n = (uint32_t)W.grownTrees.size();
+    W1(f, n);
+    for (auto& g : W.grownTrees) W1(f, g);
     fclose(f);
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
 }
@@ -987,7 +990,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 15;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 16;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
@@ -1132,11 +1135,14 @@ bool loadGame() {
     }
     equip.assign(EQUIP_ARMOR + EQUIP_BELT, Slot{});
     saplingAge.clear();
+    W.grownTrees.clear();
     if (ok && ver >= 14) {
         uint32_t ne = 0;
         if (R1(f, ne)) for (uint32_t i = 0; ok && i < ne; i++) { Slot sl; ok = R1(f, sl); if (ok && i < equip.size()) equip[i] = sl; }
         uint32_t ns = 0;
         if (ok && ver >= 15 && R1(f, ns)) for (uint32_t i = 0; ok && i < ns; i++) { int64_t k; float a; ok = R1(f, k) && R1(f, a); if (ok) saplingAge[k] = a; }
+        uint32_t ng = 0;
+        if (ok && ver >= 16 && R1(f, ng)) for (uint32_t i = 0; ok && i < ng; i++) { World::GrownTree g; ok = R1(f, g); if (ok) W.grownTrees.push_back(g); }
     } else {
         // v13 and older: armor was a tier and boots were flags. Wear the matching pieces and trinkets instead.
         if (G.armor > 0 && G.armor <= 4)
@@ -1193,6 +1199,7 @@ void newGame() {
     W.removedDecor.clear();
     W.placedDecor.clear();
     furnaces.clear();
+    W.grownTrees.clear();
     saplingAge.clear();
     powerLevel.clear();
     equip.assign(EQUIP_ARMOR + EQUIP_BELT, Slot{});

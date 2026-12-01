@@ -1162,7 +1162,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             float bd = -2;
             for (int k = 0; k < 4; k++) { float dd = dot(wallNormal(k), r); if (dd > bd) { bd = dd; face = k; } }  // along the row, toward +r
             v3 base = P.pos + f * 9.0f - r * 6.0f;
-            int bx = vfloor(base.x), bz = vfloor(base.z), by = surfaceTop(bx, bz);
+            int bx = vfloor(base.x), bz = vfloor(base.z);
             v3 rv = wallNormal(face);
             auto put = [&](int def, int i, uint8_t rot) {
                 Piece pc{};
@@ -1178,7 +1178,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             put(20, 1, 0); put(20, 2, 0);                              // wires
             Piece m = put(23, 3, (uint8_t)face);                       // miner facing along the row
             int mx = m.x + (int)rv.x, mz = m.z + (int)rv.z;
-            W.setBlock(R, mx, m.y, mz, B_STONE);                       // something to mine
+            W.growTree(R, mx, m.y, mz, RES_OAK, 1234);                 // a grown tree to cut down
             g_testMiner = m;
             put(22, 5, (uint8_t)((face + 2) & 3));                     // solar panel
             Piece pl = put(24, 6, (uint8_t)face);                      // placer (unpowered here)
@@ -1388,7 +1388,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             auto pl = powerLevel.find(chestKey(g_testMiner));
             int out = 0;
             for (auto& sl : chests[chestKey(g_testMiner)]) if (sl.item >= 0) out += sl.count;
-            logf("machine test: miner power %.2f, block in front %d, miner holds %d\n", pl != powerLevel.end() ? pl->second : -1.0f,
+            logf("machine test (t=%.1fs): miner power %.2f, block in front %d, miner holds %d\n", gtime, pl != powerLevel.end() ? pl->second : -1.0f,
                  blockAt(g_testMiner.x + (int)f.x, g_testMiner.y, g_testMiner.z + (int)f.z), out);
         }
         if (frame == 20 && strstr(cmdLine, "-fell")) {  // test: topple the nearest tree in front of the camera
