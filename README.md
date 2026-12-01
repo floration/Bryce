@@ -19,7 +19,7 @@ Options: `-validate` turns on Vulkan validation (log in `build\bryce_log.txt`), 
 
 ## Controls
 
-WASD move, Shift sprint, Space jump / swim (double jump with boots), Q dash (boots).
+WASD move, Ctrl sprint, Shift crouch (slow, no falling off edges, always places), Space jump / swim (double jump with boots), Q dash (boots).
 1-9 hotbar (mouse wheel cycles). Every tool fights, mines and digs at its own efficiency; tool tier gates ores. LMB attack / harvest, RMB dig. The Build Hammer places (LMB) and removes (RMB) pieces.
 Build mode: Q/E piece, R rotate, Shift+LMB paint. C craft, E open chest, H eat berry, M music, F11 fullscreen, Esc pause, N (on pause screen) new world.
 

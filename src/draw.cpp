@@ -1813,7 +1813,7 @@ static void drawPauseMenu(float ui) {
     else if (button(x, y + 210 * ui, w, h, "Respawn", ui, c)) pauseAction = 5;
     else if (button(x, y + 280 * ui, w, h, "Save & quit", ui, c)) pauseAction = 4;
     else if (c) pauseAction = 1;  // clicking anywhere else resumes
-    const char* lines[] = {"WASD move   SHIFT sprint   SPACE jump / swim   Q dash (boots)",
+    const char* lines[] = {"WASD move   CTRL sprint   SHIFT crouch   SPACE jump / swim   Q dash (boots)",
                            "1-9 hotbar   LMB attack/harvest/place   RMB dig/remove   E use   I inventory   C craft   B build menu",
                            "Progress: stone tools > copper > Grove Warden > iron & gold > Dune Colossus > crystal & ruby > Prism Tyrant"};
     float ly = y + 370 * ui;
@@ -2078,7 +2078,7 @@ void drawHud(float night) {
     } else if (false) {
         hRect(0, 0, HW, HH, {0.06f, 0.04f, 0.03f, 0.55f});
         const char* lines[] = {"BRYCE  (prototype build 2)", "", "Click to play", "",
-                               "WASD move   SHIFT sprint   SPACE jump / swim   Q dash (boots)",
+                               "WASD move   CTRL sprint   SHIFT crouch   SPACE jump / swim   Q dash (boots)",
                                "1-9 hotbar (mouse wheel cycles). Every tool fights, mines and digs.",
                                "LMB attack / harvest / place    RMB dig / remove piece",
                                "C craft    E open chest    H eat berry    M music    F11 fullscreen",

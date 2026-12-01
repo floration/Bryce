@@ -97,6 +97,7 @@ bool menuRClick = false;
 // ============================================================ platform
 static HWND g_hwnd;
 bool g_running = true, g_captured = false, g_smoke = false;
+float g_crouch = 0;  // 0 standing .. 1 crouched (smoothed)
 // Frame spike profiler: section times (ms) of the current frame, logged when a frame runs long.
 static double g_prof[8];
 static LARGE_INTEGER g_profT, g_profF;
@@ -584,8 +585,11 @@ static void updatePlayer(float dt) {
     if (len(wish) > 0) wish = norm(wish);
     P.inWater = (P.pos.y < SEA_LEVEL - PLAYER_MID && terrainHeight(P.pos.x, P.pos.z) < P.pos.y + PLAYER_H)  // the sea (not caves under it)
              || liquidAt(vfloor(P.pos.x), vfloor(P.pos.y + PLAYER_MID), vfloor(P.pos.z)) > 0;   // or any water you're in
-    bool sprint = keys[VK_SHIFT] != 0;
-    float speed = (sprint ? 15.0f : 9.0f) * (P.inWater ? 0.55f : 1.0f) * (G.sprintBoots ? 1.25f : 1.0f);
+    // Shift crouches (slow, won't walk off ledges, always places instead of using things); Ctrl sprints.
+    bool crouch = keys[VK_SHIFT] != 0 && !P.inWater;
+    g_crouch += ((crouch ? 1.0f : 0.0f) - g_crouch) * (1.0f - std::exp(-dt * 14.0f));
+    bool sprint = keys[VK_CONTROL] != 0 && !crouch;
+    float speed = (crouch ? 3.6f : sprint ? 15.0f : 9.0f) * (P.inWater ? 0.55f : 1.0f) * (G.sprintBoots && !crouch ? 1.25f : 1.0f);
     // Slopes: walking uphill gets slower with steepness; above 60 degrees you can't climb.
     v3 n = terrainNormal(P.pos.x, P.pos.z);
     v3 downhill = norm(v3{n.x, 0, n.z});
@@ -629,7 +633,7 @@ static void updatePlayer(float dt) {
     }
     if (onLadder) {
         if (keys['W'] || keys[VK_SPACE]) P.vel.y = 5.0f;
-        else if (keys[VK_SHIFT]) P.vel.y = 0;
+        else if (keys[VK_SHIFT]) P.vel.y = 0;  // crouch holds you on a ladder
         else P.vel.y = std::max(P.vel.y, -3.0f);
     }
     if (P.onGround && onTerrain && slopeDeg > 60) P.vel += downhill * (20.0f * dt);  // too steep to stand: slide
@@ -666,13 +670,27 @@ static void updatePlayer(float dt) {
                     if (solidAt(x, y, z)) return true;
         return false;
     };
+    // Something solid just below the feet anywhere under the body's footprint (the ledge check for crouching).
+    auto standsOn = [&](v3 p) {
+        int x0 = vfloor(p.x - PLAYER_R + 0.05f), x1 = vfloor(p.x + PLAYER_R - 0.05f), z0 = vfloor(p.z - PLAYER_R + 0.05f), z1 = vfloor(p.z + PLAYER_R - 0.05f);
+        int y = vfloor(p.y - 0.3f);
+        for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++)
+                if (solidAt(x, y, z)) return true;
+        return false;
+    };
     v3 np = P.pos;
     bool wasGround = P.onGround;
     float fallSpeed = P.vel.y;
     for (int axis = 0; axis < 2; axis++) {
         v3 tryP = np;
         if (axis == 0) tryP.x += P.vel.x * dt; else tryP.z += P.vel.z * dt;
-        if (!bodyHits(tryP)) { np = tryP; continue; }
+        if (!bodyHits(tryP)) {
+            // crouching on the ground: refuse a step that would leave nothing under your feet
+            if (crouch && wasGround && !onLadder && standsOn(np) && !standsOn(tryP)) { if (axis == 0) P.vel.x = 0; else P.vel.z = 0; continue; }
+            np = tryP;
+            continue;
+        }
         v3 up = tryP;
         up.y = (vfloor(np.y + 0.02f) + 1) * VOX;
         if ((wasGround || P.inWater) && up.y - np.y <= STEP_H + 0.05f && !bodyHits(up)) {
@@ -804,15 +822,16 @@ static void updatePlayer(float dt) {
     if (!trigR) rUsed = false;
     if (rPress && !g_smoke) {
         int ci;
-        if (toggleDoorAimed(false)) rUsed = true;
-        else if ((ci = aimedChest()) >= 0) {
+        bool sneak = g_crouch > 0.5f;  // crouching: never use things, always place
+        if (!sneak && toggleDoorAimed(false)) rUsed = true;
+        else if (!sneak && (ci = aimedChest()) >= 0) {
             openChestTitle = "Chest";
             openChestKey = chestKey(pieces[ci]);
             if (!chests.count(openChestKey)) chests[openChestKey] = std::vector<Slot>(CHEST_SLOTS);
             g_openInventory = true;
             rUsed = true;
-        } else if ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0 ||
-                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0) {
+        } else if (!sneak && ((ci = aimedShape(SH_HOPPER)) >= 0 || (ci = aimedShape(SH_MINER)) >= 0 || (ci = aimedShape(SH_PLACER)) >= 0 || (ci = aimedShape(SH_GENERATOR)) >= 0 ||
+                   (ci = aimedShape(SH_SORTER)) >= 0 || (ci = aimedShape(SH_CRAFTER)) >= 0)) {
             int sh = PIECES[pieces[ci].def].shape;
             openChestTitle = sh == SH_HOPPER ? "Hopper" : sh == SH_MINER ? "Miner (output)" : sh == SH_PLACER ? "Placer (blocks and saplings to place)" :
                              sh == SH_SORTER ? "Sorter filter (items that may pass)" : sh == SH_CRAFTER ? "Auto crafter (lay out 1 of each as a template)" : "Generator (fuel)";
@@ -821,20 +840,20 @@ static void updatePlayer(float dt) {
             if (c.empty()) c.resize(machineSlots(sh));
             g_openInventory = true;
             rUsed = true;
-        } else if ((ci = aimedShape(SH_FRAME)) >= 0) {  // item frames: put the held item in, or take what's shown out
+        } else if (!sneak && (ci = aimedShape(SH_FRAME)) >= 0) {  // item frames: put the held item in, or take what's shown out
             auto& c = chests[chestKey(pieces[ci])];
             if (c.empty()) c.resize(1);
             if (c[0].item >= 0) { dropItem(pieceCenter(pieces[ci]), c[0].item, c[0].count); c[0] = Slot{}; }
             else if (heldItem() >= 0) { c[0].item = (int16_t)heldItem(); c[0].count = 1; takeHeld(1); }
             audio::play(SFX_UI, 0.5f, 1.1f);
             rUsed = true;
-        } else if ((ci = aimedShape(SH_FURNACE)) >= 0) {
+        } else if (!sneak && (ci = aimedShape(SH_FURNACE)) >= 0) {
             openFurnaceKey = chestKey(pieces[ci]);
             if (!furnaces.count(openFurnaceKey)) furnaces[openFurnaceKey] = FurnaceState{};
             openChestKey = -1;
             g_openInventory = true;
             rUsed = true;
-        } else if ((ci = aimedShape(SH_BED)) >= 0) {
+        } else if (!sneak && (ci = aimedShape(SH_BED)) >= 0) {
             // Sleep: only at night, and not with monsters close by. Wakes you at sunrise and sets your spawn.
             bool isNight = tod > 0.82f || tod < 0.18f;
             bool threat = false;
@@ -850,12 +869,12 @@ static void updatePlayer(float dt) {
                 msg("You slept through the night.", {1, 0.9f, 0.6f});
             }
             rUsed = true;
-        } else if ((ci = aimedShape(SH_TABLE)) >= 0 || (ci = aimedShape(SH_WORKBENCH)) >= 0) {
+        } else if (!sneak && ((ci = aimedShape(SH_TABLE)) >= 0 || (ci = aimedShape(SH_WORKBENCH)) >= 0)) {
             craftN = 3;  // crafting table: 3x3 (old benches are turned into tables on load)
             openChestKey = -1;
             g_openInventory = true;
             rUsed = true;
-        } else if (openChest()) rUsed = true;
+        } else if (!sneak && openChest()) rUsed = true;
         else if (heldItem() >= 0 && foodValue(heldItem()) > 0) { eatFood(slot); rUsed = true; }
         else if (heldItem() == IT_BONEMEAL) {  // grow a sapling now, or sprout grass and flowers around a grass block
             int si = aimedShape(SH_SAPLING);
@@ -941,7 +960,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
     camU = cross(camR, camF);
     float bobY = P.onGround && S.headBob ? std::sin(P.bob * 2) * 0.04f : 0;
     g_stepSmooth = std::max(0.0f, g_stepSmooth - g_stepSmooth * std::min(1.0f, 12.0f * (1.0f / std::max(g_fps, 30.0f))) - 0.002f);
-    eye = P.pos + v3{0, dead ? 0.6f : EYE_H + bobY - g_stepSmooth, 0};
+    eye = P.pos + v3{0, dead ? 0.6f : EYE_H + bobY - g_stepSmooth - 0.45f * g_crouch, 0};
     if (shakeAmt > 0) {
         float k = shakeAmt * shakeAmt * 0.25f, t = (float)gtime * 60.0f;
         eye += camR * (std::sin(t * 1.3f) * k) + camU * (std::sin(t * 1.7f + 1.0f) * k);
