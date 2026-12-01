@@ -185,6 +185,23 @@ Texel paint(int t, int x, int y) {
         if (t == TL_QUARRY_FRONT && x >= 5 && x <= 10 && y >= 5 && y <= 10) { r = 0.5f; g = 1.8f; b = 0.6f; v = (x + y) % 2 ? 0.9f : 0.6f; }  // status panel
         break;
     }
+    case TL_RED_SAND: {  // wind ripples across the dunes
+        float rip = std::sin((x + std::sin(y * 0.7f) * 2.0f) * 0.9f + y * 0.35f);
+        v = 0.88f + 0.08f * rip + 0.12f * c;
+        if (n > 0.95f) v = 0.78f;
+        break;
+    }
+    case TL_REDWOOD_SIDE: {  // deep, straight, fibrous furrows
+        bool furrow = (x % 5 == 0) || ((x % 5 == 3) && h(x, y / 4, t) > 0.5f);
+        v = furrow ? 0.62f : 0.92f + 0.14f * h(x, y / 2, t + 2);
+        break;
+    }
+    case TL_PALM_SIDE: {  // ringed segments like a palm trunk
+        int seg = y % 5;
+        v = seg == 0 ? 0.62f : seg == 1 ? 1.12f : 0.92f + 0.08f * h(x / 2, y, t);
+        if (seg == 0 && h(x, y, t + 3) > 0.7f) v = 0.75f;
+        break;
+    }
     case TL_COBBLE: {  // irregular rounded stones with dark gaps
         int row = y / 4, ox = (row % 2) * 2;
         int cx = (x + ox) / 4;

@@ -23,7 +23,7 @@ int stackMax(int item) {
     case IT_BONE_BLOCK: case IT_COPPER_BLOCK: case IT_IRON_BLOCK: case IT_GOLD_BLOCK: case IT_CRYSTAL_BLOCK: case IT_RUBY_BLOCK: return 99;
     case IT_BUCKET: case IT_WATER_BUCKET: return 1;
     case IT_RAW_COPPER: case IT_RAW_IRON: case IT_RAW_GOLD: return 50;
-    case IT_WOOD: case IT_STONE: case IT_DIRT: return 99;
+    case IT_WOOD: case IT_STONE: case IT_DIRT: case IT_BIRCH_LOG: case IT_REDWOOD_LOG: case IT_PALM_LOG: case IT_RED_SAND: return 99;
     case IT_COPPER: case IT_IRON: case IT_GOLD: case IT_GEL: return 50;
     default: return 30;  // gems, berries
     }
@@ -146,7 +146,7 @@ void updateDrops(float dt) {
             d.v.z *= std::exp(-dt * 3.0f);
         }
         d.p += d.v * dt;
-        float g = terrainHeight(d.p.x, d.p.z) + 0.35f;
+        float g = groundBelow(d.p.x, d.p.y + 0.4f, d.p.z) + 0.35f;  // the floor under it (caves, under roofs), not the column top
         if (d.p.y < g) { d.p.y = g; d.v.y = 0; }
         if (canTake && dist < 1.8f) {
             int left = packAdd(d.item, d.count);
@@ -196,13 +196,13 @@ int smeltResult(int item) {
     case IT_COBBLE: return IT_STONE;        // cobblestone -> stone
     case IT_STONE: return IT_SMOOTH_STONE;  // stone -> smooth stone
     case IT_CLAY: return IT_RED_BRICKS;     // clay -> bricks
-    case IT_SAND: return IT_GLASS;          // sand -> glass
+    case IT_SAND: case IT_RED_SAND: return IT_GLASS;  // sand -> glass
     case IT_RAW_MEAT: return IT_COOKED_MEAT;  // cook meat
     default: return -1;
     }
 }
 float fuelTime(int item) {
-    if (item == IT_WOOD) return 15.0f;   // a log smelts 5 items
+    if (isLogItem(item)) return 15.0f;   // a log smelts 5 items
     if (item == IT_PLANKS) return 4.5f;  // a plank smelts 1.5
     if (item == IT_STICK) return 2.25f;
     return 0;

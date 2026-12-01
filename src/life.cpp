@@ -43,6 +43,7 @@ bool safeZone(v3 p, float extra, v3* centre) {
         r += extra;
         v3 c = pieceCenter(pc);
         float dx = p.x - c.x, dz = p.z - c.z;
+        if (std::fabs(p.y - c.y) > 12.0f) continue;  // a campfire on the surface doesn't protect the cave below (or a tower above)
         if (dx * dx + dz * dz < r * r) {
             if (centre) *centre = c;
             return true;

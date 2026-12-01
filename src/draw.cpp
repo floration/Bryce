@@ -1543,6 +1543,75 @@ static void drawInventoryMenu(float ui) {
                 menuClick = false;
             }
         }
+        // Everything you can make right now with what you carry (and what's already in the grid), Minecraft-style.
+        // Click to lay the recipe out in the grid; Shift+click crafts as many as you can.
+        {
+            auto have = [&](int item) {
+                int c = 0;
+                auto add = [&](const Slot& sl) { if (sl.item >= 0 && (sl.item == item || (item == IT_WOOD && isLogItem(sl.item)))) c += sl.count; };
+                for (auto& sl : pack) add(sl);
+                for (auto& sl : craftGrid) add(sl);
+                return c;
+            };
+            std::vector<int> can;
+            for (int i = 0; i < RECIPE_COUNT; i++) {
+                const Recipe& r = RECIPES[i];
+                if (r.pw > n || r.ph > n || !recipeUnlocked(i) || (r.kind != RK_ITEM && recipeOwned(i))) continue;
+                std::unordered_map<int, int> need;
+                for (int k = 0; k < 9; k++) if (r.cells[k] >= 0) need[r.cells[k]]++;
+                bool ok = true;
+                for (auto& kv : need) if (have(kv.first) < kv.second) ok = false;
+                if (ok) can.push_back(i);
+            }
+            float ly = cy0 + std::max(pw, sz) + 44 * ui, cs = 46 * ui;
+            const int per = 6;
+            hText(cx0, ly, 20 * ui, can.empty() ? "Nothing craftable here yet" : "You can craft:", {1, 0.9f, 0.6f, 1});
+            ly += 28 * ui;
+            int rowsShown = std::min(((int)can.size() + per - 1) / per, std::max(1, (int)((HH - ly - 120 * ui) / (cs + 4 * ui))));
+            if (!can.empty()) hRect(cx0 - 6 * ui, ly - 6 * ui, per * (cs + 4 * ui) + 8 * ui, rowsShown * (cs + 4 * ui) + 8 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+            const char* tip = nullptr;
+            for (int q = 0; q < (int)can.size() && q < rowsShown * per; q++) {
+                const Recipe& r = RECIPES[can[q]];
+                float x = cx0 + (q % per) * (cs + 4 * ui), yy = ly + (q / per) * (cs + 4 * ui);
+                bool hv2 = mouseX >= x && mouseX < x + cs && mouseY >= yy && mouseY < yy + cs;
+                if (hv2) overPanel = true;
+                bool stationOk = nearStation(r.station) != 0;
+                hRect(x, yy, cs, cs, hv2 ? v4{0.4f, 0.35f, 0.2f, 0.95f} : stationOk ? v4{0.2f, 0.22f, 0.18f, 0.95f} : v4{0.25f, 0.15f, 0.15f, 0.95f});
+                Slot res;
+                res.item = (int16_t)recipeIcon(r);
+                res.count = (int16_t)(r.kind == RK_ITEM ? r.count : 1);
+                drawSlotContents(res, x, yy, cs, ui);
+                if (!hv2) continue;
+                tip = stationOk ? r.name : (r.station == ST_FORGE ? "needs a Forge nearby" : "needs the Arcane Anvil nearby");
+                if (menuClick && cursorSlot.item < 0) {
+                    // lay it out: put the grid back, then take one of each ingredient from the pack
+                    auto fill = [&]() {
+                        returnCraftGrid();
+                        for (int yy2 = 0; yy2 < r.ph; yy2++)
+                            for (int xx = 0; xx < r.pw; xx++) {
+                                int want = r.cells[yy2 * 3 + xx];
+                                if (want < 0) continue;
+                                for (auto& sl : pack)
+                                    if (sl.item >= 0 && (sl.item == want || (want == IT_WOOD && isLogItem(sl.item)))) {
+                                        craftGrid[yy2 * n + xx] = Slot{sl.item, 1};
+                                        if (--sl.count <= 0) sl = Slot{};
+                                        break;
+                                    }
+                            }
+                        syncInv();
+                        return matchRecipe(craftGrid, n) >= 0;
+                    };
+                    if (shift) { for (int k = 0; k < 64 && fill() && craftFromGrid(craftGrid, n, false); k++) {} returnCraftGrid(); syncInv(); }
+                    else fill();
+                    audio::play(SFX_UI, 0.5f, 1.2f);
+                    menuClick = false;
+                }
+            }
+            if (tip) {
+                hRect(mouseX + 12 * ui, mouseY + 8 * ui, textW(tip, 20 * ui) + 12 * ui, 28 * ui, {0.05f, 0.04f, 0.08f, 0.9f});
+                hText(mouseX + 18 * ui, mouseY + 10 * ui, 20 * ui, tip, {1, 1, 1, 1});
+            }
+        }
     }
     y = grid(pack, 0, HOTBAR, y + 52 * ui, 0, "Hotbar  (1-0)");
     // clicking outside the panels drops what you are holding

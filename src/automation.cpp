@@ -312,7 +312,8 @@ static void updateMachines(float dt) {
                     if (left) left = containerAdd(inv, item, left);
                     if (left) dropItem(c - v3{0, 0.8f, 0}, item, left);
                 };
-                if (logs) give(IT_WOOD, logs);
+                for (auto& e : fb) if (isLogBlock(e.t)) give(blockItem(e.t), 1);  // each log keeps its wood type
+                (void)logs;
                 if (sap >= 0) give(ID_SAPLING + sap, std::max(1, saps));
                 continue;
             }

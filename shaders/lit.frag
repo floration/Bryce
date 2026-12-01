@@ -45,7 +45,7 @@ void main() {
         vec2 uv = an.x > 0.5 ? q.zy : (an.y > 0.5 ? q.xz : q.xy);
         uv.y = -uv.y;  // tile row 0 is the top
         float tile = float(tl);
-        if ((tl == 9 || tl == 16) && abs(lnrm.y) > 0.5) tile = 10.0;  // log rings
+        if ((tl == 9 || tl == 16 || tl == 83 || tl == 84) && abs(lnrm.y) > 0.5) tile = 10.0;  // log rings
         if (tl == 13) { if (abs(lnrm.y) > 0.5) tile = 15.0; else if (lnrm.z > 0.5) tile = 14.0; }
         if (tl == 32) { if (abs(lnrm.y) > 0.5) tile = 34.0; else if (lnrm.z > 0.5) tile = 33.0; }  // furnace
         if (tl == 63) { if (abs(lnrm.y) > 0.5) tile = 65.0; else if (lnrm.z > 0.5) tile = 64.0; }  // quarry
@@ -106,7 +106,7 @@ void main() {
         if (dist >= r) continue;
         vec3 ld = lv / max(dist, 1e-3);
         float f = 1.0 - dist / r;
-        float att = f * f / (1.0 + dist * dist * 0.08);
+        float att = f * f / (1.0 + dist * dist * 0.025);  // gentle falloff so torches light a room
         float wrap = type == 2 ? max(dot(N, ld), 0.0) : max(dot(N, ld) * 0.8 + 0.2, 0.0);
         vec3 Hl = normalize(ld + V);
         float spl = pow(max(dot(N, Hl), 0.0), mix(6.0, 300.0, gloss)) * gloss;

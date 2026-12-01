@@ -439,7 +439,7 @@ Recipe RECIPES[] = {
     {"Gel leggings", "+5 max HP (wear it)", ST_HAND, "EEE/E.E/E.E", RK_ITEM, ARMOR_ITEM(1, 2), 0, 1},
     {"Gel boots", "+3 max HP (wear it)", ST_HAND, "E.E/E.E", RK_ITEM, ARMOR_ITEM(1, 3), 0, 1},
     {"Torch belt", "Trinket: lights the area around you", ST_HAND, "UUU/O.O", RK_ITEM, ID_TRINKET + TR_TORCH, 0, 1},
-    {"Gel Satchel", "Backpack 24 -> 32 slots", ST_HAND, "UUU/U.U/UUU", RK_PACK, HOTBAR + 32, 0},
+    {"Leather Satchel", "Backpack 24 -> 32 slots", ST_HAND, "UUU/U.U/UUU", RK_PACK, HOTBAR + 32, 0},
     {"Copper Sword", "28 dmg", ST_FORGE, "C/C/K", RK_TOOL, T_COPPER_SWORD, 0},
     {"Copper Pick", "Mines iron ore", ST_FORGE, "CCC/.K./.K.", RK_TOOL, T_COPPER_PICK, 0},
     {"Copper helmet", "+9 max HP (wear it)", ST_FORGE, "CCC/C.C", RK_ITEM, ARMOR_ITEM(2, 0), 0, 1},
@@ -514,8 +514,8 @@ int matchRecipe(const std::vector<Slot>& grid, int n) {
             bool ok = true;
             for (int y = 0; y < h && ok; y++)
                 for (int x = 0; x < w && ok; x++) {
-                    int want = r.cells[y * 3 + (mirror ? w - 1 - x : x)];
-                    ok = grid[(y0 + y) * n + x0 + x].item == want;
+                    int want = r.cells[y * 3 + (mirror ? w - 1 - x : x)], have = grid[(y0 + y) * n + x0 + x].item;
+                    ok = have == want || (want == IT_WOOD && isLogItem(have));  // any kind of log counts as a log
                 }
             if (ok) return i;
         }
@@ -586,20 +586,31 @@ void craft(int i) {
 
 // ---------------- placing and mining ----------------
 // Index of the piece occupying a block cell (doors fill two cells), or -1.
-static int pieceAt(int x, int y, int z) {
+// Cell -> piece index, rebuilt once per frame (or as soon as pieces are added/removed), so neighbour lookups
+// (fences, wires, pipes, placement checks) don't scan every piece in the base.
+static std::unordered_map<int64_t, int> g_cellIndex;
+static size_t g_cellIndexSize = (size_t)-1;
+static const Piece* g_cellIndexData = nullptr;
+static double g_cellIndexTime = -1;
+static int64_t cellKey3(int x, int y, int z) { return ((int64_t)(x & 0xfffff) << 40) ^ ((int64_t)(y & 0xfffff) << 20) ^ (int64_t)(z & 0xfffff); }
+static void ensureCellIndex() {
+    if (pieces.size() == g_cellIndexSize && pieces.data() == g_cellIndexData && gtime == g_cellIndexTime) return;
+    g_cellIndex.clear();
     for (size_t i = 0; i < pieces.size(); i++) {
         const Piece& p = pieces[i];
         PieceShape sh = PIECES[p.def].shape;
-        if (sh == SH_BED && p.y == y) {  // two cells
-            int hx, hz;
-            bedHead(p.rot, hx, hz);
-            if ((p.x == x && p.z == z) || (p.x + hx == x && p.z + hz == z)) return (int)i;
-            continue;
-        }
-        if (p.x != x || p.z != z) continue;
-        if (p.y == y || (p.y == y - 1 && sh == SH_DOOR)) return (int)i;
+        g_cellIndex[cellKey3(p.x, p.y, p.z)] = (int)i;
+        if (sh == SH_DOOR) g_cellIndex[cellKey3(p.x, p.y + 1, p.z)] = (int)i;  // doors are two tall
+        if (sh == SH_BED) { int hx, hz; bedHead(p.rot, hx, hz); g_cellIndex[cellKey3(p.x + hx, p.y, p.z + hz)] = (int)i; }  // beds two long
     }
-    return -1;
+    g_cellIndexSize = pieces.size();
+    g_cellIndexData = pieces.data();
+    g_cellIndexTime = gtime;
+}
+static int pieceAt(int x, int y, int z) {
+    ensureCellIndex();
+    auto it = g_cellIndex.find(cellKey3(x, y, z));
+    return it == g_cellIndex.end() ? -1 : it->second;
 }
 int pieceAtCell(int x, int y, int z) { return pieceAt(x, y, z); }
 bool fenceConnects(const Piece& p, int dx, int dz) {
@@ -716,7 +727,7 @@ void updateFallingTrees(float dt) {
             v3 r = b.rel;
             v3 p = ft.pivot + v3{m[0] * r.x + m[4] * r.y + m[8] * r.z, m[1] * r.x + m[5] * r.y + m[9] * r.z, m[2] * r.x + m[6] * r.y + m[10] * r.z};
             p.y = std::max(p.y, terrainHeight(p.x, p.z) + 0.5f);
-            if (isLogBlock(b.t)) dropItem(p - v3{0, 0.8f, 0}, IT_WOOD, 1);
+            if (isLogBlock(b.t)) dropItem(p - v3{0, 0.8f, 0}, blockItem(b.t), 1);  // keeps the tree's wood type
             else {
                 if (rng.f() < 0.35f) burst(p, blockBaseColor(b.t), 3, 3, 0.1f, 0.8f, true, 0.0f);
                 if (rng.f() < 0.03f) dropItem(p - v3{0, 0.8f, 0}, IT_BERRY, 1);
@@ -921,7 +932,7 @@ bool mineAimed(float dt) {
     } else {
         type = blockAt(a.cell[0], a.cell[1], a.cell[2]);
         stony = type == B_STONE || type == B_BRICKS || isOre(type) || type == B_COBBLE || type == B_SMOOTH_STONE || type == B_RED_BRICKS;
-        if (oreTier(type) > t.tier) {
+        if (isOre(type) && (oreTier(type) > t.tier || (t.kind != TK_PICK && t.kind != TK_DRILL))) {
             static const char* need[5] = {"", "Needs a stone pickaxe", "Needs a copper pickaxe", "Needs an iron drill", "Needs a crystal drill"};
             hudHint = std::string(BLOCK_NAMES[type]) + ": " + need[oreTier(type)];
             prog = 0;
@@ -995,7 +1006,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 18;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 19;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -1059,7 +1070,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 18;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 19;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
@@ -1096,7 +1107,7 @@ bool loadGame() {
         G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
         G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
     }
-    for (int i = 0; ok && i < (ver >= 18 ? (int)IT_COUNT : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 19 ? (int)IT_COUNT : ver >= 18 ? 36 : ver >= 17 ? 31 : ver >= 13 ? 25 : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {
@@ -1251,7 +1262,19 @@ bool loadGame() {
         pack.insert(pack.end(), back.begin(), back.end());
         setPackSize(HOTBAR + std::max(24, (int)back.size()));
     }
-    for (auto& c : chests) if (c.second.size() < (size_t)CHEST_SLOTS) c.second.resize(CHEST_SLOTS);
+    for (auto& pc : pieces)  // only real chests are 50 slots; machines keep their own sizes
+        if (PIECES[pc.def].shape == SH_CHEST) {
+            auto it = chests.find(chestKey(pc));
+            if (it != chests.end() && it->second.size() < (size_t)CHEST_SLOTS) it->second.resize(CHEST_SLOTS);
+        } else if (machineSlots(PIECES[pc.def].shape)) {
+            auto it = chests.find(chestKey(pc));
+            int want = machineSlots(PIECES[pc.def].shape);
+            if (it != chests.end() && (int)it->second.size() > want) {  // undo earlier padding, spilling anything that no longer fits
+                for (size_t k = want; k < it->second.size(); k++)
+                    if (it->second[k].item >= 0) dropItem(pieceCenter(pc), it->second[k].item, it->second[k].count);
+                it->second.resize(want);
+            }
+        }
     syncInv();
     fclose(f);
     if (!ok) logf("save file damaged, partially loaded\n");

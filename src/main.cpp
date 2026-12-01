@@ -378,7 +378,7 @@ static void fireRanged() {
     Resource* resHit = nullptr;
     W.forNearbyRes(o, 80, [&](Resource& r) {
         float t = raySphere(o, d, r.hitCenter(), r.hitRadius() * 0.7f);
-        if (t > 0 && t < maxT) { maxT = t; resHit = &r; }
+        if (t > 0 && t < maxT && t < REACH) { maxT = t; resHit = &r; }  // ranged tools only harvest within normal reach
     });
     struct Hit { float t; Mob* m; };
     std::vector<Hit> hits;
@@ -1005,14 +1005,14 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
             if (sh == SH_CAMPFIRE) {
                 float fl = 0.82f + 0.12f * std::sin(t * 11.0f + o.x) + 0.08f * std::sin(t * 23.0f + o.z) + 0.05f * std::sin(t * 37.0f);
                 l = {o + v3{1, 0.9f, 1}, v3{1.0f, 0.55f, 0.22f} * (1.7f * fl), 30.0f * (0.95f + 0.05f * fl), 0};
-            } else if (sh == SH_LAMP) l = {o + v3{1, 2.15f, 1}, v3{1.0f, 0.82f, 0.55f} * 1.3f, 25.0f, 0};
+            } else if (sh == SH_LAMP) l = {o + v3{1, 2.15f, 1}, v3{1.0f, 0.82f, 0.55f} * 2.4f, 30.0f, 0};
             else if (sh == SH_FORGE) l = {o + v3{1, 1.6f, 1}, v3{1.0f, 0.45f, 0.12f} * (1.0f + 0.1f * std::sin(t * 7.0f + o.x)), 17.0f, 0};
             else if (sh == SH_ANVIL) l = {o + v3{1, 1.7f, 1}, v3{0.7f, 0.4f, 1.0f} * 0.8f, 13.0f, 0};
             else if (sh == SH_TORCH) {
                 // Blocky light sources reach farther but are gentler than before.
                 float fl = 0.9f + 0.1f * std::sin(t * 13.0f + o.x + o.z);
                 v3 tp = pc.rot >= 4 ? o + v3{1, 1.2f, 1} : o + v3{1, 1.55f, 1} - wallNormal(pc.rot) * 0.55f;
-                l = {tp, v3{1.0f, 0.68f, 0.32f} * (1.1f * fl), 22.0f, 0};
+                l = {tp, v3{1.0f, 0.68f, 0.32f} * (2.6f * fl), 30.0f, 0};  // bright enough to light up a cave
             } else if (sh == SH_FURNACE) {
                 auto it = furnaces.find(chestKey(pc));
                 if (it == furnaces.end() || it->second.burn <= 0) continue;
@@ -1024,7 +1024,7 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
         }
         if (hasTrinket(TR_TORCH) && !dead) {  // torch belt: a warm light that follows you
             float fl = 0.92f + 0.08f * std::sin(t * 11.0f);
-            pls.push_back({P.pos + v3{0.3f, 2.4f, 0.3f}, v3{1.0f, 0.7f, 0.35f} * (1.0f * fl), 20.0f, 0});
+            pls.push_back({P.pos + v3{0.3f, 2.4f, 0.3f}, v3{1.0f, 0.7f, 0.35f} * (1.8f * fl), 24.0f, 0});
         }
         std::sort(pls.begin(), pls.end(), [](const PL& a, const PL& b) { return a.d2 < b.d2; });
         int n = std::min((int)pls.size(), 32);

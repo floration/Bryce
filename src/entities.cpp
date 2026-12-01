@@ -196,8 +196,9 @@ void updateMobs(float dt, float night) {
         if ((d > 75 && !m.bossMinion) || dead) m.aggro = false;
         // Campfires, beds and lamps repel wild mobs.
         v3 fire;
-        bool scared = !m.bossMinion && safeZone(m.pos, 2, &fire);
-        if (scared || (!m.bossMinion && safeZone(P.pos, 0, nullptr))) m.aggro = false;
+        // They keep wild mobs away and stop new ones from noticing you, but a mob already chasing you keeps coming.
+        bool scared = !m.bossMinion && !wasAggro && safeZone(m.pos, 2, &fire);
+        if (scared) m.aggro = false;
         if (m.aggro && !wasAggro) {
             dmgText(m.center + v3{0, MOB_DEFS[m.type].radius + 0.8f, 0}, "!", {1, 0.85f, 0.2f});
             mobVoice(m, 1.0f, 1.15f);
@@ -224,7 +225,7 @@ void updateMobs(float dt, float night) {
             }
             dir = m.wanderDir;
         }
-        if (!m.bossMinion) {
+        if (!m.bossMinion && !m.aggro) {
             v3 fc;
             if (safeZone(m.pos, 2, &fc)) {  // flee the fire
                 v3 aw = m.pos - fc;
@@ -342,7 +343,7 @@ void updateProjectiles(float dt) {
         p.p += p.v * dt;
         bool hit = false;
         if (losBlocked(prevP, p.p)) hit = true;  // walls stop shots
-        if (p.p.y < terrainHeight(p.p.x, p.p.z) || solidWorld(p.p.x, p.p.y, p.p.z)) hit = true;
+        if (solidWorld(p.p.x, p.p.y, p.p.z)) hit = true;  // real blocks stop shots (works in caves and under roofs)
         if (p.hostile) {
             v3 pc = P.pos + v3{0, PLAYER_MID, 0};
             if (!dead && (len(p.p - pc) < p.r + 0.7f || len(p.p - (pc + v3{0, 1.0f, 0})) < p.r + 0.7f || len(p.p - (pc - v3{0, 1.0f, 0})) < p.r + 0.7f)) {
