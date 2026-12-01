@@ -98,6 +98,7 @@ bool menuRClick = false;
 static HWND g_hwnd;
 bool g_running = true, g_captured = false, g_smoke = false;
 float g_crouch = 0;  // 0 standing .. 1 crouched (smoothed)
+bool g_pickReq = false;  // middle click this frame
 // Frame spike profiler: section times (ms) of the current frame, logged when a frame runs long.
 static double g_prof[8];
 static LARGE_INTEGER g_profT, g_profF;
@@ -207,6 +208,9 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT msgId, WPARAM wp, LPARAM lp) {
         else if (g_captured) mouseR = true;
         return 0;
     case WM_RBUTTONUP: mouseR = false; return 0;
+    case WM_MBUTTONDOWN:
+        if (g_captured && !menuOpen) g_pickReq = true;
+        return 0;
     case WM_MOUSEWHEEL: wheel += GET_WHEEL_DELTA_WPARAM(wp) / WHEEL_DELTA; return 0;
     case WM_SIZE:
         R.requestResize();
@@ -798,6 +802,7 @@ static void updatePlayer(float dt) {
     bool trigR = mouseR || (g_smoke && ((int)(gtime * 3)) % 5 == 0);
     hudRes = nullptr;
     hudHint.clear();
+    if (g_pickReq) { g_pickReq = false; pickAimed(); }  // middle click: pick block
     // LMB: attack mobs in reach, otherwise harvest trees/rocks, otherwise mine the block or piece you aim at.
     if (toolSwap < 0.3f) {
         if (T.ranged) {

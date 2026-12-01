@@ -895,6 +895,36 @@ void updateBuild(float dt, bool place) {
     audio::play(SFX_PLACE, 0.9f, (def->tile == TL_STONE || def->tile == TL_BRICKS ? 1.15f : 0.9f) * rng.range(0.95f, 1.05f));
 }
 
+// Middle click (pick block): find the item for what you're looking at. If it's on the hotbar, select that slot;
+// if it's in the backpack, swap it onto the hotbar (an empty slot first, else one not holding a tool) and select it.
+void pickAimed() {
+    Aim a = aimAt(REACH);
+    int item = -1;
+    float td;
+    Decor* d = aimDecor(REACH, td, nullptr);
+    if (d && (!a.hit || td < a.t) && d->type != DEC_PEBBLE) item = ID_PLANT + decorTile(*d) - TL_TALLGRASS;
+    else if (a.hit && a.piece && a.pidx >= 0) {
+        const Piece& pc = pieces[a.pidx];
+        item = PIECES[pc.def].shape == SH_SAPLING ? ID_SAPLING + (pc.rot & 3) : ID_PIECE + pc.def;
+    } else if (a.hit && !a.piece) item = blockItem(blockAt(a.cell[0], a.cell[1], a.cell[2]));
+    if (item < 0) return;
+    for (int i = 0; i < HOTBAR && i < (int)pack.size(); i++)
+        if (pack[i].item == item) { if (slot != i) audio::play(SFX_UI, 0.4f, 1.2f); slot = i; return; }
+    int from = -1;
+    for (int i = HOTBAR; i < (int)pack.size(); i++)
+        if (pack[i].item == item) { from = i; break; }
+    if (from < 0) return;  // you don't have one
+    int to = -1;
+    for (int i = 0; i < HOTBAR && to < 0; i++) if (pack[i].item < 0) to = i;
+    if (to < 0 && !isToolItem(pack[slot].item)) to = slot;
+    for (int i = 0; i < HOTBAR && to < 0; i++) if (!isToolItem(pack[i].item)) to = i;
+    if (to < 0) to = slot;
+    std::swap(pack[from], pack[to]);
+    slot = to;
+    syncInv();
+    audio::play(SFX_UI, 0.4f, 1.2f);
+}
+
 // Hold LMB on a block or placed piece to break it; it drops as an item.
 bool mineAimed(float dt) {
     static int cur[4] = {0, -99999, 0, -1};
