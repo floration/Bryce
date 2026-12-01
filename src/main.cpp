@@ -1167,6 +1167,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         P.yaw = shotYaw;
         if (strstr(cmdLine, "-settings")) { menuOpen = true; menuMode = 3; }
         if (strstr(cmdLine, "-book")) { menuOpen = true; menuMode = 0; }
+        if (const char* hs = strstr(cmdLine, "-hold ")) {  // test: hold an item id in hotbar slot 1
+            pack[0].item = atoi(hs + 6); pack[0].count = 1; slot = 0;
+        }
         if (strstr(cmdLine, "-inv")) {  // test: open the inventory with some items and a chest
             packAdd(IT_PLANKS, 64); packAdd(IT_BRICKS, 40); packAdd(ID_PIECE + 1, 12); packAdd(ID_PIECE + 0, 20); packAdd(ID_PIECE + 8, 2);
             packAdd(IT_WOOD, 150); packAdd(IT_STONE, 70); packAdd(IT_COPPER, 12); packAdd(IT_GEL, 9); packAdd(IT_RUBY, 3); packAdd(IT_DIRT, 40);
@@ -1648,6 +1651,15 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             for (auto& sl : chests[chestKey(g_testMiner)]) if (sl.item >= 0) out += sl.count;
             logf("machine test (t=%.1fs): miner power %.2f, block in front %d, miner holds %d\n", gtime, pl != powerLevel.end() ? pl->second : -1.0f,
                  blockAt(g_testMiner.x + (int)f.x, g_testMiner.y, g_testMiner.z + (int)f.z), out);
+        }
+        if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
+            v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});
+            for (int k = 0; k < MOB_COUNT; k++) {
+                v3 p = P.pos + f * 9.0f + rt * ((k - 3.5f) * 3.2f);
+                p.y = terrainHeight(p.x, p.z);
+                Mob& mb = spawnMob(k, p, 1.0f);
+                mb.yaw = std::atan2(-f.x, f.z) + PI;
+            }
         }
         if (frame == 20 && strstr(cmdLine, "-fell")) {  // test: topple the nearest tree in front of the camera
             float best = 1e9f;

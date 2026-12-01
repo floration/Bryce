@@ -693,9 +693,12 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
                 v3 off{std::fabs((float)hz) * sd, 0, std::fabs((float)hx) * sd};
                 boxO({leg.mn + off, leg.mx + off}, wood * 0.8f, 0.15f);
             }
-        boxO(bedBox(pc, 0.12f, 3.88f, 0.55f, 0.85f, 0.88f), {0.92f, 0.9f, 0.85f}, 0.3f);
-        boxO(bedBox(pc, 0.08f, 2.6f, 0.85f, 0.95f, 0.92f), def.color, 0.3f);
-        boxO(bedBox(pc, 2.9f, 3.75f, 0.85f, 1.1f, 0.7f), {1, 1, 1}, 0.4f);
+        // linen mattress, a woven wool blanket (ember with an ochre stripe), a cream pillow and a plank headboard
+        boxO(bedBox(pc, 0.12f, 3.88f, 0.55f, 0.85f, 0.88f), {0.74f, 0.68f, 0.56f}, 0.2f);
+        boxO(bedBox(pc, 0.08f, 2.6f, 0.85f, 0.95f, 0.92f), {0.56f, 0.2f, 0.13f}, 0.15f);
+        boxO(bedBox(pc, 1.9f, 2.15f, 0.851f, 0.951f, 0.921f), {0.78f, 0.58f, 0.24f}, 0.15f);
+        boxO(bedBox(pc, 2.9f, 3.75f, 0.85f, 1.1f, 0.7f), {0.86f, 0.8f, 0.66f}, 0.25f);
+        boxT(bedBox(pc, 3.85f, 4.0f, 0.25f, 1.5f, 0.95f), wood, TL_PLANKS, 0.15f);
         break;
     }
     case SH_LAMP:
@@ -751,99 +754,143 @@ static void drawArena(int k) {
         addO(MESH_OCTA, translate(a.pos + v3{0, 2.6f + std::sin((float)gtime) * 0.2f, 0}) * rotY((float)gtime * 0.5f) * scale({0.7f, 1.1f, 0.7f}), beaten ? v3{0.5f, 0.5f, 0.5f} : glow[k], 1.0f, 0.5f, beaten ? 0.0f : 1.2f);
 }
 
-static void eyesAt(const m4& face, float fwd, float up, float sep, float size) {
+// ---- mobs: blocky creatures built from cubes (Hearth & Wild: moss, stone, bark, copper, crystal) ----
+static void mobBox(const m4& B, v3 c, v3 h, v3 col, float em, float gloss = 0.25f) {
+    addO(MESH_CUBE, B * translate(c) * scale(h), col, gloss, 0, em);
+}
+static void mobBoxT(const m4& B, v3 c, v3 h, int tile, v3 tint, float em) {  // textured with an atlas tile
+    DL.opaque[MESH_CUBE].push_back(mkInst(B * translate(c) * scale(h), tint, 1, 0.2f, 0, em, 100.0f + tile));
+}
+// Two square eyes on a face: a pale eye with a dark pupil, or a glowing one.
+static void mobEyes(const m4& B, float fwd, float up, float sep, float size, v3 glow = {0, 0, 0}) {
+    bool glowing = glow.x + glow.y + glow.z > 0;
     for (int s = -1; s <= 1; s += 2) {
-        addO(MESH_SPHERE, face * translate({s * sep, up, -fwd}) * scale(v3{size, size, size}), {1, 1, 1}, 0.9f, 0.2f);
-        addO(MESH_SPHERE, face * translate({s * sep, up, -fwd - size * 0.6f}) * scale(v3{size * 0.5f, size * 0.5f, size * 0.5f}), {0.02f, 0.02f, 0.03f}, 1.0f, 0.3f);
+        if (glowing) { addO(MESH_CUBE, B * translate({s * sep, up, -fwd}) * scale({size, size * 0.7f, 0.02f}), glow, 0.5f, 0, 2.5f); continue; }
+        addO(MESH_CUBE, B * translate({s * sep, up, -fwd}) * scale({size, size, 0.02f}), {0.93f, 0.89f, 0.78f}, 0.6f);
+        addO(MESH_CUBE, B * translate({s * sep + s * size * 0.3f, up - size * 0.2f, -fwd - 0.02f}) * scale({size * 0.5f, size * 0.55f, 0.02f}), {0.08f, 0.06f, 0.05f}, 0.8f);
     }
 }
-
 static void drawMob(const Mob& m) {
     const MobDef& def = MOB_DEFS[m.type];
-    v3 col = m.hurtT > 0 ? v3{1, 1, 1} : def.color;
-    if (m.bossMinion && m.hurtT <= 0) col = col * 0.7f + v3{0.3f, 0.05f, 0.05f};
-    float em = m.hurtT > 0 ? 0.8f : 0.0f;
+    bool hurt = m.hurtT > 0;
+    float em = hurt ? 0.8f : 0.0f;
+    auto C = [&](v3 c) { return hurt ? v3{1, 1, 1} : (m.bossMinion ? c * 0.7f + v3{0.25f, 0.04f, 0.04f} : c); };
     float r = def.radius;
-    m4 face = translate(m.center) * rotY(m.yaw);
-    if (m.type == MOB_BLOB) {
+    m4 base = translate(m.pos) * rotY(m.yaw);  // feet on the ground, -z is forward
+    float walk = std::sin(m.anim * (m.aggro ? 9.0f : 5.0f));
+    switch (m.type) {
+    case MOB_BLOB: {  // Gloop: a cube of moss jelly with a dark core, squashing as it hops
         float ph = m.hop - std::floor(m.hop);
         float sq = ph < 0.6f ? 0.15f * std::sin(ph / 0.6f * PI) : -0.18f * std::sin((ph - 0.6f) / 0.4f * PI);
-        addO(MESH_SPHERE, face * scale(v3{r * (1 - sq * 0.6f), r * (1 + sq), r * (1 - sq * 0.6f)}), col, 0.95f, 0.3f, em);
-        eyesAt(face, r * 0.78f, r * 0.25f, r * 0.33f, r * 0.2f);
-    } else if (m.type == MOB_SPIKER) {
-        addO(MESH_SPHERE, face * scale(v3{r, r, r}), col, 0.9f, 0.35f, em);
-        float spin = m.anim * (m.aggro ? 4.0f : 1.0f);
-        for (int k = 0; k < 8; k++) {
-            float a = spin + k * (2 * PI / 8), e = (k & 1) ? 0.5f : -0.4f;
+        m4 B = translate(m.center) * rotY(m.yaw) * scale({1 - sq * 0.6f, 1 + sq, 1 - sq * 0.6f});
+        mobBox(B, {0, -0.1f * r, 0}, v3{0.45f, 0.4f, 0.45f} * r, C({0.24f, 0.36f, 0.12f}), em);  // core
+        addB(MESH_CUBE, B * scale(v3{r, r * 0.9f, r} * 0.95f), C({0.42f, 0.66f, 0.26f}), 0.55f, 0.8f, 0.2f, em);
+        mobEyes(B, r * 0.96f, r * 0.25f, r * 0.35f, r * 0.18f);
+        break;
+    }
+    case MOB_SPIKER: {  // Thornback: a cobble boulder bristling with ruby crystals
+        m4 B = translate(m.center) * rotY(m.yaw);
+        mobBoxT(B, {0, 0, 0}, v3{r, r * 0.85f, r} * 0.85f, TL_COBBLE, C({0.55f, 0.52f, 0.48f}), em);
+        float spin = m.aggro ? m.anim * 2.0f : 0.0f;
+        for (int k = 0; k < 7; k++) {
+            float a = k * 2.4f + spin, e = 0.3f + 0.35f * (k % 3);
             v3 dir{std::cos(a) * std::cos(e), std::sin(e), std::sin(a) * std::cos(e)};
-            addO(MESH_CONE, segment(m.center + dir * (r * 0.8f), m.center + dir * (r * 1.7f), r * 0.22f), {0.95f, 0.9f, 0.75f}, 0.8f, 0.4f);
+            m4 S = translate(m.center + dir * (r * 0.75f)) * rotY(-a) * rotZ(PI / 2 - e) * rotY(PI / 4);
+            addO(MESH_CUBE, S * translate({0, r * 0.35f, 0}) * scale({0.12f, r * 0.45f, 0.12f}), C({0.78f, 0.2f, 0.27f}), 0.9f, 0.3f, 0.3f + em);
         }
-        eyesAt(face, r * 0.85f, r * 0.2f, r * 0.3f, r * 0.2f);
-    } else if (m.type == MOB_SPITTER) {
-        addO(MESH_SPHERE, face * scale(v3{r, r * 1.2f, r}), col, 0.85f, 0.25f, em);
-        addO(MESH_CYL, face * translate({0, 0.1f, -r * 0.7f}) * rotX(-PI / 2) * scale({0.25f, 0.6f, 0.25f}), col * 0.8f, 0.6f, 0.2f, em);
-        addO(MESH_TORUS, face * translate({0, 0.1f, -r * 0.7f - 0.6f}) * rotX(-PI / 2) * scale({0.28f, 0.4f, 0.28f}), {0.6f, 1.0f, 0.3f}, 0.8f, 0.2f, 0.8f);
-        for (int s = -1; s <= 1; s += 2) addO(MESH_CYL, segment(m.center + v3{s * 0.3f, -0.3f, 0}, m.pos + v3{s * 0.5f, 0, 0}, 0.08f), col * 0.6f, 0.3f);
-        eyesAt(face, r * 0.75f, r * 0.55f, r * 0.3f, r * 0.18f);
-    } else if (m.type == MOB_WISP) {
+        mobEyes(B, r * 0.73f, r * 0.15f, r * 0.3f, r * 0.15f, hurt ? v3{0, 0, 0} : v3{1.0f, 0.4f, 0.35f});
+        break;
+    }
+    case MOB_GOLEM: {  // Monolith: a walking ruin of stone bricks with a crystal heart
+        float step = walk * (m.aggro ? 0.3f : 0.1f);
+        v3 st = C({0.56f, 0.53f, 0.49f});
+        mobBoxT(base, {-0.5f, 0.55f, step}, {0.34f, 0.55f, 0.38f}, TL_BRICKS, st, em);
+        mobBoxT(base, {0.5f, 0.55f, -step}, {0.34f, 0.55f, 0.38f}, TL_BRICKS, st, em);
+        mobBoxT(base, {0, 1.75f, 0}, {0.95f, 0.7f, 0.6f}, TL_BRICKS, st, em);
+        mobBoxT(base, {0, 2.8f, 0}, {0.5f, 0.38f, 0.45f}, TL_COBBLE, st, em);
+        mobBoxT(base, {-1.22f, 1.55f, step * 0.5f}, {0.26f, 0.7f, 0.28f}, TL_COBBLE, st, em);
+        mobBoxT(base, {1.22f, 1.55f, -step * 0.5f}, {0.26f, 0.7f, 0.28f}, TL_COBBLE, st, em);
+        mobBox(base, {0, 2.45f, -0.05f}, {0.55f, 0.08f, 0.5f}, C({0.3f, 0.42f, 0.18f}), em);  // moss on the shoulders
+        mobBox(base, {0.6f, 2.48f, 0.1f}, {0.25f, 0.06f, 0.3f}, C({0.36f, 0.5f, 0.2f}), em);
+        addO(MESH_CUBE, base * translate({0, 1.8f, -0.61f}) * rotZ(PI / 4) * scale({0.18f, 0.18f, 0.03f}), {0.49f, 0.82f, 0.85f}, 0.9f, 0.3f, 2.0f);  // crystal heart
+        mobEyes(base * translate({0, 2.85f, 0}), 0.46f, 0.02f, 0.2f, 0.1f, hurt ? v3{0, 0, 0} : v3{0.49f, 0.82f, 0.85f});
+        break;
+    }
+    case MOB_SPITTER: {  // Snapjaw: a carnivorous flower on a swaying stalk
+        float sway = std::sin(m.anim * 2.0f) * 0.15f;
+        mobBox(base, {0, 0.12f, 0}, {0.55f, 0.12f, 0.55f}, C({0.24f, 0.36f, 0.14f}), em);  // leafy base
+        for (int k = 0; k < 4; k++) {
+            m4 L = base * rotY(k * PI / 2 + 0.4f);
+            mobBox(L, {0, 0.1f, -0.75f}, {0.18f, 0.04f, 0.35f}, C({0.34f, 0.5f, 0.2f}), em);
+        }
+        m4 St = base * rotZ(sway) * rotX(-sway * 0.6f);
+        mobBox(St, {0, 0.75f, 0}, {0.12f, 0.6f, 0.12f}, C({0.3f, 0.45f, 0.18f}), em);
+        m4 H = St * translate({0, 1.55f, 0});
+        mobBoxT(H, {0, 0, 0}, {0.45f, 0.42f, 0.45f}, TL_LEAVES, C({0.32f, 0.48f, 0.18f}), em);
+        float open = m.aggro ? 0.08f + 0.06f * std::sin(m.anim * 8.0f) : 0.03f;
+        mobBox(H, {0, -0.02f, -0.46f}, {0.3f, 0.06f + open, 0.02f}, C({0.55f, 0.12f, 0.1f}), em + 0.3f);  // the maw
+        mobBox(H, {0, 0.12f + open, -0.47f}, {0.32f, 0.04f, 0.02f}, C({0.85f, 0.45f, 0.18f}), em);  // lips
+        mobBox(H, {0, -0.16f - open, -0.47f}, {0.32f, 0.04f, 0.02f}, C({0.85f, 0.45f, 0.18f}), em);
+        for (int k = 0; k < 4; k++) {  // petals around the head
+            m4 Pt = H * rotZ(k * PI / 2);
+            mobBox(Pt, {0, 0.52f, 0.05f}, {0.2f, 0.1f, 0.2f}, C({0.88f, 0.5f, 0.2f}), em);
+        }
+        mobEyes(H, 0.47f, 0.25f, 0.2f, 0.07f);
+        break;
+    }
+    case MOB_WISP: {  // a shard of the old world's crystal, glowing and orbited by sparks
         float pulse = 0.6f + 0.4f * std::sin(m.anim * 6.0f);
-        addB(MESH_SPHERE, translate(m.center) * scale(v3{r, r, r} * (0.9f + 0.1f * pulse)), col, 0.85f, 0.5f, 0, 2.5f * pulse + em);
-        addB(MESH_SPHERE, translate(m.center) * scale(v3{r, r, r} * 2.2f), col, 0.15f * pulse, 0, 0, 2.0f);
+        m4 B = translate(m.center) * rotY(m.anim * 1.2f);
+        addB(MESH_CUBE, B * rotX(PI / 4) * rotZ(PI / 4) * scale(v3{r, r, r} * 0.62f), C({0.56f, 0.82f, 0.85f}), 0.85f, 0.6f, 0, 2.2f * pulse + em);
+        addB(MESH_CUBE, B * translate({0, r * 0.7f, 0}) * rotX(PI / 4) * rotZ(PI / 4) * scale(v3{r, r, r} * 0.25f), C({0.77f, 0.94f, 0.92f}), 0.9f, 0.6f, 0, 2.5f);
+        addB(MESH_SPHERE, translate(m.center) * scale(v3{r, r, r} * 2.0f), {0.56f, 0.82f, 0.85f}, 0.12f * pulse, 0, 0, 2.0f);
         for (int k = 0; k < 3; k++) {
             float a = m.anim * 4 + k * 2.1f;
-            addB(MESH_SPHERE, translate(m.center + v3{std::cos(a) * r * 1.6f, std::sin(a * 1.3f) * 0.3f, std::sin(a) * r * 1.6f}) * scale({0.08f, 0.08f, 0.08f}), {1, 1, 1}, 0.9f, 0, 0, 3.0f);
+            addB(MESH_CUBE, translate(m.center + v3{std::cos(a) * r * 1.6f, std::sin(a * 1.3f) * 0.3f, std::sin(a) * r * 1.6f}) * scale({0.06f, 0.06f, 0.06f}), {1, 1, 0.9f}, 0.9f, 0, 0, 3.0f);
         }
-        eyesAt(face, r * 0.7f, r * 0.15f, r * 0.3f, r * 0.22f);
-    } else if (m.type == MOB_SCUTTLER) {
-        m4 base = translate(m.pos) * rotY(m.yaw);
-        addO(MESH_SPHERE, base * translate({0, 0.55f, 0}) * scale({0.75f, 0.35f, 1.0f}), col, 0.7f, 0.25f, em);
-        addO(MESH_SPHERE, base * translate({0, 0.6f, -0.85f}) * scale({0.4f, 0.3f, 0.35f}), col * 1.05f, 0.7f, 0.25f, em);
+        break;
+    }
+    case MOB_SCUTTLER: {  // Coppershell: a big beetle with a split copper carapace
+        v3 shell = C({0.72f, 0.4f, 0.2f}), body = C({0.25f, 0.18f, 0.12f});
+        mobBox(base, {0, 0.5f, 0.05f}, {0.55f, 0.22f, 0.8f}, body, em);
+        for (int s2 = -1; s2 <= 1; s2 += 2) mobBox(base, {s2 * 0.3f, 0.78f, 0.1f}, {0.29f, 0.12f, 0.82f}, shell, em, 0.7f);  // wing cases
+        mobBox(base, {0, 0.84f, 0.1f}, {0.02f, 0.13f, 0.8f}, C({0.3f, 0.16f, 0.08f}), em);  // the split
+        mobBox(base, {0, 0.6f, -0.95f}, {0.35f, 0.22f, 0.22f}, body, em);  // head
+        for (int s2 = -1; s2 <= 1; s2 += 2)  // mandibles
+            mobBox(base * translate({s2 * 0.2f, 0.5f, -1.2f}) * rotY(s2 * (0.4f + (m.aggro ? 0.25f * walk : 0))), {0, 0, -0.12f}, {0.05f, 0.05f, 0.16f}, C({0.85f, 0.55f, 0.3f}), em);
         for (int i = 0; i < 6; i++) {
             float side = (i & 1) ? 1.0f : -1.0f, z = -0.45f + (i / 2) * 0.45f;
-            float step = std::sin(m.anim * 14.0f + i * 1.7f) * 0.25f;
-            v3 hip = m.pos + v3{0, 0.55f, 0};
-            m4 R0 = rotY(m.yaw);
-            v4 a4 = mulv(R0, {side * 0.6f, 0, z, 0}), b4 = mulv(R0, {side * 1.25f, -0.55f, z + step, 0});
-            addO(MESH_CYL, segment(hip + v3{a4.x, a4.y, a4.z}, hip + v3{b4.x, b4.y, b4.z}, 0.06f), col * 0.8f, 0.5f, 0.2f);
+            float step = std::sin(m.anim * 14.0f + i * 1.7f) * 0.2f;
+            mobBox(base * translate({side * 0.6f, 0.45f, z + step}) * rotZ(side * -0.7f), {side * 0.3f, 0, 0}, {0.3f, 0.05f, 0.05f}, body * 0.8f, em);
         }
-        // tail arching over the back with a stinger
-        v3 t0 = m.pos + v3{0, 0.7f, 0};
-        v4 tb = mulv(rotY(m.yaw), {0, 1.0f, 1.1f, 0}), tt = mulv(rotY(m.yaw), {0, 1.7f, 0.3f, 0});
-        addO(MESH_CYL, segment(t0, t0 + v3{tb.x, tb.y, tb.z}, 0.12f), col, 0.7f, 0.25f, em);
-        addO(MESH_CYL, segment(t0 + v3{tb.x, tb.y, tb.z}, m.pos + v3{tt.x, tt.y + 0.7f, tt.z}, 0.1f), col, 0.7f, 0.25f, em);
-        addO(MESH_CONE, segment(m.pos + v3{tt.x, tt.y + 0.7f, tt.z}, m.pos + v3{tt.x * 1.6f, tt.y + 0.2f, tt.z * 1.6f - 0.0f}, 0.12f), {0.3f, 0.15f, 0.1f}, 0.9f, 0.4f);
-        eyesAt(translate(m.pos + v3{0, 0.7f, 0}) * rotY(m.yaw), 1.15f, 0.05f, 0.15f, 0.08f);
-    } else if (m.type == MOB_FROSTLING) {
-        float bob = std::sin(m.anim * 4) * 0.1f;
-        addO(MESH_OCTA, face * rotY(m.anim * 0.8f) * scale({r * 0.9f, r * 1.3f, r * 0.9f}), col, 1.0f, 0.55f, 0.15f + em);
-        for (int k = 0; k < 4; k++) {
-            float a = k * PI / 2 + m.anim * 0.5f;
-            addO(MESH_OCTA, translate(m.center + v3{std::cos(a) * r * 1.1f, -0.4f + bob, std::sin(a) * r * 1.1f}) * scale({0.15f, 0.35f, 0.15f}), {0.85f, 0.95f, 1.0f}, 1.0f, 0.5f, 0.2f);
-        }
-        eyesAt(face, r * 0.75f, r * 0.2f, r * 0.3f, r * 0.18f);
-    } else if (m.type == MOB_BARKLING) {
-        float step = std::sin(m.anim * 3.5f) * (m.aggro ? 0.35f : 0.12f);
-        m4 base = translate(m.pos) * rotY(m.yaw);
-        v3 bark = m.hurtT > 0 ? v3{1, 1, 1} : col;
-        addO(MESH_CYL, base * translate({-0.35f, 0, step}) * scale({0.22f, 0.8f, 0.22f}), bark * 0.8f, 0.1f, 0, em);
-        addO(MESH_CYL, base * translate({0.35f, 0, -step}) * scale({0.22f, 0.8f, 0.22f}), bark * 0.8f, 0.1f, 0, em);
-        addO(MESH_CYL, base * translate({0, 0.7f, 0}) * scale({0.65f, 1.5f, 0.6f}), bark, 0.1f, 0, em);
-        addO(MESH_SPHERE, base * translate({0, 2.5f, 0}) * scale({1.0f, 0.75f, 1.0f}), m.hurtT > 0 ? v3{1, 1, 1} : v3{0.22f, 0.45f, 0.15f}, 0.4f, 0, em);
+        mobEyes(base * translate({0, 0.65f, -0.95f}), 0.23f, 0.02f, 0.18f, 0.06f, hurt ? v3{0, 0, 0} : v3{0.95f, 0.75f, 0.3f});
+        break;
+    }
+    case MOB_FROSTLING: {  // a hopping block of packed snow with icicle horns
+        float bob = std::fabs(std::sin(m.anim * 4)) * 0.2f;
+        m4 B = translate(m.pos + v3{0, bob, 0}) * rotY(m.yaw);
+        mobBoxT(B, {0, 0.75f, 0}, {0.6f, 0.6f, 0.6f}, TL_SNOW, C({0.92f, 0.92f, 0.9f}), em);
+        mobBoxT(B, {0, 0.12f, 0}, {0.45f, 0.12f, 0.45f}, TL_STONE, C({0.52f, 0.49f, 0.45f}), em);
         for (int s2 = -1; s2 <= 1; s2 += 2)
-            addO(MESH_CYL, base * translate({s2 * 0.6f, 1.7f, 0}) * rotZ(s2 * (1.9f + step)) * scale({0.12f, 0.8f, 0.12f}), bark * 0.9f, 0.1f);
-        for (int s2 = -1; s2 <= 1; s2 += 2) addO(MESH_SPHERE, base * translate({s2 * 0.22f, 1.75f, -0.58f}) * scale({0.1f, 0.07f, 0.05f}), {1.0f, 0.85f, 0.3f}, 0.5f, 0, 2.5f);
-    } else {
-        v3 stone = col;
-        float step = std::sin(m.anim * 4.0f) * (m.aggro ? 0.3f : 0.1f);
-        m4 base = translate(m.pos) * rotY(m.yaw);
-        addO(MESH_CUBE, base * translate({-0.55f, 0.55f, step}) * scale({0.35f, 0.55f, 0.4f}), stone * 0.85f, 0.2f);
-        addO(MESH_CUBE, base * translate({0.55f, 0.55f, -step}) * scale({0.35f, 0.55f, 0.4f}), stone * 0.85f, 0.2f);
-        addO(MESH_CUBE, base * translate({0, 1.75f, 0}) * scale({1.0f, 0.75f, 0.6f}), stone, 0.3f, 0.05f, em);
-        addO(MESH_CUBE, base * translate({0, 2.85f, 0}) * scale({0.5f, 0.38f, 0.45f}), stone * 1.05f, 0.3f, 0.05f, em);
-        addO(MESH_CUBE, base * translate({0, 2.9f, -0.46f}) * scale({0.32f, 0.07f, 0.03f}), {1.0f, 0.55f, 0.1f}, 0.5f, 0, 1.5f);
-        addO(MESH_CUBE, base * translate({-1.25f, 1.6f, step * 0.5f}) * scale({0.25f, 0.7f, 0.28f}), stone * 0.9f, 0.2f);
-        addO(MESH_CUBE, base * translate({1.25f, 1.6f, -step * 0.5f}) * scale({0.25f, 0.7f, 0.28f}), stone * 0.9f, 0.2f);
-        addO(MESH_TORUS, base * translate({0, 1.75f, 0}) * scale({1.15f, 1.6f, 0.8f}), {1.0f, 0.78f, 0.25f}, 0.95f, 0.7f);
+            addB(MESH_CUBE, B * translate({s2 * 0.38f, 1.55f, 0}) * rotZ(-s2 * 0.35f) * scale({0.09f, 0.32f, 0.09f}), C({0.68f, 0.88f, 0.92f}), 0.75f, 0.9f, 0.4f, em + 0.3f);
+        mobEyes(B * translate({0, 0.8f, 0}), 0.61f, 0.1f, 0.22f, 0.1f, hurt ? v3{0, 0, 0} : v3{0.56f, 0.85f, 0.9f});
+        break;
+    }
+    case MOB_BARKLING: {  // a walking stump: bark body, branch arms and a leafy crown
+        float step = walk * (m.aggro ? 0.35f : 0.12f);
+        v3 bark = C({0.42f, 0.3f, 0.19f});
+        mobBoxT(base, {-0.32f, 0.45f, step}, {0.22f, 0.45f, 0.22f}, TL_LOG_SIDE, bark, em);
+        mobBoxT(base, {0.32f, 0.45f, -step}, {0.22f, 0.45f, 0.22f}, TL_LOG_SIDE, bark, em);
+        mobBoxT(base, {0, 1.6f, 0}, {0.6f, 0.75f, 0.55f}, TL_LOG_SIDE, bark, em);
+        mobBoxT(base, {0, 2.75f, 0}, {0.95f, 0.5f, 0.9f}, TL_LEAVES, C({0.3f, 0.47f, 0.18f}), em);
+        mobBoxT(base, {0.3f, 3.25f, 0.2f}, {0.5f, 0.3f, 0.5f}, TL_LEAVES, C({0.34f, 0.52f, 0.2f}), em);
+        for (int s2 = -1; s2 <= 1; s2 += 2)
+            mobBoxT(base * translate({s2 * 0.6f, 1.95f, 0}) * rotZ(s2 * (1.9f + step)), {0, 0.45f, 0}, {0.12f, 0.5f, 0.12f}, TL_LOG_SIDE, bark, em);
+        mobBox(base, {0, 1.65f, -0.56f}, {0.25f, 0.04f, 0.02f}, {0.12f, 0.08f, 0.05f}, 0);  // a knot of a mouth
+        mobEyes(base * translate({0, 1.95f, 0}), 0.56f, 0.0f, 0.22f, 0.08f, hurt ? v3{0, 0, 0} : v3{1.0f, 0.78f, 0.3f});
+        break;
+    }
+    default: break;
     }
 }
 
@@ -905,6 +952,34 @@ static void drawBoss() {
 // ============================================================ viewmodel
 static m4 viewBasis() { return basis(camR, camU, -camF, eye); }
 
+static const uint8_t* iconSprite(int id);
+// An icon sprite built as a slab of little cubes (like a held item in a block game): one pixel thick,
+// same-coloured runs merged. Sprite plane: x right, y up, both -0.5..0.5; thickness 1/16 along z.
+// dest: 0 world (opaque), 1 view model.
+static void voxelSprite(const uint8_t* spr, const m4& M, int dest, float gloss = 0.35f) {
+    const float q = 1.0f / 16.0f;
+    for (int j = 0; j < 16; j++) {
+        int i = 0;
+        while (i < 16) {
+            const uint8_t* px = spr + (j * 16 + i) * 4;
+            if (px[3] < 128) { i++; continue; }
+            int k = i + 1;
+            while (k < 16) {
+                const uint8_t* qx = spr + (j * 16 + k) * 4;
+                if (qx[3] < 128 || qx[0] != px[0] || qx[1] != px[1] || qx[2] != px[2]) break;
+                k++;
+            }
+            float cx = ((i + k) * 0.5f) * q - 0.5f, cy = 0.5f - (j + 0.5f) * q;
+            m4 B = M * translate({cx, cy, 0}) * scale({(k - i) * q * 0.5f, q * 0.5f, q * 0.5f});
+            // sRGB-ish sprite colours to linear-ish scene colours
+            v3 c{std::pow(px[0] / 255.0f, 2.0f) * 1.6f, std::pow(px[1] / 255.0f, 2.0f) * 1.6f, std::pow(px[2] / 255.0f, 2.0f) * 1.6f};
+            if (dest == 1) DL.view[MESH_CUBE].push_back(mkInst(B, c, 1, gloss, 0, 0, 0));
+            else DL.opaque[MESH_CUBE].push_back(mkInst(B, c, 1, gloss, 0, 0, 0));
+            i = k;
+        }
+    }
+}
+
 static void drawViewmodel() {
     float bobX = std::sin(P.bob) * 0.012f, bobY = std::fabs(std::cos(P.bob)) * 0.014f;
     v3 off{0.30f + bobX, -0.27f + bobY - toolSwap * 0.45f, -0.55f + recoil * 0.07f};
@@ -914,74 +989,25 @@ static void drawViewmodel() {
     float arc = std::sin(swingT * PI);
     // Swing: rotate down-left through an arc (used by every hand tool).
     m4 S = C * translate({0.02f, -0.05f, 0.1f}) * rotZ(arc * 0.9f) * rotX(-0.9f + arc * -1.4f) * translate({0, 0.05f, 0});
-    v3 wood{0.5f, 0.33f, 0.18f};
-    switch (td.kind) {
-    case TK_STICK:
-        addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.025f, 0.6f, 0.025f}), wood, 0.1f, 0);
-        break;
-    case TK_AXE:
-        addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.55f, 0.022f}), wood, 0.1f, 0);
-        addV(MESH_CUBE, S * translate({0.05f, 0.35f, 0}) * scale({0.09f, 0.06f, 0.025f}), td.color, 0.3f, 0);
-        break;
-    case TK_PICK:
-        addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.02f, 0.55f, 0.02f}), wood, 0.1f, 0);
-        addV(MESH_CUBE, S * translate({0, 0.38f, 0}) * scale({0.15f, 0.025f, 0.022f}), td.color, 0.8f, tid == T_COPPER_PICK ? 0.6f : 0.1f);
-        break;
-    case TK_SWORD: {
-        float L = tid == T_COPPER_SWORD ? 0.32f : 0.4f;
-        addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.15f, 0.022f}), {0.25f, 0.18f, 0.12f}, 0.2f, 0);
-        addV(MESH_CUBE, S * translate({0, 0.0f, 0}) * scale({0.08f, 0.015f, 0.025f}), {1.0f, 0.8f, 0.3f}, 0.9f, 0.6f);
-        addV(MESH_CUBE, S * translate({0, L + 0.01f, 0}) * scale({0.03f, L, 0.006f}), td.color, 0.95f, 0.75f);
-        if (tid == T_IRON_BLADE) addV(MESH_OCTA, S * translate({0, 0.0f, -0.03f}) * scale({0.02f, 0.03f, 0.02f}), {0.4f, 0.9f, 1.0f}, 1, 0.3f, 2.0f);
-        break;
-    }
-    case TK_DRILL: {
-        float use = mouseL ? std::sin((float)gtime * 25) * 0.01f : 0;
-        m4 T = C * translate({0, use, 0});
-        float spin = (float)gtime * (mouseL ? 30.0f : 2.0f);
-        addV(MESH_CUBE, T * translate({0, 0, 0.05f}) * scale({0.07f, 0.07f, 0.15f}), {1.0f, 0.72f, 0.28f}, 0.95f, 0.7f);
-        addV(MESH_CONE, T * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * rotY(spin) * scale({0.06f, 0.32f, 0.06f}), td.color, 0.95f, 0.85f, tid == T_CRYSTAL_DRILL ? 0.8f : 0);
-        break;
-    }
-    case TK_BLASTER: {
-        v3 chrome{0.85f, 0.87f, 0.92f};
-        addV(MESH_CUBE, C * translate({0, 0, 0.05f}) * scale({0.06f, 0.075f, 0.17f}), chrome, 0.95f, 0.75f);
-        addV(MESH_CYL, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.028f, 0.38f, 0.028f}), chrome, 0.95f, 0.85f);
-        addV(MESH_TORUS, C * translate({0, 0.02f, -0.2f}) * rotX(-PI / 2) * scale({0.055f, 0.1f, 0.055f}), td.color, 0.9f, 0.3f, 1.2f);
-        addV(MESH_TORUS, C * translate({0, 0.02f, -0.36f}) * rotX(-PI / 2) * scale({0.045f, 0.1f, 0.045f}), td.color, 0.9f, 0.3f, 1.2f);
-        addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.15f, 0.15f, 0.18f}, 0.4f, 0.1f);
-        break;
-    }
-    case TK_LANCE:
-        addV(MESH_CUBE, C * translate({0, 0, 0.06f}) * scale({0.05f, 0.06f, 0.16f}), {0.9f, 0.85f, 0.95f}, 0.95f, 0.8f);
-        addV(MESH_OCTA, C * translate({0, 0.02f, -0.25f}) * rotX(-PI / 2) * rotY((float)gtime * 3) * scale({0.05f, 0.3f, 0.05f}), td.color, 1.0f, 0.4f, 1.5f);
-        addV(MESH_TORUS, C * translate({0, 0.02f, -0.1f}) * rotX(-PI / 2) * scale({0.07f, 0.1f, 0.07f}), {1.0f, 0.8f, 0.3f}, 0.95f, 0.7f);
-        addV(MESH_CUBE, C * translate({0, -0.1f, 0.13f}) * rotX(0.25f) * scale({0.032f, 0.085f, 0.04f}), {0.2f, 0.15f, 0.25f}, 0.4f, 0.1f);
-        break;
-    case TK_SHEARS:
-        for (int k = -1; k <= 1; k += 2) {
-            m4 Bl = S * translate({0.02f * k, 0.1f, 0}) * rotZ(0.18f * k);
-            addV(MESH_CUBE, Bl * translate({0, 0.1f, 0}) * scale({0.012f, 0.11f, 0.006f}), td.color, 0.95f, 0.7f);
-            addV(MESH_TORUS, Bl * translate({0, -0.06f, 0}) * rotX(PI / 2) * scale({0.03f, 0.02f, 0.03f}), {0.8f, 0.2f, 0.2f}, 0.4f, 0.1f);
-        }
-        break;
-    case TK_HAND: {
-        int held = heldItem();
-        if (held == IT_STICK) {
-            addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.5f, 0.022f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
-        } else if (held == IT_BUCKET || held == IT_WATER_BUCKET) {
-            m4 Bk = C * translate({0.0f, 0.0f, -0.05f});
-            addV(MESH_CYL, Bk * translate({0, -0.08f, 0}) * scale({0.075f, 0.14f, 0.075f}), {0.72f, 0.74f, 0.78f}, 0.9f, 0.6f);
-            if (held == IT_WATER_BUCKET) addV(MESH_CYL, Bk * translate({0, 0.055f, 0}) * scale({0.066f, 0.01f, 0.066f}), {0.2f, 0.4f, 0.85f}, 0.9f, 0.5f);
-        } else if (held >= 0) {  // a block or placeable in hand
-            int tl = itemTile(held);
-            m4 B = C * translate({0.02f, 0.02f - arc * 0.06f, -0.05f}) * rotX(0.35f + arc * 0.5f) * rotY(0.75f);
-            float k = isPieceItem(held) && tl < 0 ? 0.07f : 0.085f;
-            DL.view[MESH_CUBE].push_back(mkInst(B * scale({k, k, k}), itemColor(held), 1, 0.3f, 0, 0, tl >= 0 ? 100.0f + tl : 0.0f));
-        } else
-            addV(MESH_CUBE, S * translate({0, -0.08f, 0}) * scale({0.05f, 0.13f, 0.05f}), td.color, 0.2f, 0);
-        break;
-    }
+    int held = heldItem();
+    const uint8_t* spr = held >= 0 ? iconSprite(held) : nullptr;
+    if (spr) {  // tools and items: the icon as a little voxel slab, held like a tool (head up and forward)
+        float use = td.kind == TK_DRILL && mouseL ? std::sin((float)gtime * 25) * 0.01f : 0;
+        bool gun = td.kind == TK_BLASTER || td.kind == TK_LANCE || td.kind == TK_DRILL;
+        m4 B = gun ? C * translate({0.0f, 0.02f + use, -0.08f}) * rotY(-PI / 2) * rotZ(gun && td.kind != TK_LANCE ? 0.0f : -0.6f) * scale({0.42f, 0.42f, 0.42f})
+                   : S * translate({0.0f, 0.12f, 0}) * rotY(PI / 2 - 0.15f) * rotZ(-PI / 4) * scale({0.5f, 0.5f, 0.5f});
+        voxelSprite(spr, B, 1);
+    } else if (held >= 0) {  // a block or placeable in hand
+        int tl = itemTile(held);
+        m4 B = C * translate({0.02f, 0.02f - arc * 0.06f, -0.05f}) * rotX(0.35f + arc * 0.5f) * rotY(0.75f);
+        float k = isPieceItem(held) && tl < 0 ? 0.07f : 0.085f;
+        DL.view[MESH_CUBE].push_back(mkInst(B * scale({k, k, k}), itemColor(held), 1, 0.3f, 0, 0, tl >= 0 ? 100.0f + tl : 0.0f));
+    } else {  // empty hand: a sleeved forearm and fist
+        m4 A = S * translate({0.03f, -0.04f, -0.06f}) * rotX(0.25f);
+        addV(MESH_CUBE, A * translate({0, -0.13f, 0}) * scale({0.042f, 0.09f, 0.042f}), {0.30f, 0.19f, 0.11f}, 0.2f, 0);  // leather sleeve
+        addV(MESH_CUBE, A * translate({0, -0.04f, 0}) * scale({0.046f, 0.01f, 0.046f}), {0.62f, 0.48f, 0.24f}, 0.4f, 0);  // cuff stitching
+        addV(MESH_CUBE, A * translate({0, 0.03f, 0}) * scale({0.04f, 0.06f, 0.04f}), {0.78f, 0.56f, 0.42f}, 0.25f, 0);   // fist
+        addV(MESH_CUBE, A * translate({0.0f, 0.075f, -0.028f}) * scale({0.04f, 0.016f, 0.016f}), {0.70f, 0.49f, 0.36f}, 0.25f, 0);  // knuckles
     }
     if (td.ranged && recoil > 0.6f) addV(MESH_SPHERE, C * translate({0, 0.02f, -0.52f}) * scale(v3{0.06f, 0.06f, 0.1f} * recoil), td.color, 0, 0, 3.0f);
 }
@@ -1066,6 +1092,8 @@ void drawWorld() {
         float t = (float)gtime;
         v3 c = d.p + v3{0, 0.15f * std::sin(t * 3.0f + d.p.x), 0};
         int tl = itemTile(d.item);
+        const uint8_t* spr = tl < 0 ? iconSprite(d.item) : nullptr;
+        if (spr && len(d.p - eye) < 40) { voxelSprite(spr, translate(c + v3{0, 0.25f, 0}) * rotY(t * 1.5f + d.p.z) * scale({0.75f, 0.75f, 0.75f}), 0); continue; }
         DL.opaque[MESH_CUBE].push_back(mkInst(translate(c) * rotY(t * 1.5f + d.p.z) * scale({0.28f, 0.28f, 0.28f}), itemColor(d.item), 1, 0.8f, 0.2f, tl >= 0 ? 0.0f : 0.25f, tl >= 0 ? 100.0f + tl : 0.0f));
     }
     for (auto& p : projs) addB(MESH_SPHERE, translate(p.p) * scale({p.r, p.r, p.r}), p.col, 0.9f, 0.6f, 0, 1.5f);
