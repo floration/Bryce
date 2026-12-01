@@ -35,6 +35,7 @@ int oreTier(uint8_t b);  // tool tier needed to mine it
 // Atlas tile (8x8 texture) for a block face: f 0..5 = +x -x +y -y +z -z.
 int blockTile(uint8_t t, int f);
 v3 blockBaseColor(uint8_t t);
+v3 tileTint(int tile);  // usual vertex colour of an atlas tile (textures.cpp)
 extern const char* BLOCK_NAMES[B_COUNT];
 inline int vfloor(float v) { return (int)std::floor(v / VOX); }
 // Player edits: column -> list of (block y, type). Anything not listed is procedural.

@@ -1125,38 +1125,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         char path[260] = {};
         sscanf(ap + 7, "%259s", path);
         // Representative in-game colour for each tile (what the vertex colour usually is).
-        auto tint = [](int t) -> v3 {
-            switch (t) {
-            case TL_GRASS_TOP: return blockBaseColor(B_GRASS);
-            case TL_GRASS_SIDE: case TL_DIRT: return blockBaseColor(B_DIRT);
-            case TL_SAND: return blockBaseColor(B_SAND);
-            case TL_SNOW: return blockBaseColor(B_SNOW);
-            case TL_PLANKS: case TL_LADDER: return blockBaseColor(B_PLANKS);
-            case TL_BRICKS: return blockBaseColor(B_BRICKS);
-            case TL_LOG_SIDE: case TL_LOG_TOP: return blockBaseColor(B_LOG);
-            case TL_BIRCH_SIDE: return blockBaseColor(B_BIRCH_LOG);
-            case TL_LEAVES: case TL_BUSH: case TL_SAPLING: return blockBaseColor(B_LEAVES);
-            case TL_NEEDLES: return blockBaseColor(B_NEEDLES);
-            case TL_CACTUS: return blockBaseColor(B_CACTUS);
-            case TL_CHEST_SIDE: case TL_CHEST_FRONT: case TL_CHEST_TOP: return {0.62f, 0.42f, 0.24f};
-            case TL_TALLGRASS: return {0.42f, 0.62f, 0.2f};
-            case TL_COBBLE: return blockBaseColor(B_COBBLE);
-            case TL_SMOOTH_STONE: return blockBaseColor(B_SMOOTH_STONE);
-            case TL_CLAY: return blockBaseColor(B_CLAY);
-            case TL_GLASS: return blockBaseColor(B_GLASS);
-            case TL_GRAVEL: return blockBaseColor(B_GRAVEL);
-            case TL_RED_BRICKS: return blockBaseColor(B_RED_BRICKS);
-            case TL_BONE_SIDE: case TL_BONE_TOP: return blockBaseColor(B_BONE);
-            case TL_COPPER_BLOCK: case TL_IRON_BLOCK: case TL_GOLD_BLOCK: return blockBaseColor(B_IRON_BLOCK);
-            case TL_CRYSTAL_BLOCK: return blockBaseColor(B_CRYSTAL_BLOCK);
-            case TL_RUBY_BLOCK: return blockBaseColor(B_RUBY_BLOCK);
-            case TL_HOPPER: return {0.5f, 0.5f, 0.54f};
-            default:
-                if (t >= TL_FLOWER_YELLOW && t <= TL_REED && t != TL_BUSH) return {1, 1, 1};
-                if (t >= TL_GEN_SIDE && t <= TL_SOLAR_TOP) return {0.62f, 0.62f, 0.66f};
-                return blockBaseColor(B_STONE);  // stone, snow sides, ores, furnace
-            }
-        };
+        auto tint = [](int t) -> v3 { return tileTint(t); };
         const int T = 16, Wd = TL_COUNT * T;
         std::vector<uint8_t> rows((size_t)Wd * T * 3);
         for (int t = 0; t < TL_COUNT; t++) {
