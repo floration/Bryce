@@ -14,7 +14,8 @@ const char* ITEM_NAMES[IT_COUNT] = {"Oak log", "Stone", "Copper ingot", "Iron in
                                        "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks", "Stick", "Bucket", "Water bucket",
                                        "Bone", "Bonemeal", "Bone block", "Raw meat", "Cooked meat", "Leather",
                                        "Copper block", "Iron block", "Gold block", "Crystal block", "Ruby block",
-                                       "Birch log", "Redwood log", "Palm log", "Red sand"};
+                                       "Birch log", "Redwood log", "Palm log", "Red sand",
+                                       "Wheat seeds", "Wheat", "Bread"};
 const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log",
                                     "Leaves", "Birch leaves", "Pine needles", "Birch log", "Redwood log", "Palm log", "Cactus",
                                     "Copper ore", "Iron ore", "Gold ore", "Crystal ore", "Ruby ore",
@@ -28,7 +29,7 @@ const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.
                                   {0.62f, 0.3f, 0.24f}, {0.55f, 0.38f, 0.2f}, {0.72f, 0.74f, 0.78f}, {0.3f, 0.5f, 0.95f},
                                   {0.92f, 0.9f, 0.82f}, {0.95f, 0.95f, 0.98f}, {0.9f, 0.88f, 0.8f}, {0.88f, 0.38f, 0.38f}, {0.62f, 0.36f, 0.2f}, {0.6f, 0.38f, 0.22f},
                                   {0.9f, 0.5f, 0.3f}, {0.8f, 0.82f, 0.88f}, {1.0f, 0.82f, 0.25f}, {0.35f, 0.9f, 1.0f}, {1.0f, 0.2f, 0.32f},
-                                  {0.85f, 0.85f, 0.8f}, {0.5f, 0.24f, 0.14f}, {0.55f, 0.42f, 0.28f}, {0.74f, 0.4f, 0.22f}};
+                                  {0.85f, 0.85f, 0.8f}, {0.5f, 0.24f, 0.14f}, {0.55f, 0.42f, 0.28f}, {0.74f, 0.4f, 0.22f}, {0.55f, 0.6f, 0.3f}, {0.85f, 0.7f, 0.35f}, {0.75f, 0.5f, 0.25f}};
 //                                   name              hp  rad   hitH  hard item       yield tier tree
 const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD, 3, 5, 0, true},
                                     {"Oak tree", 30, 1.6f, 2.8f, 1.0f, IT_WOOD, 4, 6, 0, true},
@@ -836,6 +837,7 @@ int foodValue(int item) {
     case IT_BERRY: return 15;
     case IT_RAW_MEAT: return 5;
     case IT_COOKED_MEAT: return 25;
+    case IT_BREAD: return 30;
     default: return 0;
     }
 }

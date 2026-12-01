@@ -676,6 +676,24 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         addO(MESH_CUBE, H * translate({0, 0.36f, -0.1f}) * scale({0.08f, 0.06f, 0.2f}), {0.56f, 0.86f, 0.88f}, 0.9f, 0.3f, pw > 0 ? 1.0f : 0.1f);
         break;
     }
+    case SH_CROP: {  // wheat: furrowed soil and a 3x3 patch of stalks that grow taller and turn gold, with ears when ripe
+        int st = pc.rot & 3;
+        float hgt = 0.35f + 0.4f * st;
+        v3 green{0.36f, 0.52f, 0.2f}, gold{0.82f, 0.66f, 0.3f};
+        v3 col = st == 3 ? gold : lerp3(v3{0.3f, 0.5f, 0.18f}, v3{0.55f, 0.6f, 0.25f}, st / 3.0f);
+        for (int r2 = 0; r2 < 3; r2++)
+            boxO({o + v3{0.1f, 0.005f, 0.2f + r2 * 0.6f}, o + v3{1.9f, 0.04f, 0.45f + r2 * 0.6f}}, v3{0.22f, 0.15f, 0.09f}, 0.1f);
+        float sway = std::sin((float)gtime * 1.6f + o.x * 0.3f + o.z * 0.2f) * 0.06f;
+        for (int k = 0; k < 9; k++) {
+            float x = 0.35f + (k % 3) * 0.65f + (hash3(pc.x, k, pc.z) % 10) * 0.012f, z = 0.32f + (k / 3) * 0.6f;
+            float hh = hgt * (0.85f + (hash3(pc.z, k, pc.x) % 10) * 0.03f);
+            m4 S = translate(o + v3{x, 0, z}) * rotZ(sway) * rotX(sway * 0.7f);
+            addO(MESH_CUBE, S * translate({0, hh * 0.5f, 0}) * scale({0.035f, hh * 0.5f, 0.035f}), st == 3 ? gold * 0.85f : col, 0.15f);
+            addO(MESH_CUBE, S * translate({0.07f, hh * 0.35f, 0}) * rotZ(-0.5f) * scale({0.06f, 0.015f, 0.02f}), col * 0.9f, 0.15f);  // a leaf
+            if (st == 3) addO(MESH_CUBE, S * translate({0, hh + 0.12f, 0}) * scale({0.06f, 0.14f, 0.06f}), gold, 0.25f);  // the ear
+        }
+        break;
+    }
     case SH_CRATE: {  // a plank crate with dark iron corner bands and a brass label plate on each side
         v3 iron{0.24f, 0.23f, 0.22f}, brass{0.62f, 0.45f, 0.2f};
         boxT({o + v3{0.06f, 0, 0.06f}, o + v3{1.94f, 1.9f, 1.94f}}, def.color, TL_PLANKS, 0.2f);

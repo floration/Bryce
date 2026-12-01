@@ -914,7 +914,14 @@ static void updatePlayer(float dt) {
             int si = aimedShape(SH_SAPLING);
             int hb[3], hn[3];
             float tb = raycastBlocks(eye, camF, REACH, hb, hn);
-            if (si >= 0) {
+            int ci2 = aimedShape(SH_CROP);
+            if (ci2 >= 0 && (pieces[ci2].rot & 3) < 3) {  // bonemeal on wheat: one stage at once
+                pieces[ci2].rot = (uint8_t)((pieces[ci2].rot & 3) + 1);
+                saplingAge[chestKey(pieces[ci2])] = 0;
+                burst(pieceCenter(pieces[ci2]), {0.5f, 1.0f, 0.4f}, 12, 3, 0.08f, 0.6f, false, 0.6f);
+                takeHeld(1);
+                rUsed = true;
+            } else if (si >= 0) {
                 saplingAge[chestKey(pieces[si])] = 1e6f;
                 burst(pieceCenter(pieces[si]), {0.5f, 1.0f, 0.4f}, 16, 3, 0.08f, 0.6f, false, 0.6f);
                 takeHeld(1);
@@ -1782,6 +1789,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             int got = 0;
             for (auto& sl : chests[testChestKey]) if (sl.item == IT_RAW_COPPER) got += sl.count;
             logf("storage test: exporter moved %d raw copper into the chest, terminal %s%c", got, terminalPowered(g_terminalKey) ? "powered" : "unpowered", 10);
+        }
+        if (frame == 10 && strstr(cmdLine, "-wheat")) {  // test: wheat at each growth stage in a row, plus seeds, wheat and bread in hand
+            v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});
+            int def = 0;
+            for (int i = 0; i < PIECE_COUNT; i++) if (PIECES[i].shape == SH_CROP) def = i;
+            for (int k = 0; k < 4; k++) {
+                int x = vfloor(P.pos.x + f.x * 6 + rt.x * (k - 1.5f) * 2.2f), z = vfloor(P.pos.z + f.z * 6 + rt.z * (k - 1.5f) * 2.2f);
+                Piece c{}; c.def = (uint8_t)def; c.x = x; c.z = z; c.y = surfaceTop(x, z); c.rot = (uint8_t)k;
+                W.setBlock(R, x, c.y - 1, z, B_DIRT);
+                pieces.push_back(c);
+            }
+            pack[0] = Slot{IT_WHEAT_SEEDS, 12}; pack[1] = Slot{IT_WHEAT, 9}; pack[2] = Slot{IT_BREAD, 3};
         }
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
