@@ -241,11 +241,21 @@ Texel paint(int t, int x, int y) {
         if (std::fabs(dx - dy * 0.15f) < 0.5f && dy > 1.5f) c = hex(0x5a3c22);  // radial crack
         break;
     }
-    case TL_BIRCH_SIDE: {  // pale papery bark with dark lenticels and black knots
-        c = mixc(hex(0xcfc8b8), hex(0xe9e3d4), 0.6f + 0.25f * smooth((float)x, (float)y * 0.3f, t, 4));
-        if ((y % 4 == 1) && h(x / 3, y / 4, t) > 0.45f) c = hex(0x55493d);
+    case TL_BIRCH_SIDE: {  // papery bark: grey-cream with fibres, dashed lenticels, peeling patches and dark knots
+        float v = 0.4f + 0.4f * smooth((float)x * 2.0f, (float)y * 0.5f, t, 4) + 0.35f * (n - 0.5f);
+        if (h(x, y / 3, t + 4) > 0.7f) v -= 0.2f;  // vertical fibres
+        static const uint32_t BI[5] = {0x948a78, 0xaea492, 0xc4bba8, 0xd6cebd, 0xe6dfcf};
+        c = ramp(BI, 5, v);
+        int row = y / 3;
+        int dashX = (int)(h(row, 0, t + 1) * 16), dashL = 2 + (int)(h(row, 1, t + 2) * 4);
+        if (y % 3 == 1 && wrap(x - dashX) < dashL && h(row, 2, t + 3) > 0.1f) c = h(x, y, t + 9) > 0.3f ? hex(0x4a3f34) : hex(0x6a5d4e);
+        if (smooth((float)x, (float)y, t + 7, 8) > 0.72f && n > 0.3f) c = mixc(c, hex(0xc9a47c), 0.45f);  // peeling, warmer underbark
         Cell k = cells(x, y, 8, t + 5, 0.7f);
-        if (k.d1 < 1.3f && h(k.id, 0, t) > 0.5f) c = hex(0x26201b);
+        if (h(k.id, 0, t) > 0.35f) {
+            float ax = k.dx * 0.8f, ay = k.dy * 1.6f, d = std::sqrt(ax * ax + ay * ay);
+            if (d < 1.2f) c = hex(0x1f1a16);
+            else if (d < 1.9f && ay < 0) c = hex(0x5a4e42);
+        }
         break;
     }
     case TL_REDWOOD_SIDE: {  // tall stringy fibres, deep straight furrows
@@ -562,6 +572,19 @@ Texel paint(int t, int x, int y) {
     }
     return o;
 }
+// How much natural grain a tile gets (0 = made things that should stay crisp).
+float grit(int t) {
+    switch (t) {
+    case TL_BIRCH_SIDE: case TL_SNOW: case TL_SNOW_SIDE: case TL_SAND: case TL_RED_SAND: case TL_CLAY: return 0.22f;
+    case TL_LOG_TOP: case TL_CACTUS: case TL_PALM_SIDE: case TL_REDWOOD_SIDE: case TL_LOG_SIDE: case TL_BONE_SIDE: case TL_BONE_TOP: return 0.2f;
+    case TL_GRASS_TOP: case TL_GRASS_SIDE: case TL_DIRT: case TL_STONE: case TL_GRAVEL: case TL_COBBLE: case TL_LEAVES: case TL_NEEDLES: return 0.14f;
+    case TL_ORE_COPPER: case TL_ORE_IRON: case TL_ORE_GOLD: case TL_ORE_CRYSTAL: case TL_ORE_RUBY: return 0.12f;
+    case TL_TALLGRASS: case TL_BUSH: case TL_REED: case TL_SAPLING: return 0.16f;
+    case TL_PLANKS: case TL_LADDER: case TL_CHEST_SIDE: case TL_CHEST_FRONT: case TL_CHEST_TOP: return 0.1f;
+    case TL_FURNACE_SIDE: case TL_FURNACE_FRONT: case TL_FURNACE_TOP: case TL_BRICKS: case TL_RED_BRICKS: case TL_SMOOTH_STONE: return 0.08f;
+    default: return 0;
+    }
+}
 }  // namespace
 
 void paintBlockAtlas(std::vector<uint8_t>& px) {
@@ -570,6 +593,11 @@ void paintBlockAtlas(std::vector<uint8_t>& px) {
         for (int y = 0; y < T; y++)
             for (int x = 0; x < T; x++) {
                 Texel o = paint(t, x, y);
+                float g = grit(t);
+                if (g > 0 && o.solid) {  // natural materials: fine per-texel grain plus a soft mottle, so nothing reads as clean
+                    float k = 1.0f + g * (h(x, y, t + 777) - 0.5f) + g * 0.8f * (smooth((float)x, (float)y, t + 778, 4) - 0.5f);
+                    o.c.r *= k; o.c.g *= k; o.c.b *= k;
+                }
                 int tx = (t % 16) * T + x, ty = (t / 16) * T + y;
                 uint8_t* p = &px[(ty * A + tx) * 4];
                 // stored as a ratio to the tile's tint, half scale (the shader doubles it back)
