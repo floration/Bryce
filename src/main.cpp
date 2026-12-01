@@ -1035,7 +1035,7 @@ static void updatePlayer(float dt) {
                 int L = liquidAt(x, y, z);
                 if (L <= 0) continue;
                 if (L == 8) {
-                    if (!isSeaWater(x, y, z) && !liquidRefills(x, y, z)) setLiquid(x, y, z, 0);
+                    setLiquid(x, y, z, 0);  // any water, the sea's too: pools with sources on two sides refill by themselves
                     pack[slot].item = IT_WATER_BUCKET;
                     syncInv();
                     burst(q, {0.4f, 0.6f, 0.95f}, 12, 3, 0.08f, 0.6f, true, 0.2f);
@@ -2021,6 +2021,34 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             logf("self-machines test: collector gathered %d, constructor placed %s, clearer took %d items with %d of 75 blocks left%c", col,
                  blockAt(mtConX, mtConY, mtConZ) == B_COBBLE ? "cobble" : "nothing", clr, left, 10);
         }
+        static int sdX = 0, sdY = 0, sdZ = 0;
+        if (frame == 10 && strstr(cmdLine, "-seadrain")) {  // test: wall off a patch of sea, pump it dry, and stand at its edge
+            const int ys = (int)std::floor(SEA_LEVEL / VOX + 0.001f) - 1;
+            int fx = 0, fz = 0, best = 1 << 30;
+            int px = vfloor(P.pos.x), pz = vfloor(P.pos.z);
+            for (int r = 0; r < 160 && best == (1 << 30); r += 2)
+                for (int k = 0; k < 64; k++) {
+                    float a = k * 2 * PI / 64;
+                    int x = px + (int)(std::cos(a) * r), z = pz + (int)(std::sin(a) * r);
+                    bool ok = true;
+                    for (int dz = -3; dz <= 3 && ok; dz++) for (int dx = -3; dx <= 3 && ok; dx++) ok = isSeaWater(x + dx, ys, z + dz);
+                    if (ok) { fx = x; fz = z; best = r; break; }
+                }
+            sdX = fx; sdY = ys; sdZ = fz;
+            int floorY = ys;
+            while (floorY > ys - 40 && isSeaWater(fx, floorY - 1, fz)) floorY--;
+            for (int y = floorY; y <= ys + 1; y++)
+                for (int dz = -2; dz <= 2; dz++)
+                    for (int dx = -2; dx <= 2; dx++) {
+                        bool ring = std::abs(dx) == 2 || std::abs(dz) == 2;
+                        if (ring) { if (y <= ys) W.setBlock(R, fx + dx, y, fz + dz, B_COBBLE); }
+                        else setLiquid(fx + dx, y, fz + dz, 0);
+                    }
+            P.pos = v3{(fx + 0.5f) * VOX, (ys + 1) * VOX + 0.01f, (fz - 2 + 0.5f) * VOX};
+            logf("seadrain: patch at %d %d, %d deep%c", fx, fz, ys - floorY + 1, 10);
+        }
+        if (strstr(cmdLine, "-seadrain") && frame == smokeFrames - 2)
+            logf("seadrain test: centre water %d, beside the wall outside %d%c", liquidAt(sdX, sdY, sdZ), liquidAt(sdX + 3, sdY, sdZ), 10);
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera
             v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});

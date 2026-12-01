@@ -839,7 +839,7 @@ static void updateClearer(const Piece& p, float dt) {
         }
         int pl = clearDecorAt(x, y, z);
         if (pl != -2) { if (pl >= 0) giveBehind(p, pl, 1, pieceOrigin(p) + v3{1, 2.3f, 1}); s = (s + 1) % TOTAL; return; }
-        if (liquidAt(x, y, z) > 0 && !isSeaWater(x, y, z)) { setLiquid(x, y, z, 0); s = (s + 1) % TOTAL; return; }
+        if (liquidAt(x, y, z) > 0) { setLiquid(x, y, z, 0); s = (s + 1) % TOTAL; return; }
     }
 }
 

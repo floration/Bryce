@@ -343,7 +343,9 @@ void updateFurnaces(float dt);
 extern std::unordered_map<int64_t, uint8_t> g_liquid;
 bool isSeaWater(int x, int y, int z);
 int liquidAt(int x, int y, int z);
-bool eyeUnderwater();  // camera under the surface of any water
+bool eyeUnderwater();
+void drawSeaNear(int cx, int cz, int half);  // liquids.cpp: the sea around the camera, per cell
+void drawSeaStrip(float x0, float x1, float z0, float z1, float y);  // draw.cpp: a strip of open sea surface  // camera under the surface of any water
 void setLiquid(int x, int y, int z, int level);
 bool liquidRefills(int x, int y, int z);
 void updateLiquids(float dt);

@@ -39,6 +39,9 @@ static void boxO(const Box& b, v3 c, float gloss = 0.2f, float refl = 0, float e
     addO(MESH_CUBE, translate(ctr) * scale(he), c, gloss, refl, emis);
 }
 // One water cell: its surface, plus side walls only where the neighbour holds no water (sides: +x -x +z -z).
+void drawSeaStrip(float x0, float x1, float z0, float z1, float y) {
+    addB(MESH_QUAD, translate({(x0 + x1) * 0.5f, y, (z0 + z1) * 0.5f}) * scale({(x1 - x0) * 0.5f, 1, (z1 - z0) * 0.5f}), {0.06f, 0.2f, 0.3f}, 0.8f, 0.95f, 0, 0, 1);
+}
 void drawWaterCell(int x, int y, int z, float hgt, const bool sides[4]) {
     v3 c{(x + 0.5f) * VOX, y * VOX + hgt, (z + 0.5f) * VOX};
     const v3 col{0.06f, 0.2f, 0.3f};
@@ -1378,8 +1381,18 @@ void drawWorld() {
         addB(MESH_CYL, segment(t.a, t.b, t.w * 3), t.c, a * 0.25f, 0, 0, 2.0f);
     }
     drawLiquids();
-    if (terrainHeight(eye.x, eye.z) < eye.y + 1.0f)  // the sea plane would slice through caves below sea level
-        addB(MESH_QUAD, translate({eye.x, SEA_LEVEL - VOX * 0.125f, eye.z}) * scale({3000, 1, 3000}), {0.06f, 0.2f, 0.3f}, 0.8f, 0.95f, 0, 0, 1);  // the sea's surface: same height and look as any water cell
+    {  // the sea: real water cells near the camera, a flat surface beyond (same height and look as any water cell)
+        const int half = 40;
+        int cx = vfloor(eye.x), cz = vfloor(eye.z);
+        drawSeaNear(cx, cz, half);
+        if (terrainHeight(eye.x, eye.z) < eye.y + 1.0f) {  // far plane (kept out of caves below sea level)
+            float y = SEA_LEVEL - VOX * 0.125f, x0 = (cx - half) * VOX, x1 = (cx + half) * VOX, z0 = (cz - half) * VOX, z1 = (cz + half) * VOX, F = 3000;
+            drawSeaStrip(x0 - F, x1 + F, z1, z1 + F, y);   // the four pieces around the near square
+            drawSeaStrip(x0 - F, x1 + F, z0 - F, z0, y);
+            drawSeaStrip(x0 - F, x0, z0, z1, y);
+            drawSeaStrip(x1, x1 + F, z0, z1, y);
+        }
+    }
     if (!dead) drawViewmodel();
 }
 
