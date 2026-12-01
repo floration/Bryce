@@ -1542,6 +1542,12 @@ void Renderer::createAtlas() {
                     }
                     break;
                 }
+                case TL_BONE_SIDE: v = (x % 5 == 2 ? 0.82f : 1.0f) * (0.94f + 0.08f * h(x, y / 4, t)); if (y == 0 || y == 15) v *= 0.85f; break;
+                case TL_BONE_TOP: {
+                    float dx = x - 7.5f, dy = y - 7.5f, d = std::sqrt(dx * dx + dy * dy);
+                    v = d > 6.8f ? 0.82f : d < 2.5f ? 0.7f + 0.1f * n : 0.98f + 0.05f * n;  // marrow in the middle
+                    break;
+                }
                 case TL_LADDER: {
                     bool rail = x == 2 || x == 3 || x == 12 || x == 13;
                     bool rung = (y % 4 == 1) && x > 3 && x < 12;

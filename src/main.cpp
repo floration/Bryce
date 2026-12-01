@@ -722,19 +722,28 @@ static void updatePlayer(float dt) {
         bool regen = hasTrinket(TR_REGEN);
         if (gtime - P.lastHurt > (regen ? 2.5 : 6.0) && P.hp < P.maxHp()) P.hp = std::min(P.maxHp(), P.hp + (regen ? 9.0f : 3.0f) * dt);
     }
-    auto eatBerry = [&](int fromSlot) {
+    auto eatFood = [&](int fromSlot) {
         if (P.hp >= P.maxHp()) return false;
         Slot& sl = pack[fromSlot];
-        if (sl.item != IT_BERRY) return false;
+        int hp = sl.item >= 0 ? foodValue(sl.item) : 0;
+        if (hp <= 0) return false;
+        int item = sl.item;
         if (--sl.count <= 0) sl = Slot{};
         syncInv();
-        P.hp = std::min(P.maxHp(), P.hp + 15);
+        P.hp = std::min(P.maxHp(), P.hp + hp);
         audio::play(SFX_PICKUP, 0.6f, 0.7f);
-        msg("Ate a berry (+15 HP)", ITEM_COLORS[IT_BERRY]);
+        char b[64];
+        snprintf(b, sizeof b, "Ate %s (+%d HP)", itemName(item), hp);
+        msg(b, itemColor(item));
         return true;
     };
-    if (pressed('H'))  // quick-eat a berry from the hotbar
-        for (int i = 0; i < HOTBAR; i++) if (eatBerry(i)) break;
+    if (pressed('H'))  // quick-eat the best food in the hotbar
+        for (int pass = 0; pass < 2; pass++) {
+            int best = -1;
+            for (int i = 0; i < HOTBAR; i++) if (pack[i].item >= 0 && foodValue(pack[i].item) > 0 && (best < 0 || foodValue(pack[i].item) > foodValue(pack[best].item))) best = i;
+            if (best >= 0) eatFood(best);
+            break;
+        }
 
     // Hotbar: keys 1-9 and 0, mouse wheel. Only what is in the hotbar can be used.
     int prev = slot;
@@ -794,6 +803,13 @@ static void updatePlayer(float dt) {
             if (c.empty()) c.resize(machineSlots(sh));
             g_openInventory = true;
             rUsed = true;
+        } else if ((ci = aimedShape(SH_FRAME)) >= 0) {  // item frames: put the held item in, or take what's shown out
+            auto& c = chests[chestKey(pieces[ci])];
+            if (c.empty()) c.resize(1);
+            if (c[0].item >= 0) { dropItem(pieceCenter(pieces[ci]), c[0].item, c[0].count); c[0] = Slot{}; }
+            else if (heldItem() >= 0) { c[0].item = (int16_t)heldItem(); c[0].count = 1; takeHeld(1); }
+            audio::play(SFX_UI, 0.5f, 1.1f);
+            rUsed = true;
         } else if ((ci = aimedShape(SH_FURNACE)) >= 0) {
             openFurnaceKey = chestKey(pieces[ci]);
             if (!furnaces.count(openFurnaceKey)) furnaces[openFurnaceKey] = FurnaceState{};
@@ -822,7 +838,43 @@ static void updatePlayer(float dt) {
             g_openInventory = true;
             rUsed = true;
         } else if (openChest()) rUsed = true;
-        else if (heldItem() == IT_BERRY) { eatBerry(slot); rUsed = true; }
+        else if (heldItem() >= 0 && foodValue(heldItem()) > 0) { eatFood(slot); rUsed = true; }
+        else if (heldItem() == IT_BONEMEAL) {  // grow a sapling now, or sprout grass and flowers around a grass block
+            int si = aimedShape(SH_SAPLING);
+            int hb[3], hn[3];
+            float tb = raycastBlocks(eye, camF, REACH, hb, hn);
+            if (si >= 0) {
+                saplingAge[chestKey(pieces[si])] = 1e6f;
+                burst(pieceCenter(pieces[si]), {0.5f, 1.0f, 0.4f}, 16, 3, 0.08f, 0.6f, false, 0.6f);
+                takeHeld(1);
+                rUsed = true;
+            } else if (tb >= 0 && hn[1] == 1 && blockAt(hb[0], hb[1], hb[2]) == B_GRASS) {
+                static const v3 FL[6] = {{1.0f, 0.95f, 0.3f}, {0.95f, 0.3f, 0.35f}, {0.7f, 0.45f, 1.0f}, {1.0f, 1.0f, 1.0f}, {1.0f, 0.55f, 0.15f}, {0.4f, 0.6f, 1.0f}};
+                int grown = 0;
+                for (int k = 0; k < 14 && grown < 6; k++) {
+                    int x = hb[0] + rng.irange(-2, 2), z = hb[2] + rng.irange(-2, 2), y = surfaceTop(x, z);
+                    if (blockAt(x, y - 1, z) != B_GRASS || solidAt(x, y, z) || pieceAtCell(x, y, z) >= 0) continue;
+                    Chunk* ch = W.chunkAt((x + 0.5f) * VOX, (z + 0.5f) * VOX);
+                    if (!ch) continue;
+                    bool taken = false;
+                    for (auto& d : ch->decor) if (vfloor(d.pos.x) == x && vfloor(d.pos.z) == z) taken = true;
+                    if (taken) continue;
+                    Decor d{};
+                    d.pos = {(x + 0.5f) * VOX, y * VOX, (z + 0.5f) * VOX};
+                    d.scale = 1;
+                    bool flower = rng.f() < 0.4f;
+                    d.type = flower ? DEC_FLOWER : DEC_GRASS;
+                    d.col = flower ? FL[rng.irange(0, 5)] : v3{0.35f, 0.5f, 0.15f};
+                    ch->decor.push_back(d);
+                    W.removedDecor.erase(gridKey(x, z));
+                    W.placedDecor[gridKey(x, z)] = d;
+                    burst(d.pos + v3{0, 0.5f, 0}, {0.5f, 1.0f, 0.4f}, 4, 2, 0.06f, 0.5f, false, 0.6f);
+                    grown++;
+                }
+                takeHeld(1);
+                rUsed = true;
+            }
+        }
         else if (heldItem() == IT_BUCKET && camF.y < -0.02f && eye.y > SEA_LEVEL) {
             // Scoop: the water surface must be the first thing the view ray reaches, within reach.
             float tw = (eye.y - SEA_LEVEL) / -camF.y;
@@ -1091,6 +1143,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 equip[3].item = ARMOR_ITEM(2, 3); equip[3].count = 1;
                 equip[4].item = ID_TRINKET + TR_TORCH; equip[4].count = 1;
                 equip[5].item = ID_TRINKET + TR_SPRINT; equip[5].count = 1;
+                packAdd(IT_BONE, 12); packAdd(IT_BONEMEAL, 9); packAdd(IT_RAW_MEAT, 5); packAdd(IT_COOKED_MEAT, 3); packAdd(IT_LEATHER, 7); packAdd(IT_BONE_BLOCK, 4);
+                packAdd(ARMOR_ITEM(5, 1), 1);
                 packAdd(ARMOR_ITEM(1, 2), 1); packAdd(ARMOR_ITEM(4, 1), 1); packAdd(ID_TRINKET + TR_MAGNET, 1); packAdd(ID_TRINKET + TR_REGEN, 1);
                 syncInv();
                 openChestKey = -1;
@@ -1126,6 +1180,15 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 cellAt(P.pos + f * 11.0f + r * (float)(i * 2 - 10), c);
                 W.setBlock(R, c[0], c[1], c[2], bl[i]);
                 W.setBlock(R, c[0], c[1] + 1, c[2], bl[i]);
+                if (i == 2 || i == 4) {  // a painting and an item frame holding a cooked meat
+                    v3 n = wallNormal(face);
+                    Piece fp{};
+                    fp.def = (uint8_t)(i == 2 ? 27 : 26);  // P_CANVAS / P_FRAME
+                    fp.x = c[0] + (int)n.x; fp.y = c[1] + 1; fp.z = c[2] + (int)n.z;
+                    fp.rot = (uint8_t)face;
+                    pieces.push_back(fp);
+                    if (i == 4) chests[chestKey(fp)] = std::vector<Slot>{Slot{(int16_t)IT_RED_BRICKS, 1}};
+                }
                 if (i == 0 || i == 3) {  // a ladder and a wall torch on the faces toward the camera
                     v3 n = wallNormal(face);
                     Piece lp{};

@@ -6,17 +6,19 @@
 const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps"};
 const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper ingot", "Iron ingot", "Gold ingot", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks",
                                        "Raw copper", "Raw iron", "Raw gold",
-                                       "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks", "Stick", "Bucket", "Water bucket"};
+                                       "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks", "Stick", "Bucket", "Water bucket",
+                                       "Bone", "Bonemeal", "Bone block", "Raw meat", "Cooked meat", "Leather"};
 const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log",
                                     "Leaves", "Birch leaves", "Pine needles", "Birch log", "Redwood log", "Palm log", "Cactus",
                                     "Copper ore", "Iron ore", "Gold ore", "Crystal ore", "Ruby ore",
-                                    "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks"};
+                                    "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks", "Bone block"};
 const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.9f, 0.48f, 0.25f}, {0.75f, 0.78f, 0.85f},
                                   {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f},
                                   {0.86f, 0.78f, 0.55f}, {0.72f, 0.53f, 0.32f}, {0.55f, 0.55f, 0.58f},
                                   {0.75f, 0.42f, 0.25f}, {0.72f, 0.62f, 0.55f}, {0.85f, 0.7f, 0.25f},
                                   {0.5f, 0.49f, 0.47f}, {0.62f, 0.62f, 0.62f}, {0.62f, 0.64f, 0.7f}, {0.8f, 0.92f, 1.0f}, {0.52f, 0.5f, 0.48f},
-                                  {0.62f, 0.3f, 0.24f}, {0.55f, 0.38f, 0.2f}, {0.72f, 0.74f, 0.78f}, {0.3f, 0.5f, 0.95f}};
+                                  {0.62f, 0.3f, 0.24f}, {0.55f, 0.38f, 0.2f}, {0.72f, 0.74f, 0.78f}, {0.3f, 0.5f, 0.95f},
+                                  {0.92f, 0.9f, 0.82f}, {0.95f, 0.95f, 0.98f}, {0.9f, 0.88f, 0.8f}, {0.88f, 0.38f, 0.38f}, {0.62f, 0.36f, 0.2f}, {0.6f, 0.38f, 0.22f}};
 //                                   name              hp  rad   hitH  hard item       yield tier tree
 const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD, 3, 5, 0, true},
                                     {"Oak tree", 30, 1.6f, 2.8f, 1.0f, IT_WOOD, 4, 6, 0, true},
@@ -544,6 +546,7 @@ v3 blockBaseColor(uint8_t t) {
     case B_GLASS: return v3{0.85f, 0.95f, 1.0f};
     case B_GRAVEL: return v3{0.52f, 0.5f, 0.48f};
     case B_RED_BRICKS: return v3{0.62f, 0.3f, 0.24f};
+    case B_BONE: return v3{0.9f, 0.88f, 0.8f};
     default: return v3{0.5f, 0.48f, 0.46f};
     }
 }
@@ -572,7 +575,16 @@ int blockTile(uint8_t t, int f) {
     case B_GLASS: return TL_GLASS;
     case B_GRAVEL: return TL_GRAVEL;
     case B_RED_BRICKS: return TL_RED_BRICKS;
+    case B_BONE: return top || bot ? TL_BONE_TOP : TL_BONE_SIDE;
     default: return TL_STONE;
+    }
+}
+int foodValue(int item) {
+    switch (item) {
+    case IT_BERRY: return 15;
+    case IT_RAW_MEAT: return 5;
+    case IT_COOKED_MEAT: return 25;
+    default: return 0;
     }
 }
 uint8_t itemBlock(int item) {
@@ -585,6 +597,7 @@ uint8_t itemBlock(int item) {
     case IT_GLASS: return B_GLASS;
     case IT_GRAVEL: return B_GRAVEL;
     case IT_RED_BRICKS: return B_RED_BRICKS;
+    case IT_BONE_BLOCK: return B_BONE;
     case IT_SAND: return B_SAND;
     case IT_PLANKS: return B_PLANKS;
     case IT_BRICKS: return B_BRICKS;
@@ -603,6 +616,7 @@ int blockItem(uint8_t b) {
     case B_GLASS: return IT_GLASS;
     case B_GRAVEL: return IT_GRAVEL;
     case B_RED_BRICKS: return IT_RED_BRICKS;
+    case B_BONE: return IT_BONE_BLOCK;
     case B_PLANKS: return IT_PLANKS;
     case B_BRICKS: return IT_BRICKS;
     case B_LOG: case B_BIRCH_LOG: case B_REDWOOD_LOG: case B_PALM_LOG: return IT_WOOD;

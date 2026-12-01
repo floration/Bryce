@@ -31,7 +31,8 @@ enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL
             TL_SAPLING,
             // machines: side, front, top triples (the shader picks front/top from the object normal)
             TL_GEN_SIDE, TL_GEN_FRONT, TL_GEN_TOP, TL_MINER_SIDE, TL_MINER_FRONT, TL_MINER_TOP,
-            TL_PLACER_SIDE, TL_PLACER_FRONT, TL_PLACER_TOP, TL_SOLAR_SIDE, TL_SOLAR_FRONT, TL_SOLAR_TOP, TL_HOPPER, TL_COUNT };
+            TL_PLACER_SIDE, TL_PLACER_FRONT, TL_PLACER_TOP, TL_SOLAR_SIDE, TL_SOLAR_FRONT, TL_SOLAR_TOP, TL_HOPPER,
+            TL_BONE_SIDE, TL_BONE_TOP, TL_COUNT };
 // mat: x = gloss (0..1), y = reflectivity, z = emissive, w = material type (0 solid, 1 water, 2 terrain)
 struct Instance { float m[16]; float col[4]; float mat[4]; };
 struct HudVert { float x, y, u, v, r, g, b, a; };

@@ -39,37 +39,50 @@ static void killMob(Mob& m) {
     if (m.bossMinion) return;
     float diff = m.maxHp / d.hp;
     int bonus = diff > 2.0f ? 1 : 0;
+    // Everything a mob carried pops out as item drops where it died.
+    auto drop = [&](int item, int n) { if (n > 0) dropItem(m.center - v3{0, 0.6f, 0}, item, n); };
     switch (m.type) {
-    case MOB_BLOB: addItem(IT_GEL, rng.irange(1, 2) + bonus); break;
+    case MOB_BLOB: drop(IT_GEL, rng.irange(1, 2) + bonus); break;
     case MOB_SPIKER:
-        addItem(IT_GEL, rng.irange(1, 3) + bonus);
-        if (rng.f() < 0.3f) addItem(IT_COPPER, rng.irange(1, 2));
+        drop(IT_GEL, rng.irange(1, 3) + bonus);
+        if (rng.f() < 0.3f) drop(IT_RAW_COPPER, rng.irange(1, 2));
+        drop(IT_BONE, rng.irange(0, 2));
+        drop(IT_RAW_MEAT, 1);
+        if (rng.f() < 0.6f) drop(IT_LEATHER, 1);
         break;
     case MOB_GOLEM:
-        addItem(IT_STONE, rng.irange(4, 8));
-        if (rng.f() < 0.4f) addItem(IT_IRON, rng.irange(1, 2) + bonus);
-        if (rng.f() < 0.15f) addItem(IT_CRYSTAL, 1);
+        drop(IT_COBBLE, rng.irange(4, 8));
+        if (rng.f() < 0.4f) drop(IT_RAW_IRON, rng.irange(1, 2) + bonus);
+        if (rng.f() < 0.15f) drop(IT_CRYSTAL, 1);
         break;
     case MOB_SPITTER:
-        addItem(IT_GEL, rng.irange(2, 3) + bonus);
-        if (rng.f() < 0.25f) addItem(IT_GOLD, 1);
+        drop(IT_GEL, rng.irange(2, 3) + bonus);
+        if (rng.f() < 0.25f) drop(IT_RAW_GOLD, 1);
+        drop(IT_BONE, 1);
+        if (rng.f() < 0.5f) drop(IT_RAW_MEAT, 1);
         break;
     case MOB_WISP:
-        addItem(IT_GEL, rng.irange(1, 2));
-        if (rng.f() < 0.2f) addItem(IT_CRYSTAL, 1);
+        drop(IT_GEL, rng.irange(1, 2));
+        if (rng.f() < 0.2f) drop(IT_CRYSTAL, 1);
         break;
     case MOB_SCUTTLER:
-        addItem(IT_GEL, rng.irange(1, 2) + bonus);
-        if (rng.f() < 0.4f) addItem(IT_COPPER, rng.irange(1, 3));
+        drop(IT_GEL, rng.irange(1, 2) + bonus);
+        if (rng.f() < 0.4f) drop(IT_RAW_COPPER, rng.irange(1, 3));
+        drop(IT_BONE, rng.irange(1, 2));
+        drop(IT_RAW_MEAT, rng.irange(1, 2));
+        if (rng.f() < 0.7f) drop(IT_LEATHER, 1);
         break;
     case MOB_FROSTLING:
-        addItem(IT_GEL, rng.irange(1, 2));
-        if (rng.f() < 0.35f) addItem(IT_CRYSTAL, 1);
-        if (rng.f() < 0.3f) addItem(IT_IRON, 1);
+        drop(IT_GEL, rng.irange(1, 2));
+        if (rng.f() < 0.35f) drop(IT_CRYSTAL, 1);
+        if (rng.f() < 0.3f) drop(IT_RAW_IRON, 1);
+        drop(IT_BONE, rng.irange(1, 2));
+        drop(IT_RAW_MEAT, 1);
+        if (rng.f() < 0.5f) drop(IT_LEATHER, 1);  // fur
         break;
     case MOB_BARKLING:
-        addItem(IT_WOOD, rng.irange(5, 9) + bonus * 2);
-        if (rng.f() < 0.4f) addItem(IT_BERRY, rng.irange(1, 3));
+        drop(IT_WOOD, rng.irange(5, 9) + bonus * 2);
+        if (rng.f() < 0.4f) drop(IT_BERRY, rng.irange(1, 3));
         break;
     }
 }

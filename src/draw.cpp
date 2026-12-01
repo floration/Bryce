@@ -500,6 +500,46 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
     case SH_LADDER:
         for (auto& b : bx) boxT(b, def.color, TL_LADDER, 0.15f);
         break;
+    case SH_FRAME: {  // wooden border, backing and the item it shows
+        v3 n = wallNormal(pc.rot);
+        if (bx.empty()) break;
+        Box b = bx[0];
+        boxO(b, def.color * 0.7f, 0.2f);
+        v3 c = (b.mn + b.mx) * 0.5f + n * 0.1f;
+        auto it = chests.find(chestKey(pc));
+        if (it != chests.end() && !it->second.empty() && it->second[0].item >= 0) {
+            int id = it->second[0].item, tl = itemTile(id);
+            m4 M = translate(c + n * 0.15f) * rotY((float)gtime * 0.0f + (n.x != 0 ? PI * 0.5f : 0)) * scale({0.35f, 0.35f, 0.35f});
+            DL.opaque[MESH_CUBE].push_back(mkInst(M, itemColor(id), 1, 0.4f, 0.1f, tl >= 0 ? 0.0f : 0.2f, tl >= 0 ? 100.0f + tl : 0.0f));
+        }
+        break;
+    }
+    case SH_CANVAS: {  // a little procedural landscape painting, different on every wall
+        v3 n = wallNormal(pc.rot);
+        if (bx.empty()) break;
+        Box b = bx[0];
+        boxO(b, {0.45f, 0.3f, 0.16f}, 0.2f);  // frame
+        uint32_t seed = hash3(pc.x, pc.y * 7 + 3, pc.z);
+        auto rnd = [&](int k) { return ((hash3((int)seed, k, 91) & 1023) / 1023.0f); };
+        v3 sky = lerp3(v3{0.35f, 0.55f, 0.95f}, v3{0.95f, 0.55f, 0.35f}, rnd(1)), ground = lerp3(v3{0.25f, 0.55f, 0.2f}, v3{0.75f, 0.65f, 0.35f}, rnd(2));
+        float hill = 0.35f + 0.25f * rnd(3), sunX = 0.2f + 0.6f * rnd(4);
+        v3 u = std::fabs(n.x) > 0.5f ? v3{0, 0, 1} : v3{1, 0, 0};  // across the wall
+        v3 c0 = (b.mn + b.mx) * 0.5f + n * 0.13f;
+        const int G = 8;
+        float w = 1.5f, cell = w / G;
+        for (int j = 0; j < G; j++)
+            for (int i = 0; i < G; i++) {
+                float fx = (i + 0.5f) / G, fy = 1.0f - (j + 0.5f) / G;
+                float h = hill + 0.12f * std::sin(fx * 6.0f + rnd(5) * 6.0f);
+                float sd = (fx - sunX) * (fx - sunX) + (fy - 0.78f) * (fy - 0.78f);
+                v3 col = fy < h ? ground * (0.75f + 0.5f * fy) : sd < 0.012f ? v3{1.0f, 0.92f, 0.6f} : lerp3(sky, v3{1, 1, 1}, fy * 0.3f);
+                v3 p = c0 + u * ((fx - 0.5f) * w) + v3{0, (fy - 0.5f) * w, 0};
+                v3 he = u * (cell * 0.5f) + v3{0, cell * 0.5f, 0} + n * 0.01f;
+                v3 a = p - he, bb = p + he;
+                boxO({v3{std::min(a.x, bb.x), std::min(a.y, bb.y), std::min(a.z, bb.z)}, v3{std::max(a.x, bb.x), std::max(a.y, bb.y), std::max(a.z, bb.z)}}, col, 0.1f);
+            }
+        break;
+    }
     case SH_SAPLING: {
         static const v3 C[4] = {{0.3f, 0.55f, 0.18f}, {0.55f, 0.7f, 0.25f}, {0.16f, 0.4f, 0.2f}, {0.3f, 0.62f, 0.22f}};
         auto it = saplingAge.find(chestKey(pc));
@@ -1026,6 +1066,9 @@ static const char* ICON_CHEST[8] = {".cc..cc.", "cwccccdc", "cccccccc", ".cccccc
 static const char* ICON_LEGS[8] = {".cccccc.", ".cwcccc.", ".ccddcc.", ".cc..cc.", ".cc..cc.", ".cc..cc.", ".dd..dd.", "........"};
 static const char* ICON_BOOTS[8] = {"........", "........", ".cc..cc.", ".cc..cc.", ".cw..cw.", "ccc.ccc.", "ddd.ddd.", "........"};
 static const char* ICON_BELT[8] = {"........", "........", "hhhhhhhh", "hwhccchh", "hhhcdchh", "hhhhhhhh", "........", "........"};
+static const char* ICON_BONE[8] = {"ww......", "wcc.....", ".ccc....", "..ccc...", "...ccc..", "....ccc.", ".....ccw", "......ww"};
+static const char* ICON_MEAT[8] = {"........", "..cccc..", ".cccccc.", "ccwcccdc", "cccccccd", ".cccccd.", "..dddw..", ".....ww."};
+static const char* ICON_LEATHER[8] = {"........", ".cc..cc.", "cccccccc", "cwcccccc", "cccccccd", "cccccccd", ".cc..dd.", "........"};
 static const char* ICON_LAMP[8] = {"..cccc..", "..cwwc..", "..cccc..", "...hh...", "...hh...", "...hh...", "...hh...", "..hhhh.."};
 
 static void hQuad(v2 a, v2 b, v2 c, v2 d, v4 col) {
@@ -1092,6 +1135,9 @@ static void drawIcon(int id, float x, float y, float sz) {
     }
     const char** pat = ICON_GEM;
     if (id == IT_STICK) pat = ICON_STICK;
+    if (id == IT_BONE) pat = ICON_BONE;
+    if (id == IT_RAW_MEAT || id == IT_COOKED_MEAT) pat = ICON_MEAT;
+    if (id == IT_LEATHER) pat = ICON_LEATHER;
     if (isArmorItem(id)) { static const char** P4[4] = {ICON_HELMET, ICON_CHEST, ICON_LEGS, ICON_BOOTS}; pat = P4[armorPart(id)]; }
     if (isTrinketItem(id)) {
         int k = id - ID_TRINKET;
@@ -1632,7 +1678,8 @@ void drawHud(float night) {
         else if (isToolItem(held)) {
             if (cur.ranged) snprintf(b, sizeof b, "%s: %.0f dmg ranged", cur.name, cur.dmg);
             else snprintf(b, sizeof b, "%s: %.0f dmg   mining power %.1f, up to %s", cur.name, cur.dmg, cur.power, tiers[cur.tier]);
-        } else if (held == IT_BERRY) snprintf(b, sizeof b, "Berry: RMB or H to eat (+15 HP)");
+        } else if (held >= 0 && foodValue(held) > 0) snprintf(b, sizeof b, "%s: RMB or H to eat (+%d HP)", itemName(held), foodValue(held));
+        else if (held == IT_BONEMEAL) snprintf(b, sizeof b, "Bonemeal: RMB a sapling to grow it, or grass to sprout plants");
         else if ((held < IT_COUNT && itemBlock(held) != B_AIR) || isPieceItem(held) || isPlantItem(held)) snprintf(b, sizeof b, "%s: RMB to place", itemName(held));
         else snprintf(b, sizeof b, "%s", itemName(held));
         hTextC(cx, y - 30 * ui, 20 * ui, b, {1, 1, 1, 0.7f});

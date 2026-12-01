@@ -19,7 +19,8 @@ int stackMax(int item) {
     }
     switch (item) {
     case IT_SAND: case IT_PLANKS: case IT_BRICKS: case IT_COBBLE: case IT_SMOOTH_STONE: case IT_CLAY: case IT_GLASS: case IT_GRAVEL: case IT_RED_BRICKS: return 99;
-    case IT_STICK: return 64;
+    case IT_STICK: case IT_BONE: case IT_BONEMEAL: case IT_RAW_MEAT: case IT_COOKED_MEAT: case IT_LEATHER: return 64;
+    case IT_BONE_BLOCK: return 99;
     case IT_BUCKET: case IT_WATER_BUCKET: return 1;
     case IT_RAW_COPPER: case IT_RAW_IRON: case IT_RAW_GOLD: return 50;
     case IT_WOOD: case IT_STONE: case IT_DIRT: return 99;
@@ -30,7 +31,7 @@ int stackMax(int item) {
 
 std::vector<Slot> equip(EQUIP_ARMOR + EQUIP_BELT);
 float armorHp() {
-    static const float TIER_HP[5] = {0, 20, 45, 80, 130}, PART[4] = {0.2f, 0.4f, 0.25f, 0.15f};
+    static const float TIER_HP[6] = {0, 20, 45, 80, 130, 30}, PART[4] = {0.2f, 0.4f, 0.25f, 0.15f};
     float hp = 0;
     for (int i = 0; i < EQUIP_ARMOR; i++)
         if (isArmorItem(equip[i].item)) hp += TIER_HP[(equip[i].item - ID_ARMOR) / 4 + 1] * PART[armorPart(equip[i].item)];
@@ -196,6 +197,7 @@ int smeltResult(int item) {
     case IT_STONE: return IT_SMOOTH_STONE;  // stone -> smooth stone
     case IT_CLAY: return IT_RED_BRICKS;     // clay -> bricks
     case IT_SAND: return IT_GLASS;          // sand -> glass
+    case IT_RAW_MEAT: return IT_COOKED_MEAT;  // cook meat
     default: return -1;
     }
 }

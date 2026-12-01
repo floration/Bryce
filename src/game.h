@@ -50,7 +50,7 @@ struct Player {
 
 // ---------------- building ----------------
 enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE, SH_TORCH, SH_LADDER,
-                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER };
+                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS };
 // Wall-mounted pieces (torch, ladder): rot 0-3 = the wall face normal (-z, +x, +z, -x), 4 = standing on the floor.
 inline v3 wallNormal(int rot) { static const v3 N[4] = {{0, 0, -1}, {1, 0, 0}, {0, 0, 1}, {-1, 0, 0}}; return N[rot & 3]; }
 // Placeable non-cube items: slabs, stairs, doors, chest and stations. tile = 8x8 texture (-1 none).
@@ -121,7 +121,7 @@ inline bool isPlantItem(int id) { return id >= ID_PLANT && id < ID_PLANT + PLANT
 // Armor pieces: ID_ARMOR + (tier-1)*4 + part (0 helmet, 1 chestplate, 2 leggings, 3 boots), tier 1 gel .. 4 crystal.
 constexpr int ID_ARMOR = 400;
 #define ARMOR_ITEM(tier, part) (ID_ARMOR + ((tier) - 1) * 4 + (part))
-inline bool isArmorItem(int id) { return id >= ID_ARMOR && id < ID_ARMOR + 16; }
+inline bool isArmorItem(int id) { return id >= ID_ARMOR && id < ID_ARMOR + 20; }  // tiers 1-4 gel..crystal, 5 leather
 inline int armorPart(int id) { return (id - ID_ARMOR) % 4; }
 // Trinkets worn on the toolbelt.
 enum Trinket { TR_TORCH, TR_SPRINT, TR_JUMP, TR_DASH, TR_MAGNET, TR_REGEN, TR_COUNT };
