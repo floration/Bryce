@@ -3,6 +3,9 @@
 A procedural first-person shooter / base-builder in raw C++, Vulkan and Win32. No third-party libraries:
 everything (terrain, meshes, font, music, sound effects) is generated in code.
 
+Theme: **Hearth & Wild**, a handmade frontier homestead in an overgrown wilderness over the ruins of a fallen crystal
+civilization. Textures, UI and sound follow the style guide in [docs/THEME.md](docs/THEME.md).
+
 ## Build
 
 Requirements: MinGW-w64 `g++` on PATH and the Vulkan SDK (`VULKAN_SDK`, default `C:\VulkanSDK\1.4.363.1`).

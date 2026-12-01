@@ -64,7 +64,7 @@ float sfxDuration(Sfx s) {
     case SFX_LAND: return 0.14f;
     case SFX_STEP: return 0.07f;
     case SFX_HOP: return 0.2f;
-    case SFX_UI: return 0.08f;
+    case SFX_UI: return 0.14f;
     case SFX_SPLASH: return 0.5f;
     case SFX_GLOOP: return 0.35f;
     case SFX_CHITTER: return 0.3f;
@@ -85,6 +85,14 @@ float sfxSample(Voice& v) {
     auto osc = [&](float f) { v.ph += f * p / SR; v.ph -= std::floor(v.ph); return std::sin(TAU * v.ph); };
     auto osc2 = [&](float f) { v.ph2 += f * p / SR; v.ph2 -= std::floor(v.ph2); return std::sin(TAU * v.ph2); };
     auto lowp = [&](float x, float a) { v.lp += a * (x - v.lp); return v.lp; };
+    // A plucked string: a few harmonics, the higher ones dying faster, with a soft attack (time-based, so no phase state).
+    auto pluck = [&](float f, float tt, float decay) {
+        if (tt < 0) return 0.0f;
+        f *= p;
+        float o = 0;
+        for (int h = 1; h <= 4; h++) o += std::sin(TAU * f * h * tt) * std::exp(-tt * decay * (0.6f + 0.6f * h)) / (float)h;
+        return o * std::min(1.0f, tt * 800.0f);
+    };
     switch (v.type) {
     case SFX_SHOOT: {
         float f = 1400.0f * std::exp(-k * 5.0f) + 140.0f;
@@ -149,11 +157,9 @@ float sfxSample(Voice& v) {
         out = (s * 0.5f + lowp(noise(), 0.05f) * 1.0f) * env * 0.7f;
         break;
     }
-    case SFX_PICKUP: {
-        float f = k < 0.45f ? 1046.5f : 1568.0f;  // C6 then G6
-        float kk = k < 0.45f ? k / 0.45f : (k - 0.45f) / 0.55f;
-        float env = std::exp(-kk * 5.0f) * (1 - k * 0.3f);
-        out = (osc(f) * 0.6f + osc2(f * 2.0f) * 0.15f) * env * 0.35f;
+    case SFX_PICKUP: {  // two quick plucks, D5 then A5
+        out = pluck(587.3f, t, 14.0f) * 0.28f;
+        if (t > 0.07f) out += pluck(880.0f, t - 0.07f, 12.0f) * 0.24f;
         break;
     }
     case SFX_JUMP: {
@@ -180,8 +186,8 @@ float sfxSample(Voice& v) {
         out = osc(f) * env * 0.35f;
         break;
     }
-    case SFX_UI: {
-        out = osc(880.0f) * std::exp(-k * 10.0f) * 0.25f;
+    case SFX_UI: {  // a wooden tick and a soft plucked G (docs/THEME.md: no pure beeps)
+        out = pluck(392.0f, t, 28.0f) * 0.32f + lowp(noise(), 0.45f) * std::exp(-t * 900.0f) * 0.5f;
         break;
     }
     case SFX_SPLASH: {

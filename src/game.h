@@ -190,7 +190,7 @@ extern float dmgFlash, danger;
 extern bool dead;
 
 // helpers (main.cpp)
-void msg(const std::string& s, v3 c = {1, 1, 1});
+void msg(const std::string& s, v3 c = {0.937f, 0.890f, 0.784f});  // cream (docs/THEME.md)
 void playAt(Sfx s, v3 p, float vol = 1, float pitch = 1);
 void addItem(Item it, int n, bool quiet = false);
 void burst(v3 p, v3 c, int n, float speed, float size, float life, bool grav = true, float emis = 0.6f);

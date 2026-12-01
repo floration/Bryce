@@ -302,10 +302,17 @@ vec3 applyFog(vec3 col, vec3 wp) {
 #endif
 
 // ACES filmic curve with exposure.
+// Hearth & Wild grade (docs/THEME.md): gently muted colour, warm brown shadows, cream highlights.
+vec3 themeGrade(vec3 c) {
+    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(vec3(lum), c, 0.88);
+    c *= mix(vec3(1.06, 1.0, 0.88), vec3(1.02, 1.0, 0.95), smoothstep(0.05, 0.7, lum));
+    return clamp(c, 0.0, 1.0);
+}
 vec3 tonemapRaw(vec3 c) {
     c *= u.moon.w;
     const float a = 2.51, b = 0.03, cc = 2.43, dd = 0.59, e = 0.14;
-    return clamp((c * (a * c + b)) / (c * (cc * c + dd) + e), 0.0, 1.0);
+    return themeGrade(clamp((c * (a * c + b)) / (c * (cc * c + dd) + e), 0.0, 1.0));
 }
 vec3 tonemap(vec3 c) {
     c *= u.moon.w;
@@ -314,5 +321,5 @@ vec3 tonemap(vec3 c) {
     // Only dim areas lose colour; firelight and lamps keep their warmth.
     c = mix(c, lum * vec3(0.7, 0.85, 1.15), u.atmo.y * 0.55 * (1.0 - smoothstep(0.015, 0.12, lum)));
     const float a = 2.51, b = 0.03, cc = 2.43, dd = 0.59, e = 0.14;
-    return clamp((c * (a * c + b)) / (c * (cc * c + dd) + e), 0.0, 1.0);
+    return themeGrade(clamp((c * (a * c + b)) / (c * (cc * c + dd) + e), 0.0, 1.0));
 }

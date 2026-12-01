@@ -1090,6 +1090,38 @@ static void hRect(float x, float y, float w, float h, v4 c) {
     HudVert a{x, y, u, v, c.x, c.y, c.z, c.w}, b{x + w, y, u, v, c.x, c.y, c.z, c.w}, cc{x + w, y + h, u, v, c.x, c.y, c.z, c.w}, d{x, y + h, u, v, c.x, c.y, c.z, c.w};
     DL.hud.insert(DL.hud.end(), {a, b, cc, a, cc, d});
 }
+
+// ---- Hearth & Wild UI palette (docs/THEME.md) ----
+static const v4 UI_WALNUT_D{0.118f, 0.090f, 0.071f, 0.94f};  // panel
+static const v4 UI_WALNUT{0.180f, 0.141f, 0.106f, 0.95f};    // slot
+static const v4 UI_WALNUT_DIM{0.130f, 0.100f, 0.080f, 0.95f};
+static const v4 UI_OAK{0.290f, 0.227f, 0.165f, 0.95f};       // hover
+static const v4 UI_BRASS{0.788f, 0.635f, 0.353f, 1.0f};
+static const v4 UI_OCHRE{0.878f, 0.706f, 0.361f, 1.0f};
+static const v4 UI_CREAM{0.937f, 0.890f, 0.784f, 1.0f};
+static const v4 UI_INK{0.659f, 0.596f, 0.471f, 1.0f};
+static const v4 UI_MOSS{0.498f, 0.627f, 0.353f, 1.0f};
+static const v4 UI_EMBER{0.769f, 0.345f, 0.227f, 1.0f};
+static const v4 UI_CRYSTAL{0.561f, 0.816f, 0.847f, 1.0f};
+static v4 withA(v4 c, float a) { c.w = a; return c; }
+static void hFrame(float x, float y, float w, float h, v4 c, float t) {
+    hRect(x, y, w, t, c);
+    hRect(x, y + h - t, w, t, c);
+    hRect(x, y + t, t, h - 2 * t, c);
+    hRect(x + w - t, y + t, t, h - 2 * t, c);
+}
+// A framed board: dark walnut, a brass trim and a darker inner edge.
+static void hPanel(float x, float y, float w, float h, float alpha = 0.94f) {
+    hRect(x, y, w, h, withA(UI_WALNUT_D, alpha));
+    hFrame(x, y, w, h, withA(UI_BRASS, 0.75f * alpha), 1.5f);
+    hFrame(x + 1.5f, y + 1.5f, w - 3, h - 3, v4{0.05f, 0.035f, 0.025f, 0.6f * alpha}, 2.0f);
+}
+// An inset slot: a slightly darker top-left edge so it reads as carved into the board.
+static void hSlot(float x, float y, float s, v4 c) {
+    hRect(x, y, s, s, c);
+    hRect(x, y, s, 2, v4{0.04f, 0.03f, 0.02f, 0.55f});
+    hRect(x, y + 2, 2, s - 2, v4{0.04f, 0.03f, 0.02f, 0.55f});
+}
 static float textW(const char* s, float size) { return strlen(s) * R.fontAdvance * size / R.fontCellH; }
 static float hText1(float x, float y, float size, const char* s, v4 c) {
     float sc = size / R.fontCellH, adv = R.fontAdvance * sc, gw = R.fontCellW * sc;
@@ -1286,7 +1318,7 @@ static void drawSlotContents(const Slot& sl, float x, float y, float sz, float u
         snprintf(b, sizeof b, "%d", sl.count);
         float ts = 18 * ui;
         hText(x + sz - textW(b, ts) - 3 * ui + 1, y + sz - ts - 1 * ui + 1, ts, b, {0, 0, 0, 0.8f});
-        hText(x + sz - textW(b, ts) - 3 * ui, y + sz - ts - 1 * ui, ts, b, {1, 1, 1, 1});
+        hText(x + sz - textW(b, ts) - 3 * ui, y + sz - ts - 1 * ui, ts, b, UI_CREAM);
     }
 }
 
@@ -1302,37 +1334,37 @@ static void drawCraftMenu(float ui) {
     float cw = 400 * ui, rowH = 52 * ui, gap = 10 * ui;
     float w = cols * cw + (cols + 1) * gap, h = rows * rowH + 120 * ui;
     float x0 = (HW - w) / 2, y0 = std::max(6.0f, (HH - h) / 2);
-    hRect(0, 0, HW, HH, {0, 0, 0, 0.45f});
-    hRect(x0, y0, w, h, {0.08f, 0.07f, 0.1f, 0.94f});
-    hTextC(HW / 2, y0 + 10 * ui, 30 * ui, "Recipe book  (C / ESC to close)", {1, 0.9f, 0.6f, 1});
+    hRect(0, 0, HW, HH, {0.06f, 0.04f, 0.03f, 0.45f});
+    hPanel(x0, y0, w, h);
+    hTextC(HW / 2, y0 + 10 * ui, 30 * ui, "Recipe book  (C / ESC to close)", UI_OCHRE);
     const char* hoverDesc = nullptr;
     for (int i = 0; i < RECIPE_COUNT; i++) {
         const Recipe& r = RECIPES[i];
         float x = x0 + gap + (i / rows) * (cw + gap), y = y0 + 54 * ui + (i % rows) * rowH;
         bool hover = mouseX >= x && mouseX < x + cw && mouseY >= y && mouseY < y + rowH;
         bool unlocked = recipeUnlocked(i), owned = recipeOwned(i) && r.kind != RK_ITEM;
-        hRect(x, y, cw, rowH - 4 * ui, owned ? v4{0.2f, 0.32f, 0.2f, 0.5f} : hover ? v4{0.3f, 0.27f, 0.2f, 0.7f} : v4{0.15f, 0.14f, 0.18f, 0.5f});
+        hRect(x, y, cw, rowH - 4 * ui, owned ? v4{0.22f, 0.27f, 0.14f, 0.6f} : hover ? withA(UI_OAK, 0.8f) : withA(UI_WALNUT, 0.6f));
         // the shape, cell by cell
         float cs = 16 * ui, gx = x + 6 * ui, gy = y + 3 * ui;
         for (int cy = 0; cy < 3; cy++)
             for (int cx = 0; cx < 3; cx++) {
-                hRect(gx + cx * (cs + 1), gy + cy * (cs + 1), cs, cs, {0.05f, 0.05f, 0.07f, 0.9f});
+                hSlot(gx + cx * (cs + 1), gy + cy * (cs + 1), cs, {0.07f, 0.055f, 0.04f, 0.9f});
                 if (cx < r.pw && cy < r.ph && r.cells[cy * 3 + cx] >= 0) drawIcon(r.cells[cy * 3 + cx], gx + cx * (cs + 1), gy + cy * (cs + 1), cs);
             }
         drawIcon(recipeIcon(r), x + 64 * ui, y + 10 * ui, 32 * ui);
-        v4 tc = owned ? v4{0.6f, 1, 0.6f, 1} : unlocked ? v4{1, 1, 1, 1} : v4{0.6f, 0.6f, 0.65f, 1};
+        v4 tc = owned ? v4{0.6f, 1, 0.6f, 1} : unlocked ? UI_CREAM : v4{0.6f, 0.6f, 0.65f, 1};
         hText(x + 104 * ui, y + 4 * ui, 21 * ui, r.name, tc);
         int need = std::max(r.pw, r.ph);
         char b[96];
         snprintf(b, sizeof b, "%s%s%s", need == 1 ? "inventory 1x1" : need == 2 ? "table 2x2" : "bench 3x3",
                  r.station == ST_FORGE ? ", next to a Forge" : r.station == ST_ANVIL ? ", next to the Anvil" : "",
                  !unlocked ? (r.req == 1 ? "  (Warden Core)" : "  (Colossus Heart)") : owned ? "  (owned)" : "");
-        hText(x + 104 * ui, y + 30 * ui, 16 * ui, b, {0.8f, 0.8f, 0.9f, 0.85f});
+        hText(x + 104 * ui, y + 30 * ui, 16 * ui, b, withA(UI_INK, 0.95f));
         if (hover) hoverDesc = r.desc;
     }
     float yb = y0 + 54 * ui + rows * rowH + 10 * ui;
-    if (hoverDesc && *hoverDesc) hTextC(HW / 2, yb, 22 * ui, hoverDesc, {0.9f, 0.9f, 1, 1});
-    hTextC(HW / 2, yb + 30 * ui, 18 * ui, "Lay the shape out in a crafting grid (E: 1x1, Crafting table: 2x2, Crafting bench: 3x3) and take the result.", {0.9f, 0.85f, 0.7f, 0.9f});
+    if (hoverDesc && *hoverDesc) hTextC(HW / 2, yb, 22 * ui, hoverDesc, UI_CREAM);
+    hTextC(HW / 2, yb + 30 * ui, 18 * ui, "Lay the shape out in a crafting grid (E: 1x1, Crafting table: 2x2, Crafting bench: 3x3) and take the result.", withA(UI_CREAM, 0.9f));
     menuClick = false;
 }
 
@@ -1395,7 +1427,7 @@ static void slotClick(Slot& sl, bool right, bool shift, int region, std::vector<
 }
 
 static void drawInventoryMenu(float ui) {
-    hRect(0, 0, HW, HH, {0, 0, 0, 0.45f});
+    hRect(0, 0, HW, HH, {0.06f, 0.04f, 0.03f, 0.45f});
     int cols = HOTBAR;
     float sz = 58 * ui, gap = 6 * ui, gw = cols * (sz + gap) - gap;
     auto chestIt = openChestKey >= 0 ? chests.find(openChestKey) : chests.end();
@@ -1408,20 +1440,20 @@ static void drawInventoryMenu(float ui) {
     const Slot* hover = nullptr;
     auto grid = [&](std::vector<Slot>& c, int b, int e, float gy, int region, const char* title) {
         int rows = (e - b + cols - 1) / cols;
-        if (title) hText(x0, gy - 32 * ui, 24 * ui, title, {1, 0.9f, 0.6f, 1});
-        hRect(x0 - 8 * ui, gy - 8 * ui, gw + 16 * ui, rows * (sz + gap) - gap + 16 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+        if (title) hText(x0, gy - 32 * ui, 24 * ui, title, UI_OCHRE);
+        hPanel(x0 - 8 * ui, gy - 8 * ui, gw + 16 * ui, rows * (sz + gap) - gap + 16 * ui);
         if (mouseX >= x0 - 8 * ui && mouseX < x0 + gw + 8 * ui && mouseY >= gy - 8 * ui && mouseY < gy + rows * (sz + gap) + 8 * ui) overPanel = true;
         for (int i = b; i < e; i++) {
             int k = i - b;
             float x = x0 + (k % cols) * (sz + gap), yy = gy + (k / cols) * (sz + gap);
             bool h = mouseX >= x && mouseX < x + sz && mouseY >= yy && mouseY < yy + sz;
             bool sel = region == 0 && i == slot;
-            hRect(x, yy, sz, sz, h ? v4{0.35f, 0.3f, 0.2f, 0.95f} : sel ? v4{0.45f, 0.36f, 0.16f, 0.95f} : v4{0.17f, 0.16f, 0.2f, 0.95f});
+            hSlot(x, yy, sz, h ? UI_OAK : sel ? v4{0.45f, 0.35f, 0.18f, 0.95f} : UI_WALNUT);
             drawSlotContents(c[i], x, yy, sz, ui);
             if (region == 0) {
                 char nb[4];
                 snprintf(nb, sizeof nb, "%d", (k + 1) % 10);
-                hText(x + 4 * ui, yy + 2 * ui, 14 * ui, nb, {1, 1, 1, 0.5f});
+                hText(x + 4 * ui, yy + 2 * ui, 14 * ui, nb, withA(UI_CREAM, 0.5f));
             }
             if (!h) continue;
             if (c[i].item >= 0) hover = &c[i];
@@ -1440,7 +1472,7 @@ static void drawInventoryMenu(float ui) {
         y = grid(*chest, 0, (int)chest->size(), y + 34 * ui, 2, openChestTitle) + 34 * ui;
         if (crafter) {
             int ri = matchRecipe(*chest, 3);
-            hText(x0 + 3 * (sz + gap) + 20 * ui, y - 34 * ui - 2 * (sz + gap), 20 * ui, ri >= 0 ? RECIPES[ri].name : "no recipe matches", ri >= 0 ? v4{0.7f, 1, 0.7f, 1} : v4{1, 0.6f, 0.5f, 1});
+            hText(x0 + 3 * (sz + gap) + 20 * ui, y - 34 * ui - 2 * (sz + gap), 20 * ui, ri >= 0 ? RECIPES[ri].name : "no recipe matches", ri >= 0 ? v4{0.70f, 0.80f, 0.50f, 1} : v4{0.92f, 0.48f, 0.34f, 1});
         }
         cols = HOTBAR;
     }
@@ -1451,16 +1483,16 @@ static void drawInventoryMenu(float ui) {
     float yBack = y + 34 * ui;
     {  // equipment: armor column and toolbelt column, left of the backpack
         float ex = x0 - 2 * (sz + gap) - 44 * ui, ey = yBack;
-        hText(ex, ey - 32 * ui, 24 * ui, "Gear", {1, 0.9f, 0.6f, 1});
+        hText(ex, ey - 32 * ui, 24 * ui, "Gear", UI_OCHRE);
         float pw = 2 * (sz + gap) - gap, ph = 4 * (sz + gap) - gap;
-        hRect(ex - 8 * ui, ey - 8 * ui, pw + 16 * ui, ph + 16 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+        hPanel(ex - 8 * ui, ey - 8 * ui, pw + 16 * ui, ph + 16 * ui);
         if (mouseX >= ex - 8 * ui && mouseX < ex + pw + 8 * ui && mouseY >= ey - 8 * ui && mouseY < ey + ph + 8 * ui) overPanel = true;
         static const char* LBL[8] = {"Head", "Chest", "Legs", "Feet", "Belt", "Belt", "Belt", "Belt"};
         for (int i = 0; i < EQUIP_ARMOR + EQUIP_BELT; i++) {
             float x = ex + (i / 4) * (sz + gap), yy = ey + (i % 4) * (sz + gap);
             bool hv = mouseX >= x && mouseX < x + sz && mouseY >= yy && mouseY < yy + sz;
-            hRect(x, yy, sz, sz, hv ? v4{0.35f, 0.3f, 0.2f, 0.95f} : i < 4 ? v4{0.17f, 0.18f, 0.24f, 0.95f} : v4{0.2f, 0.17f, 0.14f, 0.95f});
-            if (equip[i].item < 0) hTextC(x + sz / 2, yy + sz / 2 - 8 * ui, 14 * ui, LBL[i], {1, 1, 1, 0.3f});
+            hSlot(x, yy, sz, hv ? UI_OAK : i < 4 ? v4{0.20f, 0.16f, 0.12f, 0.95f} : v4{0.16f, 0.125f, 0.095f, 0.95f});
+            if (equip[i].item < 0) hTextC(x + sz / 2, yy + sz / 2 - 8 * ui, 14 * ui, LBL[i], withA(UI_CREAM, 0.3f));
             drawSlotContents(equip[i], x, yy, sz, ui);
             if (!hv) continue;
             if (equip[i].item >= 0) hover = &equip[i];
@@ -1479,25 +1511,25 @@ static void drawInventoryMenu(float ui) {
         }
         char ab[48];
         snprintf(ab, sizeof ab, "Armor +%d HP", (int)armorHp());
-        hText(ex, ey + ph + 14 * ui, 17 * ui, ab, {0.8f, 0.9f, 1, 0.9f});
+        hText(ex, ey + ph + 14 * ui, 17 * ui, ab, withA(UI_CREAM, 0.9f));
     }
     y = grid(pack, HOTBAR, packSize, yBack, 1, title);
     auto furnIt = openFurnaceKey >= 0 ? furnaces.find(openFurnaceKey) : furnaces.end();
     if (furnIt != furnaces.end()) {  // furnace: input, fuel, output
         FurnaceState& fs = furnIt->second;
         float fx = x0 + gw + 50 * ui, fy = yBack;
-        hText(fx, fy - 32 * ui, 24 * ui, "Furnace", {1, 0.9f, 0.6f, 1});
+        hText(fx, fy - 32 * ui, 24 * ui, "Furnace", UI_OCHRE);
         float pw = sz * 3.4f, ph = sz * 3 + gap * 2;
-        hRect(fx - 8 * ui, fy - 8 * ui, pw + 16 * ui, ph + 16 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+        hPanel(fx - 8 * ui, fy - 8 * ui, pw + 16 * ui, ph + 16 * ui);
         if (mouseX >= fx - 8 * ui && mouseX < fx + pw + 8 * ui && mouseY >= fy - 8 * ui && mouseY < fy + ph + 8 * ui) overPanel = true;
         struct FS { Slot* s; float x, y; const char* tip; } fsl[3] = {{&fs.in, fx, fy, "To smelt: raw ore, cobblestone, stone, clay, sand"}, {&fs.fuel, fx, fy + 2 * (sz + gap), "Fuel: logs, planks or sticks"}, {&fs.out, fx + sz * 2.4f, fy + sz + gap, "Result"}};
         for (auto& e : fsl) {
             bool hv = mouseX >= e.x && mouseX < e.x + sz && mouseY >= e.y && mouseY < e.y + sz;
-            hRect(e.x, e.y, sz, sz, hv ? v4{0.35f, 0.3f, 0.2f, 0.95f} : v4{0.17f, 0.16f, 0.2f, 0.95f});
+            hSlot(e.x, e.y, sz, hv ? UI_OAK : UI_WALNUT);
             drawSlotContents(*e.s, e.x, e.y, sz, ui);
             if (!hv) continue;
             if (e.s->item >= 0) hover = e.s;
-            else hText(mouseX + 14 * ui, mouseY + 10 * ui, 18 * ui, e.tip, {0.9f, 0.9f, 1, 0.9f});
+            else hText(mouseX + 14 * ui, mouseY + 10 * ui, 18 * ui, e.tip, withA(UI_CREAM, 0.9f));
             if (menuClick || menuRClick) {
                 if (e.s == &fs.out && !shift && !menuRClick && cursorSlot.item >= 0 && cursorSlot.item != fs.out.item) {}  // can't put things into the output
                 else slotClick(*e.s, menuRClick, shift, 3, chest);
@@ -1509,25 +1541,25 @@ static void drawInventoryMenu(float ui) {
         // flame (fuel left) between input and fuel, arrow (progress) toward the output
         float fl = fs.burn > 0 ? fs.burn / std::max(0.01f, fs.burnMax) : 0;
         float flx = fx + sz * 0.3f, fly = fy + sz + gap + sz * 0.15f, flh = sz * 0.7f;
-        hRect(flx, fly, sz * 0.4f, flh, {0.2f, 0.15f, 0.1f, 0.9f});
-        hRect(flx, fly + flh * (1 - fl), sz * 0.4f, flh * fl, {1.0f, 0.55f, 0.15f, 0.95f});
+        hRect(flx, fly, sz * 0.4f, flh, UI_WALNUT);
+        hRect(flx, fly + flh * (1 - fl), sz * 0.4f, flh * fl, {0.95f, 0.55f, 0.2f, 0.95f});
         float ax = fx + sz * 1.15f, ay = fy + sz + gap + sz * 0.4f, aw = sz * 1.1f;
-        hRect(ax, ay, aw, sz * 0.2f, {0.25f, 0.25f, 0.28f, 0.9f});
-        hRect(ax, ay, aw * std::min(1.0f, fs.prog / 3.0f), sz * 0.2f, {1, 1, 1, 0.9f});
+        hRect(ax, ay, aw, sz * 0.2f, UI_WALNUT);
+        hRect(ax, ay, aw * std::min(1.0f, fs.prog / 3.0f), sz * 0.2f, withA(UI_CREAM, 0.9f));
     } else
     // crafting grid + result, to the right of the backpack
     {
         int n = craftN;
         float cx0 = x0 + gw + 50 * ui, cy0 = yBack;
         const char* gt = n == 1 ? "Crafting 1x1" : n == 2 ? "Crafting table 2x2" : "Crafting bench 3x3";
-        hText(cx0, cy0 - 32 * ui, 24 * ui, gt, {1, 0.9f, 0.6f, 1});
+        hText(cx0, cy0 - 32 * ui, 24 * ui, gt, UI_OCHRE);
         float pw = n * (sz + gap) - gap;
-        hRect(cx0 - 8 * ui, cy0 - 8 * ui, pw + sz * 2 + 16 * ui + 40 * ui, std::max(pw, sz) + 16 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+        hPanel(cx0 - 8 * ui, cy0 - 8 * ui, pw + sz * 2 + 16 * ui + 40 * ui, std::max(pw, sz) + 16 * ui);
         if (mouseX >= cx0 - 8 * ui && mouseX < cx0 + pw + sz * 2 + 48 * ui && mouseY >= cy0 - 8 * ui && mouseY < cy0 + std::max(pw, sz) + 8 * ui) overPanel = true;
         for (int k = 0; k < n * n; k++) {
             float x = cx0 + (k % n) * (sz + gap), yy = cy0 + (k / n) * (sz + gap);
             bool hv = mouseX >= x && mouseX < x + sz && mouseY >= yy && mouseY < yy + sz;
-            hRect(x, yy, sz, sz, hv ? v4{0.35f, 0.3f, 0.2f, 0.95f} : v4{0.17f, 0.16f, 0.2f, 0.95f});
+            hSlot(x, yy, sz, hv ? UI_OAK : UI_WALNUT);
             drawSlotContents(craftGrid[k], x, yy, sz, ui);
             if (!hv) continue;
             if (craftGrid[k].item >= 0) hover = &craftGrid[k];
@@ -1539,19 +1571,19 @@ static void drawInventoryMenu(float ui) {
             }
         }
         float ax = cx0 + pw + 10 * ui, ry = cy0 + (std::max(pw, sz) - sz) / 2;
-        hText(ax, ry + sz * 0.25f, 30 * ui, "=>", {1, 1, 1, 0.7f});
+        hText(ax, ry + sz * 0.25f, 30 * ui, "=>", withA(UI_CREAM, 0.7f));
         float rx = ax + 40 * ui;
         int ri = matchRecipe(craftGrid, n);
         const char* why = ri >= 0 ? recipeBlocked(ri) : "";
         bool hv = mouseX >= rx && mouseX < rx + sz && mouseY >= ry && mouseY < ry + sz;
-        hRect(rx, ry, sz, sz, ri >= 0 && !*why ? (hv ? v4{0.45f, 0.4f, 0.2f, 0.95f} : v4{0.3f, 0.28f, 0.16f, 0.95f}) : v4{0.12f, 0.11f, 0.14f, 0.95f});
+        hSlot(rx, ry, sz, ri >= 0 && !*why ? (hv ? v4{0.42f, 0.33f, 0.18f, 0.95f} : v4{0.30f, 0.24f, 0.14f, 0.95f}) : UI_WALNUT_DIM);
         if (ri >= 0) {
             const Recipe& r = RECIPES[ri];
             Slot res;
             res.item = (int16_t)recipeIcon(r);
             res.count = (int16_t)(r.kind == RK_ITEM ? r.count : 1);
             drawSlotContents(res, rx, ry, sz, ui);
-            hText(cx0, cy0 + std::max(pw, sz) + 14 * ui, 18 * ui, *why ? why : r.name, *why ? v4{1, 0.55f, 0.45f, 1} : v4{0.8f, 1, 0.8f, 1});
+            hText(cx0, cy0 + std::max(pw, sz) + 14 * ui, 18 * ui, *why ? why : r.name, *why ? v4{0.92f, 0.48f, 0.34f, 1} : v4{0.70f, 0.80f, 0.50f, 1});
             if (hv && menuClick && !*why) {
                 if (shift) { for (int k = 0; k < 64 && craftFromGrid(craftGrid, n, false); k++) {} }
                 else craftFromGrid(craftGrid, n, true);
@@ -1580,10 +1612,10 @@ static void drawInventoryMenu(float ui) {
             }
             float ly = cy0 + std::max(pw, sz) + 44 * ui, cs = 46 * ui;
             const int per = 6;
-            hText(cx0, ly, 20 * ui, can.empty() ? "Nothing craftable here yet" : "You can craft:", {1, 0.9f, 0.6f, 1});
+            hText(cx0, ly, 20 * ui, can.empty() ? "Nothing craftable here yet" : "You can craft:", UI_OCHRE);
             ly += 28 * ui;
             int rowsShown = std::min(((int)can.size() + per - 1) / per, std::max(1, (int)((HH - ly - 120 * ui) / (cs + 4 * ui))));
-            if (!can.empty()) hRect(cx0 - 6 * ui, ly - 6 * ui, per * (cs + 4 * ui) + 8 * ui, rowsShown * (cs + 4 * ui) + 8 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
+            if (!can.empty()) hPanel(cx0 - 6 * ui, ly - 6 * ui, per * (cs + 4 * ui) + 8 * ui, rowsShown * (cs + 4 * ui) + 8 * ui);
             const char* tip = nullptr;
             for (int q = 0; q < (int)can.size() && q < rowsShown * per; q++) {
                 const Recipe& r = RECIPES[can[q]];
@@ -1591,7 +1623,7 @@ static void drawInventoryMenu(float ui) {
                 bool hv2 = mouseX >= x && mouseX < x + cs && mouseY >= yy && mouseY < yy + cs;
                 if (hv2) overPanel = true;
                 bool stationOk = nearStation(r.station) != 0;
-                hRect(x, yy, cs, cs, hv2 ? v4{0.4f, 0.35f, 0.2f, 0.95f} : stationOk ? v4{0.2f, 0.22f, 0.18f, 0.95f} : v4{0.25f, 0.15f, 0.15f, 0.95f});
+                hSlot(x, yy, cs, hv2 ? UI_OAK : stationOk ? v4{0.20f, 0.21f, 0.14f, 0.95f} : v4{0.27f, 0.14f, 0.10f, 0.95f});
                 Slot res;
                 res.item = (int16_t)recipeIcon(r);
                 res.count = (int16_t)(r.kind == RK_ITEM ? r.count : 1);
@@ -1623,8 +1655,8 @@ static void drawInventoryMenu(float ui) {
                 }
             }
             if (tip) {
-                hRect(mouseX + 12 * ui, mouseY + 8 * ui, textW(tip, 20 * ui) + 12 * ui, 28 * ui, {0.05f, 0.04f, 0.08f, 0.9f});
-                hText(mouseX + 18 * ui, mouseY + 10 * ui, 20 * ui, tip, {1, 1, 1, 1});
+                hPanel(mouseX + 12 * ui, mouseY + 8 * ui, textW(tip, 20 * ui) + 12 * ui, 28 * ui);
+                hText(mouseX + 18 * ui, mouseY + 10 * ui, 20 * ui, tip, UI_CREAM);
             }
         }
     }
@@ -1637,13 +1669,13 @@ static void drawInventoryMenu(float ui) {
         if (cursorSlot.count <= 0) cursorSlot = Slot{};
         audio::play(SFX_UI, 0.5f, 0.8f);
     }
-    hTextC(HW / 2, y + 30 * ui, 19 * ui, "LMB pick up / place   RMB half / one   Shift+LMB move across   click outside to drop   E / ESC close", {1, 1, 1, 0.75f});
+    hTextC(HW / 2, y + 30 * ui, 19 * ui, "LMB pick up / place   RMB half / one   Shift+LMB move across   click outside to drop   E / ESC close", withA(UI_CREAM, 0.75f));
     if (cursorSlot.item >= 0) drawSlotContents(cursorSlot, mouseX - sz * 0.5f, mouseY - sz * 0.5f, sz, ui);
     else if (hover) {
         char b[80];
         snprintf(b, sizeof b, "%s x%d", itemName(hover->item), hover->count);
-        hRect(mouseX + 12 * ui, mouseY + 8 * ui, textW(b, 20 * ui) + 12 * ui, 28 * ui, {0.05f, 0.04f, 0.08f, 0.9f});
-        hText(mouseX + 18 * ui, mouseY + 10 * ui, 20 * ui, b, {1, 1, 1, 1});
+        hPanel(mouseX + 12 * ui, mouseY + 8 * ui, textW(b, 20 * ui) + 12 * ui, 28 * ui);
+        hText(mouseX + 18 * ui, mouseY + 10 * ui, 20 * ui, b, UI_CREAM);
     }
     menuClick = false;
     menuRClick = false;
@@ -1652,16 +1684,16 @@ static void drawInventoryMenu(float ui) {
 // ---------------- pause & settings ----------------
 static bool button(float x, float y, float w, float h, const char* label, float ui, bool clicked) {
     bool hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
-    hRect(x, y, w, h, hover ? v4{0.95f, 0.75f, 0.3f, 0.85f} : v4{0.15f, 0.14f, 0.18f, 0.9f});
-    hTextC(x + w / 2, y + (h - 26 * ui) / 2, 26 * ui, label, {1, 1, 1, 1});
+    hRect(x, y, w, h, hover ? withA(UI_OAK, 0.95f) : UI_WALNUT);
+    hTextC(x + w / 2, y + (h - 26 * ui) / 2, 26 * ui, label, UI_CREAM);
     return hover && clicked;
 }
 
 static void drawPauseMenu(float ui) {
     float cx = HW / 2;
-    hRect(0, 0, HW, HH, {0, 0, 0, 0.55f});
-    hTextC(cx, HH * 0.14f, 56 * ui, "BRYCE", {1, 0.9f, 0.6f, 1});
-    hTextC(cx, HH * 0.14f + 64 * ui, 22 * ui, "Paused", {1, 1, 1, 0.8f});
+    hRect(0, 0, HW, HH, {0.06f, 0.04f, 0.03f, 0.55f});
+    hTextC(cx, HH * 0.14f, 56 * ui, "BRYCE", UI_OCHRE);
+    hTextC(cx, HH * 0.14f + 64 * ui, 22 * ui, "Paused", withA(UI_CREAM, 0.8f));
     float w = 360 * ui, h = 54 * ui, x = cx - w / 2, y = HH * 0.32f;
     bool c = pauseClick;
     pauseClick = false;
@@ -1674,27 +1706,27 @@ static void drawPauseMenu(float ui) {
                            "1-9 hotbar   LMB attack/harvest/place   RMB dig/remove   E use   I inventory   C craft   B build menu",
                            "Progress: stone tools > copper > Grove Warden > iron & gold > Dune Colossus > crystal & ruby > Prism Tyrant"};
     float ly = y + 300 * ui;
-    for (auto l : lines) { hTextC(cx, ly, 20 * ui, l, {1, 1, 1, 0.75f}); ly += 30 * ui; }
+    for (auto l : lines) { hTextC(cx, ly, 20 * ui, l, withA(UI_CREAM, 0.75f)); ly += 30 * ui; }
 }
 
 static void drawSettingsMenu(float ui) {
     float cx = HW / 2;
-    hRect(0, 0, HW, HH, {0, 0, 0, 0.6f});
+    hRect(0, 0, HW, HH, {0.06f, 0.04f, 0.03f, 0.6f});
     float w = 900 * ui, x0 = cx - w / 2, y = HH * 0.1f;
-    hRect(x0 - 20 * ui, y - 20 * ui, w + 40 * ui, 820 * ui, {0.08f, 0.07f, 0.1f, 0.95f});
-    hTextC(cx, y, 36 * ui, "Settings", {1, 0.9f, 0.6f, 1});
+    hPanel(x0 - 20 * ui, y - 20 * ui, w + 40 * ui, 820 * ui);
+    hTextC(cx, y, 36 * ui, "Settings", UI_OCHRE);
     y += 64 * ui;
     bool changed = false;
     auto slider = [&](const char* label, float& v, float lo, float hi, const char* fmt) {
-        hText(x0, y, 24 * ui, label, {1, 1, 1, 1});
+        hText(x0, y, 24 * ui, label, UI_CREAM);
         float bx = x0 + 330 * ui, bw = 420 * ui, bh = 14 * ui, by = y + 8 * ui;
-        hRect(bx, by, bw, bh, {0.25f, 0.24f, 0.3f, 1});
+        hRect(bx, by, bw, bh, UI_WALNUT);
         float f = clampf((v - lo) / (hi - lo), 0, 1);
-        hRect(bx, by, bw * f, bh, {0.95f, 0.75f, 0.3f, 1});
-        hRect(bx + bw * f - 6 * ui, by - 6 * ui, 12 * ui, bh + 12 * ui, {1, 1, 1, 1});
+        hRect(bx, by, bw * f, bh, UI_BRASS);
+        hRect(bx + bw * f - 6 * ui, by - 6 * ui, 12 * ui, bh + 12 * ui, UI_CREAM);
         char b[32];
         snprintf(b, sizeof b, fmt, v);
-        hText(bx + bw + 20 * ui, y, 24 * ui, b, {1, 1, 1, 0.9f});
+        hText(bx + bw + 20 * ui, y, 24 * ui, b, withA(UI_CREAM, 0.9f));
         if (menuMouseDown && mouseY >= y - 4 * ui && mouseY < y + 34 * ui && mouseX >= bx - 10 * ui && mouseX <= bx + bw + 10 * ui) {
             v = lo + clampf((mouseX - bx) / bw, 0, 1) * (hi - lo);
             changed = true;
@@ -1702,7 +1734,7 @@ static void drawSettingsMenu(float ui) {
         y += 46 * ui;
     };
     auto toggle = [&](const char* label, bool& v) {
-        hText(x0, y, 24 * ui, label, {1, 1, 1, 1});
+        hText(x0, y, 24 * ui, label, UI_CREAM);
         if (button(x0 + 330 * ui, y - 6 * ui, 140 * ui, 38 * ui, v ? "On" : "Off", ui, menuClick)) { v = !v; changed = true; }
         y += 46 * ui;
     };
@@ -1730,7 +1762,7 @@ static void drawSettingsMenu(float ui) {
 
 static void drawCompass(float ui) {
     float cx = HW / 2, y = 14 * ui, w = 640 * ui;
-    hRect(cx - w / 2, y, w, 34 * ui, {0, 0, 0, 0.35f});
+    hPanel(cx - w / 2, y, w, 34 * ui, 0.7f);
     float yaw = std::atan2(camF.x, -camF.z);
     auto mark = [&](float ang, const char* label, v4 col, float size) {
         float d = ang - yaw;
@@ -1740,10 +1772,10 @@ static void drawCompass(float ui) {
         float x = cx + d / (PI / 2) * (w / 2);
         hText(x - textW(label, size) / 2, y + (34 * ui - size) / 2, size, label, col);
     };
-    mark(0, "N", {1, 1, 1, 0.9f}, 24 * ui);
-    mark(PI / 2, "E", {1, 1, 1, 0.7f}, 22 * ui);
-    mark(PI, "S", {1, 1, 1, 0.7f}, 22 * ui);
-    mark(-PI / 2, "W", {1, 1, 1, 0.7f}, 22 * ui);
+    mark(0, "N", withA(UI_CREAM, 0.9f), 24 * ui);
+    mark(PI / 2, "E", withA(UI_CREAM, 0.7f), 22 * ui);
+    mark(PI, "S", withA(UI_CREAM, 0.7f), 22 * ui);
+    mark(-PI / 2, "W", withA(UI_CREAM, 0.7f), 22 * ui);
     for (int k = 0; k < ARENA_COUNT; k++) {
         v3 d = g_arenas[k].pos - P.pos;
         float ang = std::atan2(d.x, -d.z);
@@ -1751,11 +1783,11 @@ static void drawCompass(float ui) {
         bool unlocked = k == 0 || (k == 1 && (bossesBeaten & 1)) || (k == 2 && (bossesBeaten & 3) == 3);
         char b[64];
         snprintf(b, sizeof b, "%s %dm", beaten ? "x" : "!", (int)len(v3{d.x, 0, d.z}));
-        mark(ang, b, beaten ? v4{0.6f, 0.6f, 0.6f, 0.7f} : (unlocked ? v4{1, 0.6f, 0.2f, 1} : v4{0.6f, 0.6f, 0.9f, 0.6f}), 20 * ui);
+        mark(ang, b, beaten ? withA(UI_INK, 0.7f) : (unlocked ? UI_CRYSTAL : withA(UI_CRYSTAL, 0.5f)), 20 * ui);
     }
     if (G.colossusHeart || G.wardenCore || true) {
         float dx = spawnPoint.x - P.pos.x, dz = spawnPoint.z - P.pos.z;
-        if (dx * dx + dz * dz > 40 * 40) mark(std::atan2(dx, -dz), "home", {0.6f, 1, 0.6f, 0.8f}, 18 * ui);
+        if (dx * dx + dz * dz > 40 * 40) mark(std::atan2(dx, -dz), "home", withA(UI_MOSS, 0.9f), 18 * ui);
     }
 }
 
@@ -1766,7 +1798,7 @@ void drawHud(float night) {
     float cx = HW * 0.5f, cy = HH * 0.5f;
     if (P.inWater && eye.y < SEA_LEVEL) hRect(0, 0, HW, HH, {0.05f, 0.25f, 0.4f, 0.35f});
     if (dmgFlash > 0) hRect(0, 0, HW, HH, {0.8f, 0.05f, 0.02f, dmgFlash * 0.45f});
-    v4 ch = {1, 1, 1, 0.85f};
+    v4 ch = withA(UI_CREAM, 0.85f);
     float g = 5 * ui, l = 9 * ui, t = 2 * ui;
     hRect(cx - g - l, cy - t / 2, l, t, ch);
     hRect(cx + g, cy - t / 2, l, t, ch);
@@ -1792,12 +1824,12 @@ void drawHud(float night) {
     if (hudRes) {
         const char* nm = RES_DEFS[hudRes->type].name;
         float s = 24 * ui;
-        hTextC(cx, cy + 30 * ui, s, nm, {1, 1, 1, 0.95f});
+        hTextC(cx, cy + 30 * ui, s, nm, withA(UI_CREAM, 0.95f));
         float bw = 200 * ui, bh = 10 * ui;
         hRect(cx - bw / 2, cy + 60 * ui, bw, bh, {0, 0, 0, 0.5f});
-        hRect(cx - bw / 2, cy + 60 * ui, bw * hudResFrac, bh, {1.0f, 0.65f, 0.2f, 0.95f});
+        hRect(cx - bw / 2, cy + 60 * ui, bw * hudResFrac, bh, withA(UI_OCHRE, 0.95f));
     }
-    if (!hudHint.empty()) hTextC(cx, cy + 80 * ui, 22 * ui, hudHint.c_str(), {1, 0.8f, 0.5f, 0.95f});
+    if (!hudHint.empty()) hTextC(cx, cy + 80 * ui, 22 * ui, hudHint.c_str(), withA(UI_OCHRE, 0.95f));
     for (auto& m : mobs) {
         if (m.hp >= m.maxHp) continue;
         float sx, sy;
@@ -1805,47 +1837,47 @@ void drawHud(float night) {
         float dist = len(m.center - eye);
         if (dist > 60) continue;
         float bw = 70 * ui * clampf(20.0f / dist, 0.5f, 1.5f), bh = 7 * ui;
-        hRect(sx - bw / 2, sy, bw, bh, {0, 0, 0, 0.6f});
-        hRect(sx - bw / 2, sy, bw * std::max(0.0f, m.hp / m.maxHp), bh, {0.95f, 0.25f, 0.2f, 0.95f});
+        hRect(sx - bw / 2, sy, bw, bh, withA(UI_WALNUT_D, 0.8f));
+        hRect(sx - bw / 2, sy, bw * std::max(0.0f, m.hp / m.maxHp), bh, withA(UI_EMBER, 0.95f));
     }
     {
         int dIdx = aimedDoor();
-        if (dIdx >= 0) hTextC(cx, cy + 110 * ui, 26 * ui, pieces[dIdx].open ? "RMB / F  close door" : "RMB / F  open door", {1, 0.9f, 0.6f, 1});
-        else if (aimedChest() >= 0) hTextC(cx, cy + 110 * ui, 26 * ui, "RMB  open chest", {1, 0.9f, 0.6f, 1});
+        if (dIdx >= 0) hTextC(cx, cy + 110 * ui, 26 * ui, pieces[dIdx].open ? "RMB / F  close door" : "RMB / F  open door", UI_OCHRE);
+        else if (aimedChest() >= 0) hTextC(cx, cy + 110 * ui, 26 * ui, "RMB  open chest", UI_OCHRE);
     }
     // chest prompt
     W.forNearbyRuins(P.pos, 20, [&](Ruin& r) {
         if (W.openedChests.count(r.id)) return;
         v3 c = ruinChest(r);
-        if (len(c - P.pos) < 5.0f) hTextC(cx, cy + 110 * ui, 26 * ui, "RMB / F  open chest", {1, 0.9f, 0.5f, 1});
+        if (len(c - P.pos) < 5.0f) hTextC(cx, cy + 110 * ui, 26 * ui, "RMB / F  open chest", UI_OCHRE);
     });
     drawCompass(ui);
     if (boss.active) {
         float w = 700 * ui, y = 62 * ui;
-        hTextC(cx, y, 28 * ui, ARENA_NAMES[boss.kind], {1, 0.6f, 0.5f, 1});
-        hRect(cx - w / 2, y + 34 * ui, w, 16 * ui, {0, 0, 0, 0.6f});
-        hRect(cx - w / 2, y + 34 * ui, w * std::max(0.0f, boss.hp / boss.maxHp), 16 * ui, {0.9f, 0.2f, 0.35f, 0.95f});
+        hTextC(cx, y, 28 * ui, ARENA_NAMES[boss.kind], v4{0.92f, 0.48f, 0.34f, 1});
+        hPanel(cx - w / 2 - 3, y + 34 * ui - 3, w + 6, 16 * ui + 6, 0.85f);
+        hRect(cx - w / 2, y + 34 * ui, w * std::max(0.0f, boss.hp / boss.maxHp), 16 * ui, withA(UI_CRYSTAL, 0.95f));
     }
     // HP
     {
         float x = 30 * ui, y = HH - 60 * ui, w = 320 * ui, h = 22 * ui;
-        hRect(x - 3, y - 3, w + 6, h + 6, {0, 0, 0, 0.55f});
+        hPanel(x - 4, y - 4, w + 8, h + 8, 0.85f);
         float f = clampf(P.hp / P.maxHp(), 0, 1);
-        hRect(x, y, w * f, h, {lerpf(0.9f, 0.3f, f), lerpf(0.2f, 0.85f, f), 0.25f, 0.95f});
+        hRect(x, y, w * f, h, withA(UI_EMBER, 0.95f));
         char b[48];
         snprintf(b, sizeof b, "HP %d / %d", (int)std::ceil(P.hp), (int)P.maxHp());
-        hText(x + 8 * ui, y - 1 * ui, h, b, {1, 1, 1, 1});
-        if (inv[IT_BERRY] > 0) hText(x, y - 34 * ui, 20 * ui, "H  eat berry (+15 HP)", {1, 0.8f, 0.9f, 0.9f});
+        hText(x + 8 * ui, y - 1 * ui, h, b, UI_CREAM);
+        if (inv[IT_BERRY] > 0) hText(x, y - 34 * ui, 20 * ui, "H  eat berry (+15 HP)", withA(UI_CREAM, 0.9f));
     }
     // hotbar: 10 slots, keys 1-0
     {
         float sz = 54 * ui, gap = 5 * ui, total = HOTBAR * (sz + gap) - gap, x0 = cx - total / 2, y = HH - 74 * ui;
-        hRect(x0 - 6 * ui, y - 6 * ui, total + 12 * ui, sz + 12 * ui, {0, 0, 0, 0.35f});
+        hPanel(x0 - 6 * ui, y - 6 * ui, total + 12 * ui, sz + 12 * ui, 0.8f);
         for (int i = 0; i < HOTBAR; i++) {
             float x = x0 + i * (sz + gap);
-            hRect(x, y, sz, sz, i == slot ? v4{0.95f, 0.75f, 0.3f, 0.55f} : v4{0.1f, 0.1f, 0.12f, 0.55f});
+            hSlot(x, y, sz, i == slot ? v4{0.45f, 0.35f, 0.18f, 0.75f} : withA(UI_WALNUT, 0.7f));
             if (i == slot) {
-                v4 e{1, 0.85f, 0.4f, 0.95f};
+                v4 e = UI_BRASS;
                 hRect(x - 2 * ui, y - 2 * ui, sz + 4 * ui, 2 * ui, e);
                 hRect(x - 2 * ui, y + sz, sz + 4 * ui, 2 * ui, e);
                 hRect(x - 2 * ui, y, 2 * ui, sz, e);
@@ -1854,7 +1886,7 @@ void drawHud(float night) {
             drawSlotContents(pack[i], x, y, sz, ui);
             char b[4];
             snprintf(b, sizeof b, "%d", (i + 1) % 10);
-            hText(x + 3 * ui, y + 1 * ui, 14 * ui, b, {1, 1, 1, 0.55f});
+            hText(x + 3 * ui, y + 1 * ui, 14 * ui, b, withA(UI_CREAM, 0.55f));
         }
         int held = heldItem();
         const ToolDef& cur = TOOLS[curTool()];
@@ -1868,7 +1900,7 @@ void drawHud(float night) {
         else if (held == IT_BONEMEAL) snprintf(b, sizeof b, "Bonemeal: RMB a sapling to grow it, or grass to sprout plants");
         else if ((held < IT_COUNT && itemBlock(held) != B_AIR) || isPieceItem(held) || isPlantItem(held)) snprintf(b, sizeof b, "%s: RMB to place", itemName(held));
         else snprintf(b, sizeof b, "%s", itemName(held));
-        hTextC(cx, y - 30 * ui, 20 * ui, b, {1, 1, 1, 0.7f});
+        hTextC(cx, y - 30 * ui, 20 * ui, b, withA(UI_CREAM, 0.7f));
     }
     // gear and boss keys
     {
@@ -1878,19 +1910,19 @@ void drawHud(float night) {
         std::string gear = armorHp() > 0 ? gb : "No armor";
         for (int i = EQUIP_ARMOR; i < EQUIP_ARMOR + EQUIP_BELT; i++)
             if (equip[i].item >= 0) gear += std::string(", ") + itemName(equip[i].item);
-        hText(x, y, 18 * ui, gear.c_str(), {0.8f, 0.9f, 1, 0.8f});
+        hText(x, y, 18 * ui, gear.c_str(), withA(UI_INK, 0.95f));
         {
             int used = 0;
             for (int i = 0; i < packSize; i++) used += pack[i].item >= 0;
             char bb[64];
             snprintf(bb, sizeof bb, "Inventory %d/%d  (E)", used, packSize);
-            hText(x, y + 48 * ui, 18 * ui, bb, used >= packSize ? v4{1, 0.45f, 0.4f, 1} : v4{0.85f, 0.9f, 0.85f, 0.85f});
+            hText(x, y + 48 * ui, 18 * ui, bb, used >= packSize ? v4{0.92f, 0.48f, 0.34f, 1} : withA(UI_INK, 0.95f));
         }
         std::string keys;
         if (G.wardenCore) keys += "Warden Core ";
         if (G.colossusHeart) keys += "Colossus Heart ";
         if (G.prismCrown) keys += "Prism Crown";
-        if (!keys.empty()) hText(x, y + 24 * ui, 18 * ui, keys.c_str(), {1, 0.85f, 0.4f, 0.9f});
+        if (!keys.empty()) hText(x, y + 24 * ui, 18 * ui, keys.c_str(), withA(UI_OCHRE, 0.9f));
     }
     // status & messages
     {
@@ -1900,9 +1932,9 @@ void drawHud(float night) {
         extern const char* g_weatherName;
         snprintf(b, sizeof b, "%s   %s   %02d:%02d %s", BIOME_NAMES[bm], g_weatherName, mins / 60, mins % 60, night > 0.5f ? "(night)" : "");
         float s = 24 * ui;
-        hText(HW - textW(b, s) - 24 * ui, 60 * ui, s, b, {1, 1, 1, 0.95f});
+        hText(HW - textW(b, s) - 24 * ui, 60 * ui, s, b, withA(UI_CREAM, 0.95f));
         snprintf(b, sizeof b, S.showFps ? "%d fps" : "", (int)(g_fps + 0.5f));
-        hText(HW - textW(b, 18 * ui) - 24 * ui, 90 * ui, 18 * ui, b, {1, 1, 1, 0.5f});
+        hText(HW - textW(b, 18 * ui) - 24 * ui, 90 * ui, 18 * ui, b, withA(UI_CREAM, 0.5f));
         float y = 120 * ui;
         for (auto& m : msgs) {
             float a = clampf(m.t, 0, 1);
@@ -1921,7 +1953,7 @@ void drawHud(float night) {
     }
     if (dead) {
         hRect(0, 0, HW, HH, {0.1f, 0, 0, 0.5f});
-        hTextC(cx, cy - 80 * ui, 60 * ui, "Knocked out", {1, 0.5f, 0.4f, 1});
+        hTextC(cx, cy - 80 * ui, 60 * ui, "Knocked out", v4{0.92f, 0.48f, 0.34f, 1});
     }
     if (victory && victoryT < 12) {
         float a = clampf(std::min(victoryT, 12 - victoryT), 0, 1);
@@ -1933,7 +1965,7 @@ void drawHud(float night) {
     else if (!g_captured && !g_smoke) {
         drawPauseMenu(ui);
     } else if (false) {
-        hRect(0, 0, HW, HH, {0, 0, 0, 0.55f});
+        hRect(0, 0, HW, HH, {0.06f, 0.04f, 0.03f, 0.55f});
         const char* lines[] = {"BRYCE  (prototype build 2)", "", "Click to play", "",
                                "WASD move   SHIFT sprint   SPACE jump / swim   Q dash (boots)",
                                "1-9 hotbar (mouse wheel cycles). Every tool fights, mines and digs.",
@@ -1945,18 +1977,18 @@ void drawHud(float night) {
         float y = HH * 0.18f;
         for (int i = 0; i < 13; i++) {
             float s = (i == 0 ? 48 : 24) * ui;
-            hTextC(cx, y, s, lines[i], {1, 1, 1, 1});
+            hTextC(cx, y, s, lines[i], UI_CREAM);
             y += s * 1.3f;
         }
     } else if (showHelp) {
-        hRect(cx - 460 * ui, cy - 150 * ui, 920 * ui, 300 * ui, {0, 0, 0, 0.6f});
+        hPanel(cx - 460 * ui, cy - 150 * ui, 920 * ui, 300 * ui, 0.85f);
         const char* lines[] = {"Help", "Any tool mines; picks and drills are fastest, axes are best on trees.",
                                "Tool tier unlocks ores: stone > copper, copper > iron, iron > gold & crystal, crystal > ruby.",
                                "Lamps keep wild monsters from spawning near your base.", "Ruins hold guarded chests with loot and vitality shards."};
         float y = cy - 130 * ui;
         for (int i = 0; i < 5; i++) {
             float s = (i == 0 ? 32 : 22) * ui;
-            hTextC(cx, y, s, lines[i], {1, 1, 1, 1});
+            hTextC(cx, y, s, lines[i], UI_CREAM);
             y += s * 1.6f;
         }
     }
