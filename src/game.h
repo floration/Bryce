@@ -68,7 +68,7 @@ constexpr float EYE_H = 1.5f * CELL;          // eye at 1.5 blocks
 constexpr float PLAYER_MID = PLAYER_H * 0.5f;
 constexpr float REACH = 10.0f;  // five blocks: mining, placing, harvesting and melee all share it
 constexpr float STEP_H = 0.6f * CELL;         // auto-step 0.6 blocks: slabs and stairs yes, full blocks need a jump
-constexpr float GRAVITY = 24.0f;
+constexpr float GRAVITY = 36.0f;  // 1.5x the old 24: snappier falls (jump height stays 1.3 blocks)
 const float JUMP_V = std::sqrt(2.0f * GRAVITY * 1.3f * CELL);  // jump clears 1.3 blocks
 bool isFurniture(int def);  // 2x2 footprint pieces (stations, bed, lamp, campfire)
 v3 pieceOrigin(const Piece& p);

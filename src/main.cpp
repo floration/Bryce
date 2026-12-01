@@ -747,9 +747,11 @@ static void updatePlayer(float dt) {
     }
     collideBoxes(np, P.vel.y, P.onGround);
     if (onLadder) fallSpeed = 0;  // no fall damage while climbing
-    if (P.onGround && !wasGround && fallSpeed < -9.0f) {
-        audio::play(SFX_LAND, clampf(-fallSpeed / 20.0f, 0.3f, 1.0f));
-        if (fallSpeed < -27) hurtPlayer((-fallSpeed - 27) * 2.0f, {0, 0, 0});
+    // Landing speeds scale with sqrt(gravity / 24) so fall damage starts at the same height as before (about 7.5 blocks).
+    const float gk = std::sqrt(GRAVITY / 24.0f);
+    if (P.onGround && !wasGround && fallSpeed < -9.0f * gk) {
+        audio::play(SFX_LAND, clampf(-fallSpeed / (20.0f * gk), 0.3f, 1.0f));
+        if (fallSpeed < -27 * gk) hurtPlayer((-fallSpeed / gk - 27) * 2.0f, {0, 0, 0});
     }
     if (P.inWater) P.onGround = false;
     if (P.inWater && !wasInWater && fallSpeed < -2.0f) audio::play(SFX_SPLASH, 0.8f);
