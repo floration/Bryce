@@ -1090,6 +1090,11 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
                 float fl = 0.9f + 0.1f * std::sin(t * 13.0f + o.x + o.z);
                 v3 tp = pc.rot >= 4 ? o + v3{1, 1.2f, 1} : o + v3{1, 1.55f, 1} - wallNormal(pc.rot) * 0.55f;
                 l = {tp, v3{1.0f, 0.68f, 0.32f} * (2.6f * fl), 30.0f, 0};  // bright enough to light up a cave
+            } else if (sh == SH_ELAMP) {  // crystal lamp: torch brightness, three times the reach, only while powered
+                auto it = powerLevel.find(chestKey(pc));
+                float pw = it != powerLevel.end() ? it->second : 0.0f;
+                if (pw <= 0.01f) continue;
+                l = {o + v3{1, 1.3f, 1}, v3{0.85f, 0.95f, 1.0f} * (2.6f * std::min(1.0f, pw)), 90.0f, 0};
             } else if (sh == SH_FURNACE) {
                 auto it = furnaces.find(chestKey(pc));
                 if (it == furnaces.end() || it->second.burn <= 0) continue;
@@ -1725,6 +1730,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             for (auto& m : mobs) if (m.alive) alive++;
             for (auto& kv : g_battery) charge = kv.second;
             logf("turret test: %d of %d mobs alive, battery %.0f / %.0f%c", alive, turretMobs0, charge, BATTERY_CAP, 10);
+        }
+        if (frame == 10 && strstr(cmdLine, "-elamp")) {  // test: a crystal lamp on a charged battery, and a torch beside it to compare
+            v3 f = norm(v3{camF.x, 0, camF.z}), rt = norm(v3{-f.z, 0, f.x});
+            int cx = vfloor(P.pos.x + f.x * 14), cz = vfloor(P.pos.z + f.z * 14);
+            int defL = -1, defB = -1, defT = -1;
+            for (int i = 0; i < PIECE_COUNT; i++) { if (PIECES[i].shape == SH_ELAMP) defL = i; if (PIECES[i].shape == SH_BATTERY) defB = i; if (PIECES[i].shape == SH_TORCH) defT = i; }
+            Piece b{}; b.def = (uint8_t)defB; b.x = cx; b.z = cz; b.y = surfaceTop(cx, cz);
+            Piece l{}; l.def = (uint8_t)defL; l.x = cx; l.z = cz; l.y = b.y + 1;
+            int tx = vfloor(P.pos.x + f.x * 6 - rt.x * 6), tz = vfloor(P.pos.z + f.z * 6 - rt.z * 6);
+            Piece t{}; t.def = (uint8_t)defT; t.x = tx; t.z = tz; t.y = surfaceTop(tx, tz); t.rot = 4;
+            pieces.push_back(b); pieces.push_back(l); pieces.push_back(t);
+            g_battery[chestKey(b)] = BATTERY_CAP;
         }
         if (frame == 10 && strstr(cmdLine, "-critters")) testCritters();
         if (frame == 10 && strstr(cmdLine, "-mobs")) {  // test: one of every creature in a row in front of the camera

@@ -140,9 +140,7 @@ void updateMobs(float dt, float night) {
         float gy = groundBelow(x, y + VOX * 3, z);
         bool open = !solidAt(vfloor(x), vfloor(gy + 0.1f), vfloor(z)) && !solidAt(vfloor(x), vfloor(gy + VOX + 0.1f), vfloor(z));
         bool deep = gy < terrainHeight(x, z) - 6.0f;
-        bool lit = false;
-        for (auto& pc : pieces)
-            if (PIECES[pc.def].shape == SH_TORCH && len(pieceCenter(pc) - v3{x, gy, z}) < 16.0f) lit = true;
+        bool lit = litArea({x, gy, z});
         if (open && deep && !lit && !safeZone({x, gy, z}, 6, nullptr)) {
             static const int CAVE[5] = {MOB_SPIKER, MOB_SCUTTLER, MOB_SPIKER, MOB_GOLEM, MOB_FROSTLING};
             spawnMob(CAVE[rng.irange(0, 4)], {x, gy, z}, difficultyAt({x, gy, z}) * 1.2f);
@@ -153,7 +151,7 @@ void updateMobs(float dt, float night) {
         float x = P.pos.x + std::cos(a) * dist, z = P.pos.z + std::sin(a) * dist;
         float h = terrainHeight(x, z);
         bool nearBase = safeZone({x, h, z}, 15, nullptr);
-        if (h > 1.5f && std::sqrt(x * x + z * z) > 40 && !nearBase) {
+        if (h > 1.5f && std::sqrt(x * x + z * z) > 40 && !nearBase && !litArea({x, h, z})) {
             Biome b = biomeAt(x, z, h);
             float roll = rng.f();
             // Weighted spawn table per biome; wisps only at night.

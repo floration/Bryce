@@ -23,7 +23,7 @@ int machineSlots(int shape) {
     }
 }
 bool isConductor(int shape) {
-    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY;
+    return shape == SH_WIRE || shape == SH_GENERATOR || shape == SH_SOLAR || shape == SH_MINER || shape == SH_PLACER || shape == SH_QUARRY || shape == SH_CRAFTER || shape == SH_TURRET || shape == SH_BATTERY || shape == SH_ELAMP;
 }
 static void frontOf(const Piece& p, int& x, int& y, int& z) {
     v3 f = wallNormal(p.rot);
@@ -185,6 +185,7 @@ static void updatePower(float dt, float day) {
             if (sh == SH_QUARRY) demand += 4;
             if (sh == SH_CRAFTER) demand += 2;
             if (sh == SH_TURRET) demand += 0.5f;  // a turret runs on one solar panel
+            if (sh == SH_ELAMP) demand += 0.25f;
         }
         // Batteries on the network: room left to charge (so a generator will run to fill them too).
         float room = 0, stored = 0;

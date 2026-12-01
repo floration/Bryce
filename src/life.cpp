@@ -32,6 +32,23 @@ void mobVoice(const Mob& m, float vol, float pitchMul) {
     playAt(voice[m.type], m.center, vol, pitch[m.type] * pitchMul * rng.range(0.9f, 1.1f));
 }
 
+// Light keeps monsters from spawning: within about 70% of a light's reach (torch, lamp, campfire, crystal lamp...).
+bool litArea(v3 p) {
+    for (auto& pc : pieces) {
+        PieceShape s = PIECES[pc.def].shape;
+        float r;
+        if (s == SH_TORCH || s == SH_LAMP || s == SH_CAMPFIRE) r = 21.0f;
+        else if (s == SH_FORGE) r = 12.0f;
+        else if (s == SH_ELAMP) {
+            auto it = powerLevel.find(chestKey(pc));
+            if (it == powerLevel.end() || it->second <= 0.01f) continue;
+            r = 63.0f;
+        } else continue;
+        if (len(pieceCenter(pc) - p) < r) return true;
+    }
+    if (hasTrinket(TR_TORCH) && len(P.pos - p) < 17.0f) return true;
+    return false;
+}
 bool safeZone(v3 p, float extra, v3* centre) {
     for (auto& pc : pieces) {
         PieceShape s = PIECES[pc.def].shape;

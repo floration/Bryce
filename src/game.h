@@ -50,7 +50,7 @@ struct Player {
 
 // ---------------- building ----------------
 enum PieceShape { SH_FLOOR, SH_WALL, SH_BLOCK, SH_STAIRS, SH_WORKBENCH, SH_FORGE, SH_ANVIL, SH_LAMP, SH_CAMPFIRE, SH_BED, SH_DOOR, SH_VOXEL, SH_CHEST, SH_SLAB, SH_TABLE, SH_FURNACE, SH_TORCH, SH_LADDER,
-                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS, SH_FENCE, SH_STONEWALL, SH_QUARRY, SH_PIPE, SH_SORTER, SH_CRAFTER, SH_TURRET, SH_BATTERY };
+                 SH_SAPLING, SH_WIRE, SH_GENERATOR, SH_SOLAR, SH_MINER, SH_PLACER, SH_HOPPER, SH_FRAME, SH_CANVAS, SH_FENCE, SH_STONEWALL, SH_QUARRY, SH_PIPE, SH_SORTER, SH_CRAFTER, SH_TURRET, SH_BATTERY, SH_ELAMP };
 // Fences and walls join to the same kind of piece or to a solid block on each side (dx, dz).
 bool fenceConnects(const struct Piece& p, int dx, int dz);
 // Wall-mounted pieces (torch, ladder): rot 0-3 = the wall face normal (-z, +x, +z, -x), 4 = standing on the floor.
@@ -213,7 +213,8 @@ bool rayBoxes(v3 o, v3 d, float maxT, float& t, v3& n, int* pieceIdx);
 void updateBuild(float dt, bool place);  // ghost preview + RMB placement of the held block/piece
 bool mineAimed(float dt);  // LMB: break the block or piece under the crosshair; false if nothing in reach
 void pickAimed();
-void testCritters();  // life.cpp test helper          // middle click: bring the aimed block/object's item into your hand
+void testCritters();  // life.cpp test helper
+bool litArea(v3 p);   // inside the light of a torch, lamp, campfire...: monsters can't spawn there (life.cpp)          // middle click: bring the aimed block/object's item into your hand
 void decorSupportChanged(int bx, int by, int bz);  // a plant on a removed block breaks
 bool pieceBlocksWater(int x, int y, int z);  // a full-cube piece fills this cell
 bool washablePieceItem(int item);            // torches, saplings, wire: can't go in water

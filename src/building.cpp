@@ -9,7 +9,7 @@
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
                 P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER,
-                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY };
+                P_SAPLING, P_WIRE, P_GENERATOR, P_SOLAR, P_MINER, P_PLACER, P_HOPPER, P_FRAME, P_CANVAS, P_FENCE, P_STONEWALL, P_QUARRY, P_PIPE, P_SORTER, P_CRAFTER, P_TURRET, P_BATTERY, P_ELAMP };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
@@ -47,6 +47,7 @@ const PieceDef PIECES[] = {
     {"Auto crafter", SH_CRAFTER, {0.7f, 0.7f, 0.74f}, TL_IRON_BLOCK, 0},
     {"Laser turret", SH_TURRET, {0.62f, 0.62f, 0.66f}, -1, 0},
     {"Battery", SH_BATTERY, {0.62f, 0.62f, 0.66f}, -1, 0},
+    {"Crystal lamp", SH_ELAMP, {0.62f, 0.62f, 0.66f}, -1, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -210,7 +211,7 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
         break;
     case SH_SAPLING: out.push_back({o + v3{0.5f, 0, 0.5f}, o + v3{1.5f, 1.4f, 1.5f}}); break;
     case SH_WIRE: out.push_back({o + v3{0.6f, 0, 0.6f}, o + v3{1.4f, 0.16f, 1.4f}}); break;
-    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_GENERATOR: case SH_SOLAR: case SH_MINER: case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: out.push_back({o, o + v3{2, 2, 2}}); break;
     case SH_TURRET: out.push_back({o + v3{0.15f, 0, 0.15f}, o + v3{1.85f, 2, 1.85f}}); break;
     case SH_PIPE: out.push_back({o + v3{0.6f, 0.6f, 0.6f}, o + v3{1.4f, 1.4f, 1.4f}}); break;
     case SH_FENCE: case SH_STONEWALL: {  // a post plus an arm toward each joined neighbour
@@ -394,6 +395,7 @@ Recipe RECIPES[] = {
     {"Sorter", "Put in a pipe line: items matching its filter take its route first", ST_HAND, "IWI/WHW/IWI", RK_ITEM, PI_(P_SORTER), 0, 1},
     {"Auto crafter", "Powered: crafts from a template you lay out (keeps one of each)", ST_HAND, "III/IZI/ICI", RK_ITEM, PI_(P_CRAFTER), 0, 1},
     {"Laser turret", "Powered (0.5): shoots monsters within 10 blocks", ST_FORGE, ".X./ICI/III", RK_ITEM, PI_(P_TURRET), 0, 1},
+    {"Crystal lamp", "Powered (0.25): torch-bright light that reaches 3x as far; keeps monsters away", ST_FORGE, ".X./WOW/ICI", RK_ITEM, PI_(P_ELAMP), 0, 1},
     {"Battery", "Stores 64 solar-panel minutes; charges from spare power", ST_HAND, "ICI/CEC/ICI", RK_ITEM, PI_(P_BATTERY), 0, 1},
     {"Quarry", "Powered: digs a 5x5 shaft straight down; items go into the container above it", ST_FORGE, "IGI/ICI/IGI", RK_ITEM, PI_(P_QUARRY), 0, 1},
     {"Hopper", "Pulls items from above, pushes them forward", ST_HAND, "I.I/IHI/.I.", RK_ITEM, PI_(P_HOPPER), 0, 1},
@@ -692,7 +694,7 @@ static void removeDecor(Decor* d) {
 static bool fullCubeShape(PieceShape s) {
     switch (s) {
     case SH_BLOCK: case SH_VOXEL: case SH_TABLE: case SH_FURNACE: case SH_GENERATOR: case SH_SOLAR: case SH_MINER:
-    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: return true;
+    case SH_PLACER: case SH_HOPPER: case SH_QUARRY: case SH_SORTER: case SH_CRAFTER: case SH_BATTERY: case SH_ELAMP: return true;
     default: return false;
     }
 }

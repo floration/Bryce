@@ -676,6 +676,20 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         addO(MESH_CUBE, H * translate({0, 0.36f, -0.1f}) * scale({0.08f, 0.06f, 0.2f}), {0.56f, 0.86f, 0.88f}, 0.9f, 0.3f, pw > 0 ? 1.0f : 0.1f);
         break;
     }
+    case SH_ELAMP: {  // crystal lamp: an iron foot and cap, brass corner posts, glass sides around a crystal that glows when powered
+        auto it = powerLevel.find(chestKey(pc));
+        float pw = it != powerLevel.end() ? it->second : 0.0f;
+        v3 brass{0.62f, 0.45f, 0.2f}, iron{0.24f, 0.23f, 0.22f};
+        boxO({o + v3{0.1f, 0, 0.1f}, o + v3{1.9f, 0.3f, 1.9f}}, iron, 0.4f, 0.3f);
+        boxO({o + v3{0.2f, 1.75f, 0.2f}, o + v3{1.8f, 2.0f, 1.8f}}, iron, 0.4f, 0.3f);
+        for (int k = 0; k < 4; k++) {
+            float x = (k & 1) ? 1.6f : 0.25f, z = (k & 2) ? 1.6f : 0.25f;
+            boxO({o + v3{x, 0.3f, z}, o + v3{x + 0.15f, 1.75f, z + 0.15f}}, brass, 0.6f, 0.5f);
+        }
+        addO(MESH_CUBE, translate(o + v3{1, 1.0f, 1}) * rotY(0.785f) * scale({0.38f, 0.55f, 0.38f}), pw > 0.01f ? v3{0.75f, 0.93f, 0.95f} : v3{0.3f, 0.5f, 0.52f}, 0.9f, 0.3f, pw > 0.01f ? 2.6f : 0.0f);
+        addB(MESH_CUBE, translate(o + v3{1, 1.02f, 1}) * scale({0.72f, 0.72f, 0.72f}), {0.85f, 0.95f, 0.95f}, 0.18f, 0.9f, 0.4f, pw > 0.01f ? 0.4f : 0.0f);
+        break;
+    }
     case SH_BATTERY: {  // a brass-banded iron cell with copper terminals and a crystal gauge showing the charge
         auto it = g_battery.find(chestKey(pc));
         float ch = it != g_battery.end() ? clampf(it->second / BATTERY_CAP, 0, 1) : 0.0f;
