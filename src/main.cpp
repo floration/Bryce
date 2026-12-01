@@ -96,6 +96,7 @@ static bool keys[256], keysPrev[256];
 bool mouseL = false;
 static bool mouseR = false, mouseLPrev = false, mouseRPrev = false;
 static int g_prevHeld = -1;
+static float g_camSky = 1.0f;
 static Piece g_testMiner{0, -9999, 0, 0, 0, 0}, g_testQuarry{0, -9999, 0, 0, 0, 0};
 static Piece g_farm[4] = {{0, -9999, 0, 0, 0, 0}};
 float g_sleepFade = 0;  // black fade after sleeping
@@ -568,7 +569,7 @@ static void updatePlayer(float dt) {
     if (keys['A']) wish -= right;
     if (g_smoke && gtime > 6) wish = fwd;
     if (len(wish) > 0) wish = norm(wish);
-    P.inWater = P.pos.y < SEA_LEVEL - PLAYER_MID;
+    P.inWater = P.pos.y < SEA_LEVEL - PLAYER_MID && terrainHeight(P.pos.x, P.pos.z) < P.pos.y + PLAYER_H;  // not in caves under the sea level
     bool sprint = keys[VK_SHIFT] != 0;
     float speed = (sprint ? 15.0f : 9.0f) * (P.inWater ? 0.55f : 1.0f) * (G.sprintBoots ? 1.25f : 1.0f);
     // Slopes: walking uphill gets slower with steepness; above 60 degrees you can't climb.
@@ -1031,9 +1032,12 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
             U.lightPos[i] = V4(pls[i].p, pls[i].r);
             U.lightCol[i] = V4(pls[i].c, 1);
         }
-        U.lightInfo = {(float)n, 0, 0, 0};
+        U.lightInfo = {(float)n, g_camSky, 0, 0};  // y: how much open sky the camera sees (0 deep underground)
     }
-    U.params = {(float)gtime, eye.y < SEA_LEVEL ? 0.05f : 0.0008f * (1.0f + 2.5f * g_rain + g_overcast), (float)R.width, (float)R.height};
+    float groundAbove = terrainHeight(eye.x, eye.z) - eye.y;  // > 0 when the camera is underground
+    bool underwater = eye.y < SEA_LEVEL && groundAbove < 0.0f;
+    U.params = {(float)gtime, underwater ? 0.05f : 0.0008f * (1.0f + 2.5f * g_rain + g_overcast), (float)R.width, (float)R.height};
+    g_camSky = clampf(1.0f - (groundAbove - 2.0f) / 8.0f, 0.0f, 1.0f);
     DL.hud.clear();
     drawHud(night);
     LARGE_INTEGER a, b, f; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a);
@@ -1306,6 +1310,47 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             Piece sp = put(19, 10, 1);                                 // birch sapling
             saplingAge[chestKey(sp)] = 0;
         }
+        if (const char* bs = strstr(cmdLine, "-biome ")) {  // test: jump to the nearest spot of a biome (index)
+            int want = atoi(bs + 7);
+            bool found = false;
+            for (int rr = 1; rr < 120 && !found; rr++)
+                for (int k = 0; k < 6 * rr && !found; k++) {
+                    float ang = k * 2 * PI / (6 * rr), x = std::cos(ang) * rr * 40.0f, z = std::sin(ang) * rr * 40.0f;
+                    float h = terrainSmooth(x, z);
+                    if (h < 2.0f || biomeAt(x, z, h) != want || biomeAt(x + 30, z + 30, terrainSmooth(x + 30, z + 30)) != want) continue;
+                    // stand in a clearing: step until no tree block is around the head
+                    for (int tries = 0; tries < 20; tries++) {
+                        float y = terrainHeight(x, z);
+                        if (!solidWorld(x, y + 3.0f, z) && !solidWorld(x, y + 5.0f, z)) break;
+                        x += 4.0f;
+                    }
+                    P.pos = {x, terrainHeight(x, z) + (strstr(cmdLine, "-aerial") ? 45.0f : 0.0f), z};
+                    found = true;
+                }
+            logf("biome test %d: found=%d at %.0f %.0f%c", want, found, P.pos.x, P.pos.z, 10);
+        }
+        if (strstr(cmdLine, "-cave")) {  // test: stand in the nearest cavern, with a torch beside you
+            bool found = false;
+            for (int rr = 0; rr < 60 && !found; rr++)
+                for (int k = 0; k < 8 * (rr + 1) && !found; k++) {
+                    float ang = k * 2 * PI / (8 * (rr + 1));
+                    int bx = vfloor(P.pos.x) + (int)(std::cos(ang) * rr * 3), bz = vfloor(P.pos.z) + (int)(std::sin(ang) * rr * 3);
+                    int top = surfaceTop(bx, bz);
+                    for (int y = top - 14; y > top - 60 && !found; y--)
+                        if (blockAt(bx, y, bz) == B_AIR && blockAt(bx, y + 1, bz) == B_AIR && blockAt(bx, y + 2, bz) == B_AIR && solidAt(bx, y - 1, bz) &&
+                            solidAt(bx, y + 4, bz) && solidAt(bx, y + 5, bz) && solidAt(bx, y + 6, bz) && solidAt(bx, y + 7, bz)) {  // a closed roof
+                            P.pos = {(bx + 0.5f) * VOX, y * VOX, (bz + 0.5f) * VOX};
+                            found = true;
+                            if (strstr(cmdLine, "-torch")) {
+                                Piece tp{};
+                                tp.def = 17;  // P_TORCH
+                                tp.x = bx; tp.y = y; tp.z = bz; tp.rot = 4;
+                                if (!solidAt(tp.x, tp.y, tp.z)) pieces.push_back(tp);
+                            }
+                        }
+                }
+            logf("cave test: found=%d at %.0f %.0f %.0f%c", found, P.pos.x, P.pos.y, P.pos.z, 10);
+        }
         if (strstr(cmdLine, "-farm")) {  // test: a self-replanting tree farm with pipes, a sorter and an auto crafter
             v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)};
             int face = 0;
@@ -1374,7 +1419,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         msg("Welcome to Bryce. Grab a stick and survive.", {1, 0.9f, 0.6f});
     }
     W.update(R, P.pos, gtime, 4000);
-    P.pos.y = std::max(P.pos.y, terrainHeight(P.pos.x, P.pos.z));
+    if (!strstr(cmdLine, "-cave")) P.pos.y = std::max(P.pos.y, terrainHeight(P.pos.x, P.pos.z));
     bool audioOk = audio::init();
     logf("audio: %s\n", audioOk ? "ok" : "unavailable");
     loadSettings();
@@ -1517,7 +1562,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         ms.rain = active ? g_rain : 0.0f;
         {
             Biome hb = (Biome)ms.biome;
-            float wooded = hb == BIOME_FOREST ? 1.0f : hb == BIOME_PLAINS ? 0.6f : hb == BIOME_MOUNTAIN ? 0.35f : 0.1f;
+            float wooded = (hb == BIOME_FOREST || hb == BIOME_JUNGLE) ? 1.0f : (hb == BIOME_PLAINS || hb == BIOME_SWAMP) ? 0.6f : hb == BIOME_MOUNTAIN || hb == BIOME_SAVANNA ? 0.35f : 0.1f;
             ms.wind = active ? clampf(g_wind * (0.5f + ms.altitude), 0, 1) : 0.0f;
             ms.birds = active ? wooded * clampf(1.0f - night * 1.5f, 0, 1) * (1.0f - danger) : 0.0f;
             ms.insects = active ? (hb == BIOME_SNOW ? 0.0f : wooded) * clampf(night * 1.5f - 0.3f, 0, 1) : 0.0f;

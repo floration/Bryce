@@ -3,7 +3,7 @@
 #include "vkr.h"
 #include <algorithm>
 
-const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps"};
+const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps", "Jungle", "Savanna", "Swamp"};
 const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper ingot", "Iron ingot", "Gold ingot", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks",
                                        "Raw copper", "Raw iron", "Raw gold",
                                        "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks", "Stick", "Bucket", "Water bucket",
@@ -36,7 +36,10 @@ const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD,
                                     {"Iron vein", 40, 1.1f, 0.6f, 3.0f, IT_IRON, 2, 4, 2, false},
                                     {"Gold vein", 40, 1.1f, 0.6f, 3.0f, IT_GOLD, 2, 3, 3, false},
                                     {"Crystal cluster", 45, 1.0f, 0.9f, 4.0f, IT_CRYSTAL, 2, 3, 3, false},
-                                    {"Ruby cluster", 45, 1.0f, 0.9f, 4.0f, IT_RUBY, 1, 3, 4, false}};
+                                    {"Ruby cluster", 45, 1.0f, 0.9f, 4.0f, IT_RUBY, 1, 3, 4, false},
+                                    {"Acacia tree", 30, 1.4f, 2.8f, 1.0f, IT_WOOD, 3, 5, 0, true},
+                                    {"Jungle tree", 70, 2.0f, 4.0f, 1.2f, IT_WOOD, 8, 12, 0, true},
+                                    {"Willow tree", 30, 1.6f, 2.8f, 1.0f, IT_WOOD, 4, 6, 0, true}};
 const char* ARENA_NAMES[ARENA_COUNT] = {"Grove Warden", "Dune Colossus", "Prism Tyrant"};
 Arena g_arenas[ARENA_COUNT];
 std::unordered_map<int64_t, std::vector<std::pair<int, uint8_t>>> g_vox;
@@ -94,6 +97,10 @@ float terrainBase(float x, float z) {
         h = lerpf(h, terr, mesa * 0.85f);
     }
     (void)dunes;
+    // Swamps: wet lowlands flatten into marshes hovering around sea level, pocked with pools.
+    float wet = fbm(x * 0.0013f + 700, z * 0.0013f - 300, 2, 59);
+    float marsh = smoothstepf(0.16f, 0.28f, wet) * smoothstepf(26, 10, h);
+    if (marsh > 0) h = lerpf(h, 1.2f + hills * 0.12f + perlin(x * 0.05f, z * 0.05f, 83) * 2.2f, marsh);
     // Rivers: thin winding valleys carved below sea level.
     float wx = x + perlin(x * 0.004f, z * 0.004f, 71) * 60, wz = z + perlin(x * 0.004f + 9, z * 0.004f, 73) * 60;
     float rv = 1.0f - std::fabs(perlin(wx * 0.0013f, wz * 0.0013f, 67));
@@ -128,11 +135,15 @@ v3 terrainNormal(float x, float z) {
 
 static float biomeNoise(float x, float z) { return fbm(x * 0.0016f + 300, z * 0.0016f, 2, 53); }
 
+static float wetNoise(float x, float z) { return fbm(x * 0.0013f + 700, z * 0.0013f - 300, 2, 59); }
+// Biomes come from height, a temperature-ish noise and a wetness noise.
 Biome biomeAt(float x, float z, float h) {
     if (h > 150) return BIOME_SNOW;
     if (h > 80) return BIOME_MOUNTAIN;
-    float b = biomeNoise(x, z);
-    if (b > 0.22f) return BIOME_DESERT;
+    float b = biomeNoise(x, z), w = wetNoise(x, z);
+    if (w > 0.2f && h < 16) return BIOME_SWAMP;  // wet lowlands
+    if (b > 0.22f) return w > 0.1f ? BIOME_JUNGLE : w > -0.06f ? BIOME_SAVANNA : BIOME_DESERT;
+    if (b > 0.12f && w > -0.06f && w < 0.1f) return BIOME_SAVANNA;
     if (b < -0.12f) return BIOME_FOREST;
     return BIOME_PLAINS;
 }
@@ -149,6 +160,9 @@ static v3 terrainColor(float x, float z, float h, v3 n) {
     ground = lerp3(ground, lerp3(sand, red, smoothstepf(0.0f, 1.0f, std::fabs(std::sin(h * 0.12f)))), smoothstepf(0.14f, 0.28f, t));
     if (h < 2.5f) ground = lerp3(beach, ground, smoothstepf(1.0f, 2.5f, h));
     if (h < 0) ground = lerp3(mud, v3{0.45f, 0.42f, 0.33f}, clampf(var + 0.5f, 0, 1));
+    if (b == BIOME_JUNGLE) ground = lerp3(v3{0.16f, 0.5f, 0.1f}, v3{0.25f, 0.58f, 0.12f}, clampf(var + 0.5f, 0, 1));
+    if (b == BIOME_SAVANNA) ground = lerp3(v3{0.5f, 0.52f, 0.2f}, v3{0.6f, 0.56f, 0.24f}, clampf(var + 0.5f, 0, 1));
+    if (b == BIOME_SWAMP && h >= 0) ground = lerp3(v3{0.26f, 0.34f, 0.16f}, v3{0.33f, 0.38f, 0.2f}, clampf(var + 0.5f, 0, 1));
     v3 c = lerp3(ground, b == BIOME_DESERT ? red * 0.85f : rock, smoothstepf(0.22f, 0.42f, steep));
     c = lerp3(c, rock, smoothstepf(70, 110, h) * 0.7f);
     float snowLine = 135 + fbm(x * 0.01f, z * 0.01f, 2, 61) * 20;
@@ -181,15 +195,26 @@ static int procTop(int bx, int bz) {
 }
 
 // Winding tunnels a few blocks under the surface, with occasional openings.
+// Caves: winding tunnels (two noise fields crossing zero) from just below the surface down to ~60 blocks,
+// plus big caverns (3D noise blobs) from 10 blocks down that get more common with depth. Under seas and lakes
+// a 5-block rock lid keeps them dry.
+static const int CAVE_DEPTH = 64;
 static bool caveAt(int bx, int by, int bz, int top) {
-    if (by * VOX < 3.0f) return false;  // keep caves above the sea
-    int maxY = top - 3;
+    int depth = top - by;
+    if (top * VOX < 2.0f && depth < 6) return false;  // keep a lid under water
     float x = bx * VOX, y = by * VOX, z = bz * VOX;
-    if (perlin(x * 0.006f, z * 0.006f, 4242) > 0.42f) maxY = top;  // cave mouths
-    if (by > maxY || by < top - 26) return false;
+    bool mouth = perlin(x * 0.006f, z * 0.006f, 4242) > 0.38f;  // cave mouths break the surface here
+    if (depth < (mouth ? 0 : 3) || depth > CAVE_DEPTH) return false;
+    if (depth >= 10) {  // caverns
+        float c = vnoise3(x * 0.011f, y * 0.022f, z * 0.011f, 77);
+        float need = 0.73f - 0.06f * clampf((depth - 10) / 40.0f, 0, 1);
+        if (c > need) return true;
+    }
+    if (depth > 60) return false;
     float a = vnoise3(x * 0.028f, y * 0.05f, z * 0.028f, 11) - 0.5f;
     float b = vnoise3(x * 0.028f + 37.0f, y * 0.05f, z * 0.028f, 29) - 0.5f;
-    return a * a + b * b < 0.0045f;
+    float wide = 0.0045f + 0.0035f * clampf((depth - 15) / 30.0f, 0, 1);  // tunnels widen deeper down
+    return a * a + b * b < wide;
 }
 
 static uint8_t surfaceType(int bx, int bz, int top) {
@@ -332,6 +357,60 @@ template <class F> static void forTreeBlocks(const Resource& r, F emit) {
         for (auto& a : arms) {
             put(lx + a[0], th, a[1], B_LEAVES);
             put(lx + a[0] * 2, th - 1, a[1] * 2, B_LEAVES);
+        }
+        break;
+    }
+    case RES_ACACIA: {  // a trunk that kinks sideways, then a flat umbrella canopy
+        int th = h, dx = (hash3((int)r.id, 4, 3) & 1) ? 1 : -1, dz = (hash3((int)r.id, 5, 3) & 1) ? 1 : -1, lx = 0, lz = 0;
+        for (int y = 0; y < th + 2; y++) {
+            if (y >= th - 1) { lx += dx; lz += dz; }
+            put(lx, y, lz, B_LOG);
+        }
+        int cy = th + 2;
+        for (int z = -3; z <= 3; z++)
+            for (int x = -3; x <= 3; x++) {
+                if (std::abs(x) + std::abs(z) > 4) continue;
+                put(lx + x, cy, lz + z, B_LEAVES);
+                if (std::abs(x) + std::abs(z) <= 2) put(lx + x, cy + 1, lz + z, B_LEAVES);
+            }
+        break;
+    }
+    case RES_JUNGLE: {  // 2x2 trunk towering over the forest, big canopy, leaves hanging off it like vines
+        int th = h + 9;
+        for (int y = 0; y < th; y++)
+            for (int z = 0; z <= 1; z++)
+                for (int x = 0; x <= 1; x++) put(x, y, z, B_LOG);
+        for (int t = 0; t < 3; t++) {
+            int y = th - 1 + t, rad = t == 2 ? 2 : 4;
+            for (int z = -rad; z <= rad + 1; z++)
+                for (int x = -rad; x <= rad + 1; x++) {
+                    float cx = x - 0.5f, cz = z - 0.5f;
+                    if (cx * cx + cz * cz > (rad + 0.5f) * (rad + 0.5f)) continue;
+                    if (x >= 0 && x <= 1 && z >= 0 && z <= 1 && y < th) continue;
+                    put(x, y, z, B_LEAVES);
+                    if (t == 0 && cx * cx + cz * cz > (rad - 0.8f) * (rad - 0.8f) && keep(x, y, z, 7, 0.35f)) {
+                        int len = 1 + (int)(hash3(x * 13 + (int)r.id, z, 9) % 4);
+                        for (int k = 1; k <= len; k++) put(x, y - k, z, B_LEAVES);  // vines
+                    }
+                }
+        }
+        for (int y = th / 2; y < th - 3; y += 4) put(y % 8 == 0 ? -1 : 2, y, (y / 4) % 2, B_LEAVES);  // a few side tufts
+        break;
+    }
+    case RES_WILLOW: {  // a short trunk, a wide dome, leaves drooping down to the water
+        for (int y = 0; y < h; y++) put(0, y, 0, B_LOG);
+        for (int y = h - 1; y <= h + 1; y++) {
+            int rad = y == h + 1 ? 2 : 3;
+            for (int z = -rad; z <= rad; z++)
+                for (int x = -rad; x <= rad; x++) {
+                    if (x * x + z * z > rad * rad + 1) continue;
+                    if (x == 0 && z == 0 && y < h) continue;
+                    put(x, y, z, B_LEAVES);
+                    if (y == h - 1 && x * x + z * z >= (rad - 1) * (rad - 1) && keep(x, y, z, 8, 0.6f)) {
+                        int len = 2 + (int)(hash3(x * 7 + (int)r.id, z, 11) % 3);
+                        for (int k = 1; k <= len; k++) put(x, y - k, z, B_LEAVES);
+                    }
+                }
         }
         break;
     }
@@ -660,9 +739,9 @@ static v3 blockColor(uint8_t t, int bx, int by, int bz, v3 grassTop) {
 // Quad with per-corner colours and 8x8 tile UVs (us/vs give the texture repeat across the face).
 // rot turns the texture by 90 degree steps, flip mirrors it left-right (used to break up repeating tiles).
 static void quad(std::vector<Vertex>& out, v3 a, v3 b, v3 c, v3 d, v3 n, v3 ca, v3 cb, v3 cc, v3 cd, int tile = -1, float us = 1, float vs = 1,
-                 int rot = 0, bool flip = false) {
+                 int rot = 0, bool flip = false, float sky = 1.0f) {
     const float e = 0.001f;
-    float tl = (float)(tile + 1), u0 = e, v0 = e, u1 = us - e, v1 = vs - e;
+    float tl = (float)(tile + 1) + 0.05f + 0.4f * clampf(sky, 0, 1), u0 = e, v0 = e, u1 = us - e, v1 = vs - e;
     if (flip) std::swap(u0, u1);
     // a = bottom-left, b = top-left, c = top-right, d = bottom-right (v = 0 at the top row of the tile)
     float U[4] = {u0, u0, u1, u1}, V[4] = {v1, v0, v0, v1};
@@ -693,7 +772,7 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
     v.clear();
     c.minH = 1e9f;
     c.maxH = -1e9f;
-    if (lod == 0) {
+    if (lod == 0 || lod == 3) {  // full blocks; lod 3 fills deep caves in (they're only meshed near the player)
         // Column tops with a 1-block border.
         const int W = N + 2;
         static int top[(32 + 2) * (32 + 2)], ptop[(32 + 2) * (32 + 2)];
@@ -719,7 +798,7 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
             }
         for (int dz = -1; dz <= 1; dz++)  // trees reaching into the chunk or its border
             for (int dx = -1; dx <= 1; dx++) maxY = std::max(maxY, chunkTreeVox(c.cx + dx, c.cz + dz).maxY + 1);
-        int y0 = minY - 27, y1 = maxY;  // include cave depth
+        int y0 = minY - CAVE_DEPTH - 2, y1 = maxY;  // include cave depth
         int H = y1 - y0 + 1;
         static std::vector<uint8_t> T;
         T.assign((size_t)W * W * H, B_AIR);
@@ -731,6 +810,7 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                 auto tcol = treeColumn(bx, bz);
                 for (int y = y0; y <= y1; y++) {
                     uint8_t t = procBlock(bx, y, bz, ptop[k]);
+                    if (lod == 3 && t == B_AIR && y < ptop[k] - 3) t = B_STONE;  // caves too far away to see into
                     if (t == B_AIR && y >= ptop[k] && tcol)
                         for (auto& e : *tcol)
                             if (e.first == y) t = e.second;
@@ -808,7 +888,13 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                             int mask = (glassAt(uu) ? 0 : 1) | (glassAt(uu * -1.0f) ? 0 : 2) | (glassAt(rr * -1.0f) ? 0 : 4) | (glassAt(rr) ? 0 : 8);
                             tile = TL_GLASS_CT + mask;
                         }
-                        quad(v, A, B, C, D, n, col * a0, col * a1, col * a2, col * a3, tile, 1, 1, rot, flip);
+                        // Sky light: faces looking into a cell well below its column's surface (caves, under roofs)
+                        // get dark. Stored in the fraction of the tile id: tile + 0.05 + 0.4 * sky (kept off whole numbers so interpolation can't wrap it).
+                        int ni2 = i + FN[f][0], nj2 = j + FN[f][2], ny2 = y + FN[f][1];
+                        int deep = top[nj2 * W + ni2] - ny2;
+                        float sky = deep <= 0 ? 1.0f : std::max(0.0f, 1.0f - deep / 5.0f);
+                        sky *= sky;
+                        quad(v, A, B, C, D, n, col * a0, col * a1, col * a2, col * a3, tile, 1, 1, rot, flip, sky);
                         c.minH = std::min(c.minH, Y0);
                         c.maxH = std::max(c.maxH, Y1);
                     }
@@ -938,6 +1024,20 @@ static void genObjects(Chunk& c) {
             else if (roll < 0.41f) type = RES_CRYSTAL;
             else if (!steep && roll < 0.52f) type = roll2 < 0.7f ? RES_PINE : RES_BIRCH;
             break;
+        case BIOME_JUNGLE:
+            if (!steep && roll < 0.55f) type = roll2 < 0.6f ? RES_JUNGLE : RES_OAK;
+            else if (roll < 0.68f) type = RES_BERRY;
+            else if (roll < 0.74f) type = RES_ROCK;
+            break;
+        case BIOME_SAVANNA:
+            if (!steep && roll < 0.1f) type = RES_ACACIA;
+            else if (roll < 0.2f) type = RES_ROCK;
+            else if (roll < 0.24f) type = RES_BERRY;
+            break;
+        case BIOME_SWAMP:
+            if (!steep && roll < 0.22f) type = RES_WILLOW;
+            else if (roll < 0.3f) type = RES_BERRY;
+            break;
         case BIOME_SNOW:
             if (roll < 0.12f) type = RES_ROCK;
             else if (roll < 0.2f) type = RES_CRYSTAL;
@@ -972,7 +1072,8 @@ static void genObjects(Chunk& c) {
         Biome b = biomeAt(x, z, h);
         float grove = clampf(perlin(x * 0.012f, z * 0.012f, 919) * 1.5f + 0.5f, 0, 1);  // clumps
         float density = b == BIOME_FOREST ? 0.55f + 0.45f * grove : b == BIOME_PLAINS ? 0.08f + 0.4f * grove * grove
-                      : b == BIOME_MOUNTAIN ? 0.25f * grove : b == BIOME_SNOW ? 0.2f * grove : 0.05f;
+                      : b == BIOME_MOUNTAIN ? 0.25f * grove : b == BIOME_SNOW ? 0.2f * grove
+                      : b == BIOME_JUNGLE ? 0.7f + 0.3f * grove : b == BIOME_SAVANNA ? 0.04f + 0.08f * grove : b == BIOME_SWAMP ? 0.3f * grove + 0.05f : 0.05f;
         if (roll > density) continue;
         int type;
         switch (b) {
@@ -980,6 +1081,9 @@ static void genObjects(Chunk& c) {
         case BIOME_PLAINS: type = roll2 < 0.5f ? RES_OAK : roll2 < 0.85f ? RES_BIRCH : RES_PINE; break;
         case BIOME_MOUNTAIN: type = roll2 < 0.75f ? RES_PINE : RES_BIRCH; break;
         case BIOME_SNOW: type = RES_SNOWPINE; break;
+        case BIOME_JUNGLE: type = roll2 < 0.55f ? RES_JUNGLE : roll2 < 0.8f ? RES_OAK : RES_PALM; break;
+        case BIOME_SAVANNA: type = RES_ACACIA; break;
+        case BIOME_SWAMP: type = RES_WILLOW; break;
         default: type = h < 8 ? RES_PALM : RES_CACTUS; break;
         }
         Resource res{};
@@ -1063,6 +1167,25 @@ void World::genContent(Chunk& c, double time) {
             if (roll < 0.04f) { d.type = DEC_PEBBLE; d.col = {0.6f, 0.62f, 0.66f}; }
             else continue;
             break;
+        case BIOME_JUNGLE:  // thick undergrowth
+            if (roll < 0.6f) { d.type = DEC_GRASS; d.col = lerp3(v3{0.15f, 0.45f, 0.1f}, v3{0.3f, 0.55f, 0.12f}, dr.f()); }
+            else if (roll < 0.85f) { d.type = DEC_SHRUB; d.col = {0.12f, 0.4f, 0.1f}; }
+            else if (roll < 0.95f) { d.type = DEC_FLOWER; d.col = FLOWERS[1 + (k % 2) * 3]; }
+            else continue;
+            break;
+        case BIOME_SAVANNA:  // dry tall grass
+            if (roll < 0.55f) { d.type = DEC_GRASS; d.col = lerp3(v3{0.55f, 0.52f, 0.22f}, v3{0.66f, 0.6f, 0.28f}, dr.f()); }
+            else if (roll < 0.6f) { d.type = DEC_SHRUB; d.col = {0.45f, 0.42f, 0.2f}; }
+            else if (roll < 0.64f) { d.type = DEC_PEBBLE; d.col = {0.6f, 0.55f, 0.45f}; }
+            else continue;
+            break;
+        case BIOME_SWAMP:  // reeds, murky grass, the odd blue flower
+            if (roll < 0.35f) { d.type = DEC_REED; d.col = {0.35f, 0.45f, 0.18f}; }
+            else if (roll < 0.75f) { d.type = DEC_GRASS; d.col = lerp3(v3{0.25f, 0.33f, 0.14f}, v3{0.34f, 0.4f, 0.18f}, dr.f()); }
+            else if (roll < 0.8f) { d.type = DEC_FLOWER; d.col = FLOWERS[5]; }
+            else if (roll < 0.86f) { d.type = DEC_SHRUB; d.col = {0.2f, 0.3f, 0.12f}; }
+            else continue;
+            break;
         default: continue;
         }
         c.decor.push_back(d);
@@ -1094,12 +1217,13 @@ void World::setBlock(Renderer& r, int bx, int by, int bz, uint8_t type) {
             if (seen) continue;
             done[nd++] = k;
             auto it = chunks.find(k);
-            if (it != chunks.end()) remesh(r, it->second, 0);
+            if (it != chunks.end()) remesh(r, it->second, it->second.lod == 3 ? 3 : 0);
         }
     (void)by;
 }
 
-static int lodFor(int dc2) { return dc2 <= 25 ? 0 : (dc2 <= 81 ? 1 : 2); }  // in chunks^2: <=5, <=9, beyond
+// In chunks^2: <=2 full blocks with caves, <=5 full blocks with caves filled, <=9 coarse, beyond coarser.
+static int lodFor(int dc2) { return dc2 <= 4 ? 0 : dc2 <= 25 ? 3 : (dc2 <= 81 ? 1 : 2); }
 
 void World::update(Renderer& r, v3 center, double time, int budget) {
     int ccx = (int)std::floor(center.x / CHUNK_SIZE), ccz = (int)std::floor(center.z / CHUNK_SIZE);
@@ -1128,7 +1252,7 @@ void World::update(Renderer& r, v3 center, double time, int budget) {
         int lod = lodFor(w.d);
         genMesh(c, r, lod);
         genContent(c, time);
-        budget -= lod == 0 ? 3 : 1;
+        budget -= (lod == 0 || lod == 3) ? 3 : 1;
         chunks.emplace(key(w.cx, w.cz), std::move(c));
     }
     // Swap detail levels as the player moves (closest first, a couple per frame).
@@ -1171,7 +1295,7 @@ bool World::fellTree(Renderer& rr, int bx, int by, int bz, std::vector<FelledBlo
         grownTrees.erase(grownTrees.begin() + gi);
         for (auto k : touched) {
             auto it = chunks.find(k);
-            if (it != chunks.end() && it->second.lod == 0) remesh(rr, it->second, 0);
+            if (it != chunks.end() && (it->second.lod == 0 || it->second.lod == 3)) remesh(rr, it->second, it->second.lod);
         }
         return !out.empty();
     }
@@ -1195,7 +1319,7 @@ bool World::fellTree(Renderer& rr, int bx, int by, int bz, std::vector<FelledBlo
                 });
                 for (auto k : touched) {
                     auto it = chunks.find(k);
-                    if (it != chunks.end() && it->second.lod == 0) remesh(rr, it->second, 0);
+                    if (it != chunks.end() && (it->second.lod == 0 || it->second.lod == 3)) remesh(rr, it->second, it->second.lod);
                 }
                 return true;
             }
@@ -1228,7 +1352,14 @@ int World::growTree(Renderer& rr, int bx, int by, int bz, int resType, uint32_t 
     });
     for (auto k : touched) {
         auto it = chunks.find(k);
-        if (it != chunks.end() && it->second.lod == 0) remesh(rr, it->second, 0);
+        if (it != chunks.end() && (it->second.lod == 0 || it->second.lod == 3)) remesh(rr, it->second, it->second.lod);
     }
     return placed;
+}
+
+float groundBelow(float x, float y, float z) {
+    int bx = vfloor(x), bz = vfloor(z), by = vfloor(y);
+    for (int k = 0; k < 80; k++, by--)
+        if (solidAt(bx, by, bz)) return (by + 1) * VOX;
+    return terrainHeight(x, z);
 }

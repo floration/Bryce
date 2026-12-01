@@ -180,6 +180,16 @@ static void drawBlockTree(const Resource& r, bool lod) {
         T.cube(lx, th - 1, 0, v3{0.4f, 0.3f, 0.15f}, 0.5f, 0.4f);  // coconuts
         break;
     }
+    case RES_ACACIA: case RES_JUNGLE: case RES_WILLOW: {  // far away only (near trees are terrain blocks)
+        bool jungle = r.type == RES_JUNGLE, acacia = r.type == RES_ACACIA;
+        int th = jungle ? h + 9 : acacia ? h + 2 : h;
+        T.tile = TL_LOG_SIDE;
+        for (int y = 0; y < th; y++) T.cube(0, y, 0, bark, jungle ? 2.0f : 1.0f, 0.1f);
+        T.tile = TL_LEAVES;
+        v3 g = acacia ? v3{0.3f, 0.48f, 0.16f} : jungle ? v3{0.16f, 0.45f, 0.12f} : v3{0.28f, 0.42f, 0.18f};
+        T.cube(0, th, 0, g, acacia ? 5.0f : jungle ? 7.0f : 5.0f, 0.3f);
+        break;
+    }
     case RES_CACTUS: {
         v3 g{0.25f, 0.5f, 0.25f};
         T.tile = TL_CACTUS;
@@ -979,7 +989,7 @@ void drawWorld() {
             else if (!RES_DEFS[r.type].tree && rd2 > 300.0f * 300.0f) continue;
             else drawResourceSway(r);
         }
-        if (c.lod != 0)  // near chunks mesh their trees as blocks; far ones draw simplified trees
+        if (c.lod == 1 || c.lod == 2)  // near chunks mesh their trees as blocks; far ones draw simplified trees
             for (auto& r : c.trees)
                 if (FR.sphere(r.hitCenter(), r.hitRadius() * 3 + 3)) drawTreeLOD(r);
         if (d2 < 110.0f * 110.0f)
@@ -1054,7 +1064,8 @@ void drawWorld() {
         addB(MESH_CYL, segment(t.a, t.b, t.w), t.c, a, 0, 0, 2.5f);
         addB(MESH_CYL, segment(t.a, t.b, t.w * 3), t.c, a * 0.25f, 0, 0, 2.0f);
     }
-    addB(MESH_QUAD, translate({eye.x, SEA_LEVEL, eye.z}) * scale({3000, 1, 3000}), {0.04f, 0.16f, 0.22f}, 0.85f, 0.95f, 0, 0, 1);
+    if (terrainHeight(eye.x, eye.z) < eye.y + 1.0f)  // the sea plane would slice through caves below sea level
+        addB(MESH_QUAD, translate({eye.x, SEA_LEVEL, eye.z}) * scale({3000, 1, 3000}), {0.04f, 0.16f, 0.22f}, 0.85f, 0.95f, 0, 0, 1);
     if (!dead) drawViewmodel();
 }
 

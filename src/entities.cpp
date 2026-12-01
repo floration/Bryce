@@ -131,7 +131,23 @@ void updateMobs(float dt, float night) {
     int alive = 0;
     for (auto& m : mobs) alive += m.alive && !m.bossMinion;
     int maxMobs = 9 + (int)(night * 12);
-    if (spawnT <= 0 && alive < maxMobs && !dead) {
+    bool underground = terrainHeight(P.pos.x, P.pos.z) > P.pos.y + 8.0f;
+    if (spawnT <= 0 && alive < maxMobs && !dead && underground) {
+        // In caves: spawn in dark spots nearby (away from torches), whatever the time of day.
+        spawnT = rng.range(1.0f, 2.5f);
+        float a = rng.range(0, 2 * PI), dist = rng.range(14, 34);
+        float x = P.pos.x + std::cos(a) * dist, z = P.pos.z + std::sin(a) * dist, y = P.pos.y + rng.range(-10.0f, 10.0f);
+        float gy = groundBelow(x, y + VOX * 3, z);
+        bool open = !solidAt(vfloor(x), vfloor(gy + 0.1f), vfloor(z)) && !solidAt(vfloor(x), vfloor(gy + VOX + 0.1f), vfloor(z));
+        bool deep = gy < terrainHeight(x, z) - 6.0f;
+        bool lit = false;
+        for (auto& pc : pieces)
+            if (PIECES[pc.def].shape == SH_TORCH && len(pieceCenter(pc) - v3{x, gy, z}) < 16.0f) lit = true;
+        if (open && deep && !lit && !safeZone({x, gy, z}, 6, nullptr)) {
+            static const int CAVE[5] = {MOB_SPIKER, MOB_SCUTTLER, MOB_SPIKER, MOB_GOLEM, MOB_FROSTLING};
+            spawnMob(CAVE[rng.irange(0, 4)], {x, gy, z}, difficultyAt({x, gy, z}) * 1.2f);
+        }
+    } else if (spawnT <= 0 && alive < maxMobs && !dead) {
         spawnT = rng.range(0.8f, 2.0f);
         float a = rng.range(0, 2 * PI), dist = rng.range(45, 95);
         float x = P.pos.x + std::cos(a) * dist, z = P.pos.z + std::sin(a) * dist;
@@ -148,6 +164,9 @@ void updateMobs(float dt, float night) {
             case BIOME_FOREST: table = {{MOB_BARKLING, 3}, {MOB_BLOB, 3}, {MOB_SPIKER, 2}, {MOB_SPITTER, 1}}; break;
             case BIOME_DESERT: table = {{MOB_SCUTTLER, 4}, {MOB_SPITTER, 3}, {MOB_SPIKER, 1.5f}}; break;
             case BIOME_MOUNTAIN: table = {{MOB_GOLEM, 3}, {MOB_SPIKER, 2}, {MOB_FROSTLING, 1.5f}, {MOB_SCUTTLER, 1}}; break;
+            case BIOME_JUNGLE: table = {{MOB_SPIKER, 3}, {MOB_BARKLING, 2}, {MOB_SPITTER, 2}, {MOB_BLOB, 2}}; break;
+            case BIOME_SAVANNA: table = {{MOB_SCUTTLER, 3}, {MOB_SPIKER, 3}, {MOB_BLOB, 2}}; break;
+            case BIOME_SWAMP: table = {{MOB_BLOB, 5}, {MOB_SPITTER, 3}, {MOB_BARKLING, 1}}; break;
             default: table = {{MOB_FROSTLING, 4}, {MOB_GOLEM, 2}, {MOB_SPIKER, 1}}; break;
             }
             if (night > 0.5f) table.push_back({MOB_WISP, 4});
@@ -225,14 +244,15 @@ void updateMobs(float dt, float night) {
         }
         v3 np = m.pos + dir * (spd * dt) + m.knock * dt;
         m.knock *= std::exp(-dt * 5.0f);
-        float nh = terrainHeight(np.x, np.z);
-        if (m.type == MOB_WISP || (nh > 0.4f && nh - m.pos.y <= VOX * 1.1f)) { m.pos.x = np.x; m.pos.z = np.z; }
+        float nh = groundBelow(np.x, m.pos.y + VOX * 1.1f, np.z);
+        bool water = nh < 0.4f && terrainHeight(np.x, np.z) <= nh + 0.1f;  // open water, not a cave floor below sea level
+        if (m.type == MOB_WISP || (!water && nh - m.pos.y <= VOX * 1.1f)) { m.pos.x = np.x; m.pos.z = np.z; }
         else m.wanderT = 0;
         // Walls and buildings block mobs (they never break them).
         boxes.clear();
         gatherBoxes(m.pos, 4, boxes);
         float rr = def.radius * 0.8f;
-        float footY = terrainHeight(m.pos.x, m.pos.z);
+        float footY = groundBelow(m.pos.x, m.pos.y + VOX * 1.1f, m.pos.z);
         for (auto& b : boxes) {
             if (footY + 1.0f < b.mn.y || footY > b.mx.y - 0.3f) continue;
             float cx = clampf(m.pos.x, b.mn.x, b.mx.x), cz = clampf(m.pos.z, b.mn.z, b.mx.z);
@@ -245,7 +265,7 @@ void updateMobs(float dt, float night) {
                 } else m.pos.x = b.mn.x - rr;
             }
         }
-        m.pos.y = terrainHeight(m.pos.x, m.pos.z);
+        m.pos.y = footY;
         v3 face = m.aggro && d > 0.01f ? to * (1.0f / d) : dir;
         if (len(face) > 0.01f) {
             float ty = std::atan2(face.x, -face.z), dy = ty - m.yaw;

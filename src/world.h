@@ -12,8 +12,9 @@ struct Renderer;
 float terrainBase(float x, float z);    // raw procedural height
 float terrainSmooth(float x, float z);  // procedural height with set-piece flattening (generation only)
 float terrainHeight(float x, float z);  // top of the solid blocks in this column (gameplay ground)
+float groundBelow(float x, float y, float z);  // top of the first solid block at or below y (caves, overhangs)
 v3 terrainNormal(float x, float z);     // smooth normal (for slopes / placement tests)
-enum Biome { BIOME_PLAINS, BIOME_FOREST, BIOME_DESERT, BIOME_MOUNTAIN, BIOME_SNOW, BIOME_COUNT };
+enum Biome { BIOME_PLAINS, BIOME_FOREST, BIOME_DESERT, BIOME_MOUNTAIN, BIOME_SNOW, BIOME_JUNGLE, BIOME_SAVANNA, BIOME_SWAMP, BIOME_COUNT };
 extern const char* BIOME_NAMES[BIOME_COUNT];
 Biome biomeAt(float x, float z, float h);
 constexpr float SEA_LEVEL = 0.0f;
@@ -58,7 +59,7 @@ extern const v3 ITEM_COLORS[IT_COUNT];
 
 enum ResType {
     RES_PINE, RES_OAK, RES_BIRCH, RES_REDWOOD, RES_PALM, RES_CACTUS, RES_SNOWPINE, RES_BERRY,
-    RES_ROCK, RES_COPPER, RES_IRON, RES_GOLD, RES_CRYSTAL, RES_RUBY, RES_COUNT
+    RES_ROCK, RES_COPPER, RES_IRON, RES_GOLD, RES_CRYSTAL, RES_RUBY, RES_ACACIA, RES_JUNGLE, RES_WILLOW, RES_COUNT
 };
 struct ResDef {
     const char* name;

@@ -28,6 +28,8 @@ void main() {
     float gloss = mat.x, refl = mat.y, emis = mat.z;
     int type = int(mat.w + 0.5);
     float a = alpha;
+    // Terrain faces carry how much open sky they see (0 deep in caves) in the fraction of their tile id.
+    float skyVis = (type == 2 && tuv.z > 0.5) ? clamp((fract(tuv.z) - 0.05) / 0.4, 0.0, 1.0) : 1.0;
 
     if (type == 2 && tuv.z > 0.5) {
         // Block terrain: 8x8 pixel textures.
@@ -69,12 +71,14 @@ void main() {
     }
 
     float shadow = cloudShadow(wp) * shadowAt(wp, N, true);
-    float ndl = max(dot(N, L), 0.0) * shadow;
+    float ndl = max(dot(N, L), 0.0) * shadow * skyVis;
     // Ambient follows the actual sky: bright blue by day, dim and cool at night.
     float sunLum = dot(u.sunCol.rgb, vec3(0.3, 0.5, 0.2));
     vec3 skyAmb = u.skyTop.rgb * 1.1 + vec3(0.003, 0.004, 0.007);
     vec3 gndAmb = vec3(0.2, 0.17, 0.13) * clamp(sunLum * 0.55, 0.008, 1.0);
-    vec3 amb = mix(gndAmb, skyAmb, N.y * 0.5 + 0.5);
+    // Underground: terrain dims with its own sky visibility, everything else with the camera's.
+    float objSky = type == 2 ? 1.0 : mix(0.08, 1.0, u.lightInfo.y);
+    vec3 amb = mix(gndAmb, skyAmb, N.y * 0.5 + 0.5) * mix(0.03, 1.0, skyVis) * objSky;
     vec3 H = normalize(L + V);
     float sp = pow(max(dot(N, H), 0.0), mix(6.0, 400.0, gloss)) * gloss * 1.6;
     vec3 col = base * (amb + ndl * u.sunCol.rgb * 1.1) + sp * u.sunCol.rgb * shadow * step(0.0, ndl);

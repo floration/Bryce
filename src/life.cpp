@@ -101,7 +101,8 @@ static bool spawnCritter(int type, float night) {
         float x = P.pos.x + std::cos(a) * d, z = P.pos.z + std::sin(a) * d;
         if (!landOk(x, z)) return false;
         Biome b = biomeAt(x, z, terrainHeight(x, z));
-        if (b != BIOME_PLAINS && b != BIOME_FOREST && !(type == CR_FIREFLY && b == BIOME_MOUNTAIN)) return false;
+        bool green = b == BIOME_PLAINS || b == BIOME_FOREST || b == BIOME_JUNGLE || b == BIOME_SAVANNA || b == BIOME_SWAMP;
+        if (!green && !(type == CR_FIREFLY && b == BIOME_MOUNTAIN)) return false;
         c.c = {x, terrainHeight(x, z), z};
         c.p = c.c + v3{0, rng.range(0.4f, 2.0f), 0};
         static const v3 wings[5] = {{1.0f, 0.6f, 0.1f}, {0.3f, 0.55f, 1.0f}, {1.0f, 1.0f, 0.95f}, {0.95f, 0.3f, 0.6f}, {1.0f, 0.9f, 0.2f}};
@@ -189,7 +190,7 @@ void updateLife(float dt, float night) {
     }
     // Population targets.
     Biome here = biomeAt(P.pos.x, P.pos.z, P.pos.y);
-    bool green = here == BIOME_PLAINS || here == BIOME_FOREST;
+    bool green = here == BIOME_PLAINS || here == BIOME_FOREST || here == BIOME_JUNGLE || here == BIOME_SWAMP || here == BIOME_SAVANNA;
     int want[CR_COUNT] = {};
     want[CR_BIRD] = night > 0.5f ? 0 : (here == BIOME_SNOW ? 4 : 14);
     want[CR_BUTTERFLY] = night > 0.4f || !green ? 0 : 12;

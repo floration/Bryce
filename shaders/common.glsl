@@ -20,7 +20,7 @@ layout(set = 0, binding = 0) uniform FrameU {
     vec4 skyP[9];      // sky settings
     vec4 lightPos[32]; // point lights: xyz, radius
     vec4 lightCol[32]; // colour * intensity
-    vec4 lightInfo;    // x count
+    vec4 lightInfo;    // x count, y camera sky visibility (0 underground)
 } u;
 
 const float PI_ = 3.14159265;
@@ -284,8 +284,9 @@ vec3 applyFog(vec3 col, vec3 wp) {
     float density = u.params.y * mix(0.25, 1.0, exp(-hmean * 0.012));
     float f = 1.0 - exp(-dist * density);
     f = max(f, smoothstep(u.cam.w * 0.82, u.cam.w, dist));
-    vec3 fogc = fogColor(d);
-    if (u.sun.y > 0.02) {
+    vec3 fogc = fogColor(d) * u.lightInfo.y;   // underground, the distance fades to black instead of sky
+    f *= mix(0.35, 1.0, u.lightInfo.y);
+    if (u.sun.y > 0.02 && u.lightInfo.y > 0.01) {
         float span;
         float lit = shaftLight(d, dist, span);
         float mu = dot(d, u.sun.xyz);
@@ -293,7 +294,7 @@ vec3 applyFog(vec3 col, vec3 wp) {
         fogc *= mix(0.8, 1.0, cloudShadow(u.cam.xyz));
         // In-scattered light only where the ray is actually lit: shadows carve visible shafts.
         // Limit the forward glow so terrain toward the sun keeps its contrast.
-        col += u.sunCol.rgb * min(shaft, 1.2) * lit * (1.0 - exp(-span * 0.0035)) * 0.3;
+        col += u.sunCol.rgb * min(shaft, 1.2) * lit * (1.0 - exp(-span * 0.0035)) * 0.3 * u.lightInfo.y;
     }
     return mix(col, fogc, clamp(f, 0.0, 1.0));
 }

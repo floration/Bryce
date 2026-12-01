@@ -1,26 +1,18 @@
-PLAYTEST: item pipes, sorter, auto crafter, sapling placer
+PLAYTEST: bigger caves and new biomes
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (existing worlds keep their built stuff; new chunks get the new terrain)
 
-ITEM PIPES (IWI = 8 pipes, W = glass)
-- Like wires, but for items. Anything a hopper, miner or quarry pushes into a pipe travels through all
-  connected pipes and lands in the nearest container that takes it (chest, furnace, generator, machine, crafter).
+CAVES
+- Tunnels now reach ~60 blocks down (also below sea level, with a rock lid under lakes/seas) and widen deeper down
+- Big caverns open up from ~10 blocks underground, getting more common the deeper you go
+- More cave mouths at the surface
+- Caves are actually dark now: sky light fades out a few blocks underground. Bring torches!
+  (Rooms under your own roofs get darker too.)
+- Mobs spawn in dark spots in caves near you (Spikers, Scuttlers, Monoliths, Frostlings), but not within 8 blocks of a torch
+- Mobs can walk through caves and under overhangs now
 
-SORTER (IWI / WHW / IWI)
-- Put it in a pipe line and RMB it to set its filter (put one of each item it should accept).
-- Only matching items can pass through it, and containers behind a matching sorter get first pick.
-  So saplings can go to a placer while logs carry on to a chest.
-
-AUTO CRAFTER (III / IZI / ICI, Z = crafting table) - needs power
-- RMB it: its 9 slots are a 3x3 crafting grid. Lay the recipe out with ONE item per slot as a template.
-- Hoppers and pipes only top up those slots. Whenever every used slot has a spare, it crafts once
-  (every 2s) and pushes the result out of its front (into a chest/pipe) or drops it.
-
-PLACER
-- Now also plants saplings when the spot in front has grass/dirt/sand under it.
-
-FULL TREE FARM: sapling spot <- miner (pipe behind it) -> pipes -> sorter[sapling] -> placer facing the same spot,
-and the pipe line also reaches a chest for the logs. Tested: it fells, collects, sorts and replants on its own.
-
-Mobs, for reference: they spawn at random on the surface 22-47 blocks from you (not based on darkness),
-max 9 by day / 21 at night, never near campfires, lamps, beds or the world start.
+NEW BIOMES
+- Jungle (hot + wet): towering 2x2 jungle trees with vines, dense undergrowth, very green
+- Savanna (hot, a bit dry): olive-yellow grass, dry tall grass, flat-topped acacia trees
+- Swamp (wet lowlands): flat marshes around sea level with pools, reeds, murky grass and droopy willow trees
+- Each has its own mob mix
