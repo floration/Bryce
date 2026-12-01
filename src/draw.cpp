@@ -483,6 +483,23 @@ static void drawPiece(const Piece& pc, bool ghostMode, bool valid) {
         if (lit && rng.f() < 0.08f) parts.push_back({o + v3{1, 2.1f, 1}, v3{0, 1.2f, 0}, {0.35f, 0.33f, 0.32f}, 1.5f, 1.5f, 0.12f, false, 0.0f});  // smoke
         break;
     }
+    case SH_TORCH: {
+        v3 base, top;
+        if (pc.rot >= 4) { base = o + v3{1, 0, 1}; top = base + v3{0, 1.05f, 0}; }
+        else {
+            v3 n = wallNormal(pc.rot);
+            base = o + v3{1, 0.55f, 1} - n * 0.95f;
+            top = base + v3{0, 0.85f, 0} + n * 0.38f;  // leaning out from the wall
+        }
+        addO(MESH_CYL, segment(base, top, 0.07f), {0.45f, 0.3f, 0.16f}, 0.15f);
+        float fl = 0.85f + 0.15f * std::sin((float)gtime * 13.0f + o.x + o.z);
+        addO(MESH_CUBE, translate(top + v3{0, 0.09f, 0}) * scale(v3{0.1f, 0.13f, 0.1f} * fl), {1.0f, 0.75f, 0.3f}, 0.2f, 0, 4.0f);
+        addB(MESH_SPHERE, translate(top + v3{0, 0.12f, 0}) * scale({0.35f, 0.35f, 0.35f}), {1.0f, 0.65f, 0.25f}, 0.1f, 0, 0, 2.5f);
+        break;
+    }
+    case SH_LADDER:
+        for (auto& b : bx) boxT(b, def.color, TL_LADDER, 0.15f);
+        break;
     case SH_TABLE: {
         boxT({o, o + v3{2, 2, 2}}, def.color, TL_PLANKS, 0.15f);
         // darker crafting-grid top
@@ -785,7 +802,13 @@ static void drawViewmodel() {
         break;
     case TK_HAND: {
         int held = heldItem();
-        if (held >= 0) {  // a block or placeable in hand
+        if (held == IT_STICK) {
+            addV(MESH_CYL, S * translate({0, -0.15f, 0}) * scale({0.022f, 0.5f, 0.022f}), {0.5f, 0.33f, 0.18f}, 0.1f, 0);
+        } else if (held == IT_BUCKET || held == IT_WATER_BUCKET) {
+            m4 Bk = C * translate({0.0f, 0.0f, -0.05f});
+            addV(MESH_CYL, Bk * translate({0, -0.08f, 0}) * scale({0.075f, 0.14f, 0.075f}), {0.72f, 0.74f, 0.78f}, 0.9f, 0.6f);
+            if (held == IT_WATER_BUCKET) addV(MESH_CYL, Bk * translate({0, 0.055f, 0}) * scale({0.066f, 0.01f, 0.066f}), {0.2f, 0.4f, 0.85f}, 0.9f, 0.5f);
+        } else if (held >= 0) {  // a block or placeable in hand
             int tl = itemTile(held);
             m4 B = C * translate({0.02f, 0.02f - arc * 0.06f, -0.05f}) * rotX(0.35f + arc * 0.5f) * rotY(0.75f);
             float k = isPieceItem(held) && tl < 0 ? 0.07f : 0.085f;
@@ -931,7 +954,7 @@ static bool project(v3 p, float& sx, float& sy) {
     sy = (c.y / c.w * 0.5f + 0.5f) * HH;
     return true;
 }
-static std::string costStr(const int* cost) {
+[[maybe_unused]] static std::string costStr(const int* cost) {
     std::string s;
     for (int i = 0; i < IT_COUNT; i++)
         if (cost[i]) {
@@ -954,6 +977,8 @@ static const char* ICON_BOX[8] = {"........", ".dddddd.", ".dccccd.", ".dcwccd."
 static const char* ICON_DOOR[8] = {"..dddd..", "..dccd..", "..dccd..", "..dccw..", "..dccd..", "..dccd..", "..dccd..", "..dddd.."};
 static const char* ICON_FIRE[8] = {"...c....", "..cwc...", "..cwwc..", ".cwwwc..", "..cwc...", ".hhhhhh.", "h.h..h.h", "........"};
 static const char* ICON_SHEARS[8] = {"c.....c.", ".c...c..", "..c.c...", "...c....", "..d.d...", ".dd.dd..", "d.d.d.d.", ".d...d.."};
+static const char* ICON_BUCKET[8] = {"........", "d......d", "dccccccd", ".dccccd.", ".dccccd.", ".dccccd.", "..dddd..", "........"};
+static const char* ICON_WBUCKET[8] = {"........", "d......d", "dwwwwwwd", ".dccccd.", ".dccccd.", ".dccccd.", "..dddd..", "........"};
 static const char* ICON_LAMP[8] = {"..cccc..", "..cwwc..", "..cccc..", "...hh...", "...hh...", "...hh...", "...hh...", "..hhhh.."};
 
 static void hQuad(v2 a, v2 b, v2 c, v2 d, v4 col) {
@@ -1019,6 +1044,9 @@ static void drawIcon(int id, float x, float y, float sz) {
         return;
     }
     const char** pat = ICON_GEM;
+    if (id == IT_STICK) pat = ICON_STICK;
+    if (id == IT_BUCKET) pat = ICON_BUCKET;
+    if (id == IT_WATER_BUCKET) { pat = ICON_WBUCKET; c = {0.72f, 0.74f, 0.78f}; }
     if (isToolItem(id)) {
         switch (TOOLS[id - ID_TOOL].kind) {
         case TK_STICK: pat = ICON_STICK; break;
@@ -1039,6 +1067,8 @@ static void drawIcon(int id, float x, float y, float sz) {
             char ch = pat[j][i];
             if (ch == '.') continue;
             v3 col = ch == 'h' ? wood : ch == 'd' ? c * 0.6f : ch == 'w' ? lerp3(c, v3{1, 1, 1}, 0.55f) : c;
+            if (id == IT_WATER_BUCKET && ch == 'c') col = {0.25f, 0.45f, 0.95f};
+            if (id == IT_STICK) col = wood;
             hRect(x + i * p, y + j * p, p + 0.6f, p + 0.6f, {col.x, col.y, col.z, 1});
         }
 }
@@ -1207,7 +1237,7 @@ static void drawInventoryMenu(float ui) {
         float pw = sz * 3.4f, ph = sz * 3 + gap * 2;
         hRect(fx - 8 * ui, fy - 8 * ui, pw + 16 * ui, ph + 16 * ui, {0.08f, 0.07f, 0.1f, 0.92f});
         if (mouseX >= fx - 8 * ui && mouseX < fx + pw + 8 * ui && mouseY >= fy - 8 * ui && mouseY < fy + ph + 8 * ui) overPanel = true;
-        struct FS { Slot* s; float x, y; const char* tip; } fsl[3] = {{&fs.in, fx, fy, "Raw ore"}, {&fs.fuel, fx, fy + 2 * (sz + gap), "Fuel: logs or planks"}, {&fs.out, fx + sz * 2.4f, fy + sz + gap, "Ingots"}};
+        struct FS { Slot* s; float x, y; const char* tip; } fsl[3] = {{&fs.in, fx, fy, "To smelt: raw ore, cobblestone, stone, clay, sand"}, {&fs.fuel, fx, fy + 2 * (sz + gap), "Fuel: logs, planks or sticks"}, {&fs.out, fx + sz * 2.4f, fy + sz + gap, "Result"}};
         for (auto& e : fsl) {
             bool hv = mouseX >= e.x && mouseX < e.x + sz && mouseY >= e.y && mouseY < e.y + sz;
             hRect(e.x, e.y, sz, sz, hv ? v4{0.35f, 0.3f, 0.2f, 0.95f} : v4{0.17f, 0.16f, 0.2f, 0.95f});

@@ -1,7 +1,27 @@
-PLAYTEST: two-block beds
+PLAYTEST: quick additions batch
 
-Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe
+Restart: C:\Users\user\Desktop\Bryce\build\Bryce.exe   (old saves convert to save v13)
 
-- Beds are now 2 blocks long (2x1x1): a plank frame with legs, mattress, blanket and a pillow at the head
-- The bed stretches away from you when you place it (the block you aim at is the foot); both cells must be free with floor under them
-- RMB either half to sleep at night / set your respawn
+NEW BLOCKS / ITEMS
+- Breaking stone gives Cobblestone. Furnace: cobblestone -> Stone -> Smooth stone
+- Clay (found under sand on sea and lake beds) -> furnace -> Bricks (red)
+- Sand -> furnace -> Glass (see-through)
+- Gravel: on sea/lake beds and in pockets underground
+- Sticks are an item now: 2 planks stacked = 4 sticks. Tools use sticks as handles (see the recipe book, C)
+- Bucket (I.I / .I. at a bench): RMB the water surface to fill it, RMB again to pour it out
+- Recipes that said "stone" now take cobblestone; stone bricks need smelted stone (TT/TT)
+
+TORCHES & LADDERS
+- Torch x4 = log over stick. Put it on a floor or on the side of a block; it lights the area
+- Ladder x3 = K.K / KKK / K.K (sticks). Place on the side of a block, then climb with W or Space,
+  hold Shift to stop, no fall damage while on it
+
+LIGHTS
+- Campfire, lamp, torch, forge, anvil and a lit furnace all reach about twice as far but are softer
+
+WATER
+- Swim into a shore wall holding W or Space and you climb out
+
+MENUS
+- Inventory, crafting, chests and the furnace no longer pause the game (only the Esc pause screen does).
+  Your character stands still while a menu is open.

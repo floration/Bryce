@@ -599,6 +599,22 @@ static void updatePlayer(float dt) {
     } else {
         P.vel.y -= GRAVITY * dt;
     }
+    // Ladders: touching one lets you climb (W or Space), hold Shift to stay put, otherwise slide down slowly.
+    bool onLadder = false;
+    for (auto& pc : pieces) {
+        if (PIECES[pc.def].shape != SH_LADDER) continue;
+        std::vector<Box> lb;
+        pieceBoxes(pc, lb);
+        for (auto& b : lb)
+            if (P.pos.x + PLAYER_R + 0.25f > b.mn.x && P.pos.x - PLAYER_R - 0.25f < b.mx.x && P.pos.z + PLAYER_R + 0.25f > b.mn.z &&
+                P.pos.z - PLAYER_R - 0.25f < b.mx.z && P.pos.y < b.mx.y && P.pos.y + PLAYER_H > b.mn.y)
+                onLadder = true;
+    }
+    if (onLadder) {
+        if (keys['W'] || keys[VK_SPACE]) P.vel.y = 5.0f;
+        else if (keys[VK_SHIFT]) P.vel.y = 0;
+        else P.vel.y = std::max(P.vel.y, -3.0f);
+    }
     if (P.onGround && onTerrain && slopeDeg > 60) P.vel += downhill * (20.0f * dt);  // too steep to stand: slide
     if (P.onGround) P.jumpsLeft = G.jumpBoots ? 1 : 0;
     if (pressed(VK_SPACE) && !P.inWater) {
@@ -648,6 +664,8 @@ static void updatePlayer(float dt) {
             continue;
         }
         if (axis == 0) P.vel.x = 0; else P.vel.z = 0;
+        // Swimming against a bank: climb up and out (like jumping out of water in Minecraft).
+        if (np.y < SEA_LEVEL + 0.3f && np.y > SEA_LEVEL - PLAYER_H && (keys[VK_SPACE] || keys['W'])) P.vel.y = std::max(P.vel.y, 7.5f);
     }
     W.forNearbyRes(np, 6, [&](Resource& r) {
         if (r.type == RES_BERRY) return;
@@ -682,6 +700,7 @@ static void updatePlayer(float dt) {
         np = vy;
     }
     collideBoxes(np, P.vel.y, P.onGround);
+    if (onLadder) fallSpeed = 0;  // no fall damage while climbing
     if (P.onGround && !wasGround && fallSpeed < -9.0f) {
         audio::play(SFX_LAND, clampf(-fallSpeed / 20.0f, 0.3f, 1.0f));
         if (fallSpeed < -27) hurtPlayer((-fallSpeed - 27) * 2.0f, {0, 0, 0});
@@ -791,6 +810,25 @@ static void updatePlayer(float dt) {
             rUsed = true;
         } else if (openChest()) rUsed = true;
         else if (heldItem() == IT_BERRY) { eatBerry(slot); rUsed = true; }
+        else if (heldItem() == IT_BUCKET && camF.y < -0.02f && eye.y > SEA_LEVEL) {
+            // Scoop: the water surface must be the first thing the view ray reaches, within reach.
+            float tw = (eye.y - SEA_LEVEL) / -camF.y;
+            float tb = raycastBlocks(eye, camF, tw);
+            v3 wp = eye + camF * tw;
+            if (tw < REACH && tb < 0 && terrainHeight(wp.x, wp.z) < SEA_LEVEL - 0.1f) {
+                pack[slot].item = IT_WATER_BUCKET;
+                syncInv();
+                burst(wp, {0.4f, 0.6f, 0.9f}, 12, 3, 0.08f, 0.6f, true, 0.2f);
+                audio::play(SFX_SPLASH, 0.6f, 1.2f);
+                rUsed = true;
+            }
+        } else if (heldItem() == IT_WATER_BUCKET) {  // pour it out
+            pack[slot].item = IT_BUCKET;
+            syncInv();
+            burst(eye + camF * 2.5f, {0.4f, 0.6f, 0.95f}, 30, 4, 0.1f, 0.8f, true, 0.2f);
+            audio::play(SFX_SPLASH, 0.7f, 0.9f);
+            rUsed = true;
+        }
     }
     updateBuild(dt, trigR && !rUsed && !dead);
     mouseRPrev = trigR;
@@ -897,11 +935,20 @@ static void buildScene(float night, float day, v3 lightDir, FrameUBO& U) {
             PL l{};
             if (sh == SH_CAMPFIRE) {
                 float fl = 0.82f + 0.12f * std::sin(t * 11.0f + o.x) + 0.08f * std::sin(t * 23.0f + o.z) + 0.05f * std::sin(t * 37.0f);
-                l = {o + v3{1, 0.9f, 1}, v3{1.0f, 0.55f, 0.22f} * (3.2f * fl), 16.0f * (0.95f + 0.05f * fl), 0};
-            } else if (sh == SH_LAMP) l = {o + v3{1, 2.15f, 1}, v3{1.0f, 0.82f, 0.55f} * 2.4f, 13.0f, 0};
-            else if (sh == SH_FORGE) l = {o + v3{1, 1.6f, 1}, v3{1.0f, 0.45f, 0.12f} * (1.8f + 0.2f * std::sin(t * 7.0f + o.x)), 9.0f, 0};
-            else if (sh == SH_ANVIL) l = {o + v3{1, 1.7f, 1}, v3{0.7f, 0.4f, 1.0f} * 1.4f, 7.0f, 0};
-            else continue;
+                l = {o + v3{1, 0.9f, 1}, v3{1.0f, 0.55f, 0.22f} * (1.7f * fl), 30.0f * (0.95f + 0.05f * fl), 0};
+            } else if (sh == SH_LAMP) l = {o + v3{1, 2.15f, 1}, v3{1.0f, 0.82f, 0.55f} * 1.3f, 25.0f, 0};
+            else if (sh == SH_FORGE) l = {o + v3{1, 1.6f, 1}, v3{1.0f, 0.45f, 0.12f} * (1.0f + 0.1f * std::sin(t * 7.0f + o.x)), 17.0f, 0};
+            else if (sh == SH_ANVIL) l = {o + v3{1, 1.7f, 1}, v3{0.7f, 0.4f, 1.0f} * 0.8f, 13.0f, 0};
+            else if (sh == SH_TORCH) {
+                // Blocky light sources reach farther but are gentler than before.
+                float fl = 0.9f + 0.1f * std::sin(t * 13.0f + o.x + o.z);
+                v3 tp = pc.rot >= 4 ? o + v3{1, 1.2f, 1} : o + v3{1, 1.55f, 1} - wallNormal(pc.rot) * 0.55f;
+                l = {tp, v3{1.0f, 0.68f, 0.32f} * (1.1f * fl), 22.0f, 0};
+            } else if (sh == SH_FURNACE) {
+                auto it = furnaces.find(chestKey(pc));
+                if (it == furnaces.end() || it->second.burn <= 0) continue;
+                l = {o + v3{1, 0.8f, 1}, v3{1.0f, 0.5f, 0.18f} * 0.9f, 14.0f, 0};
+            } else continue;
             v3 dd = l.p - eye;
             l.d2 = dot(dd, dd);
             if (l.d2 < 400.0f * 400.0f) pls.push_back(l);
@@ -1036,7 +1083,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (strstr(cmdLine, "-craft")) {  // a 3x3 bench grid holding a stone pick shape
                 openChestKey = -1;
                 craftN = 3;
-                int ids[9] = {IT_STONE, IT_STONE, IT_STONE, -1, IT_PLANKS, -1, -1, IT_PLANKS, -1};
+                int ids[9] = {IT_COBBLE, IT_COBBLE, IT_COBBLE, -1, IT_STICK, -1, -1, IT_STICK, -1};
                 for (int k = 0; k < 9; k++) if (ids[k] >= 0) { craftGrid[k].item = (int16_t)ids[k]; craftGrid[k].count = 2; }
             }
         }
@@ -1044,8 +1091,24 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             v3 f{std::sin(shotYaw), 0, -std::cos(shotYaw)}, r{std::cos(shotYaw), 0, std::sin(shotYaw)};
             auto cellAt = [&](v3 at, int* c) { c[0] = vfloor(at.x); c[2] = vfloor(at.z); c[1] = surfaceTop(c[0], c[2]); };
             int c[3];
-            uint8_t bl[3] = {B_PLANKS, B_BRICKS, B_LOG};
-            for (int i = 0; i < 3; i++) { cellAt(P.pos + f * 9.0f + r * (float)(i * 2 - 6), c); W.setBlock(R, c[0], c[1], c[2], bl[i]); W.setBlock(R, c[0], c[1] + 1, c[2], bl[i]); }
+            uint8_t bl[6] = {B_COBBLE, B_GLASS, B_RED_BRICKS, B_SMOOTH_STONE, B_CLAY, B_GRAVEL};
+            int face = 0;
+            float bestDot = -2;
+            for (int k = 0; k < 4; k++) { float dd = -dot(wallNormal(k), f); if (dd > bestDot) { bestDot = dd; face = k; } }
+            for (int i = 0; i < 6; i++) {
+                cellAt(P.pos + f * 11.0f + r * (float)(i * 2 - 10), c);
+                W.setBlock(R, c[0], c[1], c[2], bl[i]);
+                W.setBlock(R, c[0], c[1] + 1, c[2], bl[i]);
+                if (i == 0 || i == 3) {  // a ladder and a wall torch on the faces toward the camera
+                    v3 n = wallNormal(face);
+                    Piece lp{};
+                    lp.def = (uint8_t)(i == 0 ? 18 : 17);  // P_LADDER / P_TORCH
+                    lp.x = c[0] + (int)n.x; lp.y = c[1] + (i == 3 ? 1 : 0); lp.z = c[2] + (int)n.z;
+                    lp.rot = (uint8_t)face;
+                    pieces.push_back(lp);
+                    if (i == 0) { lp.y++; pieces.push_back(lp); }
+                }
+            }
             int defs[4] = {0, 1, 3, 8};
             for (int i = 0; i < 4; i++) {
                 cellAt(P.pos + f * 9.0f + r * (float)(i * 2 + 2), c);
@@ -1163,7 +1226,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
         if (pressed('N') && !g_captured && !menuOpen) newGame();
 
-        bool active = (g_captured && !menuOpen) || g_smoke;
+        bool active = g_captured || menuOpen || g_smoke;  // only the Esc pause screen stops time
         float sunPhase = (tod - 0.25f) * 2 * PI;
         v3 sunDir = norm({std::cos(sunPhase) * 0.8f, std::sin(sunPhase), -0.4f});
         float day = smoothstepf(-0.1f, 0.12f, sunDir.y), night = 1.0f - day;
@@ -1174,7 +1237,16 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (tod >= 1) tod -= 1;
             helpT -= dt;
             victoryT += dt;
-            updatePlayer(dt);
+            if (menuOpen) {  // the world keeps running, but your hands and feet are busy with the menu
+                bool sk[256], skp[256];
+                memcpy(sk, keys, sizeof sk); memcpy(skp, keysPrev, sizeof skp);
+                memset(keys, 0, sizeof keys); memset(keysPrev, 0, sizeof keysPrev);
+                bool ml = mouseL, mr = mouseR;
+                mouseL = mouseR = false;
+                updatePlayer(dt);
+                memcpy(keys, sk, sizeof sk); memcpy(keysPrev, skp, sizeof skp);
+                mouseL = ml; mouseR = mr;
+            } else updatePlayer(dt);
             updateMobs(dt, night);
             updateBoss(dt);
             updateProjectiles(dt);

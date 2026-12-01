@@ -1388,12 +1388,12 @@ void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<int>& ids) {
     }
 }
 
-// ---------------- block texture atlas (procedural 8x8 tiles) ----------------
+// ---------------- block texture atlas (procedural 16x16 tiles) ----------------
 // Each texel is a colour multiplier stored at half scale (128 = 1.0) so tiles can both darken and brighten.
 void Renderer::createAtlas() {
     const int A = 256, T = 16;  // 16x16 tiles of 16x16 texels
     std::vector<uint8_t> px(A * A * 4, 128);
-    auto h = [](int x, int y, int t) { uint32_t v = (uint32_t)(x * 73856093) ^ (uint32_t)(y * 19349663) ^ (uint32_t)(t * 83492791); v ^= v >> 13; v *= 0x5bd1e995; v ^= v >> 15; return (v & 1023) / 1023.0f; };
+    auto h = [](int x, int y, int t) { uint32_t v = ((uint32_t)x * 73856093u) ^ ((uint32_t)y * 19349663u) ^ ((uint32_t)t * 83492791u); v ^= v >> 13; v *= 0x5bd1e995; v ^= v >> 15; return (v & 1023) / 1023.0f; };
     auto put = [&](int tile, int x, int y, float r, float g, float b, bool solid = true) {
         int tx = (tile % 16) * T + x, ty = (tile / 16) * T + y;
         uint8_t* p = &px[(ty * A + tx) * 4];
@@ -1478,6 +1478,35 @@ void Renderer::createAtlas() {
                         if (y >= 3 && y <= 5 && x >= 4 && x <= 11 && (x % 2 == 0)) v = 0.3f;
                     }
                     if (t == TL_FURNACE_TOP && x >= 5 && x <= 10 && y >= 5 && y <= 10) v = 0.55f;
+                    break;
+                }
+                case TL_COBBLE: {  // irregular rounded stones with dark gaps
+                    int row = y / 4, ox = (row % 2) * 2;
+                    int cx = (x + ox) / 4;
+                    bool gap = (y % 4 == 0) || ((x + ox) % 4 == 0 && h(cx, row, t + 3) > 0.35f);
+                    v = gap ? 0.5f : 0.78f + 0.32f * h(cx, row, t) + 0.1f * n;
+                    break;
+                }
+                case TL_SMOOTH_STONE: v = 0.95f + 0.06f * n; if (y == 0 || y == 15) v = 0.78f; if (x == 0 || x == 15) v = 0.86f; break;
+                case TL_CLAY: v = 0.92f + 0.12f * c; if (n > 0.95f) v = 0.82f; break;
+                case TL_GLASS: {
+                    solid = x == 0 || x == 15 || y == 0 || y == 15 || (x - y == 7 && x >= 9 && x <= 12) || (x - y == 9 && x >= 12 && x <= 13);
+                    v = (x == 0 || x == 15 || y == 0 || y == 15) ? 1.05f : 1.4f;
+                    break;
+                }
+                case TL_GRAVEL: v = n < 0.18f ? 0.45f : 0.6f + 0.55f * h(x / 2, y / 2, t) + 0.1f * n; break;
+                case TL_RED_BRICKS: {
+                    int row = y / 4;
+                    bool mortar = (y % 4) == 3 || ((x + (row % 2) * 4) % 8) == 0;
+                    if (mortar) { r = 1.4f; g = 2.2f; b = 2.3f; v = 0.72f; }  // pale mortar against the red tint
+                    else v = 0.85f + 0.12f * h((x + (row % 2) * 4) / 8, row, t) + 0.1f * n;
+                    break;
+                }
+                case TL_LADDER: {
+                    bool rail = x == 2 || x == 3 || x == 12 || x == 13;
+                    bool rung = (y % 4 == 1) && x > 3 && x < 12;
+                    solid = rail || rung;
+                    v = (rail ? (x == 2 || x == 12 ? 0.8f : 1.0f) : 0.95f) + 0.08f * n;
                     break;
                 }
                 case TL_TALLGRASS: {  // blades, tinted by the grass colour

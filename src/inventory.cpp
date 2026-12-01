@@ -16,7 +16,9 @@ int stackMax(int item) {
         return sh == SH_SLAB || sh == SH_STAIRS ? 99 : 16;
     }
     switch (item) {
-    case IT_SAND: case IT_PLANKS: case IT_BRICKS: return 99;
+    case IT_SAND: case IT_PLANKS: case IT_BRICKS: case IT_COBBLE: case IT_SMOOTH_STONE: case IT_CLAY: case IT_GLASS: case IT_GRAVEL: case IT_RED_BRICKS: return 99;
+    case IT_STICK: return 64;
+    case IT_BUCKET: case IT_WATER_BUCKET: return 1;
     case IT_RAW_COPPER: case IT_RAW_IRON: case IT_RAW_GOLD: return 50;
     case IT_WOOD: case IT_STONE: case IT_DIRT: return 99;
     case IT_COPPER: case IT_IRON: case IT_GOLD: case IT_GEL: return 50;
@@ -168,12 +170,17 @@ int smeltResult(int item) {
     case IT_RAW_COPPER: return IT_COPPER;
     case IT_RAW_IRON: return IT_IRON;
     case IT_RAW_GOLD: return IT_GOLD;
+    case IT_COBBLE: return IT_STONE;        // cobblestone -> stone
+    case IT_STONE: return IT_SMOOTH_STONE;  // stone -> smooth stone
+    case IT_CLAY: return IT_RED_BRICKS;     // clay -> bricks
+    case IT_SAND: return IT_GLASS;          // sand -> glass
     default: return -1;
     }
 }
 float fuelTime(int item) {
     if (item == IT_WOOD) return 15.0f;   // a log smelts 5 items
     if (item == IT_PLANKS) return 4.5f;  // a plank smelts 1.5
+    if (item == IT_STICK) return 2.25f;
     return 0;
 }
 // Furnaces keep working while you're away: burn fuel while there is something to smelt.

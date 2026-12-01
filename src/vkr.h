@@ -26,7 +26,8 @@ enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL
             TL_ORE_COPPER, TL_ORE_IRON, TL_ORE_GOLD, TL_ORE_CRYSTAL, TL_ORE_RUBY,
             // cut-out plant sprites (alpha 0 = empty)
             TL_TALLGRASS, TL_FLOWER_YELLOW, TL_FLOWER_RED, TL_FLOWER_PURPLE, TL_FLOWER_WHITE, TL_FLOWER_ORANGE, TL_FLOWER_BLUE, TL_BUSH, TL_REED,
-            TL_FURNACE_SIDE, TL_FURNACE_FRONT, TL_FURNACE_TOP, TL_COUNT };
+            TL_FURNACE_SIDE, TL_FURNACE_FRONT, TL_FURNACE_TOP,
+            TL_COBBLE, TL_SMOOTH_STONE, TL_CLAY, TL_GLASS, TL_GRAVEL, TL_RED_BRICKS, TL_LADDER, TL_COUNT };
 // mat: x = gloss (0..1), y = reflectivity, z = emissive, w = material type (0 solid, 1 water, 2 terrain)
 struct Instance { float m[16]; float col[4]; float mat[4]; };
 struct HudVert { float x, y, u, v, r, g, b, a; };

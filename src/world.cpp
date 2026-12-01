@@ -5,14 +5,18 @@
 
 const char* BIOME_NAMES[BIOME_COUNT] = {"Meadows", "Forest", "Red Desert", "Highlands", "Snowcaps"};
 const char* ITEM_NAMES[IT_COUNT] = {"Wood", "Stone", "Copper ingot", "Iron ingot", "Gold ingot", "Crystal", "Ruby", "Gel", "Berry", "Dirt", "Sand", "Planks", "Stone bricks",
-                                       "Raw copper", "Raw iron", "Raw gold"};
+                                       "Raw copper", "Raw iron", "Raw gold",
+                                       "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks", "Stick", "Bucket", "Water bucket"};
 const char* BLOCK_NAMES[B_COUNT] = {"Air", "Grass", "Dirt", "Sand", "Red sand", "Stone", "Snow", "Planks", "Stone bricks", "Log",
                                     "Leaves", "Birch leaves", "Pine needles", "Birch log", "Redwood log", "Palm log", "Cactus",
-                                    "Copper ore", "Iron ore", "Gold ore", "Crystal ore", "Ruby ore"};
+                                    "Copper ore", "Iron ore", "Gold ore", "Crystal ore", "Ruby ore",
+                                    "Cobblestone", "Smooth stone", "Clay", "Glass", "Gravel", "Bricks"};
 const v3 ITEM_COLORS[IT_COUNT] = {{0.55f, 0.36f, 0.2f}, {0.6f, 0.6f, 0.62f}, {0.9f, 0.48f, 0.25f}, {0.75f, 0.78f, 0.85f},
                                   {1.0f, 0.8f, 0.2f},   {0.35f, 0.9f, 1.0f},  {1.0f, 0.15f, 0.3f},  {0.5f, 1.0f, 0.4f}, {0.85f, 0.2f, 0.55f}, {0.45f, 0.33f, 0.22f},
                                   {0.86f, 0.78f, 0.55f}, {0.72f, 0.53f, 0.32f}, {0.55f, 0.55f, 0.58f},
-                                  {0.75f, 0.42f, 0.25f}, {0.72f, 0.62f, 0.55f}, {0.85f, 0.7f, 0.25f}};
+                                  {0.75f, 0.42f, 0.25f}, {0.72f, 0.62f, 0.55f}, {0.85f, 0.7f, 0.25f},
+                                  {0.5f, 0.49f, 0.47f}, {0.62f, 0.62f, 0.62f}, {0.62f, 0.64f, 0.7f}, {0.8f, 0.92f, 1.0f}, {0.52f, 0.5f, 0.48f},
+                                  {0.62f, 0.3f, 0.24f}, {0.55f, 0.38f, 0.2f}, {0.72f, 0.74f, 0.78f}, {0.3f, 0.5f, 0.95f}};
 //                                   name              hp  rad   hitH  hard item       yield tier tree
 const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD, 3, 5, 0, true},
                                     {"Oak tree", 30, 1.6f, 2.8f, 1.0f, IT_WOOD, 4, 6, 0, true},
@@ -22,7 +26,7 @@ const ResDef RES_DEFS[RES_COUNT] = {{"Pine tree", 30, 1.3f, 2.5f, 1.0f, IT_WOOD,
                                     {"Cactus", 18, 1.0f, 1.5f, 0.8f, IT_WOOD, 1, 3, 0, true},
                                     {"Snowy pine", 34, 1.3f, 2.5f, 1.0f, IT_WOOD, 3, 5, 0, true},
                                     {"Berry bush", 10, 1.0f, 0.6f, 0.5f, IT_BERRY, 2, 4, 0, false},
-                                    {"Boulder", 40, 1.1f, 0.6f, 1.5f, IT_STONE, 3, 5, 0, false},
+                                    {"Boulder", 40, 1.1f, 0.6f, 1.5f, IT_COBBLE, 3, 5, 0, false},
                                     {"Copper vein", 36, 1.1f, 0.6f, 2.0f, IT_COPPER, 2, 4, 1, false},
                                     {"Iron vein", 40, 1.1f, 0.6f, 3.0f, IT_IRON, 2, 4, 2, false},
                                     {"Gold vein", 40, 1.1f, 0.6f, 3.0f, IT_GOLD, 2, 3, 3, false},
@@ -206,7 +210,8 @@ int oreTier(uint8_t b) {
 // Ore veins inside stone: blobs from 3D noise, the ore type picked per 4x4x4 cell and by depth below the surface.
 static uint8_t stoneOrOre(int bx, int by, int bz, int depth) {
     float n = vnoise3(bx * 0.42f, by * 0.42f, bz * 0.42f, 6061);
-    if (n < 0.74f) return B_STONE;
+    if (n < 0.62f) return B_STONE;
+    if (n < 0.74f) return vhash3(bx >> 3, by >> 3, bz >> 3, 6063) < 0.08f ? (uint8_t)B_GRAVEL : (uint8_t)B_STONE;  // gravel pockets
     float r = vhash3(bx >> 2, by >> 2, bz >> 2, 6062);
     if (depth >= 14 && r < 0.12f) return B_RUBY_ORE;
     if (depth >= 10 && r < 0.26f) return B_CRYSTAL_ORE;
@@ -219,10 +224,20 @@ static uint8_t procBlock(int bx, int by, int bz, int top) {
     if (caveAt(bx, by, bz, top)) return B_AIR;
     if (by == top - 1) {
         uint8_t s = surfaceType(bx, bz, top);
+        if (s == B_SAND && top * VOX < 1.0f) {  // sea and lake beds
+            float p = perlin(bx * 0.09f, bz * 0.09f, 4711);
+            if (p > 0.28f) return B_CLAY;
+            if (p < -0.32f) return B_GRAVEL;
+        }
         return s == B_STONE ? stoneOrOre(bx, by, bz, 1) : s;  // bare rock (mountain sides) can show ore
     }
     if (by >= top - 4) {
         uint8_t s = surfaceType(bx, bz, top);
+        if (s == B_SAND && top * VOX < 1.0f && by >= top - 2) {  // lake and sea beds: patches of clay and gravel under the sand
+            float p = perlin(bx * 0.09f, bz * 0.09f, 4711);
+            if (p > 0.28f) return B_CLAY;
+            if (p < -0.32f) return B_GRAVEL;
+        }
         if (s == B_SAND || s == B_REDSAND) return s;
         if (s == B_STONE || s == B_SNOW) return stoneOrOre(bx, by, bz, top - by);
         return B_DIRT;
@@ -523,6 +538,12 @@ v3 blockBaseColor(uint8_t t) {
     case B_PALM_LOG: return v3{0.55f, 0.42f, 0.28f};
     case B_CACTUS: return v3{0.25f, 0.5f, 0.25f};
     case B_COPPER_ORE: case B_IRON_ORE: case B_GOLD_ORE: case B_CRYSTAL_ORE: case B_RUBY_ORE: return v3{0.5f, 0.48f, 0.46f};
+    case B_COBBLE: return v3{0.5f, 0.49f, 0.47f};
+    case B_SMOOTH_STONE: return v3{0.6f, 0.6f, 0.6f};
+    case B_CLAY: return v3{0.6f, 0.62f, 0.68f};
+    case B_GLASS: return v3{0.85f, 0.95f, 1.0f};
+    case B_GRAVEL: return v3{0.52f, 0.5f, 0.48f};
+    case B_RED_BRICKS: return v3{0.62f, 0.3f, 0.24f};
     default: return v3{0.5f, 0.48f, 0.46f};
     }
 }
@@ -545,6 +566,12 @@ int blockTile(uint8_t t, int f) {
     case B_GOLD_ORE: return TL_ORE_GOLD;
     case B_CRYSTAL_ORE: return TL_ORE_CRYSTAL;
     case B_RUBY_ORE: return TL_ORE_RUBY;
+    case B_COBBLE: return TL_COBBLE;
+    case B_SMOOTH_STONE: return TL_SMOOTH_STONE;
+    case B_CLAY: return TL_CLAY;
+    case B_GLASS: return TL_GLASS;
+    case B_GRAVEL: return TL_GRAVEL;
+    case B_RED_BRICKS: return TL_RED_BRICKS;
     default: return TL_STONE;
     }
 }
@@ -552,6 +579,12 @@ uint8_t itemBlock(int item) {
     switch (item) {
     case IT_DIRT: return B_DIRT;
     case IT_STONE: return B_STONE;
+    case IT_COBBLE: return B_COBBLE;
+    case IT_SMOOTH_STONE: return B_SMOOTH_STONE;
+    case IT_CLAY: return B_CLAY;
+    case IT_GLASS: return B_GLASS;
+    case IT_GRAVEL: return B_GRAVEL;
+    case IT_RED_BRICKS: return B_RED_BRICKS;
     case IT_SAND: return B_SAND;
     case IT_PLANKS: return B_PLANKS;
     case IT_BRICKS: return B_BRICKS;
@@ -563,7 +596,13 @@ int blockItem(uint8_t b) {
     switch (b) {
     case B_GRASS: case B_DIRT: return IT_DIRT;
     case B_SAND: case B_REDSAND: return IT_SAND;
-    case B_STONE: return IT_STONE;
+    case B_STONE: return IT_COBBLE;  // stone breaks into cobblestone
+    case B_COBBLE: return IT_COBBLE;
+    case B_SMOOTH_STONE: return IT_SMOOTH_STONE;
+    case B_CLAY: return IT_CLAY;
+    case B_GLASS: return IT_GLASS;
+    case B_GRAVEL: return IT_GRAVEL;
+    case B_RED_BRICKS: return IT_RED_BRICKS;
     case B_PLANKS: return IT_PLANKS;
     case B_BRICKS: return IT_BRICKS;
     case B_LOG: case B_BIRCH_LOG: case B_REDWOOD_LOG: case B_PALM_LOG: return IT_WOOD;
@@ -664,7 +703,10 @@ void World::genMesh(Chunk& c, Renderer& r, int lod) {
                     float X0 = bx * VOX, X1 = X0 + VOX, Y0 = y * VOX, Y1 = Y0 + VOX, Z0 = bz * VOX, Z1 = Z0 + VOX;
                     for (int f = 0; f < 6; f++) {
                         int ni = i + FN[f][0], nj = j + FN[f][2], ny = y + FN[f][1];
-                        if (solid(ni, nj, ny)) continue;
+                        {  // glass doesn't hide what's behind it (but glass-to-glass faces are skipped)
+                            uint8_t nt = ny < y0 ? (uint8_t)B_STONE : ny > y1 ? (uint8_t)B_AIR : T[idx(ni, nj, ny)];
+                            if (nt != B_AIR && (nt != B_GLASS || t == B_GLASS)) continue;
+                        }
                         v3 n{(float)FN[f][0], (float)FN[f][1], (float)FN[f][2]};
                         v3 col = blockColor(t, bx, y, bz, g);
                         // grass blocks: green top, dirt sides (the texture adds the green fringe); snow sides are stone

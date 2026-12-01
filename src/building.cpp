@@ -8,14 +8,14 @@
 #define COST(w, s, cu, fe, au, cr, ru, gel) {w, s, cu, fe, au, cr, ru, gel, 0}
 // Placeable items that are not full cubes. Indices are stored in saves (v9+).
 enum PieceIdx { P_PLANK_SLAB, P_PLANK_STAIRS, P_BRICK_SLAB, P_BRICK_STAIRS, P_STONE_SLAB, P_STONE_STAIRS, P_WOOD_DOOR, P_STONE_DOOR,
-                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE };
+                P_CHEST, P_CAMPFIRE, P_BED, P_LAMP, P_WORKBENCH, P_FORGE, P_ANVIL, P_TABLE, P_FURNACE, P_TORCH, P_LADDER };
 const PieceDef PIECES[] = {
     {"Plank slab", SH_SLAB, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Plank stairs", SH_STAIRS, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Brick slab", SH_SLAB, {0.5f, 0.5f, 0.52f}, TL_BRICKS, 0},
     {"Brick stairs", SH_STAIRS, {0.5f, 0.5f, 0.52f}, TL_BRICKS, 0},
-    {"Stone slab", SH_SLAB, {0.5f, 0.48f, 0.46f}, TL_STONE, 0},
-    {"Stone stairs", SH_STAIRS, {0.5f, 0.48f, 0.46f}, TL_STONE, 0},
+    {"Cobblestone slab", SH_SLAB, {0.5f, 0.49f, 0.47f}, TL_COBBLE, 0},
+    {"Cobblestone stairs", SH_STAIRS, {0.5f, 0.49f, 0.47f}, TL_COBBLE, 0},
     {"Wood door", SH_DOOR, {0.55f, 0.38f, 0.22f}, -1, 0},
     {"Stone door", SH_DOOR, {0.55f, 0.55f, 0.58f}, -1, 0},
     {"Chest", SH_CHEST, {0.62f, 0.42f, 0.24f}, TL_CHEST_SIDE, 0},
@@ -27,6 +27,8 @@ const PieceDef PIECES[] = {
     {"Arcane Anvil", SH_ANVIL, {0.25f, 0.22f, 0.3f}, -1, 2},
     {"Crafting table", SH_TABLE, {0.66f, 0.48f, 0.29f}, TL_PLANKS, 0},
     {"Furnace", SH_FURNACE, {0.5f, 0.48f, 0.46f}, TL_FURNACE_SIDE, 0},
+    {"Torch", SH_TORCH, {1.0f, 0.75f, 0.35f}, -1, 0},
+    {"Ladder", SH_LADDER, {0.62f, 0.44f, 0.26f}, TL_LADDER, 0},
 };
 const int PIECE_COUNT = sizeof(PIECES) / sizeof(PIECES[0]);
 
@@ -153,6 +155,21 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
     case SH_CHEST: out.push_back({o + v3{0.12f, 0, 0.12f}, o + v3{1.88f, 1.76f, 1.88f}}); break;
     case SH_TABLE: out.push_back({o, o + v3{2, 2, 2}}); break;
     case SH_FURNACE: out.push_back({o, o + v3{2, 2, 2}}); break;
+    case SH_TORCH:
+        if (p.rot >= 4) out.push_back({o + v3{0.82f, 0, 0.82f}, o + v3{1.18f, 1.3f, 1.18f}});
+        else {
+            v3 n = wallNormal(p.rot), c = o + v3{1, 0.95f, 1} - n * 0.72f;
+            out.push_back({c - v3{0.2f, 0.5f, 0.2f}, c + v3{0.2f, 0.5f, 0.2f}});
+        }
+        break;
+    case SH_LADDER: {
+        v3 n = wallNormal(p.rot);
+        v3 mn{0, 0, 0}, mx{2, 2, 2};
+        if (n.x > 0.5f) mx.x = 0.2f; else if (n.x < -0.5f) mn.x = 1.8f;
+        else if (n.z > 0.5f) mx.z = 0.2f; else mn.z = 1.8f;
+        out.push_back({o + mn, o + mx});
+        break;
+    }
     default: break;
     }
 }
@@ -160,6 +177,8 @@ void pieceBoxes(const Piece& p, std::vector<Box>& out) {
 void gatherBoxes(v3 p, float rad, std::vector<Box>& out) {
     for (auto& pc : pieces) {
         v3 c = pieceCenter(pc);
+        PieceShape sh = PIECES[pc.def].shape;
+        if (sh == SH_TORCH || sh == SH_LADDER) continue;  // no collision: walk through torches, climb ladders
         if (std::fabs(c.x - p.x) < rad + 2 && std::fabs(c.z - p.z) < rad + 2) pieceBoxes(pc, out);
     }
     W.forNearbyRuins(p, rad + 12, [&](Ruin& r) { ruinBoxes(r, out); });
@@ -278,21 +297,24 @@ bool recipeUnlocked(int i) {
 }
 // Shaped recipes. Pattern rows are separated by '/', '.' is an empty cell. The pattern's size decides the grid
 // it needs: 1x1 in the inventory, 2x2 at a Crafting table, 3x3 at a Crafting bench. Mirrored shapes also match.
-// Letters: L log  P planks  S stone  B stone bricks  C copper  I iron  G gold  X crystal  R ruby  E gel  Y berry  D dirt  A sand
+// Letters: L log  P planks  K stick  S cobblestone  T stone  B stone bricks  C copper  I iron  G gold  X crystal  R ruby  E gel  Y berry  D dirt  A sand
 #define PI_(i) (ID_PIECE + (i))
 Recipe RECIPES[] = {
     {"Planks x4", "Any log", ST_HAND, "L", RK_ITEM, IT_PLANKS, 0, 4},
     {"Crafting table", "Place it and RMB: 2x2 crafting", ST_HAND, "P", RK_ITEM, PI_(P_TABLE), 0, 1},
-    {"Stick", "Weak weapon, harvests a bit faster than a hand", ST_HAND, "P/P", RK_TOOL, T_STICK, 0},
+    {"Sticks x4", "Handles for tools, torches and ladders", ST_HAND, "P/P", RK_ITEM, IT_STICK, 0, 4},
+    {"Torch x4", "Light. Goes on floors and walls", ST_HAND, "L/K", RK_ITEM, PI_(P_TORCH), 0, 4},
     {"Crafting bench", "Place it and RMB: 3x3 crafting", ST_HAND, "PP/PP", RK_ITEM, PI_(P_WORKBENCH), 0, 1},
     {"Lamp x2", "Light that keeps monsters away", ST_HAND, "E/L", RK_ITEM, PI_(P_LAMP), 0, 2},
     {"Campfire", "Repels mobs", ST_HAND, "LL/SS", RK_ITEM, PI_(P_CAMPFIRE), 0, 1},
-    {"Stone bricks x4", "Building block", ST_HAND, "SS/SS", RK_ITEM, IT_BRICKS, 0, 4},
+    {"Stone bricks x4", "From smelted stone", ST_HAND, "TT/TT", RK_ITEM, IT_BRICKS, 0, 4},
+    {"Ladder x3", "Climb with W / Space", ST_HAND, "K.K/KKK/K.K", RK_ITEM, PI_(P_LADDER), 0, 3},
+    {"Bucket", "Scoop up water (RMB)", ST_HAND, "I.I/.I.", RK_ITEM, IT_BUCKET, 0, 1},
     {"Chest", "Stores 50 stacks", ST_HAND, "PPP/P.P/PPP", RK_ITEM, PI_(P_CHEST), 0, 1},
     {"Plank slab x6", "Half block", ST_HAND, "PPP", RK_ITEM, PI_(P_PLANK_SLAB), 0, 6},
     {"Plank stairs x4", "", ST_HAND, "P../PP./PPP", RK_ITEM, PI_(P_PLANK_STAIRS), 0, 4},
-    {"Stone slab x6", "Half block", ST_HAND, "SSS", RK_ITEM, PI_(P_STONE_SLAB), 0, 6},
-    {"Stone stairs x4", "", ST_HAND, "S../SS./SSS", RK_ITEM, PI_(P_STONE_STAIRS), 0, 4},
+    {"Cobblestone slab x6", "Half block", ST_HAND, "SSS", RK_ITEM, PI_(P_STONE_SLAB), 0, 6},
+    {"Cobblestone stairs x4", "", ST_HAND, "S../SS./SSS", RK_ITEM, PI_(P_STONE_STAIRS), 0, 4},
     {"Brick slab x6", "Half block", ST_HAND, "BBB", RK_ITEM, PI_(P_BRICK_SLAB), 0, 6},
     {"Brick stairs x4", "", ST_HAND, "B../BB./BBB", RK_ITEM, PI_(P_BRICK_STAIRS), 0, 4},
     {"Wood door", "Two blocks tall, RMB / F", ST_HAND, "PP/PP/PP", RK_ITEM, PI_(P_WOOD_DOOR), 0, 1},
@@ -302,24 +324,24 @@ Recipe RECIPES[] = {
     {"Shears", "Collect grass, flowers, bushes and reeds", ST_HAND, "I./.I", RK_TOOL, T_SHEARS, 0},
     {"Forge", "Copper and iron gear are made next to it", ST_HAND, "SSS/C.C/SSS", RK_ITEM, PI_(P_FORGE), 0, 1},
     {"Arcane Anvil", "Crystal gear is made next to it", ST_FORGE, "III/.X./GGG", RK_ITEM, PI_(P_ANVIL), 2, 1},
-    {"Wooden Axe", "11 dmg, chops faster", ST_HAND, "PP/PP/.P", RK_TOOL, T_WOOD_AXE, 0},
-    {"Wooden Pick", "Digs stone faster (no ores)", ST_HAND, "PPP/.P./.P.", RK_TOOL, T_WOOD_PICK, 0},
-    {"Wooden Sword", "16 dmg", ST_HAND, "P/P/P", RK_TOOL, T_WOOD_SWORD, 0},
-    {"Stone Axe", "16 dmg, fast on wood", ST_HAND, "SS/SP/.P", RK_TOOL, T_STONE_AXE, 0},
-    {"Stone Pick", "Mines copper ore", ST_HAND, "SSS/.P./.P.", RK_TOOL, T_STONE_PICK, 0},
+    {"Wooden Axe", "11 dmg, chops faster", ST_HAND, "PP/PK/.K", RK_TOOL, T_WOOD_AXE, 0},
+    {"Wooden Pick", "Digs stone faster (no ores)", ST_HAND, "PPP/.K./.K.", RK_TOOL, T_WOOD_PICK, 0},
+    {"Wooden Sword", "16 dmg", ST_HAND, "P/P/K", RK_TOOL, T_WOOD_SWORD, 0},
+    {"Stone Axe", "16 dmg, fast on wood", ST_HAND, "SS/SK/.K", RK_TOOL, T_STONE_AXE, 0},
+    {"Stone Pick", "Mines copper ore", ST_HAND, "SSS/.K./.K.", RK_TOOL, T_STONE_PICK, 0},
     {"Gel Armor", "+20 max HP", ST_HAND, "E.E/EEE/EEE", RK_ARMOR, 1, 0},
     {"Gel Satchel", "Backpack 24 -> 32 slots", ST_HAND, "LEL/E.E/LEL", RK_PACK, HOTBAR + 32, 0},
-    {"Copper Sword", "28 dmg", ST_FORGE, "C/C/P", RK_TOOL, T_COPPER_SWORD, 0},
-    {"Copper Pick", "Mines iron ore", ST_FORGE, "CCC/.P./.P.", RK_TOOL, T_COPPER_PICK, 0},
+    {"Copper Sword", "28 dmg", ST_FORGE, "C/C/K", RK_TOOL, T_COPPER_SWORD, 0},
+    {"Copper Pick", "Mines iron ore", ST_FORGE, "CCC/.K./.K.", RK_TOOL, T_COPPER_PICK, 0},
     {"Copper Armor", "+45 max HP", ST_FORGE, "C.C/CEC/CCC", RK_ARMOR, 2, 0},
     {"Sprint Boots", "+25% move speed", ST_FORGE, "C.C/E.E", RK_SPRINT, 1, 0},
-    {"Iron Blade", "44 dmg", ST_FORGE, "I/I/C", RK_TOOL, T_IRON_BLADE, 1},
+    {"Iron Blade", "44 dmg", ST_FORGE, "I/I/K", RK_TOOL, T_IRON_BLADE, 1},
     {"Iron Drill", "Mines gold and crystal ore", ST_FORGE, "III/.I./.C.", RK_TOOL, T_IRON_DRILL, 1},
     {"Spark Blaster", "Ranged 18 dmg", ST_FORGE, "III/CE./C..", RK_TOOL, T_SPARK_BLASTER, 1},
     {"Iron Armor", "+80 max HP", ST_FORGE, "I.I/III/III", RK_ARMOR, 3, 1},
     {"Jump Boots", "Double jump", ST_FORGE, "I.I/E.E", RK_JUMP, 1, 1},
     {"Explorer's Pack", "Backpack 32 -> 40 slots", ST_FORGE, "ICI/E.E/ICI", RK_PACK, HOTBAR + 40, 1},
-    {"Crystal Drill", "Mines ruby ore", ST_ANVIL, "XXX/.I./.I.", RK_TOOL, T_CRYSTAL_DRILL, 2},
+    {"Crystal Drill", "Mines ruby ore", ST_ANVIL, "XXX/.K./.K.", RK_TOOL, T_CRYSTAL_DRILL, 2},
     {"Prism Lance", "Ranged 46 dmg, pierces", ST_ANVIL, ".R./XRX/.G.", RK_TOOL, T_PRISM_LANCE, 2},
     {"Crystal Armor", "+130 max HP", ST_ANVIL, "X.X/XRX/XXX", RK_ARMOR, 4, 2},
     {"Dash Boots", "Q to dash", ST_ANVIL, "X.X/E.E", RK_DASH, 1, 2},
@@ -328,7 +350,7 @@ const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 
 static int letterItem(char c) {
     switch (c) {
-    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_STONE; case 'B': return IT_BRICKS;
+    case 'L': return IT_WOOD; case 'P': return IT_PLANKS; case 'S': return IT_COBBLE; case 'T': return IT_STONE; case 'B': return IT_BRICKS; case 'K': return IT_STICK;
     case 'C': return IT_COPPER; case 'I': return IT_IRON; case 'G': return IT_GOLD; case 'X': return IT_CRYSTAL;
     case 'R': return IT_RUBY; case 'E': return IT_GEL; case 'Y': return IT_BERRY; case 'D': return IT_DIRT; case 'A': return IT_SAND;
     default: return -1;
@@ -663,6 +685,15 @@ void updateBuild(float dt, bool place) {
         }
         if (def->shape == SH_CHEST || def->shape == SH_FURNACE || isFurniture(g.def)) g.rot = (uint8_t)((q + 2) & 3);  // face the player
     }
+    bool mountOk = true;
+    if (def && (def->shape == SH_TORCH || def->shape == SH_LADDER)) {
+        int ni = -1;
+        for (int k = 0; k < 4; k++) { v3 w = wallNormal(k); if ((int)w.x == a.n[0] && (int)w.z == a.n[2] && a.n[1] == 0) ni = k; }
+        if (ni >= 0) g.rot = (uint8_t)ni;                                  // on the wall we aimed at
+        else if (def->shape == SH_TORCH && a.n[1] == 1) g.rot = 4;        // standing on a floor
+        else mountOk = false;                                              // ladders need a wall; torches can't hang from ceilings
+        if (a.piece) mountOk = false;                                      // only on real blocks
+    }
     ghost = g;
     ghostShow = true;
     ghostVoxel = vox != B_AIR;
@@ -681,7 +712,8 @@ void updateBuild(float dt, bool place) {
     for (auto& b : bx)
         if (b.mn.x < pb.mx.x && b.mx.x > pb.mn.x && b.mn.y < pb.mx.y && b.mx.y > pb.mn.y && b.mn.z < pb.mx.z && b.mx.z > pb.mn.z) blocksPlayer = true;
     bool reqOk = !def || def->req == 0 || (def->req == 2 && G.colossusHeart);
-    ghostValid = !occupied && !blocksPlayer && reqOk;
+    if (def && (def->shape == SH_TORCH || def->shape == SH_LADDER)) blocksPlayer = false;
+    ghostValid = !occupied && !blocksPlayer && reqOk && mountOk;
     if (!place || placeCd > 0) return;
     placeCd = 0.22f;
     if (!reqOk) { msg("Requires the Colossus Heart.", {1, 0.6f, 0.4f}); return; }
@@ -740,11 +772,11 @@ bool mineAimed(float dt) {
     if (a.piece) {
         pd = &PIECES[pieces[a.pidx].def];
         stony = pd->tile == TL_STONE || pd->tile == TL_BRICKS || pd->shape == SH_FORGE || pd->shape == SH_ANVIL || pd == &PIECES[P_STONE_DOOR];
-        hard = stony ? 1.4f : 0.8f;
+        hard = stony ? 1.4f : (pd->shape == SH_TORCH ? 0.05f : pd->shape == SH_LADDER ? 0.4f : 0.8f);
         name = pd->name;
     } else {
         type = blockAt(a.cell[0], a.cell[1], a.cell[2]);
-        stony = type == B_STONE || type == B_BRICKS || isOre(type);
+        stony = type == B_STONE || type == B_BRICKS || isOre(type) || type == B_COBBLE || type == B_SMOOTH_STONE || type == B_RED_BRICKS;
         if (oreTier(type) > t.tier) {
             static const char* need[5] = {"", "Needs a stone pickaxe", "Needs a copper pickaxe", "Needs an iron drill", "Needs a crystal drill"};
             hudHint = std::string(BLOCK_NAMES[type]) + ": " + need[oreTier(type)];
@@ -753,7 +785,7 @@ bool mineAimed(float dt) {
         }
         bool log = type == B_LOG || type == B_BIRCH_LOG || type == B_REDWOOD_LOG || type == B_PALM_LOG;
         bool leafy = type == B_LEAVES || type == B_BIRCH_LEAVES || type == B_NEEDLES;
-        hard = isOre(type) ? 2.0f : stony ? 1.6f : type == B_SNOW ? 0.35f : leafy ? 0.12f : type == B_CACTUS ? 0.4f : (log || type == B_PLANKS) ? 1.0f : 0.6f;
+        hard = isOre(type) ? 2.0f : stony ? 1.6f : type == B_SNOW ? 0.35f : leafy ? 0.12f : type == B_CACTUS ? 0.4f : type == B_GLASS ? 0.3f : (log || type == B_PLANKS) ? 1.0f : 0.6f;
         name = BLOCK_NAMES[type];
     }
     bool woody = !stony && (a.piece || type == B_LOG || type == B_BIRCH_LOG || type == B_REDWOOD_LOG || type == B_PALM_LOG || type == B_PLANKS);
@@ -815,7 +847,7 @@ void saveGame() {
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return;
-    uint32_t magic = 0x32595242, ver = 12;  // "BRY2"
+    uint32_t magic = 0x32595242, ver = 13;  // "BRY2"
     W1(f, magic);
     W1(f, ver);
     W1(f, P.pos); W1(f, P.yaw); W1(f, P.pitch); W1(f, P.hp);
@@ -870,7 +902,7 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0;
-    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 12;
+    bool ok = R1(f, magic) && R1(f, ver) && magic == 0x32595242 && ver >= 2 && ver <= 13;
     ok = ok && R1(f, P.pos) && R1(f, P.yaw) && R1(f, P.pitch) && R1(f, P.hp);
     if (ok && ver >= 3) ok = R1(f, spawnPoint) && R1(f, hasBedSpawn);
     ok = ok && R1(f, gtime) && R1(f, tod);
@@ -907,7 +939,7 @@ bool loadGame() {
         G.armor = o.armor; G.sprintBoots = o.sprintBoots; G.jumpBoots = o.jumpBoots; G.dashBoots = o.dashBoots;
         G.vitality = o.vitality; G.wardenCore = o.wardenCore; G.colossusHeart = o.colossusHeart; G.prismCrown = o.prismCrown;
     }
-    for (int i = 0; ok && i < (ver >= 12 ? (int)IT_COUNT : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
+    for (int i = 0; ok && i < (ver >= 13 ? (int)IT_COUNT : ver >= 12 ? 16 : ver >= 9 ? 13 : ver >= 7 ? 10 : 9); i++) ok = R1(f, inv[i]);
     ok = ok && R1(f, bossesBeaten);
     uint32_t n = 0;
     if (ok && R1(f, n)) {
