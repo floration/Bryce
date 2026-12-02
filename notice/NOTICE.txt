@@ -1,5 +1,5 @@
-v23 (ground variety, canyons, open flats)
-- Vegetation level now drives the ground: bare rock, gravel and limestone (about 9% of land), then grass, scattered trees, forest and dense forest.
-- Canyons turn to bare stone toward the floor, and their steps vary in height.
-- New open-flat districts (a few km across) of nearly level ground for building, away from mountains.
-Please playtest: the canyon at -37762, 1260, and look for bare rock patches and flat open land.
+v24 (new layers and irregularity pass)
+- New layers: vegetation (bare rock to rainforest giants), salt (salt flats in dry basins), soil pH, soil depth, rain and wind (the weather leans on them where you are), fungi.
+- Lakes are stretched and lobed; crags, terraces, ravines and creeks no longer follow the noise grid (no lens shapes or square corners).
+- Bare rock cut to about 5% of gentle ground; canyons about 1% of land.
+Please playtest: walk around spawn, look for salt flats and rainforest giants, and check the weather changes.
