@@ -531,9 +531,9 @@ Gen::River Gen::river(float x, float z) const {
     // (older ground winds more: its streams have had longer to meander)
     float age = drainCell(*this, (int)std::floor(x / RC), (int)std::floor(z / RC)).age;
     float mw = lerpf(70.0f, 160.0f, age);
-    float qx = x + (fbm(x / 230.0f, z / 230.0f, seed + 345, 2) - 0.5f) * mw + (vnoise(x / 60.0f, z / 60.0f, seed + 347) - 0.5f) * (8 + 18 * age)
+    float qx = x + (fbm(x / 230.0f, z / 230.0f, seed + 345, 2) - 0.5f) * mw + (fbm(x / 95.0f, z / 95.0f, seed + 358, 2) - 0.5f) * mw * 0.45f + (vnoise(x / 60.0f, z / 60.0f, seed + 347) - 0.5f) * (8 + 18 * age)
                  + (vnoise(x / 14.0f, z / 14.0f, seed + 349) - 0.5f) * 5;  // (ragged banks up close)
-    float qz = z + (fbm(x / 230.0f + 3.7f, z / 230.0f, seed + 346, 2) - 0.5f) * mw + (vnoise(x / 60.0f + 1.3f, z / 60.0f, seed + 348) - 0.5f) * (8 + 18 * age)
+    float qz = z + (fbm(x / 230.0f + 3.7f, z / 230.0f, seed + 346, 2) - 0.5f) * mw + (fbm(x / 95.0f + 2.2f, z / 95.0f, seed + 359, 2) - 0.5f) * mw * 0.45f + (vnoise(x / 60.0f + 1.3f, z / 60.0f, seed + 348) - 0.5f) * (8 + 18 * age)
                  + (vnoise(x / 14.0f + 5.1f, z / 14.0f, seed + 350) - 0.5f) * 5;
     int ci = (int)std::floor(qx / RC), cj = (int)std::floor(qz / RC);
     // old ground: more creeks (they show with less land behind them) and narrower, deeper rivers; young ground:
@@ -824,8 +824,14 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     if (tm > 0 && r - mountAdd > 2) {
         float hr = r - mountAdd;  // (the hills only)
         float step = 9 + 14 * vnoise(x / 300.0f, z / 300.0f, g.seed + 96);
-        float t = hr / step, f = t - std::floor(t);
-        float rt = (std::floor(t) + smoothstepf(0.6f, 0.7f, f)) * step;
+        // (uneven: benches of different heights, the risers sharp in places and slumped in others, the bench
+        // lines wandering up and down along the slope)
+        float wob = (fbm(x / 150.0f, z / 150.0f, g.seed + 97, 2) - 0.5f) * 0.7f;
+        float t = hr / step + wob;
+        t += (vnoise(t * 0.9f, 1.5f, g.seed + 98) - 0.5f) * 0.62f;
+        float f = t - std::floor(t);
+        float c0 = lerpf(0.45f, 0.72f, vnoise(x / 90.0f, z / 90.0f, g.seed + 99));
+        float rt = (std::floor(t) + smoothstepf(c0, c0 + lerpf(0.06f, 0.25f, vnoise(std::floor(t) * 2.3f, 0.5f, g.seed + 101)), f) - wob) * step;
         r = mountAdd + lerpf(hr, rt, tm);
     }
     // spire clusters: rare groups of 3-5 tall needles of rock (cells 480 across, about one in eight has one)
@@ -862,6 +868,8 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
 
 // Cuts into the land: fjords (sea inlets winding into coastal mountains), ravines (narrow, sheer, tens of blocks
 // deep) and sinkholes (round shafts; below the sea they fill as pools). Away from the start.
+struct RockColumn { int province; float tilt; uint32_t layerSeed; };
+static RockColumn rockColumn(const Gen& g, int x, int z);
 static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     const float d = 1e9f;  // (no special start area)
     // fjords: where the coast meets uplift, channels along a noise contour run in from the sea
@@ -906,10 +914,13 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     }
     // sinkholes: about one in five 160-block cells has a round shaft 4-11 across, 25-70 deep
     int cx = (int)std::floor(x / 160.0f), cz = (int)std::floor(z / 160.0f);
-    if (rnd(cx, cz, g.seed + 121) < g.k.sinkhole_chance) {
+    // (mostly in the layered sedimentary rock, where limestone dissolves; a few elsewhere)
+    if (rnd(cx, cz, g.seed + 121) < g.k.sinkhole_chance * (rockColumn(g, cx * 160 + 80, cz * 160 + 80).province == 2 ? 1.6f : 0.2f)) {
         float sx = cx * 160 + 24 + rnd(cx, cz, g.seed + 122) * 112, sz = cz * 160 + 24 + rnd(cx, cz, g.seed + 123) * 112;
         float rad = 4 + 7 * rnd(cx, cz, g.seed + 124);
-        float dd = std::sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz)) + (vnoise(x / 3.0f, z / 3.0f, g.seed + 125) - 0.5f) * 2.0f +
+        float an = rnd(cx, cz, g.seed + 128) * 6.2832f, el = 1 + rnd(cx, cz, g.seed + 129) * 0.9f;
+        float ux = (x - sx) * std::cos(an) + (z - sz) * std::sin(an), uz = -(x - sx) * std::sin(an) + (z - sz) * std::cos(an);
+        float dd = std::sqrt(ux * ux / el + uz * uz * el) + (vnoise(x / 3.0f, z / 3.0f, g.seed + 125) - 0.5f) * 2.0f +
                    (vnoise(x / 9.0f, z / 9.0f, g.seed + 127) - 0.5f) * rad * 0.8f;  // ragged, not a perfect circle
         if (dd < rad + 6 && base > SEA + 4) {
             float depth = 25 + 45 * rnd(cx, cz, g.seed + 126);
@@ -1348,7 +1359,6 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
 // ---------------- bedrock ----------------
 // Provinces a few kilometres across: granite; plain stone; sedimentary strata (sandstone, limestone, slate and
 // stone in layers 6-14 thick that dip across the land, so a cliff shows bands); and rare basalt fields.
-struct RockColumn { int province; float tilt; uint32_t layerSeed; };
 static RockColumn rockColumn(const Gen& g, int x, int z) {
     RockColumn r;
     float p = fbm(x / 2400.0f + 11.0f, z / 2400.0f - 5.0f, g.seed + 301, 2);
