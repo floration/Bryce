@@ -50,14 +50,24 @@ struct Chunk {
     int minGround = 0, maxTop = 0;  // generated range: lowest ground, highest ground/water/tree top
     bool edited = false;
     bool meshDirty = true;
+    bool meshDeep = false;       // the mesh includes the caves under the ground (built near the player only)
     int mesh = -1;               // renderer mesh id (owned by mesh.cpp), -1 none: solid faces
+    int meshOre = -1;            // ore faces only, for the spectator's ore view
+    uint32_t oreQuads = 0;
     int meshCut = -1;            // plants and other cut-out sprites (drawn with a slower shader)
     void markDirty(int) { meshDirty = true; }  // (per section, should meshing ever go per section)
 };
 
 // Terrain generation (gen.cpp).
+enum Biome : uint8_t { BI_MEADOW, BI_FOREST, BI_TAIGA, BI_HEATH, BI_MARSH, BI_SAVANNA, BI_DESERT, BI_TUNDRA, BI_WARM_FOREST };
+constexpr int CAVE_DEPTH = 180;  // caves wind through the top this many blocks under the ground
 struct Gen {
     uint32_t seed = 1;
+    int biome(float x, float z, float h) const;    // climate (temperature, moisture, height) -> biome
+    // The blocks at a column's surface: top block, the soil under it and how deep that soil goes.
+    void surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const;
+    float treeChance(float x, float z, float h, uint8_t& leaf) const;  // 0..1 forest cover, and its leaves
+    uint8_t rockAt(int x, int y, int z) const;     // the bedrock (named rock, in provinces and tilted strata)
     float riverX(float z) const;                   // river centre line
     float riverLevel(float z) const;               // the river's water surface (falls towards the sea)
     float landBase(float x, float z) const;        // broad lowland level (below 0: ocean)

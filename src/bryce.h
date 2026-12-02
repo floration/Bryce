@@ -95,6 +95,8 @@ bool lodReady();                           // every level built and nothing pend
 bool meshChunks(float budgetMs);    // build meshes for dirty chunks near the player, up to budgetMs of work; true: all built
 void freeAllMeshes();
 void collectChunkSlots(std::vector<TDraw>& out, std::vector<TDraw>& cut);  // terrain in view, nearest first
+void collectOreSlots(std::vector<TDraw>& out);  // ore faces only (the spectator's ore view)
+extern bool g_xray;
 bool distantVisible();             // false when shut in where no distant terrain can be seen
 void drawModels();                  // stations, drops, held item, break overlay, water
 // ---------------- ui.cpp ----------------

@@ -10,6 +10,8 @@ enum Tex : uint8_t {
     TX_GRASS_TOP = 0, TX_GRASS_SIDE, TX_DIRT, TX_STONE, TX_SAND, TX_GRAVEL, TX_CLAY, TX_COBBLE,
     TX_LOG_SIDE, TX_LOG_TOP, TX_BIRCH_SIDE, TX_PINE_SIDE, TX_LEAVES, TX_BIRCH_LEAVES, TX_NEEDLES, TX_PLANKS,
     TX_BEDROCK, TX_WATER, TX_TALLGRASS, TX_REEDS, TX_LOOSE_STONES, TX_FLINT_PEBBLES, TX_STICKS, TX_SNOW,
+    TX_GRANITE, TX_LIMESTONE, TX_SANDSTONE, TX_SLATE, TX_BASALT, TX_COAL_ORE, TX_COPPER_ORE, TX_TIN_ORE,
+    TX_IRON_ORE, TX_MUD, TX_DRY_GRASS_TOP, TX_DRY_GRASS_SIDE,
     TX_COUNT
 };
 
@@ -22,6 +24,10 @@ enum Block : uint8_t {
     // stations and other model blocks: one cell, drawn as a model, their state lives at the block (see station.h)
     B_STUDY, B_POTBENCH, B_RACK, B_KILN, B_PILE, B_PINBOARD,
     B_SNOW,  // packed snow capping the high ground
+    // named rock (bedrock provinces and strata), the first ores, and soils of other biomes
+    B_GRANITE, B_LIMESTONE, B_SANDSTONE, B_SLATE, B_BASALT,
+    B_COAL_ORE, B_COPPER_ORE, B_TIN_ORE, B_IRON_ORE,
+    B_MUD, B_DRY_GRASS,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -46,6 +52,8 @@ inline bool isLeaves(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES ||
 inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG; }
 inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
+inline bool isOre(uint8_t b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
+inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT); }
 // Blocks the player can stand inside (air, water, ground cover).
 inline bool passable(uint8_t b) { return !solidBlock(b); }
 

@@ -230,17 +230,20 @@ static void frame(float dt) {
     bool under = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)) == B_WATER;
     if (under) { for (auto& h : U.horizon) h = {0.04f, 0.15f, 0.21f, 1}; U.fogCol = {0.04f, 0.15f, 0.21f, 1}; }
     float daylight = (0.2f + 0.8f * (1.0f - night)) * (1.0f - 0.25f * g_overcast);
-    U.lightInfo = {0, 1, daylight, 0};
+    U.lightInfo = {0, 1, daylight, g_xray ? 1.0f : g_spectator ? 0.55f : 0.0f};  // w: the spectator sees in the dark
     U.shadow = {0, 1, 1, 0};
     U.params = {(float)g_time, under ? 0.08f : 0.00009f * (1.0f + 12.0f * g_rain), (float)R.width, (float)R.height};
     // scene
     DL.clear();
     static std::vector<TDraw> slots, cutSlots, lods;
     slots.clear(); cutSlots.clear(); lods.clear();
-    collectChunkSlots(slots, cutSlots);
     lodUpdate(fdiv((int)std::floor(PL.pos.x), CS), fdiv((int)std::floor(PL.pos.z), CS), g_viewChunks);
-    if (distantVisible()) lodSlots(lods, U.vpFar);
-    drawModels();
+    if (g_xray) collectOreSlots(slots);  // the ore view: ores only, everything else invisible
+    else {
+        collectChunkSlots(slots, cutSlots);
+        if (distantVisible()) lodSlots(lods, U.vpFar);
+        drawModels();
+    }
     drawUI(dt);
     static std::vector<TDraw> none;
     g_slotsDrawn = slots.size();
@@ -293,6 +296,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
     loadSettings();
     if (g_smoke) { R.vsync = false; g_spectator = false; }
+    if (strstr(cmdLine, "-xray")) g_spectator = g_xray = true;      // start in the ore view
+    if (strstr(cmdLine, "-nightvision")) g_spectator = true;        // (shots: spectator's sight in the dark)
     if (!R.init(g_hwnd, hi, validate)) return 1;
     pot::loadTuning((g_dir + "pottery.cfg").c_str());
 
@@ -309,6 +314,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     // the world around has finished meshing (or at the frame limit).
     bool shotMode = !shotPath.empty();
     v3 shotPos = PL.pos;
+    if (const char* t = strstr(cmdLine, "-at ")) {  // a shot somewhere else: -at X Z (standing on the ground there)
+        float x = 0, z = 0;
+        sscanf(t + 4, "%f %f", &x, &z);
+        shotPos = {x + 0.5f, (float)std::max(W.topSolid((int)std::floor(x), (int)std::floor(z)), 0) + 1.6f, z + 0.5f};
+    }
     if (const char* t = strstr(cmdLine, "-up ")) shotPos.y += (float)atof(t + 4);  // a shot from higher up
     bool loaded = false;
     int loadedAt = 0;
@@ -365,7 +375,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 wheel = 0;
             }
             if (wheel) { PL.sel = ((PL.sel - wheel) % HOTBAR + HOTBAR) % HOTBAR; wheel = 0; }
-            if (pressed(VK_F6)) { g_spectator = !g_spectator; flyHintT = 2.0f; g_settingsDirty = true; PL.vel = {0, 0, 0}; }
+            if (pressed(VK_F6)) { g_spectator = !g_spectator; g_xray = false; flyHintT = 2.0f; g_settingsDirty = true; PL.vel = {0, 0, 0}; }
+            if (pressed(VK_F7) && g_spectator) { g_xray = !g_xray; flyHintT = 2.0f; }
             if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you
                 int it = heldItem();
                 takeHeld(1);
@@ -383,8 +394,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             g_hint.clear();
             if (flyHintT > 0) {
                 flyHintT -= dt;
-                char hb[96];
-                if (g_spectator) snprintf(hb, sizeof hb, "Spectator: %.0f blocks/s (scroll to change, F6 to walk)", g_flySpeed);
+                char hb[128];
+                if (g_xray) snprintf(hb, sizeof hb, "Ore view: ores only (F7 to leave). %.0f blocks/s", g_flySpeed);
+                else if (g_spectator) snprintf(hb, sizeof hb, "Spectator: %.0f blocks/s (scroll to change, F6 to walk, F7 ore view)", g_flySpeed);
                 else snprintf(hb, sizeof hb, "Walking (F6 to fly)");
                 g_hint = hb;
             }

@@ -3,6 +3,19 @@ PLAYTEST: the tall world (Y -3071 to +1024, sea at Y 0), on top of the clay-to-p
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 Quick start with the pottery stations and materials: build\Bryce.exe -pottery
 
+NEW IN THIS BUILD: the world generation's next layers.
+- Biomes from a temperature and moisture climate (colder and drier with height): meadow, forest, taiga, heath,
+  marsh, savanna, desert, tundra and warm forest. The start area (about 1-2 km around spawn) is always temperate;
+  travel out (spectator, scroll up the speed) to find the others. Each has its own ground, trees and cover.
+- Bedrock is no longer plain stone: provinces of granite, stone, basalt fields, and tilted sedimentary strata
+  (sandstone, limestone, slate) that show as bands on cliffs. Steep cliffs show their rock.
+- Caves: winding tunnels and rooms from a few blocks under the ground to about 180 down, drawn within
+  12 chunks of you. Spectator mode now sees in the dark.
+- Ores in their proper rocks: coal seams in sandstone and slate, tin in granite, copper anywhere, iron outside
+  granite and basalt. New blocks: granite, limestone, sandstone, slate, basalt, mud, dry grass, 4 ores.
+- Ore view: in spectator, F7 shows only the ores (everything else invisible). F7 again to leave.
+- Distant terrain is now coloured by biome (sand, snow, dry grass, forest canopy).
+
 Nothing from the old game is in this one. No old items, recipes, creatures, bosses, crystals or infinite water.
 You start on a riverbank with empty hands. Your 16x16 textures are on the blocks.
 

@@ -68,7 +68,7 @@ uint32_t texColour(int tile) {
     auto c = [&](int v) { return (uint32_t)std::min(255, v * 2 / n); };  // the CPU atlas is halved
     return c(r) | c(g) << 8 | c(b) << 16;
 }
-uint32_t C_GRASS, C_FOREST, C_SAND, C_STONE, C_SNOW, C_WATER;
+uint32_t C_WATER, C_BLOCK[256];  // colours: water, and each block's top texture
 uint32_t mixc(uint32_t a, uint32_t b, float t) {
     uint32_t o = 0;
     for (int i = 0; i < 3; i++) {
@@ -106,11 +106,17 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
             float slope = std::sqrt(dx * dx + dz * dz);
             uint32_t col;
             if (wet[i]) col = C_WATER;
-            else if (h > 440) col = C_SNOW;
-            else if (slope > 1.1f) col = C_STONE;
-            else if (h < 3) col = C_SAND;
-            else if (h > 380) col = mixc(C_GRASS, C_STONE, 0.5f);
-            else col = mixc(C_GRASS, C_FOREST, std::min(1.0f, std::max(0.0f, slope * 0.8f)));
+            else {
+                // the generator's own surface block (biome, cliffs, snow), under the forest's canopy
+                float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
+                int xi = (int)std::floor(x), zi = (int)std::floor(z), g = (int)std::floor(h);
+                uint8_t top, sub, leaf;
+                int soil;
+                gen.surfaceBlocks(xi, zi, g, slope > 1.1f ? 3 : 0, g - 1, top, sub, soil);
+                col = C_BLOCK[top];
+                float trees = gen.treeChance(x, z, h, leaf);
+                if (trees > 0) col = mixc(col, C_BLOCK[leaf], std::min(0.85f, trees * 1.3f));
+            }
             // a little variety column to column, like the speckle of block textures (three steps, so
             // neighbouring tops still merge often)
             uint32_t hsh = (uint32_t)(x0 + ix * c) * 73856093u ^ (uint32_t)(z0 + iz * c) * 19349663u;
@@ -290,8 +296,7 @@ void lodUpdate(int pcx, int pcz, int r) {
     if (!g_thread) {
         InitializeCriticalSection(&g_cs);
         g_wake = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-        C_GRASS = texColour(TX_GRASS_TOP); C_FOREST = mixc(texColour(TX_LEAVES), texColour(TX_NEEDLES), 0.4f);
-        C_SAND = texColour(TX_SAND); C_STONE = texColour(TX_STONE); C_SNOW = texColour(TX_SNOW);
+        for (int b = 0; b < B_COUNT; b++) C_BLOCK[b] = texColour(BLOCKS[b].top);
         C_WATER = 0x8a5a2c;  // a deep blue (0xBBGGRR)
         g_thread = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr);
     }

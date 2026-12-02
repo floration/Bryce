@@ -54,7 +54,7 @@ static const int PW = CS + 2, PH = SH + 2;  // padded grid: one cell all round
 static inline int pidx(int x, int y, int z) { return (y * PW + z) * PW + x; }
 
 static std::vector<uint8_t> T, OPQ, EMIT, SKY, BLK;
-static std::vector<TVertex> VS, VC;  // solid faces, cut-out sprites
+static std::vector<TVertex> VS, VC, VO;  // solid faces, cut-out sprites, ore faces (the ore view)
 static std::vector<TVertex>* V = &VS;
 
 // One quad, packed 16 bytes a vertex (see TVertex). sky / blk: light 0..1; shade: face brightness.
@@ -111,7 +111,7 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                             int tile = faceTile(b, dir);
                             // Connected grass: a grass side above more grass one step down (a slope) is
                             // grassed all over, so slopes read as continuous turf.
-                            if (b == B_GRASS && axis != 1 && T[pidx(n[0] + 1, n[1] - 1, n[2] + 1)] == B_GRASS) tile = BLOCKS[b].top;
+                            if ((b == B_GRASS || b == B_DRY_GRASS) && axis != 1 && T[pidx(n[0] + 1, n[1] - 1, n[2] + 1)] == b) tile = BLOCKS[b].top;
                             key = (uint32_t)(tile + 1) | ((uint32_t)SKY[ni] << 8) | ((uint32_t)BLK[ni] << 12);
                         }
                     }
@@ -209,6 +209,8 @@ static bool sectionHidden(Chunk& c, int s, Chunk* side[4]) {
 }
 
 static bool g_keepLight = true;
+static bool g_deep = false;  // mesh the caves under this chunk too
+constexpr int DEEP_RING = 12;
 static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     int ox = c.cx * CS, oz = c.cz * CS, oy = secY0(s) - 1;
     // blocks: this section and a one-block border from the neighbours (above, below and around)
@@ -259,6 +261,23 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     ChunkDraw::Sec rec;
     rec.s = s;
     greedy(ox, oy, oz, rec.at);
+    // ore faces for the ore view: every ore face that isn't against more ore, at full light
+    V = &VO;
+    for (int y = 1; y <= SH; y++)
+        for (int z = 0; z < CS; z++)
+            for (int x = 0; x < CS; x++) {
+                uint8_t b = T[pidx(x + 1, y, z + 1)];
+                if (!isOre(b)) continue;
+                float X = (float)(ox + x), Y = (float)(oy + y), Z = (float)(oz + z);
+                int tile = BLOCKS[b].side;
+                if (!isOre(T[pidx(x + 2, y, z + 1)])) quad({X + 1, Y, Z}, {X + 1, Y + 1, Z}, {X + 1, Y + 1, Z + 1}, {X + 1, Y, Z + 1}, 1, 0, 0.6f, tile, 1, 1);
+                if (!isOre(T[pidx(x, y, z + 1)])) quad({X, Y, Z + 1}, {X, Y + 1, Z + 1}, {X, Y + 1, Z}, {X, Y, Z}, 1, 0, 0.6f, tile, 1, 1);
+                if (!isOre(T[pidx(x + 1, y + 1, z + 1)])) quad({X, Y + 1, Z}, {X, Y + 1, Z + 1}, {X + 1, Y + 1, Z + 1}, {X + 1, Y + 1, Z}, 1, 0, 1.0f, tile, 1, 1);
+                if (!isOre(T[pidx(x + 1, y - 1, z + 1)])) quad({X, Y, Z + 1}, {X, Y, Z}, {X + 1, Y, Z}, {X + 1, Y, Z + 1}, 1, 0, 0.5f, tile, 1, 1);
+                if (!isOre(T[pidx(x + 1, y, z + 2)])) quad({X + 1, Y, Z + 1}, {X + 1, Y + 1, Z + 1}, {X, Y + 1, Z + 1}, {X, Y, Z + 1}, 1, 0, 0.8f, tile, 1, 1);
+                if (!isOre(T[pidx(x + 1, y, z)])) quad({X, Y, Z}, {X, Y + 1, Z}, {X + 1, Y + 1, Z}, {X + 1, Y, Z}, 1, 0, 0.8f, tile, 1, 1);
+            }
+    V = &VS;
     rec.cut0 = (uint32_t)(VC.size() / 4);
     // ground cover, models and water
     for (int y = 1; y <= SH; y++)
@@ -333,6 +352,11 @@ static void buildChunk(Chunk& c) {
         for (int k = 0; k < 4 && !changed; k++) changed = side[k]->sec[s] && side[k]->sec[s]->edited;
         if (changed) for (int q = std::max(0, s - 1); q <= std::min(NSEC - 1, s + 1); q++) cand[q] = true;
     }
+    // Near the player, the caves under the ground too (down to CAVE_DEPTH), within the view sphere.
+    c.meshDeep = g_deep;
+    if (g_deep)
+        for (int s = std::max(0, secOf(std::max(YMIN, lowG - CAVE_DEPTH - 1))); s < lo; s++)
+            if (std::abs(secY0(s) + SH / 2 - py) <= reachY + SH / 2) cand[s] = true;
     ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
     d.c = &c;
     d.secs.clear();
@@ -341,7 +365,7 @@ static void buildChunk(Chunk& c) {
     d.water.clear();
     d.models.clear();
     d.minY = YMAX + 1; d.maxY = YMIN;
-    VS.clear(); VC.clear(); V = &VS;
+    VS.clear(); VC.clear(); VO.clear(); V = &VS;
     for (int s = 0; s < NSEC; s++) {
         // sections that aren't meshed: open air above the ground, solid below it, or one block throughout
         if (cand[s] && !sectionHidden(c, s, side)) { buildSection(c, s, nb, d); continue; }
@@ -355,6 +379,9 @@ static void buildChunk(Chunk& c) {
     if (c.meshCut >= 0) R.releaseTerrain(c.meshCut);
     c.mesh = VS.empty() ? -1 : R.uploadTerrain(VS.data(), (uint32_t)VS.size());
     c.meshCut = VC.empty() ? -1 : R.uploadTerrain(VC.data(), (uint32_t)VC.size());
+    if (c.meshOre >= 0) R.releaseTerrain(c.meshOre);
+    c.meshOre = VO.empty() ? -1 : R.uploadTerrain(VO.data(), (uint32_t)VO.size());
+    c.oreQuads = (uint32_t)(VO.size() / 4);
     c.meshDirty = false;
 }
 
@@ -385,8 +412,9 @@ bool meshChunks(float budgetMs) {
                     if (std::max(std::abs(dx), std::abs(dz)) != ring) continue;
                     if (dx * dx + dz * dz > r * r) continue;  // round: the full-detail area is a sphere
                     Chunk* c = W.chunk(pcx + dx, pcz + dz);
-                    if (!c->meshDirty) continue;
+                    if (!c->meshDirty && (ring > DEEP_RING || c->meshDeep)) continue;
                     g_keepLight = ring <= 6;
+                    g_deep = ring <= DEEP_RING;
                     buildChunk(*c);
                     if (std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count() > budgetMs) done = false;
                 }
@@ -413,6 +441,7 @@ void freeAllMeshes() {
     for (auto& kv : W.chunks) {
         if (kv.second->mesh >= 0) { R.releaseTerrain(kv.second->mesh); kv.second->mesh = -1; kv.second->meshDirty = true; }
         if (kv.second->meshCut >= 0) { R.releaseTerrain(kv.second->meshCut); kv.second->meshCut = -1; kv.second->meshDirty = true; }
+        if (kv.second->meshOre >= 0) { R.releaseTerrain(kv.second->meshOre); kv.second->meshOre = -1; kv.second->meshDirty = true; }
     }
     g_draw.clear();
 }
@@ -585,6 +614,18 @@ void collectChunkSlots(std::vector<TDraw>& out, std::vector<TDraw>& cut) {
                 if (face[dir]) add(out, c->mesh, sr.at[dir], sr.at[dir + 1]);
             if (plants) add(cut, c->meshCut, sr.cut0, sr.cut1);
         }
+    }
+}
+
+// The ore view: only ore faces, of every chunk in view (nothing hides them).
+void collectOreSlots(std::vector<TDraw>& out) {
+    Frustum F;
+    F.fromVP(g_VP);
+    for (auto& kv : g_draw) {
+        Chunk* c = kv.second.c;
+        if (!c || c->meshOre < 0) continue;
+        v3 mn{(float)c->cx * CS, (float)kv.second.minY, (float)c->cz * CS}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
+        if (boxInFrustum(F, mn, mx)) out.push_back({c->meshOre, 0, c->oreQuads});
     }
 }
 

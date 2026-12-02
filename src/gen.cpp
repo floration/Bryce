@@ -1,6 +1,12 @@
-// Terrain generation: rolling wooded lowland (mostly Y +15..+80, hills higher) over 3000 blocks of rock, cut by
+// Terrain generation: lowland (mostly Y +15..+80), uplands and mountain ranges over 3000 blocks of rock, cut by
 // one meandering river that steps down towards the ocean (Y 0) where the land falls below sea level. The player
 // starts on its bank with water, wood, fibre, loose stone, flint and a clay bank all within a short walk.
+//
+// Layers, broad to fine: height; climate (temperature falls with height, moisture) picks a biome, which sets the
+// soil, ground cover and trees; bedrock comes in provinces (granite, plain stone, sedimentary strata of
+// sandstone, limestone and slate that dip across the land, and rare basalt) and shows on every cliff; ores sit
+// in their host rock by depth (coal seams in the strata, tin in granite, copper and iron more widely); caves
+// wind through the top CAVE_DEPTH blocks. The start is always temperate.
 // Chunks are generated a column at a time (heights, surface blocks, cover, trees) and their 32-tall sections
 // are filled only when something reads them.
 #include "voxel.h"
@@ -24,6 +30,20 @@ static float fbm(float x, float y, uint32_t s, int oct = 4) {
     float t = 0, a = 0.5f, n = 0;
     for (int i = 0; i < oct; i++) { t += vnoise(x, y, s + i * 101) * a; n += a; a *= 0.5f; x *= 2.03f; y *= 2.03f; }
     return t / n;  // 0..1
+}
+static uint32_t ghash3(int x, int y, int z, uint32_t s) { return ghash(x, y * 0x632BE5AB ^ z * 0x1B873593, s); }
+static float rnd3(int x, int y, int z, uint32_t s) { return (ghash3(x, y, z, s) & 0xFFFFFF) / 16777216.0f; }
+static float vnoise3(float x, float y, float z, uint32_t s) {
+    int ix = (int)std::floor(x), iy = (int)std::floor(y), iz = (int)std::floor(z);
+    float fx = x - ix, fy = y - iy, fz = z - iz;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+    float c[2][2][2];
+    for (int k = 0; k < 2; k++)
+        for (int j = 0; j < 2; j++)
+            for (int i = 0; i < 2; i++) c[k][j][i] = rnd3(ix + i, iy + j, iz + k, s);
+    float a = lerpf(lerpf(c[0][0][0], c[0][0][1], fx), lerpf(c[0][1][0], c[0][1][1], fx), fy);
+    float b = lerpf(lerpf(c[1][0][0], c[1][0][1], fx), lerpf(c[1][1][0], c[1][1][1], fx), fy);
+    return lerpf(a, b, fz);
 }
 
 float Gen::riverX(float z) const {
@@ -101,6 +121,146 @@ int Gen::waterTop(int x, int z, int ground) const {
     return wt;
 }
 
+// ---------------- climate and biomes ----------------
+// Temperature and moisture vary over a few kilometres; temperature also falls with height. Both are held at
+// temperate values around the start and released with distance.
+static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M) {
+    T = 0.5f + (fbm(x / 5200.0f + 3.3f, z / 5200.0f - 1.1f, g.seed + 201, 3) - 0.5f) * 2.4f;
+    M = 0.5f + (fbm(x / 3800.0f - 7.0f, z / 3800.0f + 2.0f, g.seed + 211, 3) - 0.5f) * 2.4f;
+    float w = smoothstepf(900, 2400, std::sqrt(x * x + z * z));
+    T = lerpf(0.5f, T, w);
+    M = lerpf(0.52f, M, w);
+    T -= std::max(0.0f, h - 80) / 900.0f;
+}
+int Gen::biome(float x, float z, float h) const {
+    float T, M;
+    climateAt(*this, x, z, h, T, M);
+    if (T < 0.13f) return BI_TUNDRA;
+    if (T < 0.31f) return BI_TAIGA;
+    if (T < 0.66f) {
+        if (M > 0.68f && h < 70) return BI_MARSH;
+        if (M > 0.46f) return BI_FOREST;
+        if (M > 0.33f) return BI_MEADOW;
+        return BI_HEATH;
+    }
+    if (M < 0.3f) return BI_DESERT;
+    if (M < 0.48f) return BI_SAVANNA;
+    return BI_WARM_FOREST;
+}
+
+void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const {
+    float d = std::fabs(x - riverX((float)z)), hw = riverHalfWidth((float)z, seed);
+    bool under = water > h, shore = !under && h <= std::max((float)SEA, riverLevel((float)z)) + 1 && (h <= SEA + 1 || d < hw + 32);
+    int bi = biome((float)x, (float)z, (float)h);
+    soil = 3 + (int)(rnd(x, z, seed + 19) * 2);
+    if (under) {
+        top = sub = (bi == BI_DESERT || vnoise(x / 6.0f, z / 6.0f, seed + 13) >= 0.45f) ? B_SAND : B_GRAVEL;
+        if (bi == BI_MARSH && vnoise(x / 9.0f, z / 9.0f, seed + 15) < 0.5f) top = sub = B_MUD;
+    } else if (shore) {
+        top = sub = (bi == BI_DESERT || vnoise(x / 8.0f, z / 8.0f, seed + 17) >= 0.35f) ? B_SAND : B_GRAVEL;
+        if (bi == BI_MARSH) { top = B_MUD; sub = B_MUD; }
+    } else if (slope >= 3) {
+        top = sub = rockAt(x, h, z);  // cliffs show the bedrock
+        soil = 0;
+    } else if (h > 430 + (int)(rnd(x, z, seed + 29) * 24)) {
+        top = B_SNOW; sub = rockAt(x, h - 1, z); soil = 1;  // high tops
+    } else {
+        switch (bi) {
+        case BI_DESERT: top = sub = B_SAND; soil = 4 + (int)(rnd(x, z, seed + 27) * 3); break;
+        case BI_TUNDRA: top = B_SNOW; sub = B_DIRT; soil = 2; break;
+        case BI_SAVANNA: top = B_DRY_GRASS; sub = B_DIRT; break;
+        case BI_HEATH: top = B_GRASS; sub = B_SAND; break;
+        case BI_MARSH:
+            if (vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) { top = B_MUD; sub = B_MUD; }
+            else { top = B_GRASS; sub = B_MUD; }
+            break;
+        default: top = B_GRASS; sub = B_DIRT; break;
+        }
+    }
+}
+
+float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
+    int bi = biome(x, z, h);
+    float dens = std::min(1.0f, std::max(0.0f, (fbm(x / 120.0f, z / 120.0f, seed + 31, 3) - 0.38f) * 2.2f));
+    float kn = vnoise(x / 70.0f, z / 70.0f, seed + 41);
+    float mult = 1;
+    leaf = kn < 0.55f ? B_LEAVES : B_BIRCH_LEAVES;
+    switch (bi) {
+    case BI_FOREST: mult = 1.0f; break;
+    case BI_WARM_FOREST: mult = 1.2f; leaf = B_LEAVES; break;
+    case BI_TAIGA: mult = 1.05f; leaf = B_NEEDLES; break;
+    case BI_HEATH: mult = 0.5f; leaf = B_NEEDLES; break;
+    case BI_MEADOW: mult = 0.3f; break;
+    case BI_SAVANNA: mult = 0.2f; leaf = B_LEAVES; break;
+    case BI_MARSH: mult = 0.35f; leaf = B_BIRCH_LEAVES; break;
+    default: mult = 0; break;  // desert, tundra
+    }
+    if (h > 380) mult = 0;  // treeline
+    return std::min(1.0f, dens * mult);
+}
+
+// ---------------- bedrock ----------------
+// Provinces a few kilometres across: granite; plain stone; sedimentary strata (sandstone, limestone, slate and
+// stone in layers 6-14 thick that dip across the land, so a cliff shows bands); and rare basalt fields.
+struct RockColumn { int province; float tilt; uint32_t layerSeed; };
+static RockColumn rockColumn(const Gen& g, int x, int z) {
+    RockColumn r;
+    float p = fbm(x / 2400.0f + 11.0f, z / 2400.0f - 5.0f, g.seed + 301, 2);
+    float v = fbm(x / 1800.0f - 3.0f, z / 1800.0f + 9.0f, g.seed + 307, 2);
+    r.province = v > 0.7f ? 3 : p < 0.4f ? 0 : p < 0.56f ? 1 : 2;  // 0 granite, 1 stone, 2 strata, 3 basalt
+    r.tilt = (fbm(x / 700.0f, z / 700.0f, g.seed + 311, 2) - 0.5f) * 140.0f;
+    r.layerSeed = g.seed + 313;
+    return r;
+}
+static uint8_t rockIn(const RockColumn& r, int y) {
+    switch (r.province) {
+    case 0: return B_GRANITE;
+    case 1: return B_STONE;
+    case 3: return B_BASALT;
+    default: {
+        // layer boundaries every 6-14 blocks along the dipping bedding
+        float yy = y + r.tilt;
+        int L = (int)std::floor(yy / 10.0f);
+        float frac = yy / 10.0f - L;
+        float cut = 0.3f + 0.4f * ((ghash(L, 7, r.layerSeed) & 255) / 255.0f);  // uneven layer thicknesses
+        int layer = L * 2 + (frac > cut);
+        static const uint8_t KINDS[5] = {B_SANDSTONE, B_LIMESTONE, B_SLATE, B_STONE, B_LIMESTONE};
+        return KINDS[ghash(layer, 3, r.layerSeed) % 5];
+    }
+    }
+}
+uint8_t Gen::rockAt(int x, int y, int z) const { return rockIn(rockColumn(*this, x, z), y); }
+
+// ---------------- ores ----------------
+// One possible body per 12x12x12 cell, its kind, size and place from the cell's hash; it only replaces the
+// rock it belongs in, within its depth range (depth = blocks below the ground).
+static uint8_t oreAt(const Gen& g, int x, int y, int z, int depth, uint8_t host) {
+    int cx = fdiv(x, 12), cy = fdiv(y, 12), cz = fdiv(z, 12);
+    uint32_t h = ghash3(cx, cy, cz, g.seed + 401);
+    float r = (h & 1023) / 1023.0f;
+    int kind = (h >> 10) % 4;  // 0 coal, 1 tin, 2 copper, 3 iron
+    float ox = cx * 12 + 2.0f + ((h >> 12) & 7), oy = cy * 12 + 2.0f + ((h >> 15) & 7), oz = cz * 12 + 2.0f + ((h >> 18) & 7);
+    float rx, ry, rz;
+    uint8_t ore;
+    switch (kind) {
+    case 0:  // coal: flat seams in the strata
+        if (r > 0.55f || depth < 4 || depth > 150 || (host != B_SANDSTONE && host != B_SLATE)) return host;
+        rx = rz = 4.0f + ((h >> 21) & 3); ry = 1.2f; ore = B_COAL_ORE; break;
+    case 1:  // tin: veins and pods in granite
+        if (r > 0.45f || depth < 4 || depth > 170 || host != B_GRANITE) return host;
+        rx = 1.5f; ry = 3.0f; rz = 2.2f; ore = B_TIN_ORE; break;
+    case 2:  // copper: compact bodies, shallow enough to find early
+        if (r > 0.3f || depth < 2 || depth > 100) return host;
+        rx = ry = rz = 2.0f + ((h >> 21) & 1); ore = B_COPPER_ORE; break;
+    default:  // iron: larger bodies in stone and the strata
+        if (r > 0.35f || depth < 4 || depth > CAVE_DEPTH || host == B_GRANITE || host == B_BASALT) return host;
+        rx = rz = 2.6f; ry = 2.0f; ore = B_IRON_ORE; break;
+    }
+    float dx = (x + 0.5f - ox) / rx, dy = (y + 0.5f - oy) / ry, dz = (z + 0.5f - oz) / rz;
+    float e = dx * dx + dy * dy + dz * dz + (rnd3(x, y, z, g.seed + 409) - 0.5f) * 0.5f;  // ragged edges
+    return e < 1.0f ? ore : host;
+}
+
 v3 Gen::spawnPoint() const {
     float hw = riverHalfWidth(0, seed);
     int x = (int)std::floor(riverX(0) + hw + 6), z = 0;
@@ -132,18 +292,18 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     uint32_t h = ghash(cellX, cellZ, g.seed + 77);
     t.x = cellX * 7 + 1 + (int)(h % 5);
     t.z = cellZ * 7 + 1 + (int)((h >> 8) % 5);
-    float dens = fbm(t.x / 120.0f, t.z / 120.0f, g.seed + 31, 3);
-    float sx = t.x - spawnX, sz = (float)t.z;
-    if (sx * sx + sz * sz < 40 * 40) dens = std::max(dens, 0.62f);  // wood within reach of the start
-    t.ok = ((h >> 16) & 255) / 255.0f < (dens - 0.38f) * 2.2f;
-    if (!t.ok) return t;
-    float kn = vnoise(t.x / 70.0f, t.z / 70.0f, g.seed + 41);
-    t.kind = kn < 0.4f ? 0 : kn < 0.7f ? 1 : 2;  // oak, birch, pine
-    t.trunk = 4 + (int)((h >> 24) % 3) + (t.kind == 2 ? 2 : 0);
     int s = g.surface(t.x, t.z);
+    uint8_t leaf;
+    float p = g.treeChance((float)t.x, (float)t.z, (float)s, leaf);
+    float sx = t.x - spawnX, sz = (float)t.z;
+    if (sx * sx + sz * sz < 40 * 40) p = std::max(p, 0.53f);  // wood within reach of the start
+    t.ok = ((h >> 16) & 255) / 255.0f < p;
+    if (!t.ok) return t;
+    t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : 2;  // oak, birch, pine
+    t.trunk = 4 + (int)((h >> 24) % 3) + (t.kind == 2 ? 2 : 0);
     t.base = s + 1;
     if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
-    if (s > 380 + (int)((h & 15) * 2)) t.ok = false;                       // treeline
+    if (s > 380 + (int)((h & 15) * 2)) t.ok = false;                       // treeline (ragged)
     float d = std::fabs(t.x - g.riverX((float)t.z));
     if (d < riverHalfWidth((float)t.z, g.seed) + 3) t.ok = false;
     return t;
@@ -168,34 +328,33 @@ void Gen::column(Chunk& c) const {
             float d = std::fabs(wx - riverX((float)wz)), hw = riverHalfWidth((float)wz, seed);
             bool under = wt > h, shore = !under && h <= std::max((float)SEA, riverLevel((float)wz)) + 1 && (h <= SEA + 1 || d < hw + 32);
             uint8_t top, sub;
-            if (under) {
-                top = sub = vnoise(wx / 6.0f, wz / 6.0f, seed + 13) < 0.45f ? B_GRAVEL : B_SAND;
-            } else if (shore) {
-                top = sub = vnoise(wx / 8.0f, wz / 8.0f, seed + 17) < 0.35f ? B_GRAVEL : B_SAND;
-            } else if (slope >= 3) {
-                top = sub = B_STONE;
-            } else if (h > 430 + (int)(rnd(wx, wz, seed + 29) * 24)) {
-                top = B_SNOW; sub = B_STONE;  // high tops
-            } else {
-                top = B_GRASS; sub = B_DIRT;
-            }
+            int soil;
+            surfaceBlocks(wx, wz, h, slope, wt, top, sub, soil);
+            int bi = biome((float)wx, (float)wz, (float)h);
             k.ground = (int16_t)h; k.water = (int16_t)wt; k.top = top; k.sub = sub;
-            k.soil = (uint8_t)(3 + (int)(rnd(wx, wz, seed + 19) * 2));
+            k.soil = (uint8_t)soil;
             k.clay = (uint8_t)clayDepthAt(*this, wx, wz, h, ckx, ckz);
             k.cover = B_AIR;
             if (!under) {
                 float r = rnd(wx, wz, seed + 23);
-                if (top == B_GRASS) {
-                    if (d < hw + 6 && r < 0.3f) k.cover = B_REEDS;
-                    else if (r < 0.28f) k.cover = B_TALLGRASS;
-                    else if (r < 0.30f) k.cover = B_LOOSE_STONES;
-                    else if (r < 0.31f) k.cover = B_FALLEN_STICKS;
+                // how much grass grows, by biome
+                float grassy = bi == BI_MEADOW ? 0.45f : bi == BI_SAVANNA ? 0.32f : bi == BI_TAIGA ? 0.1f : bi == BI_HEATH ? 0.14f :
+                               bi == BI_MARSH ? 0.2f : 0.26f;
+                if (top == B_GRASS || top == B_DRY_GRASS) {
+                    if ((d < hw + 6 || bi == BI_MARSH) && r < 0.3f) k.cover = B_REEDS;
+                    else if (r < grassy) k.cover = B_TALLGRASS;
+                    else if (r < grassy + 0.02f) k.cover = B_LOOSE_STONES;
+                    else if (r < grassy + 0.03f && bi != BI_SAVANNA) k.cover = B_FALLEN_STICKS;
+                } else if (top == B_MUD) {
+                    if (r < 0.35f) k.cover = B_REEDS;
                 } else if (shore && k.clay == 0) {
                     if (r < 0.10f) k.cover = B_REEDS;
                     else if (r < 0.15f) k.cover = top == B_GRAVEL ? B_FLINT_PEBBLES : B_LOOSE_STONES;
                     else if (r < 0.17f) k.cover = B_FLINT_PEBBLES;
                     else if (r < 0.25f && top == B_SAND) k.cover = B_TALLGRASS;
-                } else if (top == B_STONE && r < 0.06f) {
+                } else if ((isRock(top) || top == B_SNOW) && r < 0.05f) {
+                    k.cover = B_LOOSE_STONES;
+                } else if (top == B_SAND && r < 0.02f) {
                     k.cover = B_LOOSE_STONES;
                 }
             }
@@ -253,6 +412,38 @@ void Gen::column(Chunk& c) const {
         }
 }
 
+// Caves: worm tunnels where two smooth 3D noise fields both cross their middle value, and occasional rooms
+// where a third is high, sampled every 4 blocks and interpolated. Only in the top CAVE_DEPTH blocks under the
+// ground, and kept well under rivers and the sea.
+struct CaveField {
+    static constexpr int NX = CS / 4 + 1, NY = SH / 4 + 1;
+    float a[NX][NY][NX], b[NX][NY][NX], room[NX][NY][NX];
+    void build(const Gen& g, int x0, int y0, int z0) {
+        for (int i = 0; i < NX; i++)
+            for (int j = 0; j < NY; j++)
+                for (int k = 0; k < NX; k++) {
+                    float x = (float)(x0 + i * 4), y = (float)(y0 + j * 4), z = (float)(z0 + k * 4);
+                    a[i][j][k] = vnoise3(x / 34.0f, y / 20.0f, z / 34.0f, g.seed + 501);
+                    b[i][j][k] = vnoise3(x / 34.0f + 17.3f, y / 20.0f, z / 34.0f - 4.1f, g.seed + 503);
+                    room[i][j][k] = vnoise3(x / 52.0f, y / 26.0f, z / 52.0f, g.seed + 507);
+                }
+    }
+    static float at(const float f[NX][NY][NX], int lx, int ly, int lz) {
+        int i = lx >> 2, j = ly >> 2, k = lz >> 2;
+        float fx = (lx & 3) / 4.0f, fy = (ly & 3) / 4.0f, fz = (lz & 3) / 4.0f;
+        int i1 = std::min(i + 1, NX - 1), j1 = std::min(j + 1, NY - 1), k1 = std::min(k + 1, NX - 1);
+        float c00 = lerpf(f[i][j][k], f[i1][j][k], fx), c10 = lerpf(f[i][j1][k], f[i1][j1][k], fx);
+        float c01 = lerpf(f[i][j][k1], f[i1][j][k1], fx), c11 = lerpf(f[i][j1][k1], f[i1][j1][k1], fx);
+        return lerpf(lerpf(c00, c10, fy), lerpf(c01, c11, fy), fz);
+    }
+    bool open(int lx, int ly, int lz, float depthFade) const {
+        float u = at(a, lx, ly, lz) - 0.5f, v = at(b, lx, ly, lz) - 0.5f;
+        float w = 0.033f * depthFade;
+        if (u * u + v * v < w * w) return true;
+        return at(room, lx, ly, lz) > 0.85f - 0.04f * depthFade;
+    }
+};
+
 void Gen::fill(const Chunk& c, int s, Section& out) const {
     int y0 = secY0(s), y1 = y0 + SH - 1;
     bool decoHere = false;
@@ -260,22 +451,41 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     out.b.clear();
     if (!decoHere) {
         if (y0 > c.maxTop) { out.uniform = B_AIR; return; }
-        if (y1 < c.minGround - 8 && y0 > YFLOOR) { out.uniform = B_STONE; return; }
+        if (y1 < c.minGround - CAVE_DEPTH - 40 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
     }
     out.b.resize(CS * SH * CS);
+    int x0 = c.cx * CS, z0 = c.cz * CS;
+    // caves reach this section at all?
+    int maxG = c.minGround;
+    for (auto& k : c.col) maxG = std::max(maxG, (int)k.ground);
+    bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
+    static thread_local CaveField cf;
+    if (caves) cf.build(*this, x0, y0, z0);
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
             const Chunk::Col& k = c.col[z * CS + x];
             int h = k.ground;
+            int wx = x0 + x, wz = z0 + z;
+            RockColumn rc = rockColumn(*this, wx, wz);
+            bool wet = k.water >= h;
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
                 uint8_t b;
                 if (y <= YFLOOR) b = B_BEDROCK;
                 else if (y <= h) {
-                    b = B_STONE;
-                    if (y == h) b = k.top;
-                    else if (y > h - k.soil) b = k.sub;
-                    if (k.clay && y > h - k.clay) b = B_CLAY;
+                    int depth = h - y;
+                    if (depth == 0) b = k.top;
+                    else if (depth < k.soil) b = k.sub;
+                    else {
+                        b = depth > CAVE_DEPTH + 40 ? B_STONE : rockIn(rc, y);
+                        b = oreAt(*this, wx, y, wz, depth, b);
+                    }
+                    if (k.clay && depth < k.clay) b = B_CLAY;
+                    // caves: from 6 under the ground (14 under water) down to CAVE_DEPTH, thinning with depth
+                    if (caves && depth >= (wet ? 14 : 6) && depth <= CAVE_DEPTH) {
+                        float fade = std::min(1.0f, (depth - 5) / 12.0f) * std::min(1.0f, (CAVE_DEPTH - depth) / 30.0f);
+                        if (cf.open(x, ly, z, fade)) b = B_AIR;
+                    }
                 } else if (y <= k.water) b = B_WATER;
                 else if (y == h + 1) b = k.cover;
                 else b = B_AIR;

@@ -162,6 +162,32 @@ STICKS = sprite("""
 ...oo...........
 ................""", WOOD)
 
+def flecks(base, cols, seed, n):
+    # ore and mineral grains: small 1-3 pixel clusters in muted colours, spread evenly (no clumps)
+    r = random.Random(seed)
+    img = base.copy()
+    p = img.load()
+    for i in range(n):
+        cx = (i % 4) * 4 + r.randrange(4); cy = (i // 4) * 4 % 16 + r.randrange(4)
+        cells = [(0, 0)] + r.sample([(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1)], r.randrange(0, 3))
+        for dx, dy in cells:
+            p[(cx + dx) % 16, (cy + dy) % 16] = r.choice(cols) + (255,)
+    return img
+
+def dry(img):
+    # grass turned dry: green pixels onto a straw ramp by brightness, soil left as it is
+    ramp = [(132, 124, 70), (150, 140, 80), (166, 156, 92), (180, 170, 104)]
+    px = img.load()
+    greens = sorted({px[x, y][:3] for y in range(16) for x in range(16) if px[x, y][1] > px[x, y][0] + 10}, key=sum)
+    out = img.copy(); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            c = px[x, y][:3]
+            if c in greens:
+                j = round(greens.index(c) * (len(ramp) - 1) / max(1, len(greens) - 1))
+                o[x, y] = ramp[j] + (255,)
+    return out
+
 def build_blocks():
     t = {}
     t['GRASS_TOP'] = load('grass_top'); t['GRASS_SIDE'] = load('grass_side'); t['DIRT'] = load('dirt')
@@ -175,12 +201,29 @@ def build_blocks():
     t['BEDROCK'] = bedrock(); t['WATER'] = water()
     t['TALLGRASS'] = TALLGRASS; t['REEDS'] = REEDS; t['LOOSE_STONES'] = LOOSE; t['FLINT_PEBBLES'] = FLINTS
     t['STICKS'] = STICKS; t['SNOW'] = load('snow')
+    # named rock: the stone texture on each rock's own low-contrast ramp
+    stone = load('stone')
+    t['GRANITE'] = flecks(recolor(stone, [(130, 114, 110), (146, 130, 125), (160, 144, 138)]),
+                          [(108, 96, 94), (174, 158, 148), (120, 104, 102)], 31, 14)
+    t['LIMESTONE'] = recolor(stone, [(166, 162, 146), (180, 176, 160), (194, 190, 174)])
+    t['SANDSTONE'] = recolor(stone, [(174, 142, 98), (188, 156, 110), (200, 168, 122)])
+    t['SLATE'] = recolor(stone, [(72, 78, 88), (83, 89, 99), (94, 100, 110)])
+    t['BASALT'] = recolor(stone, [(54, 54, 58), (65, 65, 69), (76, 76, 80)])
+    t['COAL_ORE'] = flecks(stone, [(58, 58, 60), (70, 70, 72)], 41, 12)
+    t['COPPER_ORE'] = flecks(stone, [(98, 124, 110), (112, 136, 120), (146, 110, 86)], 43, 11)
+    t['TIN_ORE'] = flecks(stone, [(162, 160, 152), (176, 174, 166)], 47, 11)
+    t['IRON_ORE'] = flecks(stone, [(138, 100, 86), (152, 112, 94)], 53, 12)
+    t['MUD'] = recolor(load('dirt'), [(62, 50, 40), (68, 55, 44), (74, 60, 48), (80, 65, 52), (86, 70, 57), (92, 76, 62), (98, 82, 67)])
+    t['DRY_GRASS_TOP'] = dry(load('grass_top'))
+    t['DRY_GRASS_SIDE'] = dry(load('grass_side'))
     return t
 
 # Order must match enum Tex in src/blocks.h.
 TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY', 'COBBLE',
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
-             'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW']
+             'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
+             'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}

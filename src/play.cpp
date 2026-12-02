@@ -36,6 +36,7 @@ static bool boxAt(v3 p) {
 }
 
 bool g_spectator = true;
+bool g_xray = false;  // the spectator's ore view (F7)
 float g_flySpeed = 12.0f;
 void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch) {
     if (g_spectator) {  // fly where you look; Space up, Shift or C down; through anything

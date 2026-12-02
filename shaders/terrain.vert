@@ -19,7 +19,7 @@ void main() {
     // Classic block light: the brighter of sky (scaled by daylight) and block light, on a 0.8^n curve.
     float day = u.lightInfo.z;
     float sl = sky * day, bl = blk;
-    float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(sl, bl)), 1.6);
+    float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(max(sl, bl), u.lightInfo.w * 15.0)), 1.6);
     vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     wc = tint * (bright * pow(shade, 1.5) * 1.2);  // softer face shade than full display terms
     wp = pos;

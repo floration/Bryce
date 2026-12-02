@@ -31,6 +31,17 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Dropped belongings", SH_MODEL, TX_DIRT, TX_DIRT, TX_DIRT, 0.3f, TOOL_NONE, TOOL_NONE, -1, 0, false},
     {"Pin board", SH_MODEL, TX_PLANKS, TX_PLANKS, TX_PLANKS, 1.0f, TOOL_AXE, TOOL_NONE, IT_PINBOARD, 1, true},
     {"Packed snow", SH_CUBE, TX_SNOW, TX_SNOW, TX_SNOW, 0.6f, TOOL_DIGGER, TOOL_NONE, -1, 0, false},
+    {"Granite", SH_CUBE, TX_GRANITE, TX_GRANITE, TX_GRANITE, 15.0f, TOOL_HAMMER, TOOL_HAMMER, B_GRANITE, 1, false},
+    {"Limestone", SH_CUBE, TX_LIMESTONE, TX_LIMESTONE, TX_LIMESTONE, 9.0f, TOOL_HAMMER, TOOL_HAMMER, B_LIMESTONE, 1, false},
+    {"Sandstone", SH_CUBE, TX_SANDSTONE, TX_SANDSTONE, TX_SANDSTONE, 7.0f, TOOL_HAMMER, TOOL_HAMMER, B_SANDSTONE, 1, false},
+    {"Slate", SH_CUBE, TX_SLATE, TX_SLATE, TX_SLATE, 10.0f, TOOL_HAMMER, TOOL_HAMMER, B_SLATE, 1, false},
+    {"Basalt", SH_CUBE, TX_BASALT, TX_BASALT, TX_BASALT, 16.0f, TOOL_HAMMER, TOOL_HAMMER, B_BASALT, 1, false},
+    {"Coal seam", SH_CUBE, TX_COAL_ORE, TX_COAL_ORE, TX_COAL_ORE, 8.0f, TOOL_HAMMER, TOOL_HAMMER, B_COAL_ORE, 1, true},
+    {"Copper ore", SH_CUBE, TX_COPPER_ORE, TX_COPPER_ORE, TX_COPPER_ORE, 13.0f, TOOL_HAMMER, TOOL_HAMMER, B_COPPER_ORE, 1, false},
+    {"Tin ore", SH_CUBE, TX_TIN_ORE, TX_TIN_ORE, TX_TIN_ORE, 13.0f, TOOL_HAMMER, TOOL_HAMMER, B_TIN_ORE, 1, false},
+    {"Iron ore", SH_CUBE, TX_IRON_ORE, TX_IRON_ORE, TX_IRON_ORE, 14.0f, TOOL_HAMMER, TOOL_HAMMER, B_IRON_ORE, 1, false},
+    {"Mud", SH_CUBE, TX_MUD, TX_MUD, TX_MUD, 1.0f, TOOL_DIGGER, TOOL_NONE, B_MUD, 1, false},
+    {"Dry grass", SH_CUBE, TX_DRY_GRASS_TOP, TX_DRY_GRASS_SIDE, TX_DIRT, 0.9f, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
@@ -64,6 +75,8 @@ uint8_t itemBlock(int id) {
     switch (id) {
     case IT_DIRT: case IT_SAND: case IT_GRAVEL: case IT_LOG: case IT_BIRCH_LOG: case IT_PINE_LOG:
     case IT_COBBLE: case IT_PLANKS: case IT_STUDY: case IT_POTBENCH: case IT_RACK: case IT_KILN: case IT_PINBOARD:
+    case B_GRANITE: case B_LIMESTONE: case B_SANDSTONE: case B_SLATE: case B_BASALT:
+    case B_COAL_ORE: case B_COPPER_ORE: case B_TIN_ORE: case B_IRON_ORE: case B_MUD:
         return (uint8_t)id;
     default: return B_AIR;
     }
