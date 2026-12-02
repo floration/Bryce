@@ -483,7 +483,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             int measure = shotMode ? 30 : smokeFrames;
             bool end = (loaded && fpsN >= measure) || frameNo >= (shotMode ? smokeFrames : smokeFrames + 20000);
             if (shotMode) {
-                if (end && !shotTaken) { R.capturePath = shotPath; shotTaken = true; }
+                if (end && !shotTaken) { R.capturePath = shotPath; shotTaken = true; if (shotTod >= 0) g_tod = shotTod; }  // (daylight even if the frame limit came first)
                 end = shotTaken && ++shotWait > 2;  // the capture happens in the next render
             }
             if (end) {
