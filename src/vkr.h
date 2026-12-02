@@ -19,7 +19,10 @@ void logf(const char* fmt, ...);
 void fatal(const char* msg);
 std::string exeDir();
 
-struct Vertex { float px, py, pz, nx, ny, nz, r, g, b, u = 0, v = 0, tile = 0; };  // tile: atlas index + 1 (0 = untextured)
+struct Vertex { float px, py, pz, nx, ny, nz, r, g, b, u = 0, v = 0, tile = 0; };
+// Terrain vertex, 16 bytes: position and one packed word: u 0-4, v 5-10, tile 11-18, sky light 19-22,
+// block light 23-26, face shade index 27-29 (terrain.vert unpacks it).
+struct TVertex { float x, y, z; uint32_t p; };  // tile: atlas index + 1 (0 = untextured)
 // 16x16 block textures in a 16x16-tile atlas.
 enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL_SNOW_SIDE, TL_PLANKS, TL_BRICKS, TL_LOG_SIDE,
             TL_LOG_TOP, TL_LEAVES, TL_CACTUS, TL_CHEST_SIDE, TL_CHEST_FRONT, TL_CHEST_TOP, TL_BIRCH_SIDE, TL_NEEDLES,
@@ -108,7 +111,7 @@ struct Renderer {
     void shutdown();
     void requestResize() { needResize = true; }
     // Terrain chunk meshes: quads (4 vertices each), one buffer per chunk; freeing is deferred until the GPU is done.
-    int uploadTerrain(const Vertex* v, uint32_t vertCount);
+    int uploadTerrain(const TVertex* v, uint32_t vertCount);
     void releaseTerrain(int id);
     void render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& cutSlots, const std::vector<int>& shadowSlots, DrawLists& dl);
 

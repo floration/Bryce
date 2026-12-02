@@ -21,9 +21,7 @@ vec4 tileTex(float tile, vec2 uv) {
     return texture(atlas, (cell + f) / 16.0);
 }
 
-// The atlas holds sRGB colours (halved, see tools/atlas.py) in a plain UNORM image, and the swapchain encodes to
-// sRGB on output, so texture colours must be brought to linear here or everything comes out pale and washed out.
-vec3 texLinear(vec3 halved) { return pow(clamp(halved * 2.0, 0.0, 1.0), vec3(2.2)); }
+// The atlas is an sRGB image (full colours on the GPU), so samples come back linear; the swapchain encodes to sRGB.
 
 // Material types (mat.w):
 //   0  plain coloured object         1  water surface
@@ -32,14 +30,15 @@ vec3 texLinear(vec3 halved) { return pow(clamp(halved * 2.0, 0.0, 1.0), vec3(2.2
 // Light for everything but terrain: mat.y = sky * 16 + block, of the cell the object is in.
 void main() {
     int type = int(mat.w + 0.5);
-    vec3 base = pow(max(wc, vec3(0.0)), vec3(2.2));  // colours and face shades are authored in display (sRGB) terms
-    float a = alpha, sky, blk, shade = 1.0;
-    if (type == 2) {
+    if (type == 2) {  // terrain: light already worked out per vertex (terrain.vert)
         vec4 t = tileTex(tuv.z - 1.0, tuv.xy);
         if (CUTOUT != 0 && t.a < 0.5) discard;  // cut-out plants
-        base = pow(max(wc, vec3(0.0)), vec3(1.5)) * texLinear(t.rgb);  // softer face shade than full display terms
-        sky = wn.x; blk = wn.y;  // face shade is already in the vertex colour
-    } else {
+        o = vec4(tonemap(applyFog(wc * t.rgb, wp)), 1.0);
+        return;
+    }
+    vec3 base = pow(max(wc, vec3(0.0)), vec3(2.2));  // colours and face shades are authored in display (sRGB) terms
+    float a = alpha, sky, blk, shade = 1.0;
+    {
         float pk = floor(mat.y + 0.5);
         sky = floor(pk / 16.0) / 15.0; blk = mod(pk, 16.0) / 15.0;
         vec3 n = normalize(wn);
@@ -52,7 +51,7 @@ void main() {
             if (an.y > 0.5 && mat.x > 0.5) tile = mat.x - 1.0;
             vec4 t = tileTex(tile, uv);
             if (CUTOUT != 0 && t.a < 0.5) discard;
-            base *= texLinear(t.rgb);
+            base *= t.rgb;
         }
     }
     // Classic block light: the brighter of sky (scaled by daylight) and block light, on a 0.8^n curve.

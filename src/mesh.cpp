@@ -23,22 +23,17 @@ static const int PW = CS + 2, PH = SH + 2;  // padded grid: one cell all round
 static inline int pidx(int x, int y, int z) { return (y * PW + z) * PW + x; }
 
 static std::vector<uint8_t> T, OPQ, EMIT, SKY, BLK;
-static std::vector<Vertex> VS, VC;  // solid faces, cut-out sprites
-static std::vector<Vertex>* V = &VS;
+static std::vector<TVertex> VS, VC;  // solid faces, cut-out sprites
+static std::vector<TVertex>* V = &VS;
 
-static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int tile, float uw, float vh, bool flipUV = false) {
-    Vertex q[4];
+// One quad, packed 16 bytes a vertex (see TVertex). sky / blk: light 0..1; shade: face brightness.
+static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int tile, float uw, float vh) {
     v3 p[4] = {a, b, c, d};
     // uv: a = (0, vh), b = (0, 0), c = (uw, 0), d = (uw, vh): b-c is the top edge of the texture
-    float us[4] = {0, 0, uw, uw}, vs[4] = {vh, 0, 0, vh};
-    if (flipUV) { float t[4] = {0, uw, uw, 0}, s[4] = {0, 0, vh, vh}; memcpy(us, t, sizeof us); memcpy(vs, s, sizeof vs); }
-    for (int i = 0; i < 4; i++) {
-        q[i].px = p[i].x; q[i].py = p[i].y; q[i].pz = p[i].z;
-        q[i].nx = sky; q[i].ny = blk; q[i].nz = 0;
-        q[i].r = q[i].g = q[i].b = shade;
-        q[i].u = us[i]; q[i].v = vs[i]; q[i].tile = (float)tile + 1;
-    }
-    V->insert(V->end(), q, q + 4);
+    uint32_t us[4] = {0, 0, (uint32_t)uw, (uint32_t)uw}, vs[4] = {(uint32_t)vh, 0, 0, (uint32_t)vh};
+    uint32_t si = shade > 0.95f ? 0 : shade > 0.82f ? 4 : shade > 0.7f ? 1 : shade > 0.55f ? 2 : 3;
+    uint32_t L = (uint32_t)(sky * 15 + 0.5f) << 19 | (uint32_t)(blk * 15 + 0.5f) << 23 | si << 27 | (uint32_t)(tile & 255) << 11;
+    for (int i = 0; i < 4; i++) V->push_back({p[i].x, p[i].y, p[i].z, us[i] | vs[i] << 5 | L});
 }
 
 static inline int faceTile(uint8_t b, int dir) {

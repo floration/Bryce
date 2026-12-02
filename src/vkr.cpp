@@ -180,7 +180,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     VkAttachmentDescription att[2]{};
     att[0].format = format;
     att[0].samples = VK_SAMPLE_COUNT_1_BIT;
-    att[0].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    att[0].loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;  // every pixel is drawn (the sky fills the rest)
     att[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
     att[0].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     att[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
@@ -504,12 +504,16 @@ VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int ki
 
     std::vector<VkVertexInputBindingDescription> binds;
     std::vector<VkVertexInputAttributeDescription> attrs;
-    if (kind == 0 || kind == 1) {
+    if (kind == 0) {  // terrain: packed 16-byte vertices
+        binds.push_back({0, sizeof(TVertex), VK_VERTEX_INPUT_RATE_VERTEX});
+        attrs.push_back({0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0});
+        attrs.push_back({1, 0, VK_FORMAT_R32_UINT, 12});
+    }
+    if (kind == 1) {
         binds.push_back({0, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX});
         attrs.push_back({0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0});
         attrs.push_back({1, 0, VK_FORMAT_R32G32B32_SFLOAT, 12});
         attrs.push_back({2, 0, VK_FORMAT_R32G32B32_SFLOAT, 24});
-        if (kind == 0) attrs.push_back({9, 0, VK_FORMAT_R32G32B32_SFLOAT, 36});  // u, v, tile
     }
     if (kind == 1) {
         binds.push_back({1, sizeof(Instance), VK_VERTEX_INPUT_RATE_INSTANCE});
@@ -1243,7 +1247,7 @@ VkPipeline Renderer::makeShadowPipeline(const char* vsName, int kind) {
     st.pName = "main";
     std::vector<VkVertexInputBindingDescription> binds;
     std::vector<VkVertexInputAttributeDescription> attrs;
-    binds.push_back({0, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX});
+    binds.push_back({0, kind == 0 ? (uint32_t)sizeof(TVertex) : (uint32_t)sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX});
     attrs.push_back({0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0});
     if (kind == 1) {
         binds.push_back({1, sizeof(Instance), VK_VERTEX_INPUT_RATE_INSTANCE});
@@ -1398,15 +1402,15 @@ void Renderer::bindSkyDescriptor() {
 }
 
 // ---------------- terrain meshes ----------------
-int Renderer::uploadTerrain(const Vertex* v, uint32_t vertCount) {
+int Renderer::uploadTerrain(const TVertex* v, uint32_t vertCount) {
     uint32_t quads = std::min(vertCount / 4, MAX_TERRAIN_QUADS);
     if (!quads) return -1;
     int id;
     if (!tfree.empty()) { id = tfree.back(); tfree.pop_back(); }
     else { id = (int)tmeshes.size(); tmeshes.push_back({}); }
     TMesh& t = tmeshes[id];
-    t.vb = makeBuffer((VkDeviceSize)quads * 4 * sizeof(Vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true);
-    memcpy(t.vb.map, v, (size_t)quads * 4 * sizeof(Vertex));
+    t.vb = makeBuffer((VkDeviceSize)quads * 4 * sizeof(TVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true);
+    memcpy(t.vb.map, v, (size_t)quads * 4 * sizeof(TVertex));
     t.quads = quads;
     t.live = true;
     return id;
@@ -1434,11 +1438,14 @@ void Renderer::createAtlas() {
     std::vector<uint8_t> px(A * A * 4, 128);
     paintBlockAtlas(px);  // textures.cpp
     blockPx = px;
+    // The GPU copy holds the true sRGB colours (the painted atlas is halved) in an sRGB image, so sampling
+    // returns linear colour for free.
+    for (size_t i = 0; i < px.size(); i++) if ((i & 3) != 3) px[i] = (uint8_t)std::min(255, px[i] * 2);
     GpuBuf staging = makeBuffer(px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
     memcpy(staging.map, px.data(), px.size());
     VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
     ici.imageType = VK_IMAGE_TYPE_2D;
-    ici.format = VK_FORMAT_R8G8B8A8_UNORM;
+    ici.format = VK_FORMAT_R8G8B8A8_SRGB;
     ici.extent = {(uint32_t)A, (uint32_t)A, 1};
     ici.mipLevels = 1;
     ici.arrayLayers = 1;
@@ -1490,7 +1497,7 @@ void Renderer::createAtlas() {
     VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
     vci.image = atlasImg;
     vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
-    vci.format = VK_FORMAT_R8G8B8A8_UNORM;
+    vci.format = VK_FORMAT_R8G8B8A8_SRGB;
     vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
     VK(vkCreateImageView(device, &vci, nullptr, &atlasView));
     VkSamplerCreateInfo sci{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};

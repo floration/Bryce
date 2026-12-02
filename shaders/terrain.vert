@@ -1,9 +1,9 @@
 #version 450
 #include "common.glsl"
+// Terrain: 16-byte vertices (see TVertex in vkr.h). Light is constant over a merged face, so it is worked out
+// here per vertex and the fragment shader only samples the texture.
 layout(location = 0) in vec3 pos;
-layout(location = 1) in vec3 nrm;
-layout(location = 2) in vec3 col;
-layout(location = 9) in vec3 uvt;
+layout(location = 1) in uint pk;
 layout(location = 0) out vec3 wp;
 layout(location = 1) out vec3 wn;
 layout(location = 2) out vec3 wc;
@@ -12,10 +12,21 @@ layout(location = 4) out float alpha;
 layout(location = 5) out vec3 tuv;
 layout(location = 6) out vec3 lnrm;
 void main() {
-    wp = pos; wn = nrm; wc = col;
-    tuv = uvt;
+    float uu = float(pk & 31u), vv = float((pk >> 5) & 63u), tile = float((pk >> 11) & 255u);
+    float sky = float((pk >> 19) & 15u), blk = float((pk >> 23) & 15u);
+    uint si = (pk >> 27) & 7u;
+    float shade = si == 0u ? 1.0 : si == 1u ? 0.8 : si == 2u ? 0.6 : si == 3u ? 0.5 : 0.85;
+    // Classic block light: the brighter of sky (scaled by daylight) and block light, on a 0.8^n curve.
+    float day = u.lightInfo.z;
+    float sl = sky * day, bl = blk;
+    float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(sl, bl)), 1.6);
+    vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
+    wc = tint * (bright * pow(shade, 1.5) * 1.2);  // softer face shade than full display terms
+    wp = pos;
+    wn = vec3(0.0, 1.0, 0.0);
+    tuv = vec3(uu, vv, tile + 1.0);
     lnrm = vec3(0.0);
-    mat = vec4(0.12, 0.0, 0.0, 2.0);
+    mat = vec4(0.0, 0.0, 0.0, 2.0);
     alpha = 1.0;
     gl_Position = u.vp * vec4(pos, 1.0);
 }
