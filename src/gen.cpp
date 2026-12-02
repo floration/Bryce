@@ -152,6 +152,14 @@ float Gen::landBase(float x, float z) const {
     float b = -32 + (fbm(wx / cs, wz / cs, seed + 51, 5) - k.cont_bias) * k.cont_amp;
     Tect t = tect(x, z);
     b += t.level * k.plate_lift - t.trench * k.trench_depth;  // continents ride high, oceans sit low, trenches deeper
+    // seaways: narrow winding straits through low land, so the seas join up (straits, sounds, inland channels)
+    if (k.seaways > 0 && b < 70) {
+        float ss = 5000.0f * k.world_scale;
+        float sx = x + (fbm(x / (ss * 0.5f), z / (ss * 0.5f), seed + 56, 2) - 0.5f) * ss * 0.4f;
+        float f = std::fabs(fbm(sx / ss, z / ss, seed + 55, 3) - 0.5f);
+        float w = 0.025f + 0.025f * vnoise(x / (ss * 0.6f), z / (ss * 0.6f), seed + 57);
+        b -= smoothstepf(w, w * 0.3f, f) * smoothstepf(70, 15, b) * 80 * k.seaways;  // (only low coastal land: it joins seas, not inland ponds)
+    }
     if (b > k.lowland_cap) b = k.lowland_cap + (b - k.lowland_cap) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     return b;
 }
@@ -782,6 +790,11 @@ static SpawnSite spawnSite(const Gen& g) {
                 mx = std::max(mx, hh); mn = std::min(mn, hh);
             }
             if (mx - mn > 120) continue;
+            {
+                bool weird = false;  // (no strange districts near the start)
+                for (int q = 0; q < 8 && !weird; q++) weird = weirdAt(g, bx + 700 * std::cos(q * 0.785f), bz + 700 * std::sin(q * 0.785f)) > 0;
+                if (weird) continue;
+            }
             if (pass == 0) {
                 bool view = false;
                 for (int q = 0; q < 16 && !view; q++)

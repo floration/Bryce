@@ -8,16 +8,17 @@
 #define GEN_KNOBS(K)                                                                                   \
     /* continents */                                                                                   \
     K(cont_amp, 300.0f, 150.0f, 500.0f)        /* height swing of the coast noise */                  \
-    K(cont_bias, 0.5f, 0.40f, 0.60f)           /* higher = more sea */                                \
+    K(cont_bias, 0.47f, 0.40f, 0.60f)           /* higher = more sea */                                \
     K(cont_scale, 5000.0f, 2500.0f, 10000.0f)  /* coast/inland-sea noise size */                           \
     K(cont_warp, 4000.0f, 0.0f, 8000.0f)       /* how much coasts are bent out of round */            \
+    K(seaways, 1.0f, 0.0f, 2.0f)               /* straits joining the seas through low land */        \
     K(lowland_cap, 40.0f, 20.0f, 80.0f)        /* interiors flatten above this height */              \
     /* world scale */                                                                                  \
     K(world_scale, 0.5f, 0.25f, 1.0f)          /* horizontal size of everything big (1 = original, 0.5 = half): plates,\
                                                   continents, ranges, climate, rivers' spacing; heights unchanged */ \
     /* tectonic plates */                                                                              \
     K(plate_scale, 11000.0f, 6000.0f, 20000.0f) /* plate size, blocks */                              \
-    K(plate_size_var, 0.9f, 0.0f, 1.5f)        /* 0 = plates all alike, higher = some huge, some tiny */\
+    K(plate_size_var, 1.4f, 0.0f, 2.0f)        /* 0 = plates all alike, higher = some huge, some tiny */\
     K(plate_warp, 5000.0f, 0.0f, 9000.0f)      /* how much plate edges wander */                      \
     K(plate_land, 0.56f, 0.3f, 0.7f)            /* share of plates that are continental */             \
     K(plate_lift, 90.0f, 30.0f, 160.0f)        /* continental plates stand this far above oceanic */  \
@@ -63,9 +64,9 @@
     K(ravine_lo, 0.55f, 0.40f, 0.80f)          /* higher = fewer ravines */                           \
     K(fjords, 1.0f, 0.0f, 1.0f)                                                                        \
     /* climate */                                                                                      \
-    K(temp_scale, 5200.0f, 2500.0f, 10000.0f)                                                          \
+    K(temp_scale, 20800.0f, 8000.0f, 40000.0f)                                                          \
     K(temp_amp, 1.7f, 1.0f, 3.5f)                                                                      \
-    K(moist_scale, 3800.0f, 2000.0f, 8000.0f)                                                          \
+    K(moist_scale, 7600.0f, 3000.0f, 16000.0f)                                                          \
     K(moist_amp, 2.4f, 1.0f, 3.5f)                                                                     \
     K(temp_lapse, 900.0f, 500.0f, 1500.0f)     /* blocks of climb per unit of cooling */
 

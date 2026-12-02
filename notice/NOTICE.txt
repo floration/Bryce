@@ -1,8 +1,8 @@
-LATEST: world at half horizontal scale
+LATEST: bigger climate zones, seaways, more size variety
 
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world)
 
-- Everything big is half as wide (plates, continents, ranges, climate zones, river spacing, volcanoes' spacing);
-  heights are unchanged, so ranges are twice as close and steeper. Knob: world_scale (1 = old size).
-- Spawn prefers a river bank with mountains in view; milder climate; volcano craters with basalt/lava flanks;
-  ragged sinkholes.
+- Temperature zones are 4x larger (moisture 2x), so regions have one climate instead of confetti.
+- Seaways: winding straits through low coastal land join neighbouring seas (knob: seaways).
+- Plates vary more in size (some very large, some tiny). Same amount of land as before.
+- No strange districts (hoodoos, mesas, karst) within ~700 blocks of spawn.
