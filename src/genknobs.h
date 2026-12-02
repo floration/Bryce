@@ -66,7 +66,7 @@
     /* climate */                                                                                      \
     K(temp_scale, 20800.0f, 8000.0f, 40000.0f)                                                          \
     K(temp_amp, 1.7f, 1.0f, 3.5f)                                                                      \
-    K(moist_scale, 7600.0f, 3000.0f, 16000.0f)                                                          \
+    K(moist_scale, 15200.0f, 6000.0f, 32000.0f)                                                          \
     K(moist_amp, 2.4f, 1.0f, 3.5f)                                                                     \
     K(temp_lapse, 900.0f, 500.0f, 1500.0f)     /* blocks of climb per unit of cooling */
 

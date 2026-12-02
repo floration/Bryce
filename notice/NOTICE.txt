@@ -1,8 +1,2 @@
-LATEST: bigger climate zones, seaways, more size variety
-
-Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world)
-
-- Temperature zones are 4x larger (moisture 2x), so regions have one climate instead of confetti.
-- Seaways: winding straits through low coastal land join neighbouring seas (knob: seaways).
-- Plates vary more in size (some very large, some tiny). Same amount of land as before.
-- No strange districts (hoodoos, mesas, karst) within ~700 blocks of spawn.
+LATEST: moisture zones 2x bigger (wet/dry regions now match the big temperature zones).
+Play: start a new world and fly up; check the M map moisture page at 128 km.
