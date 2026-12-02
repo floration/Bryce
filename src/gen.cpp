@@ -2005,8 +2005,8 @@ struct DepDef { uint8_t shape, host, dist; float cell, chance, dLo, dHi, L0, L1,
 // (sizes: L length, W width or down-dip extent, T thickness; for a pipe L is the top diameter and W the depth
 // it reaches; for a cap L x W is the footprint and T the deepest part of the profile)
 static const DepDef DEP[DK_COUNT] = {
-    /* gold lode     */ {DS_VEIN, DH_ANY, DD_GOLD, 768, 0.35f, 20, 185, 15, 75, 20, 60, 1, 5},
-    /* silver vein   */ {DS_VEIN, DH_ANY, DD_PBZN, 768, 0.3f, 25, 170, 12, 60, 20, 50, 1, 3},
+    /* gold lode     */ {DS_VEIN, DH_ANY, DD_GOLD, 768, 0.12f, 20, 185, 15, 75, 20, 60, 1, 5},
+    /* silver vein   */ {DS_VEIN, DH_ANY, DD_PBZN, 768, 0.15f, 25, 170, 12, 60, 20, 50, 1, 3},
     /* ultramafic    */ {DS_LENS, DH_ANY, DD_MAFIC, 1024, 0.7f, 30, 260, 120, 320, 60, 160, 30, 90},
     /* nickel sulf.  */ {DS_LENS, DH_ANY, DD_MAFIC, 768, 0.45f, 35, 190, 25, 110, 12, 55, 3, 22},
     /* ni laterite   */ {DS_CAP, DH_ANY, DD_MAFIC, 640, 0.6f, 0, 30, 40, 155, 25, 95, 3, 18},
@@ -2018,7 +2018,7 @@ static const DepDef DEP[DK_COUNT] = {
     /* manganese     */ {DS_LENS, DH_STRATA, DD_FE, 768, 0.45f, 5, 105, 18, 85, 10, 55, 1, 7},
     /* pegmatite     */ {DS_VEIN, DH_GRANITE, DD_TIN, 384, 0.6f, 4, 145, 16, 85, 20, 60, 2, 10},
     /* carbonatite   */ {DS_PIPE, DH_ANY, DD_CARB, 1024, 0.5f, 45, 215, 40, 110, 120, 260, 0, 0},
-    /* uranium front */ {DS_LENS, DH_STRATA, DD_FUEL, 1024, 0.25f, 45, 190, 24, 120, 12, 50, 1, 7},
+    /* uranium front */ {DS_LENS, DH_STRATA, DD_FUEL, 1024, 0.15f, 45, 190, 24, 120, 12, 50, 1, 7},
     /* kaolin        */ {DS_LENS, DH_GRANITE, DD_ALL, 640, 0.35f, 2, 60, 18, 75, 10, 40, 2, 10},
     /* silica sand   */ {DS_LENS, DH_STRATA, DD_ALL, 640, 0.4f, 0, 75, 20, 130, 8, 60, 2, 16},
     /* garnet schist */ {DS_LENS, DH_META, DD_ALL, 640, 0.35f, 0, 115, 12, 65, 6, 30, 1, 7},
@@ -2028,7 +2028,7 @@ static const DepDef DEP[DK_COUNT] = {
     /* phosphorite   */ {DS_LENS, DH_STRATA, DD_ALL, 1024, 0.35f, 12, 120, 25, 100, 12, 60, 1, 8},
     /* fluorite vein */ {DS_VEIN, DH_ANY, DD_PBZN, 640, 0.4f, 14, 140, 14, 70, 20, 50, 1, 6},
     /* native sulfur */ {DS_LENS, DH_ANY, DD_VOLC, 768, 0.35f, 0, 80, 6, 32, 4, 20, 1, 8},
-    /* kimberlite    */ {DS_PIPE, DH_ANY, DD_KIMB, 1024, 0.3f, 10, 60, 10, 34, 300, 2600, 0, 0},  // (roots reach far down)
+    /* kimberlite    */ {DS_PIPE, DH_ANY, DD_KIMB, 1024, 0.12f, 10, 60, 10, 34, 300, 2600, 0, 0},  // (roots reach far down)
     /* oil reservoir */ {DS_LENS, DH_ANY, DD_FUEL, 1024, 0.55f, 200, 1800, 120, 380, 80, 240, 10, 40},
     /* gas reservoir */ {DS_LENS, DH_ANY, DD_FUEL, 1024, 0.35f, 250, 1800, 120, 400, 80, 260, 10, 45},
     /* brine         */ {DS_LENS, DH_ANY, DD_EVAP, 1024, 0.5f, 200, 1800, 120, 400, 80, 260, 10, 40},
@@ -2966,7 +2966,7 @@ void Gen::column(Chunk& c) const {
                 if (d < hw + 3 && hw >= 0.6f && (under || k.top == B_GRAVEL || k.top == B_SAND) && (od.gold > 0.25f || od.kimb > 0.25f)) {
                     float st = vnoise(wx / 5.0f, wz / 11.0f, seed + 1961) * 0.6f + vnoise(wx / 60.0f, wz / 60.0f, seed + 1963) * 0.4f;
                     bool dia = od.kimb > od.gold;
-                    if (st > (dia ? 0.8f : 0.74f) - 0.08f * std::max(od.gold, od.kimb)) { k.top = dia ? B_DIAMOND_GRAVEL : B_GOLD_GRAVEL; k.sub = B_GRAVEL; k.cover = B_AIR; }
+                    if (st > (dia ? 0.86f : 0.8f) - 0.08f * std::max(od.gold, od.kimb)) { k.top = dia ? B_DIAMOND_GRAVEL : B_GOLD_GRAVEL; k.sub = B_GRAVEL; k.cover = B_AIR; }
                 }
                 // heavy-mineral sands: dark streaks along beaches of the heavy-mineral coasts
                 if (od.coast > 0.2f && k.top == B_SAND && h <= SEA + 4 && h >= SEA - 6) {
