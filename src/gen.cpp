@@ -929,7 +929,7 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     // sinkholes: about one in five 160-block cells has a round shaft 4-11 across, 25-70 deep
     int cx = (int)std::floor(x / 160.0f), cz = (int)std::floor(z / 160.0f);
     // (mostly in the layered sedimentary rock, where limestone dissolves; a few elsewhere)
-    if (rnd(cx, cz, g.seed + 121) < g.k.sinkhole_chance * (rockColumn(g, cx * 160 + 80, cz * 160 + 80).province == 2 ? 1.6f : 0.2f)) {
+    if (rnd(cx, cz, g.seed + 121) < g.k.sinkhole_chance * (rockColumn(g, cx * 160 + 80, cz * 160 + 80).province == 2 ? 0.9f : 0.15f)) {
         float sx = cx * 160 + 24 + rnd(cx, cz, g.seed + 122) * 112, sz = cz * 160 + 24 + rnd(cx, cz, g.seed + 123) * 112;
         float rad = 4 + 7 * rnd(cx, cz, g.seed + 124);
         float an = rnd(cx, cz, g.seed + 128) * 6.2832f, el = 1 + rnd(cx, cz, g.seed + 129) * 0.9f;
@@ -1133,6 +1133,32 @@ static float vegAt(const Gen& g, float x, float z, float h) {
             - 0.4f * smoothstepf(0.5f, 0.9f, saltAt(g, x, z, h));  // salty ground: little grows
     return clampf(v + (vnoise(x / 9.0f, z / 9.0f, g.seed + 381) - 0.5f) * 0.06f, 0, 1);  // (dithered band edges)
 }
+// Tablelands (rare): high plateaus, a few kilometres across, standing on the land with a level top 120-380 above it
+// and cliffs round the edge. The edge stands in two or three tiers of cliff and talus, bitten into by bays and
+// spurs; rivers that cross keep their level and cut a gorge through (see the river valley in height).
+static float tablelandAt(const Gen& g, float x, float z, float base, float q) {
+    if (g.k.tablelands <= 0 || base <= SEA + 4) return base;
+    float S = 7000 * g.k.world_scale;
+    // the outline: a broad noise, its edge made ragged with finer ones (bays, spurs, outliers standing off it)
+    float wx = x + (fbm(x / 900.0f, z / 900.0f, g.seed + 410, 2) - 0.5f) * 500, wz = z + (fbm(x / 900.0f + 3.1f, z / 900.0f, g.seed + 411, 2) - 0.5f) * 500;
+    float m = fbm(wx / S, wz / S, g.seed + 412, 3) + 0.1f * upliftAt(g, x, z) + (fbm(x / 160.0f, z / 160.0f, g.seed + 413, 2) - 0.5f) * 0.035f;
+    float lo = 0.8f - 0.03f * g.k.tablelands;
+    if (m < lo - 0.004f) return base;
+    // the top's height: its own slow noise, the same over a plateau
+    float top = SEA + 120 + 260 * fbm(x / 20000.0f, z / 20000.0f, g.seed + 414, 2);
+    if (top < base + 20) return base;
+    // the edge, in tiers: where m crosses each tier's line the ground climbs steeply (a cliff over a talus foot)
+    float e = (m - lo) / 0.012f;  // 0 at the foot .. 1 at the rim (about 60-120 blocks of edge)
+    float tiers = 2 + (int)(3 * vnoise(x / 3000.0f, z / 3000.0f, g.seed + 415));
+    float u = clampf(e, 0, 1) * tiers, kk = std::floor(u), fr = u - kk;
+    float cliff = lerpf(0.45f, 0.75f, vnoise(kk * 2.1f, x / 400.0f + z / 500.0f, g.seed + 416));
+    float f = std::min(1.0f, (kk + smoothstepf(cliff - 0.1f, cliff + 0.12f, fr) * 0.85f + smoothstepf(0, cliff, fr) * 0.15f) / tiers);
+    if (e < 0) f = 0;
+    // the top: level, with a little of the ground's own swell left, and shallow hollows (ponds after rain)
+    float tp = top + (base - top) * 0.06f + (fbm(x / 300.0f, z / 300.0f, g.seed + 417, 2) - 0.5f) * 6;
+    float h = lerpf(base, std::max(base, tp), f);
+    return lerpf(base, h, smoothstepf(0.9f, 2.5f, q));  // (not over a lake)
+}
 // Bare ground (0..1): the lowest vegetation, where the soil is thin and the bedrock, scree or gravel shows
 static float bareAt(const Gen& g, float x, float z, float h) {
     // (broken into smaller patches: outcrops, scree fields and pavements rather than one grey sheet)
@@ -1149,6 +1175,7 @@ float Gen::height(float x, float z) const {
     // through it (see the gorge below)
     float plateau = canyonLift(*this, x, z, base, q);
     base += plateau;
+    base = tablelandAt(*this, x, z, base, q);
     if (q < 1.2f) {
         // the bowl under the water, a lip of ground at the level around it so the water stays put
         // (ground above the shore slopes down to it over the lip, rather than dropping in a wall at the waterline)
