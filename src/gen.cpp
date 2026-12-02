@@ -892,6 +892,61 @@ static float magmaHeat(const Gen& g, float x, float z) {
     return h;
 }
 
+// Cave-ins: where a deep cavern's chamber lies under the land, its roof has given way here and there. The ground
+// over it has sagged into a broad shallow bowl, cracked to rubble at the edge of an open shaft that drops, widening
+// like a bell, right down into the chamber. Rare (about one in fifteen 480-block cells that have a chamber under
+// them), never in water, on a volcano or near the start.
+struct CaveIn { float x, z, r, R, sag; int yb, surf; bool ok; };
+static constexpr float CAVEIN_CELL = 480;
+static CaveIn caveInIn(const Gen& g, int cx, int cz) {
+    struct Slot { int cx, cz; uint32_t key; CaveIn c; bool used; };
+    static thread_local Slot cache[64];
+    Slot& sl = cache[(uint32_t)(cx * 31 + cz * 17) & 63];
+    if (sl.used && sl.cx == cx && sl.cz == cz && sl.key == g.key()) return sl.c;
+    CaveIn c{};
+    uint32_t S = g.seed + 1701;
+    c.x = (cx + 0.2f + 0.6f * rnd(cx, cz, S)) * CAVEIN_CELL;
+    c.z = (cz + 0.2f + 0.6f * rnd(cx, cz, S + 1)) * CAVEIN_CELL;
+    c.ok = rnd(cx, cz, S + 2) < 0.8f;
+    if (c.ok) {
+        // a chamber of the deep caverns under it (their room field, sampled at a few depths)
+        c.ok = false;
+        for (int yp = -150; yp >= -390 && !c.ok; yp -= 60)
+            if (vnoise3(c.x / 110.0f, yp / 46.0f, c.z / 110.0f, g.seed + 527) > 0.84f) { c.ok = true; c.yb = yp - 8; }
+    }
+    if (c.ok) {
+        c.surf = g.surface((int)c.x, (int)c.z);
+        c.r = 5 + 6 * rnd(cx, cz, S + 3);
+        c.R = c.r * 2.5f + 10 + 14 * rnd(cx, cz, S + 4);
+        c.sag = 3 + 5 * rnd(cx, cz, S + 5);
+        Gen::River rv = g.river(c.x, c.z);
+        if (c.surf < SEA + 4 || c.surf - c.yb < 140 || coneAt(g, c.x, c.z) > 0 || rv.d < rv.hw + c.R + 8 ||
+            g.waterTop((int)c.x, (int)c.z, c.surf) >= c.surf) c.ok = false;
+        v3 sp = g.spawnPoint();
+        if (c.ok && std::hypot(c.x - sp.x, c.z - sp.z) < 400) c.ok = false;
+    }
+    sl = {cx, cz, g.key(), c, true};
+    return c;
+}
+static int caveInNear(const Gen& g, float x0, float z0, float x1, float z1, CaveIn* out, int cap) {
+    int n = 0;
+    for (int j = (int)std::floor(z0 / CAVEIN_CELL) - 1; j <= (int)std::floor(z1 / CAVEIN_CELL) + 1; j++)
+        for (int i = (int)std::floor(x0 / CAVEIN_CELL) - 1; i <= (int)std::floor(x1 / CAVEIN_CELL) + 1; i++) {
+            CaveIn c = caveInIn(g, i, j);
+            float m = c.R * 1.4f + 4;
+            if (!c.ok || c.x + m < x0 || c.x - m > x1 || c.z + m < z0 || c.z - m > z1) continue;
+            if (n < cap) out[n++] = c;
+        }
+    return n;
+}
+// Distance from the shaft's axis in shaft radii, the rim lobed and ragged (below 1: open)
+static float caveInD(const Gen& g, const CaveIn& c, float x, float z) {
+    float dx = x - c.x, dz = z - c.z, rr = std::sqrt(dx * dx + dz * dz);
+    float ca = rr > 0.01f ? dx / rr : 1, sa = rr > 0.01f ? dz / rr : 0;
+    float lobe = 1 + 0.45f * (fbm(ca * 1.3f + c.x * 0.013f, sa * 1.3f + c.z * 0.017f, g.seed + 1711, 2) - 0.5f) * 2;
+    return rr / (c.r * lobe) + (vnoise(x / 3.0f, z / 3.0f, g.seed + 1713) - 0.5f) * 0.25f;
+}
+
 static float reliefAt(const Gen& g, float x, float z, float base) {
     // ordinary uplands: rolling hills, up to ~100 over the lowland
     const GenKnobs& K = g.k;
@@ -2166,6 +2221,11 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     Gen::River r = g.river((float)t.x, (float)t.z);
     if (r.d < r.hw + 3) t.ok = false;
     if (t.ok && magmaHeat(g, (float)t.x, (float)t.z) > 0.45f) t.ok = false;  // (nothing grows on the hot ground)
+    if (t.ok) {
+        CaveIn ci[2];
+        int n = caveInNear(g, (float)t.x, (float)t.z, (float)t.x, (float)t.z, ci, 2);
+        for (int i = 0; i < n; i++) if (caveInD(g, ci[i], t.x + 0.5f, t.z + 0.5f) < 2.6f) t.ok = false;  // (not on a cave-in's brink)
+    }
     for (int j = (int)std::floor((t.z - 130.0f) / ERO_CELL); t.ok && j <= (int)std::floor((t.z + 130.0f) / ERO_CELL); j++)
         for (int i = (int)std::floor((t.x - 130.0f) / ERO_CELL); i <= (int)std::floor((t.x + 130.0f) / ERO_CELL); i++) {
             EroSite e = eroIn(g, i, j);
@@ -2350,6 +2410,21 @@ void Gen::column(Chunk& c) const {
                 if (x >= 0 && z >= 0 && x < CS && z < CS && slideAt[z][x] == 0) { slideAt[z][x] = (uint8_t)m; slideD[z][x] = d; }
             }
     }
+    // cave-ins: the ground sagged into a bowl around the shaft, cracked rubble at its lip
+    CaveIn ci[4];
+    int nci = caveInNear(*this, (float)(x0 - P), (float)(z0 - P), (float)(x0 + CS + P), (float)(z0 + CS + P), ci, 4);
+    float ciD[CS][CS];
+    for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) ciD[z][x] = 99;
+    for (int i = 0; i < nci; i++)
+        for (int z = -P; z < CS + P; z++)
+            for (int x = -P; x < CS + P; x++) {
+                float wx = x0 + x + 0.5f, wz = z0 + z + 0.5f;
+                float d = std::hypot(wx - ci[i].x, wz - ci[i].z) + (vnoise(wx / 11.0f, wz / 11.0f, seed + 1715) - 0.5f) * 8;
+                if (d >= ci[i].R) continue;
+                float q = d / ci[i].R;
+                hs[z + P][x + P] -= (int)std::lround(ci[i].sag * (1 - q * q) * (1 - q * q));  // (a soft bowl, no wall)
+                if (x >= 0 && z >= 0 && x < CS && z < CS) ciD[z][x] = std::min(ciD[z][x], caveInD(*this, ci[i], wx, wz));
+            }
     // a volcano near this chunk: its ash apron, a dormant one's crater lake, obsidian boulders
     Cone vc{}; float vcd = 0;
     bool vcNear = coneNear(*this, x0 + CS * 0.5f, z0 + CS * 0.5f, vc, vcd) && vcd < vc.r * 1.8f + CS;
@@ -2479,6 +2554,14 @@ void Gen::column(Chunk& c) const {
                 } else if (rr < 0.35f + 0.75f * d) {
                     k.top = rr < 0.5f ? B_GRAVEL : rr < 0.75f ? B_COBBLE : rockAt(wx, h - 1, wz); k.sub = B_GRAVEL; k.soil = 3;
                     k.cover = rnd(wx, wz, seed + 1473) < 0.3f ? B_LOOSE_STONES : B_AIR;
+                }
+            }
+            if (ciD[z][x] < 2.2f && !under) {  // a cave-in's lip: cracked rubble, nothing growing on the brink
+                float rr = rnd(wx, wz, seed + 1717);
+                if (ciD[z][x] < 1.0f) k.cover = B_AIR;
+                else if (rr < smoothstepf(2.2f, 1.1f, ciD[z][x]) * 1.1f) {
+                    k.top = rr < 0.4f ? B_GRAVEL : rr < 0.7f ? B_COBBLE : rockAt(wx, h - 1, wz); k.sub = B_GRAVEL; k.soil = 2;
+                    k.cover = rnd(wx, wz, seed + 1719) < 0.2f ? B_LOOSE_STONES : B_AIR;
                 }
             }
             if (nos && !under) {  // rusty gossan over a shallow ore body
@@ -2742,6 +2825,7 @@ void Gen::column(Chunk& c) const {
             if (h <= SEA + 1 || waterTop(tx, tz, h) >= h) continue;
             Gen::River rv = river((float)tx, (float)tz);
             if (rv.d < rv.hw + 2) continue;
+            { bool brink = false; for (int i = 0; i < nci; i++) brink |= caveInD(*this, ci[i], tx + 0.5f, tz + 0.5f) < 3.0f; if (brink) continue; }
             float veg = vegAt(*this, (float)tx, (float)tz, (float)h);
             float cl = vnoise(tx / 90.0f, tz / 90.0f, seed + 1623);  // (clusters: some stretches strewn, others clear)
             float rocky = 0.008f + 0.03f * smoothstepf(0.45f, 0.9f, cl) * (0.5f + erosionAt(*this, (float)tx, (float)tz)) + 0.03f * bareAt(*this, (float)tx, (float)tz, (float)h);
@@ -2876,7 +2960,24 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     int nmg = magmaNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), mg, 6), nm = 0;
     for (int i = 0; i < nmg; i++)
         if (mg[i].cy - mg[i].ry * 1.5f - 6 <= y1 && mg[i].surf + 8 >= y0) mg[nm++] = mg[i];
-    if (!decoHere && !deep && !nm && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
+    // cave-in shafts reaching this section: per column, how far from the axis (in shaft radii) and how deep it goes
+    CaveIn cis[4];
+    int ncis = 0;
+    float ciDist[CS][CS]; int ciBot[CS][CS]; uint8_t ciIdx[CS][CS];
+    {
+        CaveIn tmp[4];
+        int n = caveInNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), tmp, 4);
+        for (int i = 0; i < n; i++)
+            if (tmp[i].yb <= y1 && tmp[i].surf + 40 >= y0) cis[ncis++] = tmp[i];
+        if (ncis) for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) {
+            ciDist[z][x] = 99; ciBot[z][x] = 0;
+            for (int i = 0; i < ncis; i++) {
+                float d = caveInD(*this, cis[i], x0 + x + 0.5f, z0 + z + 0.5f);
+                if (d < ciDist[z][x]) { ciDist[z][x] = d; ciBot[z][x] = cis[i].yb; ciIdx[z][x] = (uint8_t)i; }
+            }
+        }
+    }
+    if (!decoHere && !deep && !nm && !ncis && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
     out.b.resize(CS * SH * CS);
     // caves reach this section at all?
     bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
@@ -2958,6 +3059,16 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     if (cave) {
                         if (y < lavaY && floorWet) b = B_LAVA;
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
+                    }
+                    if (ncis && ciDist[z][x] < 5.0f && y >= ciBot[z][x]) {  // a cave-in shaft: wandering, widening like a bell on the way down
+                        const CaveIn& q = cis[ciIdx[z][x]];
+                        float t = smoothstepf((float)h, (float)ciBot[z][x], (float)y);
+                        float sw = q.r * 1.6f * smoothstepf(0.0f, 0.4f, t);  // (the axis drifts once below the lip)
+                        float ox = (vnoise(y / 37.0f, q.x * 0.01f, seed + 1723) - 0.5f) * 2 * sw, oz = (vnoise(y / 41.0f, q.z * 0.01f, seed + 1725) - 0.5f) * 2 * sw;
+                        float d = ox == 0 && oz == 0 ? ciDist[z][x] : caveInD(*this, q, wx + 0.5f - ox, wz + 0.5f - oz);
+                        float wob = (vnoise3(wx / 6.0f, y / 5.0f, wz / 6.0f, seed + 1721) - 0.5f) * 0.5f;
+                        float flare = 1.0f + 2.0f * t * t * (0.6f + 0.8f * vnoise(y / 19.0f, q.x * 0.02f, seed + 1727));  // (ledges and bulges)
+                        if (d < flare + wob) b = B_AIR;
                     }
                     for (int i = 0; i < neb; i++)
                         if (int bo = boreAt(*this, eb[i].b, wx, y, wz)) b = bo == 2 ? B_WATER : B_AIR;
