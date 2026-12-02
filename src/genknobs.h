@@ -7,18 +7,24 @@
 
 #define GEN_KNOBS(K)                                                                                   \
     /* continents */                                                                                   \
-    K(cont_amp, 420.0f, 250.0f, 650.0f)        /* height swing of the continental swells */          \
-    K(cont_bias, 0.43f, 0.36f, 0.52f)          /* higher = more sea */                                \
-    K(cont_scale, 8000.0f, 4000.0f, 14000.0f)  /* continent size, blocks */                           \
+    K(cont_amp, 300.0f, 150.0f, 500.0f)        /* height swing of the coast noise */                  \
+    K(cont_bias, 0.5f, 0.40f, 0.60f)           /* higher = more sea */                                \
+    K(cont_scale, 5000.0f, 2500.0f, 10000.0f)  /* coast/inland-sea noise size */                           \
     K(cont_warp, 4000.0f, 0.0f, 8000.0f)       /* how much coasts are bent out of round */            \
     K(lowland_cap, 40.0f, 20.0f, 80.0f)        /* interiors flatten above this height */              \
-    /* mountain belts */                                                                               \
-    K(belt_scale, 7000.0f, 3000.0f, 12000.0f)  /* spacing of the belts, blocks */                     \
-    K(belt_warp, 2600.0f, 0.0f, 5000.0f)       /* how much belts wander */                            \
-    K(belt_width, 0.05f, 0.02f, 0.10f)         /* belt width */                                       \
-    K(belt_width_var, 0.04f, 0.0f, 0.08f)      /* belts widen and narrow by this much */             \
-    K(belt_active, 0.30f, 0.15f, 0.45f)        /* lower = more belts are raised */                    \
-    K(belt_active_scale, 9000.0f, 4000.0f, 16000.0f)                                                   \
+    /* tectonic plates */                                                                              \
+    K(plate_scale, 11000.0f, 6000.0f, 20000.0f) /* plate size, blocks */                              \
+    K(plate_warp, 5000.0f, 0.0f, 9000.0f)      /* how much plate edges wander */                      \
+    K(plate_land, 0.5f, 0.3f, 0.7f)            /* share of plates that are continental */             \
+    K(plate_lift, 90.0f, 30.0f, 160.0f)        /* continental plates stand this far above oceanic */  \
+    K(range_width, 2200.0f, 1000.0f, 4000.0f)  /* half width of a collision range */                  \
+    K(coast_range, 1100.0f, 500.0f, 2000.0f)   /* coastal range distance inland over a subduction */  \
+    K(trench_depth, 140.0f, 0.0f, 300.0f)      /* ocean trench off a subducting coast */              \
+    K(rift_depth, 70.0f, 0.0f, 160.0f)         /* rift valley depth where plates part on land */      \
+    K(rift_width, 900.0f, 300.0f, 2000.0f)                                                             \
+    K(fault_depth, 45.0f, 0.0f, 120.0f)        /* fault ravines where plates slide past */            \
+    K(interior_lo, 1500.0f, 500.0f, 4000.0f)   /* plains begin this far from a plate edge */          \
+    K(interior_hi, 4000.0f, 2000.0f, 9000.0f)  /* ...and are full this far in */                      \
     K(mount_height, 600.0f, 300.0f, 900.0f)    /* main crest height */                                \
     K(mount_spur, 90.0f, 30.0f, 200.0f)        /* spurs and side ridges */                            \
     K(mount_summit, 300.0f, 0.0f, 500.0f)      /* extra on the rare great summits */                  \
@@ -28,8 +34,7 @@
     K(hill_scale, 300.0f, 150.0f, 600.0f)                                                              \
     K(hill_thresh, 0.47f, 0.40f, 0.55f)        /* higher = fewer hills */                             \
     K(hill_amp, 480.0f, 200.0f, 800.0f)                                                                \
-    K(plains_scale, 2600.0f, 1200.0f, 5000.0f)                                                         \
-    K(plains_lo, 0.33f, 0.20f, 0.50f)          /* higher = fewer plains */                            \
+    K(plains_scale, 2600.0f, 1200.0f, 5000.0f) /* variety in the plate interiors */                   \
     K(plains_flatten, 0.9f, 0.5f, 1.0f)        /* how flat plains get */                              \
     /* rivers and lakes */                                                                             \
     K(river_main_scale, 3200.0f, 1500.0f, 6000.0f)                                                     \

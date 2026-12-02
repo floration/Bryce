@@ -79,6 +79,16 @@ struct Gen {
     // point and the unit direction from it toward the point; d is huge where there is none.
     struct River { float d, hw, level, cx, cz, nx, nz; float strength = 1; };
     River river(float x, float z) const;
+    // Tectonics at a point: distance to the nearest plate edge, how the plates meet there, and what that makes.
+    struct Tect {
+        float edge;       // blocks to the plate edge
+        float conv;       // > 0 plates closing, < 0 parting
+        float level;      // -1 oceanic .. 1 continental (blended across edges)
+        float uplift;     // 0..1 mountain range strength (crest along the edge or the coastal range)
+        float trench, rift, fault, volcanic, interior;  // 0..1 each
+        bool continental;
+    };
+    Tect tect(float x, float z) const;
     float landBase(float x, float z) const;        // broad lowland level (below 0: ocean)
     float height(float x, float z) const;          // ground height, before water fills
     int waterTop(int x, int z, int ground) const;  // generated water surface over a column (< ground: dry)
@@ -89,7 +99,7 @@ struct Gen {
     void clayBank(int& x, int& y, int& z) const;   // the guaranteed starter clay patch near spawn
     // The world-gen fields at a point, for maps: continentalness (lowland base height), uplift 0..1, plains 0..1,
     // temperature, moisture, biome, ground height and water surface (< ground: dry).
-    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; };
+    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; };
     Fields fields(float x, float z) const;
 };
 

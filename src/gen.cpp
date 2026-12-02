@@ -10,6 +10,7 @@
 // Chunks are generated a column at a time (heights, surface blocks, cover, trees) and their 32-tall sections
 // are filled only when something reads them.
 #include "voxel.h"
+#include <cstring>
 #include <algorithm>
 #include <cmath>
 
@@ -46,6 +47,88 @@ static float vnoise3(float x, float y, float z, uint32_t s) {
     return lerpf(a, b, fz);
 }
 
+// ---------------- tectonic plates ----------------
+// The world is cut into large drifting plates (a warped Voronoi pattern, one plate per cell of plate_scale),
+// each continental or oceanic and moving its own way. What happens along an edge depends on how the two plates
+// move against each other there:
+//   collide, both continental: the great ranges, along the seam on both sides;
+//   collide, ocean under continent: a deep trench offshore and a coastal range a little inland;
+//   collide, both oceanic: an island arc;
+//   pull apart: a rift valley on land (long lakes), a ridge on the sea floor;
+//   slide past: a fault line, a straight ravine.
+// Far from any edge is the calm interior, where most land lies: plains and gentle hills.
+Gen::Tect Gen::tect(float x, float z) const {
+    struct Slot { float x = 1e30f, z = 1e30f; uint32_t key = 0; Tect t; };
+    static thread_local Slot cache[64];
+    uint32_t hx, hz;
+    std::memcpy(&hx, &x, 4); std::memcpy(&hz, &z, 4);
+    Slot& slot = cache[((hx * 0x9E3779B1u) ^ (hz * 0x85EBCA77u)) >> 26];
+    if (slot.x == x && slot.z == z && slot.key == key()) return slot.t;
+    Tect t{};
+    float P = k.plate_scale;
+    // wander the edges: a broad bend and a finer wobble
+    float ws = P * 0.6f;
+    float wx = x + (fbm(x / ws, z / ws, seed + 501, 2) - 0.5f) * k.plate_warp + (fbm(x / 900.0f, z / 900.0f, seed + 503, 2) - 0.5f) * 500;
+    float wz = z + (fbm(x / ws + 4.7f, z / ws, seed + 502, 2) - 0.5f) * k.plate_warp + (fbm(x / 900.0f + 2.9f, z / 900.0f, seed + 504, 2) - 0.5f) * 500;
+    int ci = (int)std::floor(wx / P), cj = (int)std::floor(wz / P);
+    float d1 = 1e30f, d2 = 1e30f, p1x = 0, p1z = 0, p2x = 0, p2z = 0;
+    int c1i = 0, c1j = 0, c2i = 0, c2j = 0;
+    for (int j = cj - 1; j <= cj + 1; j++)
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            float px = (i + 0.1f + 0.8f * rnd(i, j, seed + 511)) * P, pz = (j + 0.1f + 0.8f * rnd(i, j, seed + 512)) * P;
+            float dd = (wx - px) * (wx - px) + (wz - pz) * (wz - pz);
+            if (dd < d1) { d2 = d1; p2x = p1x; p2z = p1z; c2i = c1i; c2j = c1j; d1 = dd; p1x = px; p1z = pz; c1i = i; c1j = j; }
+            else if (dd < d2) { d2 = dd; p2x = px; p2z = pz; c2i = i; c2j = j; }
+        }
+    float ex = p2x - p1x, ez = p2z - p1z, el = std::sqrt(ex * ex + ez * ez);
+    t.edge = (d2 - d1) / (2 * el);  // distance to the edge with the nearest neighbour plate
+    ex /= el; ez /= el;
+    auto plate = [&](int i, int j, bool& cont, float& vx, float& vz) {
+        cont = rnd(i, j, seed + 513) < k.plate_land;
+        float a = rnd(i, j, seed + 514) * 6.2831853f, sp = 0.4f + 0.6f * rnd(i, j, seed + 515);
+        vx = std::cos(a) * sp; vz = std::sin(a) * sp;
+    };
+    bool cA, cB;
+    float vax, vaz, vbx, vbz;
+    plate(c1i, c1j, cA, vax, vaz);
+    plate(c2i, c2j, cB, vbx, vbz);
+    t.continental = cA;
+    float rvx = vax - vbx, rvz = vaz - vbz;
+    float conv = rvx * ex + rvz * ez;          // > 0 closing, < 0 parting
+    float shear = std::fabs(rvx * ez - rvz * ex);
+    t.conv = conv;
+    // continental level: this plate's, blending into the neighbour's across the edge
+    float sa = cA ? 1.0f : -1.0f, sb = cB ? 1.0f : -1.0f;
+    t.level = lerpf(sa, sb, 0.5f * (1 - smoothstepf(0, 2500, t.edge)));
+    float d = t.edge;
+    // along the edge some stretches are more active than others
+    float along = 0.6f + 0.8f * vnoise(x / 3000.0f, z / 3000.0f, seed + 521);
+    float push = smoothstepf(0.15f, 0.9f, conv) * along;
+    float pull = smoothstepf(0.15f, 0.9f, -conv) * along;
+    float slide = smoothstepf(0.5f, 1.2f, shear) * (1 - smoothstepf(0.2f, 0.6f, std::fabs(conv)));
+    if (push > 0) {
+        if (cA && cB) {
+            t.uplift = push * (1 - smoothstepf(0, k.range_width, d));  // the great ranges, on both sides of the seam
+        } else if (cA && !cB) {
+            float q = (d - k.coast_range) / (k.coast_range * 0.75f);
+            t.uplift = push * 0.8f * std::exp(-q * q);  // the coastal range over a subducting ocean
+            t.volcanic = push * std::exp(-q * q);
+        } else if (!cA && cB) {
+            t.trench = push * (1 - smoothstepf(0, 900, d));  // the trench on the ocean side
+        } else {
+            // island arc on one side only (the plate with the lower cell id rides over)
+            bool over = c1i * 7919 + c1j < c2i * 7919 + c2j;
+            if (over) { float q = (d - 700) / 450; t.uplift = push * 0.55f * std::exp(-q * q); t.volcanic = t.uplift; }
+            else t.trench = push * (1 - smoothstepf(0, 700, d));
+        }
+    }
+    if (pull > 0) t.rift = pull * (1 - smoothstepf(0, k.rift_width, d));
+    if (slide > 0) t.fault = slide * along * (1 - smoothstepf(0, 40, d));
+    t.interior = smoothstepf(k.interior_lo, k.interior_hi, d);
+    slot.x = x; slot.z = z; slot.key = key(); slot.t = t;
+    return t;
+}
+
 float Gen::landBase(float x, float z) const {
     // Continentalness: broad swells a few kilometres across; where they sink below 0 the sea comes in.
     // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
@@ -55,25 +138,14 @@ float Gen::landBase(float x, float z) const {
     float wx = x + (fbm(x / ws, z / ws, seed + 52, 2) - 0.5f) * k.cont_warp;
     float wz = z + (fbm(x / ws + 6.1f, z / ws, seed + 53, 2) - 0.5f) * k.cont_warp;
     float b = -32 + (fbm(wx / k.cont_scale, wz / k.cont_scale, seed + 51, 5) - k.cont_bias) * k.cont_amp;
+    Tect t = tect(x, z);
+    b += t.level * k.plate_lift - t.trench * k.trench_depth;  // continents ride high, oceans sit low, trenches deeper
     if (b > k.lowland_cap) b = k.lowland_cap + (b - k.lowland_cap) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     return b;
 }
 
-// Uplift: mountain belts (0..1, 1 on a belt's main crest line). Ranges run as long connected belts along the
-// contours of a very broad warped field, a kilometre or two wide, some of them active (raised), with lowland
-// between them; the belt's own cross-profile gives the main crest, with spurs and foothills on its flanks.
-static float upliftAt(const Gen& g, float x, float z) {
-    const GenKnobs& K = g.k;
-    float ws = K.belt_scale * (3000.0f / 7000.0f);
-    float wx = x + (fbm(x / ws, z / ws, g.seed + 63, 2) - 0.5f) * K.belt_warp;
-    float wz = z + (fbm(x / ws + 8.8f, z / ws, g.seed + 64, 2) - 0.5f) * K.belt_warp;
-    float dist = std::fabs(fbm(wx / K.belt_scale, wz / K.belt_scale, g.seed + 61, 3) - 0.5f);
-    float width = K.belt_width + K.belt_width_var * vnoise(x / 4000.0f, z / 4000.0f, g.seed + 65);  // belts widen and narrow
-    float belt = 1 - smoothstepf(0, width, dist);
-    float as = K.belt_active_scale;
-    float active = smoothstepf(K.belt_active, K.belt_active + 0.15f, fbm(x / as, z / as, g.seed + 62, 2));  // not every belt is raised
-    return belt * active;
-}
+// Uplift: mountain range strength (0..1), from the plates (see tect).
+static float upliftAt(const Gen& g, float x, float z) { return g.tect(x, z).uplift; }
 
 // Rivers: a network along the zero lines of two noise fields, main rivers a few kilometres apart and smaller
 // streams between them (in patches, so they start and end). Each rises in the hills at the foot of the
@@ -114,8 +186,10 @@ Gen::River Gen::river(float x, float z) const {
 // Height above the lowland base from hills and mountain ridges (before the river valley is cut).
 // Plains: broad districts (a few kilometres) of very low relief, where the hills fade out.
 static float plainsAt(const Gen& g, float x, float z) {
+    // the plate interiors, with some variety: a few hill districts inside them, some plains nearer the edges
     float s = g.k.plains_scale;
-    return smoothstepf(g.k.plains_lo, g.k.plains_lo + 0.14f, fbm(x / s + 4.4f, z / s - 2.2f, g.seed + 151, 2));
+    float v = g.tect(x, z).interior * 0.85f + (fbm(x / s + 4.4f, z / s - 2.2f, g.seed + 151, 2) - 0.5f) * 0.9f;
+    return smoothstepf(-0.1f, 0.25f, v);
 }
 
 static float reliefAt(const Gen& g, float x, float z, float base) {
@@ -213,6 +287,22 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
         float w = 0.012f + 0.012f * vnoise(x / 600.0f, z / 600.0f, g.seed + 112);
         float in = smoothstepf(w, w * 0.55f, dist) * fjm;
         if (in > 0) base = lerpf(base, std::min(base, -14.0f - 16.0f * vnoise(x / 80.0f, z / 80.0f, g.seed + 115)), in);
+    }
+    // plate edges: rift valleys (a flat floor sunk below the land where plates part; at sea a ridge) and fault
+    // ravines (straight, sheer cuts where plates slide past)
+    Gen::Tect t = g.tect(x, z);
+    if (t.rift > 0) {
+        float rf = smoothstepf(0.0f, 0.55f, t.rift);
+        if (lb > SEA) {
+            float floorY = lb - g.k.rift_depth * (0.7f + 0.3f * vnoise(x / 700.0f, z / 700.0f, g.seed + 531)) +
+                           (fbm(x / 120.0f, z / 120.0f, g.seed + 532, 2) - 0.5f) * 12;
+            base = lerpf(base, std::min(base, floorY), rf);
+        } else base += rf * 0.5f * std::min(60.0f, -lb);
+    }
+    if (t.fault > 0 && base > SEA + 6) {
+        float cut = smoothstepf(0.0f, 0.6f, t.fault);
+        float depth = g.k.fault_depth * (0.6f + 0.8f * vnoise(x / 300.0f, z / 300.0f, g.seed + 533));
+        base = lerpf(base, std::max((float)SEA + 2, base - depth), cut);
     }
     // ravines: rare districts, narrow cuts along a noise contour, sheer below a short sloping lip
     float rv = smoothstepf(g.k.ravine_lo, g.k.ravine_lo + 0.11f, vnoise(x / 1400.0f, z / 1400.0f, g.seed + 97)) * smoothstepf(500, 900, d);
@@ -930,6 +1020,7 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.cont = landBase(x, z);
     f.uplift = upliftAt(*this, x, z);
     f.plains = plainsAt(*this, x, z);
+    f.t = tect(x, z);
     f.height = height(x, z);
     climateAt(*this, x, z, f.height, f.temp, f.moist);
     int g = (int)std::floor(f.height);

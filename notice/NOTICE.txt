@@ -1,10 +1,9 @@
-LATEST: live world-gen tuning + map overlay
+LATEST: tectonic plates
 
-Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe
+Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world; old worldgen.ini knobs for belts/plains are gone)
 
-- M: map panel around you (continentalness > uplift > plains > temperature > moisture > biome > height+water > off). Shift+M closes it.
-- build\worldgen.ini holds the world-gen knobs (continents, mountain belts, hills, plains, rivers, lakes, climate).
-  Edit and save it while playing: the world regenerates around you within half a second.
-- F9 reload the file now | Shift+F9 random variation (also saved in build\worldgen_vars\) | Ctrl+F9 defaults | F10 next seed
-- Many variations without the game: powershell -ExecutionPolicy Bypass -File tools\genvary.ps1 100
-  then open build\genvary\sheet.png and copy the var_NNN.txt you like over build\worldgen.ini.
+- The world is now drifting plates. Where two continents collide: the great ranges. Ocean diving under a
+  continent: a trench offshore and a coastal range. Plates parting: rift valleys. Sliding past: fault ravines.
+- Plate interiors are the calm middle: plains and gentle hills.
+- New knobs in build\worldgen.ini: plate_scale, plate_warp, plate_land, range_width, rift_depth, fault_depth...
+- M map has a tectonics page (plates and their edges).
