@@ -35,7 +35,7 @@ void main() {
     if (type == 2) {
         vec4 t = tileTex(tuv.z - 1.0, tuv.xy);
         if (t.a < 0.5) discard;  // cut-out plants
-        base *= texLinear(t.rgb);
+        base = pow(max(wc, vec3(0.0)), vec3(1.5)) * texLinear(t.rgb);  // softer face shade than full display terms
         sky = wn.x; blk = wn.y;  // face shade is already in the vertex colour
     } else {
         float pk = floor(mat.y + 0.5);
@@ -56,7 +56,7 @@ void main() {
     // Classic block light: the brighter of sky (scaled by daylight) and block light, on a 0.8^n curve.
     float day = u.lightInfo.z;
     float sl = sky * 15.0 * day, bl = blk * 15.0;
-    float bright = 0.012 + 0.988 * pow(pow(0.8, 15.0 - max(sl, bl)), 2.2);  // the classic curve, in display terms
+    float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(sl, bl)), 1.6);  // the classic curve, in display terms
     vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     vec3 col = base * bright * tint * shade * 1.2;
     if (type == 1) {  // water: tinted, with a little sky reflection

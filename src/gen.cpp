@@ -33,8 +33,10 @@ float Gen::riverX(float z) const {
 static float riverHalfWidth(float z, uint32_t seed) { return 4.0f + 2.5f * vnoise(z / 60.0f, 9.1f, seed + 11); }
 
 float Gen::landBase(float x, float z) const {
-    // Continents: broad swells a couple of kilometres across; where they sink below 0 the sea comes in.
-    float b = 24 + (fbm(x / 1700.0f, z / 1700.0f, seed + 51, 3) - 0.5f) * 320;
+    // Continentalness: broad swells a few kilometres across; where they sink below 0 the sea comes in.
+    // Tuned for roughly 65-70% land over the starter region (terrain proposal).
+    float b = 2 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
+    if (b > 40) b = 40 + (b - 40) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     float d = std::sqrt(x * x + z * z);
     return lerpf(std::max(b, 34.0f), b, smoothstepf(600, 1600, d));  // the start is always well inland
 }
@@ -44,16 +46,48 @@ float Gen::riverLevel(float z) const {
     return std::floor(std::max((float)SEA, landBase(riverX(z), z) - 6));
 }
 
+// Uplift: where mountain belts may rise (0..1), kept low around the starter valley.
+static float upliftAt(const Gen& g, float x, float z) {
+    float u = fbm(x / 2600.0f + 13.1f, z / 2600.0f - 7.7f, g.seed + 61, 3);
+    float d = std::sqrt(x * x + z * z);
+    return u * lerpf(0.55f, 1.0f, smoothstepf(500, 1400, d));
+}
+
+// Height above the lowland base from hills and mountain ridges (before the river valley is cut).
+static float reliefAt(const Gen& g, float x, float z, float base) {
+    // ordinary uplands: rolling hills, up to ~100 over the lowland
+    float hills = fbm(x / 300.0f, z / 300.0f, g.seed + 3, 3);
+    float r = std::max(0.0f, hills - 0.42f) * 220;
+    // mountain belts: ridged noise (sharp crests, saddles for passes) where uplift is high
+    float u = smoothstepf(0.54f, 0.7f, upliftAt(g, x, z));
+    if (u > 0) {
+        // warp the ridges so belts run in sweeping lines rather than blobs
+        float wx = x + (fbm(x / 900.0f, z / 900.0f, g.seed + 71, 2) - 0.5f) * 800;
+        float wz = z + (fbm(x / 900.0f + 5.3f, z / 900.0f, g.seed + 72, 2) - 0.5f) * 800;
+        float rid = 1 - std::fabs(2 * fbm(wx / 650.0f, wz / 650.0f, g.seed + 81, 4) - 1);
+        rid = rid * rid;
+        float mount = u * rid * 330;                                                  // typical ranges +300..450
+        mount += smoothstepf(0.74f, 0.84f, upliftAt(g, x, z)) * rid * rid * 200;     // rare great summits
+        r += mount;
+    }
+    // terrain variation: occasional rocky knobs
+    float knob = vnoise(x / 70.0f, z / 70.0f, g.seed + 91);
+    r += smoothstepf(0.86f, 0.97f, knob) * 24 * smoothstepf(0.4f, 0.6f, hills);
+    // the sea floor stays gentle: no peaks under water except islands where uplift is strong
+    if (base < 0) r *= std::min(1.0f, smoothstepf(-60, 0, base) + u);
+    return r;
+}
+
 float Gen::height(float x, float z) const {
-    float base = landBase(x, z) + (fbm(x / 90.0f, z / 90.0f, seed) - 0.5f) * 22;
-    float hills = fbm(x / 420.0f, z / 420.0f, seed + 3, 3);
-    float m = std::max(0.0f, (hills - 0.5f) * 2);
-    base += m * std::sqrt(m) * 300;  // uplands, rising to a few hundred blocks
+    float lb = landBase(x, z);
+    float relief = reliefAt(*this, x, z, lb);
+    float base = lb + (fbm(x / 90.0f, z / 90.0f, seed) - 0.5f) * 22 + relief;
     float lvl = riverLevel(z);
     float d = std::fabs(x - riverX(z)), hw = riverHalfWidth(z, seed);
     if (d < hw) return lvl - 1.5f - (1 - d / hw) * 2.0f;
     float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 0.8f;
-    float t = smoothstepf(hw, hw + 30, d);
+    // erosion: the valley widens where the river cuts through high ground (benches, not walls)
+    float t = smoothstepf(hw, hw + 30 + relief * 0.8f, d);
     return lerpf(bank, base, t);  // lower land beside the river floods to its level (see waterTop)
 }
 
@@ -106,6 +140,7 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     int s = g.surface(t.x, t.z);
     t.base = s + 1;
     if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
+    if (s > 230 + (int)((h & 15) * 2)) t.ok = false;                       // treeline
     float d = std::fabs(t.x - g.riverX((float)t.z));
     if (d < riverHalfWidth((float)t.z, g.seed) + 3) t.ok = false;
     return t;
@@ -136,7 +171,7 @@ void Gen::column(Chunk& c) const {
                 top = sub = vnoise(wx / 8.0f, wz / 8.0f, seed + 17) < 0.35f ? B_GRAVEL : B_SAND;
             } else if (slope >= 3) {
                 top = sub = B_STONE;
-            } else if (h > 190 + (int)(rnd(wx, wz, seed + 29) * 12)) {
+            } else if (h > 260 + (int)(rnd(wx, wz, seed + 29) * 16)) {
                 top = B_SNOW; sub = B_STONE;  // high tops
             } else {
                 top = B_GRASS; sub = B_DIRT;
