@@ -355,9 +355,17 @@ struct DrainCache {
     uint32_t key = 0;
 };
 }
-static DrainCell& drainCell(const Gen& g, int i, int j) {
-    static thread_local DrainCache cache;
+static DrainCache& drainCache() { static thread_local DrainCache cache; return cache; }
+// Clears the cache for a new world, or when it has grown large. Only at the start of a query: the drainage
+// functions hold references to cells while they look up others, and clearing in the middle of a walk left them
+// pointing at freed memory (a crash while the far terrain was built, whose coarse cells walk far).
+static void drainTrim(const Gen& g) {
+    DrainCache& cache = drainCache();
     if (cache.key != g.key() || cache.m.size() > 400000) { cache.m.clear(); cache.key = g.key(); }
+}
+static DrainCell& drainCell(const Gen& g, int i, int j) {
+    DrainCache& cache = drainCache();
+    if (cache.key != g.key()) { cache.m.clear(); cache.key = g.key(); }  // (a new world: nothing from the old one is held)
     uint64_t id = ((uint64_t)(uint32_t)i << 32) | (uint32_t)j;
     auto [it, fresh] = cache.m.try_emplace(id);
     DrainCell& c = it->second;
@@ -513,6 +521,7 @@ static float drainLevel(const Gen& g, int i, int j) {
 }
 Gen::River Gen::river(float x, float z) const {
     River best{1e9f, 0, (float)SEA, x, z, 1, 0};
+    drainTrim(*this);
     // meanders: the query point is warped, so the links between cell points bend and wind
     // (older ground winds more: its streams have had longer to meander)
     float age = drainCell(*this, (int)std::floor(x / RC), (int)std::floor(z / RC)).age;
