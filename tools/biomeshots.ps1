@@ -17,9 +17,9 @@ foreach ($line in $list) {
     $p = $line.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
     $name = $p[0]; $x = [int]$p[1]; $z = [int]$p[2]; $y = [int]$p[3]
     $shots = @(
-        # (looking straight down needs only the near chunks: a short run; the angled view waits for the horizon)
-        @{ k = 'down'; a = "-at $x $z -y $y -pitch -1.5707 -yaw 0 -frames 2500" },
-        @{ k = 'angle'; a = "-at $x $($z + 300) -y $($y + 150) -pitch -0.6109 -yaw 0 -frames 6000" }
+        # (straight down: only the chunks right below, a short view; angled: the full near view, no wait for the far terrain)
+        @{ k = 'down'; a = "-at $x $z -y $y -pitch -1.5707 -yaw 0 -near -view 8 -frames 120000" },
+        @{ k = 'angle'; a = "-at $x $($z + 300) -y $($y + 150) -pitch -0.6109 -yaw 0 -near -frames 120000" }
     )
     $imgs = @()
     foreach ($s in $shots) {
