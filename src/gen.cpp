@@ -364,10 +364,17 @@ Gen::River Gen::river(float x, float z) const {
 
 // Height above the lowland base from hills and mountain ridges (before the river valley is cut).
 // Plains: broad districts (a few kilometres) of very low relief, where the hills fade out.
+// Hill country: broad districts (several km) of rolling hills and uplands inside the continents, between the
+// plains, so a continent isn't one flat sheet. 0 none .. 1 the heart of a district.
+static float hillCountry(const Gen& g, float x, float z) {
+    float L = g.k.world_scale;
+    return smoothstepf(0.47f, 0.62f, fbm(x / (7000.0f * L) - 3.3f, z / (7000.0f * L) + 1.9f, g.seed + 155, 3));
+}
 static float plainsAt(const Gen& g, float x, float z) {
     // the plate interiors, with some variety: a few hill districts inside them, some plains nearer the edges
     float s = g.k.plains_scale * g.k.world_scale;
     float v = g.tect(x, z).interior * 0.85f + (fbm(x / s + 4.4f, z / s - 2.2f, g.seed + 151, 2) - 0.5f) * 0.9f;
+    v -= hillCountry(g, x, z) * 1.3f * g.k.hill_country;  // (hill country breaks the plains up)
     return smoothstepf(-0.1f, 0.25f, v);
 }
 
@@ -568,6 +575,12 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         r += mount;
         mountAdd = mount;
         if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
+    }
+    // rolling hills of the hill country: broad swells and knolls a kilometre or so across, up to ~110
+    if (float hc = hillCountry(g, x, z) * K.hill_country; hc > 0) {
+        float roll = fbm(x / 1100.0f, z / 1100.0f, g.seed + 156, 3);
+        float knoll = fbm(x / 380.0f, z / 380.0f, g.seed + 157, 2);
+        r += std::max(0.0f, (roll - 0.32f) * 170 + (knoll - 0.5f) * 40) * hc * lerpf(1.0f, 0.7f, ero);
     }
     const float far = 1;  // (no special start area: the spawn is searched for instead)
     // rough uplands: ridged detail on the hills, so they aren't all smooth swells

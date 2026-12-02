@@ -63,6 +63,7 @@
     K(hill_scale, 300.0f, 150.0f, 600.0f)                                                              \
     K(hill_thresh, 0.47f, 0.40f, 0.55f)        /* higher = fewer hills */                             \
     K(hill_amp, 480.0f, 200.0f, 800.0f)                                                                \
+    K(hill_country, 1.0f, 0.0f, 2.0f)         /* rolling hill districts between the plains */          \
     K(plains_scale, 2600.0f, 1200.0f, 5000.0f) /* variety in the plate interiors */                   \
     K(plains_flatten, 0.9f, 0.5f, 1.0f)        /* how flat plains get */                              \
     /* rivers and lakes */                                                                             \

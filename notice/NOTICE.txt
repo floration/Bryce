@@ -1,2 +1,3 @@
-Giant ranges tuned: land above y 600 is now 0.02% of all land (was about 0.03%). Ordinary ranges unchanged (cap near y 500).
-Please visit the giant range about 20 km west and 17 km south of spawn.
+Layer 4 (plains and hills): continents now alternate between open plains and districts of rolling hill country
+(knolls and swells up to about 110 high), instead of one flat sheet. Plains are about 43% of land.
+Please walk out from spawn through the hills and onto a plain.
