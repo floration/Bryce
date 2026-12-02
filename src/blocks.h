@@ -19,6 +19,7 @@ enum Tex : uint8_t {
     TX_TRAVERTINE, TX_SULFUR, TX_GEYSER, TX_SCORIA, TX_TUFF, TX_ASH, TX_GOSSAN, TX_TAR,
     TX_NATIVE_COPPER, TX_MALACHITE, TX_TIN_GRAVEL, TX_BOG_IRON, TX_MAGNETITE, TX_FIRECLAY, TX_FLINT_BAND, TX_QUARTZ,
     TX_GALENA, TX_SPHALERITE, TX_XRAY_PBZN, TX_XRAY_MINERAL,
+    TX_GOLD_GRAVEL, TX_GOLD_ORE, TX_SILVER_ORE, TX_PENTLANDITE, TX_LATERITE, TX_SCHEELITE, TX_WOLFRAMITE, TX_BAUXITE, TX_MAGNESITE, TX_CHROMITE, TX_MANGANESE, TX_MOLYBDENITE, TX_SPODUMENE, TX_BASTNASITE, TX_PYROCHLORE, TX_MONAZITE_SAND, TX_REE_CLAY, TX_ILMENITE_SAND, TX_RUTILE, TX_URANINITE, TX_KAOLIN, TX_MICA, TX_DOLOSTONE, TX_SILICA_SAND, TX_FELDSPAR, TX_GARNET, TX_GRAPHITE, TX_HALITE, TX_BORAX, TX_PHOSPHORITE, TX_FLUORITE, TX_GYPSUM, TX_TRONA, TX_POTASH, TX_KIMBERLITE, TX_DIAMOND_GRAVEL, TX_OIL_SAND, TX_GAS_ROCK, TX_BRINE_ROCK, TX_HOT_ROCK, TX_CLEAR_QUARTZ, TX_SERPENTINITE, TX_CARBONATITE, TX_XRAY_FUEL,
     TX_COUNT
 };
 
@@ -48,6 +49,8 @@ enum Block : uint8_t {
     // named deposits (see the ore pass in gen.cpp): copper, tin, iron, lead-zinc, and the raw minerals with them
     B_NATIVE_COPPER, B_MALACHITE, B_TIN_GRAVEL, B_BOG_IRON, B_MAGNETITE, B_FIRECLAY, B_FLINT_BAND, B_QUARTZ,
     B_GALENA, B_SPHALERITE,
+    // the rest of the resource catalog: metals, industrial minerals, evaporites, fuels and fluids, and the host rocks they need
+    B_GOLD_GRAVEL, B_GOLD_ORE, B_SILVER_ORE, B_PENTLANDITE, B_LATERITE, B_SCHEELITE, B_WOLFRAMITE, B_BAUXITE, B_MAGNESITE, B_CHROMITE, B_MANGANESE, B_MOLYBDENITE, B_SPODUMENE, B_BASTNASITE, B_PYROCHLORE, B_MONAZITE_SAND, B_REE_CLAY, B_ILMENITE_SAND, B_RUTILE, B_URANINITE, B_KAOLIN, B_MICA, B_DOLOSTONE, B_SILICA_SAND, B_FELDSPAR, B_GARNET, B_GRAPHITE, B_HALITE, B_BORAX, B_PHOSPHORITE, B_FLUORITE, B_GYPSUM, B_TRONA, B_POTASH, B_KIMBERLITE, B_DIAMOND_GRAVEL, B_OIL_SAND, B_GAS_ROCK, B_BRINE_ROCK, B_HOT_ROCK, B_CLEAR_QUARTZ, B_SERPENTINITE, B_CARBONATITE,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -77,18 +80,22 @@ inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
 inline bool isOre(uint8_t b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
 // Every ore or mined mineral deposit (the first four ores plus the named deposits), and its tile in the ore view.
 // (isOre is kept to the first four, whose ore-view tiles are contiguous.)
-inline bool isDeposit(uint8_t b) { return isOre(b) || (b >= B_NATIVE_COPPER && b <= B_SPHALERITE); }
+inline bool isDeposit(uint8_t b) { return isOre(b) || (b >= B_NATIVE_COPPER && b <= B_CARBONATITE); }
 inline uint8_t depositXrayTex(uint8_t b) {
     switch (b) {
     case B_COAL_ORE: return TX_XRAY_COAL;
     case B_COPPER_ORE: case B_NATIVE_COPPER: case B_MALACHITE: return TX_XRAY_COPPER;
     case B_TIN_ORE: case B_TIN_GRAVEL: return TX_XRAY_TIN;
     case B_IRON_ORE: case B_BOG_IRON: case B_MAGNETITE: return TX_XRAY_IRON;
-    case B_GALENA: case B_SPHALERITE: return TX_XRAY_PBZN;
+    case B_GALENA: case B_SPHALERITE: case B_SILVER_ORE: return TX_XRAY_PBZN;
+    case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: return TX_XRAY_FUEL;
+    case B_GOLD_GRAVEL: case B_GOLD_ORE: return TX_XRAY_TIN;  // (bright: precious)
     default: return TX_XRAY_MINERAL;  // fireclay, flint, quartz
     }
 }
 inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT); }
+// Host rocks the deposit pass makes (not resources in themselves, but quarried like rock)
+inline bool isHostRock(uint8_t b) { return isRock(b) || b == B_DOLOSTONE || b == B_SERPENTINITE || b == B_CARBONATITE; }
 // Blocks the player can stand inside (air, water, ground cover).
 inline bool passable(uint8_t b) { return !solidBlock(b); }
 

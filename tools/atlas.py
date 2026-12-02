@@ -352,6 +352,53 @@ def build_blocks():
     t['SPHALERITE'] = flecks(lime, [(120, 74, 34), (92, 56, 26), (150, 98, 44)], 110, 12)
     t['XRAY_PBZN'] = recolor(stone, [(70, 140, 170), (90, 162, 190), (112, 184, 210)])
     t['XRAY_MINERAL'] = recolor(stone, [(150, 190, 110), (170, 208, 128), (190, 224, 148)])
+    # the rest of the catalog
+    gravel = load('gravel'); sand = load('sand'); dirt = load('dirt'); clay = load('clay'); slate = t['SLATE']
+    def rc(img, ramp): return recolor(img, ramp)
+    t['GOLD_GRAVEL'] = flecks(gravel, [(214, 176, 60), (236, 200, 84)], 121, 7)
+    t['GOLD_ORE'] = flecks(t['QUARTZ'], [(222, 182, 60), (240, 206, 90), (190, 150, 50)], 122, 9)
+    t['SILVER_ORE'] = flecks(stone, [(176, 180, 188), (204, 208, 214), (80, 84, 92)], 123, 12)
+    t['PENTLANDITE'] = flecks(rc(stone, [(84, 92, 80), (96, 104, 92), (108, 116, 104)]), [(176, 156, 90), (196, 176, 104), (120, 90, 50)], 124, 12)
+    t['LATERITE'] = flecks(rc(dirt, [(132, 54, 34), (146, 62, 38), (160, 72, 42), (172, 82, 48), (184, 92, 54), (196, 104, 60), (206, 116, 68)]), [(110, 120, 70), (90, 40, 26)], 125, 10)
+    t['SCHEELITE'] = flecks(gran, [(226, 210, 160), (240, 226, 180), (200, 180, 130)], 126, 11)
+    t['WOLFRAMITE'] = flecks(gran, [(40, 34, 32), (58, 50, 46), (24, 20, 20)], 127, 12)
+    t['BAUXITE'] = flecks(rc(dirt, [(150, 92, 66), (164, 102, 72), (176, 112, 80), (188, 124, 88), (198, 136, 98), (208, 148, 110), (216, 160, 120)]), [(226, 196, 160), (120, 70, 50)], 128, 14)
+    t['MAGNESITE'] = flecks(rc(stone, [(206, 204, 196), (218, 216, 210), (228, 226, 220)]), [(186, 182, 172)], 129, 8)
+    t['CHROMITE'] = flecks(rc(stone, [(54, 60, 54), (64, 70, 64), (74, 80, 74)]), [(28, 26, 30), (40, 36, 40)], 130, 14)
+    t['MANGANESE'] = flecks(stone, [(36, 30, 34), (52, 44, 50), (88, 70, 84)], 131, 13)
+    t['MOLYBDENITE'] = flecks(gran, [(140, 146, 160), (166, 172, 186), (110, 116, 128)], 132, 12)
+    t['SPODUMENE'] = flecks(rc(stone, [(196, 184, 188), (208, 196, 200), (220, 208, 212)]), [(214, 170, 190), (180, 200, 170)], 133, 10)
+    t['BASTNASITE'] = flecks(rc(stone, [(176, 160, 132), (188, 172, 142), (198, 182, 152)]), [(180, 110, 60), (200, 130, 70)], 134, 12)
+    t['PYROCHLORE'] = flecks(rc(stone, [(176, 160, 132), (188, 172, 142), (198, 182, 152)]), [(110, 70, 40), (140, 90, 50)], 135, 12)
+    t['MONAZITE_SAND'] = flecks(sand, [(170, 120, 70), (190, 136, 80), (90, 70, 60)], 136, 14)
+    t['REE_CLAY'] = flecks(rc(clay, [(196, 170, 150), (206, 180, 160), (214, 190, 170), (222, 198, 180)]), [(176, 120, 100), (230, 214, 196)], 137, 9)
+    t['ILMENITE_SAND'] = flecks(rc(sand, [(76, 72, 72), (88, 84, 82), (100, 96, 92), (112, 108, 102), (124, 118, 112), (136, 130, 122)]), [(200, 190, 160), (40, 38, 40)], 138, 12)
+    t['RUTILE'] = flecks(sand, [(140, 60, 30), (110, 40, 24), (170, 80, 40)], 139, 13)
+    t['URANINITE'] = flecks(t['SANDSTONE'], [(60, 58, 50), (40, 40, 36), (150, 160, 80)], 140, 11)
+    t['KAOLIN'] = rc(clay, [(214, 210, 200), (224, 220, 212), (232, 228, 220), (240, 236, 230)])
+    t['MICA'] = flecks(rc(stone, [(150, 140, 120), (166, 156, 136), (180, 170, 150)]), [(220, 214, 190), (240, 236, 214), (120, 110, 90)], 141, 14)
+    t['DOLOSTONE'] = rc(stone, [(176, 166, 150), (188, 178, 162), (200, 190, 174)])
+    t['SILICA_SAND'] = rc(sand, [(222, 218, 206), (228, 224, 214), (234, 230, 220), (240, 236, 228), (244, 242, 234), (248, 246, 240)])
+    t['FELDSPAR'] = flecks(rc(stone, [(206, 170, 150), (216, 182, 162), (226, 194, 174)]), [(236, 214, 196), (180, 140, 120)], 142, 10)
+    t['GARNET'] = flecks(slate, [(140, 36, 40), (166, 50, 52), (110, 26, 32)], 143, 12)
+    t['GRAPHITE'] = flecks(rc(stone, [(52, 54, 58), (62, 64, 68), (72, 74, 78)]), [(110, 112, 118), (36, 38, 40)], 144, 12)
+    t['HALITE'] = flecks(rc(stone, [(214, 206, 206), (224, 216, 216), (234, 228, 228)]), [(200, 170, 170), (246, 244, 244)], 145, 8)
+    t['BORAX'] = flecks(rc(sand, [(226, 226, 220), (232, 232, 226), (236, 236, 232), (240, 240, 236), (244, 244, 240), (248, 248, 246)]), [(200, 200, 190)], 146, 8)
+    t['PHOSPHORITE'] = flecks(rc(stone, [(120, 110, 96), (132, 122, 106), (144, 134, 118)]), [(80, 72, 64), (170, 160, 140)], 147, 12)
+    t['FLUORITE'] = flecks(lime, [(150, 90, 180), (110, 170, 140), (180, 120, 200)], 148, 12)
+    t['GYPSUM'] = rc(stone, [(222, 218, 208), (230, 226, 218), (238, 236, 228)])
+    t['TRONA'] = flecks(rc(sand, [(210, 204, 186), (216, 210, 192), (222, 216, 198), (228, 222, 206), (234, 228, 212), (240, 234, 220)]), [(190, 180, 150)], 149, 8)
+    t['POTASH'] = flecks(rc(stone, [(190, 120, 110), (202, 132, 120), (214, 146, 132)]), [(230, 200, 190), (160, 90, 80)], 150, 10)
+    t['KIMBERLITE'] = flecks(rc(stone, [(62, 84, 78), (72, 96, 88), (82, 106, 98)]), [(40, 56, 52), (140, 160, 150)], 151, 13)
+    t['DIAMOND_GRAVEL'] = flecks(gravel, [(220, 236, 240), (250, 252, 255)], 152, 6)
+    t['OIL_SAND'] = flecks(rc(t['SANDSTONE'], [(60, 48, 36), (72, 58, 44), (84, 68, 52)]), [(30, 24, 20), (100, 84, 64)], 153, 10)
+    t['GAS_ROCK'] = flecks(t['SANDSTONE'], [(150, 150, 160), (130, 130, 140)], 154, 6)
+    t['BRINE_ROCK'] = flecks(rc(t['SANDSTONE'], [(150, 140, 120), (160, 150, 130), (170, 160, 140)]), [(220, 220, 220), (110, 130, 140)], 155, 10)
+    t['HOT_ROCK'] = flecks(rc(stone, [(110, 82, 72), (122, 90, 78), (134, 98, 84)]), [(190, 90, 50), (160, 70, 40)], 156, 10)
+    t['CLEAR_QUARTZ'] = flecks(rc(stone, [(222, 230, 236), (232, 238, 244), (242, 246, 250)]), [(255, 255, 255), (200, 214, 224)], 157, 8)
+    t['SERPENTINITE'] = flecks(rc(stone, [(70, 96, 74), (80, 108, 84), (90, 120, 94)]), [(120, 150, 110), (50, 70, 56)], 158, 10)
+    t['CARBONATITE'] = flecks(rc(stone, [(180, 168, 150), (192, 180, 162), (204, 192, 174)]), [(150, 120, 90)], 159, 8)
+    t['XRAY_FUEL'] = recolor(stone, [(60, 60, 60), (230, 200, 60), (250, 230, 120)])
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -360,7 +407,8 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
              'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT', 'TRAVERTINE', 'SULFUR', 'GEYSER', 'SCORIA', 'TUFF', 'ASH', 'GOSSAN', 'TAR',
-             'NATIVE_COPPER', 'MALACHITE', 'TIN_GRAVEL', 'BOG_IRON', 'MAGNETITE', 'FIRECLAY', 'FLINT_BAND', 'QUARTZ', 'GALENA', 'SPHALERITE', 'XRAY_PBZN', 'XRAY_MINERAL']
+             'NATIVE_COPPER', 'MALACHITE', 'TIN_GRAVEL', 'BOG_IRON', 'MAGNETITE', 'FIRECLAY', 'FLINT_BAND', 'QUARTZ', 'GALENA', 'SPHALERITE', 'XRAY_PBZN', 'XRAY_MINERAL',
+             'GOLD_GRAVEL', 'GOLD_ORE', 'SILVER_ORE', 'PENTLANDITE', 'LATERITE', 'SCHEELITE', 'WOLFRAMITE', 'BAUXITE', 'MAGNESITE', 'CHROMITE', 'MANGANESE', 'MOLYBDENITE', 'SPODUMENE', 'BASTNASITE', 'PYROCHLORE', 'MONAZITE_SAND', 'REE_CLAY', 'ILMENITE_SAND', 'RUTILE', 'URANINITE', 'KAOLIN', 'MICA', 'DOLOSTONE', 'SILICA_SAND', 'FELDSPAR', 'GARNET', 'GRAPHITE', 'HALITE', 'BORAX', 'PHOSPHORITE', 'FLUORITE', 'GYPSUM', 'TRONA', 'POTASH', 'KIMBERLITE', 'DIAMOND_GRAVEL', 'OIL_SAND', 'GAS_ROCK', 'BRINE_ROCK', 'HOT_ROCK', 'CLEAR_QUARTZ', 'SERPENTINITE', 'CARBONATITE', 'XRAY_FUEL']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}

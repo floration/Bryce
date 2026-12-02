@@ -1,10 +1,10 @@
-v33 (ores phase 1: named deposits)
-- Ores are now named deposits, each in its own kind of rock and in districts a few km across, instead of the same small pockets everywhere:
-  - Coal: long seams along the rock layers (2-14 thick, pinching out at the ends), with pale fireclay right under each seam.
-  - Iron: red hematite ironstone beds in the iron belts, with dark magnetite lenses in parts of them.
-  - Copper: big chalcopyrite stockworks (a mesh of veinlets, rich at the core) 10-100 blocks down, with green malachite and rusty soil showing on the surface above. Native copper stringers in basalt near the surface.
-  - Tin: branching cassiterite lodes in granite, with white quartz along them. Dark tin gravel in streaks in stream beds in tin country.
-  - Lead-zinc: sphalerite lenses with galena inside, in limestone.
-  - Also: bog iron in marshes, bogs and around springs; flint nodule bands in limestone near the surface; quartz veins.
-- 10 new blocks: Native copper, Malachite, Tin gravel, Bog iron, Magnetite, Fireclay, Flint nodules, Quartz, Galena, Sphalerite.
-Please playtest: dig into a hillside of layered rock and look for coal and iron beds, and look for green/rusty ground and dark gravel in streams.
+v34 (ores phase 2: the whole resource catalog)
+- Every ore and raw resource in the design doc's catalog now generates, as a deposit body in its own host rock and district:
+  - Metals: gold (quartz lodes with rich shoots, gold gravel in streams), silver veins, nickel (pentlandite at the base of green serpentinite bodies, red laterite caps), chromite bands and magnesite veins in serpentinite, tungsten (scheelite at granite contacts, wolframite veins), bauxite (caps and pockets in limestone), manganese beds, molybdenite in some copper bodies, lithium (spodumene in pegmatite dikes), rare earths and niobium (carbonatite pipes), rare-earth clay, ilmenite/monazite/rutile sands on some beaches, uranium sandstone.
+  - Minerals: pegmatite dikes (feldspar, mica, quartz or clear quartz core), kaolin, silica sand, dolostone, garnet schist, graphite, salt beds with gypsum on top and potash under some, borax and trona playas, phosphorite, fluorite veins, native sulfur, kimberlite pipes and diamond gravel downstream, fireclay seams.
+  - Fuels and fluids: oil reservoirs (some with a gas cap), gas, brine, geothermal hot rock, deep down (200-3000 under the ground).
+  - Deep bodies: big iron, copper, nickel, tin/tungsten and rare-earth bodies from 170 down to 2200, so the deep world has something to find.
+- Deposits near the ground crop out on the surface (laterite and bauxite redden the ground, salt and gypsum show on hillsides).
+- Lava underground now only under volcanic country (it was 1.2% of all deep rock).
+- 43 new blocks.
+Please playtest: the ore view (if switched to the new tiles) or dig into hillsides; deposit_census_16km.txt lists the nearest of each kind.

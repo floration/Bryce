@@ -1803,7 +1803,7 @@ uint8_t Gen::rockAt(int x, int y, int z) const { return rockIn(rockColumn(*this,
 //  - copper: broad chalcopyrite stockworks (a zone of veinlets, rich at the core) under a green malachite cap;
 //    native copper pockets and stringers in old basalt near the surface
 // Placers (tin gravel in streams) and bog iron (marsh margins, seeps) are laid in the surface pass.
-struct OreDist { float coal, tin, cu, fe, pbzn; };
+struct OreDist { float coal, tin, cu, fe, pbzn, mafic, gold, evap, alk, weather, coast, fuel, carb, kimb, volc; };
 static OreDist oreDist(const Gen& g, float x, float z) {
     struct Slot { int cx = INT32_MIN, cz = 0; uint32_t key = 0; OreDist v; };
     static thread_local Slot cache[256];
@@ -1818,6 +1818,20 @@ static OreDist oreDist(const Gen& g, float x, float z) {
     d.tin = smoothstepf(0.49f, 0.65f, fbm(px / 3800.0f, pz / 3800.0f - 7.3f, g.seed + 1805, 2));
     d.cu = smoothstepf(0.51f, 0.67f, fbm(px / 3300.0f - 1.7f, pz / 3300.0f, g.seed + 1807, 2) + 0.2f * volc);
     d.pbzn = smoothstepf(0.5f, 0.66f, fbm(px / 3000.0f + 5.5f, pz / 3000.0f + 2.2f, g.seed + 1809, 2));
+    // the other deposit families (design doc, deposit families to generate together)
+    float lb = g.landBase(px, pz), T, M;
+    climateAt(g, px, pz, std::max(lb, (float)SEA) + 10, T, M);
+    d.volc = volc;
+    d.mafic = smoothstepf(0.54f, 0.68f, fbm(px / 4600.0f - 6.1f, pz / 3900.0f, g.seed + 1811, 2) + 0.15f * volc);  // mafic and ultramafic belts
+    d.gold = smoothstepf(0.53f, 0.67f, fbm(px / 3500.0f, pz / 4100.0f + 8.8f, g.seed + 1813, 2) + 0.1f * d.cu);
+    float dry = smoothstepf(0.4f, 0.15f, M) * smoothstepf(260, 40, lb);
+    d.evap = std::max(dry, 0.6f * smoothstepf(0.6f, 0.9f, age) * smoothstepf(0.55f, 0.7f, fbm(px / 5000.0f, pz / 5000.0f, g.seed + 1815, 2)));  // dry basins, old buried seas
+    d.alk = dry * smoothstepf(0.45f, 0.6f, fbm(px / 2500.0f + 1.1f, pz / 2500.0f, g.seed + 1817, 2));      // alkaline playas: borax, trona
+    d.weather = smoothstepf(0.5f, 0.75f, T) * smoothstepf(0.45f, 0.75f, M) * smoothstepf(0.3f, 0.6f, age);  // deep warm weathering: laterite, bauxite
+    d.coast = smoothstepf(60, 5, std::fabs(lb - 5)) * smoothstepf(0.45f, 0.6f, fbm(px / 2600.0f, pz / 2600.0f - 3.3f, g.seed + 1819, 2));  // heavy-mineral shores
+    d.fuel = smoothstepf(0.35f, 0.75f, age) * smoothstepf(0.45f, 0.62f, fbm(px / 5500.0f + 2.7f, pz / 4800.0f, g.seed + 1951, 2));  // oil and gas basins
+    d.carb = smoothstepf(0.64f, 0.74f, fbm(px / 4000.0f, pz / 4000.0f + 4.4f, g.seed + 1953, 2));  // rare carbonatite districts
+    d.kimb = smoothstepf(0.6f, 0.72f, fbm(px / 4400.0f + 9.1f, pz / 4400.0f, g.seed + 1955, 2)) * smoothstepf(0.45f, 0.8f, age);  // old cratons
     s = {cx, cz, g.key(), d};
     return d;
 }
@@ -1917,7 +1931,11 @@ static uint8_t oreAt(const Gen& g, const RockColumn& rc, const OreCol& oc, int x
             float u1 = 0.8f * x + 0.36f * y + 0.48f * z, u2 = -0.6f * x + 0.48f * y + 0.64f * z, u3 = -0.6f * y + 0.8f * z - 0.0f * x;  // (turned off the noise grid)
             float v1 = std::fabs(vnoise3(u1 / 11.0f, u2 / 9.0f, u3 / 11.0f, g.seed + 1861) - 0.5f);
             float v2 = std::fabs(vnoise3(u2 / 9.0f + 3.3f, u3 / 13.0f, u1 / 9.0f, g.seed + 1862) - 0.5f);
-            if (v1 < w || v2 < w * 0.8f || (grade > 0.55f && rnd3(x, y, z, g.seed + 1864) < 0.25f * grade)) return B_COPPER_ORE;
+            if (v1 < w || v2 < w * 0.8f || (grade > 0.55f && rnd3(x, y, z, g.seed + 1864) < 0.25f * grade)) {
+                // (about one body in five carries molybdenum: grey flakes in the richest veinlets)
+                if (grade > 0.6f && (ghash((int)b.x, (int)b.z, g.seed + 1868) % 5) == 0 && rnd3(x, y, z, g.seed + 1869) < 0.12f) return B_MOLYBDENITE;
+                return B_COPPER_ORE;
+            }
         }
         if (depth <= 30 && f < 0.9f && y > b.y && vnoise3(x / 9.0f, y / 4.0f, z / 9.0f, g.seed + 1863) > 0.74f + 0.15f * f)
             return B_MALACHITE;  // (oxidised lenses along fractures, above the body)
@@ -1964,6 +1982,250 @@ static uint8_t oreAt(const Gen& g, const RockColumn& rc, const OreCol& oc, int x
         if (oc.flint && depth <= 35 && (int)in % 4 == 1 && rnd3(x, y, z, g.seed + 1885) < 0.4f) return B_FLINT_BAND;
     }
     return host;
+}
+
+
+// ---------------- the deposit catalog ----------------
+// Every other deposit of the design's resource catalog as a body of its own: a lens (pods, beds, reservoirs), a
+// vein (lodes, dikes: a wavy steep sheet), a pipe (kimberlite, carbonatite: a tapering column) or a weathered
+// cap (laterite, bauxite, rare-earth clay: a layer just under the ground). Each kind has its host, district,
+// depth range, size range and rarity (per suitable 512-1024 block cell); what fills the body can vary inside it
+// (zones: a pegmatite's quartz core, an evaporite's salt, potash and gypsum layers, an oil field's gas cap).
+enum DepShape : uint8_t { DS_LENS, DS_VEIN, DS_PIPE, DS_CAP };
+enum DepHost : uint8_t { DH_ANY, DH_GRANITE, DH_STRATA, DH_STONE, DH_BASALT, DH_CONTACT, DH_META };  // META: stone or strata (slate)
+enum DepDist : uint8_t { DD_ALL, DD_TIN, DD_CU, DD_FE, DD_PBZN, DD_COAL, DD_MAFIC, DD_GOLD, DD_EVAP, DD_ALK, DD_WEATHER, DD_COAST, DD_FUEL, DD_CARB, DD_KIMB, DD_VOLC };
+enum DepKind : uint8_t {
+    DK_GOLD_LODE, DK_SILVER, DK_ULTRAMAFIC, DK_NICKEL, DK_LATERITE, DK_SCHEELITE, DK_WOLFRAMITE, DK_BAUXITE, DK_BAUXITE_KARST,
+    DK_MAGNESITE, DK_MANGANESE, DK_PEGMATITE, DK_CARBONATITE, DK_URANIUM, DK_KAOLIN, DK_SILICA, DK_GARNET, DK_GRAPHITE,
+    DK_EVAPORITE, DK_PLAYA, DK_PHOSPHORITE, DK_FLUORITE, DK_SULFUR, DK_KIMBERLITE, DK_OIL, DK_GAS, DK_BRINE, DK_HOTROCK,
+    DK_DOLOSTONE, DK_REE_CLAY, DK_DEEP_IRON, DK_DEEP_CU, DK_DEEP_NICKEL, DK_DEEP_REE, DK_DEEP_TIN, DK_FIRECLAY, DK_COUNT
+};
+struct DepDef { uint8_t shape, host, dist; float cell, chance, dLo, dHi, L0, L1, W0, W1, T0, T1; };
+// (sizes: L length, W width or down-dip extent, T thickness; for a pipe L is the top diameter and W the depth
+// it reaches; for a cap L x W is the footprint and T the deepest part of the profile)
+static const DepDef DEP[DK_COUNT] = {
+    /* gold lode     */ {DS_VEIN, DH_ANY, DD_GOLD, 768, 0.35f, 20, 185, 15, 75, 20, 60, 1, 5},
+    /* silver vein   */ {DS_VEIN, DH_ANY, DD_PBZN, 768, 0.3f, 25, 170, 12, 60, 20, 50, 1, 3},
+    /* ultramafic    */ {DS_LENS, DH_ANY, DD_MAFIC, 1024, 0.7f, 30, 260, 120, 320, 60, 160, 30, 90},
+    /* nickel sulf.  */ {DS_LENS, DH_ANY, DD_MAFIC, 768, 0.45f, 35, 190, 25, 110, 12, 55, 3, 22},
+    /* ni laterite   */ {DS_CAP, DH_ANY, DD_MAFIC, 640, 0.6f, 0, 30, 40, 155, 25, 95, 3, 18},
+    /* scheelite     */ {DS_LENS, DH_CONTACT, DD_TIN, 512, 0.5f, 15, 155, 10, 55, 6, 25, 2, 10},
+    /* wolframite    */ {DS_VEIN, DH_GRANITE, DD_TIN, 640, 0.45f, 18, 160, 16, 70, 20, 50, 1, 5},
+    /* bauxite cap   */ {DS_CAP, DH_ANY, DD_WEATHER, 768, 0.55f, 0, 30, 35, 140, 20, 80, 2, 12},
+    /* bauxite karst */ {DS_LENS, DH_STRATA, DD_WEATHER, 512, 0.35f, 2, 30, 10, 40, 8, 25, 3, 8},
+    /* magnesite     */ {DS_LENS, DH_ANY, DD_MAFIC, 640, 0.45f, 15, 130, 12, 60, 8, 32, 2, 10},
+    /* manganese     */ {DS_LENS, DH_STRATA, DD_FE, 768, 0.45f, 5, 105, 18, 85, 10, 55, 1, 7},
+    /* pegmatite     */ {DS_VEIN, DH_GRANITE, DD_TIN, 384, 0.6f, 4, 145, 16, 85, 20, 60, 2, 10},
+    /* carbonatite   */ {DS_PIPE, DH_ANY, DD_CARB, 1024, 0.5f, 45, 215, 40, 110, 120, 260, 0, 0},
+    /* uranium front */ {DS_LENS, DH_STRATA, DD_FUEL, 1024, 0.25f, 45, 190, 24, 120, 12, 50, 1, 7},
+    /* kaolin        */ {DS_LENS, DH_GRANITE, DD_ALL, 640, 0.35f, 2, 60, 18, 75, 10, 40, 2, 10},
+    /* silica sand   */ {DS_LENS, DH_STRATA, DD_ALL, 640, 0.4f, 0, 75, 20, 130, 8, 60, 2, 16},
+    /* garnet schist */ {DS_LENS, DH_META, DD_ALL, 640, 0.35f, 0, 115, 12, 65, 6, 30, 1, 7},
+    /* graphite      */ {DS_LENS, DH_META, DD_ALL, 768, 0.3f, 14, 150, 22, 110, 8, 45, 2, 12},
+    /* evaporite     */ {DS_LENS, DH_ANY, DD_EVAP, 1024, 0.8f, 15, 190, 90, 260, 50, 140, 10, 34},
+    /* playa beds    */ {DS_LENS, DH_ANY, DD_ALK, 640, 0.6f, 0, 65, 15, 85, 8, 45, 1, 8},
+    /* phosphorite   */ {DS_LENS, DH_STRATA, DD_ALL, 1024, 0.35f, 12, 120, 25, 100, 12, 60, 1, 8},
+    /* fluorite vein */ {DS_VEIN, DH_ANY, DD_PBZN, 640, 0.4f, 14, 140, 14, 70, 20, 50, 1, 6},
+    /* native sulfur */ {DS_LENS, DH_ANY, DD_VOLC, 768, 0.35f, 0, 80, 6, 32, 4, 20, 1, 8},
+    /* kimberlite    */ {DS_PIPE, DH_ANY, DD_KIMB, 1024, 0.3f, 10, 60, 10, 34, 180, 600, 0, 0},
+    /* oil reservoir */ {DS_LENS, DH_ANY, DD_FUEL, 1024, 0.55f, 200, 1800, 120, 380, 80, 240, 10, 40},
+    /* gas reservoir */ {DS_LENS, DH_ANY, DD_FUEL, 1024, 0.35f, 250, 1800, 120, 400, 80, 260, 10, 45},
+    /* brine         */ {DS_LENS, DH_ANY, DD_EVAP, 1024, 0.5f, 200, 1800, 120, 400, 80, 260, 10, 40},
+    /* hot rock      */ {DS_LENS, DH_ANY, DD_VOLC, 1024, 0.6f, 90, 3000, 60, 260, 40, 200, 30, 120},
+    /* dolostone     */ {DS_LENS, DH_STRATA, DD_ALL, 640, 0.55f, 8, 150, 50, 220, 25, 120, 4, 25},
+    /* ree clay      */ {DS_CAP, DH_GRANITE, DD_WEATHER, 768, 0.45f, 0, 60, 20, 100, 15, 65, 2, 12},
+    /* deep iron     */ {DS_LENS, DH_ANY, DD_FE, 1024, 0.6f, 170, 950, 80, 320, 40, 160, 10, 50},
+    /* deep copper   */ {DS_LENS, DH_ANY, DD_CU, 1024, 0.55f, 170, 950, 80, 300, 50, 180, 40, 160},
+    /* deep nickel   */ {DS_LENS, DH_ANY, DD_MAFIC, 1024, 0.5f, 250, 1650, 60, 220, 30, 110, 10, 40},
+    /* deep REE      */ {DS_PIPE, DH_ANY, DD_CARB, 1024, 0.45f, 450, 2200, 60, 160, 300, 900, 0, 0},
+    /* deep tin/W    */ {DS_VEIN, DH_ANY, DD_TIN, 768, 0.4f, 170, 780, 40, 140, 60, 200, 2, 8},
+    /* fireclay      */ {DS_LENS, DH_STRATA, DD_ALL, 512, 0.35f, 3, 65, 15, 90, 7, 50, 1, 6},  // (a reachable starter seam away from coal too)
+};
+static float depDist(const OreDist& d, uint8_t dd) {
+    switch (dd) {
+    case DD_TIN: return d.tin; case DD_CU: return d.cu; case DD_FE: return d.fe; case DD_PBZN: return d.pbzn; case DD_COAL: return d.coal;
+    case DD_MAFIC: return d.mafic; case DD_GOLD: return d.gold; case DD_EVAP: return d.evap; case DD_ALK: return d.alk;
+    case DD_WEATHER: return d.weather; case DD_COAST: return d.coast; case DD_FUEL: return d.fuel; case DD_CARB: return d.carb;
+    case DD_KIMB: return d.kimb; case DD_VOLC: return smoothstepf(0.15f, 0.5f, d.volc);
+    default: return 1;
+    }
+}
+struct DepBody { float x, z, y, L, W, T, ca, sa, dip; int surf; uint8_t kind, var; bool ok; };
+static DepBody depIn(const Gen& g, int kind, int cx, int cz) {
+    struct Slot { int cx, cz, kind; uint32_t key; DepBody b; bool used; };
+    static thread_local Slot cache[2048];
+    Slot& sl = cache[((uint32_t)(cx * 31 + cz * 17) * 37u + (uint32_t)kind * 101u) & 2047];
+    if (sl.used && sl.cx == cx && sl.cz == cz && sl.kind == kind && sl.key == g.key()) return sl.b;
+    const DepDef& D = DEP[kind];
+    DepBody b{};
+    b.kind = (uint8_t)kind;
+    uint32_t S = g.seed + 2001 + kind * 13;
+    b.x = (cx + 0.15f + 0.7f * rnd(cx, cz, S)) * D.cell;
+    b.z = (cz + 0.15f + 0.7f * rnd(cx, cz, S + 1)) * D.cell;
+    OreDist od = oreDist(g, b.x, b.z);
+    b.ok = rnd(cx, cz, S + 2) < D.chance * depDist(od, D.dist);
+    if (b.ok) {
+        RockColumn rc = rockColumn(g, (int)b.x, (int)b.z);
+        switch (D.host) {
+        case DH_GRANITE: b.ok = rc.province == 0; break;
+        case DH_STRATA: b.ok = rc.province == 2; break;
+        case DH_STONE: b.ok = rc.province == 1; break;
+        case DH_BASALT: b.ok = rc.province == 3; break;
+        case DH_CONTACT: b.ok = std::fabs(rc.p - 0.4f) < 0.06f; break;   // (granite against the country rock)
+        case DH_META: b.ok = rc.province == 1 || rc.province == 2; break;
+        default: break;
+        }
+    }
+    if (b.ok) {
+        b.surf = g.surface((int)b.x, (int)b.z);
+        if (D.shape == DS_CAP && b.surf < SEA + 3) b.ok = false;
+        float r3 = rnd(cx, cz, S + 3), r4 = rnd(cx, cz, S + 4), r5 = rnd(cx, cz, S + 5);
+        b.L = lerpf(D.L0, D.L1, r3 * r3); b.W = lerpf(D.W0, D.W1, r4); b.T = lerpf(D.T0, D.T1, r5 * r5);
+        float dep = lerpf(D.dLo, D.dHi, std::pow(rnd(cx, cz, S + 6), 1.4f));
+        b.y = D.shape == DS_PIPE ? b.surf - dep : b.surf - dep - (D.shape == DS_LENS ? b.T * 0.5f : 0);
+        if (D.shape == DS_VEIN) b.y = b.surf - dep - b.W * 0.5f;
+        if (b.y < YFLOOR + 40) b.y = YFLOOR + 40 + b.T;
+        float a = rnd(cx, cz, S + 7) * 6.2832f; b.ca = std::cos(a); b.sa = std::sin(a);
+        b.dip = D.shape == DS_VEIN ? 0.25f + 0.5f * rnd(cx, cz, S + 8) : (rnd(cx, cz, S + 8) - 0.5f) * 0.15f;  // (veins steep, lenses near flat)
+        b.var = (uint8_t)(ghash(cx, cz, S + 9) & 255);
+    }
+    sl = {cx, cz, kind, g.key(), b, true};
+    return b;
+}
+// horizontal reach of a body from its centre
+static float depReach(const DepBody& b) {
+    switch (DEP[b.kind].shape) {
+    case DS_VEIN: return b.L * 0.6f + b.W * 0.5f + 6;
+    case DS_PIPE: return b.L * 1.1f + 6;
+    default: return b.L * 0.65f + 6;
+    }
+}
+static int depNear(const Gen& g, float x0, float z0, float x1, float z1, int ylo, int yhi, DepBody* out, int cap) {
+    int n = 0;
+    for (int k = 0; k < DK_COUNT; k++) {
+        float C = DEP[k].cell;
+        for (int j = (int)std::floor(z0 / C) - 1; j <= (int)std::floor(z1 / C) + 1; j++)
+            for (int i = (int)std::floor(x0 / C) - 1; i <= (int)std::floor(x1 / C) + 1; i++) {
+                DepBody b = depIn(g, k, i, j);
+                if (!b.ok) continue;
+                float m = depReach(b);
+                if (b.x + m < x0 || b.x - m > x1 || b.z + m < z0 || b.z - m > z1) continue;
+                // vertical extent
+                float top, bot;
+                const DepDef& D = DEP[k];
+                if (D.shape == DS_PIPE) { top = b.y + 2; bot = b.y - b.W; }
+                else if (D.shape == DS_CAP) { top = b.surf + 40; bot = b.surf - b.T - 60; }
+                else if (D.shape == DS_VEIN) { top = b.y + b.W * 0.6f + b.L * 0.3f; bot = b.y - b.W * 0.6f - b.L * 0.3f; }
+                else { top = b.y + b.T * 0.7f + b.L * 0.1f + 4; bot = b.y - b.T * 0.7f - b.L * 0.1f - 4; }
+                if (top < ylo || bot > yhi) continue;
+                if (n < cap) out[n++] = b;
+            }
+    }
+    return n;
+}
+// Inside test: returns the zone (0 core .. 1 edge) or -1 outside. depth: blocks under the ground here.
+static float depZone(const Gen& g, const DepBody& b, int x, int y, int z, int depth) {
+    float dx = x + 0.5f - b.x, dz = z + 0.5f - b.z;
+    float u = dx * b.ca + dz * b.sa, v = -dx * b.sa + dz * b.ca;
+    const DepDef& D = DEP[b.kind];
+    float rag = (vnoise3(x / 9.0f, y / 7.0f, z / 9.0f, g.seed + 2101 + b.kind) - 0.5f);
+    switch (D.shape) {
+    case DS_LENS: {
+        float yy = y + 0.5f - b.y - u * b.dip;  // (gently tilted)
+        float e = (u * u) / (0.25f * b.L * b.L) + (v * v) / (0.25f * b.W * b.W) + (yy * yy) / (0.25f * b.T * b.T) + rag * 0.5f;
+        return e < 1 ? std::max(0.0f, e) : -1;
+    }
+    case DS_VEIN: {
+        float yy = y + 0.5f - b.y;
+        float s = (u * u) / (0.25f * b.L * b.L) + (yy * yy) / (0.25f * b.W * b.W) + rag * 0.3f;  // (the vein's outline in its plane)
+        if (s >= 1) return -1;
+        float wave = (vnoise(u / 23.0f, yy / 19.0f, g.seed + 2131 + b.kind) - 0.5f) * b.L * 0.12f;  // (wavy, not a flat sheet)
+        float dist = std::fabs(v - yy * b.dip - wave);
+        float half = 0.5f * b.T * std::sqrt(1 - s) * (0.6f + 0.8f * vnoise(u / 7.0f, yy / 7.0f, g.seed + 2137)) + 0.35f;  // (pinch and swell)
+        return dist < half ? dist / half : -1;
+    }
+    case DS_PIPE: {
+        if (y > b.y + 1 || y < b.y - b.W) return -1;
+        float t = (b.y - y) / b.W;  // 0 top .. 1 root
+        float r = 0.5f * b.L * (1 - 0.7f * t) * (1 + rag * 0.4f) * (0.8f + 0.4f * vnoise(y / 17.0f, b.x * 0.01f, g.seed + 2143));
+        float ox = (vnoise(y / 41.0f, b.z * 0.01f, g.seed + 2145) - 0.5f) * b.L * 0.8f, oz = (vnoise(y / 43.0f, b.x * 0.01f, g.seed + 2147) - 0.5f) * b.L * 0.8f;  // (the column wanders)
+        float d = std::sqrt((dx - ox) * (dx - ox) + (dz - oz) * (dz - oz));
+        return d < r ? d / r : -1;
+    }
+    default: {  // weathered cap: from the ground down, thickest under the middle of its footprint
+        float f = (u * u) / (0.25f * b.L * b.L) + (v * v) / (0.25f * b.W * b.W) + rag * 0.4f;
+        if (f >= 1) return -1;
+        float th = b.T * (1 - f) * (0.6f + 0.8f * vnoise(x / 13.0f, z / 13.0f, g.seed + 2141));
+        return depth >= 1 && depth <= th ? depth / std::max(1.0f, th) : -1;
+    }
+    }
+}
+// What fills a body at a zone (and where it varies inside it); 0: leave the host
+static uint8_t depFill(const Gen& g, const DepBody& b, float t, int x, int y, int z, uint8_t host) {
+    float n = rnd3(x, y, z, g.seed + 2151 + b.kind);
+    float rel = (y + 0.5f - b.y) / std::max(1.0f, b.T * 0.5f);  // -1 bottom .. 1 top (lenses)
+    switch (b.kind) {
+    case DK_GOLD_LODE: return vnoise3(x / 5.0f, y / 5.0f, z / 5.0f, g.seed + 2161) > 0.7f ? B_GOLD_ORE : B_QUARTZ;  // (rich shoots in the quartz)
+    case DK_SILVER: return t < 0.6f ? B_SILVER_ORE : (n < 0.5f ? B_GALENA : B_QUARTZ);
+    case DK_ULTRAMAFIC: {
+        if (std::fabs(vnoise3(x / 30.0f, y / 6.0f, z / 30.0f, g.seed + 2163) - 0.5f) < 0.03f) return B_CHROMITE;  // chromite bands
+        if (std::fabs(vnoise3(x / 18.0f, y / 18.0f, z / 18.0f, g.seed + 2165) - 0.5f) < 0.012f) return B_MAGNESITE;  // magnesite veins
+        if (rel < -0.55f && vnoise3(x / 12.0f, y / 6.0f, z / 12.0f, g.seed + 2167) > 0.6f) return B_PENTLANDITE;  // nickel along the base
+        return B_SERPENTINITE;
+    }
+    case DK_NICKEL: case DK_DEEP_NICKEL: return n < 0.55f + 0.3f * (1 - t) ? B_PENTLANDITE : B_SERPENTINITE;
+    case DK_LATERITE: return t < 0.15f ? B_GOSSAN : B_LATERITE;  // (an iron crust on top)
+    case DK_SCHEELITE: return n < 0.65f ? B_SCHEELITE : 0;
+    case DK_WOLFRAMITE: return t < 0.5f ? B_WOLFRAMITE : B_QUARTZ;
+    case DK_BAUXITE: case DK_BAUXITE_KARST: return B_BAUXITE;
+    case DK_MAGNESITE: return B_MAGNESITE;
+    case DK_MANGANESE: return ((int)std::floor(y + 0.5f * x * 0.0f) & 3) != 0 ? B_MANGANESE : 0;  // (bands)
+    case DK_PEGMATITE: {
+        bool li = (b.var & 3) == 0, clear = (b.var & 12) == 0;
+        if (t < 0.22f) return clear ? B_CLEAR_QUARTZ : B_QUARTZ;
+        if (t < 0.5f) return li ? B_SPODUMENE : B_FELDSPAR;
+        return n < 0.3f ? B_MICA : B_FELDSPAR;
+    }
+    case DK_CARBONATITE: case DK_DEEP_REE: {
+        if (t < 0.35f) return n < 0.8f ? B_BASTNASITE : B_CARBONATITE;
+        if (t < 0.6f && (b.var & 1)) return n < 0.6f ? B_PYROCHLORE : B_CARBONATITE;
+        return n < 0.06f ? B_BASTNASITE : B_CARBONATITE;
+    }
+    case DK_URANIUM: return n < 0.6f ? B_URANINITE : 0;
+    case DK_KAOLIN: return B_KAOLIN;
+    case DK_SILICA: return B_SILICA_SAND;
+    case DK_GARNET: return n < 0.7f ? B_GARNET : 0;
+    case DK_GRAPHITE: return ((int)std::floor(y * 0.7f) % 3) != 0 ? B_GRAPHITE : 0;
+    case DK_EVAPORITE: return rel < -0.45f && (b.var & 1) ? B_POTASH : rel > 0.5f ? B_GYPSUM : B_HALITE;  // (salt, potash under it in some, gypsum on top)
+    case DK_PLAYA: return (b.var & 1) ? B_BORAX : B_TRONA;
+    case DK_PHOSPHORITE: return n < 0.75f ? B_PHOSPHORITE : 0;
+    case DK_FLUORITE: return t < 0.7f ? B_FLUORITE : B_QUARTZ;
+    case DK_SULFUR: return B_SULFUR;
+    case DK_KIMBERLITE: return B_KIMBERLITE;
+    case DK_OIL: return rel > 0.55f && (b.var & 1) ? B_GAS_ROCK : B_OIL_SAND;  // (a gas cap on some)
+    case DK_GAS: return B_GAS_ROCK;
+    case DK_BRINE: return B_BRINE_ROCK;
+    case DK_HOTROCK: return B_HOT_ROCK;
+    case DK_DOLOSTONE: return B_DOLOSTONE;
+    case DK_REE_CLAY: return B_REE_CLAY;
+    case DK_DEEP_IRON: return vnoise3(x / 20.0f, y / 8.0f, z / 20.0f, g.seed + 2169) > 0.62f ? B_MAGNETITE : B_IRON_ORE;
+    case DK_DEEP_CU: return n < 0.35f + 0.4f * (1 - t) ? B_COPPER_ORE : (n > 0.97f ? B_MOLYBDENITE : 0);
+    case DK_DEEP_TIN: return t < 0.45f ? ((b.var & 1) ? B_WOLFRAMITE : B_TIN_ORE) : B_QUARTZ;
+    case DK_FIRECLAY: return B_FIRECLAY;
+    }
+    return 0;
+}
+static uint8_t depositAt(const Gen& g, const DepBody* bs, int nb, int x, int y, int z, int depth, uint8_t b) {
+    if (b == B_AIR || b == B_WATER || b == B_BEDROCK || b == B_LAVA) return b;
+    for (int i = 0; i < nb; i++) {
+        const DepBody& d = bs[i];
+        if (DEP[d.kind].shape != DS_CAP && depth < 1) continue;
+        float t = depZone(g, d, x, y, z, depth);
+        if (t < 0) continue;
+        uint8_t f = depFill(g, d, t, x, y, z, b);
+        if (f) return f;
+    }
+    return b;
 }
 
 // The spawn: on a river's bank (water, flint and clay close by), at the nearest place to 0,0 that is temperate
@@ -2484,6 +2746,14 @@ void Gen::column(Chunk& c) const {
                 } else if (d < e.r + 5 && in && !seepKind[z][x]) seepKind[z][x] = 4 + (e.tar ? 1 : 0);  // the wet (or tarry) ring
             }
     }
+    // deposit bodies reaching up to the ground here: they crop out (and caps colour the ground)
+    DepBody sdb[16];
+    int nsdb;
+    {
+        int gmin = YMAX, gmax = YMIN;
+        for (int z = 0; z < CS + 2 * P; z++) for (int x = 0; x < CS + 2 * P; x++) { gmin = std::min(gmin, hs[z][x]); gmax = std::max(gmax, hs[z][x]); }
+        nsdb = depNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), gmin - 4, gmax + 1, sdb, 16);
+    }
     // copper bodies near the surface show as rusty soil and green stains over their footprint
     CuBody cub[4];
     int ncub = cuNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), cub, 4);
@@ -2674,6 +2944,37 @@ void Gen::column(Chunk& c) const {
                     float lim = 0.62f - 0.08f * od.fe;
                     if (bn > lim) { k.sub = B_BOG_IRON; k.soil = std::max<int>(k.soil, 3); if (bn > lim + 0.13f && k.top != B_PEAT) { k.top = B_BOG_IRON; k.cover = B_AIR; } }
                 }
+            }
+            {
+                OreDist od = oreDist(*this, (float)wx, (float)wz);
+                // gold and diamond placers: heavy grains caught in the gravel of stream beds and bars
+                if (d < hw + 3 && hw >= 0.6f && (under || k.top == B_GRAVEL || k.top == B_SAND) && (od.gold > 0.25f || od.kimb > 0.25f)) {
+                    float st = vnoise(wx / 5.0f, wz / 11.0f, seed + 1961) * 0.6f + vnoise(wx / 60.0f, wz / 60.0f, seed + 1963) * 0.4f;
+                    bool dia = od.kimb > od.gold;
+                    if (st > (dia ? 0.8f : 0.74f) - 0.08f * std::max(od.gold, od.kimb)) { k.top = dia ? B_DIAMOND_GRAVEL : B_GOLD_GRAVEL; k.sub = B_GRAVEL; k.cover = B_AIR; }
+                }
+                // heavy-mineral sands: dark streaks along beaches of the heavy-mineral coasts
+                if (od.coast > 0.2f && k.top == B_SAND && h <= SEA + 4 && h >= SEA - 6) {
+                    float st = vnoise(wx / 3.0f, wz / 14.0f, seed + 1965) * 0.6f + vnoise(wx / 40.0f, wz / 40.0f, seed + 1967) * 0.4f;
+                    if (st > 0.7f - 0.1f * od.coast) {
+                        float r2 = rnd(wx, wz, seed + 1969);
+                        k.top = r2 < 0.7f ? B_ILMENITE_SAND : r2 < 0.88f ? B_MONAZITE_SAND : B_RUTILE;
+                        k.sub = st > 0.8f ? k.top : B_SAND;
+                    }
+                }
+            }
+            for (int i = 0; i < nsdb && !under; i++) {  // a deposit cropping out: its own blocks on the ground, patchy
+                const DepBody& db = sdb[i];
+                bool cap = DEP[db.kind].shape == DS_CAP;
+                float t = depZone(*this, db, wx, h - 1, wz, 1);
+                if (t < 0) continue;
+                if (!cap && rnd(wx, wz, seed + 1971) > 0.55f) continue;
+                if (cap && vnoise(wx / 6.0f, wz / 6.0f, seed + 1973) < 0.45f) continue;  // (caps: soil and grass over much of it)
+                uint8_t f = depFill(*this, db, t, wx, h - 1, wz, k.top);
+                if (!f || f == B_GAS_ROCK || f == B_OIL_SAND || f == B_BRINE_ROCK || f == B_HOT_ROCK) continue;
+                k.top = f;
+                if (k.cover == B_TALLGRASS || k.cover == B_MUSHROOMS || k.cover == B_FALLEN_STICKS) k.cover = B_AIR;
+                break;
             }
             for (int i = 0; i < ncub && !under; i++) {  // rusty gossan and malachite stains over a copper body
                 float f = cuFoot(*this, cub[i], wx + 0.5f, wz + 0.5f);
@@ -3091,7 +3392,10 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             }
         }
     }
-    if (!decoHere && !deep && !nm && !ncis && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
+    // deposit bodies reaching this section
+    DepBody dbs[32];
+    int ndbs = depNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), y0, y1, dbs, 32);
+    if (!decoHere && !deep && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
     out.b.resize(CS * SH * CS);
     // caves reach this section at all?
     bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
@@ -3123,6 +3427,11 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             int wx = x0 + x, wz = z0 + z;
             RockColumn rc = rockColumn(*this, wx, wz);
             OreCol oc = oreCol(*this, wx, wz, cub, ncub);
+            DepBody cdb[8]; int ncdb = 0;  // (the bodies whose reach covers this column)
+            for (int i = 0; i < ndbs && ncdb < 8; i++) {
+                float m = depReach(dbs[i]);
+                if (std::fabs(wx + 0.5f - dbs[i].x) < m && std::fabs(wz + 0.5f - dbs[i].z) < m) cdb[ncdb++] = dbs[i];
+            }
             bool wet = k.water >= h;
             bool cliff = h - k.lowN >= 4 && !wet;  // a steep side: undercuts and overhangs
             float wtOff = (fbm(wx / 500.0f, wz / 500.0f, seed + 701, 2) - 0.5f) * 80;
@@ -3132,7 +3441,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             float vv = volcAt(*this, (float)wx, (float)wz);
             int coneBase = vcNear ? h - (int)coneAt(*this, (float)wx, (float)wz) : YMAX;
             float vTilt = vcNear ? (fbm(wx / 60.0f, wz / 60.0f, seed + 661, 2) - 0.5f) * 30 : 0;
-            int lavaY = YFLOOR + 60 + (int)(vv * 1400) / 8 * 8;
+            int lavaY = YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8;  // (molten rock only under volcanic country)
             if (vv > 0.7f) lavaY = std::max(lavaY, h - CAVE_DEPTH + (int)((vv - 0.7f) / 0.3f * 110));
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
@@ -3161,6 +3470,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         }
                     }
                     if (k.clay && depth < k.clay) b = B_CLAY;
+                    if (ncdb) b = depositAt(*this, cdb, ncdb, wx, y, wz, depth, b);
                     bool cave = false;
                     // overhangs: on a steep side, the rock above the open ground next to it is undercut in places
                     if (cliff && depth >= 2 && y > k.lowN && vnoise3(wx / 10.0f, y / 5.0f, wz / 10.0f, seed + 601) > 0.64f) b = B_AIR;
