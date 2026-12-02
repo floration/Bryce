@@ -373,7 +373,7 @@ static float hillCountry(const Gen& g, float x, float z) {
 static float plainsAt(const Gen& g, float x, float z) {
     // the plate interiors, with some variety: a few hill districts inside them, some plains nearer the edges
     float s = g.k.plains_scale * g.k.world_scale;
-    float v = g.tect(x, z).interior * 0.85f + (fbm(x / s + 4.4f, z / s - 2.2f, g.seed + 151, 2) - 0.5f) * 0.9f;
+    float v = 0.15f + g.tect(x, z).interior * 0.3f + (fbm(x / s + 4.4f, z / s - 2.2f, g.seed + 151, 2) - 0.5f) * 1.2f;  // (mostly its own noise)
     v -= hillCountry(g, x, z) * 1.3f * g.k.hill_country;  // (hill country breaks the plains up)
     return smoothstepf(-0.1f, 0.25f, v);
 }
@@ -393,10 +393,14 @@ static float volcAt(const Gen& g, float x, float z);
 static float ageAt(const Gen& g, float x, float z) {
     float L = g.k.world_scale;
     Gen::Tect t = g.tect(x, z);
-    float a = 0.25f + 0.35f * t.interior * t.crust + 0.15f * t.crust;
-    a -= 0.3f * std::max(t.uplift * (1 - 0.5f * t.crust), t.volcanic) + 0.25f * t.rift;  // (active edges are young)
-    a += (fbm(x / (g.k.age_scale * L), z / (g.k.age_scale * L), g.seed + 581, 3) - 0.5f) * 1.1f;
-    a -= 0.35f * smoothstepf(0.4f, 0.8f, volcAt(g, x, z));  // fresh lava
+    // (mostly its own patchwork: a broad noise warped hard, plus a finer one, so provinces are irregular;
+    // the plates only lean on it a little)
+    float S = g.k.age_scale * L;
+    float wx = x + (fbm(x / (S * 0.7f), z / (S * 0.7f), g.seed + 583, 2) - 0.5f) * S * 0.8f;
+    float wz = z + (fbm(x / (S * 0.7f) + 4.1f, z / (S * 0.7f), g.seed + 584, 2) - 0.5f) * S * 0.8f;
+    float a = 0.5f + (fbm(wx / S, wz / S, g.seed + 581, 3) - 0.5f) * 2.2f + (fbm(x / (S * 0.25f), z / (S * 0.25f), g.seed + 582, 2) - 0.5f) * 0.6f;
+    a += 0.08f * t.crust - 0.08f * t.rift;
+    a -= 0.3f * smoothstepf(0.5f, 0.85f, volcAt(g, x, z));  // fresh lava stays young
     return clampf(a, 0, 1);
 }
 static int weirdKind(const Gen& g, float x, float z) {  // 0 mesas, 1 hoodoos, 2 karst towers

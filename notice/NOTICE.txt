@@ -1,3 +1,2 @@
-Layer 4 (plains and hills): continents now alternate between open plains and districts of rolling hill country
-(knolls and swells up to about 110 high), instead of one flat sheet. Plains are about 43% of land.
-Please walk out from spawn through the hills and onto a plain.
+Age layer and plains/hills now mostly follow their own random patchwork instead of the mountain ranges and plate edges.
+Plains about 45% of land. Please walk around spawn and say if the hill country feels less clustered by the ranges.
