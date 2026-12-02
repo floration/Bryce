@@ -56,10 +56,8 @@ static v3 ramp(float t) {  // dark blue -> cyan -> green -> yellow -> red
     return v3{c[k][0] + (c[k + 1][0] - c[k][0]) * f, c[k][1] + (c[k + 1][1] - c[k][1]) * f, c[k][2] + (c[k + 1][2] - c[k][2]) * f} * (1 / 255.0f);
 }
 static v3 biomeCol(int b) {
-    static const float c[10][3] = {{140, 200, 90}, {50, 130, 50}, {40, 90, 70}, {150, 120, 150}, {90, 110, 70},
-                                   {200, 180, 90}, {230, 210, 140}, {235, 240, 245}, {30, 150, 60}, {200, 60, 170}};
-    b = std::max(0, std::min(9, b));
-    return v3{c[b][0], c[b][1], c[b][2]} * (1 / 255.0f);
+    const BiomeDef& d = biomeDef(b);
+    return v3{(float)d.r, (float)d.g, (float)d.b} * (1 / 255.0f);
 }
 static const v3 SEA_COL{0.13f, 0.25f, 0.62f};
 

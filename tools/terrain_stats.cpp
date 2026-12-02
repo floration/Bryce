@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
     // local relief: max - min height within +-R samples (R*step blocks), land only
     int R = std::max(1, 48 / step);  // ~96-block window
     long cnt[6] = {0};  // 0 ocean, 1 lake/river, 2 flat, 3 hilly, 4 mountainous
-    long bc[10] = {0}; long land = 0;
+    long bc[BI_COUNT] = {0}; long land = 0;
     for (int j = 0; j < n; j++)
         for (int i = 0; i < n; i++) {
             int k = j * n + i;
@@ -55,9 +55,8 @@ int main(int argc, char** argv) {
     printf("seed %u, spawn %d %d %d; %dx%d blocks around %d,%d, every %d blocks (%d samples)\n", seed, (int)sp.x, (int)sp.y, (int)sp.z, 2 * half, 2 * half, CX, CZ, step, n * n);
     printf("ocean/sea %.1f%%  lakes/rivers %.1f%%  flat %.1f%%  hilly %.1f%%  mountainous %.1f%%\n",
            100 * cnt[0] / tot, 100 * cnt[1] / tot, 100 * cnt[2] / tot, 100 * cnt[3] / tot, 100 * cnt[4] / tot);
-    const char* bn[10] = {"meadow", "forest", "taiga", "heath", "marsh", "savanna", "desert", "tundra", "warm forest", "mushroom"};
-    printf("climate biomes (share of land):");
-    for (int b = 0; b < 10; b++) printf(" %s %.1f%%", bn[b], land ? 100.0 * bc[b] / land : 0.0);
+    printf("biomes (share of land):");
+    for (int b = 0; b < BI_COUNT; b++) printf(" %s %.1f%%", biomeDef(b).name, land ? 100.0 * bc[b] / land : 0.0);
     printf("\n");
     return 0;
 }

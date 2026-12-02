@@ -13,14 +13,15 @@ int main(int argc, char** argv) {
     g.seed = argc > 1 ? (uint32_t)strtoul(argv[1], 0, 10) : 1;
     int R = argc > 2 ? atoi(argv[2]) : 12000;
     v3 sp = g.spawnPoint();
-    const char* names[10] = {"meadow", "forest", "taiga", "heath", "marsh", "savanna", "desert", "tundra", "warm_forest", "mushroom"};
     auto biomeAt = [&](float x, float z, bool& dry) {
         float h = g.height(x, z);
         int gr = (int)std::floor(h);
         dry = g.waterTop((int)std::floor(x), (int)std::floor(z), gr) < gr;
         return g.biome(x, z, h);
     };
-    for (int b = 0; b < 10; b++) {
+    for (int b = 0; b < BI_COUNT; b++) {
+        char nm[40]; snprintf(nm, sizeof nm, "%s", biomeDef(b).name);
+        for (char* c = nm; *c; c++) if (*c == ' ') *c = '_';
         bool found = false;
         // rings outward from the spawn, 64 blocks apart
         for (int r = 0; r <= R && !found; r += 64) {
@@ -41,12 +42,12 @@ int main(int argc, char** argv) {
                 float top = -1e9f;
                 for (int j = -12; j <= 12; j++)
                     for (int i = -12; i <= 12; i++) top = std::max(top, g.height(x + i * 10, z + j * 10));
-                printf("%d %s %d %d %d\n", b, names[b], (int)x, (int)z, (int)std::ceil(top));
+                printf("%d %s %d %d %d\n", b, nm, (int)x, (int)z, (int)std::ceil(top));
                 fflush(stdout);
                 found = true;
             }
         }
-        if (!found) printf("%d %s none\n", b, names[b]);
+        if (!found) printf("%d %s none\n", b, nm);
     }
     return 0;
 }

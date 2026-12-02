@@ -622,19 +622,14 @@ int Gen::biome(float x, float z, float h) const {
     z += (rnd(xi, zi, seed + 223) - 0.5f) * 8.0f;
     float T, M;
     climateAt(*this, x, z, h, T, M);
-    if (T < 0.13f) return BI_TUNDRA;
-    if (T < 0.31f) return BI_TAIGA;
-    if (T < 0.66f) {
-        // mushroom woods: rare damp, mild lowland districts, away from the start
-        if (T > 0.38f && M > 0.62f && h < 220 &&
-            vnoise(x / 900.0f, z / 900.0f, seed + 241) > 0.62f) return BI_MUSHROOM;
-        if (M > 0.68f && h < 70) return BI_MARSH;
-        if (M > 0.46f) return BI_FOREST;
-        if (M > 0.33f) return BI_MEADOW;
-        return BI_HEATH;
+    // height band, jittered so the bands don't follow the contours exactly
+    float hb = h + (vnoise(x / 70.0f, z / 70.0f, seed + 243) - 0.5f) * 50.0f;
+    for (int i = 0; i < BIOME_RULE_COUNT; i++) {
+        const BiomeDef& d = BIOME_RULES[i];
+        if (T < d.tLo || T >= d.tHi || M < d.mLo || M >= d.mHi || hb < d.hLo || hb >= d.hHi) continue;
+        if (d.gate == GATE_RARE && vnoise(x / 900.0f, z / 900.0f, seed + 241) <= 0.62f) continue;
+        return d.id;
     }
-    if (M < 0.3f) return BI_DESERT;
-    if (M < 0.48f) return BI_SAVANNA;
     return BI_WARM_FOREST;
 }
 
@@ -664,16 +659,13 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
         top = sub = rockAt(x, h, z);  // cliffs show the bedrock
         soil = 0;
     } else {
-        switch (bi) {
-        case BI_DESERT: top = sub = B_SAND; soil = 4 + (int)(rnd(x, z, seed + 27) * 3); break;
-        case BI_TUNDRA: top = B_SNOW; sub = B_DIRT; soil = 2; break;
-        case BI_SAVANNA: top = B_DRY_GRASS; sub = B_DIRT; break;
-        case BI_HEATH: top = B_GRASS; sub = B_SAND; break;
-        case BI_MARSH:
-            if (vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) { top = B_MUD; sub = B_MUD; }
-            else { top = B_GRASS; sub = B_MUD; }
-            break;
-        default: top = B_GRASS; sub = B_DIRT; break;
+        const BiomeDef& d = biomeDef(bi);
+        if (d.top == 0) { top = sub = rockAt(x, h, z); soil = 0; }
+        else {
+            top = d.top; sub = d.sub;
+            if (d.soil >= 0) soil = d.soil + (bi == BI_DESERT ? (int)(rnd(x, z, seed + 27) * 3) - 1 : 0);
+            if (bi == BI_MARSH && vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) top = B_MUD;
+            if (bi == BI_ROCKY_PEAKS || (bi == BI_HIGHLAND && vnoise(x / 11.0f, z / 11.0f, seed + 35) < 0.2f)) top = B_GRAVEL;
         }
     }
 }
@@ -684,17 +676,10 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
     float kn = vnoise(x / 70.0f, z / 70.0f, seed + 41);
     float mult = 1;
     leaf = kn < 0.55f ? B_LEAVES : B_BIRCH_LEAVES;
-    switch (bi) {
-    case BI_FOREST: mult = 1.0f; break;
-    case BI_WARM_FOREST: mult = 1.2f; leaf = B_LEAVES; break;
-    case BI_MUSHROOM: mult = 0.75f; leaf = B_MUSH_CAP_RED; dens = std::max(dens, 0.5f); break;
-    case BI_TAIGA: mult = 1.05f; leaf = B_NEEDLES; break;
-    case BI_HEATH: mult = 0.5f; leaf = B_NEEDLES; break;
-    case BI_MEADOW: mult = 0.3f; break;
-    case BI_SAVANNA: mult = 0.2f; leaf = B_LEAVES; break;
-    case BI_MARSH: mult = 0.35f; leaf = B_BIRCH_LEAVES; break;
-    default: mult = 0; break;  // desert, tundra
-    }
+    const BiomeDef& d = biomeDef(bi);
+    mult = d.trees;
+    if (d.leaf) leaf = d.leaf;
+    if (bi == BI_MUSHROOM) dens = std::max(dens, 0.5f);
     if (h > 380) mult = 0;  // treeline
     return std::min(1.0f, dens * mult);
 }
@@ -792,7 +777,7 @@ static SpawnSite spawnSite(const Gen& g) {
             float h = g.height(bx, bz);
             if (h < 10 || h > 100 || h < r.level + 1 || volcAt(g, bx, bz) > 0.35f || weirdAt(g, bx, bz) > 0) continue;
             int bi = g.biome(bx, bz, h);
-            if (bi != BI_MEADOW && bi != BI_FOREST && bi != BI_HEATH) continue;
+            if (!biomeDef(bi).spawnOk) continue;
             float mx = h, mn = h;
             for (int q = 0; q < 8; q++) {
                 float hh = g.height(bx + 100 * std::cos(q * 0.785f), bz + 100 * std::sin(q * 0.785f));
@@ -924,16 +909,15 @@ void Gen::column(Chunk& c) const {
             if (!under && !vs) {
                 float r = rnd(wx, wz, seed + 23);
                 // how much grass grows, by biome
-                float grassy = bi == BI_MEADOW ? 0.45f : bi == BI_SAVANNA ? 0.32f : bi == BI_TAIGA ? 0.1f : bi == BI_HEATH ? 0.14f :
-                               bi == BI_MARSH ? 0.2f : 0.26f;
+                float grassy = biomeDef(bi).grass;
                 // floor mushrooms: now and then in woods, everywhere in mushroom woods
-                float mush = bi == BI_MUSHROOM ? 0.16f : (bi == BI_FOREST || bi == BI_TAIGA || bi == BI_WARM_FOREST) ? 0.012f : 0;
+                float mush = biomeDef(bi).mushrooms;
                 if (top == B_GRASS && rnd(wx, wz, seed + 24) < mush) k.cover = B_MUSHROOMS;
                 else if (top == B_GRASS || top == B_DRY_GRASS) {
                     if ((d < hw + 6 || bi == BI_MARSH) && r < 0.3f) k.cover = B_REEDS;
                     else if (r < grassy) k.cover = B_TALLGRASS;
                     else if (r < grassy + 0.02f) k.cover = B_LOOSE_STONES;
-                    else if (r < grassy + 0.03f && bi != BI_SAVANNA) k.cover = B_FALLEN_STICKS;
+                    else if (r < grassy + 0.03f && biomeDef(bi).sticks) k.cover = B_FALLEN_STICKS;
                 } else if (top == B_MUD) {
                     if (r < 0.35f) k.cover = B_REEDS;
                 } else if (shore && k.clay == 0) {
