@@ -1,0 +1,60 @@
+# The master design doc's worldgen resource catalog (docs/design-master.md, "Worldgen resource catalog"), one line
+# each: catalog item | block names that count as it (any of them, comma separated; empty = not in the game yet).
+# tools/ore_census reads this and reports present / missing and the nearest occurrence to the spawn.
+# 1. Metal deposits
+Native copper | Native copper
+Malachite and azurite | Malachite
+Chalcopyrite | Copper ore (chalcopyrite)
+Cassiterite placer | Tin gravel
+Cassiterite lode | Tin ore (cassiterite)
+Bog iron | Bog iron
+Hematite and magnetite ironstone | Iron ore (hematite), Magnetite
+Sphalerite and galena | Galena, Sphalerite
+Silver-bearing galena | Silver galena
+Native gold and gold lodes | Gold
+Nickel-copper sulfide (pentlandite) | Pentlandite
+Nickel-cobalt laterite | Laterite
+Scheelite and wolframite | Scheelite, Wolframite
+Bauxite | Bauxite
+Magnesite and magnesium brine | Magnesite
+Chromite | Chromite
+Manganese oxides | Manganese
+Molybdenite | Molybdenite
+Cobalt concentrates | Cobalt
+Spodumene and lithium brine | Spodumene
+Bastnaesite rare-earth ore | Bastnaesite
+Monazite | Monazite
+Xenotime / rare-earth clay | Xenotime
+Ilmenite and rutile | Ilmenite, Rutile
+Indium-bearing sphalerite | Indium
+Niobium pyrochlore | Pyrochlore
+Uranium sandstone | Uranium
+# 2. Clays, ceramics, aggregates and chemical minerals
+Flint or chert | Flint nodules, Flint pebbles
+Hard cobbles and building stone | Stone, Granite, Limestone, Sandstone, Slate, Basalt
+Common clay | Clay
+Fireclay | Fireclay
+Kaolin | Kaolin
+Muscovite mica | Mica
+Limestone | Limestone
+Dolostone | Dolostone
+Sand and gravel | Sand, Gravel
+Clean silica sand / sandstone | Silica sand, Sandstone
+High-purity quartz | Quartz
+Feldspar | Feldspar
+Garnet or emery | Garnet, Emery
+Flake graphite | Graphite
+Halite and salt brine | Salt crust, Halite
+Borates | Borax
+Phosphorite | Phosphorite
+Fluorite | Fluorite
+Native sulfur | Sulfur crust
+Gypsum | Gypsum
+Trona / soda ash | Trona
+Potash salts | Potash
+Natural diamond (kimberlite) | Kimberlite, Diamond
+# 3. Fuels and fluids
+Coal | Coal seam
+Crude oil | Oil, Tar
+Natural gas | Gas
+Helium-bearing gas | Helium

@@ -10,6 +10,8 @@
 #include <map>
 #include <vector>
 #include <algorithm>
+#include <string>
+#include <cstring>
 
 static bool isResource(uint8_t b) {
     if (isOre(b)) return true;
@@ -86,6 +88,49 @@ int main(int argc, char** argv) {
         printf(" %8.0f m  %ld/%ld/%ld/%ld%s\n", t.nearest, t.ring[0], t.ring[1], t.ring[2], t.ring[3],
                (t.ring[0] + t.ring[1] + t.ring[2] + t.ring[3]) == 0 ? "  MISSING" : "");
         printf("%-22s nearest at %d %d %d\n", "", t.nx, t.ny, t.nz);
+    }
+    // the design catalog: which items have a block in the game, and whether the census found them
+    if (FILE* f = fopen("tools/catalog.txt", "r")) {
+        char line[512];
+        int items = 0, inGame = 0, found = 0;
+        printf("\ncatalog check (tools/catalog.txt):\n");
+        while (fgets(line, sizeof line, f)) {
+            if (line[0] == '#' || !strchr(line, '|')) continue;
+            std::string s(line);
+            while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
+            size_t bar = s.find('|');
+            std::string item = s.substr(0, bar), names = s.substr(bar + 1);
+            while (!item.empty() && item.back() == ' ') item.pop_back();
+            items++;
+            bool exists = false;
+            float nearest = 1e9f;
+            long total = 0;
+            size_t p = 0;
+            while (p < names.size()) {
+                size_t q = names.find(',', p);
+                std::string n = names.substr(p, q == std::string::npos ? std::string::npos : q - p);
+                while (!n.empty() && n.front() == ' ') n.erase(0, 1);
+                while (!n.empty() && n.back() == ' ') n.pop_back();
+                for (int b = 0; b < B_COUNT && !n.empty(); b++)
+                    if (n == BLOCKS[b].name) {
+                        exists = true;
+                        auto it = st.find(b);
+                        if (it != st.end()) {
+                            nearest = std::min(nearest, it->second.nearest);
+                            for (long r : it->second.ring) total += r;
+                        }
+                    }
+                if (q == std::string::npos) break;
+                p = q + 1;
+            }
+            inGame += exists;
+            found += total > 0;
+            if (!exists) printf("  %-38s NOT IN GAME\n", item.c_str());
+            else if (!total) printf("  %-38s in game, not found underground in the sample\n", item.c_str());
+            else printf("  %-38s found, nearest %.1f km\n", item.c_str(), nearest / 1000);
+        }
+        fclose(f);
+        printf("catalog: %d items, %d have blocks in the game, %d found underground within 128 km\n", items, inGame, found);
     }
     return 0;
 }
