@@ -1001,7 +1001,7 @@ static float lakeReach(const Gen& g, float x, float z, Lake& out) {
 // Canyon country: how far the tableland is lifted here (0 outside it)
 static float canyonLift(const Gen& g, float x, float z, float base, float q) {
     if (g.k.canyons <= 0 || base <= SEA + 8) return 0;
-    float lo = 0.70f - 0.05f * g.k.canyons;
+    float lo = 0.80f - 0.05f * g.k.canyons;
     float pm = smoothstepf(lo, lo + 0.07f, fbm(x / 9000.0f, z / 9000.0f, g.seed + 360, 3) + 0.08f * (ageAt(g, x, z) - 0.5f))
              * smoothstepf(SEA + 8, SEA + 50, base) * smoothstepf(0.9f, 2.5f, q);
     return pm > 0 ? (55 + 110 * fbm(x / 2500.0f, z / 2500.0f, g.seed + 361, 2)) * pm : 0;
@@ -1020,7 +1020,7 @@ static float vegAt(const Gen& g, float x, float z, float h) {
     return clampf(v + (vnoise(x / 9.0f, z / 9.0f, g.seed + 381) - 0.5f) * 0.06f, 0, 1);  // (dithered band edges)
 }
 // Bare ground (0..1): the lowest vegetation, where the soil is thin and the bedrock, scree or gravel shows
-static float bareAt(const Gen& g, float x, float z, float h) { return smoothstepf(0.33f, 0.2f, vegAt(g, x, z, h)); }
+static float bareAt(const Gen& g, float x, float z, float h) { return smoothstepf(0.22f, 0.12f, vegAt(g, x, z, h)); }
 float Gen::height(float x, float z) const {
     float relief;
     float base = landAt(*this, x, z, &relief);
