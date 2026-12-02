@@ -313,7 +313,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
     loadSettings();
     extern int g_weatherForce;
-    if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 120; g_weatherForce = 0; }  // shots compare (clear weather too) across builds: standard view, not the player's settings
+    if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 120; g_weatherForce = 0; }  // shots compare across builds: standard view and clear weather, not the player's settings
+    if (const char* t = strstr(cmdLine, "-view ")) g_viewChunks = std::max(4, std::min(32, atoi(t + 6)));  // (shots: a nearer view to load faster)
     if (g_smoke) { R.vsync = false; g_spectator = false; }
     if (strstr(cmdLine, "-xray")) g_spectator = g_xray = true;      // start in the ore view
     if (strstr(cmdLine, "-caveview")) g_spectator = g_caveView = true;  // start in the caves view
@@ -341,6 +342,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     // A screenshot holds the camera still where it starts (no walking, falling or self-test), and is taken once
     // the world around has finished meshing (or at the frame limit).
     bool shotMode = !shotPath.empty();
+    bool shotNear = strstr(cmdLine, "-near") != nullptr;  // (a shot that only needs the chunks around it: no wait for the far terrain)
     dv3 shotPos = PL.pos;
     if (const char* t = strstr(cmdLine, "-at ")) {  // a shot somewhere else: -at X Z (standing on the ground there)
         double x = 0, z = 0;
@@ -468,7 +470,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         QueryPerformanceCounter(&p2);
         frame(dt);
         QueryPerformanceCounter(&p3);
-        if (g_smoke && !loaded && meshed && lodReady() && frameNo > 60) {
+        if (g_smoke && !loaded && meshed && (lodReady() || shotNear) && frameNo > 60) {
             // timings are taken from here on: the world around has been meshed (walking on meshes the new edge)
             loaded = true; loadedAt = frameNo;
             if (shotMode && shotTod >= 0) g_tod = shotTod;  // (shots: the same light however long the world took to load)
