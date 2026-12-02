@@ -13,6 +13,8 @@ farming and ecology, and the day-by-day estimate). It replaces the separate desi
 - Obsidian: usable for sharp things only (cutting and stabbing: knives, blades, spear and arrow points, scrapers).
   Never for digging of any kind: no obsidian picks, shovels, hoes or other digging tools.
 - Pacing: the ~270-hour typical first clear from the day-by-day estimate.
+- Big animals (owner, 2026-12-02): add megafauna such as elephants (savanna and warm forest) and hippos (warm rivers
+  and lakes), which the master doc's roster doesn't have.
 
 ## World-gen notes for later
 
@@ -29,5 +31,9 @@ farming and ecology, and the day-by-day estimate). It replaces the separate desi
 - Mycological layer (owner, 2026-12-02): add a fungal noise layer of its own: where mushrooms, fungal growth,
   mycelium ground and mushroom forests occur (and later underground fungal caverns and fungus resources/mobs),
   instead of mushrooms only coming from one biome.
+- Age layer (owner, 2026-12-02): geological age in four bands, deeper finds bigger (huge dinosaur skeletons and large
+  oil reservoirs deep; small bones at the surface):
+  older: tar pits, geysers, big underground oil, deep fossils; old: some oil, geysers, hot springs, medium-depth
+  fossils; aged: rare oil, shallow fossils, surface bones; recent: no oil, rare shallow fossils, more surface bones.
 
 Screenshots from builds are in docs/shots/.
