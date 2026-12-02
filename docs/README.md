@@ -23,5 +23,8 @@ farming and ecology, and the day-by-day estimate). It replaces the separate desi
 - Rivers (owner, 2026-12-02): the valleys rivers carve are too extreme (deep dark trenches from the air), all rivers
   are one size, and there are no small streams or tributaries feeding them. Later: a range of river sizes, shallow
   valleys for small ones, and tributary branches that join the main rivers.
+- Ocean floor (owner, 2026-12-02): make it more interesting later: continental shelves and slopes, abyssal plains,
+  mid-ocean ridges and trenches you can see, seamounts, submarine canyons off river mouths, reefs in warm shallows,
+  kelp, sand ripples, vents.
 
 Screenshots from builds are in docs/shots/.
