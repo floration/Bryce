@@ -26,7 +26,7 @@ static bool mouseL = false, mouseR = false, mouseRPrev = false;
 static float mdx = 0, mdy = 0;
 static int wheel = 0;
 static WINDOWPLACEMENT g_wpPrev{sizeof(WINDOWPLACEMENT)};
-static const float DAY_LEN = 1200.0f;  // a full day is 20 minutes
+static const float DAY_LEN = 1440.0f;  // a full world day is 24 real minutes (both design docs assume it)
 
 static bool pressed(int k) { return keys[k] && !keysPrev[k]; }
 static void clipToWindow() {
