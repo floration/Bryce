@@ -185,6 +185,8 @@ static void smokeSelfTest() {
 }
 
 // ---------------- the frame ----------------
+static double g_prof[7], g_profRender;
+static size_t g_slotsDrawn;
 static void frame(float dt) {
     // camera
     float eyeH = P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);
@@ -222,7 +224,13 @@ static void frame(float dt) {
     drawModels();
     drawUI(dt);
     static std::vector<int> none;
+    g_slotsDrawn = slots.size();
+    LARGE_INTEGER a, b, f;
+    QueryPerformanceCounter(&a);
     R.render(U, slots, none, DL);
+    QueryPerformanceCounter(&b);
+    QueryPerformanceFrequency(&f);
+    g_profRender = (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart;
 }
 
 int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
@@ -321,6 +329,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
         wheel = 0;
         // world
+        LARGE_INTEGER p0, p1, p2, p3;
+        QueryPerformanceCounter(&p0);
         bool paused = g_screen == SCR_PAUSE;
         if (!paused) {
             g_time += dt;
@@ -337,8 +347,16 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateStations(dt);
         }
         mouseRPrev = mouseR;
+        QueryPerformanceCounter(&p1);
         meshChunks(frameNo < 3 ? 400 : 4);
+        QueryPerformanceCounter(&p2);
         frame(dt);
+        QueryPerformanceCounter(&p3);
+        if (g_smoke && frameNo > 60) {  // where the frame goes (ms, averaged over the run)
+            auto ms = [&](LARGE_INTEGER a, LARGE_INTEGER b) { return (b.QuadPart - a.QuadPart) * 1000.0 / freq.QuadPart; };
+            g_prof[0] += ms(p0, p1); g_prof[1] += ms(p1, p2); g_prof[2] += ms(p2, p3) - g_profRender;
+            g_prof[3] += g_profRender; g_prof[4] += R.lastFenceMs; g_prof[5] += R.lastAcquireMs; g_prof[6] += g_slotsDrawn;
+        }
         memcpy(keysPrev, keys, sizeof keys);
         frameNo++;
         if (!g_smoke) {
@@ -351,6 +369,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (!shotPath.empty() && frameNo == smokeFrames - 1) R.capturePath = shotPath;
             if (frameNo >= smokeFrames) {
                 logf("smoke test ok: %d frames, %.1f fps, %zu chunks\n", frameNo, fpsN ? fpsN / fpsAcc : 0.0, W.chunks.size());
+                double n = std::max(1, fpsN);
+                logf("frame ms: sim %.3f  mesh %.3f  scene %.3f  render %.3f (fence wait %.3f, acquire %.3f)  chunks drawn %.0f\n",
+                     g_prof[0] / n, g_prof[1] / n, g_prof[2] / n, g_prof[3] / n, g_prof[4] / n, g_prof[5] / n, g_prof[6] / n);
                 (void)smokeStart;
                 break;
             }

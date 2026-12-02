@@ -112,8 +112,9 @@ static void greedy(int ox, int oy, int oz) {
                     float sky = ((k >> 8) & 15) / 15.0f, blk = ((k >> 12) & 15) / 15.0f;
                     float fw = (float)w, fh = (float)h;
                     if (axis == 1) {  // top / bottom: u = x, v = z
-                        if (sgn > 0) quad(P(0, fh), P(0, 0), P(fw, 0), P(fw, fh), sky, blk, SHADE[dir], tile, fw, fh);
-                        else quad(P(0, 0), P(0, fh), P(fw, fh), P(fw, 0), sky, blk, SHADE[dir], tile, fw, fh);
+                        // wound counter-clockwise seen from outside, like the sides: the terrain pipeline culls back faces
+                        if (sgn > 0) quad(P(0, 0), P(0, fh), P(fw, fh), P(fw, 0), sky, blk, SHADE[dir], tile, fw, fh);
+                        else quad(P(0, fh), P(0, 0), P(fw, 0), P(fw, fh), sky, blk, SHADE[dir], tile, fw, fh);
                     } else {  // sides: v runs up (y); the texture's top row at the top
                         // a = bottom-left, b = top-left, c = top-right, d = bottom-right as seen from outside
                         bool flip = (axis == 0) ? (sgn < 0) : (sgn > 0);
@@ -193,9 +194,12 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                     float h = b == B_REEDS ? 1.4f : 0.9f, e = 0.15f;
                     quad({X + e, Y, Z + e}, {X + e, Y + h, Z + e}, {X + 1 - e, Y + h, Z + 1 - e}, {X + 1 - e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1);
                     quad({X + 1 - e, Y, Z + e}, {X + 1 - e, Y + h, Z + e}, {X + e, Y + h, Z + 1 - e}, {X + e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1);
+                    // and their backs (the pipeline culls back faces)
+                    quad({X + 1 - e, Y, Z + 1 - e}, {X + 1 - e, Y + h, Z + 1 - e}, {X + e, Y + h, Z + e}, {X + e, Y, Z + e}, sky, blk, 0.85f, tile, 1, 1);
+                    quad({X + e, Y, Z + 1 - e}, {X + e, Y + h, Z + 1 - e}, {X + 1 - e, Y + h, Z + e}, {X + 1 - e, Y, Z + e}, sky, blk, 0.85f, tile, 1, 1);
                 } else if (sh == SH_FLAT) {
                     float yy = Y + 0.03f;
-                    quad({X, yy, Z + 1}, {X, yy, Z}, {X + 1, yy, Z}, {X + 1, yy, Z + 1}, sky, blk, 1.0f, BLOCKS[b].top, 1, 1);
+                    quad({X, yy, Z}, {X, yy, Z + 1}, {X + 1, yy, Z + 1}, {X + 1, yy, Z}, sky, blk, 1.0f, BLOCKS[b].top, 1, 1);  // faces up
                 } else if (sh == SH_MODEL) {
                     d.models.push_back(x | (z << 4) | ((oy + y + YBIAS) << 8));
                 } else if (sh == SH_LIQUID) {
@@ -285,19 +289,31 @@ void freeAllMeshes() {
     g_draw.clear();
 }
 
+// Chunks in view, nearest first (so the depth test rejects most hidden pixels before they are shaded).
+// The test is against the chunk's box, not a sphere: tall mountain chunks are much taller than wide.
 void collectChunkSlots(std::vector<int>& out) {
     Frustum F;
     F.fromVP(g_VP);
-    for (auto& kv : W.chunks) {
-        Chunk& c = *kv.second;
-        if (c.mesh < 0) continue;
-        auto it = g_draw.find(kv.first);
-        if (it == g_draw.end()) continue;
-        float y0 = (float)it->second.minY, y1 = (float)it->second.maxY + 2;
-        v3 ctr{(c.cx + 0.5f) * CS, (y0 + y1) * 0.5f, (c.cz + 0.5f) * CS};
-        float hr = (y1 - y0) * 0.5f;
-        if (F.sphere(ctr, std::sqrt(CS * CS * 0.5f + hr * hr))) out.push_back(c.mesh);
+    static std::vector<std::pair<float, int>> vis;
+    vis.clear();
+    for (auto& kv : g_draw) {
+        int cx = (int)(kv.first >> 32), cz = (int)(int32_t)(kv.first & 0xFFFFFFFF);
+        Chunk* c = W.chunk(cx, cz, false);
+        if (!c || c->mesh < 0) continue;
+        v3 mn{(float)cx * CS, (float)kv.second.minY, (float)cz * CS}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
+        bool in = true;
+        for (auto& q : F.p) {  // the box corner furthest along the plane normal must be inside
+            float px = q.x >= 0 ? mx.x : mn.x, py = q.y >= 0 ? mx.y : mn.y, pz = q.z >= 0 ? mx.z : mn.z;
+            if (q.x * px + q.y * py + q.z * pz + q.w < 0) { in = false; break; }
+        }
+        if (!in) continue;
+        float dx = std::max(mn.x - g_eye.x, std::max(0.0f, g_eye.x - mx.x));
+        float dy = std::max(mn.y - g_eye.y, std::max(0.0f, g_eye.y - mx.y));
+        float dz = std::max(mn.z - g_eye.z, std::max(0.0f, g_eye.z - mx.z));
+        vis.push_back({dx * dx + dy * dy + dz * dz, c->mesh});
     }
+    std::sort(vis.begin(), vis.end());
+    for (auto& v : vis) out.push_back(v.second);
 }
 
 // ---------------- objects ----------------

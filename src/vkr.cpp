@@ -253,7 +253,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     pSky = makePipeline("sky.vert.spv", "sky_composite.frag.spv", 2, false, true, false);  // upsampled sky, only where nothing was drawn
     if (!skyPass) { createSkyTarget(); destroySkyTarget(); }  // window may start minimised: make sure the pass exists
     pSkyHalf = makePipeline("sky.vert.spv", "sky.frag.spv", 2, false, false, false, skyPass);
-    pTerrain = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true);
+    pTerrain = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true, VK_NULL_HANDLE, true);
     pObj = makePipeline("object.vert.spv", "lit.frag.spv", 1, false, true, true);
     pBlend = makePipeline("object.vert.spv", "lit.frag.spv", 1, true, true, false);
     pHud = makePipeline("hud.vert.spv", "hud.frag.spv", 3, true, false, false);
@@ -478,7 +478,7 @@ VkShaderModule Renderer::loadShader(const char* name) {
 }
 
 // kind: 0 terrain, 1 instanced object, 2 sky (no input), 3 hud
-VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass) {
+VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass, bool cullBack) {
     VkShaderModule vs = loadShader(vsName), fs = loadShader(fsName);
     VkPipelineShaderStageCreateInfo st[2]{};
     st[0].sType = st[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -520,7 +520,7 @@ VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int ki
     vp.scissorCount = 1;
     VkPipelineRasterizationStateCreateInfo rs{VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO};
     rs.polygonMode = VK_POLYGON_MODE_FILL;
-    rs.cullMode = VK_CULL_MODE_NONE;
+    rs.cullMode = cullBack ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;  // terrain faces point outward, counter-clockwise
     rs.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
     rs.lineWidth = 1.0f;
     VkPipelineMultisampleStateCreateInfo ms{VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO};
@@ -919,7 +919,11 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
         vkCmdEndRenderPass(cmd);
     }
     // ---- shadow pass: depth from the sun/moon ----
-    {
+    // Skipped entirely while shadows are off: clearing a 4096x4096 depth map every frame costs more than the
+    // whole world. It runs once so the map is in its readable layout.
+    static bool shadowInit = false;
+    if (ubo.shadow.x > 0 || !shadowInit) {
+        shadowInit = true;
         VkClearValue sc{};
         sc.depthStencil = {1.0f, 0};
         VkRenderPassBeginInfo sbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};

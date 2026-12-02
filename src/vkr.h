@@ -186,7 +186,7 @@ struct Renderer {
     void destroySwapchain();
     void recreateSwapchain();
     VkShaderModule loadShader(const char* name);
-    VkPipeline makePipeline(const char* vs, const char* fs, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass = VK_NULL_HANDLE);
+    VkPipeline makePipeline(const char* vs, const char* fs, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass = VK_NULL_HANDLE, bool cullBack = false);
     void createFont();
     void createMeshes();
 };
