@@ -385,6 +385,20 @@ static float erosionAt(const Gen& g, float x, float z) {
     float s = g.k.erosion_scale * g.k.world_scale;
     return clampf(0.5f + (fbm(x / s, z / s, g.seed + 541, 3) - 0.5f) * 2.5f * g.k.erosion_amount, 0, 1);
 }
+// Geological age of the ground: 0 recent .. 1 older. Old where crust has sat still a long time (the calm
+// interiors of continental plates, the cratons), young near active plate edges, on volcanic ground and on ocean
+// floor, with a slow noise of its own so ages come in broad provinces. What lies under each age (oil, fossils,
+// tar pits, geysers, hot springs, bones) reads this; four bands: recent < 0.25 < aged < 0.5 < old < 0.75 < older.
+static float volcAt(const Gen& g, float x, float z);
+static float ageAt(const Gen& g, float x, float z) {
+    float L = g.k.world_scale;
+    Gen::Tect t = g.tect(x, z);
+    float a = 0.25f + 0.35f * t.interior * t.crust + 0.15f * t.crust;
+    a -= 0.3f * std::max(t.uplift * (1 - 0.5f * t.crust), t.volcanic) + 0.25f * t.rift;  // (active edges are young)
+    a += (fbm(x / (g.k.age_scale * L), z / (g.k.age_scale * L), g.seed + 581, 3) - 0.5f) * 1.1f;
+    a -= 0.35f * smoothstepf(0.4f, 0.8f, volcAt(g, x, z));  // fresh lava
+    return clampf(a, 0, 1);
+}
 static int weirdKind(const Gen& g, float x, float z) {  // 0 mesas, 1 hoodoos, 2 karst towers
     float v = vnoise(x / (5000.0f * g.k.world_scale), z / (5000.0f * g.k.world_scale), g.seed + 552);
     return v < 0.38f ? 0 : v < 0.66f ? 1 : 2;
@@ -1488,6 +1502,7 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.erosion = erosionAt(*this, x, z);
     f.volcanism = volcAt(*this, x, z);
     f.weirdKind = weirdKind(*this, x, z);
+    f.age = ageAt(*this, x, z);
     f.weird = weirdAt(*this, x, z) * (1 + f.weirdKind);  // (0 none; up to 1 mesas, 2 hoodoos, 3 karst)
     f.height = height(x, z);
     climateAt(*this, x, z, f.height, f.temp, f.moist);

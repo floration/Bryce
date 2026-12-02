@@ -60,6 +60,7 @@
     K(hotspot_lo, 0.68f, 0.55f, 0.85f)         /* higher = fewer volcanic hotspots */                 \
     K(volcano_cones, 1.0f, 0.0f, 1.0f)         /* 0 = no true volcanoes, only lava fields and lakes */\
     /* hills and plains */                                                                             \
+    K(age_scale, 20000.0f, 8000.0f, 40000.0f)  /* size of geological age provinces */                 \
     K(hill_scale, 300.0f, 150.0f, 600.0f)                                                              \
     K(hill_thresh, 0.47f, 0.40f, 0.55f)        /* higher = fewer hills */                             \
     K(hill_amp, 480.0f, 200.0f, 800.0f)                                                                \
