@@ -72,7 +72,7 @@
     /* rivers and lakes */                                                                             \
     K(river_main_scale, 3200.0f, 1500.0f, 6000.0f)                                                     \
     K(river_stream_scale, 1300.0f, 600.0f, 2500.0f)                                                    \
-    K(river_min_acc, 6.0f, 2.0f, 30.0f)       /* cells of land draining through before a creek shows */ \
+    K(river_min_acc, 2.5f, 2.0f, 30.0f)       /* cells of land draining through before a creek shows */ \
     K(canyons, 1.0f, 0.0f, 3.0f)              /* how often big rivers cut deep canyons (rare) */ \
     K(tablelands, 1.0f, 0.0f, 3.0f)           /* high flat-topped plateaus with cliff edges (rare) */ \
     K(river_width, 4.5f, 2.5f, 8.0f)           /* main river half width */                            \
@@ -82,7 +82,7 @@
     K(spire_chance, 0.13f, 0.0f, 0.3f)                                                                 \
     K(crag_lo, 0.87f, 0.80f, 0.97f)            /* higher = fewer crags */                             \
     K(sinkhole_chance, 0.07f, 0.0f, 0.4f)                                                               \
-    K(ravine_lo, 0.68f, 0.40f, 0.80f)          /* higher = fewer ravines */                           \
+    K(ravine_lo, 0.80f, 0.40f, 0.80f)          /* higher = fewer ravines */                           \
     K(fjords, 1.0f, 0.0f, 1.0f)                                                                        \
     /* climate */                                                                                      \
     K(temp_scale, 20800.0f, 8000.0f, 40000.0f)                                                          \

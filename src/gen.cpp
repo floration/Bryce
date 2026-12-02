@@ -559,7 +559,8 @@ Gen::River Gen::river(float x, float z) const {
             // (a creek fades in at its source)
             hw *= smoothstepf(minAcc - 0.5f, minAcc + 2.5f, acc + t * (accD - acc));
             // (the width wanders: pools and narrows, not a ruled channel)
-            hw *= 0.72f + 0.56f * fbm(x / 45.0f, z / 45.0f, seed + 351, 2);
+            // (but a creek never pinches out to nothing part way: it keeps a trickle's width)
+            hw = std::max(hw * (0.72f + 0.56f * fbm(x / 45.0f, z / 45.0f, seed + 351, 2)), std::min(hw, 0.62f));
             if (hw < 0.5f) continue;
             if (d - hw >= best.d - best.hw) continue;
             float la = drainLevel(*this, i, j), lb2 = dn.sea ? (float)SEA : drainLevel(*this, i + di, j + dj);
@@ -974,7 +975,10 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         float f = t - std::floor(t);
         float c0 = lerpf(0.45f, 0.72f, vnoise(x / 90.0f, z / 90.0f, g.seed + 99));
         float rt = (std::floor(t) + smoothstepf(c0, c0 + lerpf(0.06f, 0.25f, vnoise(std::floor(t) * 2.3f, 0.5f, g.seed + 101)), f) - wob) * step;
-        r = mountAdd + lerpf(hr, rt, tm);
+        // (the risers break up along their length: stretches of step, then plain slope, then step again, so they
+        // don't run as unbroken contour lines across the hills)
+        float brk = smoothstepf(0.3f, 0.62f, vnoise((x * 0.7f + z * 0.7f) / 70.0f, (z * 0.7f - x * 0.7f) / 45.0f, g.seed + 103));
+        r = mountAdd + lerpf(hr, rt, tm * (0.15f + 0.85f * brk));
     }
     // spire clusters: rare groups of 3-5 tall needles of rock (cells 480 across, about one in eight has one)
     {
@@ -1353,6 +1357,17 @@ float Gen::height(float x, float z) const {
     float plateau = canyonLift(*this, x, z, base, q);
     base += plateau;
     base = tablelandAt(*this, x, z, base, q);
+    if (base > SEA + 2) {
+        // hummocks: knee-high lumps and hollows over much of the land, in patches (none on the factory flats), so
+        // open ground isn't a smooth sheet
+        float patch = smoothstepf(0.35f, 0.65f, vnoise(x / 260.0f + 3.3f, z / 260.0f, seed + 1601));
+        float fl = flatsAt(*this, x, z, plainsAt(*this, x, z));
+        float amp = (0.5f + 1.6f * patch) * (1 - 0.9f * fl);
+        if (amp > 0.05f) {
+            float hx = x * 0.83f + z * 0.56f, hz = -x * 0.56f + z * 0.83f;
+            base += (fbm(hx / 8.0f, hz / 10.0f, seed + 1603, 2) - 0.5f) * 2 * amp + (vnoise(x / 3.0f, z / 3.0f, seed + 1605) - 0.5f) * 0.5f * amp;
+        }
+    }
     if (q < 1.2f) {
         // the bowl under the water, a lip of ground at the level around it so the water stays put
         // (ground above the shore slopes down to it over the lip, rather than dropping in a wall at the waterline)
@@ -1372,14 +1387,14 @@ float Gen::height(float x, float z) const {
     float lvl = r.level, d = r.d, hw = r.hw;
     // a creek in the hills runs in a shallow swale near the surface, not a deep slot cut down to the level of the
     // big rivers (it drops to them where it joins); its water shows where the ground dips to its level
-    if (hw < 1.5f && base > lvl) lvl = std::max(lvl, base - (2.5f + 4.0f * hw) * (0.7f + 0.6f * fbm(x / 60.0f, z / 60.0f, seed + 359, 2)));
+    if (hw < 1.5f && base > lvl) lvl = std::max(lvl, base - (1.5f + 2.5f * hw) * (0.7f + 0.6f * fbm(x / 60.0f, z / 60.0f, seed + 359, 2)));
     // out at sea a river only deepens (its bank would otherwise lift the sea floor into shallow streaks)
     if (base < SEA - 10) return base;  // (no river channels running on across the sea floor)
     if (base < SEA) return d < hw ? std::min(base, lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength)) : base;
     // the bed: deeper pools and shallow riffles, stones and bars
     float bed = lvl - 1.0f - (1 - d / hw) * 2.0f * (0.4f + 1.2f * fbm(x / 18.0f, z / 18.0f, seed + 353, 2))
               + (vnoise(x / 3.0f, z / 3.0f, seed + 354) - 0.5f) * 1.2f;
-    if (d < hw) return lerpf(base, std::min(bed, lvl - 0.6f), r.strength * smoothstepf(0.5f, 3.0f, hw));
+    if (d < hw) return lerpf(base, std::min(bed, lvl - 0.6f), r.strength * smoothstepf(0.3f, 1.5f, hw));  // (even a trickle cuts a bed)
     // the floodplain beside it is bumpy: hummocks, little levees, scattered rocks
     float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 2.2f
                + (vnoise(x / 6.0f, z / 6.0f, seed + 355) - 0.5f) * 1.2f + smoothstepf(hw + 4, hw, d) * 0.8f;
@@ -1428,6 +1443,15 @@ int Gen::waterTop(int x, int z, int ground) const {
     if (lakeReach(*this, (float)x, (float)z, lk) < 1.0f && ground < lk.level) wt = std::max(wt, (int)lk.level);
     River r = river((float)x, (float)z);
     if (r.d < r.hw + 31 && r.hw >= 1.0f && ground < (int)r.level) wt = std::max(wt, (int)r.level);
+    else if (r.d < r.hw && r.hw >= 0.5f && r.hw < 1.5f && ground >= (int)r.level && ground > SEA) {
+        // a creek in its hillside swale runs above the valley's level: water in its bed, a block or two deep but
+        // under the banks on either side
+        float bx = (float)x + 0.5f + r.nx * (r.hw - r.d + 1.5f), bz = (float)z + 0.5f + r.nz * (r.hw - r.d + 1.5f);
+        float ox = (float)x + 0.5f - r.nx * (r.hw + r.d + 1.5f), oz = (float)z + 0.5f - r.nz * (r.hw + r.d + 1.5f);
+        int bank = (int)std::floor(std::min(height(bx, bz), height(ox, oz)));
+        int lvlW = std::min(bank - 1, ground + 1 + (r.hw > 1.0f ? 1 : 0));
+        if (lvlW > ground) wt = std::max(wt, lvlW);
+    }
     return wt;
 }
 
@@ -1564,8 +1588,10 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
                    return streak < c * (slope >= 6 ? 0.45f : 0.8f);
                }()) {
         top = B_SNOW; sub = rockAt(x, h - 1, z); soil = 1;
-    } else if (slope >= 3) {
-        top = sub = rockAt(x, h, z);  // cliffs show the bedrock
+    } else if (slope >= 5 || (slope >= 3 && vnoise((0.8f * x + 0.6f * z) / 6.0f, (-0.6f * x + 0.8f * z) / 9.0f, seed + 1613) + (rnd(x, z, seed + 1615) - 0.5f) * 0.3f > 0.62f)) {
+        // cliffs show the bedrock (a low step only here and there: grassed over elsewhere, so the little terrace
+        // risers don't draw grey contour lines across the hills)
+        top = sub = rockAt(x, h, z);
         soil = 0;
     } else if (slope <= 1 && h > SEA + 2 && [&] {
                    // salt flats: a white crust on the flattest, driest, saltiest ground (patchy at the edges)
@@ -2370,6 +2396,14 @@ void Gen::column(Chunk& c) const {
                 float r = rnd(wx, wz, seed + 23);
                 // how much grass grows, by biome
                 float grassy = biomeDef(bi).grass;
+                // (grass grows in clumps and thin patches, not evenly)
+                grassy *= 0.3f + 1.4f * vnoise((0.8f * wx + 0.6f * wz) / 7.0f, (-0.6f * wx + 0.8f * wz) / 5.0f, seed + 1607);
+                if ((top == B_GRASS || top == B_LUSH_GRASS || top == B_DRY_GRASS) && slope <= 2) {
+                    // bare earth showing through here and there (worn spots, animal scrapes)
+                    float pu = 0.6f * wx - 0.8f * wz + (vnoise(wx / 5.0f, wz / 5.0f, seed + 1609) - 0.5f) * 6;
+                    float pv = 0.8f * wx + 0.6f * wz;
+                    if (vnoise(pu / 6.0f, pv / 4.5f, seed + 1611) > 0.86f - 0.04f * (1 - vegAt(*this, (float)wx, (float)wz, (float)h))) { top = B_DIRT; k.top = B_DIRT; }
+                }
                 // floor mushrooms: now and then in woods, everywhere in mushroom woods
                 float mush = biomeDef(bi).mushrooms;
                 float mr = rnd(wx, wz, seed + 24);
@@ -2676,6 +2710,64 @@ void Gen::column(Chunk& c) const {
                     put(tx + d[0], std::min(sy, top), tz + d[1], B_LOG, false);
                 }
                 if (rnd(cx, cz, seed + 1519) < 0.3f) put(tx + 1, wt + 1, tz, B_SHELF_FUNGUS, false);
+            }
+        }
+    // Clutter, so the ground looks lived in rather than smoothed: boulders (more on rocky, eroded and cold ground,
+    // in loose clusters), bushes and shrubs (most at the edges between grass and wood), fallen logs in the woods.
+    for (int cz = fdiv(z0 - 4, 5); cz <= fdiv(z0 + CS + 4, 5); cz++)
+        for (int cx = fdiv(x0 - 4, 5); cx <= fdiv(x0 + CS + 4, 5); cx++) {
+            uint32_t hh = ghash(cx, cz, seed + 1621);
+            float roll = ((hh >> 16) & 4095) / 4096.0f;
+            if (roll > 0.09f) continue;  // (most cells hold nothing: cheap)
+            int tx = cx * 5 + (int)(hh % 5), tz = cz * 5 + (int)((hh >> 8) % 5);
+            if (std::fabs(tx - spawnX) < 6 && std::fabs(tz - spawnZ) < 6) continue;  // (the start spot stays clear)
+            int lx = tx - x0, lz = tz - z0;
+            int h = (lx >= -P && lz >= -P && lx < CS + P && lz < CS + P) ? hs[lz + P][lx + P] : surface(tx, tz);
+            if (h <= SEA + 1 || waterTop(tx, tz, h) >= h) continue;
+            Gen::River rv = river((float)tx, (float)tz);
+            if (rv.d < rv.hw + 2) continue;
+            float veg = vegAt(*this, (float)tx, (float)tz, (float)h);
+            float cl = vnoise(tx / 90.0f, tz / 90.0f, seed + 1623);  // (clusters: some stretches strewn, others clear)
+            float rocky = 0.004f + 0.03f * smoothstepf(0.45f, 0.9f, cl) * (0.5f + erosionAt(*this, (float)tx, (float)tz)) + 0.03f * bareAt(*this, (float)tx, (float)tz, (float)h);
+            float bush = 0.05f * smoothstepf(0.28f, 0.45f, veg) * smoothstepf(0.85f, 0.6f, veg) * (0.4f + 1.2f * cl);
+            float logp = 0.012f * smoothstepf(0.6f, 0.8f, veg);
+            if (roll < rocky) {
+                uint8_t rock = rockAt(tx, h - 3, tz);
+                if (rock == B_STONE && rnd(cx, cz, seed + 1625) < 0.4f) rock = B_COBBLE;
+                float rx = 0.7f + 1.5f * std::pow(rnd(cx, cz, seed + 1627), 2.0f), ry = rx * (0.6f + 0.4f * rnd(cx, cz, seed + 1629)), rz = rx * (0.7f + 0.5f * rnd(cx, cz, seed + 1631));
+                int R = (int)std::ceil(std::max(rx, rz));
+                for (int dz = -R; dz <= R; dz++)
+                    for (int dx = -R; dx <= R; dx++)
+                        for (int dy = 0; dy <= (int)std::ceil(ry * 1.5f); dy++) {
+                            float q = dx * dx / (rx * rx) + dz * dz / (rz * rz) + (dy - 0.2f) * (dy - 0.2f) / (ry * ry);
+                            if (q < 1 - 0.3f * rnd3(tx + dx, h + dy, tz + dz, seed + 1633)) put(tx + dx, h + dy, tz + dz, rock, true);
+                        }
+            } else if (roll < rocky + bush) {
+                uint8_t lf;
+                treeChance((float)tx, (float)tz, (float)h, lf);
+                if (lf == B_MUSH_CAP_RED || lf == B_MUSH_CAP_BROWN) lf = B_LEAVES;
+                float r = 0.8f + 0.9f * rnd(cx, cz, seed + 1635);
+                int H = r > 1.3f ? 2 : 1;
+                for (int dy = 1; dy <= H; dy++)
+                    for (int dz = -1; dz <= 1; dz++)
+                        for (int dx = -1; dx <= 1; dx++) {
+                            float rr = dy == H && H == 2 ? r * 0.6f : r;
+                            if (dx * dx + dz * dz > rr * rr + 0.3f || rnd3(tx + dx, h + dy, tz + dz, seed + 1637) < 0.2f) continue;
+                            put(tx + dx, h + dy, tz + dz, lf, false);
+                        }
+            } else if (roll < rocky + bush + logp) {
+                // a fallen log along the ground, a bracket fungus on it now and then
+                bool alongX = rnd(cx, cz, seed + 1639) < 0.5f;
+                int len = 3 + (int)(rnd(cx, cz, seed + 1641) * 4);
+                uint8_t log = vegAt(*this, (float)tx, (float)tz, (float)h) > 0 && rnd(cx, cz, seed + 1643) < 0.3f ? B_BIRCH_LOG : B_LOG;
+                for (int i = 0; i < len; i++) {
+                    int px = tx + (alongX ? i : 0), pz = tz + (alongX ? 0 : i);
+                    int qx = px - x0, qz = pz - z0;
+                    int gy = (qx >= -P && qz >= -P && qx < CS + P && qz < CS + P) ? hs[qz + P][qx + P] : surface(px, pz);
+                    if (std::abs(gy - h) > 1) break;  // (it lies on the ground, not out over a drop)
+                    put(px, gy + 1, pz, log, false);
+                }
+                if (rnd(cx, cz, seed + 1645) < 0.35f) put(tx + (alongX ? 1 : 0), h + 2, tz + (alongX ? 0 : 1), B_SHELF_FUNGUS, false);
             }
         }
 }
