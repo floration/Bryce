@@ -1,10 +1,8 @@
-LATEST: tectonic plates, erosion, weirdness, volcanism
+LATEST: world-gen fixes after v8
 
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world)
 
-- Drifting plates of random sizes: collisions raise the great ranges, subduction makes trenches and coastal
-  ranges, rifts and faults cut the land; plate interiors are plains.
-- Erosion: young sharp ranges vs old worn ones. Weirdness: rare districts of mesas, hoodoos or karst towers.
-- Volcanism: lava lies deep underground in quiet country and rises nearer the surface in hot regions; there,
-  basalt fields, black sand, lava lakes and flows (obsidian where they meet the sea), and rare true volcanoes.
-- M map pages for each field; knobs in build\worldgen.ini (volcano_amount, volcano_cones, ...).
+- Volcanoes are real cones now (were clipped into giant pits); rivers no longer cut through them.
+- Hoodoo spike fields are a rare find (about 0.1% of land), scattered instead of on a grid; never at spawn.
+- Plate edges are softer: trenches lie just offshore, ranges fade out where three plates meet.
+- More plate edges raise mountains. Knob: hoodoo_lo (higher = rarer hoodoos).

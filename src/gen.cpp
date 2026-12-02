@@ -71,7 +71,7 @@ Gen::Tect Gen::tect(float x, float z) const {
     float wx = x + (fbm(x / ws, z / ws, seed + 501, 2) - 0.5f) * k.plate_warp + (fbm(x / 900.0f, z / 900.0f, seed + 503, 2) - 0.5f) * 500;
     float wz = z + (fbm(x / ws + 4.7f, z / ws, seed + 502, 2) - 0.5f) * k.plate_warp + (fbm(x / 900.0f + 2.9f, z / 900.0f, seed + 504, 2) - 0.5f) * 500;
     int ci = (int)std::floor(wx / P), cj = (int)std::floor(wz / P);
-    float d1 = 1e30f, d2 = 1e30f, p1x = 0, p1z = 0, p2x = 0, p2z = 0;
+    float d1 = 1e30f, d2 = 1e30f, d3 = 1e30f, p1x = 0, p1z = 0, p2x = 0, p2z = 0;
     int c1i = 0, c1j = 0, c2i = 0, c2j = 0;
     // plates come in random sizes: each seed point has a weight, and a heavier plate reaches further before
     // meeting its neighbours (a weighted Voronoi; distance less the weight), so a few are huge and some small
@@ -81,8 +81,9 @@ Gen::Tect Gen::tect(float x, float z) const {
             float wgt = rnd(i, j, seed + 516);
             wgt = wgt * wgt * k.plate_size_var * P;
             float dd = std::sqrt((wx - px) * (wx - px) + (wz - pz) * (wz - pz)) - wgt;
-            if (dd < d1) { d2 = d1; p2x = p1x; p2z = p1z; c2i = c1i; c2j = c1j; d1 = dd; p1x = px; p1z = pz; c1i = i; c1j = j; }
-            else if (dd < d2) { d2 = dd; p2x = px; p2z = pz; c2i = i; c2j = j; }
+            if (dd < d1) { d3 = d2; d2 = d1; p2x = p1x; p2z = p1z; c2i = c1i; c2j = c1j; d1 = dd; p1x = px; p1z = pz; c1i = i; c1j = j; }
+            else if (dd < d2) { d3 = d2; d2 = dd; p2x = px; p2z = pz; c2i = i; c2j = j; }
+            else if (dd < d3) d3 = dd;
         }
     float ex = p2x - p1x, ez = p2z - p1z, el = std::sqrt(ex * ex + ez * ez);
     t.edge = (d2 - d1) * 0.5f;  // distance to the edge with the nearest neighbour plate (about)
@@ -106,8 +107,11 @@ Gen::Tect Gen::tect(float x, float z) const {
     t.level = lerpf(sa, sb, 0.5f * (1 - smoothstepf(0, 2500, t.edge)));
     float d = t.edge;
     // along the edge some stretches are more active than others
-    float along = 0.6f + 0.8f * vnoise(x / 3000.0f, z / 3000.0f, seed + 521);
-    float push = smoothstepf(0.15f, 0.9f, conv) * along;
+    float along = 0.8f + 0.6f * vnoise(x / 3000.0f, z / 3000.0f, seed + 521);
+    // near a meeting of three plates the edge changes character: fade the effects out there instead of
+    // switching on a straight line
+    along *= smoothstepf(0, 1800, (d3 - d2) * 0.5f);
+    float push = smoothstepf(0.05f, 0.6f, conv) * along;
     float pull = smoothstepf(0.15f, 0.9f, -conv) * along;
     float slide = smoothstepf(0.5f, 1.2f, shear) * (1 - smoothstepf(0.2f, 0.6f, std::fabs(conv)));
     if (push > 0) {
@@ -115,15 +119,15 @@ Gen::Tect Gen::tect(float x, float z) const {
             t.uplift = push * (1 - smoothstepf(0, k.range_width, d));  // the great ranges, on both sides of the seam
         } else if (cA && !cB) {
             float q = (d - k.coast_range) / (k.coast_range * 0.75f);
-            t.uplift = push * 0.8f * std::exp(-q * q);  // the coastal range over a subducting ocean
+            t.uplift = push * std::exp(-q * q);  // the coastal range over a subducting ocean
             t.volcanic = push * std::exp(-q * q);
         } else if (!cA && cB) {
-            t.trench = push * (1 - smoothstepf(0, 900, d));  // the trench on the ocean side
+            t.trench = push * smoothstepf(0, 350, d) * (1 - smoothstepf(500, 1400, d));  // the trench, just offshore
         } else {
             // island arc on one side only (the plate with the lower cell id rides over)
             bool over = c1i * 7919 + c1j < c2i * 7919 + c2j;
             if (over) { float q = (d - 700) / 450; t.uplift = push * 0.55f * std::exp(-q * q); t.volcanic = t.uplift; }
-            else t.trench = push * (1 - smoothstepf(0, 700, d));
+            else t.trench = push * smoothstepf(0, 300, d) * (1 - smoothstepf(400, 1100, d));
         }
     }
     if (pull > 0) t.rift = pull * (1 - smoothstepf(0, k.rift_width, d));
@@ -155,6 +159,7 @@ static float upliftAt(const Gen& g, float x, float z) { return g.tect(x, z).upli
 // streams between them (in patches, so they start and end). Each rises in the hills at the foot of the
 // mountains (it tapers out where uplift climbs) and runs on to the sea or into another river. The water sits a
 // few blocks under the lowland it crosses (the continental base at its centre line), so it falls toward the sea.
+static float coneAt(const Gen& g, float x, float z, bool* crater = nullptr);
 static float riverField(float x, float z, uint32_t s, float scale) { return fbm(x / scale, z / scale, s, 4) - 0.5f; }
 Gen::River Gen::river(float x, float z) const {
     River best{1e9f, 0, (float)SEA, x, z, 1, 0};
@@ -164,7 +169,7 @@ Gen::River Gen::river(float x, float z) const {
         uint32_t s = seed + (k ? 311 : 301);
         float f = riverField(x, z, s, scale);
         if (std::fabs(f) > 0.03f) continue;  // (quick reject: far from this field's line)
-        if (strength < 0) strength = 1 - smoothstepf(0.12f, 0.4f, upliftAt(*this, x, z));
+        if (strength < 0) strength = (1 - smoothstepf(0.12f, 0.4f, upliftAt(*this, x, z))) * (1 - smoothstepf(10, 80, coneAt(*this, x, z)));
         if (strength <= 0) return best;
         float gx = (riverField(x + 2, z, s, scale) - riverField(x - 2, z, s, scale)) / 4;
         float gz = (riverField(x, z + 2, s, scale) - riverField(x, z - 2, s, scale)) / 4;
@@ -203,13 +208,17 @@ static float erosionAt(const Gen& g, float x, float z) {
     float s = g.k.erosion_scale;
     return clampf(0.5f + (fbm(x / s, z / s, g.seed + 541, 3) - 0.5f) * 2.5f * g.k.erosion_amount, 0, 1);
 }
-static float weirdAt(const Gen& g, float x, float z) {
-    float s = g.k.weird_scale;
-    return smoothstepf(g.k.weird_lo, g.k.weird_lo + 0.06f, fbm(x / s + 1.7f, z / s - 3.1f, g.seed + 551, 3));
-}
 static int weirdKind(const Gen& g, float x, float z) {  // 0 mesas, 1 hoodoos, 2 karst towers
     float v = vnoise(x / 5000.0f, z / 5000.0f, g.seed + 552);
     return v < 0.38f ? 0 : v < 0.66f ? 1 : 2;
+}
+static float weirdAt(const Gen& g, float x, float z) {
+    float s = g.k.weird_scale;
+    float w = smoothstepf(g.k.weird_lo, g.k.weird_lo + 0.06f, fbm(x / s + 1.7f, z / s - 3.1f, g.seed + 551, 3));
+    // hoodoo country is a rare find: only small patches inside its districts (about 0.1% of the land)
+    if (w > 0 && weirdKind(g, x, z) == 1)
+        w *= smoothstepf(g.k.hoodoo_lo, g.k.hoodoo_lo + 0.05f, fbm(x / 700.0f, z / 700.0f, g.seed + 578, 2));
+    return w;
 }
 // The strange landforms, added on top of the relief (r) in a weird district.
 static float weirdLand(const Gen& g, float x, float z, float base, float r, float w) {
@@ -223,15 +232,18 @@ static float weirdLand(const Gen& g, float x, float z, float base, float r, floa
         return lerpf(r, r * 0.25f + top, w);
     }
     if (kind == 1) {
-        // hoodoos: a dense field of slender rock spires, one per 26-block cell where it falls
-        int cx = (int)std::floor(x / 26.0f), cz = (int)std::floor(z / 26.0f);
+        // hoodoos: clusters of slender rock spires, scattered (each 22-block cell may hold one anywhere in it)
+        int cx = (int)std::floor(x / 22.0f), cz = (int)std::floor(z / 22.0f);
         float add = 0;
-        if (rnd(cx, cz, g.seed + 571) < 0.55f) {
-            float px = cx * 26 + 8 + rnd(cx, cz, g.seed + 572) * 10, pz = cz * 26 + 8 + rnd(cx, cz, g.seed + 573) * 10;
-            float rad = 2.5f + rnd(cx, cz, g.seed + 574) * 4.5f, hgt = 18 + rnd(cx, cz, g.seed + 575) * 45;
-            float q = std::sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) + (vnoise(x / 2.5f, z / 2.5f, g.seed + 576) - 0.5f) * 1.5f;
-            if (q < rad) add = hgt * std::pow(1 - q / rad, 0.25f);
-        }
+        float clump = smoothstepf(0.45f, 0.75f, vnoise(x / 120.0f, z / 120.0f, g.seed + 577));  // in clusters, open ground between
+        for (int j = cz - 1; j <= cz + 1; j++)
+            for (int i = cx - 1; i <= cx + 1; i++) {
+                if (rnd(i, j, g.seed + 571) >= 0.65f * clump) continue;
+                float px = (i + rnd(i, j, g.seed + 572)) * 22, pz = (j + rnd(i, j, g.seed + 573)) * 22;
+                float rad = 3.0f + rnd(i, j, g.seed + 574) * 4.0f, hgt = 10 + rnd(i, j, g.seed + 575) * 26;
+                float q = std::sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) + (vnoise(x / 2.5f, z / 2.5f, g.seed + 576) - 0.5f) * 1.5f;
+                if (q < rad) add = std::max(add, hgt * std::pow(1 - q / rad, 0.25f));
+            }
         return r * lerpf(1, 0.6f, w) + add * w;
     }
     // karst towers: steep rounded limestone towers rising from a flat plain (in shallow sea, a bay of islets)
@@ -276,11 +288,20 @@ static Cone coneIn(const Gen& g, int cx, int cz) {
     return c;
 }
 // Height the cone adds at a point, and whether the point is in its lava crater.
-static float coneAt(const Gen& g, float x, float z, bool* crater = nullptr) {
+static float coneAt(const Gen& g, float x, float z, bool* crater) {
     if (crater) *crater = false;
     if (g.k.volcano_cones <= 0 || g.k.volcano_amount <= 0) return 0;
     int cx = (int)std::floor(x / 4000.0f), cz = (int)std::floor(z / 4000.0f);
-    Cone c = coneIn(g, cx, cz);
+    // the nearest cone (it can reach over a cell edge)
+    Cone c{};
+    float best = 1e30f;
+    for (int j = cz - 1; j <= cz + 1; j++)
+        for (int i = cx - 1; i <= cx + 1; i++) {
+            Cone q = coneIn(g, i, j);
+            if (!q.ok) continue;
+            float dd = (x - q.x) * (x - q.x) + (z - q.z) * (z - q.z);
+            if (dd < best) { best = dd; c = q; }
+        }
     if (!c.ok) return 0;
     float dx = x - c.x, dz = z - c.z;
     float d = std::sqrt(dx * dx + dz * dz) + (fbm(x / 60.0f, z / 60.0f, g.seed + 634, 2) - 0.5f) * 40;
@@ -732,7 +753,7 @@ static SpawnSite spawnSite(const Gen& g) {
             }
             float bx = r.cx + r.nx * (r.hw + 6), bz = r.cz + r.nz * (r.hw + 6);
             float h = g.height(bx, bz);
-            if (h < 10 || h > 100 || h < r.level + 1 || volcAt(g, bx, bz) > 0.35f) continue;
+            if (h < 10 || h > 100 || h < r.level + 1 || volcAt(g, bx, bz) > 0.35f || weirdAt(g, bx, bz) > 0) continue;
             int bi = g.biome(bx, bz, h);
             if (bi != BI_MEADOW && bi != BI_FOREST && bi != BI_HEATH) continue;
             float mx = h, mn = h;
