@@ -2757,12 +2757,17 @@ void Gen::column(Chunk& c) const {
             }
     }
     // deposit bodies reaching up to the ground here: they crop out (and caps colour the ground)
-    DepBody sdb[16];
-    int nsdb;
+    DepBody sdb[16], gasb[4];
+    int nsdb, ngas = 0;
     {
         int gmin = YMAX, gmax = YMIN;
         for (int z = 0; z < CS + 2 * P; z++) for (int x = 0; x < CS + 2 * P; x++) { gmin = std::min(gmin, hs[z][x]); gmax = std::max(gmax, hs[z][x]); }
         nsdb = depNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), gmin - 4, gmax + 1, sdb, 16);
+        // gas pockets close under the ground: some gas seeps up through the cracks
+        DepBody tmp[16];
+        int nt = depNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), gmin - 40, gmax, tmp, 16);
+        ngas = 0;
+        for (int i = 0; i < nt && ngas < 4; i++) if (tmp[i].kind >= DK_GAS_COAL && tmp[i].y > tmp[i].surf - 40) gasb[ngas++] = tmp[i];
     }
     // copper bodies near the surface show as rusty soil and green stains over their footprint
     CuBody cub[4];
@@ -2972,6 +2977,17 @@ void Gen::column(Chunk& c) const {
                         k.sub = st > 0.8f ? k.top : B_SAND;
                     }
                 }
+            }
+            for (int i = 0; i < ngas && !under; i++) {  // over a shallow gas pocket: a patch of dead, bare ground where it seeps
+                const DepBody& gb = gasb[i];
+                float dx = wx + 0.5f - gb.x, dz = wz + 0.5f - gb.z;
+                float u = dx * gb.ca + dz * gb.sa, v = -dx * gb.sa + dz * gb.ca;
+                float f = (u * u) / (0.25f * gb.L * gb.L) + (v * v) / (0.25f * gb.W * gb.W) + (vnoise(wx / 4.0f, wz / 4.0f, seed + 1975) - 0.5f) * 0.8f;
+                if (f > 1.3f) continue;
+                if (k.top == B_GRASS || k.top == B_LUSH_GRASS || k.top == B_SANDY_GRASS) k.top = f < 0.6f && rnd(wx, wz, seed + 1977) < 0.6f ? B_DIRT : B_DRY_GRASS;
+                if (k.cover == B_TALLGRASS || k.cover == B_MUSHROOMS || k.cover == B_REEDS) k.cover = B_AIR;
+                if (gb.kind == DK_GAS_SOUR && f < 0.5f && rnd(wx, wz, seed + 1979) < 0.15f) k.top = B_SULFUR;  // (sulfur crusting the vents)
+                break;
             }
             for (int i = 0; i < nsdb && !under; i++) {  // a deposit cropping out: its own blocks on the ground, patchy
                 const DepBody& db = sdb[i];

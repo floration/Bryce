@@ -7,4 +7,5 @@ v34 (ores phase 2: the whole resource catalog)
 - Deposits near the ground crop out on the surface (laterite and bauxite redden the ground, salt and gypsum show on hillsides).
 - Lava underground now only under volcanic country (it was 1.2% of all deep rock).
 - 43 new blocks.
+- Gas pockets: sealed cavities of methane (by coal seams and in gas country), carbon dioxide (volcanic ground) and sour gas, at least 6 blocks under the ground; invisible and walk-through for now (what they do when opened comes with the gameplay). Over the shallow ones, gas seeping up has left a patch of dead, bare ground (sulfur crust at sour-gas vents).
 Please playtest: the ore view (if switched to the new tiles) or dig into hillsides; deposit_census_16km.txt lists the nearest of each kind.
