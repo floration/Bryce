@@ -3,5 +3,6 @@ v28 (erosion at work, cliff and drowned trees)
 - Where the sea meets steep land: sea caves and narrow crevices cut in at the waterline.
 - Trees on cliffs: small pines and gnarled oaks rooted in cracks in the face, leaning out over the drop. Drowned trees: dead trunks standing in the shallows of lakes and marshes.
 - Sinkholes are no longer round cookie-cutter pits: most are broad lobed bowls (dolines), the rest collapse shafts with lobed, slumped rims and ledges.
+- Wildlife habitat layer (for when animals come): where grazers, forest animals, wetland animals, mountain animals, tropical giants, desert and cold-country animals would thrive, plus how rich in kinds each place is. Nothing in game uses it yet.
 - Also since v25: springs, tar pits and rusty soil over shallow ore; live and dormant volcanoes; magma pockets with hot springs and geysers; the soil texture layer.
 Please playtest on seed 1: a rockslide at -39015, -410 (fan at -39019, -378), a mountainside cave at -39160, 90 (Y 89), a sea cave at -38477, -2035. Cliff trees, e.g. -38401, 618.

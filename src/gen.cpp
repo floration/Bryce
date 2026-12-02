@@ -2957,6 +2957,39 @@ static float fungiAt(const Gen& g, float x, float z, float h) {
             + (fbm(x / 700.0f, z / 700.0f, g.seed + 398, 3) - 0.5f) * 0.6f;
     return clampf(v - 0.25f, 0, 1);
 }
+// ---------------- wildlife habitat ----------------
+// Where each kind of animal would thrive, read from the layers: grazers on open grass with water in reach
+// (and salt licks), forest animals in the woods, waterfowl, frogs and in the warm hippos in wetlands, goats and
+// eagles on steep high ground, elephants and big cats in warm savanna and rainforest, lizards and camels in
+// warm dry country, caribou and wolves in the cold. Richness rises with vegetation, water and the variety of
+// habitats close together (edges between wood and grass are richest).
+static void habitatAt(const Gen& g, float x, float z, float h, float out[Gen::WILD_N], float* rich) {
+    float T, M, sea;
+    climateAt(g, x, z, std::max(h, (float)SEA), T, M);
+    float veg = vegAt(g, x, z, h), wet = wetAt(g, x, z, &sea), salt = saltAt(g, x, z, h);
+    float hx = g.height(x + 6, z) - g.height(x - 6, z), hz = g.height(x, z + 6) - g.height(x, z - 6);
+    float slope = std::sqrt(hx * hx + hz * hz) / 12.0f;
+    float land = h > SEA ? 1.0f : 0.0f;
+    float open = smoothstepf(0.25f, 0.4f, veg) * smoothstepf(0.72f, 0.55f, veg);
+    float water = smoothstepf(0.1f, 0.5f, wet);
+    out[Gen::WILD_GRAZE] = land * open * smoothstepf(0.6f, 0.2f, slope) * (0.6f + 0.4f * water + 0.3f * smoothstepf(0.3f, 0.6f, salt)) * smoothstepf(0.1f, 0.25f, T);
+    out[Gen::WILD_FOREST] = land * smoothstepf(0.55f, 0.75f, veg) * (0.8f + 0.2f * fungiAt(g, x, z, h)) * smoothstepf(0.08f, 0.2f, T);
+    out[Gen::WILD_WET] = clampf(smoothstepf(0.45f, 0.85f, wet) * (1 - smoothstepf(0.5f, 0.9f, sea)) * (0.5f + 0.5f * smoothstepf(0.2f, 0.6f, M)), 0, 1);
+    out[Gen::WILD_MOUNTAIN] = land * smoothstepf(0.5f, 1.2f, slope) * smoothstepf(120, 320, h);
+    out[Gen::WILD_TROPIC] = land * smoothstepf(0.6f, 0.75f, T) * smoothstepf(0.3f, 0.5f, veg) * smoothstepf(0.6f, 0.3f, slope);
+    out[Gen::WILD_DESERT] = land * smoothstepf(0.45f, 0.6f, T) * smoothstepf(0.3f, 0.12f, veg) * smoothstepf(0.4f, 0.15f, M);
+    out[Gen::WILD_COLD] = land * smoothstepf(0.22f, 0.08f, T);
+    for (int i = 0; i < Gen::WILD_N; i++) out[i] = clampf(out[i], 0, 1);
+    if (rich) {
+        // variety close by: habitat at a few points around (an edge between wood and grass, a shore)
+        float s = 0, mx = 0;
+        for (int i = 0; i < Gen::WILD_N; i++) { s += out[i]; mx = std::max(mx, out[i]); }
+        float vegN = 0;
+        for (int k = 0; k < 4; k++) vegN += std::fabs(vegAt(g, x + 60 * (k == 0) - 60 * (k == 1), z + 60 * (k == 2) - 60 * (k == 3), h) - veg);
+        *rich = land * clampf(0.15f + 0.45f * veg + 0.2f * water + 0.25f * (s - mx) + 0.6f * vegN / 4 - 0.4f * smoothstepf(0.6f, 0.9f, salt), 0, 1);
+    }
+}
+void Gen::habitat(float x, float z, float out[WILD_N], float* rich) const { habitatAt(*this, x, z, height(x, z), out, rich); }
 float Gen::fungi(float x, float z) const { return fungiAt(*this, x, z, height(x, z)); }
 
 // Rain (0..1, yearly rainfall): the climate's moisture, more on slopes facing the wind (air rising over high
@@ -3007,6 +3040,7 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.rain = rainfall(x, z);
     f.fungi = fungiAt(*this, x, z, f.height);
     { SoilTex st = soilTexAt(*this, x, z, f.height); f.sand = st.sand; f.clay = st.clay; f.org = st.org; }
+    habitatAt(*this, x, z, f.height, f.wild, &f.rich);
     f.wind = windiness(x, z);
     return f;
 }

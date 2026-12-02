@@ -91,6 +91,10 @@ struct Gen {
     River river(float x, float z) const;
     float rainfall(float x, float z) const;   // yearly rain here 0..1 (climate, windward slopes, forests feeding it)
     float windiness(float x, float z) const;
+    // Wildlife habitat 0..1 per animal group: 0 grazers (open grass), 1 forest, 2 wetland, 3 mountain,
+    // 4 tropical giants, 5 desert, 6 cold; rich: how many kinds the place can hold (biodiversity).
+    enum { WILD_GRAZE, WILD_FOREST, WILD_WET, WILD_MOUNTAIN, WILD_TROPIC, WILD_DESERT, WILD_COLD, WILD_N };
+    void habitat(float x, float z, float out[WILD_N], float* rich = nullptr) const;
     float fungi(float x, float z) const;      // the mycological layer 0..1 (damp shade, dead wood, sour soil)  // how windy 0..1 (coasts, high ground, big forests' storms)
     static void lodCell(int cell);  // this thread samples for far terrain at this cell size (0: full detail); rivers drop out when coarse
     // Tectonics at a point: distance to the nearest plate edge, how the plates meet there, and what that makes.
@@ -115,7 +119,7 @@ struct Gen {
     void clayBank(int& x, int& y, int& z) const;   // the guaranteed starter clay patch near spawn
     // The world-gen fields at a point, for maps: continentalness (lowland base height), uplift 0..1, plains 0..1,
     // temperature, moisture, biome, ground height and water surface (< ground: dry).
-    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; float erosion, weird, volcanism; int weirdKind; float age; float veg, salt, ph, soil, rain, wind, fungi, sand, clay, org; };
+    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; float erosion, weird, volcanism; int weirdKind; float age; float veg, salt, ph, soil, rain, wind, fungi, sand, clay, org; float wild[7], rich; };  // wild: habitat per animal group (see Gen::habitat)
     Fields fields(float x, float z) const;
 };
 
