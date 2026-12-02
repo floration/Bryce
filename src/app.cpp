@@ -302,6 +302,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (!R.init(g_hwnd, hi, validate)) return 1;
     pot::loadTuning((g_dir + "pottery.cfg").c_str());
 
+    genLiveInit(cmdLine);  // world-gen knobs (build\worldgen.ini) before the world is made
     if (g_smoke || fixture || !loadGame()) newWorld(g_smoke ? 1 : (uint32_t)GetTickCount(), fixture);
     if (!shotPath.empty()) { if (shotTod >= 0) g_tod = shotTod; PL.pitch = shotPitch; PL.yaw = shotYaw; }
     if (startInCave) {
@@ -362,6 +363,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (g_wantNew) { g_wantNew = false; newWorld((uint32_t)GetTickCount(), false); g_screen = SCR_NONE; }
         if (g_wantQuit) { g_running = false; break; }
         bool menu = g_screen != SCR_NONE;
+        genLiveUpdate(dt, !menu && pressed(VK_F9), !menu && pressed(VK_F10), !menu && pressed('M'), keys[VK_SHIFT], keys[VK_CONTROL]);
         if (!g_smoke) setCapture(!menu && GetForegroundWindow() == g_hwnd);
         // look
         if (g_captured && !menu) {

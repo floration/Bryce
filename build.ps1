@@ -52,7 +52,7 @@ foreach ($s in $shaders) {
 RunAll $jobs
 
 # game sources: one object file each
-$srcs = 'app','play','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','voxel','gen','blocks','pack','recipes','pottery_core'
+$srcs = 'app','play','worldgen_live','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','voxel','gen','blocks','pack','recipes','pottery_core'
 $headerTime = (Get-ChildItem src\*.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
 $flags = @('-std=c++17', '-O2', '-march=x86-64-v2', '-Wall', '-Wno-missing-field-initializers', "-I`"$sdk\Include`"")
 $jobs = @()

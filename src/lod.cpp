@@ -62,7 +62,7 @@ static float rnd01(int x, int z) {
 
 void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
     int c = cellSize(k);
-    L.cx = cx; L.cz = cz; L.seed = gen.seed;
+    L.cx = cx; L.cz = cz; L.seed = gen.key();
     L.top.assign((size_t)NS * NS, 0);
     L.col.assign((size_t)NS * NS, 0);
     std::vector<float> ground((size_t)NS * NS);
@@ -288,8 +288,8 @@ void lodUpdate(int pcx, int pcz, int r) {
         g_wake = CreateEventA(nullptr, FALSE, FALSE, nullptr);
         g_thread = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr);
     }
-    if (W.gen.seed != g_lodSeed) {  // a new world: drop what's drawn (the worker's caches are keyed by seed)
-        g_lodSeed = W.gen.seed;
+    if (W.gen.key() != g_lodSeed) {  // a new world: drop what's drawn (the worker's caches are keyed by seed)
+        g_lodSeed = W.gen.key();
         for (auto& d : g_drawn) releaseLevel(d);
     }
     // the set wanted now: each level's centre snaps to its step; level 0's hole stays inside the
@@ -303,7 +303,7 @@ void lodUpdate(int pcx, int pcz, int r) {
     }
     int halfStepChunks = snapSize(0) / CS / 2;
     w.holeR = std::max(0, r - (int)std::ceil(halfStepChunks * 1.4143f) - 1);
-    w.seed = W.gen.seed;
+    w.seed = W.gen.key();
     // a finished set: start copying it
     if (!g_up) {
         EnterCriticalSection(&g_cs);

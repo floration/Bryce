@@ -5,6 +5,7 @@
 // sections are saved. No GPU here: mesh.cpp meshes it, and tests use it headless.
 #include "blocks.h"
 #include "bmath.h"
+#include "genknobs.h"
 #include <cstdio>
 #include <cstdint>
 #include <memory>
@@ -66,6 +67,9 @@ enum Biome : uint8_t { BI_MEADOW, BI_FOREST, BI_TAIGA, BI_HEATH, BI_MARSH, BI_SA
 constexpr int CAVE_DEPTH = 180;  // caves wind through the top this many blocks under the ground
 struct Gen {
     uint32_t seed = 1;
+    GenKnobs k;        // the shaping numbers (genknobs.h); build\worldgen.ini overrides them live
+    uint32_t ver = 0;  // bumped whenever the knobs change, so everything cached by key() refills
+    uint32_t key() const { return seed ^ ver * 0x9E3779B1u; }
     int biome(float x, float z, float h) const;    // climate (temperature, moisture, height) -> biome
     // The blocks at a column's surface: top block, the soil under it and how deep that soil goes.
     void surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const;
@@ -83,6 +87,10 @@ struct Gen {
     void fill(const Chunk& c, int s, Section& out) const;  // one section's blocks
     v3 spawnPoint() const;                         // on the riverbank, standing height
     void clayBank(int& x, int& y, int& z) const;   // the guaranteed starter clay patch near spawn
+    // The world-gen fields at a point, for maps: continentalness (lowland base height), uplift 0..1, plains 0..1,
+    // temperature, moisture, biome, ground height and water surface (< ground: dry).
+    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; };
+    Fields fields(float x, float z) const;
 };
 
 struct VoxelWorld {

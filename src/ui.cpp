@@ -406,6 +406,42 @@ static void reader(float W_, float H_) {
 }
 
 // ---------------- HUD ----------------
+// World-gen map overlay (M): the fields around the player, a pixel per 32 blocks, north up.
+static void genMapPanel(float W_, float H_) {
+    if (!genMapOn()) return;
+    float sz = std::min(H_ * 0.62f, W_ * 0.45f), x0 = W_ - sz - 14 * U, y0 = 104 * U;
+    rect(x0 - 6 * U, y0 - 30 * U, sz + 12 * U, sz + 54 * U, A(C_PANEL, 0.9f));
+    const GenMapImage* m = genMapImage();
+    if (!m) { textC(x0 + sz / 2, y0 + sz / 2, 15 * U, "sampling...", C_PARCH); return; }
+    char b[160];
+    snprintf(b, sizeof b, "Map: %s", m->name);
+    text(x0, y0 - 24 * U, 15 * U, b, C_BRASS);
+    int n = m->n;
+    float px = sz / n;
+    for (int y = 0; y < n; y++) {
+        int x = 0;
+        while (x < n) {  // one rect per run of (nearly) the same colour
+            v3 c = m->rgb[y * n + x];
+            int qr = (int)(c.x * 48), qg = (int)(c.y * 48), qb = (int)(c.z * 48), e = x + 1;
+            while (e < n) {
+                v3 d = m->rgb[y * n + e];
+                if ((int)(d.x * 48) != qr || (int)(d.y * 48) != qg || (int)(d.z * 48) != qb) break;
+                e++;
+            }
+            rect(x0 + x * px, y0 + y * px, (e - x) * px + 0.5f, px + 0.5f, v4{c.x, c.y, c.z, 1});
+            x = e;
+        }
+    }
+    // the player: where, and which way they face
+    float sx = x0 + sz / 2 + (PL.pos.x - m->cx) / m->bpp * px, sy = y0 + sz / 2 + (PL.pos.z - m->cz) / m->bpp * px;
+    float fx = std::sin(PL.yaw), fz = -std::cos(PL.yaw);
+    for (int i = 1; i <= 6; i++) rect(sx + fx * i * 2.5f * U - 1.5f * U, sy + fz * i * 2.5f * U - 1.5f * U, 3 * U, 3 * U, {1, 1, 1, 1});
+    rect(sx - 4 * U, sy - 4 * U, 8 * U, 8 * U, {0, 0, 0, 1});
+    rect(sx - 3 * U, sy - 3 * U, 6 * U, 6 * U, {1, 0.2f, 0.8f, 1});
+    snprintf(b, sizeof b, "%d blocks across, seed %u   M next, Shift+M off", (int)(n * m->bpp), W.gen.seed);
+    text(x0, y0 + sz + 6 * U, 13 * U, b, C_DIM);
+}
+
 static void hud(float W_, float H_, float dt) {
     // crosshair
     float cx = W_ / 2, cy = H_ / 2;
@@ -455,6 +491,7 @@ static void hud(float W_, float H_, float dt) {
     tw = textW(tb, 15 * U);
     rect(W_ - tw - 22 * U, 38 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});
     text(W_ - tw - 14 * U, 43 * U, 15 * U, tb, A(C_PARCH, 0.95f));
+    genMapPanel(W_, H_);
 }
 
 void drawUI(float dt) {

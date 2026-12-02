@@ -46,19 +46,16 @@ static float vnoise3(float x, float y, float z, uint32_t s) {
     return lerpf(a, b, fz);
 }
 
-#ifndef CONT_AMP
-#define CONT_AMP 420.0f
-#define CONT_BIAS 0.43f
-#endif
 float Gen::landBase(float x, float z) const {
     // Continentalness: broad swells a few kilometres across; where they sink below 0 the sea comes in.
     // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
     // Continents tens of kilometres across, with ragged coasts (the finer octaves) and warped so they
     // aren't round; the sea between them is broad ocean, with inland seas and offshore islands here and there.
-    float wx = x + (fbm(x / 5000.0f, z / 5000.0f, seed + 52, 2) - 0.5f) * 4000;
-    float wz = z + (fbm(x / 5000.0f + 6.1f, z / 5000.0f, seed + 53, 2) - 0.5f) * 4000;
-    float b = -32 + (fbm(wx / 8000.0f, wz / 8000.0f, seed + 51, 5) - CONT_BIAS) * CONT_AMP;
-    if (b > 40) b = 40 + (b - 40) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
+    float ws = k.cont_scale * 0.625f;
+    float wx = x + (fbm(x / ws, z / ws, seed + 52, 2) - 0.5f) * k.cont_warp;
+    float wz = z + (fbm(x / ws + 6.1f, z / ws, seed + 53, 2) - 0.5f) * k.cont_warp;
+    float b = -32 + (fbm(wx / k.cont_scale, wz / k.cont_scale, seed + 51, 5) - k.cont_bias) * k.cont_amp;
+    if (b > k.lowland_cap) b = k.lowland_cap + (b - k.lowland_cap) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     return b;
 }
 
@@ -66,12 +63,15 @@ float Gen::landBase(float x, float z) const {
 // contours of a very broad warped field, a kilometre or two wide, some of them active (raised), with lowland
 // between them; the belt's own cross-profile gives the main crest, with spurs and foothills on its flanks.
 static float upliftAt(const Gen& g, float x, float z) {
-    float wx = x + (fbm(x / 3000.0f, z / 3000.0f, g.seed + 63, 2) - 0.5f) * 2600;
-    float wz = z + (fbm(x / 3000.0f + 8.8f, z / 3000.0f, g.seed + 64, 2) - 0.5f) * 2600;
-    float dist = std::fabs(fbm(wx / 7000.0f, wz / 7000.0f, g.seed + 61, 3) - 0.5f);
-    float width = 0.05f + 0.04f * vnoise(x / 4000.0f, z / 4000.0f, g.seed + 65);  // belts widen and narrow
+    const GenKnobs& K = g.k;
+    float ws = K.belt_scale * (3000.0f / 7000.0f);
+    float wx = x + (fbm(x / ws, z / ws, g.seed + 63, 2) - 0.5f) * K.belt_warp;
+    float wz = z + (fbm(x / ws + 8.8f, z / ws, g.seed + 64, 2) - 0.5f) * K.belt_warp;
+    float dist = std::fabs(fbm(wx / K.belt_scale, wz / K.belt_scale, g.seed + 61, 3) - 0.5f);
+    float width = K.belt_width + K.belt_width_var * vnoise(x / 4000.0f, z / 4000.0f, g.seed + 65);  // belts widen and narrow
     float belt = 1 - smoothstepf(0, width, dist);
-    float active = smoothstepf(0.3f, 0.45f, fbm(x / 9000.0f, z / 9000.0f, g.seed + 62, 2));  // not every belt is raised
+    float as = K.belt_active_scale;
+    float active = smoothstepf(K.belt_active, K.belt_active + 0.15f, fbm(x / as, z / as, g.seed + 62, 2));  // not every belt is raised
     return belt * active;
 }
 
@@ -84,7 +84,7 @@ Gen::River Gen::river(float x, float z) const {
     River best{1e9f, 0, (float)SEA, x, z, 1, 0};
     float strength = -1;  // (worked out only near a line: uplift is dear)
     for (int k = 0; k < 2; k++) {
-        float scale = k ? 1300.0f : 3200.0f;
+        float scale = k ? this->k.river_stream_scale : this->k.river_main_scale;
         uint32_t s = seed + (k ? 311 : 301);
         float f = riverField(x, z, s, scale);
         if (std::fabs(f) > 0.03f) continue;  // (quick reject: far from this field's line)
@@ -97,7 +97,7 @@ Gen::River Gen::river(float x, float z) const {
         float sd = f / G;  // signed distance to the line, in blocks
         float hw = k ? (2.5f + 1.5f * vnoise(x / 80.0f, z / 80.0f, seed + 313)) *
                            smoothstepf(0.45f, 0.6f, vnoise(x / 1500.0f, z / 1500.0f, seed + 315))
-                     : 4.5f + 3.5f * vnoise(x / 90.0f, z / 90.0f, seed + 303);
+                     : this->k.river_width + 3.5f * vnoise(x / 90.0f, z / 90.0f, seed + 303);
         hw *= strength;
         if (hw < 0.5f) continue;
         float d = std::fabs(sd);
@@ -114,13 +114,15 @@ Gen::River Gen::river(float x, float z) const {
 // Height above the lowland base from hills and mountain ridges (before the river valley is cut).
 // Plains: broad districts (a few kilometres) of very low relief, where the hills fade out.
 static float plainsAt(const Gen& g, float x, float z) {
-    return smoothstepf(0.33f, 0.47f, fbm(x / 2600.0f + 4.4f, z / 2600.0f - 2.2f, g.seed + 151, 2));
+    float s = g.k.plains_scale;
+    return smoothstepf(g.k.plains_lo, g.k.plains_lo + 0.14f, fbm(x / s + 4.4f, z / s - 2.2f, g.seed + 151, 2));
 }
 
 static float reliefAt(const Gen& g, float x, float z, float base) {
     // ordinary uplands: rolling hills, up to ~100 over the lowland
-    float hills = fbm(x / 300.0f, z / 300.0f, g.seed + 3, 3);
-    float r = std::max(0.0f, hills - 0.47f) * 480;  // uplands and foothills, +75..300
+    const GenKnobs& K = g.k;
+    float hills = fbm(x / K.hill_scale, z / K.hill_scale, g.seed + 3, 3);
+    float r = std::max(0.0f, hills - K.hill_thresh) * K.hill_amp;  // uplands and foothills, +75..300
     // mountain belts: ridged noise (sharp crests, saddles for passes) where uplift is high
     float upl = upliftAt(g, x, z);
     float u = smoothstepf(0.0f, 0.45f, upl);     // the mountain zone: foothills up to the flanks
@@ -130,17 +132,18 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         // warp the ridges so belts run in sweeping lines rather than blobs
         float wx = x + (fbm(x / 900.0f, z / 900.0f, g.seed + 71, 2) - 0.5f) * 800;
         float wz = z + (fbm(x / 900.0f + 5.3f, z / 900.0f, g.seed + 72, 2) - 0.5f) * 800;
-        float rid = 1 - std::fabs(2 * fbm(wx / 520.0f, wz / 520.0f, g.seed + 81, 3) - 1);
+        float rs = K.ridge_scale;
+        float rid = 1 - std::fabs(2 * fbm(wx / rs, wz / rs, g.seed + 81, 3) - 1);
         rid = rid * rid;  // spurs and side ridges
         // some ranges are broad massifs with big shoulders rather than knife-edge ridges
         float massif = smoothstepf(0.45f, 0.65f, vnoise(x / 1700.0f, z / 1700.0f, g.seed + 87));
-        float dome = smoothstepf(0.3f, 0.78f, fbm(wx / 520.0f, wz / 520.0f, g.seed + 88, 3));
-        rid = lerpf(rid, dome * (0.75f + 0.25f * rid), massif * 0.7f);
+        float dome = smoothstepf(0.3f, 0.78f, fbm(wx / rs, wz / rs, g.seed + 88, 3));
+        rid = lerpf(rid, dome * (0.75f + 0.25f * rid), massif * K.massif_mix);
         // along a crest: summits and saddles (a ridge at one height all along reads as a wall of teeth)
         float peaks = 0.45f + 0.65f * smoothstepf(0.28f, 0.78f, fbm(x / 420.0f, z / 420.0f, g.seed + 84, 2));
         // the main crest from the belt's profile, the spurs and side ridges on it: ranges +300..550, big ones +750
-        float mount = (crest * (0.55f + 0.45f * rid) * 600 + u * rid * 90) * peaks;
-        mount += smoothstepf(0.85f, 1.0f, upl) * smoothstepf(0.7f, 0.9f, peaks) * rid * 300;  // rare great summits, +800..930
+        float mount = (crest * (0.55f + 0.45f * rid) * K.mount_height + u * rid * K.mount_spur) * peaks;
+        mount += smoothstepf(0.85f, 1.0f, upl) * smoothstepf(0.7f, 0.9f, peaks) * rid * K.mount_summit;  // rare great summits, +800..930
         // erosion: spurs and gullies down the flanks (ridged noise, stronger higher up), and rough crags, so a
         // mountainside isn't one smooth slope and its height reads
         // gullies: ridged noise, strongly warped so the flutes wander, deepening with the height of the face;
@@ -162,7 +165,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     // terraces: in some districts the slopes step into benches and sheer risers (cliffs that show the strata)
     // (uncommon: a district here and there, not the whole country)
     // (uplands only: on mountains the risers stacked into rows of sheer slabs, a sawtooth crest from afar)
-    float tm = smoothstepf(0.68f, 0.76f, vnoise(x / 700.0f, z / 700.0f, g.seed + 95)) * (1 - smoothstepf(120, 220, r)) * far;
+    float tm = smoothstepf(K.terrace_lo, K.terrace_lo + 0.08f, vnoise(x / 700.0f, z / 700.0f, g.seed + 95)) * (1 - smoothstepf(120, 220, r)) * far;
     if (tm > 0 && r > 2) {
         float step = 9 + 14 * vnoise(x / 300.0f, z / 300.0f, g.seed + 96);
         float t = r / step, f = t - std::floor(t);
@@ -172,7 +175,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     // spire clusters: rare groups of 3-5 tall needles of rock (cells 480 across, about one in eight has one)
     {
         int cx = (int)std::floor(x / 480.0f), cz = (int)std::floor(z / 480.0f);
-        if (rnd(cx, cz, g.seed + 131) < 0.13f && far > 0.99f) {
+        if (rnd(cx, cz, g.seed + 131) < K.spire_chance && far > 0.99f) {
             float ccx = cx * 480 + 120 + rnd(cx, cz, g.seed + 132) * 240, ccz = cz * 480 + 120 + rnd(cx, cz, g.seed + 133) * 240;
             int n = 3 + (int)(rnd(cx, cz, g.seed + 134) * 3);
             float best = 0;
@@ -188,12 +191,12 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     }
     // crags: occasional steep-sided rock towers with jagged tops (rare spires in rough country)
     float knob = vnoise(x / 70.0f, z / 70.0f, g.seed + 91);
-    float crag = smoothstepf(0.87f, 0.9f, knob) * far;
+    float crag = smoothstepf(K.crag_lo, K.crag_lo + 0.03f, knob) * far;
     if (crag > 0) r += crag * (14 + 22 * fbm(x / 16.0f, z / 16.0f, g.seed + 92, 2)) * smoothstepf(0.3f, 0.55f, hills + 0.15f * u);
     // the sea floor stays gentle: no peaks under water except islands where uplift is strong
     if (base < 0) r *= std::min(1.0f, smoothstepf(-60, 0, base) + u);
     mountAdd = std::min(mountAdd, std::max(0.0f, r));
-    r = (r - mountAdd) * (1 - 0.9f * plainsAt(g, x, z)) + mountAdd;  // plains: the hills fade to gentle swells (ranges stay)
+    r = (r - mountAdd) * (1 - K.plains_flatten * plainsAt(g, x, z)) + mountAdd;  // plains: the hills fade to gentle swells (ranges stay)
     return r;
 }
 
@@ -202,7 +205,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
 static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     const float d = 1e9f;  // (no special start area)
     // fjords: where the coast meets uplift, channels along a noise contour run in from the sea
-    float fjm = smoothstepf(100, 35, lb) * smoothstepf(0.1f, 0.4f, upliftAt(g, x, z));
+    float fjm = g.k.fjords > 0 ? g.k.fjords * smoothstepf(100, 35, lb) * smoothstepf(0.1f, 0.4f, upliftAt(g, x, z)) : 0;
     if (fjm > 0) {
         float wx = x + (fbm(x / 500.0f, z / 500.0f, g.seed + 113, 2) - 0.5f) * 400;
         float wz = z + (fbm(x / 500.0f + 7.1f, z / 500.0f, g.seed + 114, 2) - 0.5f) * 400;
@@ -212,7 +215,7 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
         if (in > 0) base = lerpf(base, std::min(base, -14.0f - 16.0f * vnoise(x / 80.0f, z / 80.0f, g.seed + 115)), in);
     }
     // ravines: rare districts, narrow cuts along a noise contour, sheer below a short sloping lip
-    float rv = smoothstepf(0.55f, 0.66f, vnoise(x / 1400.0f, z / 1400.0f, g.seed + 97)) * smoothstepf(500, 900, d);
+    float rv = smoothstepf(g.k.ravine_lo, g.k.ravine_lo + 0.11f, vnoise(x / 1400.0f, z / 1400.0f, g.seed + 97)) * smoothstepf(500, 900, d);
     if (rv > 0 && base > SEA + 6) {
         float wx = x + (fbm(x / 200.0f, z / 200.0f, g.seed + 98, 2) - 0.5f) * 120;
         float dist = std::fabs(fbm(wx / 420.0f, z / 420.0f, g.seed + 99, 2) - 0.5f);
@@ -226,7 +229,7 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     }
     // sinkholes: about one in five 160-block cells has a round shaft 4-11 across, 25-70 deep
     int cx = (int)std::floor(x / 160.0f), cz = (int)std::floor(z / 160.0f);
-    if (rnd(cx, cz, g.seed + 121) < 0.2f) {
+    if (rnd(cx, cz, g.seed + 121) < g.k.sinkhole_chance) {
         float sx = cx * 160 + 24 + rnd(cx, cz, g.seed + 122) * 112, sz = cz * 160 + 24 + rnd(cx, cz, g.seed + 123) * 112;
         float rad = 4 + 7 * rnd(cx, cz, g.seed + 124);
         float dd = std::sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz)) + (vnoise(x / 3.0f, z / 3.0f, g.seed + 125) - 0.5f) * 2.0f;
@@ -255,12 +258,12 @@ static Lake lakeIn(const Gen& g, int cx, int cz) {
     struct Slot { int cx, cz; uint32_t seed; Lake l; bool used; };
     static thread_local Slot cache[256];
     Slot& s = cache[(uint32_t)(cx * 31 + cz * 17) & 255];
-    if (s.used && s.cx == cx && s.cz == cz && s.seed == g.seed) return s.l;
+    if (s.used && s.cx == cx && s.cz == cz && s.seed == g.key()) return s.l;
     Lake l{};
     l.x = cx * 700 + 170 + rnd(cx, cz, g.seed + 161) * 360;
     l.z = cz * 700 + 170 + rnd(cx, cz, g.seed + 162) * 360;
     float pl = plainsAt(g, l.x, l.z);
-    l.ok = rnd(cx, cz, g.seed + 163) < 0.45f + 0.4f * pl && 
+    l.ok = rnd(cx, cz, g.seed + 163) < g.k.lake_chance + 0.4f * pl &&
            g.river(l.x, l.z).d > 220;
     if (l.ok) {
         l.r = 45 + rnd(cx, cz, g.seed + 164) * 105;
@@ -276,7 +279,7 @@ static Lake lakeIn(const Gen& g, int cx, int cz) {
         // only where it makes a basin: lowish ground, not a mountainside, above the sea
         l.ok = l.level > SEA + 3 && l.level < 420 && relief < 160 && c < rim + 40;
     }
-    s = {cx, cz, g.seed, l, true};
+    s = {cx, cz, g.key(), l, true};
     return l;
 }
 // How far into the lake's basin a point is (< 1 inside its shore), or a big number.
@@ -325,9 +328,10 @@ int Gen::waterTop(int x, int z, int ground) const {
 // Temperature and moisture vary over a few kilometres; temperature also falls with height. Both are held at
 // temperate values around the start and released with distance.
 static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M) {
-    T = 0.5f + (fbm(x / 5200.0f + 3.3f, z / 5200.0f - 1.1f, g.seed + 201, 3) - 0.5f) * 2.4f;
-    M = 0.5f + (fbm(x / 3800.0f - 7.0f, z / 3800.0f + 2.0f, g.seed + 211, 3) - 0.5f) * 2.4f;
-    T -= std::max(0.0f, h - 80) / 900.0f;
+    const GenKnobs& K = g.k;
+    T = 0.5f + (fbm(x / K.temp_scale + 3.3f, z / K.temp_scale - 1.1f, g.seed + 201, 3) - 0.5f) * K.temp_amp;
+    M = 0.5f + (fbm(x / K.moist_scale - 7.0f, z / K.moist_scale + 2.0f, g.seed + 211, 3) - 0.5f) * K.moist_amp;
+    T -= std::max(0.0f, h - 80) / K.temp_lapse;
 }
 int Gen::biome(float x, float z, float h) const {
     // Borders blend over about 8 blocks: each block reads the climate up to 4 blocks away in a random
@@ -484,7 +488,7 @@ static SpawnSite spawnSite(const Gen& g) {
     static thread_local uint32_t cachedSeed = 0;
     static thread_local bool cached = false;
     static thread_local SpawnSite site;
-    if (cached && cachedSeed == g.seed) return site;
+    if (cached && cachedSeed == g.key()) return site;
     site = {0, 0, 3, 3};
     // rings of points outward from 0,0; each one near a river steps to that river's bank
     for (int ring = 0; ring < 160; ring++) {
@@ -523,7 +527,7 @@ static SpawnSite spawnSite(const Gen& g) {
         }
         if (done) break;
     }
-    cachedSeed = g.seed; cached = true;
+    cachedSeed = g.key(); cached = true;
     return site;
 }
 
@@ -865,4 +869,71 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     for (uint8_t v : out.b) if (v != first) return;
     out.uniform = first;  // all one block after all (a section of sea, say)
     out.b.clear();
+}
+
+// ---------------- knobs ----------------
+#include <cstring>
+#include <cstdlib>
+bool GenKnobs::load(const char* path, char* err, int errLen) {
+    FILE* f = fopen(path, "r");
+    if (!f) return false;
+    *this = GenKnobs{};  // (a line left out means its default)
+    if (err && errLen) err[0] = 0;
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        char* h = strchr(line, '#');
+        if (h) *h = 0;
+        char name[64];
+        float v;
+        if (sscanf(line, " %63[A-Za-z0-9_] = %f", name, &v) != 2) continue;
+        bool known = false;
+#define GK_SET(n, d, lo, hi) if (!strcmp(name, #n)) { n = v; known = true; }
+        GEN_KNOBS(GK_SET)
+#undef GK_SET
+        if (!known && err && (int)strlen(err) + 70 < errLen) {
+            strcat(err, err[0] ? ", " : "unknown knobs: ");
+            strcat(err, name);
+        }
+    }
+    fclose(f);
+    return true;
+}
+bool GenKnobs::save(const char* path, const char* header) const {
+    FILE* f = fopen(path, "w");
+    if (!f) return false;
+    fprintf(f, "# Bryce world generation knobs (name = value). Save this file while the game runs and the world\n"
+               "# regenerates around you. Delete a line to use its default. Ranges are what random variations use.\n");
+    if (header) fprintf(f, "# %s\n", header);
+    GenKnobs d;
+#define GK_PUT(n, def, lo, hi) fprintf(f, "%-20s = %-10g # default %g, range %g..%g\n", #n, n, d.n, lo, hi);
+    GEN_KNOBS(GK_PUT)
+#undef GK_PUT
+    fclose(f);
+    return true;
+}
+void GenKnobs::vary(unsigned rngSeed, float amount) {
+    uint32_t s = rngSeed * 2654435761u + 12345;
+    auto next = [&]() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s & 0xFFFFFF) / 16777216.0f; };
+#define GK_VARY(n, d, lo, hi) { float t = lo + (hi - lo) * next(); n = n + (t - n) * amount; }
+    GEN_KNOBS(GK_VARY)
+#undef GK_VARY
+}
+bool GenKnobs::operator==(const GenKnobs& o) const {
+#define GK_EQ(n, d, lo, hi) if (n != o.n) return false;
+    GEN_KNOBS(GK_EQ)
+#undef GK_EQ
+    return true;
+}
+
+Gen::Fields Gen::fields(float x, float z) const {
+    Fields f;
+    f.cont = landBase(x, z);
+    f.uplift = upliftAt(*this, x, z);
+    f.plains = plainsAt(*this, x, z);
+    f.height = height(x, z);
+    climateAt(*this, x, z, f.height, f.temp, f.moist);
+    int g = (int)std::floor(f.height);
+    f.water = waterTop((int)std::floor(x), (int)std::floor(z), g);
+    f.biome = biome(x, z, f.height);
+    return f;
 }

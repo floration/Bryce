@@ -113,3 +113,10 @@ extern float g_flySpeed;        // spectator speed, blocks a second (scroll whee
 // ---------------- save.cpp ----------------
 bool saveGame();
 bool loadGame();
+
+// Live world-gen tuning (worldgen_live.cpp): build\worldgen.ini knobs, F9/F10 regenerate, M map overlay.
+struct GenMapImage { int n = 0; float cx = 0, cz = 0, bpp = 1; int mode = 0; const char* name = ""; bool valid = false; std::vector<v3> rgb; };
+const GenMapImage* genMapImage();  // null when the map is off or not ready
+bool genMapOn();
+void genLiveInit(const char* cmdLine);
+void genLiveUpdate(float dt, bool f9, bool f10, bool mapKey, bool shift, bool ctrl);
