@@ -3,6 +3,13 @@ PLAYTEST: the tall world (Y -3071 to +1024, sea at Y 0), on top of the clay-to-p
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 Quick start with the pottery stations and materials: build\Bryce.exe -pottery
 
+NEWEST: flatter land and lakes.
+- Plains: broad districts of gentle ground where the hills fade out (mountain ranges still rise through them).
+  Land now splits about a third flat, a third hills, a third mountains (was ~2% flat).
+- Lakes above sea level: basins 45-150 across with level shores, mostly in lowlands and plains
+  (try X 1663 Z -5127).
+- Fewer, more separate mountain belts; a little more land overall.
+
 NEWEST (after your reference pictures):
 - Mountains: some ranges are broad massifs with big shoulders; flanks are fluted with wandering gullies;
   the old comb of evenly spaced spikes is gone.

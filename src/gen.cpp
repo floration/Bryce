@@ -55,7 +55,7 @@ static float riverHalfWidth(float z, uint32_t seed) { return 4.0f + 2.5f * vnois
 float Gen::landBase(float x, float z) const {
     // Continentalness: broad swells a few kilometres across; where they sink below 0 the sea comes in.
     // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
-    float b = -40 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
+    float b = -32 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
     if (b > 40) b = 40 + (b - 40) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     float d = std::sqrt(x * x + z * z);
     return lerpf(std::max(b, 34.0f), b, smoothstepf(600, 1600, d));  // the start is always well inland
@@ -74,12 +74,19 @@ static float upliftAt(const Gen& g, float x, float z) {
 }
 
 // Height above the lowland base from hills and mountain ridges (before the river valley is cut).
+// Plains: broad districts (a few kilometres) of very low relief, where the hills fade out. Kept off the start.
+static float plainsAt(const Gen& g, float x, float z) {
+    float d = std::sqrt(x * x + z * z);
+    return smoothstepf(0.33f, 0.47f, fbm(x / 2600.0f + 4.4f, z / 2600.0f - 2.2f, g.seed + 151, 2)) * smoothstepf(500, 1100, d);
+}
+
 static float reliefAt(const Gen& g, float x, float z, float base) {
     // ordinary uplands: rolling hills, up to ~100 over the lowland
     float hills = fbm(x / 300.0f, z / 300.0f, g.seed + 3, 3);
-    float r = std::max(0.0f, hills - 0.42f) * 480;  // uplands and foothills, +75..300
+    float r = std::max(0.0f, hills - 0.47f) * 480;  // uplands and foothills, +75..300
     // mountain belts: ridged noise (sharp crests, saddles for passes) where uplift is high
-    float u = smoothstepf(0.54f, 0.7f, upliftAt(g, x, z));
+    float u = smoothstepf(0.58f, 0.72f, upliftAt(g, x, z));
+    float mountAdd = 0;
     if (u > 0) {
         // warp the ridges so belts run in sweeping lines rather than blobs
         float wx = x + (fbm(x / 900.0f, z / 900.0f, g.seed + 71, 2) - 0.5f) * 800;
@@ -105,6 +112,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         mount *= 0.82f + 0.22f * std::pow(gul, 1.5f) + 0.04f * fine;
         mount += (vnoise(x / 13.0f, z / 13.0f, g.seed + 86) - 0.5f) * 10 * smoothstepf(60, 300, mount);  // broken rock
         r += mount;
+        mountAdd = mount;
         if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
     }
     float far = smoothstepf(250, 600, std::sqrt(x * x + z * z));  // (the start keeps its gentle valley)
@@ -144,6 +152,8 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     if (crag > 0) r += crag * (14 + 22 * fbm(x / 16.0f, z / 16.0f, g.seed + 92, 2)) * smoothstepf(0.3f, 0.55f, hills + 0.15f * u);
     // the sea floor stays gentle: no peaks under water except islands where uplift is strong
     if (base < 0) r *= std::min(1.0f, smoothstepf(-60, 0, base) + u);
+    mountAdd = std::min(mountAdd, std::max(0.0f, r));
+    r = (r - mountAdd) * (1 - 0.9f * plainsAt(g, x, z)) + mountAdd;  // plains: the hills fade to gentle swells (ranges stay)
     return r;
 }
 
@@ -189,10 +199,68 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     return base;
 }
 
+// The ground before lakes and the river.
+static float landAt(const Gen& g, float x, float z, float* reliefOut = nullptr) {
+    float lb = g.landBase(x, z);
+    float relief = reliefAt(g, x, z, lb);
+    if (reliefOut) *reliefOut = relief;
+    float pl = plainsAt(g, x, z);
+    float swell = (fbm(x / 90.0f, z / 90.0f, g.seed) - 0.5f) * 22 * (1 - 0.7f * pl) + 22 * pl;  // (plains sit a little up, not sunk)
+    return cutsAt(g, x, z, lb, lb + swell + relief);
+}
+
+// Lakes above the sea: one per 700-block cell where it fits (lowland and plains mostly), an irregular basin
+// 45-150 across whose level is just under the lowest point of its rim, so the shore is level and holds.
+struct Lake { bool ok; float x, z, r, level, depth; };
+static Lake lakeIn(const Gen& g, int cx, int cz) {
+    struct Slot { int cx, cz; uint32_t seed; Lake l; bool used; };
+    static thread_local Slot cache[256];
+    Slot& s = cache[(uint32_t)(cx * 31 + cz * 17) & 255];
+    if (s.used && s.cx == cx && s.cz == cz && s.seed == g.seed) return s.l;
+    Lake l{};
+    l.x = cx * 700 + 170 + rnd(cx, cz, g.seed + 161) * 360;
+    l.z = cz * 700 + 170 + rnd(cx, cz, g.seed + 162) * 360;
+    float pl = plainsAt(g, l.x, l.z);
+    l.ok = rnd(cx, cz, g.seed + 163) < 0.45f + 0.4f * pl && l.x * l.x + l.z * l.z > 700.0f * 700.0f &&
+           std::fabs(l.x - g.riverX(l.z)) > 260;
+    if (l.ok) {
+        l.r = 45 + rnd(cx, cz, g.seed + 164) * 105;
+        l.depth = 4 + rnd(cx, cz, g.seed + 165) * 10;
+        float relief;
+        float c = landAt(g, l.x, l.z, &relief);
+        float rim = 1e9f;
+        for (int k = 0; k < 16; k++) {
+            float a = k * 0.3927f;
+            rim = std::min(rim, landAt(g, l.x + std::cos(a) * l.r * 1.1f, l.z + std::sin(a) * l.r * 1.1f));
+        }
+        l.level = std::floor(rim) - 1;
+        // only where it makes a basin: lowish ground, not a mountainside, above the sea
+        l.ok = l.level > SEA + 3 && l.level < 420 && relief < 160 && c < rim + 40;
+    }
+    s = {cx, cz, g.seed, l, true};
+    return l;
+}
+// How far into the lake's basin a point is (< 1 inside its shore), or a big number.
+static float lakeReach(const Gen& g, float x, float z, Lake& out) {
+    int cx = (int)std::floor(x / 700.0f), cz = (int)std::floor(z / 700.0f);
+    out = lakeIn(g, cx, cz);
+    if (!out.ok) return 1e9f;
+    float dx = x - out.x, dz = z - out.z;
+    float d2 = dx * dx + dz * dz, R = out.r * 1.25f;
+    if (d2 > R * R * 1.4f) return 1e9f;
+    return std::sqrt(d2) / (out.r * (0.78f + 0.4f * vnoise(x / 45.0f, z / 45.0f, g.seed + 166)));
+}
+
 float Gen::height(float x, float z) const {
-    float lb = landBase(x, z);
-    float relief = reliefAt(*this, x, z, lb);
-    float base = cutsAt(*this, x, z, lb, lb + (fbm(x / 90.0f, z / 90.0f, seed) - 0.5f) * 22 + relief);
+    float relief;
+    float base = landAt(*this, x, z, &relief);
+    Lake lk;
+    float q = lakeReach(*this, x, z, lk);
+    if (q < 1.2f) {
+        // the bowl under the water, a lip of ground at the level around it so the water stays put
+        if (q < 0.85f) base = std::min(base, lk.level - 1 - lk.depth * smoothstepf(0.85f, 0.15f, q));
+        else base = std::max(base, lk.level + 1.0f);
+    }
     float lvl = riverLevel(z);
     float d = std::fabs(x - riverX(z)), hw = riverHalfWidth(z, seed);
     if (d < hw) return lvl - 1.5f - (1 - d / hw) * 2.0f;
@@ -204,6 +272,8 @@ float Gen::height(float x, float z) const {
 
 int Gen::waterTop(int x, int z, int ground) const {
     int wt = ground < SEA ? SEA : YMIN - 1;
+    Lake lk;
+    if (lakeReach(*this, (float)x, (float)z, lk) < 1.0f && ground < lk.level) wt = std::max(wt, (int)lk.level);
     if (std::fabs(x - riverX((float)z)) < riverHalfWidth((float)z, seed) + 31) {
         int lvl = (int)riverLevel((float)z);
         if (ground < lvl) wt = std::max(wt, lvl);
