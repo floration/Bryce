@@ -19,7 +19,15 @@ struct ChunkDraw {
     std::unordered_map<int, std::vector<uint8_t>> light;  // section -> (sky << 4 | block) per padded cell
     int minY = 0, maxY = 0;
     Chunk* c = nullptr;  // its chunk (entries are dropped before their chunk is)
+    // Where each meshed section's faces sit in the chunk's meshes: solid quads by face direction
+    // (at[d]..at[d + 1]), then its cut-out sprites (cut0..cut1). Drawing picks per section and direction.
+    struct Sec { int s; uint32_t at[7]; uint32_t cut0, cut1; };
+    std::vector<Sec> secs;
+    // Which faces of each section connect through open (see-through) space: bit a * 6 + b. The cave
+    // culling walk only passes through a section from one face to another when they connect.
+    uint64_t conn[NSEC];
 };
+static const uint64_t CONN_ALL = (1ull << 36) - 1;
 static std::unordered_map<int64_t, ChunkDraw> g_draw;
 
 static const int PW = CS + 2, PH = SH + 2;  // padded grid: one cell all round
@@ -51,11 +59,13 @@ static inline bool drawFace(uint8_t a, uint8_t n) {
 
 // Greedy meshing of cube faces. dir: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z.
 // The grid holds one section (grid y 1..SH) and its padding; oy is the world y of grid y 0.
-static void greedy(int ox, int oy, int oz) {
+static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
+    V = &VS;
     const int y0 = 1, y1 = SH;
     static const float SHADE[6] = {0.6f, 0.6f, 1.0f, 0.5f, 0.8f, 0.8f};
     static std::vector<uint32_t> mask;
     for (int dir = 0; dir < 6; dir++) {
+        at[dir] = (uint32_t)(VS.size() / 4);
         int axis = dir / 2, sgn = (dir & 1) ? -1 : 1;
         // slice axis d, in-plane axes u, v
         int du = axis == 0 ? 2 : 0, dv = axis == 1 ? 2 : 1;
@@ -124,6 +134,44 @@ static void greedy(int ox, int oy, int oz) {
                 }
         }
     }
+    at[6] = (uint32_t)(VS.size() / 4);
+}
+
+// Which faces of the section in grid T connect through cells that aren't opaque (flood fill).
+static uint64_t sectionConn() {
+    static std::vector<uint8_t> seen;
+    static std::vector<int> stack;
+    seen.assign((size_t)CS * SH * CS, 0);
+    uint64_t conn = 0;
+    for (int start = 0; start < CS * SH * CS; start++) {
+        if (seen[start]) continue;
+        int sx = start % CS, sz = (start / CS) % CS, sy = start / (CS * CS);
+        if (OPQ[pidx(sx + 1, sy + 1, sz + 1)]) { seen[start] = 1; continue; }
+        int faces = 0;
+        stack.clear();
+        stack.push_back(start);
+        seen[start] = 1;
+        while (!stack.empty()) {
+            int i = stack.back(); stack.pop_back();
+            int x = i % CS, z = (i / CS) % CS, y = i / (CS * CS);
+            faces |= (x == CS - 1) | (x == 0) << 1 | (y == SH - 1) << 2 | (y == 0) << 3 | (z == CS - 1) << 4 | (z == 0) << 5;
+            const int N[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+            for (auto& n : N) {
+                int nx = x + n[0], ny = y + n[1], nz = z + n[2];
+                if (nx < 0 || nx >= CS || ny < 0 || ny >= SH || nz < 0 || nz >= CS) continue;
+                int j = (ny * CS + nz) * CS + nx;
+                if (seen[j]) continue;
+                seen[j] = 1;
+                if (!OPQ[pidx(nx + 1, ny + 1, nz + 1)]) stack.push_back(j);
+            }
+        }
+        for (int a = 0; a < 6; a++)
+            if (faces >> a & 1)
+                for (int b = 0; b < 6; b++)
+                    if (faces >> b & 1) conn |= 1ull << (a * 6 + b);
+        if (conn == CONN_ALL) break;
+    }
+    return conn;
 }
 
 // Whether a section can show nothing: one block throughout, and every neighbouring section hides it.
@@ -180,7 +228,11 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     }
     d.minY = std::min(d.minY, oy + 1);
     d.maxY = std::max(d.maxY, oy + SH);
-    greedy(ox, oy, oz);
+    d.conn[s] = sectionConn();
+    ChunkDraw::Sec rec;
+    rec.s = s;
+    greedy(ox, oy, oz, rec.at);
+    rec.cut0 = (uint32_t)(VC.size() / 4);
     // ground cover, models and water
     for (int y = 1; y <= SH; y++)
         for (int z = 0; z < CS; z++)
@@ -228,6 +280,9 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                     }
                 }
             }
+    V = &VS;  // (a section ending on a plant must not send the next section's faces to the cut-out mesh)
+    rec.cut1 = (uint32_t)(VC.size() / 4);
+    if (rec.at[6] > rec.at[0] || rec.cut1 > rec.cut0) d.secs.push_back(rec);
 }
 
 static void buildChunk(Chunk& c) {
@@ -237,7 +292,10 @@ static void buildChunk(Chunk& c) {
     Chunk* side[4] = {nb[1][2], nb[1][0], nb[2][1], nb[0][1]};
     // Candidate sections: the generated surface band, anything changed from the generated world, and next to it.
     bool cand[NSEC] = {};
-    int lo = std::max(0, secOf(std::max(YMIN, c.minGround - 9))), hi = std::min(NSEC - 1, secOf(std::min(YMAX, c.maxTop + 1)));
+    // (down to the lowest neighbouring ground: a hillside shows faces down to the valley next to it)
+    int lowG = c.minGround;
+    for (int k = 0; k < 4; k++) lowG = std::min(lowG, side[k]->minGround);
+    int lo = std::max(0, secOf(std::max(YMIN, lowG - 9))), hi = std::min(NSEC - 1, secOf(std::min(YMAX, c.maxTop + 1)));
     for (int s = lo; s <= hi; s++) cand[s] = true;
     // Away from the surface (mines, caves, anything dug or built) only sections within the view sphere count.
     extern int g_viewChunks;
@@ -250,13 +308,19 @@ static void buildChunk(Chunk& c) {
     }
     ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
     d.c = &c;
+    d.secs.clear();
     d.light.clear();
     d.water.clear();
     d.models.clear();
     d.minY = YMAX + 1; d.maxY = YMIN;
     VS.clear(); VC.clear(); V = &VS;
-    for (int s = 0; s < NSEC; s++)
-        if (cand[s] && !sectionHidden(c, s, side)) buildSection(c, s, nb, d);
+    for (int s = 0; s < NSEC; s++) {
+        // sections that aren't meshed: open air above the ground, solid below it, or one block throughout
+        if (cand[s] && !sectionHidden(c, s, side)) { buildSection(c, s, nb, d); continue; }
+        Section* sc = c.sec[s].get();
+        if (sc && sc->b.empty()) d.conn[s] = opaqueBlock(sc->uniform) ? 0 : CONN_ALL;
+        else d.conn[s] = secY0(s) > c.maxTop ? CONN_ALL : 0;
+    }
     if (d.minY > d.maxY) d.minY = d.maxY = 0;
     V = &VS;
     if (c.mesh >= 0) R.releaseTerrain(c.mesh);
@@ -323,33 +387,149 @@ void freeAllMeshes() {
     g_draw.clear();
 }
 
-// Chunks in view, nearest first (so the depth test rejects most hidden pixels before they are shaded).
-// The test is against the chunk's box, not a sphere: tall mountain chunks are much taller than wide.
-void collectChunkSlots(std::vector<int>& out, std::vector<int>& cut) {
+// ---------------- what to draw ----------------
+static bool boxInFrustum(const Frustum& F, v3 mn, v3 mx) {
+    for (auto& q : F.p) {  // the box corner furthest along the plane normal must be inside
+        float px = q.x >= 0 ? mx.x : mn.x, py = q.y >= 0 ? mx.y : mn.y, pz = q.z >= 0 ? mx.z : mn.z;
+        if (q.x * px + q.y * py + q.z * pz + q.w < 0) return false;
+    }
+    return true;
+}
+
+// Cave culling. When the camera is shut in (underground, or under a roof), a walk outwards from the camera's
+// section through open space finds the sections that could be seen; the rest are skipped. A walk only passes
+// through a section between faces its open space connects, never steps back towards the camera, and never
+// leaves the view. Under the open sky everything in the view can be seen, so no walk is made.
+static int g_bfsR = 0, g_bfsN = 0, g_bfsCx = 0, g_bfsCz = 0;
+static std::vector<uint8_t> g_secVis;   // per (chunk, section) in the walk's area: faces entered (bits 0-5), seen (bit 7)
+static bool g_cull = false;
+static bool sectionSeen(int cx, int cz, int s) {
+    if (!g_cull) return true;
+    int dx = cx - g_bfsCx + g_bfsR, dz = cz - g_bfsCz + g_bfsR;
+    if (dx < 0 || dz < 0 || dx >= g_bfsN || dz >= g_bfsN) return false;
+    return g_secVis[((size_t)dz * g_bfsN + dx) * NSEC + s] & 128;
+}
+// Faces of the camera's own section reachable from the camera's cell through open space.
+static int cameraFaces(int ex, int ey, int ez) {
+    Chunk* c = W.chunk(fdiv(ex, CS), fdiv(ez, CS));
+    int s = secOf(ey);
+    Section* sc = W.section(*c, s);
+    int lx0 = ex - c->cx * CS, ly0 = ey - secY0(s), lz0 = ez - c->cz * CS;
+    if (sc->b.empty() || opaqueBlock(sc->get(lx0, ly0, lz0))) return 63;
+    static std::vector<uint8_t> seen;
+    static std::vector<int> stack;
+    seen.assign((size_t)CS * SH * CS, 0);
+    stack.clear();
+    int st = (ly0 * CS + lz0) * CS + lx0;
+    stack.push_back(st); seen[st] = 1;
+    int faces = 0;
+    while (!stack.empty()) {
+        int i = stack.back(); stack.pop_back();
+        int x = i % CS, z = (i / CS) % CS, y = i / (CS * CS);
+        faces |= (x == CS - 1) | (x == 0) << 1 | (y == SH - 1) << 2 | (y == 0) << 3 | (z == CS - 1) << 4 | (z == 0) << 5;
+        const int N[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (auto& n : N) {
+            int nx = x + n[0], ny = y + n[1], nz = z + n[2];
+            if (nx < 0 || nx >= CS || ny < 0 || ny >= SH || nz < 0 || nz >= CS) continue;
+            int j = (ny * CS + nz) * CS + nx;
+            if (seen[j]) continue;
+            seen[j] = 1;
+            if (!opaqueBlock(sc->get(nx, ny, nz))) stack.push_back(j);
+        }
+    }
+    return faces;
+}
+static void caveWalk(const Frustum& F) {
+    extern int g_viewChunks;
+    int ex = (int)std::floor(g_eye.x), ey = (int)std::floor(g_eye.y), ez = (int)std::floor(g_eye.z);
+    g_cull = false;
+    if (ey < YMIN || ey > YMAX || ey > W.skyTop(ex, ez)) return;  // under the open sky
+    g_cull = true;
+    g_bfsR = g_viewChunks + 1; g_bfsN = 2 * g_bfsR + 1;
+    g_bfsCx = fdiv(ex, CS); g_bfsCz = fdiv(ez, CS);
+    g_secVis.assign((size_t)g_bfsN * g_bfsN * NSEC, 0);
+    static std::vector<ChunkDraw*> cd;
+    int topY = YMIN;  // nothing is drawn above this: a walk that climbs past it can never come back down
+    cd.assign((size_t)g_bfsN * g_bfsN, nullptr);
+    for (int dz = 0; dz < g_bfsN; dz++)
+        for (int dx = 0; dx < g_bfsN; dx++) {
+            auto it = g_draw.find(colKey(g_bfsCx + dx - g_bfsR, g_bfsCz + dz - g_bfsR));
+            if (it != g_draw.end()) { cd[dz * g_bfsN + dx] = &it->second; topY = std::max(topY, it->second.maxY); }
+        }
+    int cs = secOf(ey);
+    static std::vector<int> queue;  // (index << 3 | entry face), entry 6: the camera's section
+    queue.clear();
+    int i0 = (g_bfsR * g_bfsN + g_bfsR) * NSEC + cs;
+    g_secVis[i0] = 128;
+    queue.push_back(i0 << 3 | 6);
+    int camFaces = cameraFaces(ex, ey, ez);
+    const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    for (size_t qi = 0; qi < queue.size(); qi++) {
+        int idx = queue[qi] >> 3, entry = queue[qi] & 7;
+        int s = idx % NSEC, col = idx / NSEC, dx = col % g_bfsN, dz = col / g_bfsN;
+        uint64_t conn = CONN_ALL;
+        if (ChunkDraw* d = cd[col]) conn = d->conn[s];
+        for (int o = 0; o < 6; o++) {
+            if (entry == 6 ? !(camFaces >> o & 1) : !(conn >> (entry * 6 + o) & 1)) continue;
+            int nx = dx + D[o][0], ns = s + D[o][1], nz = dz + D[o][2];
+            // never back towards the camera
+            if ((o == 0 && dx < g_bfsR) || (o == 1 && dx > g_bfsR) || (o == 2 && s < cs) || (o == 3 && s > cs) ||
+                (o == 4 && dz < g_bfsR) || (o == 5 && dz > g_bfsR)) continue;
+            if (nx < 0 || nz < 0 || nx >= g_bfsN || nz >= g_bfsN || ns < 0 || ns >= NSEC) continue;
+            if (o == 2 && secY0(ns) > topY) continue;
+            int ni = (nz * g_bfsN + nx) * NSEC + ns;
+            int in = o ^ 1;  // the face it is entered by
+            uint8_t& v = g_secVis[ni];
+            if (v & (1 << in)) continue;
+            float x0 = (float)(g_bfsCx + nx - g_bfsR) * CS, z0 = (float)(g_bfsCz + nz - g_bfsR) * CS, y0 = (float)secY0(ns);
+            if (!(v & 128) && !boxInFrustum(F, {x0, y0, z0}, {x0 + CS, y0 + SH, z0 + CS})) continue;
+            v |= 128 | (1 << in);
+            queue.push_back(ni << 3 | in);
+        }
+    }
+}
+
+// Terrain in view, nearest chunk first (so the depth test rejects most hidden pixels before they are shaded):
+// per chunk, only the sections in view (and, shut in, reachable by sight), and of those only the face
+// directions turned towards the camera.
+void collectChunkSlots(std::vector<TDraw>& out, std::vector<TDraw>& cut) {
     Frustum F;
     F.fromVP(g_VP);
-    static std::vector<std::pair<float, Chunk*>> vis;
+    caveWalk(F);
+    static std::vector<std::pair<float, ChunkDraw*>> vis;
     vis.clear();
     for (auto& kv : g_draw) {
         int cx = (int)(kv.first >> 32), cz = (int)(int32_t)(kv.first & 0xFFFFFFFF);
         Chunk* c = kv.second.c;
         if (!c || (c->mesh < 0 && c->meshCut < 0)) continue;
         v3 mn{(float)cx * CS, (float)kv.second.minY, (float)cz * CS}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
-        bool in = true;
-        for (auto& q : F.p) {  // the box corner furthest along the plane normal must be inside
-            float px = q.x >= 0 ? mx.x : mn.x, py = q.y >= 0 ? mx.y : mn.y, pz = q.z >= 0 ? mx.z : mn.z;
-            if (q.x * px + q.y * py + q.z * pz + q.w < 0) { in = false; break; }
-        }
-        if (!in) continue;
+        if (!boxInFrustum(F, mn, mx)) continue;
         float dx = std::max(mn.x - g_eye.x, std::max(0.0f, g_eye.x - mx.x));
         float dy = std::max(mn.y - g_eye.y, std::max(0.0f, g_eye.y - mx.y));
         float dz = std::max(mn.z - g_eye.z, std::max(0.0f, g_eye.z - mx.z));
-        vis.push_back({dx * dx + dy * dy + dz * dz, c});
+        vis.push_back({dx * dx + dy * dy + dz * dz, &kv.second});
     }
-    std::sort(vis.begin(), vis.end(), [](const std::pair<float, Chunk*>& a, const std::pair<float, Chunk*>& b) { return a.first < b.first; });
+    std::sort(vis.begin(), vis.end(), [](const std::pair<float, ChunkDraw*>& a, const std::pair<float, ChunkDraw*>& b) { return a.first < b.first; });
+    auto add = [](std::vector<TDraw>& o, int mesh, uint32_t a, uint32_t b) {
+        if (b <= a || mesh < 0) return;
+        if (!o.empty() && o.back().mesh == mesh && o.back().first + o.back().quads == a) { o.back().quads += b - a; return; }
+        o.push_back({mesh, a, b - a});
+    };
     for (auto& v : vis) {
-        if (v.second->mesh >= 0) out.push_back(v.second->mesh);
-        if (v.second->meshCut >= 0 && v.first < 96.0f * 96.0f) cut.push_back(v.second->meshCut);  // plants are left out beyond 96 blocks
+        ChunkDraw& d = *v.second;
+        Chunk* c = d.c;
+        float x0 = (float)c->cx * CS, z0 = (float)c->cz * CS;
+        bool plants = v.first < 96.0f * 96.0f;  // plants are left out beyond 96 blocks
+        bool face[6] = {g_eye.x > x0, g_eye.x < x0 + CS, false, false, g_eye.z > z0, g_eye.z < z0 + CS};
+        for (auto& sr : d.secs) {
+            float y0 = (float)secY0(sr.s);
+            if (!sectionSeen(c->cx, c->cz, sr.s)) continue;
+            if (!boxInFrustum(F, {x0, y0, z0}, {x0 + CS, y0 + SH + 2, z0 + CS})) continue;
+            face[2] = g_eye.y > y0; face[3] = g_eye.y < y0 + SH;
+            for (int dir = 0; dir < 6; dir++)
+                if (face[dir]) add(out, c->mesh, sr.at[dir], sr.at[dir + 1]);
+            if (plants) add(cut, c->meshCut, sr.cut0, sr.cut1);
+        }
     }
 }
 

@@ -4,8 +4,12 @@
 // Level k samples the ground every 16 << k blocks on a 128 x 128 cell grid centred near the player, so each
 // level reaches twice as far as the one inside it: 1,024 blocks for level 0 up to 65,536 for level 6. Each
 // level leaves a hole exactly where the next finer one (or the full-detail chunks, for level 0) is drawn;
-// centres snap to twice the level's spacing, so hole edges always fall on grid lines. Short skirts hang
-// from every edge to hide the hairline cracks between levels.
+// centres snap to twice the level's spacing, so hole edges always fall on grid lines.
+//
+// Each cell is drawn the way the near world looks: a flat-topped column with steps down to lower neighbours,
+// lit like block faces (tops full, sides darker), so distant hills read as big blocks rather than smooth
+// slopes. Walls hang down from every edge that borders the hole or the outside, hiding cracks between levels.
+// A level's mesh is cut into 4 x 4 tiles so tiles out of view are skipped.
 //
 // Sampling runs on a worker thread; the main thread only builds meshes from finished samples.
 #include "bryce.h"
@@ -16,21 +20,24 @@
 namespace {
 
 constexpr int NLEV = 7, G = 128, NS = G + 3;  // cells per side; samples per side (one extra ring for normals)
+constexpr int TT = 4, TC = G / TT;            // tiles per side, cells per tile side
 
 struct Samples {
     int k = -1, cx = 0, cz = 0;  // level, centre (blocks)
     uint32_t seed = 0;
-    std::vector<float> h;        // NS x NS ground or water surface heights, from (cx - 64 s - s, cz - 64 s - s)
+    std::vector<float> h;        // NS x NS cell tops (ground or water), cell centres from (cx - 64 s - s / 2, ...)
     std::vector<uint32_t> col;   // sRGB colour per sample
 };
 
 struct Level {
     Samples cur;                  // what is drawn
     int wantX = INT32_MIN, wantZ = INT32_MIN;
-    int mesh = -1;
+    int mesh[TT * TT];
+    int tminY[TT * TT] = {}, tmaxY[TT * TT] = {};
     bool meshDirty = false;
     int holeX0 = 0, holeZ0 = 0, holeX1 = 0, holeZ1 = 0;  // the hole the mesh was built with
-    int minY = 0, maxY = 0;
+    Level() { for (int& m : mesh) m = -1; }
+    void release() { for (int& m : mesh) { if (m >= 0) R.releaseTerrain(m); m = -1; } }
 };
 
 Level L[NLEV];
@@ -80,11 +87,12 @@ void sample(const Job& j, Samples& out) {
     for (int iz = 0; iz < NS; iz++)
         for (int ix = 0; ix < NS; ix++) {
             if (g_quit) return;
-            float x = (float)(x0 + ix * s), z = (float)(z0 + iz * s);
+            float x = (float)(x0 + ix * s + s / 2), z = (float)(z0 + iz * s + s / 2);
             float h = j.gen.height(x, z);
             ground[iz * NS + ix] = h;
-            int wt = j.gen.waterTop((int)x, (int)z, (int)std::floor(h));
-            out.h[iz * NS + ix] = std::max(h, (float)wt + 0.9f);
+            int g = (int)std::floor(h);
+            int wt = j.gen.waterTop((int)x, (int)z, g);
+            out.h[iz * NS + ix] = wt >= g ? (float)wt + 0.88f : (float)(g + 1);  // block tops, like the near world
         }
     for (int iz = 0; iz < NS; iz++)
         for (int ix = 0; ix < NS; ix++) {
@@ -94,17 +102,19 @@ void sample(const Job& j, Samples& out) {
             float dz = (ground[std::min(NS - 1, iz + 1) * NS + ix] - ground[std::max(0, iz - 1) * NS + ix]) / (2.0f * s);
             float slope = std::sqrt(dx * dx + dz * dz);
             uint32_t c;
-            if (top > h + 0.5f) c = C_WATER;
+            if (top < std::floor(h) + 0.95f) c = C_WATER;
             else if (h > 440) c = C_SNOW;
             else if (slope > 1.1f) c = C_STONE;
             else if (h < 3) c = C_SAND;
             else if (h > 380) c = mixc(C_GRASS, C_STONE, 0.5f);
             else c = mixc(C_GRASS, C_FOREST, std::min(1.0f, std::max(0.0f, slope * 0.8f)));
-            // shade from the slope (fixed light from the upper south-east); daylight is applied on the GPU
-            float nx = -dx, ny = 1, nz = -dz, l = std::sqrt(nx * nx + ny * ny + nz * nz);
-            float d = (nx * 0.35f + ny * 0.85f + nz * 0.4f) / l;
-            float shade = 0.55f + 0.45f * std::max(0.0f, d);
-            out.col[i] = c | (uint32_t)(shade * 255) << 24;
+            // a little variety cell to cell, like the speckle of block textures
+            uint32_t hsh = (uint32_t)(x0 + ix * s) * 73856093u ^ (uint32_t)(z0 + iz * s) * 19349663u;
+            hsh ^= hsh >> 13; hsh *= 0x5bd1e995u; hsh ^= hsh >> 15;
+            float jit = 0.93f + 0.12f * (float)(hsh & 1023) / 1023.0f;
+            uint32_t o = 0;
+            for (int ch = 0; ch < 3; ch++) o |= (uint32_t)std::min(255.0f, ((c >> (ch * 8)) & 255) * jit) << (ch * 8);
+            out.col[i] = o;
         }
 }
 
@@ -134,15 +144,10 @@ DWORD WINAPI worker(void*) {
 void buildMesh(int k) {
     Level& lv = L[k];
     static std::vector<TVertex> V;
-    V.clear();
     const Samples& S = lv.cur;
     int s = 16 << k;
     int x0 = S.cx - (G / 2) * s, z0 = S.cz - (G / 2) * s;  // grid corner (sample index 1)
-    auto at = [&](int ix, int iz) { return (iz + 1) * NS + (ix + 1); };
-    auto vert = [&](int ix, int iz, float dy) {
-        int i = at(ix, iz);
-        V.push_back({(float)(x0 + ix * s), S.h[i] - dy, (float)(z0 + iz * s), S.col[i]});
-    };
+    auto H = [&](int ix, int iz) { return S.h[(iz + 1) * NS + (ix + 1)]; };
     auto inHole = [&](int ix, int iz) {  // cell (ix, iz) lies inside the hole
         int cx0 = x0 + ix * s, cz0 = z0 + iz * s;
         if (k == 0) {  // level 0 cells are single chunks: the hole is the round full-detail area
@@ -152,26 +157,37 @@ void buildMesh(int k) {
         return cx0 >= lv.holeX0 && cx0 + s <= lv.holeX1 && cz0 >= lv.holeZ0 && cz0 + s <= lv.holeZ1;
     };
     float skirt = 2.0f * s;
-    lv.minY = 1 << 30; lv.maxY = -(1 << 30);
-    for (int iz = 0; iz < G; iz++)
-        for (int ix = 0; ix < G; ix++) {
-            if (inHole(ix, iz)) continue;
-            // counter-clockwise seen from above: (x, z) -> (x, z+1) -> (x+1, z+1) -> (x+1, z)
-            vert(ix, iz, 0); vert(ix, iz + 1, 0); vert(ix + 1, iz + 1, 0); vert(ix + 1, iz, 0);
-            for (int q = 0; q < 4; q++) {
-                int y = (int)V[V.size() - 1 - q].y;
-                lv.minY = std::min(lv.minY, y); lv.maxY = std::max(lv.maxY, y);
+    auto put = [&](float x, float y, float z, uint32_t rgb, uint32_t shade) { V.push_back({x, y, z, rgb | shade << 24}); };
+    lv.release();
+    for (int t = 0; t < TT * TT; t++) {
+        int tx = t % TT, tz = t / TT;
+        V.clear();
+        int mnY = 1 << 30, mxY = -(1 << 30);
+        for (int iz = tz * TC; iz < (tz + 1) * TC; iz++)
+            for (int ix = tx * TC; ix < (tx + 1) * TC; ix++) {
+                if (inHole(ix, iz)) continue;
+                float y = H(ix, iz);
+                uint32_t c = S.col[(iz + 1) * NS + (ix + 1)] & 0xFFFFFF;
+                float X0 = (float)(x0 + ix * s), X1 = X0 + s, Z0 = (float)(z0 + iz * s), Z1 = Z0 + s;
+                // top, counter-clockwise seen from above
+                put(X0, y, Z0, c, 255); put(X0, y, Z1, c, 255); put(X1, y, Z1, c, 255); put(X1, y, Z0, c, 255);
+                // steps down to lower neighbours; walls down past the edge of the level or the hole
+                auto bottom = [&](int nx, int nz) {
+                    if (nx < 0 || nz < 0 || nx >= G || nz >= G || inHole(nx, nz)) return y - skirt;
+                    return std::min(y, H(nx, nz));
+                };
+                float bw = bottom(ix - 1, iz), be = bottom(ix + 1, iz), bn = bottom(ix, iz - 1), bs = bottom(ix, iz + 1);
+                uint32_t sx = 153, sz = 204;  // block side shading: 0.6 for x faces, 0.8 for z faces
+                if (bw < y) { put(X0, bw, Z1, c, sx); put(X0, y, Z1, c, sx); put(X0, y, Z0, c, sx); put(X0, bw, Z0, c, sx); }
+                if (be < y) { put(X1, be, Z0, c, sx); put(X1, y, Z0, c, sx); put(X1, y, Z1, c, sx); put(X1, be, Z1, c, sx); }
+                if (bn < y) { put(X0, bn, Z0, c, sz); put(X0, y, Z0, c, sz); put(X1, y, Z0, c, sz); put(X1, bn, Z0, c, sz); }
+                if (bs < y) { put(X1, bs, Z1, c, sz); put(X1, y, Z1, c, sz); put(X0, y, Z1, c, sz); put(X0, bs, Z1, c, sz); }
+                mnY = std::min(mnY, (int)std::floor(std::min(std::min(bw, be), std::min(bn, bs))));
+                mxY = std::max(mxY, (int)std::ceil(y));
             }
-            // skirts on edges that border nothing of this level (the outside, or the hole)
-            bool w = ix == 0 || inHole(ix - 1, iz), e = ix == G - 1 || inHole(ix + 1, iz);
-            bool n = iz == 0 || inHole(ix, iz - 1), so = iz == G - 1 || inHole(ix, iz + 1);
-            if (w) { vert(ix, iz, 0); vert(ix, iz, skirt); vert(ix, iz + 1, skirt); vert(ix, iz + 1, 0); }
-            if (e) { vert(ix + 1, iz + 1, 0); vert(ix + 1, iz + 1, skirt); vert(ix + 1, iz, skirt); vert(ix + 1, iz, 0); }
-            if (n) { vert(ix + 1, iz, 0); vert(ix + 1, iz, skirt); vert(ix, iz, skirt); vert(ix, iz, 0); }
-            if (so) { vert(ix, iz + 1, 0); vert(ix, iz + 1, skirt); vert(ix + 1, iz + 1, skirt); vert(ix + 1, iz + 1, 0); }
-        }
-    if (lv.mesh >= 0) R.releaseTerrain(lv.mesh);
-    lv.mesh = V.empty() ? -1 : R.uploadTerrain(V.data(), (uint32_t)V.size());
+        lv.tminY[t] = mnY; lv.tmaxY[t] = mxY;
+        lv.mesh[t] = V.empty() ? -1 : R.uploadTerrain(V.data(), (uint32_t)V.size());
+    }
     lv.meshDirty = false;
 }
 
@@ -184,7 +200,7 @@ void lodShutdown() {
     WaitForSingleObject(g_thread, 5000);
     CloseHandle(g_thread);
     g_thread = nullptr;
-    for (auto& lv : L) { if (lv.mesh >= 0) R.releaseTerrain(lv.mesh); lv = Level{}; }
+    for (auto& lv : L) { lv.release(); lv = Level{}; }
 }
 
 // Keeps the rings centred on the player and their holes matching the full-detail area (chunks pcx +- r).
@@ -200,7 +216,7 @@ void lodUpdate(int pcx, int pcz, int r) {
     }
     if (W.gen.seed != g_lodSeed) {  // a new world: start over
         g_lodSeed = W.gen.seed;
-        for (auto& lv : L) { if (lv.mesh >= 0) R.releaseTerrain(lv.mesh); lv = Level{}; }
+        for (auto& lv : L) { lv.release(); lv = Level{}; }
         EnterCriticalSection(&g_cs);
         for (int k = 0; k < NLEV; k++) { g_job[k].pending = false; g_doneReady[k] = false; }
         LeaveCriticalSection(&g_cs);
@@ -243,12 +259,25 @@ void lodUpdate(int pcx, int pcz, int r) {
     }
 }
 
-// Meshes of the rings in view.
-void lodSlots(std::vector<int>& out) {
+// Tiles of the rings in view.
+void lodSlots(std::vector<TDraw>& out, const m4& vpFar) {
+    Frustum F;
+    F.fromVP(vpFar);
     for (int k = 0; k < NLEV; k++) {
         const Level& lv = L[k];
-        if (lv.mesh < 0) continue;
-        out.push_back(lv.mesh);
+        if (lv.cur.k < 0) continue;
+        int s = 16 << k, x0 = lv.cur.cx - (G / 2) * s, z0 = lv.cur.cz - (G / 2) * s;
+        for (int t = 0; t < TT * TT; t++) {
+            if (lv.mesh[t] < 0) continue;
+            float bx = (float)(x0 + (t % TT) * TC * s), bz = (float)(z0 + (t / TT) * TC * s), w = (float)(TC * s);
+            v3 mn{bx, (float)lv.tminY[t], bz}, mx{bx + w, (float)lv.tmaxY[t] + 1, bz + w};
+            bool in = true;
+            for (auto& q : F.p) {
+                float px = q.x >= 0 ? mx.x : mn.x, py = q.y >= 0 ? mx.y : mn.y, pz = q.z >= 0 ? mx.z : mn.z;
+                if (q.x * px + q.y * py + q.z * pz + q.w < 0) { in = false; break; }
+            }
+            if (in) out.push_back({lv.mesh[t], 0, ~0u});
+        }
     }
 }
 

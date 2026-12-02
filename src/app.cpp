@@ -234,14 +234,14 @@ static void frame(float dt) {
     U.params = {(float)g_time, under ? 0.08f : 0.00009f * (1.0f + 12.0f * g_rain), (float)R.width, (float)R.height};
     // scene
     DL.clear();
-    static std::vector<int> slots, cutSlots, lods;
+    static std::vector<TDraw> slots, cutSlots, lods;
     slots.clear(); cutSlots.clear(); lods.clear();
     collectChunkSlots(slots, cutSlots);
     lodUpdate(fdiv((int)std::floor(PL.pos.x), CS), fdiv((int)std::floor(PL.pos.z), CS), g_viewChunks);
-    lodSlots(lods);
+    lodSlots(lods, U.vpFar);
     drawModels();
     drawUI(dt);
-    static std::vector<int> none;
+    static std::vector<TDraw> none;
     g_slotsDrawn = slots.size();
     LARGE_INTEGER a, b, f;
     QueryPerformanceCounter(&a);
@@ -267,7 +267,10 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (const char* t = strstr(cmdLine, "-tod ")) shotTod = (float)atof(t + 5);
         if (const char* t = strstr(cmdLine, "-pitch ")) shotPitch = (float)atof(t + 7);
         if (const char* t = strstr(cmdLine, "-yaw ")) shotYaw = (float)atof(t + 5);
+        if (const char* t = strstr(cmdLine, "-frames ")) smokeFrames = std::max(70, atoi(t + 8));
     }
+    // -cave: start in a small room dug 24 blocks under the spawn (tests what's drawn when shut in)
+    bool startInCave = strstr(cmdLine, "-cave") != nullptr;
     bool fixture = strstr(cmdLine, "-pottery") != nullptr;
     SetProcessDPIAware();
     WNDCLASSA wc{};
@@ -294,6 +297,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
 
     if (g_smoke || fixture || !loadGame()) newWorld(g_smoke ? 1 : (uint32_t)GetTickCount(), fixture);
     if (!shotPath.empty()) { if (shotTod >= 0) g_tod = shotTod; PL.pitch = shotPitch; PL.yaw = shotYaw; }
+    if (startInCave) {
+        int x = (int)std::floor(PL.pos.x), z = (int)std::floor(PL.pos.z), y = W.topSolid(x, z) - 24;
+        for (int dy = 0; dy < 4; dy++)
+            for (int dz = -3; dz <= 3; dz++)
+                for (int dx = -3; dx <= 3; dx++) W.set(x + dx, y + dy, z + dz, B_AIR);
+        PL.pos = {x + 0.5f, (float)y, z + 0.5f};
+    }
     if (!g_smoke) setCapture(true);
 
     LARGE_INTEGER freq, last, now;
@@ -390,7 +400,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (frameNo >= smokeFrames) {
                 logf("smoke test ok: %d frames, %.1f fps, %zu chunks\n", frameNo, fpsN ? fpsN / fpsAcc : 0.0, W.chunks.size());
                 double n = std::max(1, fpsN);
-                logf("frame ms: sim %.3f  mesh %.3f  scene %.3f  render %.3f (fence wait %.3f, acquire %.3f)  chunks drawn %.0f\n",
+                logf("frame ms: sim %.3f  mesh %.3f  scene %.3f  render %.3f (fence wait %.3f, acquire %.3f)  terrain draws %.0f\n",
                      g_prof[0] / n, g_prof[1] / n, g_prof[2] / n, g_prof[3] / n, g_prof[4] / n, g_prof[5] / n, g_prof[6] / n);
                 logf("gpu ms: sky %.3f  shadow %.3f  terrain %.3f  objects %.3f  sky composite %.3f  transparent %.3f  hud %.3f\n",
                      g_gpu[0] / n, g_gpu[1] / n, g_gpu[2] / n, g_gpu[3] / n, g_gpu[4] / n, g_gpu[5] / n, g_gpu[6] / n);

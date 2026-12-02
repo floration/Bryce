@@ -869,7 +869,7 @@ void Renderer::createMeshes() {
     memcpy(meshIB.map, mb.i.data(), mb.i.size() * 4);
 }
 
-void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& cutSlots, const std::vector<int>& lodSlots, const std::vector<int>& shadowSlots, DrawLists& dl) {
+void Renderer::render(const FrameUBO& ubo, const std::vector<TDraw>& slots, const std::vector<TDraw>& cutSlots, const std::vector<TDraw>& lodSlots, const std::vector<TDraw>& shadowSlots, DrawLists& dl) {
     if (needResize || !swapchain) {
         needResize = false;
         recreateSwapchain();
@@ -1462,16 +1462,18 @@ void Renderer::freeTerrainRange(TMesh& t) {
     F[a] = n;
     t = TMesh{};
 }
-void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<int>& ids) {
+void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<TDraw>& draws) {
     vkCmdBindIndexBuffer(cmd, quadIB.buf, 0, VK_INDEX_TYPE_UINT32);
     VkDeviceSize zero = 0;
     int bound = -1;
-    for (int id : ids) {
-        if (id < 0 || id >= (int)tmeshes.size()) continue;
-        TMesh& t = tmeshes[id];
-        if (t.arena < 0) continue;
+    for (const TDraw& d : draws) {
+        if (d.mesh < 0 || d.mesh >= (int)tmeshes.size()) continue;
+        TMesh& t = tmeshes[d.mesh];
+        if (t.arena < 0 || d.first >= t.quads) continue;
+        uint32_t n = std::min(d.quads, t.quads - d.first);
+        if (!n) continue;
         if (t.arena != bound) { vkCmdBindVertexBuffers(cmd, 0, 1, &arenas[t.arena].vb.buf, &zero); bound = t.arena; }
-        vkCmdDrawIndexed(cmd, t.quads * 6, 1, 0, (int32_t)(t.first * 4), 0);
+        vkCmdDrawIndexed(cmd, n * 6, 1, 0, (int32_t)((t.first + d.first) * 4), 0);
     }
 }
 
