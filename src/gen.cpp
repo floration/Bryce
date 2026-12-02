@@ -119,7 +119,9 @@ static int clayDepthAt(const Gen& g, int x, int z, int h, int cx, int cz) {
     if (std::abs(x - cx) <= 1 && std::abs(z - cz) <= 1) return 2;
     // Other banks: patches along the shore.
     float d = std::fabs(x - g.riverX((float)z)), hw = riverHalfWidth((float)z, g.seed);
-    if (d >= hw - 1 && d < hw + 5 && h <= g.riverLevel((float)z) + 1 && fbm(x / 9.0f, z / 9.0f, g.seed + 21, 2) > 0.6f) return 2;
+    float reach = 1.5f + 4.0f * vnoise(x / 13.0f, z / 13.0f, g.seed + 23);  // ragged, not a band
+    if (d >= hw - 1 && d < hw + reach && h <= g.riverLevel((float)z) + 1 &&
+        fbm(x / 9.0f, z / 9.0f, g.seed + 21, 2) + (rnd(x, z, g.seed + 25) - 0.5f) * 0.12f > 0.62f) return 2;
     return 0;
 }
 
