@@ -1,5 +1,7 @@
 # The master design doc's worldgen resource catalog (docs/design-master.md, "Worldgen resource catalog"), one line
 # each: catalog item | block names that count as it (any of them, comma separated; empty = not in the game yet).
+# (Cobalt, indium and helium are credits in their parent bodies per the design doc, assayed rather than mined as
+# blocks of their own, so they count by the parent: nickel ores, sphalerite, gas-bearing rock.)
 # tools/ore_census reads this and reports present / missing and the nearest occurrence to the spawn.
 # 1. Metal deposits
 Native copper | Native copper
@@ -10,25 +12,25 @@ Cassiterite lode | Tin ore (cassiterite)
 Bog iron | Bog iron
 Hematite and magnetite ironstone | Iron ore (hematite), Magnetite
 Sphalerite and galena | Galena, Sphalerite
-Silver-bearing galena | Silver galena
-Native gold and gold lodes | Gold
-Nickel-copper sulfide (pentlandite) | Pentlandite
-Nickel-cobalt laterite | Laterite
+Silver-bearing galena | Silver ore, Galena
+Native gold and gold lodes | Gold quartz, Gold-bearing gravel
+Nickel-copper sulfide (pentlandite) | Nickel ore (pentlandite)
+Nickel-cobalt laterite | Nickel laterite
 Scheelite and wolframite | Scheelite, Wolframite
 Bauxite | Bauxite
-Magnesite and magnesium brine | Magnesite
+Magnesite and magnesium brine | Magnesite, Brine-soaked rock
 Chromite | Chromite
-Manganese oxides | Manganese
+Manganese oxides | Manganese ore
 Molybdenite | Molybdenite
-Cobalt concentrates | Cobalt
-Spodumene and lithium brine | Spodumene
-Bastnaesite rare-earth ore | Bastnaesite
-Monazite | Monazite
-Xenotime / rare-earth clay | Xenotime
-Ilmenite and rutile | Ilmenite, Rutile
-Indium-bearing sphalerite | Indium
-Niobium pyrochlore | Pyrochlore
-Uranium sandstone | Uranium
+Cobalt concentrates | Nickel ore (pentlandite), Nickel laterite
+Spodumene and lithium brine | Spodumene, Brine-soaked rock
+Bastnaesite rare-earth ore | Rare-earth ore (bastnasite)
+Monazite | Monazite sand
+Xenotime / rare-earth clay | Rare-earth clay, Monazite sand
+Ilmenite and rutile | Ilmenite sand, Rutile sand
+Indium-bearing sphalerite | Sphalerite
+Niobium pyrochlore | Niobium ore (pyrochlore)
+Uranium sandstone | Uranium sandstone
 # 2. Clays, ceramics, aggregates and chemical minerals
 Flint or chert | Flint nodules, Flint pebbles
 Hard cobbles and building stone | Stone, Granite, Limestone, Sandstone, Slate, Basalt
@@ -40,11 +42,11 @@ Limestone | Limestone
 Dolostone | Dolostone
 Sand and gravel | Sand, Gravel
 Clean silica sand / sandstone | Silica sand, Sandstone
-High-purity quartz | Quartz
+High-purity quartz | Clear quartz, Quartz
 Feldspar | Feldspar
-Garnet or emery | Garnet, Emery
+Garnet or emery | Garnet schist
 Flake graphite | Graphite
-Halite and salt brine | Salt crust, Halite
+Halite and salt brine | Salt crust, Rock salt, Brine-soaked rock
 Borates | Borax
 Phosphorite | Phosphorite
 Fluorite | Fluorite
@@ -52,9 +54,9 @@ Native sulfur | Sulfur crust
 Gypsum | Gypsum
 Trona / soda ash | Trona
 Potash salts | Potash
-Natural diamond (kimberlite) | Kimberlite, Diamond
+Natural diamond (kimberlite) | Kimberlite, Diamond-bearing gravel
 # 3. Fuels and fluids
 Coal | Coal seam
-Crude oil | Oil, Tar
-Natural gas | Gas
-Helium-bearing gas | Helium
+Crude oil | Oil-bearing rock, Tar
+Natural gas | Gas-bearing rock
+Helium-bearing gas | Gas-bearing rock
