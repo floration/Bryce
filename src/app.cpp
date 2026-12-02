@@ -263,7 +263,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         sscanf(s + 6, "%259s", buf);
         shotPath = buf;
         g_smoke = true;
-        smokeFrames = 120;
+        smokeFrames = 4000;  // at most; the shot is taken once the world around is meshed
         if (const char* t = strstr(cmdLine, "-tod ")) shotTod = (float)atof(t + 5);
         if (const char* t = strstr(cmdLine, "-pitch ")) shotPitch = (float)atof(t + 7);
         if (const char* t = strstr(cmdLine, "-yaw ")) shotYaw = (float)atof(t + 5);
@@ -304,14 +304,22 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 for (int dx = -3; dx <= 3; dx++) W.set(x + dx, y + dy, z + dz, B_AIR);
         PL.pos = {x + 0.5f, (float)y, z + 0.5f};
     }
+    // A screenshot holds the camera still where it starts (no walking, falling or self-test), and is taken once
+    // the world around has finished meshing (or at the frame limit).
+    bool shotMode = !shotPath.empty();
+    v3 shotPos = PL.pos;
+    bool loaded = false;
+    int loadedAt = 0;
     if (!g_smoke) setCapture(true);
 
     LARGE_INTEGER freq, last, now;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&last);
+    double smokeStart0 = (double)last.QuadPart / freq.QuadPart;
     int frameNo = 0;
     double fpsAcc = 0, smokeStart = 0;
-    int fpsN = 0;
+    int fpsN = 0, shotWait = 0;
+    bool shotTaken = false;
     float saveT = 0;
     while (g_running) {
         MSG m;
@@ -364,7 +372,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             g_time += dt;
             g_tod = std::fmod(g_tod + dt / DAY_LEN, 1.0f);
             g_hint.clear();
-            if (g_smoke) {
+            if (shotMode) {
+                PL.pos = shotPos; PL.vel = {0, 0, 0}; PL.air = 10;
+            } else if (g_smoke) {
                 PL.yaw += dt * 0.4f;
                 updatePlayer(dt, true, false, false, false, frameNo % 90 < 10, false, false);
             } else {
@@ -377,11 +387,16 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         mouseRPrev = mouseR;
         if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }
         QueryPerformanceCounter(&p1);
-        meshChunks(frameNo < 3 ? 400.0f : 2.5f);
+        bool meshed = meshChunks(frameNo < 3 ? 400.0f : 2.5f);
         QueryPerformanceCounter(&p2);
         frame(dt);
         QueryPerformanceCounter(&p3);
-        if (g_smoke && frameNo > 60) {  // where the frame goes (ms, averaged over the run)
+        if (g_smoke && !loaded && meshed && frameNo > 60) {
+            // timings are taken from here on: the world around has been meshed (walking on meshes the new edge)
+            loaded = true; loadedAt = frameNo;
+            logf("world meshed after %d frames (%.2f s), %zu chunks\n", frameNo, (double)now.QuadPart / freq.QuadPart - smokeStart0, W.chunks.size());
+        }
+        if (g_smoke && loaded) {  // where the frame goes (ms, averaged over the run)
             auto ms = [&](LARGE_INTEGER a, LARGE_INTEGER b) { return (b.QuadPart - a.QuadPart) * 1000.0 / freq.QuadPart; };
             g_prof[0] += ms(p0, p1); g_prof[1] += ms(p1, p2); g_prof[2] += ms(p2, p3) - g_profRender;
             g_prof[3] += g_profRender; g_prof[4] += R.lastFenceMs; g_prof[5] += R.lastAcquireMs; g_prof[6] += g_slotsDrawn;
@@ -393,11 +408,18 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             saveT += dt;
             if (saveT > 60) { saveT = 0; saveGame(); }
         } else {
-            if (frameNo == 40) smokeSelfTest();
+            if (frameNo == 40 && !shotMode) smokeSelfTest();
             if (frameNo == 60) smokeStart = (double)now.QuadPart / freq.QuadPart;
-            if (frameNo > 60) { fpsAcc += dtd; fpsN++; }
-            if (!shotPath.empty() && frameNo == smokeFrames - 1) R.capturePath = shotPath;
-            if (frameNo >= smokeFrames) {
+            if (loaded && frameNo > loadedAt) { fpsAcc += dtd; fpsN++; }
+            // a smoke run measures smokeFrames frames once loaded; a shot waits 30 frames after loading
+            int measure = shotMode ? 30 : smokeFrames;
+            bool end = (loaded && fpsN >= measure) || frameNo >= (shotMode ? smokeFrames : smokeFrames + 20000);
+            if (shotMode) {
+                if (end && !shotTaken) { R.capturePath = shotPath; shotTaken = true; }
+                end = shotTaken && ++shotWait > 2;  // the capture happens in the next render
+            }
+            if (end) {
+                if (!loaded) logf("world not fully meshed by frame %d\n", frameNo);
                 logf("smoke test ok: %d frames, %.1f fps, %zu chunks\n", frameNo, fpsN ? fpsN / fpsAcc : 0.0, W.chunks.size());
                 double n = std::max(1, fpsN);
                 logf("frame ms: sim %.3f  mesh %.3f  scene %.3f  render %.3f (fence wait %.3f, acquire %.3f)  terrain draws %.0f\n",

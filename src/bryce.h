@@ -91,7 +91,7 @@ void lodUpdate(int pcx, int pcz, int r);  // distant terrain rings (lod.cpp)
 void lodSlots(std::vector<TDraw>& out, const m4& vpFar);  // the distant tiles in view
 void lodShutdown();
 float lodReach();                          // blocks
-void meshChunks(float budgetMs);    // build meshes for dirty chunks near the player, up to budgetMs of work
+bool meshChunks(float budgetMs);    // build meshes for dirty chunks near the player, up to budgetMs of work; true: all built
 void freeAllMeshes();
 void collectChunkSlots(std::vector<TDraw>& out, std::vector<TDraw>& cut);  // terrain in view, nearest first
 void drawModels();                  // stations, drops, held item, break overlay, water

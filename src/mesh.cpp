@@ -334,7 +334,7 @@ static int lastX = INT32_MIN, lastZ = INT32_MIN, lastR = -1;
 static uint64_t lastEdits = ~0ull;
 // Builds meshes nearest first (square rings, to match the distant terrain's hole) for up to budgetMs of
 // work a frame. When nothing moved or changed since a pass that found everything built, it does nothing.
-void meshChunks(float budgetMs) {
+bool meshChunks(float budgetMs) {
     int pcx = fdiv((int)std::floor(PL.pos.x), CS), pcz = fdiv((int)std::floor(PL.pos.z), CS);
     extern int g_viewChunks;
     int r = g_viewChunks;
@@ -363,6 +363,7 @@ void meshChunks(float budgetMs) {
                     if (std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count() > budgetMs) done = false;
                 }
         if (done) { lastX = pcx; lastZ = pcz; lastR = r; lastEdits = W.edits; }
+        settled = done;
     }
     // forget chunks well outside the view (edited ones stay in memory for saving)
     static int tick = 0;
@@ -376,6 +377,7 @@ void meshChunks(float budgetMs) {
         W.unloadFar(pcx, pcz, r + 3, freed);
         for (int id : freed) R.releaseTerrain(id);
     }
+    return settled;
 }
 
 void freeAllMeshes() {
