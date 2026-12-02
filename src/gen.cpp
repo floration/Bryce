@@ -92,10 +92,12 @@ Gen::Tect Gen::tect(float x, float z) const {
     const int SR = 2 + (int)std::ceil(k.plate_great * 1.0f);
     for (int j = cj - SR; j <= cj + SR; j++)
         for (int i = ci - SR; i <= ci + SR; i++) {
+            bool great = rnd(i, j, seed + 517) < k.plate_great_share;
+            if (!great && (std::abs(i - ci) > 2 || std::abs(j - cj) > 2)) continue;  // (only great plates reach that far)
             float px = (i + 0.1f + 0.8f * rnd(i, j, seed + 511)) * P, pz = (j + 0.1f + 0.8f * rnd(i, j, seed + 512)) * P;
             float wgt = rnd(i, j, seed + 516);
             wgt = wgt * wgt * k.plate_size_var * P;
-            if (rnd(i, j, seed + 517) < k.plate_great_share) wgt = std::max(wgt, (0.4f + 0.6f * rnd(i, j, seed + 518)) * k.plate_great * P);
+            if (great) wgt = std::max(wgt, (0.4f + 0.6f * rnd(i, j, seed + 518)) * k.plate_great * P);
             float dd = std::sqrt((wx - px) * (wx - px) + (wz - pz) * (wz - pz)) - wgt;
             if (dd < d1) { d3 = d2; c3i = c2i; c3j = c2j; d2 = d1; p2x = p1x; p2z = p1z; c2i = c1i; c2j = c1j; d1 = dd; p1x = px; p1z = pz; c1i = i; c1j = j; }
             else if (dd < d2) { d3 = d2; c3i = c2i; c3j = c2j; d2 = dd; p2x = px; p2z = pz; c2i = i; c2j = j; }
@@ -111,8 +113,8 @@ Gen::Tect Gen::tect(float x, float z) const {
         // continents cluster: neighbouring plates tend to share (a broad noise over the plate grid), so land comes
         // as big continents and island chains in one world ocean rather than land rings around lakes of sea
         float cl = fbm((i + 0.5f) / k.cont_cluster, (j + 0.5f) / k.cont_cluster, seed + 520, 2);
-        if (rnd(i, j, seed + 513) >= k.plate_land + (cl - 0.5f) * 3.0f) return 0.0f;  // an all-ocean plate
-        float thr = k.cont_bias - 0.25f + (rnd(i, j, seed + 519) - 0.5f) * 0.14f;
+        if (rnd(i, j, seed + 513) >= k.plate_land + (cl - 0.5f) * 3.0f * k.cont_cluster_amt) return 0.0f;  // an all-ocean plate
+        float thr = k.cont_bias - 0.115f + (rnd(i, j, seed + 519) - 0.5f) * 0.14f;
         return smoothstepf(thr - 0.035f, thr + 0.015f, cn);
     };
     float crA = crust(c1i, c1j), crB = crust(c2i, c2j);
@@ -172,6 +174,17 @@ Gen::Tect Gen::tect(float x, float z) const {
     return t;
 }
 
+// Archipelago districts: patches of open ocean (on ocean floor, away from the continents) where hotspots raise
+// island chains, atolls and volcanoes out of the sea. 0 none .. 1 the heart of a district.
+static float archAt(const Gen& g, float x, float z, const Gen::Tect& t) {
+    if (g.k.archipelago <= 0) return 0;
+    float deep = smoothstepf(-0.2f, -0.8f, t.level);  // (open ocean only)
+    if (deep <= 0) return 0;
+    float L = g.k.world_scale;
+    float wx = x + (fbm(x / (9000.0f * L), z / (9000.0f * L), g.seed + 701, 2) - 0.5f) * 9000.0f * L;
+    float d = fbm(wx / (22000.0f * L), z / (14000.0f * L), g.seed + 702, 3);  // (stretched: chains, not round blobs)
+    return smoothstepf(0.7f - 0.05f * g.k.archipelago, 0.78f - 0.05f * g.k.archipelago, d) * deep;
+}
 float Gen::landBase(float x, float z) const {
     // Continentalness: broad swells a few kilometres across; where they sink below 0 the sea comes in.
     // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
@@ -180,6 +193,13 @@ float Gen::landBase(float x, float z) const {
     Tect t = tect(x, z);
     float b = -32 + (contNoise(*this, x, z) - k.cont_bias) * k.cont_amp;
     b += t.level * k.plate_lift - t.trench * k.trench_depth;  // continents ride high, oceans sit low, trenches deeper
+    if (float ar = archAt(*this, x, z, t); ar > 0) {
+        // islands: seamount blobs a few hundred blocks to a few km across, the biggest breaking the surface
+        float L = k.world_scale;
+        float bl = fbm(x / (1500.0f * L), z / (1500.0f * L), seed + 703, 4);
+        float isl = smoothstepf(0.6f, 0.8f, bl);
+        b = lerpf(b, std::max(b, -40.0f + isl * 120.0f), ar);
+    }
     // seaways: narrow winding straits through low land, so the seas join up (straits, sounds, inland channels)
     if (k.seaways > 0 && b < 70) {
         float ss = 5000.0f * k.world_scale;
@@ -308,7 +328,8 @@ static float volcAt(const Gen& g, float x, float z) {
     if (g.k.volcano_amount <= 0) return 0;
     float L = g.k.world_scale;
     float hs = smoothstepf(g.k.hotspot_lo, g.k.hotspot_lo + 0.12f, fbm(x / (8000.0f * L) + 2.2f, z / (8000.0f * L) - 1.3f, g.seed + 621, 3));
-    float arc = g.tect(x, z).volcanic * 0.65f;
+    Gen::Tect tt = g.tect(x, z);
+    float arc = std::max(tt.volcanic * 0.65f, archAt(g, x, z, tt) * 0.95f);  // (arcs, and the island hotspots)
     float bg = 0.15f * fbm(x / (3000.0f * L), z / (3000.0f * L), g.seed + 622, 2);
     return clampf((std::max(hs, arc) + bg) * g.k.volcano_amount, 0, 1);
 }

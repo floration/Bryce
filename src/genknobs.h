@@ -22,9 +22,10 @@
     K(plate_great, 4.0f, 0.0f, 6.0f)          /* how far the rare great plates reach (in plate sizes) */\
     K(plate_great_share, 0.05f, 0.0f, 0.2f)  /* share of plate seeds that are great plates */\
     K(cont_cluster, 6.0f, 2.0f, 12.0f)        /* continents cluster over this many plates */\
+    K(cont_cluster_amt, 0.6f, 0.0f, 1.0f)     /* 0 = plates pick continents independently, 1 = continents cluster */\
     K(crust_scale, 3.0f, 1.0f, 6.0f)          /* continental crust patches, in continent-noise sizes */\
     K(plate_warp, 5000.0f, 0.0f, 9000.0f)      /* how much plate edges wander */                      \
-    K(plate_land, 0.28f, 0.2f, 0.9f)            /* share of plates that are continental */             \
+    K(plate_land, 0.54f, 0.2f, 0.9f)            /* share of plates that are continental */             \
     K(plate_lift, 150.0f, 30.0f, 250.0f)        /* continental plates stand this far above oceanic */  \
     K(range_width, 2000.0f, 1000.0f, 4000.0f)  /* half width of a collision range */                  \
     K(coast_range, 1100.0f, 500.0f, 2000.0f)   /* coastal range distance inland over a subduction */  \
@@ -46,6 +47,7 @@
     K(hoodoo_lo, 0.79f, 0.55f, 0.90f)          /* higher = rarer hoodoo patches */                    \
     K(weird_lo, 0.70f, 0.5f, 0.85f)             /* higher = fewer strange districts */                 \
     /* volcanism */                                                                                    \
+    K(archipelago, 1.0f, 0.0f, 2.0f)          /* island chains and volcanoes in the open ocean */\
     K(volcano_amount, 1.0f, 0.0f, 2.0f)        /* 0 none, 1 normal, 2 a fiery world */                \
     K(hotspot_lo, 0.68f, 0.55f, 0.85f)         /* higher = fewer volcanic hotspots */                 \
     K(volcano_cones, 1.0f, 0.0f, 1.0f)         /* 0 = no true volcanoes, only lava fields and lakes */\
