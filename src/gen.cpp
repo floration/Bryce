@@ -73,15 +73,19 @@ Gen::Tect Gen::tect(float x, float z) const {
     int ci = (int)std::floor(wx / P), cj = (int)std::floor(wz / P);
     float d1 = 1e30f, d2 = 1e30f, p1x = 0, p1z = 0, p2x = 0, p2z = 0;
     int c1i = 0, c1j = 0, c2i = 0, c2j = 0;
-    for (int j = cj - 1; j <= cj + 1; j++)
-        for (int i = ci - 1; i <= ci + 1; i++) {
+    // plates come in random sizes: each seed point has a weight, and a heavier plate reaches further before
+    // meeting its neighbours (a weighted Voronoi; distance less the weight), so a few are huge and some small
+    for (int j = cj - 2; j <= cj + 2; j++)
+        for (int i = ci - 2; i <= ci + 2; i++) {
             float px = (i + 0.1f + 0.8f * rnd(i, j, seed + 511)) * P, pz = (j + 0.1f + 0.8f * rnd(i, j, seed + 512)) * P;
-            float dd = (wx - px) * (wx - px) + (wz - pz) * (wz - pz);
+            float wgt = rnd(i, j, seed + 516);
+            wgt = wgt * wgt * k.plate_size_var * P;
+            float dd = std::sqrt((wx - px) * (wx - px) + (wz - pz) * (wz - pz)) - wgt;
             if (dd < d1) { d2 = d1; p2x = p1x; p2z = p1z; c2i = c1i; c2j = c1j; d1 = dd; p1x = px; p1z = pz; c1i = i; c1j = j; }
             else if (dd < d2) { d2 = dd; p2x = px; p2z = pz; c2i = i; c2j = j; }
         }
     float ex = p2x - p1x, ez = p2z - p1z, el = std::sqrt(ex * ex + ez * ez);
-    t.edge = (d2 - d1) / (2 * el);  // distance to the edge with the nearest neighbour plate
+    t.edge = (d2 - d1) * 0.5f;  // distance to the edge with the nearest neighbour plate (about)
     ex /= el; ez /= el;
     auto plate = [&](int i, int j, bool& cont, float& vx, float& vz) {
         cont = rnd(i, j, seed + 513) < k.plate_land;
@@ -192,11 +196,66 @@ static float plainsAt(const Gen& g, float x, float z) {
     return smoothstepf(-0.1f, 0.25f, v);
 }
 
+// Erosion (0 young and sharp .. 1 old and worn): young ranges have knife ridges, deep gullies and crags; old
+// ones are lower, rounded, with smooth shoulders and gentle hills. Weirdness (0 ordinary .. 1): rare districts
+// of strange land, each one of three kinds by a second slow field: mesas, hoodoo spires, or karst towers.
+static float erosionAt(const Gen& g, float x, float z) {
+    float s = g.k.erosion_scale;
+    return clampf(0.5f + (fbm(x / s, z / s, g.seed + 541, 3) - 0.5f) * 2.5f * g.k.erosion_amount, 0, 1);
+}
+static float weirdAt(const Gen& g, float x, float z) {
+    float s = g.k.weird_scale;
+    return smoothstepf(g.k.weird_lo, g.k.weird_lo + 0.06f, fbm(x / s + 1.7f, z / s - 3.1f, g.seed + 551, 3));
+}
+static int weirdKind(const Gen& g, float x, float z) {  // 0 mesas, 1 hoodoos, 2 karst towers
+    float v = vnoise(x / 5000.0f, z / 5000.0f, g.seed + 552);
+    return v < 0.38f ? 0 : v < 0.66f ? 1 : 2;
+}
+// The strange landforms, added on top of the relief (r) in a weird district.
+static float weirdLand(const Gen& g, float x, float z, float base, float r, float w) {
+    int kind = weirdKind(g, x, z);
+    if (kind == 0) {
+        // mesas and buttes: flat-topped tables with sheer sides, in two or three tiers, over a low plain
+        float m = fbm(x / 380.0f, z / 380.0f, g.seed + 561, 3);
+        float tier = 45 + 40 * vnoise(x / 1500.0f, z / 1500.0f, g.seed + 562);
+        float top = smoothstepf(0.5f, 0.515f, m) * tier + smoothstepf(0.6f, 0.615f, m) * tier * 0.7f +
+                    smoothstepf(0.7f, 0.712f, m) * tier * 0.5f;
+        return lerpf(r, r * 0.25f + top, w);
+    }
+    if (kind == 1) {
+        // hoodoos: a dense field of slender rock spires, one per 26-block cell where it falls
+        int cx = (int)std::floor(x / 26.0f), cz = (int)std::floor(z / 26.0f);
+        float add = 0;
+        if (rnd(cx, cz, g.seed + 571) < 0.55f) {
+            float px = cx * 26 + 8 + rnd(cx, cz, g.seed + 572) * 10, pz = cz * 26 + 8 + rnd(cx, cz, g.seed + 573) * 10;
+            float rad = 2.5f + rnd(cx, cz, g.seed + 574) * 4.5f, hgt = 18 + rnd(cx, cz, g.seed + 575) * 45;
+            float q = std::sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) + (vnoise(x / 2.5f, z / 2.5f, g.seed + 576) - 0.5f) * 1.5f;
+            if (q < rad) add = hgt * std::pow(1 - q / rad, 0.25f);
+        }
+        return r * lerpf(1, 0.6f, w) + add * w;
+    }
+    // karst towers: steep rounded limestone towers rising from a flat plain (in shallow sea, a bay of islets)
+    if (base < -45) return r;
+    int cx = (int)std::floor(x / 110.0f), cz = (int)std::floor(z / 110.0f);
+    float add = 0;
+    for (int j = cz - 1; j <= cz + 1; j++)
+        for (int i = cx - 1; i <= cx + 1; i++) {
+            if (rnd(i, j, g.seed + 581) > 0.7f) continue;
+            float px = i * 110 + 20 + rnd(i, j, g.seed + 582) * 70, pz = j * 110 + 20 + rnd(i, j, g.seed + 583) * 70;
+            float rad = 16 + rnd(i, j, g.seed + 584) * 22, hgt = 70 + rnd(i, j, g.seed + 585) * 110;
+            float q = std::sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) + (vnoise(x / 6.0f, z / 6.0f, g.seed + 586) - 0.5f) * 6;
+            if (q < rad) add = std::max(add, hgt * std::pow(1 - q / rad, 0.3f) - std::min(0.0f, base) * (1 - q / rad));
+        }
+    return r * lerpf(1, 0.2f, w) + add * w;
+}
+
 static float reliefAt(const Gen& g, float x, float z, float base) {
     // ordinary uplands: rolling hills, up to ~100 over the lowland
     const GenKnobs& K = g.k;
     float hills = fbm(x / K.hill_scale, z / K.hill_scale, g.seed + 3, 3);
     float r = std::max(0.0f, hills - K.hill_thresh) * K.hill_amp;  // uplands and foothills, +75..300
+    float ero = erosionAt(g, x, z);
+    r *= lerpf(1.05f, 0.7f, ero);  // worn country: lower, smoother hills
     // mountain belts: ridged noise (sharp crests, saddles for passes) where uplift is high
     float upl = upliftAt(g, x, z);
     float u = smoothstepf(0.0f, 0.45f, upl);     // the mountain zone: foothills up to the flanks
@@ -213,6 +272,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         float massif = smoothstepf(0.45f, 0.65f, vnoise(x / 1700.0f, z / 1700.0f, g.seed + 87));
         float dome = smoothstepf(0.3f, 0.78f, fbm(wx / rs, wz / rs, g.seed + 88, 3));
         rid = lerpf(rid, dome * (0.75f + 0.25f * rid), massif * K.massif_mix);
+        rid = lerpf(rid, std::sqrt(std::max(rid, 0.0f)) * 0.85f, ero * 0.8f);  // worn ranges: rounded shoulders
         // along a crest: summits and saddles (a ridge at one height all along reads as a wall of teeth)
         float peaks = 0.45f + 0.65f * smoothstepf(0.28f, 0.78f, fbm(x / 420.0f, z / 420.0f, g.seed + 84, 2));
         // the main crest from the belt's profile, the spurs and side ridges on it: ranges +300..550, big ones +750
@@ -226,7 +286,8 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         float gz = z + (fbm(x / 70.0f + 3.7f, z / 70.0f, g.seed + 90, 2) - 0.5f) * 110;
         float gul = 1 - std::fabs(2 * fbm(gx / 160.0f, gz / 160.0f, g.seed + 83, 3) - 1);
         float fine = 1 - std::fabs(2 * fbm(gx / 48.0f, gz / 48.0f, g.seed + 85, 2) - 1);
-        mount *= 0.82f + 0.22f * std::pow(gul, 1.5f) + 0.04f * fine;
+        mount *= 1 + lerpf(1.15f, 0.35f, ero) * (-0.18f + 0.22f * std::pow(gul, 1.5f) + 0.04f * fine);  // (young: deep gullies)
+        mount *= lerpf(1.12f, 0.6f, ero);  // young ranges stand tall, old ones are worn down
         mount += (vnoise(x / 13.0f, z / 13.0f, g.seed + 86) - 0.5f) * 10 * smoothstepf(60, 300, mount);  // broken rock
         r += mount;
         mountAdd = mount;
@@ -235,7 +296,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     const float far = 1;  // (no special start area: the spawn is searched for instead)
     // rough uplands: ridged detail on the hills, so they aren't all smooth swells
     float up = smoothstepf(0.36f, 0.52f, hills);
-    if (up > 0) r += (1 - std::fabs(2 * fbm(x / 60.0f, z / 60.0f, g.seed + 93, 2) - 1)) * 14 * up * lerpf(0.4f, 1.0f, far);
+    if (up > 0) r += (1 - std::fabs(2 * fbm(x / 60.0f, z / 60.0f, g.seed + 93, 2) - 1)) * 14 * up * (1 - 0.7f * ero);
     // terraces: in some districts the slopes step into benches and sheer risers (cliffs that show the strata)
     // (uncommon: a district here and there, not the whole country)
     // (uplands only: on mountains the risers stacked into rows of sheer slabs, a sawtooth crest from afar)
@@ -265,12 +326,14 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     }
     // crags: occasional steep-sided rock towers with jagged tops (rare spires in rough country)
     float knob = vnoise(x / 70.0f, z / 70.0f, g.seed + 91);
-    float crag = smoothstepf(K.crag_lo, K.crag_lo + 0.03f, knob) * far;
+    float crag = smoothstepf(K.crag_lo, K.crag_lo + 0.03f, knob) * (1 - ero);
     if (crag > 0) r += crag * (14 + 22 * fbm(x / 16.0f, z / 16.0f, g.seed + 92, 2)) * smoothstepf(0.3f, 0.55f, hills + 0.15f * u);
     // the sea floor stays gentle: no peaks under water except islands where uplift is strong
     if (base < 0) r *= std::min(1.0f, smoothstepf(-60, 0, base) + u);
     mountAdd = std::min(mountAdd, std::max(0.0f, r));
     r = (r - mountAdd) * (1 - K.plains_flatten * plainsAt(g, x, z)) + mountAdd;  // plains: the hills fade to gentle swells (ranges stay)
+    float w = weirdAt(g, x, z);
+    if (w > 0 && u < 0.5f) r = weirdLand(g, x, z, base, r, w * (1 - 2 * u));  // (strange districts, not on the high ranges)
     return r;
 }
 
@@ -1021,6 +1084,8 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.uplift = upliftAt(*this, x, z);
     f.plains = plainsAt(*this, x, z);
     f.t = tect(x, z);
+    f.erosion = erosionAt(*this, x, z);
+    f.weird = weirdAt(*this, x, z) * (1 + weirdKind(*this, x, z));  // (0 none; up to 1 mesas, 2 hoodoos, 3 karst)
     f.height = height(x, z);
     climateAt(*this, x, z, f.height, f.temp, f.moist);
     int g = (int)std::floor(f.height);

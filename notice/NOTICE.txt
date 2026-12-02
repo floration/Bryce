@@ -1,9 +1,9 @@
-LATEST: tectonic plates
+LATEST: tectonic plates, erosion, weirdness
 
-Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world; old worldgen.ini knobs for belts/plains are gone)
+Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world)
 
-- The world is now drifting plates. Where two continents collide: the great ranges. Ocean diving under a
-  continent: a trench offshore and a coastal range. Plates parting: rift valleys. Sliding past: fault ravines.
-- Plate interiors are the calm middle: plains and gentle hills.
-- New knobs in build\worldgen.ini: plate_scale, plate_warp, plate_land, range_width, rift_depth, fault_depth...
-- M map has a tectonics page (plates and their edges).
+- The world is drifting plates of random sizes. Continents collide: great ranges. Ocean under continent:
+  trench offshore and a coastal range. Plates part: rift valleys. Slide past: fault ravines. Interiors: plains.
+- Erosion: some ranges are young (sharp, deep gullies, crags), others old (lower, rounded, smooth).
+- Weirdness: rare strange districts of mesas, hoodoo spire fields, or karst towers (in shallow sea: islets).
+- M map has pages for tectonics, erosion and weirdness; their knobs are in build\worldgen.ini.

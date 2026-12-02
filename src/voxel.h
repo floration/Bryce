@@ -99,7 +99,7 @@ struct Gen {
     void clayBank(int& x, int& y, int& z) const;   // the guaranteed starter clay patch near spawn
     // The world-gen fields at a point, for maps: continentalness (lowland base height), uplift 0..1, plains 0..1,
     // temperature, moisture, biome, ground height and water surface (< ground: dry).
-    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; };
+    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; float erosion, weird; };
     Fields fields(float x, float z) const;
 };
 

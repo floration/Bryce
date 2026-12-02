@@ -14,6 +14,7 @@
     K(lowland_cap, 40.0f, 20.0f, 80.0f)        /* interiors flatten above this height */              \
     /* tectonic plates */                                                                              \
     K(plate_scale, 11000.0f, 6000.0f, 20000.0f) /* plate size, blocks */                              \
+    K(plate_size_var, 0.9f, 0.0f, 1.5f)        /* 0 = plates all alike, higher = some huge, some tiny */\
     K(plate_warp, 5000.0f, 0.0f, 9000.0f)      /* how much plate edges wander */                      \
     K(plate_land, 0.5f, 0.3f, 0.7f)            /* share of plates that are continental */             \
     K(plate_lift, 90.0f, 30.0f, 160.0f)        /* continental plates stand this far above oceanic */  \
@@ -30,6 +31,11 @@
     K(mount_summit, 300.0f, 0.0f, 500.0f)      /* extra on the rare great summits */                  \
     K(ridge_scale, 520.0f, 250.0f, 1000.0f)    /* ridge spacing inside a belt */                      \
     K(massif_mix, 0.7f, 0.0f, 1.0f)            /* broad massifs instead of knife ridges */            \
+    /* erosion and weirdness */                                                                        \
+    K(erosion_scale, 6000.0f, 2500.0f, 12000.0f) /* size of young / worn regions */                   \
+    K(erosion_amount, 1.0f, 0.0f, 2.0f)        /* 0 = all alike, 2 = strong contrast */               \
+    K(weird_scale, 6000.0f, 2500.0f, 12000.0f) /* size of strange districts */                        \
+    K(weird_lo, 0.64f, 0.5f, 0.8f)             /* higher = fewer strange districts */                 \
     /* hills and plains */                                                                             \
     K(hill_scale, 300.0f, 150.0f, 600.0f)                                                              \
     K(hill_thresh, 0.47f, 0.40f, 0.55f)        /* higher = fewer hills */                             \
