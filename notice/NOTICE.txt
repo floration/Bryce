@@ -1,7 +1,8 @@
-LATEST: mountain ranges and lighting
+LATEST: continents and rivers
 
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world)
 
-- Mountains now run as long winding ranges instead of scattered patches. Fly up (F6) to see them.
-- Slopes are shaded by the sun's angle, so big faces read as big.
-- You spawn in temperate land, Y 10-100, on flat or hilly ground by a river.
+- Land now comes in big continents (tens of km) with oceans between, instead of many small islands.
+- The single world-long river is gone: rivers now form a network, rising in the hills near mountains and
+  running to the sea, with smaller streams between them.
+- You spawn on a river bank within a few km of 0,0 (temperate, Y 10-100, flat or hilly).

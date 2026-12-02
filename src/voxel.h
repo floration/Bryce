@@ -71,8 +71,10 @@ struct Gen {
     void surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const;
     float treeChance(float x, float z, float h, uint8_t& leaf) const;  // 0..1 forest cover, and its leaves
     uint8_t rockAt(int x, int y, int z) const;     // the bedrock (named rock, in provinces and tilted strata)
-    float riverX(float z) const;                   // river centre line
-    float riverLevel(float z) const;               // the river's water surface (falls towards the sea)
+    // The nearest river to a point: distance from its centre line, half width, water surface, the centre-line
+    // point and the unit direction from it toward the point; d is huge where there is none.
+    struct River { float d, hw, level, cx, cz, nx, nz; float strength = 1; };
+    River river(float x, float z) const;
     float landBase(float x, float z) const;        // broad lowland level (below 0: ocean)
     float height(float x, float z) const;          // ground height, before water fills
     int waterTop(int x, int z, int ground) const;  // generated water surface over a column (< ground: dry)

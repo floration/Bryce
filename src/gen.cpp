@@ -46,23 +46,20 @@ static float vnoise3(float x, float y, float z, uint32_t s) {
     return lerpf(a, b, fz);
 }
 
-float Gen::riverX(float z) const {
-    float ph = (seed % 997) * 0.37f;
-    return 26 * std::sin(z / 97.0f + ph) + 14 * std::sin(z / 41.0f + ph * 1.7f) + (fbm(z / 220.0f, 3.5f, seed + 7, 3) - 0.5f) * 60;
-}
-static float riverHalfWidth(float z, uint32_t seed) { return 4.0f + 2.5f * vnoise(z / 60.0f, 9.1f, seed + 11); }
-
+#ifndef CONT_AMP
+#define CONT_AMP 420.0f
+#define CONT_BIAS 0.43f
+#endif
 float Gen::landBase(float x, float z) const {
     // Continentalness: broad swells a few kilometres across; where they sink below 0 the sea comes in.
     // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
-    float b = -32 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
+    // Continents tens of kilometres across, with ragged coasts (the finer octaves) and warped so they
+    // aren't round; the sea between them is broad ocean, with inland seas and offshore islands here and there.
+    float wx = x + (fbm(x / 5000.0f, z / 5000.0f, seed + 52, 2) - 0.5f) * 4000;
+    float wz = z + (fbm(x / 5000.0f + 6.1f, z / 5000.0f, seed + 53, 2) - 0.5f) * 4000;
+    float b = -32 + (fbm(wx / 8000.0f, wz / 8000.0f, seed + 51, 5) - CONT_BIAS) * CONT_AMP;
     if (b > 40) b = 40 + (b - 40) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     return b;
-}
-
-float Gen::riverLevel(float z) const {
-    // The river runs a few blocks under the lowland it crosses, never below the sea; whole blocks, so it falls in steps.
-    return std::floor(std::max((float)SEA, landBase(riverX(z), z) - 6));
 }
 
 // Uplift: mountain belts (0..1, 1 on a belt's main crest line). Ranges run as long connected belts along the
@@ -76,6 +73,42 @@ static float upliftAt(const Gen& g, float x, float z) {
     float belt = 1 - smoothstepf(0, width, dist);
     float active = smoothstepf(0.3f, 0.45f, fbm(x / 9000.0f, z / 9000.0f, g.seed + 62, 2));  // not every belt is raised
     return belt * active;
+}
+
+// Rivers: a network along the zero lines of two noise fields, main rivers a few kilometres apart and smaller
+// streams between them (in patches, so they start and end). Each rises in the hills at the foot of the
+// mountains (it tapers out where uplift climbs) and runs on to the sea or into another river. The water sits a
+// few blocks under the lowland it crosses (the continental base at its centre line), so it falls toward the sea.
+static float riverField(float x, float z, uint32_t s, float scale) { return fbm(x / scale, z / scale, s, 4) - 0.5f; }
+Gen::River Gen::river(float x, float z) const {
+    River best{1e9f, 0, (float)SEA, x, z, 1, 0};
+    float strength = -1;  // (worked out only near a line: uplift is dear)
+    for (int k = 0; k < 2; k++) {
+        float scale = k ? 1300.0f : 3200.0f;
+        uint32_t s = seed + (k ? 311 : 301);
+        float f = riverField(x, z, s, scale);
+        if (std::fabs(f) > 0.03f) continue;  // (quick reject: far from this field's line)
+        if (strength < 0) strength = 1 - smoothstepf(0.12f, 0.4f, upliftAt(*this, x, z));
+        if (strength <= 0) return best;
+        float gx = (riverField(x + 2, z, s, scale) - riverField(x - 2, z, s, scale)) / 4;
+        float gz = (riverField(x, z + 2, s, scale) - riverField(x, z - 2, s, scale)) / 4;
+        float G = std::sqrt(gx * gx + gz * gz);
+        if (G < 1e-7f) continue;
+        float sd = f / G;  // signed distance to the line, in blocks
+        float hw = k ? (2.5f + 1.5f * vnoise(x / 80.0f, z / 80.0f, seed + 313)) *
+                           smoothstepf(0.45f, 0.6f, vnoise(x / 1500.0f, z / 1500.0f, seed + 315))
+                     : 4.5f + 3.5f * vnoise(x / 90.0f, z / 90.0f, seed + 303);
+        hw *= strength;
+        if (hw < 0.5f) continue;
+        float d = std::fabs(sd);
+        if (d - hw >= best.d - best.hw) continue;
+        float sg = sd >= 0 ? 1.0f : -1.0f;
+        best.d = d; best.hw = hw; best.strength = strength;
+        best.nx = sg * gx / G; best.nz = sg * gz / G;
+        best.cx = x - best.nx * d; best.cz = z - best.nz * d;
+        best.level = std::floor(std::max((float)SEA, landBase(best.cx, best.cz) - 6));
+    }
+    return best;
 }
 
 // Height above the lowland base from hills and mountain ridges (before the river valley is cut).
@@ -228,7 +261,7 @@ static Lake lakeIn(const Gen& g, int cx, int cz) {
     l.z = cz * 700 + 170 + rnd(cx, cz, g.seed + 162) * 360;
     float pl = plainsAt(g, l.x, l.z);
     l.ok = rnd(cx, cz, g.seed + 163) < 0.45f + 0.4f * pl && 
-           std::fabs(l.x - g.riverX(l.z)) > 260;
+           g.river(l.x, l.z).d > 220;
     if (l.ok) {
         l.r = 45 + rnd(cx, cz, g.seed + 164) * 105;
         l.depth = 4 + rnd(cx, cz, g.seed + 165) * 10;
@@ -268,12 +301,14 @@ float Gen::height(float x, float z) const {
         if (q < 0.85f) base = std::min(base, lk.level - 1 - lk.depth * smoothstepf(0.85f, 0.15f, q));
         else base = std::max(base, lk.level + 1.0f);
     }
-    float lvl = riverLevel(z);
-    float d = std::fabs(x - riverX(z)), hw = riverHalfWidth(z, seed);
-    if (d < hw) return lvl - 1.5f - (1 - d / hw) * 2.0f;
+    River r = river(x, z);
+    if (r.d > r.hw + 40 + relief * 0.8f) return base;
+    float lvl = r.level, d = r.d, hw = r.hw;
+    if (d < hw) return lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength);
     float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 0.8f;
-    // erosion: the valley widens where the river cuts through high ground (benches, not walls)
-    float t = smoothstepf(hw, hw + 30 + relief * 0.8f, d);
+    // erosion: the valley widens where the river cuts through high ground (benches, not walls); toward its
+    // source in the hills it fades out
+    float t = std::max(smoothstepf(hw, hw + 30 + relief * 0.8f, d), 1 - r.strength);
     return lerpf(bank, base, t);  // lower land beside the river floods to its level (see waterTop)
 }
 
@@ -281,10 +316,8 @@ int Gen::waterTop(int x, int z, int ground) const {
     int wt = ground < SEA ? SEA : YMIN - 1;
     Lake lk;
     if (lakeReach(*this, (float)x, (float)z, lk) < 1.0f && ground < lk.level) wt = std::max(wt, (int)lk.level);
-    if (std::fabs(x - riverX((float)z)) < riverHalfWidth((float)z, seed) + 31) {
-        int lvl = (int)riverLevel((float)z);
-        if (ground < lvl) wt = std::max(wt, lvl);
-    }
+    River r = river((float)x, (float)z);
+    if (r.d < r.hw + 31 && r.hw >= 1.0f && ground < (int)r.level) wt = std::max(wt, (int)r.level);
     return wt;
 }
 
@@ -321,8 +354,10 @@ int Gen::biome(float x, float z, float h) const {
 }
 
 void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const {
-    float d = std::fabs(x - riverX((float)z)), hw = riverHalfWidth((float)z, seed);
-    bool under = water > h, shore = !under && h <= std::max((float)SEA, riverLevel((float)z)) + 1 && (h <= SEA + 1 || d < hw + 32);
+    bool under = water > h, shore = !under && (h <= SEA + 1 || [&] {
+        River r = river((float)x, (float)z);
+        return r.d < r.hw + 32 && h <= std::max((float)SEA, r.level) + 1;
+    }());
     int bi = biome((float)x, (float)z, (float)h);
     soil = 3 + (int)(rnd(x, z, seed + 19) * 2);
     if (under) {
@@ -441,46 +476,65 @@ static uint8_t oreAt(const Gen& g, int x, int y, int z, int depth, uint8_t host)
     return e < 1.0f ? ore : host;
 }
 
-// The spawn: on the river's bank (water, flint and clay close by), at the first place along it, outward from
-// z = 0, that is temperate (meadow, forest or heath), between Y 10 and 100, and flat or hilly (no more than
-// 120 of relief within 100 blocks). Remembered per seed.
-static int spawnZ(const Gen& g) {
+// The spawn: on a river's bank (water, flint and clay close by), at the nearest place to 0,0 that is temperate
+// (meadow, forest or heath), between Y 10 and 100, and flat or hilly (no more than 120 of relief within 100
+// blocks). The starter clay is on the same bank a few steps downstream. Remembered per seed.
+struct SpawnSite { int x, z, clayX, clayZ; };
+static SpawnSite spawnSite(const Gen& g) {
     static thread_local uint32_t cachedSeed = 0;
-    static thread_local int cachedZ = 0;
     static thread_local bool cached = false;
-    if (cached && cachedSeed == g.seed) return cachedZ;
-    int found = 0;
-    for (int i = 0; i < 1200; i++) {
-        int z = (i & 1 ? -1 : 1) * (i / 2) * 48;
-        float x = g.riverX((float)z) + riverHalfWidth((float)z, g.seed) + 6;
-        float h = g.height(x, (float)z);
-        if (h < 10 || h > 100) continue;
-        int bi = g.biome(x, (float)z, h);
-        if (bi != BI_MEADOW && bi != BI_FOREST && bi != BI_HEATH) continue;
-        float mx = h, mn = h;
-        for (int k = 0; k < 8; k++) {
-            float hh = g.height(x + 100 * std::cos(k * 0.785f), z + 100 * std::sin(k * 0.785f));
-            mx = std::max(mx, hh); mn = std::min(mn, hh);
+    static thread_local SpawnSite site;
+    if (cached && cachedSeed == g.seed) return site;
+    site = {0, 0, 3, 3};
+    // rings of points outward from 0,0; each one near a river steps to that river's bank
+    for (int ring = 0; ring < 160; ring++) {
+        int n = ring == 0 ? 1 : ring * 8;
+        bool done = false;
+        for (int k = 0; k < n && !done; k++) {
+            float a = k * 6.2831853f / n, rad = ring * 40.0f;
+            float px = std::cos(a) * rad, pz = std::sin(a) * rad;
+            Gen::River r = g.river(px, pz);
+            if (r.hw < 3.5f || r.d > 400) continue;
+            for (int it = 0; it < 4 && r.d > 0.5f; it++) r = g.river(r.cx, r.cz);  // (onto the line: the estimate is rough far off)
+            if (r.hw < 3.5f || r.d > 2 || r.strength < 0.95f) continue;
+            {
+                int wx = (int)std::floor(r.cx), wz = (int)std::floor(r.cz), wh = g.surface(wx, wz);
+                if (g.waterTop(wx, wz, wh) <= wh) continue;  // (open water in the channel)
+            }
+            float bx = r.cx + r.nx * (r.hw + 6), bz = r.cz + r.nz * (r.hw + 6);
+            float h = g.height(bx, bz);
+            if (h < 10 || h > 100 || h < r.level + 1) continue;
+            int bi = g.biome(bx, bz, h);
+            if (bi != BI_MEADOW && bi != BI_FOREST && bi != BI_HEATH) continue;
+            float mx = h, mn = h;
+            for (int q = 0; q < 8; q++) {
+                float hh = g.height(bx + 100 * std::cos(q * 0.785f), bz + 100 * std::sin(q * 0.785f));
+                mx = std::max(mx, hh); mn = std::min(mn, hh);
+            }
+            if (mx - mn > 120) continue;
+            // the clay: along the bank, at the water's edge on the same side
+            float tx = -r.nz, tz = r.nx;
+            Gen::River c = g.river(bx + tx * 7, bz + tz * 7);
+            if (c.hw < 2.5f || c.d > 40 || c.nx * r.nx + c.nz * r.nz < 0.5f) continue;
+            int clx = (int)std::floor(c.cx + c.nx * (c.hw + 1.5f)), clz = (int)std::floor(c.cz + c.nz * (c.hw + 1.5f));
+            if (g.surface(clx, clz) < (int)c.level) continue;
+            site = {(int)std::floor(bx), (int)std::floor(bz), clx, clz};
+            done = true;
         }
-        if (mx - mn > 120) continue;
-        found = z;
-        break;
+        if (done) break;
     }
-    cachedSeed = g.seed; cachedZ = found; cached = true;
-    return found;
+    cachedSeed = g.seed; cached = true;
+    return site;
 }
 
 v3 Gen::spawnPoint() const {
-    int z = spawnZ(*this);
-    float hw = riverHalfWidth((float)z, seed);
-    int x = (int)std::floor(riverX((float)z) + hw + 6);
-    return {x + 0.5f, (float)surface(x, z) + 1.01f, z + 0.5f};
+    SpawnSite s = spawnSite(*this);
+    return {s.x + 0.5f, (float)surface(s.x, s.z) + 1.01f, s.z + 0.5f};
 }
 
 void Gen::clayBank(int& x, int& y, int& z) const {
-    z = spawnZ(*this) + 7;
-    float hw = riverHalfWidth((float)z, seed);
-    x = (int)std::floor(riverX((float)z) + hw + 1.5f);
+    SpawnSite s = spawnSite(*this);
+    x = s.clayX; z = s.clayZ;
     y = surface(x, z);
 }
 
@@ -488,9 +542,10 @@ static int clayDepthAt(const Gen& g, int x, int z, int h, int cx, int cz) {
     // The starter bank: a 3x3 patch two blocks deep, always on the near shore a few steps from spawn.
     if (std::abs(x - cx) <= 1 && std::abs(z - cz) <= 1) return 2;
     // Other banks: patches along the shore.
-    float d = std::fabs(x - g.riverX((float)z)), hw = riverHalfWidth((float)z, g.seed);
+    Gen::River r = g.river((float)x, (float)z);
+    float d = r.d, hw = r.hw;
     float reach = 1.5f + 4.0f * vnoise(x / 13.0f, z / 13.0f, g.seed + 23);  // ragged, not a band
-    if (d >= hw - 1 && d < hw + reach && h <= g.riverLevel((float)z) + 1 &&
+    if (hw >= 1.5f && d >= hw - 1 && d < hw + reach && h <= r.level + 1 &&
         fbm(x / 9.0f, z / 9.0f, g.seed + 21, 2) + (rnd(x, z, g.seed + 25) - 0.5f) * 0.12f > 0.62f) return 2;
     return 0;
 }
@@ -507,6 +562,7 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     float p = std::min(0.8f, g.treeChance((float)t.x, (float)t.z, (float)s, leaf));  // (gaps even in thick forest)
     float sx = t.x - spawnX, sz = t.z - spawnZ;
     if (sx * sx + sz * sz < 40 * 40) p = std::max(p, 0.53f);  // wood within reach of the start
+    if (sx * sx + sz * sz < 5 * 5) p = 0;                       // (but not on the spot itself)
     t.ok = ((h >> 16) & 255) / 255.0f < p;
     if (!t.ok) return t;
     t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : 2;  // oak, birch, pine
@@ -522,8 +578,8 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     t.base = s + 1;
     if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
     if (s > 380 + (int)((h & 15) * 2)) t.ok = false;                       // treeline (ragged)
-    float d = std::fabs(t.x - g.riverX((float)t.z));
-    if (d < riverHalfWidth((float)t.z, g.seed) + 3) t.ok = false;
+    Gen::River r = g.river((float)t.x, (float)t.z);
+    if (r.d < r.hw + 3) t.ok = false;
     return t;
 }
 
@@ -547,8 +603,9 @@ void Gen::column(Chunk& c) const {
             for (int dz = -P; dz <= P; dz++)
                 for (int dx = -P; dx <= P; dx++) lowN = std::min(lowN, hs[z + P + dz][x + P + dx]);
             int wt = waterTop(wx, wz, h);
-            float d = std::fabs(wx - riverX((float)wz)), hw = riverHalfWidth((float)wz, seed);
-            bool under = wt > h, shore = !under && h <= std::max((float)SEA, riverLevel((float)wz)) + 1 && (h <= SEA + 1 || d < hw + 32);
+            River rv = river((float)wx, (float)wz);
+            float d = rv.d, hw = rv.hw;
+            bool under = wt > h, shore = !under && (h <= SEA + 1 || (d < hw + 32 && h <= std::max((float)SEA, rv.level) + 1));
             uint8_t top, sub;
             int soil;
             surfaceBlocks(wx, wz, h, slope, wt, top, sub, soil);

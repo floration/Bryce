@@ -28,7 +28,7 @@ static void testStart(uint32_t seed) {
     w.reset(seed);
     v3 sp = w.gen.spawnPoint();
     int sx = (int)std::floor(sp.x), sz = (int)std::floor(sp.z), sy = (int)std::floor(sp.y);
-    CHECK(sy > w.gen.riverLevel(sp.z) && sy > SEA);          // on dry land, above the river
+    CHECK(sy > w.gen.river(sp.x, sp.z).level && sy > SEA);          // on dry land, above the river
     CHECK(!w.solid(sx, sy, sz) && !w.solid(sx, sy + 1, sz));  // room to stand
     CHECK(w.solid(sx, sy - 1, sz));
     float water = nearest(w, sx, sz, 24, B_WATER), clay = nearest(w, sx, sz, 24, B_CLAY);
@@ -46,8 +46,8 @@ static void testStart(uint32_t seed) {
     // the clay is reachable from the surface (not under water)
     int cx, cy, cz;
     w.gen.clayBank(cx, cy, cz);
-    CHECK(w.get(cx, cy, cz) == B_CLAY && cy >= w.gen.riverLevel((float)cz));
-    printf("  spawn y %d, river level %.0f\n", sy, w.gen.riverLevel(sp.z));
+    CHECK(w.get(cx, cy, cz) == B_CLAY && cy >= w.gen.river((float)cx, (float)cz).level);
+    printf("  spawn %.0f %d %.0f, river level %.0f\n", sp.x, sy, sp.z, w.gen.river(sp.x, sp.z).level);
 }
 
 static void testSaveLoad() {
