@@ -121,6 +121,23 @@ int g_weatherForce = -1;  // F7 cycles a forced weather for testing; -1 = natura
 const char* g_weatherName = "Mixed";
 
 float g_rain = 0, g_storm = 0, g_overcast = 0;
+float g_localRain = 0.5f, g_localWind = 0.5f;  // the world's rain and wind layers where the player is (app.cpp sets them)
+// Today's weather for a 5-minute slot: a hash, weighted by the local rainfall (wet country: more overcast, rain
+// and storms; dry country: mostly clear and fair) and wind (windy country: more storms and broken cloud)
+static int pickWeather(long long k) {
+    float r = g_localRain, w = g_localWind, wt[WEATHER_COUNT], tot = 0;
+    for (int i = 0; i < WEATHER_COUNT; i++) {
+        float x = 1;
+        if (i == 0 || i == 1) x = lerpf(2.2f, 0.35f, r);       // clear, fair
+        if (i == 4 || i == 5) x = lerpf(0.15f, 2.6f, r);      // overcast, rain
+        if (i == 6) x = lerpf(0.05f, 1.6f, r) * lerpf(0.6f, 1.6f, w);  // thunderstorm
+        if (i == 7 || i == 8) x = lerpf(0.8f, 1.4f, w);       // mixed, variety
+        wt[i] = x; tot += x;
+    }
+    float u = (hash3((int)k, 17, 5) % 10000) / 10000.0f * tot;
+    for (int i = 0; i < WEATHER_COUNT; i++) { if (u < wt[i]) return i; u -= wt[i]; }
+    return WEATHER_COUNT - 1;
+}
 static void weatherMults(double t, float cover[10], float dens[10]) {
     const double SEG = 300.0, BLEND = 90.0;  // a new weather every 5 minutes, blended over 1.5 minutes
     int a, b;
@@ -128,8 +145,8 @@ static void weatherMults(double t, float cover[10], float dens[10]) {
     if (g_weatherForce >= 0) { a = b = g_weatherForce; f = 1; }
     else {
         long long k = (long long)std::floor(t / SEG);
-        a = (int)(hash3((int)(k - 1), 17, 5) % WEATHER_COUNT);
-        b = (int)(hash3((int)k, 17, 5) % WEATHER_COUNT);
+        a = pickWeather(k - 1);
+        b = pickWeather(k);
         f = clampf((float)((t - k * SEG) / BLEND), 0, 1);
     }
     float s = (float)(f * f * (3 - 2 * f));

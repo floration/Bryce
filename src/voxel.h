@@ -89,6 +89,8 @@ struct Gen {
     // point and the unit direction from it toward the point; d is huge where there is none.
     struct River { float d, hw, level, cx, cz, nx, nz; float strength = 1; };
     River river(float x, float z) const;
+    float rainfall(float x, float z) const;   // yearly rain here 0..1 (climate, windward slopes, forests feeding it)
+    float windiness(float x, float z) const;  // how windy 0..1 (coasts, high ground, big forests' storms)
     static void lodCell(int cell);  // this thread samples for far terrain at this cell size (0: full detail); rivers drop out when coarse
     // Tectonics at a point: distance to the nearest plate edge, how the plates meet there, and what that makes.
     struct Tect {
@@ -112,7 +114,7 @@ struct Gen {
     void clayBank(int& x, int& y, int& z) const;   // the guaranteed starter clay patch near spawn
     // The world-gen fields at a point, for maps: continentalness (lowland base height), uplift 0..1, plains 0..1,
     // temperature, moisture, biome, ground height and water surface (< ground: dry).
-    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; float erosion, weird, volcanism; int weirdKind; float age; float veg, salt, ph, soil; };
+    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; float erosion, weird, volcanism; int weirdKind; float age; float veg, salt, ph, soil, rain, wind; };
     Fields fields(float x, float z) const;
 };
 

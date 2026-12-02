@@ -2080,6 +2080,31 @@ bool GenKnobs::operator==(const GenKnobs& o) const {
     return true;
 }
 
+// Rain (0..1, yearly rainfall): the climate's moisture, more on slopes facing the wind (air rising over high
+// ground), and fed back by the forests themselves (trees breathe out water, so lush land rains more: the
+// rainforests make their own rain). Wind (0..1): exposed coasts and open sea, high ground, and the gusty storms
+// over big wet forests; a noise of its own for gusty districts. For the weather to read where the player is.
+float Gen::rainfall(float x, float z) const {
+    float h = height(x, z), T, M;
+    climateAt(*this, x, z, h, T, M);
+    float wa = (vnoise(x / 40000.0f, z / 40000.0f, seed + 251) - 0.5f) * 1.6f;  // (the same wind as the rain shadow)
+    float wx = -std::cos(wa), wz = -std::sin(wa);
+    float upwind = landBase(x + wx * 600, z + wz * 600) + tect(x + wx * 600, z + wz * 600).uplift * k.mount_height;
+    float here = std::max(0.0f, landBase(x, z)) + tect(x, z).uplift * k.mount_height;
+    float rise = smoothstepf(20, 220, here - upwind);
+    float v = 0.12f + 0.75f * M + 0.3f * (vegAt(*this, x, z, h) - 0.45f) + 0.25f * rise
+            + (fbm(x / 5000.0f, z / 5000.0f, seed + 396, 2) - 0.5f) * 0.2f;
+    return clampf(v, 0, 1);
+}
+float Gen::windiness(float x, float z) const {
+    float h = height(x, z), sea;
+    wetAt(*this, x, z, &sea);
+    float v = 0.2f + 0.35f * smoothstepf(0.25f, 0.85f, sea) + 0.4f * smoothstepf(120, 600, std::max(h, (float)SEA))
+            + 0.15f * smoothstepf(0.65f, 0.95f, vegAt(*this, x, z, h))
+            + (fbm(x / 3000.0f, z / 3000.0f, seed + 397, 2) - 0.5f) * 0.3f;
+    return clampf(v, 0, 1);
+}
+
 Gen::Fields Gen::fields(float x, float z) const {
     Fields f;
     f.cont = landBase(x, z);
@@ -2100,5 +2125,7 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.salt = saltAt(*this, x, z, f.height);
     f.ph = phAt(*this, x, z, f.height);
     f.soil = soilAt(*this, x, z, f.height);
+    f.rain = rainfall(x, z);
+    f.wind = windiness(x, z);
     return f;
 }

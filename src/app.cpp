@@ -231,6 +231,15 @@ static void frame(float dt) {
     v3 sunDir = norm({std::cos(ph) * 0.85f, std::sin(ph), -0.35f});
     v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
     float night = 1.0f - smoothstepf(-0.12f, 0.12f, sunDir.y);
+    {   // the rain and wind layers where the player is, for the weather (sampled now and then: it changes slowly)
+        extern float g_localRain, g_localWind;
+        static double lastAt = -1e9;
+        if (std::fabs(g_time - lastAt) > 10) {
+            lastAt = g_time;
+            g_localRain = W.gen.rainfall((float)g_eye.x, (float)g_eye.z);
+            g_localWind = W.gen.windiness((float)g_eye.x, (float)g_eye.z);
+        }
+    }
     computeSky(U, sunDir, moonDir, night, (float)g_eye.y, g_time + 330.0);  // +330 s: a new world starts in fair weather
     extern float g_overcast;
     U.sun = V4(sunDir.y > 0 ? sunDir : moonDir, 0);
