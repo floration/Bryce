@@ -987,8 +987,8 @@ static float landAt(const Gen& g, float x, float z, float* reliefOut = nullptr) 
     float fl = flatsAt(g, x, z, pl);
     if (fl > 0) {
         float mountAdd = g.tect(x, z).uplift * g.k.mount_height;
-        float keep = 1 - 0.93f * fl * (1 - smoothstepf(20, 120, mountAdd));
-        swell = lerpf(swell, 22 * pl + (fbm(x / 400.0f, z / 400.0f, g.seed + 391, 2) - 0.5f) * 8, 1 - keep);
+        float keep = 1 - 0.985f * fl * (1 - smoothstepf(20, 120, mountAdd));
+        swell = lerpf(swell, 22 * pl + (fbm(x / 700.0f, z / 700.0f, g.seed + 391, 2) - 0.5f) * 6, 1 - keep);
         relief *= keep;
         // (the base land is evened out too: averaged over a few hundred blocks, its small rises smoothed away)
         if (lb > 0) lb = lerpf(lb, std::max(lbSmooth(g, x, z), 2.0f), fl * (1 - smoothstepf(20, 120, mountAdd)));

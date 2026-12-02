@@ -67,7 +67,7 @@
     K(hill_country, 1.0f, 0.0f, 2.0f)         /* rolling hill districts between the plains */          \
     K(plains_scale, 2600.0f, 1200.0f, 5000.0f) /* variety in the plate interiors */                   \
     K(plains_flatten, 0.9f, 0.5f, 1.0f)        /* how flat plains get */                              \
-    K(flats, 2.0f, 0.0f, 3.0f)                /* how much open flat building ground */ \
+    K(flats, 3.0f, 0.0f, 3.0f)                /* how much open flat building ground */ \
     K(flats_scale, 4000.0f, 1500.0f, 9000.0f)  /* size of open-flat districts */ \
     /* rivers and lakes */                                                                             \
     K(river_main_scale, 3200.0f, 1500.0f, 6000.0f)                                                     \
