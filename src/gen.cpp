@@ -921,6 +921,29 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     return base;
 }
 
+// The base land averaged over a few hundred blocks (on a 128-block grid of cached nodes, blended)
+static float lbSmooth(const Gen& g, float x, float z) {
+    struct Slot { int ix = INT32_MIN, iz = 0; uint32_t key = 0; float v = 0; };
+    static thread_local Slot cache[1024];
+    const float G = 128, R = 260;
+    float fx = x / G, fz = z / G;
+    int ix = (int)std::floor(fx), iz = (int)std::floor(fz);
+    fx -= ix; fz -= iz;
+    float v[4];
+    for (int c = 0; c < 4; c++) {
+        int nx = ix + (c & 1), nz = iz + (c >> 1);
+        Slot& s = cache[((uint32_t)nx * 0x9E3779B1u ^ (uint32_t)nz * 0x85EBCA77u) >> 22];
+        if (s.ix != nx || s.iz != nz || s.key != g.key()) {
+            float px = nx * G, pz = nz * G;
+            s.v = (g.landBase(px, pz) * 2 + g.landBase(px + R, pz) + g.landBase(px - R, pz) + g.landBase(px, pz + R) + g.landBase(px, pz - R)
+                   + g.landBase(px + R * 0.7f, pz + R * 0.7f) + g.landBase(px - R * 0.7f, pz - R * 0.7f)
+                   + g.landBase(px + R * 0.7f, pz - R * 0.7f) + g.landBase(px - R * 0.7f, pz + R * 0.7f)) / 10;
+            s.ix = nx; s.iz = nz; s.key = g.key();
+        }
+        v[c] = s.v;
+    }
+    return lerpf(lerpf(v[0], v[1], fx), lerpf(v[2], v[3], fx), fz);
+}
 // Open flats (0..1)
 static float flatsAt(const Gen& g, float x, float z, float pl) {
     float s = g.k.flats_scale * g.k.world_scale;
@@ -943,20 +966,14 @@ static float landAt(const Gen& g, float x, float z, float* reliefOut = nullptr) 
         swell = lerpf(swell, 22 * pl + (fbm(x / 400.0f, z / 400.0f, g.seed + 391, 2) - 0.5f) * 8, 1 - keep);
         relief *= keep;
         // (the base land is evened out too: averaged over a few hundred blocks, its small rises smoothed away)
-        if (lb > 0) {
-            float R = 260;
-            float avg = (lb * 2 + g.landBase(x + R, z) + g.landBase(x - R, z) + g.landBase(x, z + R) + g.landBase(x, z - R)
-                         + g.landBase(x + R * 0.7f, z + R * 0.7f) + g.landBase(x - R * 0.7f, z - R * 0.7f)
-                         + g.landBase(x + R * 0.7f, z - R * 0.7f) + g.landBase(x - R * 0.7f, z + R * 0.7f)) / 10;
-            lb = lerpf(lb, std::max(avg, 2.0f), fl * (1 - smoothstepf(20, 120, mountAdd)));
-        }
+        if (lb > 0) lb = lerpf(lb, std::max(lbSmooth(g, x, z), 2.0f), fl * (1 - smoothstepf(20, 120, mountAdd)));
     }
     return cutsAt(g, x, z, lb, lb + swell + relief);
 }
 
 // Lakes above the sea: one per 700-block cell where it fits (lowland and plains mostly), an irregular basin
 // 45-150 across whose level is just under the lowest point of its rim, so the shore is level and holds.
-struct Lake { bool ok; float x, z, r, level, depth; bool lava; };
+struct Lake { bool ok; float x, z, r, level, depth; bool lava; float ca, sa, el, lob, lr; };  // (shape: axis, stretch, second lobe)
 static Lake lakeIn(const Gen& g, int cx, int cz) {
     struct Slot { int cx, cz; uint32_t seed; Lake l; bool used; };
     static thread_local Slot cache[256];
@@ -970,13 +987,22 @@ static Lake lakeIn(const Gen& g, int cx, int cz) {
            g.river(l.x, l.z).d > 220;
     if (l.ok) {
         l.r = 45 + rnd(cx, cz, g.seed + 164) * 105;
+        // shape: stretched along an axis, often with a second lobe (kidney, peanut, long finger lakes)
+        float an = rnd(cx, cz, g.seed + 168) * 6.2832f;
+        l.ca = std::cos(an); l.sa = std::sin(an);
+        l.el = 1 + rnd(cx, cz, g.seed + 169) * rnd(cx, cz, g.seed + 170) * 1.6f;
+        l.lob = rnd(cx, cz, g.seed + 171) < 0.6f ? (0.5f + 0.5f * rnd(cx, cz, g.seed + 172)) * (rnd(cx, cz, g.seed + 173) < 0.5f ? 1 : -1) : 0;
+        l.lr = 0.45f + 0.35f * rnd(cx, cz, g.seed + 174);
         l.depth = 4 + rnd(cx, cz, g.seed + 165) * 10;
         float relief;
         float c = landAt(g, l.x, l.z, &relief);
         float rim = 1e9f;
         for (int k = 0; k < 16; k++) {
-            float a = k * 0.3927f;
-            rim = std::min(rim, landAt(g, l.x + std::cos(a) * l.r * 1.1f, l.z + std::sin(a) * l.r * 1.1f));
+            float a = k * 0.3927f, ca = std::cos(a), sa = std::sin(a);
+            // (around the stretched shape: further out along its long axis)
+            float along = std::fabs(ca * l.ca + sa * l.sa);
+            float R = l.r * 1.15f * (1 + along * (std::sqrt(l.el) - 1 + std::fabs(l.lob) * 0.8f));
+            rim = std::min(rim, landAt(g, l.x + ca * R, l.z + sa * R));
         }
         l.level = std::floor(rim) - 1;
         // only where it makes a basin: lowish ground, not a mountainside, above the sea
@@ -988,14 +1014,35 @@ static Lake lakeIn(const Gen& g, int cx, int cz) {
     return l;
 }
 // How far into the lake's basin a point is (< 1 inside its shore), or a big number.
+static float lakeReach1(const Gen& g, const Lake& l, float x, float z) {
+    float dx = x - l.x, dz = z - l.z;
+    float ext = l.r * (1.5f * std::sqrt(l.el) + std::fabs(l.lob) * 0.8f + 0.6f);
+    if (dx * dx + dz * dz > ext * ext) return 1e9f;
+    // a ragged, wandering shore: the point is warped, the edge pushed in and out at a few scales
+    dx += (fbm(x / 70.0f, z / 70.0f, g.seed + 175, 2) - 0.5f) * l.r * 0.5f;
+    dz += (fbm(x / 70.0f + 4.1f, z / 70.0f, g.seed + 176, 2) - 0.5f) * l.r * 0.5f;
+    float u = dx * l.ca + dz * l.sa, v = -dx * l.sa + dz * l.ca;
+    float se = std::sqrt(l.el);
+    float q = std::sqrt((u / se) * (u / se) + (v * se) * (v * se)) / l.r;
+    if (l.lob != 0) {
+        float u2 = u - l.lob * l.r * se * 0.9f;
+        q = std::min(q, std::sqrt(u2 * u2 + v * v * 1.3f) / (l.r * l.lr * 1.3f));
+    }
+    return q / (0.78f + 0.3f * fbm(x / 38.0f, z / 38.0f, g.seed + 166, 3) + 0.1f * vnoise(x / 11.0f, z / 11.0f, g.seed + 177));
+}
 static float lakeReach(const Gen& g, float x, float z, Lake& out) {
     int cx = (int)std::floor(x / 700.0f), cz = (int)std::floor(z / 700.0f);
-    out = lakeIn(g, cx, cz);
-    if (!out.ok) return 1e9f;
-    float dx = x - out.x, dz = z - out.z;
-    float d2 = dx * dx + dz * dz, R = out.r * 1.25f;
-    if (d2 > R * R * 1.4f) return 1e9f;
-    return std::sqrt(d2) / (out.r * (0.78f + 0.4f * vnoise(x / 45.0f, z / 45.0f, g.seed + 166)));
+    float best = 1e9f;
+    // (this cell's lake and its neighbours', since a stretched lake can reach over the cell edge)
+    for (int j = cz - 1; j <= cz + 1; j++)
+        for (int i = cx - 1; i <= cx + 1; i++) {
+            Lake l = lakeIn(g, i, j);
+            if (!l.ok) continue;
+            float q = lakeReach1(g, l, x, z);
+            if (q < best) { best = q; out = l; }
+        }
+    if (best >= 1e9f) out.ok = false;
+    return best;
 }
 
 // Canyon country: how far the tableland is lifted here (0 outside it)
@@ -1491,17 +1538,37 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     float sx = t.x - spawnX, sz = t.z - spawnZ;
     if (sx * sx + sz * sz < 40 * 40) p = std::max(p, 0.53f);  // wood within reach of the start
     if (sx * sx + sz * sz < 5 * 5) p = 0;                       // (but not on the spot itself)
-    t.ok = ((h >> 16) & 255) / 255.0f < p;
+    float roll = ((h >> 16) & 255) / 255.0f;
+    if (p < 0.3f && roll < 0.32f && roll >= p && s > SEA + 1) {
+        // a green strip along rivers and streams, even through dry country (not on bare rock or in the cold)
+        Gen::River rv = g.river((float)t.x, (float)t.z);
+        if (rv.hw >= 0.8f && rv.d < rv.hw + 30) {
+            float T2, M2;
+            climateAt(g, (float)t.x, (float)t.z, (float)s, T2, M2);
+            p = std::max(p, 0.32f * smoothstepf(rv.hw + 30, rv.hw + 6, rv.d) * smoothstepf(0.2f, 0.35f, T2) * (1 - bareAt(g, (float)t.x, (float)t.z, (float)s)));
+        }
+    }
+    t.ok = roll < p;
     if (!t.ok) return t;
+    float tv = rnd(t.x, t.z, g.seed + 79);
+    // the lusher the land, the more mixed the woods: other kinds of tree among the main one (no pines in the warm)
+    float veg = vegAt(g, (float)t.x, (float)t.z, (float)s), T, M;
+    climateAt(g, (float)t.x, (float)t.z, (float)s, T, M);
+    if (leaf != B_MUSH_CAP_RED && rnd(t.x, t.z, g.seed + 84) < 0.45f * smoothstepf(0.55f, 0.9f, veg)) {
+        float k = rnd(t.x, t.z, g.seed + 85);
+        leaf = k < 0.45f ? B_LEAVES : k < 0.75f || T > 0.55f ? B_BIRCH_LEAVES : B_NEEDLES;
+    }
     t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : 2;  // oak, birch, pine
     t.leaf = leaf;
-    // some birches turning (in patches), and every so often a big tree: a tall spruce or a broad oak
-    float tv = rnd(t.x, t.z, g.seed + 79);
     // (autumn colours come with the seasons later, not from generation)
     if (leaf == B_MUSH_CAP_RED) { t.kind = 3; t.leaf = tv < 0.55f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN; }
-    t.size = (t.kind != 1 && t.kind != 3 && tv > 0.82f) ? 1 : 0;
+    // big trees: a tall spruce or a broad oak, more of them the lusher it is; in the lushest warm, wet land
+    // (rainforest) giants stand over the canopy
+    t.size = (t.kind != 1 && t.kind != 3 && tv > lerpf(0.86f, 0.6f, smoothstepf(0.6f, 0.92f, veg))) ? 1 : 0;
+    if (t.size && t.kind == 0 && veg > 0.82f && T > 0.5f && tv > 0.8f) t.size = 2;
     t.trunk = 4 + (int)((h >> 24) % 3) + (t.kind == 2 ? 2 : 0);
     if (t.size) t.trunk += t.kind == 2 ? 6 + (int)((h >> 28) % 6) : 3;
+    if (t.size == 2) t.trunk = 15 + (int)((h >> 26) % 9);
     if (t.kind == 3) t.trunk = 5 + (int)((h >> 24) % 7);  // giant mushroom stem
     t.base = s + 1;
     if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
@@ -1659,8 +1726,8 @@ void Gen::column(Chunk& c) const {
         c.maxTop = std::max(c.maxTop, wy);
         if (opaqueBlock(b)) c.skyTop[lz * CS + lx] = std::max(c.skyTop[lz * CS + lx], wy);
     };
-    for (int cz = fdiv(z0 - 5, 7); cz <= fdiv(z0 + CS + 5, 7); cz++)
-        for (int cx = fdiv(x0 - 5, 7); cx <= fdiv(x0 + CS + 5, 7); cx++) {
+    for (int cz = fdiv(z0 - 7, 7); cz <= fdiv(z0 + CS + 7, 7); cz++)
+        for (int cx = fdiv(x0 - 7, 7); cx <= fdiv(x0 + CS + 7, 7); cx++) {
             TreeSpot t = treeIn(*this, cx, cz, spawnX, spawnZ);
             if (!t.ok) continue;
             int base = t.base;
@@ -1685,6 +1752,24 @@ void Gen::column(Chunk& c) const {
             uint8_t log = t.kind == 0 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : B_PINE_LOG;
             uint8_t leaf = t.leaf;
             int top = base + t.trunk;
+            if (t.size == 2) {  // a giant: a 2x2 trunk, bare to high up, a broad flat crown in uneven tiers, buttress roots
+                for (int y = top - 5; y <= top + 2; y++) {
+                    int r = y >= top + 1 ? 3 : y >= top - 1 ? 5 : y >= top - 3 ? 4 : 2;
+                    for (int dz = -r; dz <= r + 1; dz++)
+                        for (int dx = -r; dx <= r + 1; dx++) {
+                            float ex = dx - 0.5f, ez = dz - 0.5f;
+                            if (ex * ex + ez * ez > r * r + 0.5f) continue;
+                            if (rnd(t.x + dx * 7, y * 13 + dz, seed + 96) < 0.12f) continue;  // (ragged)
+                            put(t.x + dx, y, t.z + dz, leaf, false);
+                        }
+                }
+                for (int y = base - 1; y < top; y++)
+                    for (int q = 0; q < 4; q++) put(t.x + (q & 1), y, t.z + (q >> 1), log, true);
+                static const int BR[4][2] = {{-1, 0}, {2, 1}, {1, -1}, {0, 2}};
+                for (int q = 0; q < 4; q++)
+                    if (rnd(t.x, t.z, seed + 97 + q) < 0.7f) put(t.x + BR[q][0], base, t.z + BR[q][1], log, true);
+                continue;
+            }
             if (t.kind == 2) {  // pine: stacked rings narrowing upwards (a big spruce: wider, from higher up)
                 for (int y = base + (t.size ? 4 : 2); y <= top + 1; y++) {
                     int r = std::max(0, (top + 1 - y) / (t.size ? 3 : 2) + ((y & 1) ? 0 : -1));
