@@ -18,11 +18,13 @@ void main() {
     float cell = float(2u << ((pk >> 20) & 7u));
     vec2 uv = face == 0u ? pos.xz : face == 1u ? vec2(pos.x, -pos.y) : vec2(pos.z, -pos.y);
     float shade = face == 0u ? 1.0 : face == 1u ? 0.8 : 0.6;
+    float sgn = ((pk >> 23) & 1u) != 0u ? -1.0 : 1.0;
+    vec3 n = face == 0u ? vec3(0.0, 1.0, 0.0) : face == 1u ? vec3(0.0, 0.0, sgn) : vec3(sgn, 0.0, 0.0);
     float day = u.lightInfo.z;
     float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - 15.0 * day), 1.6);
     vec3 tint = mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     float v = var == 3u ? 0.7 : 0.94 + 0.05 * float(var);  // (3: water, a little deeper)
-    wc = tint * (bright * pow(shade, 1.5) * 1.2 * v);  // as terrain.vert lights block faces
+    wc = tint * (bright * pow(shade, 1.5) * 1.2 * v) * sunShade(n, 1.0);  // as terrain.vert lights block faces
     wp = pos;
     wn = vec3(0.0, 1.0, 0.0);
     tuv = vec3(uv / cell, tile + 1.0);

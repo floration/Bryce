@@ -252,6 +252,14 @@ vec3 fogColor(vec3 d) {
     return c + u.sunCol.rgb * pow(s, 8.0) * 0.25 * step(0.0, u.sunDir.y);
 }
 
+// Sun-angle shading on top of the classic face shades: faces turned to the sun a little brighter, faces turned
+// away darker, in daylight and only as far as the sky reaches the face (sky 0..1), so big slopes read in relief.
+float sunShade(vec3 n, float sky) {
+    float day = u.lightInfo.z;
+    float ndl = dot(n, normalize(u.sun.xyz));
+    float s = 0.7 + 0.45 * max(ndl, 0.0) - 0.08 * max(-ndl, 0.0);
+    return mix(1.0, s, clamp(sky * day, 0.0, 1.0) * 0.8);
+}
 #ifdef FRAG_SHADER
 layout(set = 0, binding = 2) uniform sampler2DShadow shadowMap;
 
@@ -294,7 +302,7 @@ vec3 applyFog(vec3 col, vec3 wp) {
     float dist = length(dv);
     vec3 d = dv / max(dist, 0.001);
     float hmean = max(0.5 * (wp.y + u.cam.y), 0.0);
-    float density = u.params.y * mix(0.25, 1.0, exp(-hmean * 0.012));
+    float density = u.params.y * mix(0.4, 1.0, exp(-hmean * 0.004));  // (high ground hazes too: distant ranges read as far)
     float f = 1.0 - exp(-dist * density);
     float edge = smoothstep(u.cam.w * 0.7, u.cam.w * 0.97, dist);
     f = max(f, edge);

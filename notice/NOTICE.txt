@@ -3,6 +3,16 @@ PLAYTEST: the tall world (Y -3071 to +1024, sea at Y 0), on top of the clay-to-p
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 Quick start with the pottery stations and materials: build\Bryce.exe -pottery
 
+NEWEST: mountain ranges and lighting.
+- Mountains now form long winding ranges (belts several km long) instead of scattered patches,
+  with taller crests and rare great summits up to ~1000.
+- Terrain is shaded by sun angle (faces toward the sun brighter, away darker), on near blocks and the
+  far LOD, so big slopes read as big. Distance haze is thicker in lowlands.
+- Spawn: no start valley any more. You always start in temperate land (meadow/forest/heath),
+  Y 10-100, on flat or hilly ground, by the start river.
+- Known: the start river still runs the whole length of the world (the line at X~0). A real river
+  network is next.
+
 NEWEST: flatter land and lakes.
 - Plains: broad districts of gentle ground where the hills fade out (mountain ranges still rise through them).
   Land now splits about a third flat, a third hills, a third mountains (was ~2% flat).

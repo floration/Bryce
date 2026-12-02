@@ -15,13 +15,16 @@ void main() {
     float uu = float(pk & 31u), vv = float((pk >> 5) & 63u), tile = float((pk >> 11) & 255u);
     float sky = float((pk >> 19) & 15u), blk = float((pk >> 23) & 15u);
     uint si = (pk >> 27) & 7u;
-    float shade = si == 0u ? 1.0 : si == 1u ? 0.8 : si == 2u ? 0.6 : si == 3u ? 0.5 : 0.85;
+    // si: the face direction 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z; 6 sprites and flat cover
+    float shade = si <= 1u ? 0.6 : si == 2u ? 1.0 : si == 3u ? 0.5 : si <= 5u ? 0.8 : 0.85;
+    vec3 n = si == 0u ? vec3(1, 0, 0) : si == 1u ? vec3(-1, 0, 0) : si == 2u ? vec3(0, 1, 0) : si == 3u ? vec3(0, -1, 0) :
+             si == 4u ? vec3(0, 0, 1) : si == 5u ? vec3(0, 0, -1) : vec3(0, 1, 0);
     // Classic block light: the brighter of sky (scaled by daylight) and block light, on a 0.8^n curve.
     float day = u.lightInfo.z;
     float sl = sky * day, bl = blk;
     float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(max(sl, bl), u.lightInfo.w * 15.0)), 1.6);
     vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
-    wc = tint * (bright * pow(shade, 1.5) * 1.2);  // softer face shade than full display terms
+    wc = tint * (bright * pow(shade, 1.5) * 1.2) * sunShade(n, sky / 15.0);  // softer face shade than full display terms
     wp = pos;
     wn = vec3(0.0, 1.0, 0.0);
     tuv = vec3(uu, vv, tile + 1.0);

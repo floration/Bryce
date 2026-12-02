@@ -56,13 +56,15 @@ static inline int pidx(int x, int y, int z) { return (y * PW + z) * PW + x; }
 static std::vector<uint8_t> T, OPQ, EMIT, SKY, BLK;
 static std::vector<TVertex> VS, VC, VO, VK;  // solid faces, cut-out sprites, ore faces (ore view), cave faces (caves view)
 static std::vector<TVertex>* V = &VS;
+static int g_faceDir = -1;  // the face direction of the quads being emitted (greedy meshing), -1 unknown
 
 // One quad, packed 16 bytes a vertex (see TVertex). sky / blk: light 0..1; shade: face brightness.
 static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int tile, float uw, float vh) {
     v3 p[4] = {a, b, c, d};
     // uv: a = (0, vh), b = (0, 0), c = (uw, 0), d = (uw, vh): b-c is the top edge of the texture
     uint32_t us[4] = {0, 0, (uint32_t)uw, (uint32_t)uw}, vs[4] = {(uint32_t)vh, 0, 0, (uint32_t)vh};
-    uint32_t si = shade > 0.95f ? 0 : shade > 0.82f ? 4 : shade > 0.7f ? 1 : shade > 0.55f ? 2 : 3;
+    // face direction code (see terrain.vert): from the greedy mesher when it's set, else guessed from the shade
+    uint32_t si = g_faceDir >= 0 ? (uint32_t)g_faceDir : shade > 0.95f ? 2 : shade > 0.82f ? 6 : shade > 0.7f ? 4 : shade > 0.55f ? 0 : 3;
     uint32_t L = (uint32_t)(sky * 15 + 0.5f) << 19 | (uint32_t)(blk * 15 + 0.5f) << 23 | si << 27 | (uint32_t)(tile & 255) << 11;
     for (int i = 0; i < 4; i++) V->push_back({p[i].x, p[i].y, p[i].z, us[i] | vs[i] << 5 | L});
 }
@@ -145,6 +147,7 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                     };
                     int tile = (int)(k & 255) - 1;
                     float sky = ((k >> 8) & 15) / 15.0f, blk = ((k >> 12) & 15) / 15.0f;
+                    g_faceDir = dir;
                     float fw = (float)w, fh = (float)h;
                     if (axis == 1) {  // top / bottom: u = x, v = z
                         // wound counter-clockwise seen from outside, like the sides: the terrain pipeline culls back faces
@@ -161,6 +164,7 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
         }
     }
     at[6] = (uint32_t)(VS.size() / 4);
+    g_faceDir = -1;
 }
 
 // Which face zones of the section in grid T connect through cells that aren't opaque (flood fill).

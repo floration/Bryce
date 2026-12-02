@@ -57,8 +57,7 @@ float Gen::landBase(float x, float z) const {
     // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
     float b = -32 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
     if (b > 40) b = 40 + (b - 40) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
-    float d = std::sqrt(x * x + z * z);
-    return lerpf(std::max(b, 34.0f), b, smoothstepf(600, 1600, d));  // the start is always well inland
+    return b;
 }
 
 float Gen::riverLevel(float z) const {
@@ -66,20 +65,23 @@ float Gen::riverLevel(float z) const {
     return std::floor(std::max((float)SEA, landBase(riverX(z), z) - 6));
 }
 
-// Uplift: where mountain belts may rise (0..1), kept low around the starter valley.
+// Uplift: mountain belts (0..1, 1 on a belt's main crest line). Ranges run as long connected belts along the
+// contours of a very broad warped field, a kilometre or two wide, some of them active (raised), with lowland
+// between them; the belt's own cross-profile gives the main crest, with spurs and foothills on its flanks.
 static float upliftAt(const Gen& g, float x, float z) {
-    float u = fbm(x / 2600.0f + 13.1f, z / 2600.0f - 7.7f, g.seed + 61, 3);
-    float d = std::sqrt(x * x + z * z);
-    return u * lerpf(0.55f, 1.0f, smoothstepf(500, 1400, d));
+    float wx = x + (fbm(x / 3000.0f, z / 3000.0f, g.seed + 63, 2) - 0.5f) * 2600;
+    float wz = z + (fbm(x / 3000.0f + 8.8f, z / 3000.0f, g.seed + 64, 2) - 0.5f) * 2600;
+    float dist = std::fabs(fbm(wx / 7000.0f, wz / 7000.0f, g.seed + 61, 3) - 0.5f);
+    float width = 0.05f + 0.04f * vnoise(x / 4000.0f, z / 4000.0f, g.seed + 65);  // belts widen and narrow
+    float belt = 1 - smoothstepf(0, width, dist);
+    float active = smoothstepf(0.3f, 0.45f, fbm(x / 9000.0f, z / 9000.0f, g.seed + 62, 2));  // not every belt is raised
+    return belt * active;
 }
 
 // Height above the lowland base from hills and mountain ridges (before the river valley is cut).
-// Plains: broad districts (a few kilometres) of very low relief, where the hills fade out; the start valley's
-// surroundings are gentler too (hills about a third as high).
+// Plains: broad districts (a few kilometres) of very low relief, where the hills fade out.
 static float plainsAt(const Gen& g, float x, float z) {
-    float d = std::sqrt(x * x + z * z);
-    float pl = smoothstepf(0.33f, 0.47f, fbm(x / 2600.0f + 4.4f, z / 2600.0f - 2.2f, g.seed + 151, 2)) * smoothstepf(500, 1100, d);
-    return std::max(pl, 0.65f * (1 - smoothstepf(350, 900, d)));  // the start valley opens onto gentle ground
+    return smoothstepf(0.33f, 0.47f, fbm(x / 2600.0f + 4.4f, z / 2600.0f - 2.2f, g.seed + 151, 2));
 }
 
 static float reliefAt(const Gen& g, float x, float z, float base) {
@@ -87,22 +89,25 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     float hills = fbm(x / 300.0f, z / 300.0f, g.seed + 3, 3);
     float r = std::max(0.0f, hills - 0.47f) * 480;  // uplands and foothills, +75..300
     // mountain belts: ridged noise (sharp crests, saddles for passes) where uplift is high
-    float u = smoothstepf(0.58f, 0.72f, upliftAt(g, x, z));
+    float upl = upliftAt(g, x, z);
+    float u = smoothstepf(0.0f, 0.45f, upl);     // the mountain zone: foothills up to the flanks
+    float crest = smoothstepf(0.15f, 1.0f, upl);  // the belt's cross-profile: highest along its middle
     float mountAdd = 0;
     if (u > 0) {
         // warp the ridges so belts run in sweeping lines rather than blobs
         float wx = x + (fbm(x / 900.0f, z / 900.0f, g.seed + 71, 2) - 0.5f) * 800;
         float wz = z + (fbm(x / 900.0f + 5.3f, z / 900.0f, g.seed + 72, 2) - 0.5f) * 800;
-        float rid = 1 - std::fabs(2 * fbm(wx / 650.0f, wz / 650.0f, g.seed + 81, 3) - 1);
-        rid = rid * rid;
+        float rid = 1 - std::fabs(2 * fbm(wx / 520.0f, wz / 520.0f, g.seed + 81, 3) - 1);
+        rid = rid * rid;  // spurs and side ridges
         // some ranges are broad massifs with big shoulders rather than knife-edge ridges
         float massif = smoothstepf(0.45f, 0.65f, vnoise(x / 1700.0f, z / 1700.0f, g.seed + 87));
         float dome = smoothstepf(0.3f, 0.78f, fbm(wx / 520.0f, wz / 520.0f, g.seed + 88, 3));
         rid = lerpf(rid, dome * (0.75f + 0.25f * rid), massif * 0.7f);
         // along a crest: summits and saddles (a ridge at one height all along reads as a wall of teeth)
         float peaks = 0.45f + 0.65f * smoothstepf(0.28f, 0.78f, fbm(x / 420.0f, z / 420.0f, g.seed + 84, 2));
-        float mount = u * rid * 640 * peaks;                                                  // ranges +300..550, large ones to +750
-        mount += smoothstepf(0.74f, 0.84f, upliftAt(g, x, z)) * rid * rid * 330;     // rare great summits, +800..930
+        // the main crest from the belt's profile, the spurs and side ridges on it: ranges +300..550, big ones +750
+        float mount = (crest * (0.55f + 0.45f * rid) * 600 + u * rid * 90) * peaks;
+        mount += smoothstepf(0.85f, 1.0f, upl) * smoothstepf(0.7f, 0.9f, peaks) * rid * 300;  // rare great summits, +800..930
         // erosion: spurs and gullies down the flanks (ridged noise, stronger higher up), and rough crags, so a
         // mountainside isn't one smooth slope and its height reads
         // gullies: ridged noise, strongly warped so the flutes wander, deepening with the height of the face;
@@ -117,7 +122,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         mountAdd = mount;
         if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
     }
-    float far = smoothstepf(250, 600, std::sqrt(x * x + z * z));  // (the start keeps its gentle valley)
+    const float far = 1;  // (no special start area: the spawn is searched for instead)
     // rough uplands: ridged detail on the hills, so they aren't all smooth swells
     float up = smoothstepf(0.36f, 0.52f, hills);
     if (up > 0) r += (1 - std::fabs(2 * fbm(x / 60.0f, z / 60.0f, g.seed + 93, 2) - 1)) * 14 * up * lerpf(0.4f, 1.0f, far);
@@ -162,10 +167,9 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
 // Cuts into the land: fjords (sea inlets winding into coastal mountains), ravines (narrow, sheer, tens of blocks
 // deep) and sinkholes (round shafts; below the sea they fill as pools). Away from the start.
 static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
-    float d = std::sqrt(x * x + z * z);
-    if (d < 500) return base;
+    const float d = 1e9f;  // (no special start area)
     // fjords: where the coast meets uplift, channels along a noise contour run in from the sea
-    float fjm = smoothstepf(100, 35, lb) * smoothstepf(0.42f, 0.58f, upliftAt(g, x, z)) * smoothstepf(1200, 2200, d);
+    float fjm = smoothstepf(100, 35, lb) * smoothstepf(0.1f, 0.4f, upliftAt(g, x, z));
     if (fjm > 0) {
         float wx = x + (fbm(x / 500.0f, z / 500.0f, g.seed + 113, 2) - 0.5f) * 400;
         float wz = z + (fbm(x / 500.0f + 7.1f, z / 500.0f, g.seed + 114, 2) - 0.5f) * 400;
@@ -223,7 +227,7 @@ static Lake lakeIn(const Gen& g, int cx, int cz) {
     l.x = cx * 700 + 170 + rnd(cx, cz, g.seed + 161) * 360;
     l.z = cz * 700 + 170 + rnd(cx, cz, g.seed + 162) * 360;
     float pl = plainsAt(g, l.x, l.z);
-    l.ok = rnd(cx, cz, g.seed + 163) < 0.45f + 0.4f * pl && l.x * l.x + l.z * l.z > 700.0f * 700.0f &&
+    l.ok = rnd(cx, cz, g.seed + 163) < 0.45f + 0.4f * pl && 
            std::fabs(l.x - g.riverX(l.z)) > 260;
     if (l.ok) {
         l.r = 45 + rnd(cx, cz, g.seed + 164) * 105;
@@ -256,6 +260,7 @@ static float lakeReach(const Gen& g, float x, float z, Lake& out) {
 float Gen::height(float x, float z) const {
     float relief;
     float base = landAt(*this, x, z, &relief);
+    if (base > 900) base = 900 + (base - 900) * 0.4f;  // (summits and spires stay under about +960)
     Lake lk;
     float q = lakeReach(*this, x, z, lk);
     if (q < 1.2f) {
@@ -289,9 +294,6 @@ int Gen::waterTop(int x, int z, int ground) const {
 static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M) {
     T = 0.5f + (fbm(x / 5200.0f + 3.3f, z / 5200.0f - 1.1f, g.seed + 201, 3) - 0.5f) * 2.4f;
     M = 0.5f + (fbm(x / 3800.0f - 7.0f, z / 3800.0f + 2.0f, g.seed + 211, 3) - 0.5f) * 2.4f;
-    float w = smoothstepf(900, 2400, std::sqrt(x * x + z * z));
-    T = lerpf(0.5f, T, w);
-    M = lerpf(0.52f, M, w);
     T -= std::max(0.0f, h - 80) / 900.0f;
 }
 int Gen::biome(float x, float z, float h) const {
@@ -306,7 +308,7 @@ int Gen::biome(float x, float z, float h) const {
     if (T < 0.31f) return BI_TAIGA;
     if (T < 0.66f) {
         // mushroom woods: rare damp, mild lowland districts, away from the start
-        if (T > 0.38f && M > 0.62f && h < 220 && x * x + z * z > 2500.0f * 2500.0f &&
+        if (T > 0.38f && M > 0.62f && h < 220 &&
             vnoise(x / 900.0f, z / 900.0f, seed + 241) > 0.62f) return BI_MUSHROOM;
         if (M > 0.68f && h < 70) return BI_MARSH;
         if (M > 0.46f) return BI_FOREST;
@@ -439,14 +441,44 @@ static uint8_t oreAt(const Gen& g, int x, int y, int z, int depth, uint8_t host)
     return e < 1.0f ? ore : host;
 }
 
+// The spawn: on the river's bank (water, flint and clay close by), at the first place along it, outward from
+// z = 0, that is temperate (meadow, forest or heath), between Y 10 and 100, and flat or hilly (no more than
+// 120 of relief within 100 blocks). Remembered per seed.
+static int spawnZ(const Gen& g) {
+    static thread_local uint32_t cachedSeed = 0;
+    static thread_local int cachedZ = 0;
+    static thread_local bool cached = false;
+    if (cached && cachedSeed == g.seed) return cachedZ;
+    int found = 0;
+    for (int i = 0; i < 1200; i++) {
+        int z = (i & 1 ? -1 : 1) * (i / 2) * 48;
+        float x = g.riverX((float)z) + riverHalfWidth((float)z, g.seed) + 6;
+        float h = g.height(x, (float)z);
+        if (h < 10 || h > 100) continue;
+        int bi = g.biome(x, (float)z, h);
+        if (bi != BI_MEADOW && bi != BI_FOREST && bi != BI_HEATH) continue;
+        float mx = h, mn = h;
+        for (int k = 0; k < 8; k++) {
+            float hh = g.height(x + 100 * std::cos(k * 0.785f), z + 100 * std::sin(k * 0.785f));
+            mx = std::max(mx, hh); mn = std::min(mn, hh);
+        }
+        if (mx - mn > 120) continue;
+        found = z;
+        break;
+    }
+    cachedSeed = g.seed; cachedZ = found; cached = true;
+    return found;
+}
+
 v3 Gen::spawnPoint() const {
-    float hw = riverHalfWidth(0, seed);
-    int x = (int)std::floor(riverX(0) + hw + 6), z = 0;
+    int z = spawnZ(*this);
+    float hw = riverHalfWidth((float)z, seed);
+    int x = (int)std::floor(riverX((float)z) + hw + 6);
     return {x + 0.5f, (float)surface(x, z) + 1.01f, z + 0.5f};
 }
 
 void Gen::clayBank(int& x, int& y, int& z) const {
-    z = 7;
+    z = spawnZ(*this) + 7;
     float hw = riverHalfWidth((float)z, seed);
     x = (int)std::floor(riverX((float)z) + hw + 1.5f);
     y = surface(x, z);
@@ -465,7 +497,7 @@ static int clayDepthAt(const Gen& g, int x, int z, int h, int cx, int cz) {
 
 // Trees: one candidate per 7x7 cell, jittered; forest density varies across the land.
 struct TreeSpot { int x, z, kind, trunk, base, size; uint8_t leaf; bool ok; };  // size 0 ordinary, 1 big
-static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
+static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float spawnZ) {
     TreeSpot t{};
     uint32_t h = ghash(cellX, cellZ, g.seed + 77);
     t.x = cellX * 7 + (int)(h % 7);  // anywhere in the cell, so dense forest isn't a planted grid
@@ -473,7 +505,7 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     int s = g.surface(t.x, t.z);
     uint8_t leaf;
     float p = std::min(0.8f, g.treeChance((float)t.x, (float)t.z, (float)s, leaf));  // (gaps even in thick forest)
-    float sx = t.x - spawnX, sz = (float)t.z;
+    float sx = t.x - spawnX, sz = t.z - spawnZ;
     if (sx * sx + sz * sz < 40 * 40) p = std::max(p, 0.53f);  // wood within reach of the start
     t.ok = ((h >> 16) & 255) / 255.0f < p;
     if (!t.ok) return t;
@@ -558,7 +590,8 @@ void Gen::column(Chunk& c) const {
         }
     // Trees from this chunk's and its neighbours' cells (canopies cross chunk borders).
     c.deco.clear();
-    float spawnX = spawnPoint().x;
+    v3 sp = spawnPoint();
+    float spawnX = sp.x, spawnZ = sp.z;
     auto put = [&](int wx, int wy, int wz, uint8_t b, bool over) {
         int lx = wx - x0, lz = wz - z0;
         if (lx < 0 || lz < 0 || lx >= CS || lz >= CS || wy <= YFLOOR || wy > YMAX) return;
@@ -568,7 +601,7 @@ void Gen::column(Chunk& c) const {
     };
     for (int cz = fdiv(z0 - 5, 7); cz <= fdiv(z0 + CS + 5, 7); cz++)
         for (int cx = fdiv(x0 - 5, 7); cx <= fdiv(x0 + CS + 5, 7); cx++) {
-            TreeSpot t = treeIn(*this, cx, cz, spawnX);
+            TreeSpot t = treeIn(*this, cx, cz, spawnX, spawnZ);
             if (!t.ok) continue;
             int base = t.base;
             if (t.kind == 3) {  // giant mushroom: a pale stem; a red dome cap, or a broad flat brown one
@@ -729,7 +762,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             int wx = x0 + x, wz = z0 + z;
             RockColumn rc = rockColumn(*this, wx, wz);
             bool wet = k.water >= h;
-            bool cliff = h - k.lowN >= 4 && !wet && (wx * wx + wz * wz) > 200 * 200;  // a steep side: undercuts and overhangs
+            bool cliff = h - k.lowN >= 4 && !wet;  // a steep side: undercuts and overhangs
             float wtOff = (fbm(wx / 500.0f, wz / 500.0f, seed + 701, 2) - 0.5f) * 80;
             bool floorWet = true;  // (the block under this one holds water up: rock or water)
             for (int ly = 0; ly < SH; ly++) {

@@ -140,14 +140,14 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
         }
     auto H = [&](int ix, int iz) { return ix < 0 || iz < 0 || ix >= G || iz >= G || hole[(size_t)iz * G + ix]; };
     float skirt = 2.0f * c;
-    const uint32_t SX = 2, SZ = 1;  // face: 0 top, 1 a z wall, 2 an x wall (the shader shades and textures by it)
+    const uint32_t SX = 2, SZ = 1, NEG = 1u << 5;  // NEG (bit 23 once shifted): the wall faces -x or -z  // face: 0 top, 1 a z wall, 2 an x wall (the shader shades and textures by it)
     for (int t = 0; t < TT * TT; t++) {
         TileOut& out = tiles[t];
         out.v.clear();
         int tx = t % TT, tz = t / TT;
         int mnY = 1 << 30, mxY = -(1 << 30);
         // packed: tiles and variety (from the column) | face << 18 | level << 20
-        auto put = [&](float x, float y, float z, uint32_t tiles, uint32_t face) { out.v.push_back({x, y, z, tiles | face << 18 | (uint32_t)k << 20}); };
+        auto put = [&](float x, float y, float z, uint32_t tiles, uint32_t face) { out.v.push_back({x, y, z, tiles | (face & 3) << 18 | (uint32_t)k << 20 | (face >> 5) << 23}); };
         for (int iz = tz * TC; iz < (tz + 1) * TC; iz++) {
             float Z0 = (float)(z0 + iz * c), Z1 = Z0 + c;
             for (int ix = tx * TC; ix < (tx + 1) * TC;) {
@@ -173,7 +173,7 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
                         while (q + m < run && bottom(ix + q + m, nz) == bq) m++;
                         if (bq < y) {
                             float a0 = (float)(x0 + (ix + q) * c), a1 = (float)(x0 + (ix + q + m) * c);
-                            if (!side) { put(a0, bq, Zw, col, SZ); put(a0, y, Zw, col, SZ); put(a1, y, Zw, col, SZ); put(a1, bq, Zw, col, SZ); }
+                            if (!side) { put(a0, bq, Zw, col, SZ | NEG); put(a0, y, Zw, col, SZ | NEG); put(a1, y, Zw, col, SZ | NEG); put(a1, bq, Zw, col, SZ | NEG); }
                             else { put(a1, bq, Zw, col, SZ); put(a1, y, Zw, col, SZ); put(a0, y, Zw, col, SZ); put(a0, bq, Zw, col, SZ); }
                             mnY = std::min(mnY, (int)std::floor(bq));
                         }
@@ -182,7 +182,7 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
                 }
                 // west wall of the run's first column, east wall of its last
                 float bw = bottom(ix - 1, iz), be = bottom(ix + run, iz);
-                if (bw < y) { put(X0, bw, Z1, col, SX); put(X0, y, Z1, col, SX); put(X0, y, Z0, col, SX); put(X0, bw, Z0, col, SX); }
+                if (bw < y) { put(X0, bw, Z1, col, SX | NEG); put(X0, y, Z1, col, SX | NEG); put(X0, y, Z0, col, SX | NEG); put(X0, bw, Z0, col, SX | NEG); }
                 if (be < y) { put(X1, be, Z0, col, SX); put(X1, y, Z0, col, SX); put(X1, y, Z1, col, SX); put(X1, be, Z1, col, SX); }
                 mnY = std::min(mnY, (int)std::floor(std::min(bw, be)));
                 ix += run;

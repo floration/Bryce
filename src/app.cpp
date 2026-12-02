@@ -404,6 +404,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 else snprintf(hb, sizeof hb, "Walking (F6 to fly)");
                 g_hint = hb;
             }
+            if (shotMode) g_screen = SCR_NONE;  // (nothing may open a screen over a shot)
             if (shotMode || (g_smoke && !loaded)) {  // held still (a smoke run waits for the world to load)
                 PL.pos = shotPos; PL.vel = {0, 0, 0}; PL.air = 10;
             } else if (g_smoke) {
