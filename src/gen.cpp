@@ -85,7 +85,7 @@ Gen::Tect Gen::tect(float x, float z) const {
     float wz = z + (fbm(x / ws + 4.7f, z / ws, seed + 502, 2) - 0.5f) * k.plate_warp + (fbm(x / 900.0f + 2.9f, z / 900.0f, seed + 504, 2) - 0.5f) * 500;
     int ci = (int)std::floor(wx / P), cj = (int)std::floor(wz / P);
     float d1 = 1e30f, d2 = 1e30f, d3 = 1e30f, p1x = 0, p1z = 0, p2x = 0, p2z = 0;
-    int c1i = 0, c1j = 0, c2i = 0, c2j = 0;
+    int c1i = 0, c1j = 0, c2i = 0, c2j = 0, c3i = 0, c3j = 0;
     // plates come in random sizes: each seed point has a weight, and a heavier plate reaches further before
     // meeting its neighbours (a weighted Voronoi; distance less the weight), so a few are huge and some small
     // (a few great plates reach several cells: search far enough to find them)
@@ -97,9 +97,9 @@ Gen::Tect Gen::tect(float x, float z) const {
             wgt = wgt * wgt * k.plate_size_var * P;
             if (rnd(i, j, seed + 517) < k.plate_great_share) wgt = std::max(wgt, (0.4f + 0.6f * rnd(i, j, seed + 518)) * k.plate_great * P);
             float dd = std::sqrt((wx - px) * (wx - px) + (wz - pz) * (wz - pz)) - wgt;
-            if (dd < d1) { d3 = d2; d2 = d1; p2x = p1x; p2z = p1z; c2i = c1i; c2j = c1j; d1 = dd; p1x = px; p1z = pz; c1i = i; c1j = j; }
-            else if (dd < d2) { d3 = d2; d2 = dd; p2x = px; p2z = pz; c2i = i; c2j = j; }
-            else if (dd < d3) d3 = dd;
+            if (dd < d1) { d3 = d2; c3i = c2i; c3j = c2j; d2 = d1; p2x = p1x; p2z = p1z; c2i = c1i; c2j = c1j; d1 = dd; p1x = px; p1z = pz; c1i = i; c1j = j; }
+            else if (dd < d2) { d3 = d2; c3i = c2i; c3j = c2j; d2 = dd; p2x = px; p2z = pz; c2i = i; c2j = j; }
+            else if (dd < d3) { d3 = dd; c3i = i; c3j = j; }
         }
     float ex = p2x - p1x, ez = p2z - p1z, el = std::sqrt(ex * ex + ez * ez);
     t.edge = (d2 - d1) * 0.5f;  // distance to the edge with the nearest neighbour plate (about)
@@ -108,8 +108,11 @@ Gen::Tect Gen::tect(float x, float z) const {
     // the rest of it is ocean floor (so many coasts lie inside a plate: calm, with a wide shelf)
     const float cn = contNoise(*this, ox, oz, 3, k.crust_scale);  // (broad: crust comes in big pieces)
     auto crust = [&](int i, int j) {
-        if (rnd(i, j, seed + 513) >= k.plate_land) return 0.0f;  // an all-ocean plate
-        float thr = k.cont_bias - 0.115f + (rnd(i, j, seed + 519) - 0.5f) * 0.14f;
+        // continents cluster: neighbouring plates tend to share (a broad noise over the plate grid), so land comes
+        // as big continents and island chains in one world ocean rather than land rings around lakes of sea
+        float cl = fbm((i + 0.5f) / k.cont_cluster, (j + 0.5f) / k.cont_cluster, seed + 520, 2);
+        if (rnd(i, j, seed + 513) >= k.plate_land + (cl - 0.5f) * 3.0f) return 0.0f;  // an all-ocean plate
+        float thr = k.cont_bias - 0.25f + (rnd(i, j, seed + 519) - 0.5f) * 0.14f;
         return smoothstepf(thr - 0.035f, thr + 0.015f, cn);
     };
     float crA = crust(c1i, c1j), crB = crust(c2i, c2j);
@@ -130,7 +133,12 @@ Gen::Tect Gen::tect(float x, float z) const {
     t.conv = conv;
     // continental level: this plate's, blending into the neighbour's across the edge
     float sa = crA * 2 - 1, sb = crB * 2 - 1;
-    t.level = lerpf(sa, sb, 0.5f * (1 - smoothstepf(0, 2500, t.edge)));
+    // (blended over the three nearest plates by how near each is, so it stays smooth where three plates meet)
+    {
+        float w2 = smoothstepf(5000, 0, d2 - d1), w3 = smoothstepf(5000, 0, d3 - d1);
+        float sc = crust(c3i, c3j) * 2 - 1;
+        t.level = (sa + sb * w2 + sc * w3) / (1 + w2 + w3);
+    }
     float d = t.edge;
     // along the edge some stretches are more active than others
     float along = 0.8f + 0.6f * vnoise(x / 3000.0f, z / 3000.0f, seed + 521);
@@ -825,13 +833,28 @@ static SpawnSite spawnSite(const Gen& g) {
     site = {0, 0, 3, 3};
     // rings of points outward from 0,0; each one near a river steps to that river's bank. First pass: only
     // where a mountain range stands within sight (1.5-4 km); if there is none, anywhere suitable.
+    // home: the start goes on a big land, so search from the most continental point within 40 km of 0,0
+    float homeX = 0, homeZ = 0;
+    {
+        int best = -1;
+        for (int j = -10; j <= 10; j++)
+            for (int i = -10; i <= 10; i++) {
+                float cx = i * 4000.0f, cz = j * 4000.0f;
+                int land = 0;
+                for (int r = 1; r <= 3; r++)
+                    for (int q = 0; q < 12; q++)
+                        land += g.landBase(cx + r * 4000 * std::cos(q * 0.5236f), cz + r * 4000 * std::sin(q * 0.5236f)) > 0;
+                land = land * 4 - (std::abs(i) + std::abs(j));  // (nearer 0,0 wins ties)
+                if (land > best) { best = land; homeX = cx; homeZ = cz; }
+            }
+    }
     bool done = false;
     for (int pass = 0; pass < 2 && !done; pass++)
-    for (int ring = 0; ring < (pass ? 160 : 220); ring++) {
+    for (int ring = 0; ring < (pass ? 160 : 400); ring++) {
         int n = ring == 0 ? 1 : ring * 8;
         for (int k = 0; k < n && !done; k++) {
             float a = k * 6.2831853f / n, rad = ring * 40.0f;
-            float px = std::cos(a) * rad, pz = std::sin(a) * rad;
+            float px = homeX + std::cos(a) * rad, pz = homeZ + std::sin(a) * rad;
             Gen::River r = g.river(px, pz);
             if (r.hw < 3.5f || r.d > 400) continue;
             for (int it = 0; it < 4 && r.d > 0.5f; it++) r = g.river(r.cx, r.cz);  // (onto the line: the estimate is rough far off)
@@ -866,6 +889,12 @@ static SpawnSite spawnSite(const Gen& g) {
                 if (weird) continue;
             }
             if (pass == 0) {
+                int land = 0;  // (on a sizeable land, not a small island: land most of the way round 2.5 km out)
+                for (int q = 0; q < 8; q++) land += g.landBase(bx + 2500 * std::cos(q * 0.785f), bz + 2500 * std::sin(q * 0.785f)) > 0;
+                if (land < 6) continue;
+                land = 0;  // (and a continent: land a good way round 8 km out too)
+                for (int q = 0; q < 16; q++) land += g.landBase(bx + 8000 * std::cos(q * 0.3927f), bz + 8000 * std::sin(q * 0.3927f)) > 0;
+                if (land < 8) continue;
                 bool view = false;
                 for (int q = 0; q < 16 && !view; q++)
                     for (float dr = 3000 * g.k.world_scale; dr <= 8000 * g.k.world_scale && !view; dr += 500)

@@ -21,9 +21,10 @@
     K(plate_size_var, 1.4f, 0.0f, 2.0f)        /* 0 = plates all alike, higher = some huge, some tiny */\
     K(plate_great, 4.0f, 0.0f, 6.0f)          /* how far the rare great plates reach (in plate sizes) */\
     K(plate_great_share, 0.05f, 0.0f, 0.2f)  /* share of plate seeds that are great plates */\
+    K(cont_cluster, 6.0f, 2.0f, 12.0f)        /* continents cluster over this many plates */\
     K(crust_scale, 3.0f, 1.0f, 6.0f)          /* continental crust patches, in continent-noise sizes */\
     K(plate_warp, 5000.0f, 0.0f, 9000.0f)      /* how much plate edges wander */                      \
-    K(plate_land, 0.72f, 0.3f, 0.9f)            /* share of plates that are continental */             \
+    K(plate_land, 0.28f, 0.2f, 0.9f)            /* share of plates that are continental */             \
     K(plate_lift, 150.0f, 30.0f, 250.0f)        /* continental plates stand this far above oceanic */  \
     K(range_width, 2000.0f, 1000.0f, 4000.0f)  /* half width of a collision range */                  \
     K(coast_range, 1100.0f, 500.0f, 2000.0f)   /* coastal range distance inland over a subduction */  \

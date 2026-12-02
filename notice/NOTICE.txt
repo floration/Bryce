@@ -1,2 +1,2 @@
-LATEST: plates reworked: a few great plates, continents ride inside plates (calm coasts with shelves), mountains/trenches/volcanoes only where a plate edge meets a coast or continents collide. Moisture now follows geography (wet coasts, dry interiors, rain shadows).
-Play: new world, fly high and look at the coastlines; M map tectonics page.
+LATEST: one world ocean (about 62% sea) with continents 30-100 km across; you start on the biggest land near the middle.
+Play: new world, fly high (F6) and look out over the coast and sea.
