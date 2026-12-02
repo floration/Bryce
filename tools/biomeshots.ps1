@@ -17,14 +17,15 @@ foreach ($line in $list) {
     $p = $line.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
     $name = $p[0]; $x = [int]$p[1]; $z = [int]$p[2]; $y = [int]$p[3]
     $shots = @(
-        @{ k = 'down'; a = "-at $x $z -y $y -pitch -1.5707 -yaw 0" },
-        @{ k = 'angle'; a = "-at $x $($z + 300) -y $($y + 150) -pitch -0.6109 -yaw 0" }
+        # (looking straight down needs only the near chunks: a short run; the angled view waits for the horizon)
+        @{ k = 'down'; a = "-at $x $z -y $y -pitch -1.5707 -yaw 0 -frames 2500" },
+        @{ k = 'angle'; a = "-at $x $($z + 300) -y $($y + 150) -pitch -0.6109 -yaw 0 -frames 120000" }
     )
     $imgs = @()
     foreach ($s in $shots) {
         $raw = "$env:TEMP\bryce_biome_$($name)_$($s.k).bmp"  # (one file each: the loaded image keeps it locked)
         if (Test-Path $raw) { Remove-Item $raw }
-        Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($s.a) -tod 0.35 -frames 120000" -Wait
+        Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($s.a) -tod 0.35" -Wait
         if (Test-Path $raw) { $imgs += [System.Drawing.Image]::FromFile($raw) } else { $imgs += $null }
     }
     $rows += , @($name, $x, $z, $y, $imgs)
