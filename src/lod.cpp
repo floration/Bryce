@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
+#include <functional>
 
 namespace {
 
@@ -60,6 +61,31 @@ static float rnd01(int x, int z) {
     return (h & 0xFFFFFF) / 16777216.0f;
 }
 
+// Runs fn(row) for rows 0..n-1 on several threads (each sets the generator's coarse-cell hint, which is per
+// thread). The far levels sample a million columns each; split four ways they finish about four times sooner.
+struct RowJob { int c, r0, r1; const std::function<void(int)>* fn; };
+DWORD WINAPI rowThread(void* p) {
+    RowJob& j = *(RowJob*)p;
+    Gen::lodCell(j.c);
+    for (int r = j.r0; r < j.r1; r++) (*j.fn)(r);
+    Gen::lodCell(0);
+    return 0;
+}
+void parallelRows(int n, int c, const std::function<void(int)>& fn) {
+    constexpr int T = 4;
+    RowJob jobs[T];
+    HANDLE th[T];
+    int m = 0;
+    for (int t = 0; t < T; t++) {
+        jobs[t] = {c, n * t / T, n * (t + 1) / T, &fn};
+        th[m] = CreateThread(nullptr, 0, rowThread, &jobs[t], 0, nullptr);
+        if (th[m]) m++;
+        else rowThread(&jobs[t]);  // (no thread to be had: do the share here)
+    }
+    if (m) WaitForMultipleObjects(m, th, TRUE, INFINITE);
+    for (int i = 0; i < m; i++) CloseHandle(th[i]);
+}
+
 void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
     int c = cellSize(k);
     L.cx = cx; L.cz = cz; L.seed = gen.key();
@@ -70,7 +96,7 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
     std::vector<float> ground((size_t)NS * NS);
     std::vector<uint8_t> wet((size_t)NS * NS);
     int x0 = cx - (G / 2 + 1) * c, z0 = cz - (G / 2 + 1) * c;  // corner of sample 0's column
-    for (int iz = 0; iz < NS; iz++)
+    parallelRows(NS, c, [&](int iz) {
         for (int ix = 0; ix < NS; ix++) {
             size_t i = (size_t)iz * NS + ix;
             float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
@@ -92,7 +118,8 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
             } else if (wt >= g) { L.top[i] = (float)wt + 0.88f; wet[i] = 1; }
             else { L.top[i] = std::round((float)(g + 1) / c) * c; wet[i] = 0; }
         }
-    for (int iz = 0; iz < NS; iz++)
+    });
+    parallelRows(NS, c, [&](int iz) {
         for (int ix = 0; ix < NS; ix++) {
             size_t i = (size_t)iz * NS + ix;
             float h = ground[i];
@@ -123,6 +150,7 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
             if (!wet[i]) col |= (hsh % 3) << 16;
             L.col[i] = col;
         }
+    });
 }
 
 void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {

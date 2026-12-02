@@ -1357,7 +1357,7 @@ float Gen::height(float x, float z) const {
     float plateau = canyonLift(*this, x, z, base, q);
     base += plateau;
     base = tablelandAt(*this, x, z, base, q);
-    if (base > SEA + 2) {
+    if (base > SEA + 2 && tlLodCell < 8) {  // (far terrain in coarse cells can't show them: skip the cost)
         // hummocks: knee-high lumps and hollows over much of the land, in patches (none on the factory flats), so
         // open ground isn't a smooth sheet
         float patch = smoothstepf(0.35f, 0.65f, vnoise(x / 260.0f + 3.3f, z / 260.0f, seed + 1601));
