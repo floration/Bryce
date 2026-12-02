@@ -91,9 +91,9 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         // erosion: spurs and gullies down the flanks (ridged noise, stronger higher up), and rough crags, so a
         // mountainside isn't one smooth slope and its height reads
         float gul = 1 - std::fabs(2 * fbm(wx / 150.0f, wz / 150.0f, g.seed + 83, 3) - 1);
-        float rough = 1 - std::fabs(2 * fbm(x / 38.0f, z / 38.0f, g.seed + 85, 2) - 1);
+        float rough = 1 - std::fabs(2 * fbm(x / 56.0f, z / 56.0f, g.seed + 85, 3) - 1);
         mount *= 0.72f + 0.42f * gul * gul;
-        mount += rough * rough * 34 * smoothstepf(60, 300, mount);
+        mount += rough * rough * 22 * smoothstepf(60, 300, mount);
         r += mount;
         if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
     }
@@ -113,7 +113,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     // crags: occasional steep-sided rock towers with jagged tops (rare spires in rough country)
     float knob = vnoise(x / 70.0f, z / 70.0f, g.seed + 91);
     float crag = smoothstepf(0.87f, 0.9f, knob) * far;
-    if (crag > 0) r += crag * (16 + 26 * vnoise(x / 9.0f, z / 9.0f, g.seed + 92)) * smoothstepf(0.3f, 0.55f, hills + 0.15f * u);
+    if (crag > 0) r += crag * (14 + 22 * fbm(x / 16.0f, z / 16.0f, g.seed + 92, 2)) * smoothstepf(0.3f, 0.55f, hills + 0.15f * u);
     // the sea floor stays gentle: no peaks under water except islands where uplift is strong
     if (base < 0) r *= std::min(1.0f, smoothstepf(-60, 0, base) + u);
     return r;

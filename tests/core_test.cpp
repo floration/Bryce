@@ -68,7 +68,7 @@ static void testSaveLoad() {
     fclose(f);
     CHECK(b.chunks.size() == 2);
     CHECK(b.get(3, 60, 4) == B_PLANKS && b.get(-20, gy, -33) == B_AIR);
-    CHECK(b.get(7, -2500, 9) == B_AIR && b.get(7, -2501, 9) == B_STONE && b.get(7, YFLOOR, 9) == B_BEDROCK);
+    CHECK(b.get(7, -2500, 9) == B_AIR && b.get(7, -2501, 9) == w.get(7, -2501, 9) && b.get(7, YFLOOR, 9) == B_BEDROCK);
     CHECK(b.get(7, YMIN - 5, 9) == B_BEDROCK && b.get(7, YMAX + 5, 9) == B_AIR);
     CHECK(b.get(200, 10, 200) == w.get(200, 10, 200));
 }

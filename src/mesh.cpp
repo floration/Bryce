@@ -374,8 +374,8 @@ static void buildChunk(Chunk& c) {
             if (std::abs(secY0(s) + SH / 2 - py) <= reachY + SH / 2) cand[s] = true;
         // deeper still (the deep caverns): the sections around the player when they are down there
         int ps = secOf(std::max(YMIN, std::min(YMAX, py)));
+        c.deepSec = ps;  // (always recorded, so the staleness test below can't loop)
         if (ps - DEEP_SECS < sd) {
-            c.deepSec = ps;
             for (int s = std::max(0, ps - DEEP_SECS); s <= std::min(sd - 1, ps + DEEP_SECS); s++) cand[s] = true;
         }
     }
