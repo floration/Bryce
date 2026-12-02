@@ -921,6 +921,12 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     return base;
 }
 
+// Open flats (0..1)
+static float flatsAt(const Gen& g, float x, float z, float pl) {
+    float s = g.k.flats_scale * g.k.world_scale;
+    float v = fbm(x / s + 1.7f, z / s - 6.1f, g.seed + 390, 3) + 0.25f * (pl - 0.5f) + 0.05f * (g.k.flats - 1);
+    return smoothstepf(0.56f, 0.66f, v);
+}
 // The ground before lakes and the river.
 static float landAt(const Gen& g, float x, float z, float* reliefOut = nullptr) {
     float lb = g.landBase(x, z);
@@ -928,6 +934,23 @@ static float landAt(const Gen& g, float x, float z, float* reliefOut = nullptr) 
     if (reliefOut) *reliefOut = relief;
     float pl = plainsAt(g, x, z);
     float swell = (fbm(x / 90.0f, z / 90.0f, g.seed) - 0.5f) * 22 * (1 - 0.7f * pl) + 22 * pl;  // (plains sit a little up, not sunk)
+    // open flats: broad districts (a few km) of nearly level ground, room to build big without levelling; mostly
+    // inside plains, never on the ranges (their hills and swells die down to a few blocks over hundreds)
+    float fl = flatsAt(g, x, z, pl);
+    if (fl > 0) {
+        float mountAdd = g.tect(x, z).uplift * g.k.mount_height;
+        float keep = 1 - 0.93f * fl * (1 - smoothstepf(20, 120, mountAdd));
+        swell = lerpf(swell, 22 * pl + (fbm(x / 400.0f, z / 400.0f, g.seed + 391, 2) - 0.5f) * 8, 1 - keep);
+        relief *= keep;
+        // (the base land is evened out too: averaged over a few hundred blocks, its small rises smoothed away)
+        if (lb > 0) {
+            float R = 260;
+            float avg = (lb * 2 + g.landBase(x + R, z) + g.landBase(x - R, z) + g.landBase(x, z + R) + g.landBase(x, z - R)
+                         + g.landBase(x + R * 0.7f, z + R * 0.7f) + g.landBase(x - R * 0.7f, z - R * 0.7f)
+                         + g.landBase(x + R * 0.7f, z - R * 0.7f) + g.landBase(x - R * 0.7f, z + R * 0.7f)) / 10;
+            lb = lerpf(lb, std::max(avg, 2.0f), fl * (1 - smoothstepf(20, 120, mountAdd)));
+        }
+    }
     return cutsAt(g, x, z, lb, lb + swell + relief);
 }
 
@@ -975,6 +998,29 @@ static float lakeReach(const Gen& g, float x, float z, Lake& out) {
     return std::sqrt(d2) / (out.r * (0.78f + 0.4f * vnoise(x / 45.0f, z / 45.0f, g.seed + 166)));
 }
 
+// Canyon country: how far the tableland is lifted here (0 outside it)
+static float canyonLift(const Gen& g, float x, float z, float base, float q) {
+    if (g.k.canyons <= 0 || base <= SEA + 8) return 0;
+    float lo = 0.70f - 0.05f * g.k.canyons;
+    float pm = smoothstepf(lo, lo + 0.07f, fbm(x / 9000.0f, z / 9000.0f, g.seed + 360, 3) + 0.08f * (ageAt(g, x, z) - 0.5f))
+             * smoothstepf(SEA + 8, SEA + 50, base) * smoothstepf(0.9f, 2.5f, q);
+    return pm > 0 ? (55 + 110 * fbm(x / 2500.0f, z / 2500.0f, g.seed + 361, 2)) * pm : 0;
+}
+static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M);
+// Vegetation (0..1): how much grows here, from moisture, warmth, height and a slow district noise of its own (so
+// one biome has dense woods, open woodland, glades and barrens). Bands: bare rock/gravel < 0.18 < grass < 0.4 <
+// scattered trees < 0.6 < forest < 0.8 < dense old forest.
+static float vegAt(const Gen& g, float x, float z, float h) {
+    float T, M;
+    climateAt(g, x, z, h, T, M);
+    float v = 0.2f + 0.55f * M + (fbm(x / 1400.0f, z / 1400.0f, g.seed + 380, 3) - 0.5f) * 1.3f
+            - 0.3f * smoothstepf(0.1f, -0.15f, T)            // cold: tundra, little grows
+            - 0.25f * smoothstepf(150, 360, h)                 // high: thin soil
+            - 0.06f * (ageAt(g, x, z) - 0.5f);                 // (old, worn land a little barer)
+    return clampf(v + (vnoise(x / 9.0f, z / 9.0f, g.seed + 381) - 0.5f) * 0.06f, 0, 1);  // (dithered band edges)
+}
+// Bare ground (0..1): the lowest vegetation, where the soil is thin and the bedrock, scree or gravel shows
+static float bareAt(const Gen& g, float x, float z, float h) { return smoothstepf(0.33f, 0.2f, vegAt(g, x, z, h)); }
 float Gen::height(float x, float z) const {
     float relief;
     float base = landAt(*this, x, z, &relief);
@@ -983,14 +1029,8 @@ float Gen::height(float x, float z) const {
     float q = lakeReach(*this, x, z, lk);
     // canyon country (rare): a broad tableland lifted on old ground; the streams keep their level and cut down
     // through it (see the gorge below)
-    float plateau = 0;
-    if (k.canyons > 0 && base > SEA + 8) {
-        float lo = 0.70f - 0.05f * k.canyons;
-        float pm = smoothstepf(lo, lo + 0.07f, fbm(x / 9000.0f, z / 9000.0f, seed + 360, 3) + 0.08f * (ageAt(*this, x, z) - 0.5f))
-                 * smoothstepf(SEA + 8, SEA + 50, base) * smoothstepf(0.9f, 2.5f, q);
-        plateau = (55 + 110 * fbm(x / 2500.0f, z / 2500.0f, seed + 361, 2)) * pm;
-        base += plateau;
-    }
+    float plateau = canyonLift(*this, x, z, base, q);
+    base += plateau;
     if (q < 1.2f) {
         // the bowl under the water, a lip of ground at the level around it so the water stays put
         // (ground above the shore slopes down to it over the lip, rather than dropping in a wall at the waterline)
@@ -1041,8 +1081,9 @@ float Gen::height(float x, float z) const {
         // the rock lies in beds: hard ones stand as cliffs, soft ones weather back to benches, at the same height
         // all along the gorge (so the ledges follow the contours, not the river), with fallen rock at each foot
         float H = (base - lvl - 1) * std::pow(sv, 0.8f);
-        float T = 11 + 9 * fbm(x / 600.0f, z / 600.0f, seed + 368, 2);
+        float T = 9 + 13 * fbm(x / 600.0f, z / 600.0f, seed + 368, 2);
         float u = H / T + (fbm(x / 250.0f, z / 250.0f, seed + 371, 2) - 0.5f) * 0.6f;
+        u += (vnoise(u * 0.9f, 0.5f, seed + 372) - 0.5f) * 0.62f;  // (beds of uneven thickness: some steps tall, some short)
         float kk = std::floor(u), fr = u - kk;
         float cliff = lerpf(0.3f, 0.65f, vnoise(kk * 3.1f, 0.5f, seed + 369));  // (each bed its own hardness)
         float Hs = T * (kk + smoothstepf(cliff, cliff + 0.2f, fr)) - (fbm(x / 250.0f, z / 250.0f, seed + 371, 2) - 0.5f) * 0.6f * T;
@@ -1198,6 +1239,25 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
     } else if (slope >= 3) {
         top = sub = rockAt(x, h, z);  // cliffs show the bedrock
         soil = 0;
+    } else if ([&] {
+                   // deep in a canyon: bare rock, the soil thinning out on the way down
+                   if (k.canyons <= 0) return false;
+                   River r = river((float)x, (float)z);
+                   if (r.hw < 0.5f) return false;
+                   float lift = canyonLift(*this, (float)x, (float)z, std::max((float)h, r.level + 60), 9);
+                   if (lift < 20 || r.d > r.hw + 20 + lift * 1.1f) return false;
+                   float depth = (r.level + lift - h) / lift;  // 0 at the rim, 1 at the floor
+                   return depth > 0.75f || rnd(x, z, seed + 382) < smoothstepf(0.25f, 0.75f, depth);
+               }()) {
+        top = sub = rockAt(x, h, z);
+        soil = 0;
+    } else if (float bare = bareAt(*this, (float)x, (float)z, (float)h); bare > 0 && rnd(x, z, seed + 383) < bare * 1.15f
+               && biome((float)x, (float)z, (float)h) != BI_MARSH) {
+        // thin soil: the local rock (limestone pavement, granite slabs, sandstone flats, slate), gravel and scree
+        float kind = vnoise(x / 260.0f, z / 260.0f, seed + 384) + (vnoise(x / 13.0f, z / 13.0f, seed + 385) - 0.5f) * 0.25f;
+        top = kind < 0.32f ? B_GRAVEL : kind < 0.42f ? B_COBBLE : kind < 0.6f ? B_LIMESTONE : rockAt(x, h, z);
+        sub = top == B_GRAVEL ? B_GRAVEL : rockAt(x, h - 1, z);
+        soil = top == B_GRAVEL ? 2 : 0;
     } else {
         const BiomeDef& d = biomeDef(bi);
         if (d.top == 0) { top = sub = rockAt(x, h, z); soil = 0; }
@@ -1230,6 +1290,11 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
     if (d.leaf) leaf = d.leaf;
     if (bi == BI_MUSHROOM) dens = std::max(dens, 0.5f);
     if (h > 380) mult = 0;  // treeline
+    {   // the vegetation bands: none on bare ground or grassland, scattered, then forest, then dense old forest
+        float v = vegAt(*this, x, z, h);
+        mult *= smoothstepf(0.4f, 0.62f, v) * (0.7f + 0.8f * smoothstepf(0.62f, 0.85f, v));
+        dens = std::max(dens, 0.85f * smoothstepf(0.74f, 0.94f, v));
+    }
     return std::min(1.0f, dens * mult);
 }
 

@@ -1,5 +1,5 @@
-v22 (canyon walls)
-- Canyon walls are now built from rock beds: cliffs and benches at the same heights all along the gorge, beds of varying thickness and hardness, fallen rock at the foot of each cliff, and a wandering rim. This replaces the regular "combed" flutes.
-- Valley-side gullies have uneven spacing.
-- Also in this build: rivers rougher up close, rare canyon country, and faster far terrain.
-Please playtest: the river canyon at -37762, 1260 (about 2 km from spawn).
+v23 (ground variety, canyons, open flats)
+- Vegetation level now drives the ground: bare rock, gravel and limestone (about 9% of land), then grass, scattered trees, forest and dense forest.
+- Canyons turn to bare stone toward the floor, and their steps vary in height.
+- New open-flat districts (a few km across) of nearly level ground for building, away from mountains.
+Please playtest: the canyon at -37762, 1260, and look for bare rock patches and flat open land.
