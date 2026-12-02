@@ -26,5 +26,8 @@ farming and ecology, and the day-by-day estimate). It replaces the separate desi
 - Ocean floor (owner, 2026-12-02): make it more interesting later: continental shelves and slopes, abyssal plains,
   mid-ocean ridges and trenches you can see, seamounts, submarine canyons off river mouths, reefs in warm shallows,
   kelp, sand ripples, vents.
+- Mycological layer (owner, 2026-12-02): add a fungal noise layer of its own: where mushrooms, fungal growth,
+  mycelium ground and mushroom forests occur (and later underground fungal caverns and fungus resources/mobs),
+  instead of mushrooms only coming from one biome.
 
 Screenshots from builds are in docs/shots/.
