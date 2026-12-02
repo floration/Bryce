@@ -1998,7 +1998,8 @@ enum DepKind : uint8_t {
     DK_GOLD_LODE, DK_SILVER, DK_ULTRAMAFIC, DK_NICKEL, DK_LATERITE, DK_SCHEELITE, DK_WOLFRAMITE, DK_BAUXITE, DK_BAUXITE_KARST,
     DK_MAGNESITE, DK_MANGANESE, DK_PEGMATITE, DK_CARBONATITE, DK_URANIUM, DK_KAOLIN, DK_SILICA, DK_GARNET, DK_GRAPHITE,
     DK_EVAPORITE, DK_PLAYA, DK_PHOSPHORITE, DK_FLUORITE, DK_SULFUR, DK_KIMBERLITE, DK_OIL, DK_GAS, DK_BRINE, DK_HOTROCK,
-    DK_DOLOSTONE, DK_REE_CLAY, DK_DEEP_IRON, DK_DEEP_CU, DK_DEEP_NICKEL, DK_DEEP_REE, DK_DEEP_TIN, DK_FIRECLAY, DK_COUNT
+    DK_DOLOSTONE, DK_REE_CLAY, DK_DEEP_IRON, DK_DEEP_CU, DK_DEEP_NICKEL, DK_DEEP_REE, DK_DEEP_TIN, DK_FIRECLAY,
+    DK_GAS_COAL, DK_GAS_DEEP, DK_GAS_CO2, DK_GAS_SOUR, DK_COUNT
 };
 struct DepDef { uint8_t shape, host, dist; float cell, chance, dLo, dHi, L0, L1, W0, W1, T0, T1; };
 // (sizes: L length, W width or down-dip extent, T thickness; for a pipe L is the top diameter and W the depth
@@ -2040,6 +2041,11 @@ static const DepDef DEP[DK_COUNT] = {
     /* deep REE      */ {DS_PIPE, DH_ANY, DD_CARB, 1024, 0.45f, 450, 2200, 60, 160, 300, 900, 0, 0},
     /* deep tin/W    */ {DS_VEIN, DH_ANY, DD_TIN, 768, 0.4f, 170, 780, 40, 140, 60, 200, 2, 8},
     /* fireclay      */ {DS_LENS, DH_STRATA, DD_ALL, 512, 0.35f, 3, 65, 15, 90, 7, 50, 1, 6},  // (a reachable starter seam away from coal too)
+    // gas pockets: sealed cavities full of gas, a few to a couple of dozen blocks across
+    /* methane, coal */ {DS_LENS, DH_STRATA, DD_COAL, 192, 0.55f, 10, 300, 5, 22, 4, 16, 3, 8},
+    /* methane, deep */ {DS_LENS, DH_ANY, DD_FUEL, 256, 0.6f, 60, 1800, 6, 30, 5, 22, 3, 10},
+    /* carbon dioxide*/ {DS_LENS, DH_ANY, DD_VOLC, 256, 0.6f, 15, 1500, 5, 26, 4, 20, 3, 10},
+    /* sour gas      */ {DS_LENS, DH_ANY, DD_FUEL, 384, 0.35f, 150, 1800, 5, 22, 4, 16, 3, 8},
 };
 static float depDist(const OreDist& d, uint8_t dd) {
     switch (dd) {
@@ -2212,6 +2218,9 @@ static uint8_t depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     case DK_DEEP_CU: return n < 0.35f + 0.4f * (1 - t) ? B_COPPER_ORE : (n > 0.97f ? B_MOLYBDENITE : 0);
     case DK_DEEP_TIN: return t < 0.45f ? ((b.var & 1) ? B_WOLFRAMITE : B_TIN_ORE) : B_QUARTZ;
     case DK_FIRECLAY: return B_FIRECLAY;
+    case DK_GAS_COAL: case DK_GAS_DEEP: return B_METHANE;
+    case DK_GAS_CO2: return B_CO2;
+    case DK_GAS_SOUR: return B_SOUR_GAS;
     }
     return 0;
 }
@@ -2220,6 +2229,7 @@ static uint8_t depositAt(const Gen& g, const DepBody* bs, int nb, int x, int y, 
     for (int i = 0; i < nb; i++) {
         const DepBody& d = bs[i];
         if (DEP[d.kind].shape != DS_CAP && depth < 1) continue;
+        if (d.kind >= DK_GAS_COAL && depth < 6) continue;  // (gas pockets stay sealed under a roof of rock)
         float t = depZone(g, d, x, y, z, depth);
         if (t < 0) continue;
         uint8_t f = depFill(g, d, t, x, y, z, b);
@@ -2971,7 +2981,7 @@ void Gen::column(Chunk& c) const {
                 if (!cap && rnd(wx, wz, seed + 1971) > 0.55f) continue;
                 if (cap && vnoise(wx / 6.0f, wz / 6.0f, seed + 1973) < 0.45f) continue;  // (caps: soil and grass over much of it)
                 uint8_t f = depFill(*this, db, t, wx, h - 1, wz, k.top);
-                if (!f || f == B_GAS_ROCK || f == B_OIL_SAND || f == B_BRINE_ROCK || f == B_HOT_ROCK) continue;
+                if (!f || f == B_GAS_ROCK || f == B_OIL_SAND || f == B_BRINE_ROCK || f == B_HOT_ROCK || isGas(f)) continue;
                 k.top = f;
                 if (k.cover == B_TALLGRASS || k.cover == B_MUSHROOMS || k.cover == B_FALLEN_STICKS) k.cover = B_AIR;
                 break;

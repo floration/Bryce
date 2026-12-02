@@ -119,6 +119,9 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Clear quartz", SH_CUBE, TX_CLEAR_QUARTZ, TX_CLEAR_QUARTZ, TX_CLEAR_QUARTZ, 15.0f, TOOL_HAMMER, TOOL_HAMMER, B_CLEAR_QUARTZ, 1, false},
     {"Serpentinite", SH_CUBE, TX_SERPENTINITE, TX_SERPENTINITE, TX_SERPENTINITE, 10.0f, TOOL_HAMMER, TOOL_HAMMER, B_SERPENTINITE, 1, false},
     {"Carbonatite", SH_CUBE, TX_CARBONATITE, TX_CARBONATITE, TX_CARBONATITE, 10.0f, TOOL_HAMMER, TOOL_HAMMER, B_CARBONATITE, 1, false},
+    {"Methane pocket", SH_NONE, TX_NONE, TX_NONE, TX_NONE, 0, TOOL_NONE, TOOL_NONE, -1, 0, true},
+    {"Carbon dioxide pocket", SH_NONE, TX_NONE, TX_NONE, TX_NONE, 0, TOOL_NONE, TOOL_NONE, -1, 0, false},
+    {"Sour gas pocket", SH_NONE, TX_NONE, TX_NONE, TX_NONE, 0, TOOL_NONE, TOOL_NONE, -1, 0, true},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",

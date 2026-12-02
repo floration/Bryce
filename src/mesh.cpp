@@ -302,7 +302,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
             for (int x = 0; x < CS; x++) {
                 int li = pidx(x + 1, y, z + 1);
                 uint8_t b = T[li];
-                if (b == B_AIR) continue;
+                if (b == B_AIR || BLOCKS[b].shape == SH_NONE) continue;  // (air, and gas: nothing to draw)
                 V = &VS;
                 Shape sh = BLOCKS[b].shape;
                 float sky = SKY[li] / 15.0f, blk = BLK[li] / 15.0f;

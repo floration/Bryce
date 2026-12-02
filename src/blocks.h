@@ -51,6 +51,9 @@ enum Block : uint8_t {
     B_GALENA, B_SPHALERITE,
     // the rest of the resource catalog: metals, industrial minerals, evaporites, fuels and fluids, and the host rocks they need
     B_GOLD_GRAVEL, B_GOLD_ORE, B_SILVER_ORE, B_PENTLANDITE, B_LATERITE, B_SCHEELITE, B_WOLFRAMITE, B_BAUXITE, B_MAGNESITE, B_CHROMITE, B_MANGANESE, B_MOLYBDENITE, B_SPODUMENE, B_BASTNASITE, B_PYROCHLORE, B_MONAZITE_SAND, B_REE_CLAY, B_ILMENITE_SAND, B_RUTILE, B_URANINITE, B_KAOLIN, B_MICA, B_DOLOSTONE, B_SILICA_SAND, B_FELDSPAR, B_GARNET, B_GRAPHITE, B_HALITE, B_BORAX, B_PHOSPHORITE, B_FLUORITE, B_GYPSUM, B_TRONA, B_POTASH, B_KIMBERLITE, B_DIAMOND_GRAVEL, B_OIL_SAND, B_GAS_ROCK, B_BRINE_ROCK, B_HOT_ROCK, B_CLEAR_QUARTZ, B_SERPENTINITE, B_CARBONATITE,
+    // gas pockets: sealed cavities in the rock full of gas (invisible, walk-through; what they do when opened is
+    // up to the game): firedamp (methane) by coal and in gas country, carbon dioxide by volcanic ground, sour gas
+    B_METHANE, B_CO2, B_SOUR_GAS,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -69,7 +72,8 @@ struct BlockDef {
 extern const BlockDef BLOCKS[B_COUNT];
 inline bool solidBlock(uint8_t b) { return b < B_COUNT && b != B_PILE && (BLOCKS[b].shape == SH_CUBE || BLOCKS[b].shape == SH_MODEL); }
 // Anything the cursor can aim at: solid blocks, the belongings pile and ground cover.
-inline bool targetable(uint8_t b) { return b != B_AIR && b != B_WATER && b < B_COUNT; }
+inline bool targetable(uint8_t b) { return b != B_AIR && b != B_WATER && b < B_COUNT && BLOCKS[b].shape != SH_NONE; }
+inline bool isGas(uint8_t b) { return b >= B_METHANE && b <= B_SOUR_GAS; }
 inline bool isLeavesId(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES || b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES; }
 inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
 inline bool isLeaves(uint8_t b) { return isLeavesId(b); }
