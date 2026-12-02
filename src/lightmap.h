@@ -14,6 +14,9 @@
 // The top layer (y = sy - 1) is treated as open sky above unless opaque.
 // sky / block receive the result (same size as the grid).
 void computeLight(int sx, int sy, int sz, const uint8_t* opaque, const uint8_t* emit, uint8_t* sky, uint8_t* block);
+// The same for a slice of a taller world: skyTop[z * sx + x] is the grid y of the highest light-blocking cell in
+// that column (anything above it is open sky; -1: sky all the way down, >= sy: none of the slice sees the sky).
+void computeLightSeeded(int sx, int sy, int sz, const uint8_t* opaque, const uint8_t* emit, const int* skyTop, uint8_t* sky, uint8_t* block);
 
 // Brightness for a light level 0..15 (the classic 0.8^(15-level) curve with a small floor), 0..1.
 float lightBrightness(float level);

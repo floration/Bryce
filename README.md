@@ -26,6 +26,8 @@ fill a pot from water. 1-9 or the wheel: hotbar. E: pack and crafting. Q: drop o
 
 ## Now in the game (increment A, clay to pot)
 
+- A world 4096 blocks tall (Y -3071 to +1024, ocean at Y 0) stored in sparse 16x32x16 sections: lowland,
+  uplands with snow caps, coasts, and a river that steps down to the sea.
 - A riverbank start: finite water, a clay bank a few steps away, trees, tall grass, reeds, loose stones and flint.
 - Hand crafting from the pack: cordage, flint knife, stone axe and hammer, digging stick, planks, sticks, paper,
   field notebook, and the pottery stations.

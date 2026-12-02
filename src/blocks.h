@@ -21,6 +21,7 @@ enum Block : uint8_t {
     B_TALLGRASS, B_REEDS, B_LOOSE_STONES, B_FLINT_PEBBLES, B_FALLEN_STICKS,
     // stations and other model blocks: one cell, drawn as a model, their state lives at the block (see station.h)
     B_STUDY, B_POTBENCH, B_RACK, B_KILN, B_PILE, B_PINBOARD,
+    B_SNOW,  // packed snow capping the high ground
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };

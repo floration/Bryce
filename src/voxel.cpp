@@ -1,4 +1,5 @@
 #include "voxel.h"
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -8,53 +9,91 @@ Chunk* VoxelWorld::chunk(int cx, int cz, bool create) {
     if (!create) return nullptr;
     auto c = std::make_unique<Chunk>();
     c->cx = cx; c->cz = cz;
-    gen.fill(*c);
+    gen.column(*c);
     Chunk* p = c.get();
     chunks[colKey(cx, cz)] = std::move(c);
     return p;
 }
 
+Section* VoxelWorld::section(Chunk& c, int s) {
+    if (!c.sec[s]) {
+        c.sec[s] = std::make_unique<Section>();
+        gen.fill(c, s, *c.sec[s]);
+    }
+    return c.sec[s].get();
+}
+
 uint8_t VoxelWorld::get(int x, int y, int z) {
-    if (y < 0) return B_BEDROCK;
-    if (y >= CH) return B_AIR;
+    if (y < YMIN) return B_BEDROCK;
+    if (y > YMAX) return B_AIR;
     Chunk* c = chunk(fdiv(x, CS), fdiv(z, CS));
-    return c->get(x - c->cx * CS, y, z - c->cz * CS);
+    int s = secOf(y);
+    Section* sc = section(*c, s);
+    return sc->get(x - c->cx * CS, y - secY0(s), z - c->cz * CS);
+}
+
+static void lightBlockerChanged(VoxelWorld& w, Chunk& c, int lx, int y, int lz, uint8_t b) {
+    int& top = c.skyTop[lz * CS + lx];
+    int x = c.cx * CS + lx, z = c.cz * CS + lz;
+    if (opaqueBlock(b)) { if (y > top) top = y; return; }
+    if (y != top) return;
+    int yy = y - 1;
+    while (yy > YMIN && !opaqueBlock(w.get(x, yy, z))) yy--;
+    top = yy;
 }
 
 void VoxelWorld::set(int x, int y, int z, uint8_t b) {
-    if (y < 0 || y >= CH) return;
+    if (y <= YFLOOR || y > YMAX) return;
     int cx = fdiv(x, CS), cz = fdiv(z, CS);
     Chunk* c = chunk(cx, cz);
+    int s = secOf(y), ly = y - secY0(s);
     int lx = x - cx * CS, lz = z - cz * CS;
-    if (c->at(lx, y, lz) == b) return;
-    c->at(lx, y, lz) = b;
+    Section* sc = section(*c, s);
+    if (sc->get(lx, ly, lz) == b) return;
+    sc->expand();
+    sc->b[(ly * CS + lz) * CS + lx] = b;
+    sc->edited = true;
     c->edited = true;
-    c->meshDirty = true;
-    // Neighbours share faces (and light) across the border: remesh any chunk within one block.
+    int oldTop = c->skyTop[lz * CS + lx];
+    lightBlockerChanged(*this, *c, lx, y, lz, b);
+    int newTop = c->skyTop[lz * CS + lx];
+    // Remesh this section, and neighbours that share a face or the light that changed.
+    c->markDirty(s);
+    if (ly == 0) c->markDirty(s - 1);
+    if (ly == SH - 1) c->markDirty(s + 1);
+    (void)oldTop; (void)newTop;
     for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++) {
             if (!dx && !dz) continue;
             int nx = fdiv(x + dx, CS), nz = fdiv(z + dz, CS);
             if (nx == cx && nz == cz) continue;
-            if (Chunk* n = chunk(nx, nz, false)) n->meshDirty = true;
+            if (Chunk* n = chunk(nx, nz, false)) { n->markDirty(s); if (ly == 0) n->markDirty(s - 1); if (ly == SH - 1) n->markDirty(s + 1); }
         }
 }
 
 int VoxelWorld::topSolid(int x, int z) {
-    for (int y = CH - 1; y >= 0; y--)
+    Chunk* c = chunk(fdiv(x, CS), fdiv(z, CS));
+    int i = (z - c->cz * CS) * CS + (x - c->cx * CS);
+    int y = std::max(c->maxTop + 1, c->skyTop[i] + 1);
+    // edits above the generated top (a tower) are found by the sky top; walk down from there
+    for (; y >= YMIN; y--)
         if (solidBlock(get(x, y, z))) return y;
-    return -1;
+    return YMIN;
+}
+
+int VoxelWorld::skyTop(int x, int z) {
+    Chunk* c = chunk(fdiv(x, CS), fdiv(z, CS));
+    return c->skyTop[(z - c->cz * CS) * CS + (x - c->cx * CS)];
 }
 
 void VoxelWorld::unloadFar(int cx, int cz, int r, std::vector<int>& freed) {
     for (auto it = chunks.begin(); it != chunks.end();) {
         Chunk& c = *it->second;
-        if (!c.edited && (std::abs(c.cx - cx) > r || std::abs(c.cz - cz) > r)) {
-            if (c.mesh >= 0) freed.push_back(c.mesh);
-            it = chunks.erase(it);
-        } else {
-            ++it;
-        }
+        if (std::abs(c.cx - cx) <= r && std::abs(c.cz - cz) <= r) { ++it; continue; }
+        if (c.mesh >= 0) { freed.push_back(c.mesh); c.mesh = -1; c.meshDirty = true; }
+        if (!c.edited) { it = chunks.erase(it); continue; }
+        for (auto& sc : c.sec) if (sc && !sc->edited) sc.reset();
+        ++it;
     }
 }
 
@@ -85,51 +124,74 @@ bool VoxelWorld::boxHits(v3 mn, v3 mx) {
     return false;
 }
 
-// Edited chunks, run-length encoded: count, then (cx, cz, runs...).
+// Edited sections, run-length encoded: count, then (cx, cz, section, runs...). Format version is the game save's.
 void VoxelWorld::save(FILE* f) {
     uint32_t n = 0;
-    for (auto& kv : chunks) n += kv.second->edited;
+    for (auto& kv : chunks)
+        for (auto& sc : kv.second->sec) n += sc && sc->edited;
     fwrite(&n, 4, 1, f);
     for (auto& kv : chunks) {
         Chunk& c = *kv.second;
-        if (!c.edited) continue;
-        int32_t h[2] = {c.cx, c.cz};
-        fwrite(h, 4, 2, f);
-        std::vector<uint8_t> out;
-        int i = 0, N = CS * CS * CH;
-        while (i < N) {
-            uint8_t b = c.b[i];
-            int r = 1;
-            while (i + r < N && c.b[i + r] == b && r < 65535) r++;
-            out.push_back(b); out.push_back((uint8_t)(r & 255)); out.push_back((uint8_t)(r >> 8));
-            i += r;
+        for (int s = 0; s < NSEC; s++) {
+            Section* sc = c.sec[s].get();
+            if (!sc || !sc->edited) continue;
+            int32_t h[3] = {c.cx, c.cz, s};
+            fwrite(h, 4, 3, f);
+            std::vector<uint8_t> out;
+            const int N = CS * SH * CS;
+            int i = 0;
+            while (i < N) {
+                uint8_t b = sc->get(i % CS, i / (CS * CS), (i / CS) % CS);
+                int r = 1;
+                while (i + r < N && r < 65535 && sc->get((i + r) % CS, (i + r) / (CS * CS), ((i + r) / CS) % CS) == b) r++;
+                out.push_back(b); out.push_back((uint8_t)(r & 255)); out.push_back((uint8_t)(r >> 8));
+                i += r;
+            }
+            uint32_t len = (uint32_t)out.size();
+            fwrite(&len, 4, 1, f);
+            fwrite(out.data(), 1, len, f);
         }
-        uint32_t len = (uint32_t)out.size();
-        fwrite(&len, 4, 1, f);
-        fwrite(out.data(), 1, len, f);
     }
 }
 
 bool VoxelWorld::load(FILE* f) {
     uint32_t n = 0;
-    if (fread(&n, 4, 1, f) != 1 || n > 1000000) return false;
+    if (fread(&n, 4, 1, f) != 1 || n > 10000000) return false;
+    std::vector<Chunk*> touched;
     for (uint32_t k = 0; k < n; k++) {
-        int32_t h[2];
+        int32_t h[3];
         uint32_t len;
-        if (fread(h, 4, 2, f) != 2 || fread(&len, 4, 1, f) != 1 || len > CS * CS * CH * 3u) return false;
+        if (fread(h, 4, 3, f) != 3 || h[2] < 0 || h[2] >= NSEC || fread(&len, 4, 1, f) != 1 || len > CS * SH * CS * 3u) return false;
         std::vector<uint8_t> in(len);
         if (fread(in.data(), 1, len, f) != len) return false;
-        auto c = std::make_unique<Chunk>();
-        c->cx = h[0]; c->cz = h[1];
-        int i = 0, N = CS * CS * CH;
-        for (uint32_t p = 0; p + 2 < len + 0u && i < N; p += 3) {
+        auto sc = std::make_unique<Section>();
+        sc->b.resize(CS * SH * CS);
+        int i = 0, N = CS * SH * CS;
+        for (uint32_t p = 0; p + 2 < len && i < N; p += 3) {
             int r = in[p + 1] | (in[p + 2] << 8);
             uint8_t b = in[p] < B_COUNT ? in[p] : B_AIR;
-            for (int q = 0; q < r && i < N; q++) c->b[i++] = b;
+            for (int q = 0; q < r && i < N; q++) sc->b[i++] = b;
         }
         if (i != N) return false;
+        sc->edited = true;
+        Chunk* c = chunk(h[0], h[1]);
+        c->sec[h[2]] = std::move(sc);
         c->edited = true;
-        chunks[colKey(h[0], h[1])] = std::move(c);
+        touched.push_back(c);
     }
+    // Sunlight tops follow the edits.
+    std::sort(touched.begin(), touched.end());
+    touched.erase(std::unique(touched.begin(), touched.end()), touched.end());
+    for (Chunk* c : touched)
+        for (int lz = 0; lz < CS; lz++)
+            for (int lx = 0; lx < CS; lx++) {
+                int x = c->cx * CS + lx, z = c->cz * CS + lz;
+                int top = c->maxTop + 1;
+                for (int s = NSEC - 1; s >= 0; s--)
+                    if (c->sec[s] && c->sec[s]->edited) { top = std::max(top, secY0(s) + SH - 1); break; }
+                int y = top;
+                while (y > YMIN && !opaqueBlock(get(x, y, z))) y--;
+                c->skyTop[lz * CS + lx] = y;
+            }
     return true;
 }

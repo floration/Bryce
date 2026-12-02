@@ -22,17 +22,22 @@ static void flood(int sx, int sy, int sz, const uint8_t* opaque, uint8_t* L, std
 }
 
 void computeLight(int sx, int sy, int sz, const uint8_t* opaque, const uint8_t* emit, uint8_t* sky, uint8_t* block) {
+    const int layer = sx * sz;
+    std::vector<int> top(layer, -1);
+    for (int c = 0; c < layer; c++)
+        for (int y = sy - 1; y >= 0; y--)
+            if (opaque[y * layer + c]) { top[c] = y; break; }
+    computeLightSeeded(sx, sy, sz, opaque, emit, top.data(), sky, block);
+}
+
+void computeLightSeeded(int sx, int sy, int sz, const uint8_t* opaque, const uint8_t* emit, const int* skyTop, uint8_t* sky, uint8_t* block) {
     const int n = sx * sy * sz, layer = sx * sz;
-    std::vector<int> queue;
-    queue.reserve(layer * 4);
-    // Sky: straight down every column until something opaque, at full strength.
+    static thread_local std::vector<int> queue;
+    queue.clear();
+    // Sky: straight down every column to the first light-blocking cell, at full strength.
     for (int i = 0; i < n; i++) sky[i] = 0;
     for (int c = 0; c < layer; c++)
-        for (int y = sy - 1; y >= 0; y--) {
-            int i = y * layer + c;
-            if (opaque[i]) break;
-            sky[i] = 15;
-        }
+        for (int y = sy - 1; y > skyTop[c] && y >= 0; y--) sky[y * layer + c] = opaque[y * layer + c] ? 0 : 15;
     // Then spread sideways into shade: seed only sky cells next to a darker open cell (keeps the queue small).
     for (int i = 0; i < n; i++) {
         if (sky[i] != 15) continue;

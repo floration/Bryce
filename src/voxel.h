@@ -1,7 +1,8 @@
 #pragma once
-// The block world of the rebuilt game: 16x16 columns per chunk, 128 blocks tall, one unit per block.
-// Generation is deterministic from the seed; only chunks the player changed are saved. No GPU here:
-// meshes are built from it in mesh.cpp, and tests use it headless.
+// The block world: Y -3071..+1024 inclusive (4096 layers), Y 0 is the top ocean water block. Columns of 16x16
+// hold up to 128 sections of 32 layers each, created only where something is looked at; a section that is all one
+// block (sky, deep rock) stores just that block. Generation is deterministic from the seed and only edited
+// sections are saved. No GPU here: mesh.cpp meshes it, and tests use it headless.
 #include "blocks.h"
 #include "bmath.h"
 #include <cstdio>
@@ -10,37 +11,62 @@
 #include <unordered_map>
 #include <vector>
 
-constexpr int CS = 16, CH = 128;  // chunk size and world height in blocks
-constexpr int SEA = 48;           // still-water level (rivers and lakes are filled to it)
+constexpr int CS = 16;              // column width (x and z)
+constexpr int SH = 32;              // section height
+constexpr int YMIN = -3071, YMAX = 1024;
+constexpr int YBIAS = 3071;         // Y + YBIAS = 0..4095
+constexpr int NSEC = 128;           // sections per column
+constexpr int YFLOOR = -3064;       // Y -3071..-3064 are unmineable basal rock (bedrock)
+constexpr int SEA = 0;              // ocean surface
+inline int secOf(int y) { return (y + YBIAS) / SH; }
+inline int secY0(int s) { return s * SH - YBIAS; }
 
 inline int64_t colKey(int x, int z) { return ((int64_t)x << 32) ^ (int64_t)(uint32_t)z; }
-inline int64_t blockKey(int x, int y, int z) { return ((int64_t)(x & 0xFFFFFF) << 40) | ((int64_t)(y & 0xFFFF) << 24) | (int64_t)(z & 0xFFFFFF); }
+// One key per block: x and z 24 bits each (signed), biased y 12 bits.
+inline int64_t blockKey(int x, int y, int z) { return ((int64_t)(x & 0xFFFFFF) << 36) | ((int64_t)((y + YBIAS) & 0xFFF) << 24) | (int64_t)(z & 0xFFFFFF); }
 inline void unpackKey(int64_t k, int& x, int& y, int& z) {
-    x = (int)((k >> 40) & 0xFFFFFF); if (x & 0x800000) x -= 0x1000000;
-    y = (int)((k >> 24) & 0xFFFF);
+    x = (int)((k >> 36) & 0xFFFFFF); if (x & 0x800000) x -= 0x1000000;
+    y = (int)((k >> 24) & 0xFFF) - YBIAS;
     z = (int)(k & 0xFFFFFF); if (z & 0x800000) z -= 0x1000000;
 }
 inline int fdiv(int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 
+struct Section {
+    std::vector<uint8_t> b;  // CS*SH*CS blocks, or empty when uniform
+    uint8_t uniform = B_AIR;
+    bool edited = false;
+    uint8_t get(int x, int ly, int z) const { return b.empty() ? uniform : b[(ly * CS + z) * CS + x]; }
+    void expand() { if (b.empty()) b.assign(CS * SH * CS, uniform); }
+};
+
 struct Chunk {
     int cx = 0, cz = 0;
-    uint8_t b[CS * CS * CH];
-    bool edited = false;    // differs from generation: saved
-    bool meshDirty = true;  // needs a new mesh
-    int mesh = -1;          // renderer mesh id (owned by mesh.cpp)
-    uint8_t& at(int x, int y, int z) { return b[(y * CS + z) * CS + x]; }
-    uint8_t get(int x, int y, int z) const { return b[(y * CS + z) * CS + x]; }
+    std::unique_ptr<Section> sec[NSEC];  // null: not generated yet
+    struct Col { int16_t ground, water; uint8_t top, sub, soil, clay, cover; };
+    Col col[CS * CS];      // generated ground top, water top (< ground: none), surface blocks and ground cover
+    struct Deco { uint8_t lx, lz, b, over; int16_t y; };
+    std::vector<Deco> deco;  // trees and anything else laid over the ground, in placement order
+    int skyTop[CS * CS];   // highest light-blocking block per column (kept up to date with edits)
+    int minGround = 0, maxTop = 0;  // generated range: lowest ground, highest ground/water/tree top
+    bool edited = false;
+    bool meshDirty = true;
+    int mesh = -1;               // renderer mesh id (owned by mesh.cpp), -1 none
+    void markDirty(int) { meshDirty = true; }  // (per section, should meshing ever go per section)
 };
 
 // Terrain generation (gen.cpp).
 struct Gen {
     uint32_t seed = 1;
-    float riverX(float z) const;                    // river centre line
-    float height(float x, float z) const;           // ground height, before the river fills
+    float riverX(float z) const;                   // river centre line
+    float riverLevel(float z) const;               // the river's water surface (falls towards the sea)
+    float landBase(float x, float z) const;        // broad lowland level (below 0: ocean)
+    float height(float x, float z) const;          // ground height, before water fills
+    int waterTop(int x, int z, int ground) const;  // generated water surface over a column (< ground: dry)
     int surface(int x, int z) const { return (int)std::floor(height((float)x, (float)z)); }
-    void fill(Chunk& c) const;                      // every block of a chunk
-    v3 spawnPoint() const;                          // on the riverbank, standing height
-    void clayBank(int& x, int& y, int& z) const;    // the guaranteed starter clay patch near spawn
+    void column(Chunk& c) const;                   // per-column ground and water tops of a new chunk
+    void fill(const Chunk& c, int s, Section& out) const;  // one section's blocks
+    v3 spawnPoint() const;                         // on the riverbank, standing height
+    void clayBank(int& x, int& y, int& z) const;   // the guaranteed starter clay patch near spawn
 };
 
 struct VoxelWorld {
@@ -49,19 +75,19 @@ struct VoxelWorld {
 
     void reset(uint32_t seed) { chunks.clear(); gen.seed = seed; }
     Chunk* chunk(int cx, int cz, bool create = true);
-    uint8_t get(int x, int y, int z);  // generates the chunk on demand
-    // Change a block; marks the chunk (and a neighbour at a border) for remeshing.
-    void set(int x, int y, int z, uint8_t b);
+    Section* section(Chunk& c, int s);  // generates on demand
+    uint8_t get(int x, int y, int z);
+    void set(int x, int y, int z, uint8_t b);  // marks meshes dirty (with neighbours at borders)
     bool solid(int x, int y, int z) { return solidBlock(get(x, y, z)); }
-    int topSolid(int x, int z);  // highest solid block, -1 if none
-    // Drop chunks farther than r chunks from (cx, cz) that were never edited. Returns their mesh ids to free.
+    int topSolid(int x, int z);   // highest solid block, scanning down from the generated top
+    int skyTop(int x, int z);     // highest light-blocking block
+    // Drop what's farther than r chunks: whole chunks never edited, and unedited sections of edited ones.
+    // Meshes of dropped chunks are listed in freedMeshes for the renderer to release.
     void unloadFar(int cx, int cz, int r, std::vector<int>& freedMeshes);
 
-    // Ray cast through blocks: first block hit that matches (solid or ground cover), its face normal.
     bool raycast(v3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, int& nx, int& ny, int& nz, bool cover = true);
-    // Axis-aligned box against solid blocks.
     bool boxHits(v3 mn, v3 mx);
 
-    void save(FILE* f);  // edited chunks only
+    void save(FILE* f);  // edited sections only
     bool load(FILE* f);
 };

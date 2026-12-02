@@ -3,7 +3,7 @@
 #include <cstring>
 
 static const uint32_t MAGIC = 0x52595242;  // "BRYR"
-static const uint32_t VERSION = 1;
+static const uint32_t VERSION = 2;  // 2: the tall world (Y -3071..+1024, sea at 0)
 
 template <class T> static void put(FILE* f, const T& v) { fwrite(&v, sizeof(T), 1, f); }
 template <class T> static bool get(FILE* f, T& v) { return fread(&v, sizeof(T), 1, f) == 1; }

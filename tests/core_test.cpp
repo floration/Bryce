@@ -14,7 +14,7 @@ static float nearest(VoxelWorld& w, int x0, int z0, int r, uint8_t want) {
     for (int z = z0 - r; z <= z0 + r; z++)
         for (int x = x0 - r; x <= x0 + r; x++) {
             int top = w.topSolid(x, z);
-            for (int y = std::max(1, top - 3); y <= std::min(CH - 1, top + 12); y++)
+            for (int y = top - 3; y <= top + 12; y++)
                 if (w.get(x, y, z) == want) {
                     float d = std::sqrt((float)((x - x0) * (x - x0) + (z - z0) * (z - z0)));
                     if (best < 0 || d < best) best = d;
@@ -28,7 +28,7 @@ static void testStart(uint32_t seed) {
     w.reset(seed);
     v3 sp = w.gen.spawnPoint();
     int sx = (int)std::floor(sp.x), sz = (int)std::floor(sp.z), sy = (int)std::floor(sp.y);
-    CHECK(sy > SEA);                                     // on dry land
+    CHECK(sy > w.gen.riverLevel(sp.z) && sy > SEA);          // on dry land, above the river
     CHECK(!w.solid(sx, sy, sz) && !w.solid(sx, sy + 1, sz));  // room to stand
     CHECK(w.solid(sx, sy - 1, sz));
     float water = nearest(w, sx, sz, 24, B_WATER), clay = nearest(w, sx, sz, 24, B_CLAY);
@@ -46,14 +46,18 @@ static void testStart(uint32_t seed) {
     // the clay is reachable from the surface (not under water)
     int cx, cy, cz;
     w.gen.clayBank(cx, cy, cz);
-    CHECK(w.get(cx, cy, cz) == B_CLAY && cy >= SEA);
+    CHECK(w.get(cx, cy, cz) == B_CLAY && cy >= w.gen.riverLevel((float)cz));
+    printf("  spawn y %d, river level %.0f\n", sy, w.gen.riverLevel(sp.z));
 }
 
 static void testSaveLoad() {
     VoxelWorld w;
     w.reset(5);
     w.set(3, 60, 4, B_PLANKS);
-    w.set(-20, 50, -33, B_AIR);
+    int gy = w.topSolid(-20, -33);
+    w.set(-20, gy, -33, B_AIR);
+    w.set(7, -2500, 9, B_AIR);     // deep down
+    w.set(7, YFLOOR, 9, B_AIR);    // the floor can't be dug
     w.get(200, 10, 200);  // an unedited chunk
     FILE* f = tmpfile();
     w.save(f);
@@ -63,8 +67,41 @@ static void testSaveLoad() {
     CHECK(b.load(f));
     fclose(f);
     CHECK(b.chunks.size() == 2);
-    CHECK(b.get(3, 60, 4) == B_PLANKS && b.get(-20, 50, -33) == B_AIR);
+    CHECK(b.get(3, 60, 4) == B_PLANKS && b.get(-20, gy, -33) == B_AIR);
+    CHECK(b.get(7, -2500, 9) == B_AIR && b.get(7, -2501, 9) == B_STONE && b.get(7, YFLOOR, 9) == B_BEDROCK);
+    CHECK(b.get(7, YMIN - 5, 9) == B_BEDROCK && b.get(7, YMAX + 5, 9) == B_AIR);
     CHECK(b.get(200, 10, 200) == w.get(200, 10, 200));
+}
+
+static void testWorld() {
+    VoxelWorld w;
+    w.reset(11);
+    // keys round-trip across the whole height
+    for (int y : {YMIN, -1, 0, 1, YMAX}) {
+        int x, yy, z;
+        unpackKey(blockKey(-123, y, 4567), x, yy, z);
+        CHECK(x == -123 && yy == y && z == 4567);
+    }
+    // ocean somewhere out in the world: water at Y 0 over ground below it
+    bool sea = false;
+    for (int z = -6000; z <= 6000 && !sea; z += 400)
+        for (int x = -6000; x <= 6000 && !sea; x += 400) {
+            int g = w.gen.surface(x, z);
+            if (g < -4) { sea = w.get(x, 0, z) == B_WATER && w.get(x, 1, z) != B_WATER; printf("sea at %d,%d floor %d\n", x, z, g); }
+        }
+    CHECK(sea);
+    // sky tops follow edits: dig a shaft and roof it
+    int x = 40, z = 40, top = w.topSolid(x, z);
+    CHECK(w.skyTop(x, z) >= top - 0);
+    w.set(x, top + 5, z, B_PLANKS);
+    CHECK(w.skyTop(x, z) == top + 5);
+    w.set(x, top + 5, z, B_AIR);
+    CHECK(w.skyTop(x, z) <= top);
+    // the deep world is stone until the floor
+    CHECK(w.get(x, -1500, z) == B_STONE && w.get(x, YFLOOR + 1, z) == B_STONE && w.get(x, YFLOOR, z) == B_BEDROCK);
+    // memory stays small: deep sections are uniform
+    Chunk* c = w.chunk(fdiv(x, CS), fdiv(z, CS));
+    CHECK(c->sec[secOf(-1500)] && c->sec[secOf(-1500)]->b.empty());
 }
 
 static int total(Pack& p) {
@@ -125,6 +162,7 @@ static void testCraftChain() {
 
 int main() {
     for (uint32_t seed : {1u, 2u, 3u, 1234u, 98765u}) testStart(seed);
+    testWorld();
     testSaveLoad();
     testPack();
     testCraftChain();

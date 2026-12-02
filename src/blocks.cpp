@@ -30,6 +30,7 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Rough kiln", SH_MODEL, TX_COBBLE, TX_COBBLE, TX_COBBLE, 3.0f, TOOL_HAMMER, TOOL_NONE, IT_KILN, 1, false},
     {"Dropped belongings", SH_MODEL, TX_DIRT, TX_DIRT, TX_DIRT, 0.3f, TOOL_NONE, TOOL_NONE, -1, 0, false},
     {"Pin board", SH_MODEL, TX_PLANKS, TX_PLANKS, TX_PLANKS, 1.0f, TOOL_AXE, TOOL_NONE, IT_PINBOARD, 1, true},
+    {"Packed snow", SH_CUBE, TX_SNOW, TX_SNOW, TX_SNOW, 0.6f, TOOL_DIGGER, TOOL_NONE, -1, 0, false},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",

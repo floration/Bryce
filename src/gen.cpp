@@ -1,6 +1,10 @@
-// Terrain generation: rolling wooded country cut by one meandering river. The player starts on its bank with
-// water, wood, fibre, loose stone, flint and a clay bank all within a short walk.
+// Terrain generation: rolling wooded lowland (mostly Y +15..+80, hills higher) over 3000 blocks of rock, cut by
+// one meandering river that steps down towards the ocean (Y 0) where the land falls below sea level. The player
+// starts on its bank with water, wood, fibre, loose stone, flint and a clay bank all within a short walk.
+// Chunks are generated a column at a time (heights, surface blocks, cover, trees) and their 32-tall sections
+// are filled only when something reads them.
 #include "voxel.h"
+#include <algorithm>
 #include <cmath>
 
 static uint32_t ghash(int x, int y, uint32_t s) {
@@ -28,15 +32,38 @@ float Gen::riverX(float z) const {
 }
 static float riverHalfWidth(float z, uint32_t seed) { return 4.0f + 2.5f * vnoise(z / 60.0f, 9.1f, seed + 11); }
 
+float Gen::landBase(float x, float z) const {
+    // Continents: broad swells a couple of kilometres across; where they sink below 0 the sea comes in.
+    float b = 24 + (fbm(x / 1700.0f, z / 1700.0f, seed + 51, 3) - 0.5f) * 320;
+    float d = std::sqrt(x * x + z * z);
+    return lerpf(std::max(b, 34.0f), b, smoothstepf(600, 1600, d));  // the start is always well inland
+}
+
+float Gen::riverLevel(float z) const {
+    // The river runs a few blocks under the lowland it crosses, never below the sea; whole blocks, so it falls in steps.
+    return std::floor(std::max((float)SEA, landBase(riverX(z), z) - 6));
+}
+
 float Gen::height(float x, float z) const {
-    float base = SEA + 5 + (fbm(x / 90.0f, z / 90.0f, seed) - 0.5f) * 22;
-    float hills = fbm(x / 260.0f, z / 260.0f, seed + 3, 3);
-    base += std::max(0.0f, hills - 0.5f) * 70;
+    float base = landBase(x, z) + (fbm(x / 90.0f, z / 90.0f, seed) - 0.5f) * 22;
+    float hills = fbm(x / 420.0f, z / 420.0f, seed + 3, 3);
+    float m = std::max(0.0f, (hills - 0.5f) * 2);
+    base += m * std::sqrt(m) * 300;  // uplands, rising to a few hundred blocks
+    float lvl = riverLevel(z);
     float d = std::fabs(x - riverX(z)), hw = riverHalfWidth(z, seed);
-    if (d < hw) return SEA - 1.5f - (1 - d / hw) * 2.0f;
-    float bank = SEA + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 0.8f;
+    if (d < hw) return lvl - 1.5f - (1 - d / hw) * 2.0f;
+    float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 0.8f;
     float t = smoothstepf(hw, hw + 30, d);
-    return lerpf(bank, std::max(base, bank), t);
+    return lerpf(bank, base, t);  // lower land beside the river floods to its level (see waterTop)
+}
+
+int Gen::waterTop(int x, int z, int ground) const {
+    int wt = ground < SEA ? SEA : YMIN - 1;
+    if (std::fabs(x - riverX((float)z)) < riverHalfWidth((float)z, seed) + 31) {
+        int lvl = (int)riverLevel((float)z);
+        if (ground < lvl) wt = std::max(wt, lvl);
+    }
+    return wt;
 }
 
 v3 Gen::spawnPoint() const {
@@ -52,110 +79,109 @@ void Gen::clayBank(int& x, int& y, int& z) const {
     y = surface(x, z);
 }
 
-static int clayDepthAt(const Gen& g, int x, int z, int h) {
+static int clayDepthAt(const Gen& g, int x, int z, int h, int cx, int cz) {
     // The starter bank: a 3x3 patch two blocks deep, always on the near shore a few steps from spawn.
-    int cx, cy, cz;
-    g.clayBank(cx, cy, cz);
     if (std::abs(x - cx) <= 1 && std::abs(z - cz) <= 1) return 2;
     // Other banks: patches along the shore.
     float d = std::fabs(x - g.riverX((float)z)), hw = riverHalfWidth((float)z, g.seed);
-    if (d >= hw - 1 && d < hw + 5 && h <= SEA + 1 && fbm(x / 9.0f, z / 9.0f, g.seed + 21, 2) > 0.6f) return 2;
+    if (d >= hw - 1 && d < hw + 5 && h <= g.riverLevel((float)z) + 1 && fbm(x / 9.0f, z / 9.0f, g.seed + 21, 2) > 0.6f) return 2;
     return 0;
 }
 
 // Trees: one candidate per 7x7 cell, jittered; forest density varies across the land.
-struct TreeSpot { int x, z, kind, trunk; bool ok; };
-static TreeSpot treeIn(const Gen& g, int cellX, int cellZ) {
+struct TreeSpot { int x, z, kind, trunk, base; bool ok; };
+static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     TreeSpot t{};
     uint32_t h = ghash(cellX, cellZ, g.seed + 77);
     t.x = cellX * 7 + 1 + (int)(h % 5);
     t.z = cellZ * 7 + 1 + (int)((h >> 8) % 5);
     float dens = fbm(t.x / 120.0f, t.z / 120.0f, g.seed + 31, 3);
-    float sx = t.x - g.spawnPoint().x, sz = (float)t.z;
+    float sx = t.x - spawnX, sz = (float)t.z;
     if (sx * sx + sz * sz < 40 * 40) dens = std::max(dens, 0.62f);  // wood within reach of the start
     t.ok = ((h >> 16) & 255) / 255.0f < (dens - 0.38f) * 2.2f;
+    if (!t.ok) return t;
     float kn = vnoise(t.x / 70.0f, t.z / 70.0f, g.seed + 41);
     t.kind = kn < 0.4f ? 0 : kn < 0.7f ? 1 : 2;  // oak, birch, pine
     t.trunk = 4 + (int)((h >> 24) % 3) + (t.kind == 2 ? 2 : 0);
     int s = g.surface(t.x, t.z);
-    if (s <= SEA + 1) t.ok = false;
+    t.base = s + 1;
+    if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
     float d = std::fabs(t.x - g.riverX((float)t.z));
     if (d < riverHalfWidth((float)t.z, g.seed) + 3) t.ok = false;
     return t;
 }
 
-void Gen::fill(Chunk& c) const {
+void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
-    for (int i = 0; i < CS * CS * CH; i++) c.b[i] = B_AIR;
     int hs[CS + 2][CS + 2];
     for (int z = -1; z <= CS; z++)
-        for (int x = -1; x <= CS; x++) hs[z + 1][x + 1] = surface(x0 + x, z0 + z);
+        for (int x = -1; x <= CS; x++) hs[z + 1][x + 1] = std::max(YFLOOR + 8, std::min(YMAX - 40, surface(x0 + x, z0 + z)));
+    int ckx, cky, ckz;
+    clayBank(ckx, cky, ckz);
+    c.minGround = YMAX; c.maxTop = YMIN;
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
-            int wx = x0 + x, wz = z0 + z, h = std::max(2, std::min(CH - 20, hs[z + 1][x + 1]));
+            Chunk::Col& k = c.col[z * CS + x];
+            int wx = x0 + x, wz = z0 + z, h = hs[z + 1][x + 1];
             int slope = 0;
-            for (int k = 0; k < 4; k++) {
-                static const int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-                slope = std::max(slope, std::abs(hs[z + 1 + D[k][1]][x + 1 + D[k][0]] - h));
-            }
+            static const int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            for (auto& dd : D) slope = std::max(slope, std::abs(hs[z + 1 + dd[1]][x + 1 + dd[0]] - h));
+            int wt = waterTop(wx, wz, h);
             float d = std::fabs(wx - riverX((float)wz)), hw = riverHalfWidth((float)wz, seed);
-            bool under = h < SEA, shore = !under && h <= SEA + 1;
+            bool under = wt > h, shore = !under && h <= std::max((float)SEA, riverLevel((float)wz)) + 1 && (h <= SEA + 1 || d < hw + 32);
             uint8_t top, sub;
             if (under) {
-                float n = vnoise(wx / 6.0f, wz / 6.0f, seed + 13);
-                top = sub = n < 0.45f ? B_GRAVEL : B_SAND;
+                top = sub = vnoise(wx / 6.0f, wz / 6.0f, seed + 13) < 0.45f ? B_GRAVEL : B_SAND;
             } else if (shore) {
                 top = sub = vnoise(wx / 8.0f, wz / 8.0f, seed + 17) < 0.35f ? B_GRAVEL : B_SAND;
             } else if (slope >= 3) {
                 top = sub = B_STONE;
+            } else if (h > 190 + (int)(rnd(wx, wz, seed + 29) * 12)) {
+                top = B_SNOW; sub = B_STONE;  // high tops
             } else {
                 top = B_GRASS; sub = B_DIRT;
             }
-            int soil = 3 + (int)(rnd(wx, wz, seed + 19) * 2);
-            int clay = clayDepthAt(*this, wx, wz, h);
-            c.at(x, 0, z) = B_BEDROCK;
-            for (int y = 1; y <= h; y++) {
-                uint8_t b = B_STONE;
-                if (y == h) b = top;
-                else if (y > h - soil) b = sub;
-                if (clay && y > h - clay) b = B_CLAY;
-                c.at(x, y, z) = b;
+            k.ground = (int16_t)h; k.water = (int16_t)wt; k.top = top; k.sub = sub;
+            k.soil = (uint8_t)(3 + (int)(rnd(wx, wz, seed + 19) * 2));
+            k.clay = (uint8_t)clayDepthAt(*this, wx, wz, h, ckx, ckz);
+            k.cover = B_AIR;
+            if (!under) {
+                float r = rnd(wx, wz, seed + 23);
+                if (top == B_GRASS) {
+                    if (d < hw + 6 && r < 0.3f) k.cover = B_REEDS;
+                    else if (r < 0.28f) k.cover = B_TALLGRASS;
+                    else if (r < 0.30f) k.cover = B_LOOSE_STONES;
+                    else if (r < 0.31f) k.cover = B_FALLEN_STICKS;
+                } else if (shore && k.clay == 0) {
+                    if (r < 0.10f) k.cover = B_REEDS;
+                    else if (r < 0.15f) k.cover = top == B_GRAVEL ? B_FLINT_PEBBLES : B_LOOSE_STONES;
+                    else if (r < 0.17f) k.cover = B_FLINT_PEBBLES;
+                    else if (r < 0.25f && top == B_SAND) k.cover = B_TALLGRASS;
+                } else if (top == B_STONE && r < 0.06f) {
+                    k.cover = B_LOOSE_STONES;
+                }
             }
-            for (int y = h + 1; y <= SEA; y++) c.at(x, y, z) = B_WATER;
-            if (h + 1 >= CH) continue;
-            // ground cover
-            uint8_t& above = c.at(x, h + 1, z);
-            if (above != B_AIR) continue;
-            float r = rnd(wx, wz, seed + 23);
-            if (top == B_GRASS) {
-                if (d < hw + 6 && r < 0.3f) above = B_REEDS;
-                else if (r < 0.28f) above = B_TALLGRASS;
-                else if (r < 0.30f) above = B_LOOSE_STONES;
-                else if (r < 0.31f) above = B_FALLEN_STICKS;
-            } else if (shore && clay == 0) {
-                if (r < 0.10f) above = B_REEDS;
-                else if (r < 0.15f) above = top == B_GRAVEL ? B_FLINT_PEBBLES : B_LOOSE_STONES;
-                else if (r < 0.17f) above = B_FLINT_PEBBLES;
-                else if (r < 0.25f && top == B_SAND) above = B_TALLGRASS;
-            } else if (top == B_STONE && r < 0.06f) {
-                above = B_LOOSE_STONES;
-            }
+            c.minGround = std::min(c.minGround, h);
+            c.maxTop = std::max(c.maxTop, std::max(wt, h + 1));
+            c.skyTop[z * CS + x] = h;
         }
-    // Trees from this chunk and its neighbours' cells (canopies cross chunk borders).
+    // Trees from this chunk's and its neighbours' cells (canopies cross chunk borders).
+    c.deco.clear();
+    float spawnX = spawnPoint().x;
+    auto put = [&](int wx, int wy, int wz, uint8_t b, bool over) {
+        int lx = wx - x0, lz = wz - z0;
+        if (lx < 0 || lz < 0 || lx >= CS || lz >= CS || wy <= YFLOOR || wy > YMAX) return;
+        c.deco.push_back({(uint8_t)lx, (uint8_t)lz, b, (uint8_t)over, (int16_t)wy});
+        c.maxTop = std::max(c.maxTop, wy);
+        if (opaqueBlock(b)) c.skyTop[lz * CS + lx] = std::max(c.skyTop[lz * CS + lx], wy);
+    };
     for (int cz = fdiv(z0 - 4, 7); cz <= fdiv(z0 + CS + 4, 7); cz++)
         for (int cx = fdiv(x0 - 4, 7); cx <= fdiv(x0 + CS + 4, 7); cx++) {
-            TreeSpot t = treeIn(*this, cx, cz);
+            TreeSpot t = treeIn(*this, cx, cz, spawnX);
             if (!t.ok) continue;
-            int base = surface(t.x, t.z) + 1;
-            if (base + t.trunk + 3 >= CH) continue;
+            int base = t.base;
             uint8_t log = t.kind == 0 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : B_PINE_LOG;
             uint8_t leaf = t.kind == 0 ? B_LEAVES : t.kind == 1 ? B_BIRCH_LEAVES : B_NEEDLES;
-            auto put = [&](int wx, int wy, int wz, uint8_t b, bool over) {
-                int lx = wx - x0, lz = wz - z0;
-                if (lx < 0 || lz < 0 || lx >= CS || lz >= CS || wy < 1 || wy >= CH) return;
-                uint8_t& cur = c.at(lx, wy, lz);
-                if (over || cur == B_AIR || isCover(cur)) cur = b;
-            };
             int top = base + t.trunk;
             if (t.kind == 2) {  // pine: stacked rings narrowing upwards
                 for (int y = base + 2; y <= top + 1; y++) {
@@ -180,10 +206,51 @@ void Gen::fill(Chunk& c) const {
             // dead wood under the canopy
             if (rnd(t.x, t.z, seed + 91) < 0.5f) {
                 int sx = t.x + 2, sz = t.z - 1;
-                int sy = surface(sx, sz) + 1;
                 int lx = sx - x0, lz = sz - z0;
-                if (lx >= 0 && lz >= 0 && lx < CS && lz < CS && sy < CH && sy > SEA + 1 && c.at(lx, sy, lz) == B_AIR)
-                    c.at(lx, sy, lz) = B_FALLEN_STICKS;
+                if (lx >= 0 && lz >= 0 && lx < CS && lz < CS) {
+                    const Chunk::Col& k = c.col[lz * CS + lx];
+                    if (k.water < k.ground && k.ground > SEA + 1) put(sx, k.ground + 1, sz, B_FALLEN_STICKS, false);
+                }
             }
         }
+}
+
+void Gen::fill(const Chunk& c, int s, Section& out) const {
+    int y0 = secY0(s), y1 = y0 + SH - 1;
+    bool decoHere = false;
+    for (auto& d : c.deco) if (d.y >= y0 && d.y <= y1) { decoHere = true; break; }
+    out.b.clear();
+    if (!decoHere) {
+        if (y0 > c.maxTop) { out.uniform = B_AIR; return; }
+        if (y1 < c.minGround - 8 && y0 > YFLOOR) { out.uniform = B_STONE; return; }
+    }
+    out.b.resize(CS * SH * CS);
+    for (int z = 0; z < CS; z++)
+        for (int x = 0; x < CS; x++) {
+            const Chunk::Col& k = c.col[z * CS + x];
+            int h = k.ground;
+            for (int ly = 0; ly < SH; ly++) {
+                int y = y0 + ly;
+                uint8_t b;
+                if (y <= YFLOOR) b = B_BEDROCK;
+                else if (y <= h) {
+                    b = B_STONE;
+                    if (y == h) b = k.top;
+                    else if (y > h - k.soil) b = k.sub;
+                    if (k.clay && y > h - k.clay) b = B_CLAY;
+                } else if (y <= k.water) b = B_WATER;
+                else if (y == h + 1) b = k.cover;
+                else b = B_AIR;
+                out.b[(ly * CS + z) * CS + x] = b;
+            }
+        }
+    for (auto& d : c.deco) {
+        if (d.y < y0 || d.y > y1) continue;
+        uint8_t& cur = out.b[((d.y - y0) * CS + d.lz) * CS + d.lx];
+        if (d.over || cur == B_AIR || isCover(cur)) cur = d.b;
+    }
+    uint8_t first = out.b[0];
+    for (uint8_t v : out.b) if (v != first) return;
+    out.uniform = first;  // all one block after all (a section of sea, say)
+    out.b.clear();
 }

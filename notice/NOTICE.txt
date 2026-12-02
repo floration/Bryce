@@ -1,10 +1,15 @@
-PLAYTEST: Bryce rebuilt from scratch (the clay-to-pot start)
+PLAYTEST: the tall world (Y -3071 to +1024, sea at Y 0), on top of the clay-to-pot start
 
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 Quick start with the pottery stations and materials: build\Bryce.exe -pottery
 
 Nothing from the old game is in this one. No old items, recipes, creatures, bosses, crystals or infinite water.
 You start on a riverbank with empty hands. Your 16x16 textures are on the blocks.
+
+New in this build: the world is now 4096 blocks tall, as in the world-generation doc. The ocean surface is Y 0,
+the lowland you start in sits around Y +30, uplands rise to about +300 with packed snow on the high tops, and
+there are 3000 blocks of stone below you down to bedrock at Y -3064. The river now drops in small steps towards
+the sea, and walking a kilometre or two out finds coast and open ocean. Old saves don't load (new format).
 
 Try the start from nothing:
 1. Pick up loose stones, flint (dark pebbles by the water) and fallen sticks. Break tall grass for fibre and reeds for reed.
@@ -20,4 +25,5 @@ Controls: WASD, Space, Shift sprint, C crouch, left button hold = break, right b
 1-9 hotbar, E pack, Q drop, Esc pause, F11 fullscreen.
 
 Check: does the start feel right, is anything missing or confusing, and how does it run? The fps is in the top right.
+Also: look at the hills and the river steps from a height, and dig down a while to see the stone go on.
 The smoke test ran at about 2200 fps. Old saves don't carry over: this is a new world.

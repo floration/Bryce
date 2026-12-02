@@ -6,17 +6,20 @@
 #include <algorithm>
 #include <cstring>
 
-// Per-chunk data kept for drawing: water surfaces and the model blocks (stations) in it, and its light.
-struct WaterRect { float x0, z0, x1, z1, y; int light; };
+// Per-chunk data kept for drawing: water surfaces and the model blocks (stations) in it, and the light of each
+// meshed section. A chunk is one mesh, built from only the sections that can show anything (the surface band,
+// plus wherever something was dug or built); each section is lit on its own with sunlight seeded from the
+// column's sky top, so a 4096-block-tall world costs no more than the few sections near the ground.
+struct WaterRect { float x0, z0, x1, z1, y; int light; int side; };  // side: -1 top, else 0..3 (+x -x +z -z)
 struct ChunkDraw {
     std::vector<WaterRect> water;
-    std::vector<int> models;  // packed local x, y, z
-    std::vector<uint8_t> light;  // (sky << 4 | block) per cell, padded grid
+    std::vector<int> models;  // packed local x, z, world y (see drawModels)
+    std::unordered_map<int, std::vector<uint8_t>> light;  // section -> (sky << 4 | block) per padded cell
     int minY = 0, maxY = 0;
 };
 static std::unordered_map<int64_t, ChunkDraw> g_draw;
 
-static const int PW = CS + 2;  // padded grid width
+static const int PW = CS + 2, PH = SH + 2;  // padded grid: one cell all round
 static inline int pidx(int x, int y, int z) { return (y * PW + z) * PW + x; }
 
 static std::vector<uint8_t> T, OPQ, EMIT, SKY, BLK;
@@ -48,7 +51,9 @@ static inline bool drawFace(uint8_t a, uint8_t n) {
 }
 
 // Greedy meshing of cube faces. dir: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z.
-static void greedy(int ox, int oz, int y0, int y1) {
+// The grid holds one section (grid y 1..SH) and its padding; oy is the world y of grid y 0.
+static void greedy(int ox, int oy, int oz) {
+    const int y0 = 1, y1 = SH;
     static const float SHADE[6] = {0.6f, 0.6f, 1.0f, 0.5f, 0.8f, 0.8f};
     static std::vector<uint32_t> mask;
     for (int dir = 0; dir < 6; dir++) {
@@ -72,12 +77,8 @@ static void greedy(int ox, int oz, int y0, int y1) {
                     if (BLOCKS[b].shape == SH_CUBE) {
                         int n[3] = {x, y, z};
                         n[axis] += sgn;
-                        if (n[1] >= 0 && n[1] < CH) {
-                            int ni = pidx(n[0] + 1, n[1], n[2] + 1);
-                            if (drawFace(b, T[ni])) key = (uint32_t)(faceTile(b, dir) + 1) | ((uint32_t)SKY[ni] << 8) | ((uint32_t)BLK[ni] << 12);
-                        } else if (n[1] >= CH) {
-                            key = (uint32_t)(faceTile(b, dir) + 1) | (15u << 8);
-                        }
+                        int ni = pidx(n[0] + 1, n[1], n[2] + 1);
+                        if (drawFace(b, T[ni])) key = (uint32_t)(faceTile(b, dir) + 1) | ((uint32_t)SKY[ni] << 8) | ((uint32_t)BLK[ni] << 12);
                     }
                     mask[v * nu + u] = key;
                 }
@@ -101,7 +102,7 @@ static void greedy(int ox, int oz, int y0, int y1) {
                     base[axis] = (float)(sl + (sgn > 0 ? 1 : 0));
                     base[du] = (float)(lo[du] + u);
                     base[dv] = (float)(lo[dv] + v);
-                    base[0] += ox; base[2] += oz;
+                    base[0] += ox; base[1] += oy; base[2] += oz;
                     auto P = [&](float uu, float vv) {
                         float p[3] = {base[0], base[1], base[2]};
                         p[du] += uu; p[dv] += vv;
@@ -125,70 +126,125 @@ static void greedy(int ox, int oz, int y0, int y1) {
     }
 }
 
-static void buildChunk(Chunk& c) {
-    int ox = c.cx * CS, oz = c.cz * CS;
-    T.assign((size_t)PW * PW * CH, B_AIR);
-    // own blocks and a one-block border from the neighbours
-    Chunk* nb[3][3];
-    for (int dz = -1; dz <= 1; dz++)
-        for (int dx = -1; dx <= 1; dx++) nb[dz + 1][dx + 1] = (dx || dz) ? W.chunk(c.cx + dx, c.cz + dz) : &c;
-    int minY = CH, maxY = 0;
-    for (int y = 0; y < CH; y++)
+// Whether a section can show nothing: one block throughout, and every neighbouring section hides it.
+static bool sectionHidden(Chunk& c, int s, Chunk* side[4]) {
+    Section* me = W.section(c, s);
+    if (!me->b.empty()) return false;
+    uint8_t u = me->uniform;
+    if (u == B_AIR) return true;
+    auto hides = [&](Section* n) { return n->b.empty() && (opaqueBlock(n->uniform) || n->uniform == u); };
+    if (s > 0 && !hides(W.section(c, s - 1))) return false;
+    if (s < NSEC - 1 && !hides(W.section(c, s + 1))) return false;
+    for (int k = 0; k < 4; k++) if (!hides(W.section(*side[k], s))) return false;
+    return true;
+}
+
+static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
+    int ox = c.cx * CS, oz = c.cz * CS, oy = secY0(s) - 1;
+    // blocks: this section and a one-block border from the neighbours (above, below and around)
+    Section* src[3][3][3];
+    for (int dy = -1; dy <= 1; dy++)
+        for (int dz = 0; dz < 3; dz++)
+            for (int dx = 0; dx < 3; dx++) {
+                int q = s + dy;
+                src[dy + 1][dz][dx] = (q >= 0 && q < NSEC) ? W.section(*nb[dz][dx], q) : nullptr;
+            }
+    T.resize((size_t)PW * PH * PW);
+    for (int gy = 0; gy < PH; gy++) {
+        int ly = gy - 1, syi = ly < 0 ? 0 : ly >= SH ? 2 : 1;
+        int lyy = ly - (syi - 1) * SH;
         for (int z = -1; z <= CS; z++)
             for (int x = -1; x <= CS; x++) {
                 int cxi = x < 0 ? 0 : x >= CS ? 2 : 1, czi = z < 0 ? 0 : z >= CS ? 2 : 1;
-                Chunk* src = nb[czi][cxi];
-                uint8_t b = src->get(x - (cxi - 1) * CS, y, z - (czi - 1) * CS);
-                T[pidx(x + 1, y, z + 1)] = b;
-                if (b != B_AIR && x >= 0 && z >= 0 && x < CS && z < CS) { minY = std::min(minY, y); maxY = std::max(maxY, y); }
+                Section* sc = src[syi][czi][cxi];
+                T[pidx(x + 1, gy, z + 1)] = sc ? sc->get(x - (cxi - 1) * CS, lyy, z - (czi - 1) * CS) : (syi == 0 ? B_BEDROCK : B_AIR);
             }
+    }
     size_t n = T.size();
     OPQ.resize(n); EMIT.assign(n, 0); SKY.resize(n); BLK.resize(n);
     for (size_t i = 0; i < n; i++) OPQ[i] = opaqueBlock(T[i]) ? 1 : 0;
-    computeLight(PW, CH, PW, OPQ.data(), EMIT.data(), SKY.data(), BLK.data());
-    // Water lets light through but dims it a little per block: good enough as is.
-    ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
-    d.light.resize(n);
-    for (size_t i = 0; i < n; i++) d.light[i] = (uint8_t)((SKY[i] << 4) | std::min<uint8_t>(BLK[i], 15));
-    d.minY = minY; d.maxY = maxY;
-    d.water.clear();
-    d.models.clear();
-    V.clear();
-    if (minY <= maxY) {
-        int y0 = std::max(0, minY), y1 = std::min(CH - 1, maxY);
-        greedy(ox, oz, y0, y1);
-        // ground cover, models and water
-        for (int y = y0; y <= y1; y++)
-            for (int z = 0; z < CS; z++)
-                for (int x = 0; x < CS; x++) {
-                    uint8_t b = T[pidx(x + 1, y, z + 1)];
-                    if (b == B_AIR) continue;
-                    Shape sh = BLOCKS[b].shape;
-                    int li = pidx(x + 1, y, z + 1);
-                    float sky = SKY[li] / 15.0f, blk = BLK[li] / 15.0f;
-                    float X = (float)(ox + x), Y = (float)y, Z = (float)(oz + z);
-                    if (sh == SH_CROSS) {
-                        int tile = BLOCKS[b].side;
-                        float h = b == B_REEDS ? 1.4f : 0.9f, e = 0.15f;
-                        quad({X + e, Y, Z + e}, {X + e, Y + h, Z + e}, {X + 1 - e, Y + h, Z + 1 - e}, {X + 1 - e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1);
-                        quad({X + 1 - e, Y, Z + e}, {X + 1 - e, Y + h, Z + e}, {X + e, Y + h, Z + 1 - e}, {X + e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1);
-                    } else if (sh == SH_FLAT) {
-                        float yy = Y + 0.03f;
-                        quad({X, yy, Z + 1}, {X, yy, Z}, {X + 1, yy, Z}, {X + 1, yy, Z + 1}, sky, blk, 1.0f, BLOCKS[b].top, 1, 1);
-                    } else if (sh == SH_MODEL) {
-                        d.models.push_back((x) | (y << 8) | (z << 16));
-                    } else if (sh == SH_LIQUID && T[pidx(x + 1, y + 1, z + 1)] != B_WATER && !opaqueBlock(T[pidx(x + 1, y + 1, z + 1)])) {
+    int top[PW * PW];
+    for (int z = -1; z <= CS; z++)
+        for (int x = -1; x <= CS; x++) {
+            int cxi = x < 0 ? 0 : x >= CS ? 2 : 1, czi = z < 0 ? 0 : z >= CS ? 2 : 1;
+            Chunk* ch = nb[czi][cxi];
+            int st = ch->skyTop[(z - (czi - 1) * CS) * CS + (x - (cxi - 1) * CS)];
+            top[(z + 1) * PW + (x + 1)] = std::max(-1, std::min(PH, st - oy));
+        }
+    computeLightSeeded(PW, PH, PW, OPQ.data(), EMIT.data(), top, SKY.data(), BLK.data());
+    std::vector<uint8_t>& L = d.light[s];
+    L.resize(n);
+    for (size_t i = 0; i < n; i++) L[i] = (uint8_t)((SKY[i] << 4) | std::min<uint8_t>(BLK[i], 15));
+    d.minY = std::min(d.minY, oy + 1);
+    d.maxY = std::max(d.maxY, oy + SH);
+    greedy(ox, oy, oz);
+    // ground cover, models and water
+    for (int y = 1; y <= SH; y++)
+        for (int z = 0; z < CS; z++)
+            for (int x = 0; x < CS; x++) {
+                int li = pidx(x + 1, y, z + 1);
+                uint8_t b = T[li];
+                if (b == B_AIR) continue;
+                Shape sh = BLOCKS[b].shape;
+                float sky = SKY[li] / 15.0f, blk = BLK[li] / 15.0f;
+                float X = (float)(ox + x), Y = (float)(oy + y), Z = (float)(oz + z);
+                if (sh == SH_CROSS) {
+                    int tile = BLOCKS[b].side;
+                    float h = b == B_REEDS ? 1.4f : 0.9f, e = 0.15f;
+                    quad({X + e, Y, Z + e}, {X + e, Y + h, Z + e}, {X + 1 - e, Y + h, Z + 1 - e}, {X + 1 - e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1);
+                    quad({X + 1 - e, Y, Z + e}, {X + 1 - e, Y + h, Z + e}, {X + e, Y + h, Z + 1 - e}, {X + e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1);
+                } else if (sh == SH_FLAT) {
+                    float yy = Y + 0.03f;
+                    quad({X, yy, Z + 1}, {X, yy, Z}, {X + 1, yy, Z}, {X + 1, yy, Z + 1}, sky, blk, 1.0f, BLOCKS[b].top, 1, 1);
+                } else if (sh == SH_MODEL) {
+                    d.models.push_back(x | (z << 4) | ((oy + y + YBIAS) << 8));
+                } else if (sh == SH_LIQUID) {
+                    uint8_t up = T[pidx(x + 1, y + 1, z + 1)];
+                    if (up != B_WATER && !opaqueBlock(up)) {
                         int la = pidx(x + 1, y + 1, z + 1);
                         int light = (SKY[la] << 4) | BLK[la];
                         // merge along x with the previous rect when it continues it
                         if (!d.water.empty()) {
                             WaterRect& w = d.water.back();
-                            if (w.y == Y + 0.88f && w.z0 == Z && w.x1 == X && w.light == light) { w.x1 = X + 1; continue; }
+                            if (w.side < 0 && w.y == Y + 0.88f && w.z0 == Z && w.x1 == X && w.light == light) { w.x1 = X + 1; continue; }
                         }
-                        d.water.push_back({X, Z, X + 1, Z + 1, Y + 0.88f, light});
+                        d.water.push_back({X, Z, X + 1, Z + 1, Y + 0.88f, light, -1});
+                    }
+                    // where the river steps down, the higher water shows its edge
+                    static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                    for (int k = 0; k < 4; k++) {
+                        int ni = pidx(x + 1 + SD[k][0], y, z + 1 + SD[k][1]);
+                        uint8_t nbk = T[ni];
+                        if (nbk == B_WATER || opaqueBlock(nbk) || T[pidx(x + 1 + SD[k][0], y - 1, z + 1 + SD[k][1])] != B_WATER) continue;
+                        d.water.push_back({X, Z, X + 1, Z + 1, Y, (SKY[ni] << 4) | BLK[ni], k});
                     }
                 }
+            }
+}
+
+static void buildChunk(Chunk& c) {
+    Chunk* nb[3][3];
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) nb[dz + 1][dx + 1] = (dx || dz) ? W.chunk(c.cx + dx, c.cz + dz) : &c;
+    Chunk* side[4] = {nb[1][2], nb[1][0], nb[2][1], nb[0][1]};
+    // Candidate sections: the generated surface band, anything changed from the generated world, and next to it.
+    bool cand[NSEC] = {};
+    int lo = std::max(0, secOf(std::max(YMIN, c.minGround - 9))), hi = std::min(NSEC - 1, secOf(std::min(YMAX, c.maxTop + 1)));
+    for (int s = lo; s <= hi; s++) cand[s] = true;
+    for (int s = 0; s < NSEC; s++) {
+        bool changed = (c.sec[s] && c.sec[s]->edited);
+        for (int k = 0; k < 4 && !changed; k++) changed = side[k]->sec[s] && side[k]->sec[s]->edited;
+        if (changed) for (int q = std::max(0, s - 1); q <= std::min(NSEC - 1, s + 1); q++) cand[q] = true;
     }
+    ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
+    d.light.clear();
+    d.water.clear();
+    d.models.clear();
+    d.minY = YMAX + 1; d.maxY = YMIN;
+    V.clear();
+    for (int s = 0; s < NSEC; s++)
+        if (cand[s] && !sectionHidden(c, s, side)) buildSection(c, s, nb, d);
+    if (d.minY > d.maxY) d.minY = d.maxY = 0;
     if (c.mesh >= 0) R.releaseTerrain(c.mesh);
     c.mesh = V.empty() ? -1 : R.uploadTerrain(V.data(), (uint32_t)V.size());
     c.meshDirty = false;
@@ -212,20 +268,20 @@ void meshChunks(int budget) {
     // forget chunks well outside the view (edited ones stay in memory for saving)
     static int tick = 0;
     if (++tick % 60 == 0) {
-        std::vector<int> freed;
-        for (auto& kv : W.chunks) {
-            Chunk& c = *kv.second;
-            if (std::abs(c.cx - pcx) > r + 3 || std::abs(c.cz - pcz) > r + 3) {
-                if (c.mesh >= 0) { R.releaseTerrain(c.mesh); c.mesh = -1; c.meshDirty = true; g_draw.erase(kv.first); }
-            }
+        for (auto it = g_draw.begin(); it != g_draw.end();) {
+            int cx = (int)(it->first >> 32), cz = (int)(int32_t)(it->first & 0xFFFFFFFF);
+            if (std::abs(cx - pcx) > r + 3 || std::abs(cz - pcz) > r + 3) it = g_draw.erase(it);
+            else ++it;
         }
+        std::vector<int> freed;
         W.unloadFar(pcx, pcz, r + 3, freed);
+        for (int id : freed) R.releaseTerrain(id);
     }
 }
 
 void freeAllMeshes() {
     for (auto& kv : W.chunks)
-        if (kv.second->mesh >= 0) { R.releaseTerrain(kv.second->mesh); kv.second->mesh = -1; }
+        if (kv.second->mesh >= 0) { R.releaseTerrain(kv.second->mesh); kv.second->mesh = -1; kv.second->meshDirty = true; }
     g_draw.clear();
 }
 
@@ -236,7 +292,8 @@ void collectChunkSlots(std::vector<int>& out) {
         Chunk& c = *kv.second;
         if (c.mesh < 0) continue;
         auto it = g_draw.find(kv.first);
-        float y0 = it != g_draw.end() ? (float)it->second.minY : 0, y1 = it != g_draw.end() ? (float)it->second.maxY + 2 : CH;
+        if (it == g_draw.end()) continue;
+        float y0 = (float)it->second.minY, y1 = (float)it->second.maxY + 2;
         v3 ctr{(c.cx + 0.5f) * CS, (y0 + y1) * 0.5f, (c.cz + 0.5f) * CS};
         float hr = (y1 - y0) * 0.5f;
         if (F.sphere(ctr, std::sqrt(CS * CS * 0.5f + hr * hr))) out.push_back(c.mesh);
@@ -245,12 +302,18 @@ void collectChunkSlots(std::vector<int>& out) {
 
 // ---------------- objects ----------------
 int lightAt(int x, int y, int z) {
-    if (y >= CH) return 15 << 4;
-    if (y < 0) return 0;
+    if (y > YMAX) return 15 << 4;
+    if (y < YMIN) return 0;
     int cx = fdiv(x, CS), cz = fdiv(z, CS);
     auto it = g_draw.find(colKey(cx, cz));
-    if (it == g_draw.end() || it->second.light.empty()) return 15 << 4;
-    return it->second.light[pidx(x - cx * CS + 1, y, z - cz * CS + 1)];
+    if (it != g_draw.end()) {
+        int s = secOf(y);
+        auto L = it->second.light.find(s);
+        if (L != it->second.light.end()) return L->second[pidx(x - cx * CS + 1, y - secY0(s) + 1, z - cz * CS + 1)];
+    }
+    Chunk* c = W.chunk(cx, cz, false);
+    if (!c) return 15 << 4;
+    return y > c->skyTop[(z - cz * CS) * CS + (x - cx * CS)] ? 15 << 4 : 0;
 }
 static Instance inst(const m4& M, v3 col, float a, int light, float type, float topTile = 0, float glow = 0) {
     Instance i;
@@ -342,12 +405,22 @@ void drawModels() {
         float d2 = dx * dx + dz * dz;
         for (int m : kv.second.models) {
             if (d2 > 96 * 96) break;
-            int x = (m & 255) + cx * CS, y = (m >> 8) & 255, z = (m >> 16) + cz * CS;
+            int x = (m & 15) + cx * CS, z = ((m >> 4) & 15) + cz * CS, y = (m >> 8) - YBIAS;
             stationModel(x, y, z, W.get(x, y, z));
         }
         for (auto& w : kv.second.water) {
-            v3 c{(w.x0 + w.x1) * 0.5f, w.y, (w.z0 + w.z1) * 0.5f};
-            DL.blend[MESH_QUAD].push_back(inst(translate(c) * scale({(w.x1 - w.x0) * 0.5f, 1, (w.z1 - w.z0) * 0.5f}), {0.22f, 0.42f, 0.62f}, 0.8f, w.light, 1));
+            if (w.side < 0) {
+                v3 c{(w.x0 + w.x1) * 0.5f, w.y, (w.z0 + w.z1) * 0.5f};
+                DL.blend[MESH_QUAD].push_back(inst(translate(c) * scale({(w.x1 - w.x0) * 0.5f, 1, (w.z1 - w.z0) * 0.5f}), {0.22f, 0.42f, 0.62f}, 0.8f, w.light, 1));
+                continue;
+            }
+            // an upright face on the cell's edge, from its floor to the water surface
+            static const float ANG[4] = {-1.5707963f, 1.5707963f, 0, 0};
+            v3 c{w.x0 + 0.5f, w.y + 0.44f, w.z0 + 0.5f};
+            m4 M;
+            if (w.side < 2) M = translate(c + v3{w.side == 0 ? 0.5f : -0.5f, 0, 0}) * rotZ(ANG[w.side]) * scale({0.44f, 1, 0.5f});
+            else M = translate(c + v3{0, 0, w.side == 2 ? 0.5f : -0.5f}) * rotX(w.side == 2 ? 1.5707963f : -1.5707963f) * scale({0.5f, 1, 0.44f});
+            DL.blend[MESH_QUAD].push_back(inst(M, {0.22f, 0.42f, 0.62f}, 0.8f, w.light, 1));
         }
     }
     // items on the ground: a small spinning block or a flat icon card

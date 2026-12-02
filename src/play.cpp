@@ -107,7 +107,7 @@ void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jum
         PL.air = std::min(10.0f, PL.air + dt * 3);
         PL.hp = std::min(100.0f, PL.hp + dt * 0.5f);
     }
-    if (PL.pos.y < -20) killPlayer("You fell out of the world.");
+    if (PL.pos.y < YMIN - 8) killPlayer("You fell out of the world.");
 }
 
 // ---------------- blocks ----------------
@@ -141,7 +141,7 @@ static void breakBlock(int x, int y, int z) {
 static bool placeBlock(int x, int y, int z, uint8_t b) {
     uint8_t cur = W.get(x, y, z);
     if (cur != B_AIR && cur != B_WATER && !isCover(cur)) return false;
-    if (y < 1 || y >= CH - 1) return false;
+    if (y <= YFLOOR || y >= YMAX) return false;
     // Not inside the player.
     v3 mn{PL.pos.x - P_W / 2, PL.pos.y, PL.pos.z - P_W / 2}, mx{PL.pos.x + P_W / 2, PL.pos.y + P_H, PL.pos.z + P_W / 2};
     if (solidBlock(b) && mx.x > x && mn.x < x + 1 && mx.y > y && mn.y < y + 1 && mx.z > z && mn.z < z + 1) return false;
@@ -200,7 +200,7 @@ void updateDrops(float dt) {
         d.age += dt;
         // settle onto the ground
         int x = (int)std::floor(d.p.x), y = (int)std::floor(d.p.y - 0.15f), z = (int)std::floor(d.p.z);
-        if (!solidBlock(W.get(x, y, z)) && d.p.y > 0) d.p.y -= 4 * dt;
+        if (!solidBlock(W.get(x, y, z)) && d.p.y > YMIN) d.p.y -= 4 * dt;
         if (d.age < 1.0f || PL.hp <= 0) continue;
         v3 c = PL.pos + v3{0, 0.9f, 0};
         if (len(d.p - c) < 1.6f) {
