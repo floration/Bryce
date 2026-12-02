@@ -1388,11 +1388,13 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
         top = sc < 0.38f ? B_GRAVEL : sc < 0.46f ? B_COBBLE : rockAt(x, h, z);
         sub = rockAt(x, h - 1, z);
         soil = top == B_GRAVEL ? 1 : 0;
-    } else if (float bare = bareAt(*this, (float)x, (float)z, (float)h); bare > 0 && rnd(x, z, seed + 383) < bare * 1.15f
+    } else if (float bare = bareAt(*this, (float)x, (float)z, (float)h); bare > 0
+               // (even the barest ground is broken outcrops among turf, never one sheet: at most about 60% cover)
+               && fbm(x / 21.0f, z / 21.0f, seed + 391, 2) + (rnd(x, z, seed + 383) - 0.5f) * 0.25f < 0.2f + 0.25f * bare
                && biome((float)x, (float)z, (float)h) != BI_MARSH) {
         // thin soil: the local rock (limestone pavement, granite slabs, sandstone flats, slate), gravel and scree
-        float kind = vnoise(x / 260.0f, z / 260.0f, seed + 384) + (vnoise(x / 13.0f, z / 13.0f, seed + 385) - 0.5f) * 0.25f;
-        top = kind < 0.32f ? B_GRAVEL : kind < 0.42f ? B_COBBLE : kind < 0.6f ? B_LIMESTONE : rockAt(x, h, z);
+        float kind = 0.6f * vnoise(x / 260.0f, z / 260.0f, seed + 384) + 0.4f * fbm(x / 55.0f, z / 55.0f, seed + 392, 2) + (vnoise(x / 13.0f, z / 13.0f, seed + 385) - 0.5f) * 0.2f;
+        top = kind < 0.4f ? B_GRAVEL : kind < 0.47f ? B_COBBLE : kind < 0.6f ? B_LIMESTONE : rockAt(x, h, z);
         sub = top == B_GRAVEL ? B_GRAVEL : rockAt(x, h - 1, z);
         soil = top == B_GRAVEL ? 2 : 0;
     } else {
