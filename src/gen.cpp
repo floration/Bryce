@@ -1207,7 +1207,10 @@ float Gen::height(float x, float z) const {
         u += (vnoise(u * 0.9f, 0.5f, seed + 372) - 0.5f) * 0.62f;  // (beds of uneven thickness: some steps tall, some short)
         float kk = std::floor(u), fr = u - kk;
         float cliff = lerpf(0.3f, 0.65f, vnoise(kk * 3.1f, 0.5f, seed + 369));  // (each bed its own hardness)
-        float Hs = T * (kk + smoothstepf(cliff, cliff + 0.2f, fr)) - (fbm(x / 250.0f, z / 250.0f, seed + 371, 2) - 0.5f) * 0.6f * T;
+        // (risers of differing steepness: sheer in some beds, steep slopes of broken rock in others, so the walls
+        // aren't rows of flat-faced prisms)
+        float rw = lerpf(0.1f, 0.42f, vnoise(kk * 1.7f + 0.3f, x / 140.0f + z / 170.0f, seed + 373));
+        float Hs = T * (kk + smoothstepf(cliff, cliff + rw, fr)) - (fbm(x / 250.0f, z / 250.0f, seed + 371, 2) - 0.5f) * 0.6f * T;
         float talus = smoothstepf(cliff, cliff - 0.25f, fr) * smoothstepf(0, 0.12f, fr) * fbm(x / 5.0f, z / 5.0f, seed + 370, 2) * 5;
         float wall = lvl + 1 + std::min(base - lvl - 1, std::max(0.0f, Hs + talus)) + (fbm(x / 8.0f, z / 8.0f, seed + 363, 2) - 0.5f) * 1.5f;
         h = std::min(h, wall);
@@ -1374,10 +1377,17 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
                    float lift = canyonLift(*this, (float)x, (float)z, std::max((float)h, r.level + 60), 9);
                    if (lift < 20 || r.d > r.hw + 20 + lift * 1.1f) return false;
                    float depth = (r.level + lift - h) / lift;  // 0 at the rim, 1 at the floor
-                   return depth > 0.75f || rnd(x, z, seed + 382) < smoothstepf(0.25f, 0.75f, depth);
+                   // (bare on the floor by the channel and on the steeper steps; on the gentler benches only in
+                   // patches, more of them deeper down: not one sheet of stone down a whole side)
+                   if (r.d < r.hw + 12 && depth > 0.7f) return true;
+                   float p = smoothstepf(0.35f, 0.95f, depth) * 0.5f + (slope >= 2 ? 0.35f : 0.0f);
+                   return fbm(x / 23.0f, z / 23.0f, seed + 388, 2) - 0.5f + (rnd(x, z, seed + 382) - 0.5f) * 0.3f < p - 0.35f;
                }()) {
-        top = sub = rockAt(x, h, z);
-        soil = 0;
+        // stone, with scree and gravel lying on it here and there
+        float sc = fbm(x / 17.0f, z / 17.0f, seed + 389, 2) + (rnd(x, z, seed + 390) - 0.5f) * 0.2f;
+        top = sc < 0.38f ? B_GRAVEL : sc < 0.46f ? B_COBBLE : rockAt(x, h, z);
+        sub = rockAt(x, h - 1, z);
+        soil = top == B_GRAVEL ? 1 : 0;
     } else if (float bare = bareAt(*this, (float)x, (float)z, (float)h); bare > 0 && rnd(x, z, seed + 383) < bare * 1.15f
                && biome((float)x, (float)z, (float)h) != BI_MARSH) {
         // thin soil: the local rock (limestone pavement, granite slabs, sandstone flats, slate), gravel and scree
