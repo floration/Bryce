@@ -426,7 +426,8 @@ static void hud(float W_, float H_, float dt) {
     // time and weather
     int mins = (int)(g_tod * 24 * 60);
     char tb[64];
-    snprintf(tb, sizeof tb, "%02d:%02d%s", mins / 60, mins % 60, g_rain > 0.3f ? "  rain" : "");
+    extern float g_fps;
+    snprintf(tb, sizeof tb, "%02d:%02d%s   %d fps", mins / 60, mins % 60, g_rain > 0.3f ? "  rain" : "", (int)(g_fps + 0.5f));
     text(W_ - textW(tb, 15 * U) - 14 * U, 14 * U, 15 * U, tb, A(C_PARCH, 0.8f));
 }
 

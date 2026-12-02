@@ -1,17 +1,23 @@
-PLAYTEST: classic block lighting (for speed)
+PLAYTEST: Bryce rebuilt from scratch (the clay-to-pot start)
 
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe
+Quick start with the pottery stations and materials: build\Bryce.exe -pottery
 
-Lighting now works like classic Minecraft:
-- Sunlight falls straight down and spreads sideways into shade and caves, one step dimmer per block.
-- Every block face gets one flat light level. There are no shadow maps and no per-pixel lights.
-- Torches, lamps, campfires, lit furnaces and lava light the blocks around them. A powered crystal lamp reaches 3x as far as a torch.
-- Night simply turns the sky light down to moonlight.
-- Clouds are flat now too.
+Nothing from the old game is in this one. No old items, recipes, creatures, bosses, crystals or infinite water.
+You start on a riverbank with empty hands. Your 16x16 textures are on the blocks.
 
-On the test machine this cut the render from about 13 ms to about 3.2 ms (roughly 78 fps to 270 fps, view distance 16).
+Try the start from nothing:
+1. Pick up loose stones, flint (dark pebbles by the water) and fallen sticks. Break tall grass for fibre and reeds for reed.
+   Breaking means holding the left button.
+2. Press E for your pack and the crafting list. Make cordage, a flint knife, then a stone axe.
+3. Fell a tree with the axe. Make planks, then a study table, potter's bench, drying rack and rough kiln.
+   The kiln needs stone and clay. The clay is grey, in the bank a few steps from where you start.
+4. Make paper from reeds, then a field notebook. Study the clay at the table.
+5. Shape a pot at the bench, dry it on the rack and fire it with a log. Then right-click water holding the fired pot.
+6. Copy the method onto a page, pin it on a pin board near the bench, and shape a batch of 3 with a pot former.
 
-Things to check:
-1. Does day, night and a torch-lit cave look right?
-2. Place and break a torch: the light should update within a moment.
-3. Does it feel smoother? The fps counter is in the top right.
+Controls: WASD, Space, Shift sprint, C crouch, left button hold = break, right button = use/place/read,
+1-9 hotbar, E pack, Q drop, Esc pause, F11 fullscreen.
+
+Check: does the start feel right, is anything missing or confusing, and how does it run? The fps is in the top right.
+The smoke test ran at about 2200 fps. Old saves don't carry over: this is a new world.

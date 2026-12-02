@@ -15,7 +15,8 @@ v3 g_eye, g_fwd{0, 0, -1};
 m4 g_VP;
 bool g_smoke = false;
 std::string g_dir;
-int g_viewChunks = 10;
+int g_viewChunks = 12;
+float g_fps = 60;
 bool g_wantResume = false, g_wantNew = false, g_wantQuit = false;
 
 static HWND g_hwnd;
@@ -203,7 +204,7 @@ static void frame(float dt) {
     v3 sunDir = norm({std::cos(ph) * 0.85f, std::sin(ph), -0.35f});
     v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
     float night = 1.0f - smoothstepf(-0.12f, 0.12f, sunDir.y);
-    computeSky(U, sunDir, moonDir, night, g_eye.y, g_time);
+    computeSky(U, sunDir, moonDir, night, g_eye.y, g_time + 330.0);  // +330 s: a new world starts in fair weather
     extern float g_overcast;
     U.sun = V4(sunDir.y > 0 ? sunDir : moonDir, 0);
     U.atmo = {g_tod, night, 0.45f, (float)g_time};
@@ -284,6 +285,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         double dtd = (double)(now.QuadPart - last.QuadPart) / freq.QuadPart;
         last = now;
         float dt = (float)std::min(dtd, 0.05);
+        if (dtd > 0) g_fps += (float)(1.0 / dtd - g_fps) * 0.02f;
         if (g_smoke) dt = 1.0f / 60;
         g_shift = keys[VK_SHIFT];
         // menus
