@@ -74,10 +74,12 @@ static float upliftAt(const Gen& g, float x, float z) {
 }
 
 // Height above the lowland base from hills and mountain ridges (before the river valley is cut).
-// Plains: broad districts (a few kilometres) of very low relief, where the hills fade out. Kept off the start.
+// Plains: broad districts (a few kilometres) of very low relief, where the hills fade out; the start valley's
+// surroundings are gentler too (hills about a third as high).
 static float plainsAt(const Gen& g, float x, float z) {
     float d = std::sqrt(x * x + z * z);
-    return smoothstepf(0.33f, 0.47f, fbm(x / 2600.0f + 4.4f, z / 2600.0f - 2.2f, g.seed + 151, 2)) * smoothstepf(500, 1100, d);
+    float pl = smoothstepf(0.33f, 0.47f, fbm(x / 2600.0f + 4.4f, z / 2600.0f - 2.2f, g.seed + 151, 2)) * smoothstepf(500, 1100, d);
+    return std::max(pl, 0.65f * (1 - smoothstepf(350, 900, d)));  // the start valley opens onto gentle ground
 }
 
 static float reliefAt(const Gen& g, float x, float z, float base) {
