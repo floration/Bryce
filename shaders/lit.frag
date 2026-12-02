@@ -19,6 +19,10 @@ vec4 tileTex(float tile, vec2 uv) {
     return texture(atlas, (cell + f) / 16.0);
 }
 
+// The atlas holds sRGB colours (halved, see tools/atlas.py) in a plain UNORM image, and the swapchain encodes to
+// sRGB on output, so texture colours must be brought to linear here or everything comes out pale and washed out.
+vec3 texLinear(vec3 halved) { return pow(clamp(halved * 2.0, 0.0, 1.0), vec3(2.2)); }
+
 // Material types (mat.w):
 //   0  plain coloured object         1  water surface
 //   2  terrain (chunk mesh): tuv.xy = uv in blocks, tuv.z = tile + 1, the normal slot = {sky, block} light 0..1
@@ -26,12 +30,12 @@ vec4 tileTex(float tile, vec2 uv) {
 // Light for everything but terrain: mat.y = sky * 16 + block, of the cell the object is in.
 void main() {
     int type = int(mat.w + 0.5);
-    vec3 base = wc;
+    vec3 base = pow(max(wc, vec3(0.0)), vec3(2.2));  // colours and face shades are authored in display (sRGB) terms
     float a = alpha, sky, blk, shade = 1.0;
     if (type == 2) {
         vec4 t = tileTex(tuv.z - 1.0, tuv.xy);
         if (t.a < 0.5) discard;  // cut-out plants
-        base *= t.rgb * 2.0;
+        base *= texLinear(t.rgb);
         sky = wn.x; blk = wn.y;  // face shade is already in the vertex colour
     } else {
         float pk = floor(mat.y + 0.5);
@@ -46,13 +50,13 @@ void main() {
             if (an.y > 0.5 && mat.x > 0.5) tile = mat.x - 1.0;
             vec4 t = tileTex(tile, uv);
             if (t.a < 0.5) discard;
-            base *= t.rgb * 2.0;
+            base *= texLinear(t.rgb);
         }
     }
     // Classic block light: the brighter of sky (scaled by daylight) and block light, on a 0.8^n curve.
     float day = u.lightInfo.z;
     float sl = sky * 15.0 * day, bl = blk * 15.0;
-    float bright = 0.035 + 0.965 * pow(0.8, 15.0 - max(sl, bl));
+    float bright = 0.012 + 0.988 * pow(pow(0.8, 15.0 - max(sl, bl)), 2.2);  // the classic curve, in display terms
     vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     vec3 col = base * bright * tint * shade * 1.2;
     if (type == 1) {  // water: tinted, with a little sky reflection

@@ -213,7 +213,7 @@ static void frame(float dt) {
     float daylight = (0.2f + 0.8f * (1.0f - night)) * (1.0f - 0.25f * g_overcast);
     U.lightInfo = {0, 1, daylight, 0};
     U.shadow = {0, 1, 1, 0};
-    U.params = {(float)g_time, under ? 0.08f : 0.0015f * (1.0f + 2.0f * g_rain), (float)R.width, (float)R.height};
+    U.params = {(float)g_time, under ? 0.08f : 0.0011f * (1.0f + 2.0f * g_rain), (float)R.width, (float)R.height};
     // scene
     DL.clear();
     static std::vector<int> slots;
