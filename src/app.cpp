@@ -185,7 +185,7 @@ static void smokeSelfTest() {
 }
 
 // ---------------- the frame ----------------
-static double g_prof[7], g_profRender;
+static double g_prof[7], g_profRender, g_gpu[7];
 static size_t g_slotsDrawn;
 static void frame(float dt) {
     // camera
@@ -356,6 +356,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             auto ms = [&](LARGE_INTEGER a, LARGE_INTEGER b) { return (b.QuadPart - a.QuadPart) * 1000.0 / freq.QuadPart; };
             g_prof[0] += ms(p0, p1); g_prof[1] += ms(p1, p2); g_prof[2] += ms(p2, p3) - g_profRender;
             g_prof[3] += g_profRender; g_prof[4] += R.lastFenceMs; g_prof[5] += R.lastAcquireMs; g_prof[6] += g_slotsDrawn;
+            for (int i = 0; i < 7; i++) g_gpu[i] += R.gpuMs[i];
         }
         memcpy(keysPrev, keys, sizeof keys);
         frameNo++;
@@ -372,6 +373,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 double n = std::max(1, fpsN);
                 logf("frame ms: sim %.3f  mesh %.3f  scene %.3f  render %.3f (fence wait %.3f, acquire %.3f)  chunks drawn %.0f\n",
                      g_prof[0] / n, g_prof[1] / n, g_prof[2] / n, g_prof[3] / n, g_prof[4] / n, g_prof[5] / n, g_prof[6] / n);
+                logf("gpu ms: sky %.3f  shadow %.3f  terrain %.3f  objects %.3f  sky composite %.3f  transparent %.3f  hud %.3f\n",
+                     g_gpu[0] / n, g_gpu[1] / n, g_gpu[2] / n, g_gpu[3] / n, g_gpu[4] / n, g_gpu[5] / n, g_gpu[6] / n);
                 (void)smokeStart;
                 break;
             }

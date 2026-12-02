@@ -92,6 +92,13 @@ struct GpuBuf { VkBuffer buf = VK_NULL_HANDLE; VkDeviceMemory mem = VK_NULL_HAND
 
 struct Renderer {
     double lastFenceMs = 0, lastAcquireMs = 0;  // profiling: time spent waiting on the GPU and the swapchain
+    // GPU time per pass (ms) of the last finished frame: sky (half res), shadow, terrain, objects, sky composite,
+    // transparent + held, HUD
+    static constexpr int TS = 8;
+    double gpuMs[TS - 1] = {};
+    VkQueryPool tsPool = VK_NULL_HANDLE;
+    float tsPeriod = 1;
+    bool tsUsed[FRAMES] = {};
     // public info
     uint32_t width = 0, height = 0;
     uint64_t frameNo = 0;

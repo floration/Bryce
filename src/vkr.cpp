@@ -264,6 +264,15 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     cpci.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
     cpci.queueFamilyIndex = qfam;
     VK(vkCreateCommandPool(device, &cpci, nullptr, &pool));
+    {  // GPU timestamps for the per-pass profile
+        VkPhysicalDeviceProperties pp;
+        vkGetPhysicalDeviceProperties(phys, &pp);
+        tsPeriod = pp.limits.timestampPeriod;
+        VkQueryPoolCreateInfo qp{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+        qp.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        qp.queryCount = TS * FRAMES;
+        if (vkCreateQueryPool(device, &qp, nullptr, &tsPool) != VK_SUCCESS) tsPool = VK_NULL_HANDLE;
+    }
 
     createFont();
     createAtlas();
@@ -867,6 +876,11 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     lastAcquireMs = (q2.QuadPart - q1.QuadPart) * 1000.0 / qf.QuadPart;
     if (r == VK_ERROR_OUT_OF_DATE_KHR) { needResize = true; return; }
     vkResetFences(device, 1, &F.fence);
+    if (tsPool && tsUsed[cur]) {
+        uint64_t t[TS];
+        if (vkGetQueryPoolResults(device, tsPool, cur * TS, TS, sizeof t, t, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS)
+            for (int i = 0; i < TS - 1; i++) gpuMs[i] = (double)(t[i + 1] - t[i]) * tsPeriod * 1e-6;
+    }
     // Free terrain meshes the GPU can no longer be using.
     for (size_t i = 0; i < tdead.size();) {
         if (frameNo > tdead[i].second + FRAMES + 1) {
@@ -902,6 +916,9 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     vkBeginCommandBuffer(cmd, &bi);
+    auto stamp = [&](int i) { if (tsPool) vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, tsPool, cur * TS + i); };
+    if (tsPool) { vkCmdResetQueryPool(cmd, tsPool, cur * TS, TS); tsUsed[cur] = true; }
+    stamp(0);
     // ---- half-resolution sky pass ----
     {
         VkRenderPassBeginInfo kbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
@@ -918,6 +935,7 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
         vkCmdDraw(cmd, 3, 1, 0, 0);
         vkCmdEndRenderPass(cmd);
     }
+    stamp(1);
     // ---- shadow pass: depth from the sun/moon ----
     // Skipped entirely while shadows are off: clearing a 4096x4096 depth map every frame costs more than the
     // whole world. It runs once so the map is in its readable layout.
@@ -970,8 +988,10 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &F.ds, 0, nullptr);
 
     VkDeviceSize zero = 0;
+    stamp(2);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pTerrain);
     drawTerrain(cmd, slots);
+    stamp(3);
 
     VkBuffer vbs[2] = {meshVB.buf, F.inst.buf};
     VkDeviceSize offs[2] = {0, 0};
@@ -983,9 +1003,11 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     vkCmdBindVertexBuffers(cmd, 0, 2, vbs, offs);
     vkCmdBindIndexBuffer(cmd, meshIB.buf, 0, VK_INDEX_TYPE_UINT32);
     drawLists(ro);
+    stamp(4);
     // Sky after opaque geometry: depth test keeps the expensive shader to visible sky pixels.
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pSky);
     vkCmdDraw(cmd, 3, 1, 0, 0);
+    stamp(5);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pBlend);
     drawLists(rb);
     // Viewmodel: clear depth so the weapon never clips into the world.
@@ -997,11 +1019,13 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pObj);
     drawLists(rv);
 
+    stamp(6);
     if (hn) {
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pHud);
         vkCmdBindVertexBuffers(cmd, 0, 1, &F.hud.buf, &zero);
         vkCmdDraw(cmd, hn, 1, 0, 0);
     }
+    stamp(7);
     vkCmdEndRenderPass(cmd);
     GpuBuf shot;
     bool capturing = !capturePath.empty();
@@ -1082,6 +1106,7 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
 void Renderer::shutdown() {
     if (!device) return;
     vkDeviceWaitIdle(device);
+    if (tsPool) vkDestroyQueryPool(device, tsPool, nullptr);
     for (auto& F : frames) {
         freeBuf(device, F.ubo);
         freeBuf(device, F.inst);
