@@ -1790,58 +1790,180 @@ static uint8_t rockIn(const RockColumn& r, int y) {
 uint8_t Gen::rockAt(int x, int y, int z) const { return rockIn(rockColumn(*this, x, z), y); }
 
 // ---------------- ores ----------------
-// One possible body per 12x12x12 cell, its kind, size and place from the cell's hash; it only replaces the
-// rock it belongs in, within its depth range (depth = blocks below the ground).
-// How rich the ground is in each ore here (x1 ordinary), from the layers: coal in old sedimentary ground (old
-// swamps buried long ago), copper near volcanic ground (arcs and hotspots), iron where the soil is sweet over
-// layered rock, tin with granite and sour ground; and ore provinces of their own, some rich, some poor.
-// Cached per 12-block column of cells.
-static float volcAt(const Gen& g, float x, float z);
-struct OreMult { float m[4]; };
-static OreMult oreMult(const Gen& g, int cx, int cz) {
-    struct Slot { int cx = INT32_MIN, cz = 0; uint32_t key = 0; OreMult v; };
-    static thread_local Slot cache[512];
-    Slot& s = cache[((uint32_t)cx * 0x9E3779B1u ^ (uint32_t)cz * 0x85EBCA77u) >> 23];
+// Named deposits, each in the rock it belongs to and in a district of its own, following the design's ore spec
+// (docs/design-master.md: ore generation, worldgen resource catalog). Districts are broad regions a few km
+// across: coal basins and iron belts in the layered rock, tin uplands in granite, copper districts (more of
+// them near volcanic ground), lead-zinc in the limestone. Within them:
+//  - coal: continuous seams along the dipping bedding, 2-14 thick (most 2-5), patchy over hundreds of blocks,
+//    fireclay (seat earth) right under each seam
+//  - ironstone: red hematite beds 3-15 thick in the iron belts, dark magnetite lenses in parts of them
+//  - flint: nodule bands in the limestone near the surface
+//  - lead-zinc: sphalerite lenses along the limestone bedding, galena zones inside them
+//  - tin: branching cassiterite lodes in granite with quartz selvages; barren quartz veins elsewhere
+//  - copper: broad chalcopyrite stockworks (a zone of veinlets, rich at the core) under a green malachite cap;
+//    native copper pockets and stringers in old basalt near the surface
+// Placers (tin gravel in streams) and bog iron (marsh margins, seeps) are laid in the surface pass.
+struct OreDist { float coal, tin, cu, fe, pbzn; };
+static OreDist oreDist(const Gen& g, float x, float z) {
+    struct Slot { int cx = INT32_MIN, cz = 0; uint32_t key = 0; OreDist v; };
+    static thread_local Slot cache[256];
+    int cx = (int)std::floor(x / 64.0f), cz = (int)std::floor(z / 64.0f);
+    Slot& s = cache[((uint32_t)cx * 0x9E3779B1u ^ (uint32_t)cz * 0x85EBCA77u) >> 24];
     if (s.cx == cx && s.cz == cz && s.key == g.key()) return s.v;
-    float x = cx * 12 + 6.0f, z = cz * 12 + 6.0f;
-    float age = ageAt(g, x, z), volc = volcAt(g, x, z), ph = phAt(g, x, z, g.landBase(x, z) + 20);
-    float prov = fbm(x / 6000.0f, z / 6000.0f, g.seed + 402, 3);  // (ore provinces)
-    OreMult o;
-    o.m[0] = lerpf(0.4f, 1.8f, smoothstepf(0.3f, 0.85f, age));                           // coal
-    o.m[1] = lerpf(0.6f, 1.5f, smoothstepf(0.55f, 0.3f, ph));                             // tin
-    o.m[2] = 0.7f + 1.6f * smoothstepf(0.2f, 0.6f, volc);                                 // copper
-    o.m[3] = lerpf(0.6f, 1.5f, smoothstepf(0.4f, 0.7f, ph));                              // iron
-    float pm = lerpf(0.5f, 1.7f, smoothstepf(0.3f, 0.7f, prov));
-    for (float& m : o.m) m *= pm;
-    s = {cx, cz, g.key(), o};
+    float px = cx * 64 + 32.0f, pz = cz * 64 + 32.0f;
+    float age = ageAt(g, px, pz), volc = volcAt(g, px, pz);
+    OreDist d;
+    d.coal = smoothstepf(0.48f, 0.64f, fbm(px / 4200.0f, pz / 3100.0f, g.seed + 1801, 2) + 0.15f * (age - 0.5f));
+    d.fe = smoothstepf(0.47f, 0.64f, fbm(px / 3600.0f + 3.1f, pz / 4400.0f, g.seed + 1803, 2));
+    d.tin = smoothstepf(0.49f, 0.65f, fbm(px / 3800.0f, pz / 3800.0f - 7.3f, g.seed + 1805, 2));
+    d.cu = smoothstepf(0.51f, 0.67f, fbm(px / 3300.0f - 1.7f, pz / 3300.0f, g.seed + 1807, 2) + 0.2f * volc);
+    d.pbzn = smoothstepf(0.5f, 0.66f, fbm(px / 3000.0f + 5.5f, pz / 3000.0f + 2.2f, g.seed + 1809, 2));
+    s = {cx, cz, g.key(), d};
+    return d;
+}
+
+// A copper stockwork: one possible per 768-block cell in a copper district, a rotated ellipsoid zone
+struct CuBody { float x, z, y, rx, ry, rz, ca, sa; int surf; bool ok; };
+static constexpr float CU_CELL = 768;
+static CuBody cuIn(const Gen& g, int cx, int cz) {
+    struct Slot { int cx, cz; uint32_t key; CuBody b; bool used; };
+    static thread_local Slot cache[64];
+    Slot& sl = cache[(uint32_t)(cx * 31 + cz * 17) & 63];
+    if (sl.used && sl.cx == cx && sl.cz == cz && sl.key == g.key()) return sl.b;
+    CuBody b{};
+    uint32_t S = g.seed + 1821;
+    b.x = (cx + 0.2f + 0.6f * rnd(cx, cz, S)) * CU_CELL;
+    b.z = (cz + 0.2f + 0.6f * rnd(cx, cz, S + 1)) * CU_CELL;
+    b.ok = rnd(cx, cz, S + 2) < 0.75f * oreDist(g, b.x, b.z).cu;
+    if (b.ok) {
+        b.surf = g.surface((int)b.x, (int)b.z);
+        if (b.surf < SEA - 40) b.ok = false;
+        b.rx = 28 + 62 * rnd(cx, cz, S + 3); b.rz = b.rx * (0.4f + 0.4f * rnd(cx, cz, S + 4)); b.ry = 12 + 38 * rnd(cx, cz, S + 5);
+        b.y = b.surf - (b.ry * 0.6f + 25 + 90 * rnd(cx, cz, S + 6));  // (the top of the zone 10-100 under the ground)
+        float a = rnd(cx, cz, S + 7) * 6.2832f; b.ca = std::cos(a); b.sa = std::sin(a);
+    }
+    sl = {cx, cz, g.key(), b, true};
+    return b;
+}
+static int cuNear(const Gen& g, float x0, float z0, float x1, float z1, CuBody* out, int cap) {
+    int n = 0;
+    for (int j = (int)std::floor(z0 / CU_CELL) - 1; j <= (int)std::floor(z1 / CU_CELL) + 1; j++)
+        for (int i = (int)std::floor(x0 / CU_CELL) - 1; i <= (int)std::floor(x1 / CU_CELL) + 1; i++) {
+            CuBody b = cuIn(g, i, j);
+            float m = b.rx * 1.3f + 8;
+            if (!b.ok || b.x + m < x0 || b.x - m > x1 || b.z + m < z0 || b.z - m > z1) continue;
+            if (n < cap) out[n++] = b;
+        }
+    return n;
+}
+// how far inside a body's footprint (0 at the axis, 1 at the edge), ragged
+static float cuFoot(const Gen& g, const CuBody& b, float x, float z) {
+    float dx = x - b.x, dz = z - b.z;
+    float u = (dx * b.ca + dz * b.sa) / b.rx, v = (-dx * b.sa + dz * b.ca) / b.rz;
+    return std::sqrt(u * u + v * v) + (vnoise(x / 17.0f, z / 17.0f, g.seed + 1823) - 0.5f) * 0.35f;
+}
+
+// What the ore pass needs per column (computed once, not per block)
+struct OreCol {
+    OreDist d;
+    bool coal, fe, flint, pz, natCu, cuAny;
+    float coalTh, feTh, pzTh;
+    int nb; CuBody b[3]; float foot[3];
+};
+static OreCol oreCol(const Gen& g, int x, int z, const CuBody* bodies, int nbod) {
+    OreCol o{};
+    o.d = oreDist(g, (float)x, (float)z);
+    float wx = x + (vnoise(x / 60.0f, z / 60.0f, g.seed + 1831) - 0.5f) * 50;  // (warped: lens edges not round)
+    float wz = z + (vnoise(x / 60.0f + 4.4f, z / 60.0f, g.seed + 1833) - 0.5f) * 50;
+    if (o.d.coal > 0) {
+        float m = vnoise(wx / 190.0f, wz / 130.0f, g.seed + 1835) * 0.7f + vnoise(wx / 40.0f, wz / 40.0f, g.seed + 1837) * 0.3f;
+        float t = 0.62f - 0.22f * o.d.coal;
+        o.coal = m > t;
+        o.coalTh = (2 + 4 * smoothstepf(0.5f, 0.85f, m) + 8 * std::pow(vnoise(wx / 400.0f, wz / 400.0f, g.seed + 1839), 3.0f)) * smoothstepf(t, t + 0.1f, m);  // (seams pinch out at their ends)
+    }
+    if (o.d.fe > 0) {
+        float m = vnoise(wx / 150.0f, wz / 110.0f, g.seed + 1841) * 0.75f + vnoise(wx / 35.0f, wz / 35.0f, g.seed + 1843) * 0.25f;
+        float t = 0.66f - 0.2f * o.d.fe;
+        o.fe = m > t;
+        o.feTh = (3 + 4 * smoothstepf(0.55f, 0.85f, m) + 6 * std::pow(vnoise(wx / 300.0f, wz / 300.0f, g.seed + 1845), 2.0f)) * smoothstepf(t, t + 0.1f, m);
+    }
+    o.flint = vnoise(wx / 70.0f, wz / 45.0f, g.seed + 1847) > 0.42f;  // (common in the limestone)
+    if (o.d.pbzn > 0) {
+        float m = vnoise(wx / 45.0f, wz / 32.0f, g.seed + 1849);
+        float t = 0.8f - 0.12f * o.d.pbzn;
+        o.pz = m > t;
+        o.pzTh = (2 + 10 * smoothstepf(0.7f, 0.95f, m)) * smoothstepf(t, t + 0.08f, m);
+    }
+    o.natCu = vnoise(wx / 260.0f, wz / 260.0f, g.seed + 1851) > 0.55f - 0.2f * o.d.cu;
+    for (int i = 0; i < nbod && o.nb < 3; i++) {
+        float f = cuFoot(g, bodies[i], (float)x, (float)z);
+        if (f < 1.25f) { o.b[o.nb] = bodies[i]; o.foot[o.nb++] = f; }
+    }
+    o.cuAny = o.nb > 0;
     return o;
 }
-static uint8_t oreAt(const Gen& g, int x, int y, int z, int depth, uint8_t host) {
-    int cx = fdiv(x, 12), cy = fdiv(y, 12), cz = fdiv(z, 12);
-    uint32_t h = ghash3(cx, cy, cz, g.seed + 401);
-    float r = (h & 1023) / 1023.0f;
-    int kind = (h >> 10) % 4;  // 0 coal, 1 tin, 2 copper, 3 iron
-    r /= oreMult(g, cx, cz).m[kind];  // (the layers: richer and poorer ground)
-    float ox = cx * 12 + 2.0f + ((h >> 12) & 7), oy = cy * 12 + 2.0f + ((h >> 15) & 7), oz = cz * 12 + 2.0f + ((h >> 18) & 7);
-    float rx, ry, rz;
-    uint8_t ore;
-    switch (kind) {
-    case 0:  // coal: flat seams in the strata
-        if (r > 0.55f || depth < 4 || depth > 150 || (host != B_SANDSTONE && host != B_SLATE)) return host;
-        rx = rz = 4.0f + ((h >> 21) & 3); ry = 1.2f; ore = B_COAL_ORE; break;
-    case 1:  // tin: veins and pods in granite
-        if (r > 0.45f || depth < 4 || depth > 170 || host != B_GRANITE) return host;
-        rx = 1.5f; ry = 3.0f; rz = 2.2f; ore = B_TIN_ORE; break;
-    case 2:  // copper: compact bodies, shallow enough to find early
-        if (r > 0.3f || depth < 2 || depth > 100) return host;
-        rx = ry = rz = 2.0f + ((h >> 21) & 1); ore = B_COPPER_ORE; break;
-    default:  // iron: larger bodies in stone and the strata
-        if (r > 0.35f || depth < 4 || depth > CAVE_DEPTH || host == B_GRANITE || host == B_BASALT) return host;
-        rx = rz = 2.6f; ry = 2.0f; ore = B_IRON_ORE; break;
+
+static uint8_t oreAt(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, uint8_t host) {
+    // copper stockworks (any host) and the malachite cap over them
+    for (int i = 0; i < oc.nb; i++) {
+        const CuBody& b = oc.b[i];
+        float dy = (y - b.y) / b.ry, f = oc.foot[i];
+        float e = f * f + dy * dy + (vnoise3(x / 15.0f, y / 12.0f, z / 15.0f, g.seed + 1866) - 0.5f) * 0.5f;  // (a ragged edge)
+        if (e < 1.0f && depth >= 6) {
+            float grade = 1 - e;  // (rich at the core, a thin halo of veinlets at the edge)
+            // a stockwork: a mesh of thin veinlets (two crossing sets), thicker and closer toward the core, with
+            // disseminated grains between them in the richest part
+            float w = 0.025f + 0.05f * grade;
+            float u1 = 0.8f * x + 0.36f * y + 0.48f * z, u2 = -0.6f * x + 0.48f * y + 0.64f * z, u3 = -0.6f * y + 0.8f * z - 0.0f * x;  // (turned off the noise grid)
+            float v1 = std::fabs(vnoise3(u1 / 11.0f, u2 / 9.0f, u3 / 11.0f, g.seed + 1861) - 0.5f);
+            float v2 = std::fabs(vnoise3(u2 / 9.0f + 3.3f, u3 / 13.0f, u1 / 9.0f, g.seed + 1862) - 0.5f);
+            if (v1 < w || v2 < w * 0.8f || (grade > 0.55f && rnd3(x, y, z, g.seed + 1864) < 0.25f * grade)) return B_COPPER_ORE;
+        }
+        if (depth <= 30 && f < 0.9f && y > b.y && vnoise3(x / 9.0f, y / 4.0f, z / 9.0f, g.seed + 1863) > 0.74f + 0.15f * f)
+            return B_MALACHITE;  // (oxidised lenses along fractures, above the body)
     }
-    float dx = (x + 0.5f - ox) / rx, dy = (y + 0.5f - oy) / ry, dz = (z + 0.5f - oz) / rz;
-    float e = dx * dx + dy * dy + dz * dz + (rnd3(x, y, z, g.seed + 409) - 0.5f) * 0.5f;  // ragged edges
-    return e < 1.0f ? ore : host;
+    int prov = rc.province;
+    if (host == B_BASALT) {
+        if (oc.natCu && depth <= 45 && vnoise3(x / 6.0f, y / 3.0f, z / 4.0f, g.seed + 1865) > 0.88f) return B_NATIVE_COPPER;
+        return host;
+    }
+    if (host == B_GRANITE) {
+        if (depth >= 10 && depth <= 150) {
+            float n = std::fabs(vnoise3(x / 38.0f, y / 30.0f, z / 38.0f, g.seed + 1867) - 0.5f);
+            if (n < 0.03f) {
+                bool lode = oc.d.tin > 0 && depth <= 115 && vnoise(x / 120.0f, z / 120.0f, g.seed + 1869) > 0.6f - 0.25f * oc.d.tin;
+                if (lode && n < 0.014f) return B_TIN_ORE;
+                if (lode || (n < 0.008f && vnoise(x / 200.0f, z / 200.0f, g.seed + 1871) > 0.68f)) return B_QUARTZ;
+            }
+        }
+        return host;
+    }
+    if (host == B_STONE && prov == 1 && depth <= 150) {  // quartz veins in the plain stone too, now and then
+        float n = std::fabs(vnoise3(x / 34.0f, y / 26.0f, z / 34.0f, g.seed + 1873) - 0.5f);
+        if (n < 0.007f && vnoise(x / 200.0f, z / 200.0f, g.seed + 1871) > 0.68f) return B_QUARTZ;
+    }
+    if (prov != 2) return host;
+    // the layered rock: beds along the dipping bedding (the same frame the strata use)
+    float yy = y + rc.tilt;
+    int L = (int)std::floor(yy / 10.0f);
+    float in = yy - L * 10.0f;  // 0..10 up through this bedding unit
+    if (oc.coal && depth >= 6 && depth <= 175 && (ghash(L, 23, g.seed + 1875) & 3) == 0) {
+        if (in < oc.coalTh) return B_COAL_ORE;
+    }
+    if (oc.coal && depth >= 3 && depth <= 175 && (ghash(L + 1, 23, g.seed + 1875) & 3) == 0 && in > 10 - 1.5f - oc.coalTh * 0.25f)
+        return B_FIRECLAY;  // (seat earth under the seam above)
+    if (oc.fe && depth <= 150 && (ghash(L, 29, g.seed + 1877) % 8) == 0 && in >= 1 + oc.feTh * 0.3f * (1 - smoothstepf(0, 6, oc.feTh)) && in < 1 + oc.feTh) {
+        if (vnoise3(x / 20.0f, y / 7.0f, z / 20.0f, g.seed + 1879) > 0.7f) return B_MAGNETITE;
+        return B_IRON_ORE;
+    }
+    if (host == B_LIMESTONE) {
+        if (oc.pz && depth >= 18 && depth <= 170 && (ghash(L, 31, g.seed + 1881) % 3) == 0 && in >= 3 && in < 3 + oc.pzTh) {
+            if (vnoise3(x / 8.0f, y / 4.0f, z / 8.0f, g.seed + 1883) > 0.66f) return B_GALENA;
+            return B_SPHALERITE;
+        }
+        if (oc.flint && depth <= 35 && (int)in % 4 == 1 && rnd3(x, y, z, g.seed + 1885) < 0.4f) return B_FLINT_BAND;
+    }
+    return host;
 }
 
 // The spawn: on a river's bank (water, flint and clay close by), at the nearest place to 0,0 that is temperate
@@ -2149,25 +2271,6 @@ static int slideMark(const Gen& g, const Slide& s, float x, float z, float& d) {
     return 0;
 }
 // A shallow ore body (iron or copper) under a 12-cell: its centre, depth under the ground and whether there is one.
-struct OreShow { bool ok; float x, z, r; };
-static OreShow oreShowIn(const Gen& g, int cx, int cy, int cz) {
-    OreShow o{};
-    uint32_t h = ghash3(cx, cy, cz, g.seed + 401);  // (the same draw as oreAt)
-    float r = (h & 1023) / 1023.0f;
-    int kind = (h >> 10) % 4;
-    if (kind < 2) return o;
-    r /= oreMult(g, cx, cz).m[kind];
-    if (r > (kind == 2 ? 0.3f : 0.35f)) return o;
-    float ox = cx * 12 + 2.0f + ((h >> 12) & 7), oy = cy * 12 + 2.0f + ((h >> 15) & 7), oz = cz * 12 + 2.0f + ((h >> 18) & 7);
-    int gy = g.surface((int)ox, (int)oz), depth = gy - (int)oy;
-    if (depth < 4 || depth > 12) return o;
-    uint8_t host = g.rockAt((int)ox, (int)oy, (int)oz);
-    if (kind == 3 && (host == B_GRANITE || host == B_BASALT)) return o;
-    if (rnd(cx, cz, g.seed + 1411 + cy) > 0.006f) return o;  // (only now and then does one show)
-    o.ok = true; o.x = ox; o.z = oz; o.r = 2.5f + (12 - depth) * 0.35f;
-    return o;
-}
-
 struct TreeSpot { int x, z, kind, trunk, base, size; uint8_t leaf; bool ok; };  // size 0 ordinary, 1 big
 static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float spawnZ) {
     TreeSpot t{};
@@ -2381,17 +2484,9 @@ void Gen::column(Chunk& c) const {
                 } else if (d < e.r + 5 && in && !seepKind[z][x]) seepKind[z][x] = 4 + (e.tar ? 1 : 0);  // the wet (or tarry) ring
             }
     }
-    OreShow os[16]; int nos = 0;
-    {
-        int gmin = YMAX, gmax = YMIN;
-        for (int z = 0; z < CS + 2 * P; z++) for (int x = 0; x < CS + 2 * P; x++) { gmin = std::min(gmin, hs[z][x]); gmax = std::max(gmax, hs[z][x]); }
-        for (int j = fdiv(z0 - 8, 12); j <= fdiv(z0 + CS + 8, 12); j++)
-            for (int i = fdiv(x0 - 8, 12); i <= fdiv(x0 + CS + 8, 12); i++)
-                for (int cy = fdiv(gmin - 16, 12); cy <= fdiv(gmax - 2, 12); cy++) {
-                    OreShow o = oreShowIn(*this, i, cy, j);
-                    if (o.ok && nos < 16) os[nos++] = o;
-                }
-    }
+    // copper bodies near the surface show as rusty soil and green stains over their footprint
+    CuBody cub[4];
+    int ncub = cuNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), cub, 4);
     // rockslides: the scar stripped to rock, the fan heaped with rubble
     EroSite es[12];
     int nes = eroNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), es, 12);
@@ -2564,15 +2659,34 @@ void Gen::column(Chunk& c) const {
                     k.cover = rnd(wx, wz, seed + 1719) < 0.2f ? B_LOOSE_STONES : B_AIR;
                 }
             }
-            if (nos && !under) {  // rusty gossan over a shallow ore body
-                for (int i = 0; i < nos; i++) {
-                    float d = std::hypot(wx + 0.5f - os[i].x, wz + 0.5f - os[i].z) + (vnoise(wx / 3.0f, wz / 3.0f, seed + 1417) - 0.5f) * 2.5f;
-                    if (d < os[i].r && rnd(wx, wz, seed + 1419) < smoothstepf(os[i].r, os[i].r * 0.4f, d) * 1.2f) {
-                        k.top = B_GOSSAN; if (k.sub == B_DIRT || k.sub == B_SAND) k.sub = B_GOSSAN;
-                        if (k.cover == B_TALLGRASS || k.cover == B_MUSHROOMS) k.cover = rnd(wx, wz, seed + 1421) < 0.3f ? B_TALLGRASS : B_AIR;
-                        break;
-                    }
+            {
+                // tin placer: dark heavy tin-bearing gravel caught in streaks in the beds and bars of streams
+                // draining a tin district (granite country)
+                OreDist od = oreDist(*this, (float)wx, (float)wz);
+                if (od.tin > 0.2f && d < hw + 3 && hw >= 0.6f && (under || k.top == B_GRAVEL || k.top == B_SAND)) {
+                    float st = vnoise(wx / 4.0f, wz / 9.0f, seed + 1891) * 0.6f + vnoise(wx / 50.0f, wz / 50.0f, seed + 1893) * 0.4f;
+                    if (st > 0.72f - 0.12f * od.tin) { k.top = B_TIN_GRAVEL; k.sub = B_TIN_GRAVEL; k.soil = std::max<int>(k.soil, 2 + (int)(st * 3)); k.cover = B_AIR; }
                 }
+                // bog iron: nodular iron-rich patches in the soil of marsh margins, bogs and seeps
+                bool boggy = k.top == B_PEAT || k.top == B_MUD || seepKind[z][x] == 3 || seepKind[z][x] == 4 || bi == BI_MARSH;
+                if (boggy && !under) {
+                    float bn = vnoise(wx / 13.0f, wz / 10.0f, seed + 1895) * 0.75f + rnd(wx, wz, seed + 1897) * 0.25f;
+                    float lim = 0.62f - 0.08f * od.fe;
+                    if (bn > lim) { k.sub = B_BOG_IRON; k.soil = std::max<int>(k.soil, 3); if (bn > lim + 0.13f && k.top != B_PEAT) { k.top = B_BOG_IRON; k.cover = B_AIR; } }
+                }
+            }
+            for (int i = 0; i < ncub && !under; i++) {  // rusty gossan and malachite stains over a copper body
+                float f = cuFoot(*this, cub[i], wx + 0.5f, wz + 0.5f);
+                float top = cub[i].y + cub[i].ry;  // (the zone's top: the shallower, the more it shows)
+                float show = smoothstepf(1.0f, 0.55f, f) * smoothstepf(h - 110.0f, h - 25.0f, top);
+                if (show <= 0) continue;
+                float pt = vnoise(wx / 9.0f, wz / 9.0f, seed + 1417) * 0.7f + rnd(wx, wz, seed + 1419) * 0.3f;
+                if (pt < 0.85f - 0.35f * show) continue;
+                bool soilTop = k.top == B_GRASS || k.top == B_DRY_GRASS || k.top == B_LUSH_GRASS || k.top == B_SANDY_GRASS || k.top == B_DIRT;
+                if (soilTop) { k.top = rnd(wx, wz, seed + 1887) < 0.12f * show ? B_MALACHITE : B_GOSSAN; if (k.sub == B_DIRT || k.sub == B_SAND) k.sub = B_GOSSAN; }
+                else if (isRock(k.top) && rnd(wx, wz, seed + 1889) < 0.5f) k.top = B_MALACHITE;
+                if (k.cover == B_TALLGRASS || k.cover == B_MUSHROOMS) k.cover = rnd(wx, wz, seed + 1421) < 0.3f ? B_TALLGRASS : B_AIR;
+                break;
             }
             if (nmg) {  // the hot ground over a magma pocket
                 float heat = 0, apron = 0;
@@ -2996,6 +3110,9 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             eb[neb++] = tmp[i];
         }
     }
+    // copper stockworks under this section
+    CuBody cub[4];
+    int ncub = cuNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), cub, 4);
     // a volcano here: its cone is built of lava and ash beds, with obsidian masses in and under it
     Cone vc{}; float vcd = 0;
     bool vcNear = coneNear(*this, x0 + CS * 0.5f, z0 + CS * 0.5f, vc, vcd) && vcd < vc.r * 1.2f + CS;
@@ -3005,6 +3122,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             int h = k.ground;
             int wx = x0 + x, wz = z0 + z;
             RockColumn rc = rockColumn(*this, wx, wz);
+            OreCol oc = oreCol(*this, wx, wz, cub, ncub);
             bool wet = k.water >= h;
             bool cliff = h - k.lowN >= 4 && !wet;  // a steep side: undercuts and overhangs
             float wtOff = (fbm(wx / 500.0f, wz / 500.0f, seed + 701, 2) - 0.5f) * 80;
@@ -3028,7 +3146,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         // (the named rock gives way to plain deep stone along a ragged, not a level, line)
                         bool deepRock = depth > CAVE_DEPTH + 40 && depth > CAVE_DEPTH + 40 + (int)(vnoise3(wx / 21.0f, y / 11.0f, wz / 21.0f, seed + 667) * 30);
                         b = deepRock ? B_STONE : rockIn(rc, y);
-                        b = oreAt(*this, wx, y, wz, depth, b);
+                        b = oreAt(*this, rc, oc, wx, y, wz, depth, b);
                         if (vcNear && !deepRock) {
                             if (y > coneBase) {  // the cone's own beds: thick lava flows between ash and cinder layers
                                 float yy = y + vTilt + (vnoise3(wx / 23.0f, y / 9.0f, wz / 23.0f, seed + 664) - 0.5f) * 5;

@@ -17,6 +17,8 @@ enum Tex : uint8_t {
     TX_ICE, TX_PACKED_ICE, TX_SALT,
     TX_LUSH_GRASS_TOP, TX_LUSH_GRASS_SIDE, TX_SANDY_GRASS_TOP, TX_SANDY_GRASS_SIDE, TX_PEAT,
     TX_TRAVERTINE, TX_SULFUR, TX_GEYSER, TX_SCORIA, TX_TUFF, TX_ASH, TX_GOSSAN, TX_TAR,
+    TX_NATIVE_COPPER, TX_MALACHITE, TX_TIN_GRAVEL, TX_BOG_IRON, TX_MAGNETITE, TX_FIRECLAY, TX_FLINT_BAND, TX_QUARTZ,
+    TX_GALENA, TX_SPHALERITE, TX_XRAY_PBZN, TX_XRAY_MINERAL,
     TX_COUNT
 };
 
@@ -43,6 +45,9 @@ enum Block : uint8_t {
     B_TRAVERTINE, B_SULFUR, B_GEYSER,  // hot ground over magma: spring terraces and sinter, sulfur crust, a geyser's vent
     B_SCORIA, B_TUFF, B_ASH,  // volcanic: cinders on a live cone, pale welded ash rock, ashy soil
     B_GOSSAN, B_TAR,  // what shows over things underground: rusty soil over a shallow ore body, tar welling up from oil
+    // named deposits (see the ore pass in gen.cpp): copper, tin, iron, lead-zinc, and the raw minerals with them
+    B_NATIVE_COPPER, B_MALACHITE, B_TIN_GRAVEL, B_BOG_IRON, B_MAGNETITE, B_FIRECLAY, B_FLINT_BAND, B_QUARTZ,
+    B_GALENA, B_SPHALERITE,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -70,6 +75,19 @@ inline int blockEmit(uint8_t b) { return b == B_LAVA ? 15 : 0; }
 inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
 inline bool isOre(uint8_t b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
+// Every ore or mined mineral deposit (the first four ores plus the named deposits), and its tile in the ore view.
+// (isOre is kept to the first four, whose ore-view tiles are contiguous.)
+inline bool isDeposit(uint8_t b) { return isOre(b) || (b >= B_NATIVE_COPPER && b <= B_SPHALERITE); }
+inline uint8_t depositXrayTex(uint8_t b) {
+    switch (b) {
+    case B_COAL_ORE: return TX_XRAY_COAL;
+    case B_COPPER_ORE: case B_NATIVE_COPPER: case B_MALACHITE: return TX_XRAY_COPPER;
+    case B_TIN_ORE: case B_TIN_GRAVEL: return TX_XRAY_TIN;
+    case B_IRON_ORE: case B_BOG_IRON: case B_MAGNETITE: return TX_XRAY_IRON;
+    case B_GALENA: case B_SPHALERITE: return TX_XRAY_PBZN;
+    default: return TX_XRAY_MINERAL;  // fireclay, flint, quartz
+    }
+}
 inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT); }
 // Blocks the player can stand inside (air, water, ground cover).
 inline bool passable(uint8_t b) { return !solidBlock(b); }

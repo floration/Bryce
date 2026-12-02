@@ -1,6 +1,10 @@
-v32 (cave-ins; v31 meadow patchwork, wet upland creeks)
-- Open grassland is now a patchwork from above: broad irregular swathes of sun-dried grass and of deep green sward (thin sandy turf on heath) among the ordinary grass. Drier country has more of the dry swathes.
-- The dark dry slots in the uplands (the NW hills by -41500,-2500 showed them) are mostly gone: bigger hillside creeks, up to about 8 wide, stay shallow and hold water in their beds instead of being sawn down toward the valley far below.
-- Flint pebbles now also lie among the loose stones near creek banks, so there is always some near the start.
-- v32 cave-ins: where a big deep cavern lies under the land, its roof has given way here and there (about one per 4 km2, never near the start, in water or on a volcano). The ground sags into a broad shallow bowl, rubble and gravel at the lip, and an open shaft drops 250-450 blocks, wandering and widening like a bell, right into the cavern. One to visit in seed 1: -42028, -3984.
-Please playtest: look over the grassland near spawn from a hill, and walk the NW uplands to see if any dry grooves remain, and look down a cave-in shaft.
+v33 (ores phase 1: named deposits)
+- Ores are now named deposits, each in its own kind of rock and in districts a few km across, instead of the same small pockets everywhere:
+  - Coal: long seams along the rock layers (2-14 thick, pinching out at the ends), with pale fireclay right under each seam.
+  - Iron: red hematite ironstone beds in the iron belts, with dark magnetite lenses in parts of them.
+  - Copper: big chalcopyrite stockworks (a mesh of veinlets, rich at the core) 10-100 blocks down, with green malachite and rusty soil showing on the surface above. Native copper stringers in basalt near the surface.
+  - Tin: branching cassiterite lodes in granite, with white quartz along them. Dark tin gravel in streaks in stream beds in tin country.
+  - Lead-zinc: sphalerite lenses with galena inside, in limestone.
+  - Also: bog iron in marshes, bogs and around springs; flint nodule bands in limestone near the surface; quartz veins.
+- 10 new blocks: Native copper, Malachite, Tin gravel, Bog iron, Magnetite, Fireclay, Flint nodules, Quartz, Galena, Sphalerite.
+Please playtest: dig into a hillside of layered rock and look for coal and iron beds, and look for green/rusty ground and dark gravel in streams.

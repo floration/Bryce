@@ -338,6 +338,20 @@ def build_blocks():
     t['GOSSAN'] = flecks(recolor(load('dirt'), [(112, 52, 26), (128, 62, 30), (144, 74, 34), (158, 86, 40), (172, 98, 46), (184, 112, 54), (196, 128, 64)]), [(214, 150, 70), (90, 40, 22)], 91, 10)
     t['TAR'] = flecks(recolor(stone, [(14, 12, 12), (18, 16, 16), (22, 20, 20), (28, 26, 26)]), [(70, 66, 76), (46, 44, 52)], 93, 6)
     t['ASH'] = recolor(load('sand'), [(92, 90, 90), (100, 98, 98), (108, 106, 106), (116, 114, 112), (124, 122, 120), (132, 130, 128)])
+    # named deposits: each told apart by colour and pattern in the host (saturated colour is kept for ores)
+    basalt = t['BASALT']; lime = t['LIMESTONE']; gran = t['GRANITE']
+    t['NATIVE_COPPER'] = flecks(flecks(basalt, [(196, 112, 58), (222, 140, 74)], 101, 9), [(150, 80, 44)], 102, 5)
+    t['MALACHITE'] = flecks(recolor(stone, [(46, 120, 84), (58, 140, 98), (72, 158, 112)]), [(40, 92, 150), (120, 196, 150), (30, 84, 60)], 103, 12)
+    t['TIN_GRAVEL'] = flecks(recolor(load('gravel'), [(62, 58, 56), (78, 74, 70), (96, 90, 86), (114, 108, 102), (130, 124, 118)]), [(34, 30, 30), (150, 140, 120)], 104, 12)
+    t['BOG_IRON'] = flecks(recolor(load('dirt'), [(98, 58, 28), (112, 66, 30), (126, 76, 34), (140, 86, 38), (152, 96, 44), (164, 106, 50), (176, 118, 58)]), [(70, 40, 22), (196, 132, 64)], 105, 14)
+    t['MAGNETITE'] = flecks(recolor(stone, [(40, 40, 46), (50, 50, 56), (60, 60, 66)]), [(110, 114, 126), (24, 24, 28)], 106, 12)
+    t['FIRECLAY'] = recolor(load('clay'), [(176, 168, 150), (188, 180, 162), (198, 190, 172), (208, 200, 184)])
+    t['FLINT_BAND'] = flecks(lime, [(44, 46, 54), (60, 62, 70), (30, 32, 38)], 107, 9)
+    t['QUARTZ'] = flecks(recolor(stone, [(214, 212, 206), (226, 224, 220), (238, 236, 232)]), [(196, 190, 184), (250, 250, 250)], 108, 8)
+    t['GALENA'] = flecks(lime, [(96, 100, 112), (124, 128, 140), (150, 154, 166)], 109, 12)
+    t['SPHALERITE'] = flecks(lime, [(120, 74, 34), (92, 56, 26), (150, 98, 44)], 110, 12)
+    t['XRAY_PBZN'] = recolor(stone, [(70, 140, 170), (90, 162, 190), (112, 184, 210)])
+    t['XRAY_MINERAL'] = recolor(stone, [(150, 190, 110), (170, 208, 128), (190, 224, 148)])
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -345,7 +359,8 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
-             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT', 'TRAVERTINE', 'SULFUR', 'GEYSER', 'SCORIA', 'TUFF', 'ASH', 'GOSSAN', 'TAR']
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT', 'TRAVERTINE', 'SULFUR', 'GEYSER', 'SCORIA', 'TUFF', 'ASH', 'GOSSAN', 'TAR',
+             'NATIVE_COPPER', 'MALACHITE', 'TIN_GRAVEL', 'BOG_IRON', 'MAGNETITE', 'FIRECLAY', 'FLINT_BAND', 'QUARTZ', 'GALENA', 'SPHALERITE', 'XRAY_PBZN', 'XRAY_MINERAL']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}
