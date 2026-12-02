@@ -197,7 +197,9 @@ float Gen::landBase(float x, float z) const {
     // Continents tens of kilometres across, with ragged coasts (the finer octaves) and warped so they
     // aren't round; the sea between them is broad ocean, with inland seas and offshore islands here and there.
     Tect t = tect(x, z);
-    float b = -32 + (contNoise(*this, x, z) - k.cont_bias) * k.cont_amp;
+    float cnz = contNoise(*this, x, z);
+    if (t.level < -0.3f) cnz = lerpf(cnz, contNoise(*this, x, z, 2), smoothstepf(-0.3f, -0.8f, t.level));  // (the deep floor is broad and calm)
+    float b = -32 + (cnz - k.cont_bias) * k.cont_amp;
     b += t.level * k.plate_lift - t.trench * k.trench_depth;  // continents ride high, oceans sit low, trenches deeper
     if (float ar = archAt(*this, x, z, t); ar > 0) {
         // islands: seamount blobs a few hundred blocks to a few km across, the biggest breaking the surface
@@ -207,10 +209,13 @@ float Gen::landBase(float x, float z) const {
         b = lerpf(b, std::max(b, -130.0f + isl * 210.0f), ar);  // (between the islands the sea stays deep)
     }
     const float L = k.world_scale;
+    // the continental margin: coast features and shelves belong here, not out on an ocean plate's deep floor
+    // (a swell in the floor there was read as a coast and turned into a maze of shoals)
+    const float margin = smoothstepf(-0.9f, -0.55f, t.level);
     // ragged coasts: near sea level the shore is pushed in and out at a few scales (bays, headlands, peninsulas,
     // inlets and offshore islets), so coastlines are not smooth curves
     if (k.coast_jag > 0) {
-        float nearShore = smoothstepf(260, 20, std::fabs(b));
+        float nearShore = b > 0 ? smoothstepf(260, 20, b) : smoothstepf(-150, -40, b);  // (not out on the deep floor: it broke into shoals)
         if (nearShore > 0) {
             float jx = x + (fbm(x / (2500 * L), z / (2500 * L), seed + 711, 2) - 0.5f) * 1500 * L;
             float jz = z + (fbm(x / (2500 * L) + 3.3f, z / (2500 * L), seed + 714, 2) - 0.5f) * 1500 * L;
@@ -229,7 +234,7 @@ float Gen::landBase(float x, float z) const {
     //  - along a plate edge near the coast: capes and island chains that follow the edge
     if (b > -260 && b < 40 && k.coast_features > 0) {
         float cf = k.coast_features;
-        float off = smoothstepf(-260, -120, b) * smoothstepf(40, 0, b);  // (the sea near land)
+        float off = smoothstepf(-190, -110, b) * smoothstepf(40, 0, b) * margin;  // (the sea near land)
         if (off > 0) {
             float isl = smoothstepf(0.64f, 0.76f, fbm(x / (700 * L), z / (700 * L), seed + 721, 3));
             isl *= smoothstepf(0.35f, 0.6f, fbm(x / (5000 * L), z / (5000 * L), seed + 722, 2));  // (in clusters)
@@ -247,21 +252,26 @@ float Gen::landBase(float x, float z) const {
     // shelves: a calm coast (a continent's edge inside its plate) has a wide shallow shelf before the deep sea;
     // an active one (with a trench offshore) drops steeply
     if (b < 0 && k.shelf > 0) {
-        float calm = (1 - smoothstepf(0.0f, 0.3f, t.trench)) * k.shelf;
+        float calm = (1 - smoothstepf(0.0f, 0.3f, t.trench)) * k.shelf * margin;
         float sh = b > -110 ? b * 0.27f : std::max(b, -29.7f + (b + 110) * 2.2f);
         b = lerpf(b, sh, calm);
         if (b > -1 && b < 0) b = -1;
     }
     if (b < -60 && k.seamounts > 0) {
         // seamounts: lone underwater mountains on the deep floor, a few nearly reaching the surface
-        float C = 2600 * L;
+        // grouped into provinces and chains (a hotspot track), with wide open abyss between them
+        float C = 3200 * L;
         int ci = (int)std::floor(x / C), cj = (int)std::floor(z / C);
         for (int dj = -1; dj <= 1; dj++)
             for (int di = -1; di <= 1; di++) {
                 int i = ci + di, j = cj + dj;
-                if (rnd(i, j, seed + 751) > 0.35f * k.seamounts) continue;
+                float px = (i + 0.5f) * C, pz = (j + 0.5f) * C;
+                float wx = px + (fbm(px / (30000 * L), pz / (30000 * L), seed + 756, 2) - 0.5f) * 30000 * L;
+                float chain = 1 - std::fabs(fbm(wx / (60000 * L), pz / (60000 * L), seed + 757, 2) - 0.5f) * 2;
+                float prov = std::max(smoothstepf(0.93f, 0.975f, chain), smoothstepf(0.6f, 0.72f, vnoise(px / (25000 * L), pz / (25000 * L), seed + 758)));
+                if (rnd(i, j, seed + 751) > 0.75f * k.seamounts * prov) continue;
                 float sx = (i + rnd(i, j, seed + 752)) * C, sz = (j + rnd(i, j, seed + 753)) * C;
-                float r = (300 + 700 * rnd(i, j, seed + 754)) * L * 2, hgt = 60 + 170 * rnd(i, j, seed + 755);
+                float r = (450 + 850 * rnd(i, j, seed + 754)) * L * 2, hgt = 70 + 170 * rnd(i, j, seed + 755);
                 float d = std::sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz)) / r;
                 if (d < 1) b = std::max(b, std::min(-8.0f, b + hgt * (1 - d * d) * (1 - d * d)));
             }
@@ -704,6 +714,9 @@ float Gen::height(float x, float z) const {
     River r = river(x, z);
     if (r.d > r.hw + 40 + relief * 0.8f) return base;
     float lvl = r.level, d = r.d, hw = r.hw;
+    // out at sea a river only deepens (its bank would otherwise lift the sea floor into shallow streaks)
+    if (base < SEA - 10) return base;  // (no river channels running on across the sea floor)
+    if (base < SEA) return d < hw ? std::min(base, lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength)) : base;
     if (d < hw) return lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength);
     float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 0.8f;
     // erosion: the valley widens where the river cuts through high ground (benches, not walls); toward its

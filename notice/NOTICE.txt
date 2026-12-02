@@ -1,2 +1,3 @@
-LATEST: jagged coasts with islets, peninsulas and capes along plate edges; seamounts, mid-ocean ridges, sandbars and barrier islands.
-Play: new world, fly (F6) along a coast and over the shallows.
+Layer 2 tuning (coasts and oceans): open ocean is now clean deep water with real island groups and seamount chains,
+instead of a speckle of shoals. Fixed rivers running across the sea floor, shelves now only along continents,
+wilder coasts with more capes and islets. 70% ocean over 512 km. Please fly out over the sea and along a coast.
