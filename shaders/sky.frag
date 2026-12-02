@@ -246,6 +246,7 @@ vec3 moonDisc(vec3 d, vec3 md) {
 }
 
 // Simple flat clouds: one blocky layer at a fixed height (voxel-style cells), lit by the sun or moon.
+#define SHOW_CLOUDS 0  // clouds off for now (owner, 2026-12-02); set to 1 to bring them back
 vec4 flatClouds(vec3 d) {
     const float H = 380.0;
     if (d.y < 0.01 || u.cam.y > H) return vec4(0.0);
@@ -285,8 +286,10 @@ void main() {
         float nv = night * smoothstep(0.0, 0.15, d.y) * exp(-skyLum * 60.0);
         col += (starLayer(d, 220.0, 0.995, 1.0) + starLayer(d, 520.0, 0.99, 0.6) + moonDisc(d, M)) * nv;
     }
+#if SHOW_CLOUDS
     vec4 c = flatClouds(d);
     col = mix(col, c.rgb, c.a);
+#endif
     if (d.y < 0.0) col = mix(col, hor, clamp(-d.y * 6.0, 0.0, 1.0));
     o = vec4(tonemapRaw(col), 1.0);
 }
