@@ -2,4 +2,4 @@ v25 (soils and hot ground)
 - Soil texture layer: lush deep-green grass on rich loam, sandy grass on washed sandy soil, peat bogs in wet hollows, clay under the topsoil where fines settle.
 - Magma pockets lie underground here and there (not only by volcanoes): a lava lake under a basalt and obsidian dome. Above each one the ground is hot: hot springs in travertine rims, sulfur crust, mud pots, dead grass, no snow; over shallow ones a geyser mound whose water pipe runs down toward the magma. (The vent block does not spout yet.)
 - Rock provinces underground now interfinger at their contacts instead of meeting in a sheer wall.
-Please playtest: find a patch of pale travertine and yellow sulfur (the nearest is about 690 blocks east-northeast of spawn on seed 1) and dig down from the geyser.
+Please playtest: find a patch of pale travertine and yellow sulfur (on seed 1 the nearest geyser is at -38608, -417, about 690 blocks from spawn) and dig down from the geyser.
