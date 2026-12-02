@@ -312,7 +312,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     RAWINPUTDEVICE rid{0x01, 0x02, 0, g_hwnd};
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
     loadSettings();
-    if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 120; }  // shots compare across builds: standard view, not the player's settings
+    extern int g_weatherForce;
+    if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 120; g_weatherForce = 0; }  // shots compare (clear weather too) across builds: standard view, not the player's settings
     if (g_smoke) { R.vsync = false; g_spectator = false; }
     if (strstr(cmdLine, "-xray")) g_spectator = g_xray = true;      // start in the ore view
     if (strstr(cmdLine, "-caveview")) g_spectator = g_caveView = true;  // start in the caves view
