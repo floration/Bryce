@@ -283,9 +283,12 @@ vec3 applyFog(vec3 col, vec3 wp) {
     float hmean = max(0.5 * (wp.y + u.cam.y), 0.0);
     float density = u.params.y * mix(0.25, 1.0, exp(-hmean * 0.012));
     float f = 1.0 - exp(-dist * density);
-    f = max(f, smoothstep(u.cam.w * 0.82, u.cam.w, dist));
-    // Mostly the average horizon colour: the full sun glow on near terrain washes it out at sunset.
-    vec3 fogc = mix(fogColor(d), u.fogCol.rgb, 0.2) * u.lightInfo.y;  // mostly the sky's own horizon colour, so distant land melts into it
+    float edge = smoothstep(u.cam.w * 0.7, u.cam.w * 0.97, dist);
+    f = max(f, edge);
+    // Haze is mostly the sky's horizon colour; towards the view limit it becomes the sky colour in that very
+    // direction (hills above the horizon fade into blue sky, not into a grey band), so far land never ends in a cut-out.
+    vec3 fogc = mix(fogColor(d), u.fogCol.rgb, 0.2);
+    fogc = mix(fogc, envColor(vec3(d.x, max(d.y, 0.02), d.z)), edge) * u.lightInfo.y;
     f *= mix(0.35, 1.0, u.lightInfo.y);
     return mix(col, fogc, clamp(f, 0.0, 1.0));
 }
