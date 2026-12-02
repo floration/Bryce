@@ -20,5 +20,8 @@ farming and ecology, and the day-by-day estimate). It replaces the separate desi
   white tundra/snow ovals are the worst). Acceptable for now, but add more blending between biomes later:
   wider ragged transition zones (dithered/noisy borders over tens of blocks instead of ~8), surface-block and
   grass/leaf tint gradients across the border, and mixed trees in the overlap.
+- Rivers (owner, 2026-12-02): the valleys rivers carve are too extreme (deep dark trenches from the air), all rivers
+  are one size, and there are no small streams or tributaries feeding them. Later: a range of river sizes, shallow
+  valleys for small ones, and tributary branches that join the main rivers.
 
 Screenshots from builds are in docs/shots/.
