@@ -64,6 +64,8 @@ Gen::Tect Gen::tect(float x, float z) const {
     std::memcpy(&hx, &x, 4); std::memcpy(&hz, &z, 4);
     Slot& slot = cache[((hx * 0x9E3779B1u) ^ (hz * 0x85EBCA77u)) >> 26];
     if (slot.x == x && slot.z == z && slot.key == key()) return slot.t;
+    const float ox = x, oz = z;
+    x /= k.world_scale; z /= k.world_scale;  // (the whole plate pattern shrinks with the world scale)
     Tect t{};
     float P = k.plate_scale;
     // wander the edges: a broad bend and a finer wobble
@@ -133,7 +135,8 @@ Gen::Tect Gen::tect(float x, float z) const {
     if (pull > 0) t.rift = pull * (1 - smoothstepf(0, k.rift_width, d));
     if (slide > 0) t.fault = slide * along * (1 - smoothstepf(0, 40, d));
     t.interior = smoothstepf(k.interior_lo, k.interior_hi, d);
-    slot.x = x; slot.z = z; slot.key = key(); slot.t = t;
+    t.edge *= k.world_scale;  // (reported in blocks)
+    slot.x = ox; slot.z = oz; slot.key = key(); slot.t = t;
     return t;
 }
 
@@ -142,10 +145,11 @@ float Gen::landBase(float x, float z) const {
     // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
     // Continents tens of kilometres across, with ragged coasts (the finer octaves) and warped so they
     // aren't round; the sea between them is broad ocean, with inland seas and offshore islands here and there.
-    float ws = k.cont_scale * 0.625f;
-    float wx = x + (fbm(x / ws, z / ws, seed + 52, 2) - 0.5f) * k.cont_warp;
-    float wz = z + (fbm(x / ws + 6.1f, z / ws, seed + 53, 2) - 0.5f) * k.cont_warp;
-    float b = -32 + (fbm(wx / k.cont_scale, wz / k.cont_scale, seed + 51, 5) - k.cont_bias) * k.cont_amp;
+    float ws = k.cont_scale * k.world_scale * 0.625f;
+    float wx = x + (fbm(x / ws, z / ws, seed + 52, 2) - 0.5f) * k.cont_warp * k.world_scale;
+    float wz = z + (fbm(x / ws + 6.1f, z / ws, seed + 53, 2) - 0.5f) * k.cont_warp * k.world_scale;
+    float cs = k.cont_scale * k.world_scale;
+    float b = -32 + (fbm(wx / cs, wz / cs, seed + 51, 5) - k.cont_bias) * k.cont_amp;
     Tect t = tect(x, z);
     b += t.level * k.plate_lift - t.trench * k.trench_depth;  // continents ride high, oceans sit low, trenches deeper
     if (b > k.lowland_cap) b = k.lowland_cap + (b - k.lowland_cap) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
@@ -165,7 +169,7 @@ Gen::River Gen::river(float x, float z) const {
     River best{1e9f, 0, (float)SEA, x, z, 1, 0};
     float strength = -1;  // (worked out only near a line: uplift is dear)
     for (int k = 0; k < 2; k++) {
-        float scale = k ? this->k.river_stream_scale : this->k.river_main_scale;
+        float scale = (k ? this->k.river_stream_scale : this->k.river_main_scale) * this->k.world_scale;
         uint32_t s = seed + (k ? 311 : 301);
         float f = riverField(x, z, s, scale);
         if (std::fabs(f) > 0.03f) continue;  // (quick reject: far from this field's line)
@@ -196,7 +200,7 @@ Gen::River Gen::river(float x, float z) const {
 // Plains: broad districts (a few kilometres) of very low relief, where the hills fade out.
 static float plainsAt(const Gen& g, float x, float z) {
     // the plate interiors, with some variety: a few hill districts inside them, some plains nearer the edges
-    float s = g.k.plains_scale;
+    float s = g.k.plains_scale * g.k.world_scale;
     float v = g.tect(x, z).interior * 0.85f + (fbm(x / s + 4.4f, z / s - 2.2f, g.seed + 151, 2) - 0.5f) * 0.9f;
     return smoothstepf(-0.1f, 0.25f, v);
 }
@@ -205,15 +209,15 @@ static float plainsAt(const Gen& g, float x, float z) {
 // ones are lower, rounded, with smooth shoulders and gentle hills. Weirdness (0 ordinary .. 1): rare districts
 // of strange land, each one of three kinds by a second slow field: mesas, hoodoo spires, or karst towers.
 static float erosionAt(const Gen& g, float x, float z) {
-    float s = g.k.erosion_scale;
+    float s = g.k.erosion_scale * g.k.world_scale;
     return clampf(0.5f + (fbm(x / s, z / s, g.seed + 541, 3) - 0.5f) * 2.5f * g.k.erosion_amount, 0, 1);
 }
 static int weirdKind(const Gen& g, float x, float z) {  // 0 mesas, 1 hoodoos, 2 karst towers
-    float v = vnoise(x / 5000.0f, z / 5000.0f, g.seed + 552);
+    float v = vnoise(x / (5000.0f * g.k.world_scale), z / (5000.0f * g.k.world_scale), g.seed + 552);
     return v < 0.38f ? 0 : v < 0.66f ? 1 : 2;
 }
 static float weirdAt(const Gen& g, float x, float z) {
-    float s = g.k.weird_scale;
+    float s = g.k.weird_scale * g.k.world_scale;
     float w = smoothstepf(g.k.weird_lo, g.k.weird_lo + 0.06f, fbm(x / s + 1.7f, z / s - 3.1f, g.seed + 551, 3));
     // hoodoo country is a rare find: only small patches inside its districts (about 0.1% of the land)
     if (w > 0 && weirdKind(g, x, z) == 1)
@@ -266,9 +270,10 @@ static float weirdLand(const Gen& g, float x, float z, float base, float r, floa
 // with a lava crater. It comes from hotspots and from the arcs over subducting plates.
 static float volcAt(const Gen& g, float x, float z) {
     if (g.k.volcano_amount <= 0) return 0;
-    float hs = smoothstepf(g.k.hotspot_lo, g.k.hotspot_lo + 0.12f, fbm(x / 8000.0f + 2.2f, z / 8000.0f - 1.3f, g.seed + 621, 3));
+    float L = g.k.world_scale;
+    float hs = smoothstepf(g.k.hotspot_lo, g.k.hotspot_lo + 0.12f, fbm(x / (8000.0f * L) + 2.2f, z / (8000.0f * L) - 1.3f, g.seed + 621, 3));
     float arc = g.tect(x, z).volcanic * 0.65f;
-    float bg = 0.15f * fbm(x / 3000.0f, z / 3000.0f, g.seed + 622, 2);
+    float bg = 0.15f * fbm(x / (3000.0f * L), z / (3000.0f * L), g.seed + 622, 2);
     return clampf((std::max(hs, arc) + bg) * g.k.volcano_amount, 0, 1);
 }
 // A volcano's cone near a point: one candidate per 4000-block cell, raised where volcanism is very high.
@@ -279,8 +284,9 @@ static Cone coneIn(const Gen& g, int cx, int cz) {
     Slot& s = cache[(uint32_t)(cx * 13 + cz * 7) & 63];
     if (s.used && s.cx == cx && s.cz == cz && s.key == g.key()) return s.c;
     Cone c{};
-    c.x = cx * 4000 + 800 + rnd(cx, cz, g.seed + 631) * 2400;
-    c.z = cz * 4000 + 800 + rnd(cx, cz, g.seed + 632) * 2400;
+    float C = 4000 * g.k.world_scale;
+    c.x = (cx + 0.2f + rnd(cx, cz, g.seed + 631) * 0.6f) * C;
+    c.z = (cz + 0.2f + rnd(cx, cz, g.seed + 632) * 0.6f) * C;
     c.ok = g.k.volcano_cones > 0 && volcAt(g, c.x, c.z) > 0.85f && g.landBase(c.x, c.z) > -40;
     c.h = 320 + rnd(cx, cz, g.seed + 633) * 260;
     c.r = c.h * 2.6f;
@@ -291,7 +297,7 @@ static Cone coneIn(const Gen& g, int cx, int cz) {
 static float coneAt(const Gen& g, float x, float z, bool* crater) {
     if (crater) *crater = false;
     if (g.k.volcano_cones <= 0 || g.k.volcano_amount <= 0) return 0;
-    int cx = (int)std::floor(x / 4000.0f), cz = (int)std::floor(z / 4000.0f);
+    int cx = (int)std::floor(x / (4000.0f * g.k.world_scale)), cz = (int)std::floor(z / (4000.0f * g.k.world_scale));
     // the nearest cone (it can reach over a cell edge)
     Cone c{};
     float best = 1e30f;
@@ -357,20 +363,21 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     float u = smoothstepf(0.0f, 0.45f, upl);     // the mountain zone: foothills up to the flanks
     float crest = smoothstepf(0.15f, 1.0f, upl);  // the belt's cross-profile: highest along its middle
     float mountAdd = 0;
+    const float RS = std::sqrt(K.world_scale);  // (ridges tighten less than the world: they'd turn to needles)
     if (u > 0) {
         // warp the ridges so belts run in sweeping lines rather than blobs
-        float wx = x + (fbm(x / 900.0f, z / 900.0f, g.seed + 71, 2) - 0.5f) * 800;
-        float wz = z + (fbm(x / 900.0f + 5.3f, z / 900.0f, g.seed + 72, 2) - 0.5f) * 800;
-        float rs = K.ridge_scale;
+        float wx = x + (fbm(x / (900.0f * RS), z / (900.0f * RS), g.seed + 71, 2) - 0.5f) * 800 * RS;
+        float wz = z + (fbm(x / (900.0f * RS) + 5.3f, z / (900.0f * RS), g.seed + 72, 2) - 0.5f) * 800 * RS;
+        float rs = K.ridge_scale * RS;
         float rid = 1 - std::fabs(2 * fbm(wx / rs, wz / rs, g.seed + 81, 3) - 1);
         rid = rid * rid;  // spurs and side ridges
         // some ranges are broad massifs with big shoulders rather than knife-edge ridges
-        float massif = smoothstepf(0.45f, 0.65f, vnoise(x / 1700.0f, z / 1700.0f, g.seed + 87));
+        float massif = smoothstepf(0.45f, 0.65f, vnoise(x / (1700.0f * RS), z / (1700.0f * RS), g.seed + 87));
         float dome = smoothstepf(0.3f, 0.78f, fbm(wx / rs, wz / rs, g.seed + 88, 3));
         rid = lerpf(rid, dome * (0.75f + 0.25f * rid), massif * K.massif_mix);
         rid = lerpf(rid, std::sqrt(std::max(rid, 0.0f)) * 0.85f, ero * 0.8f);  // worn ranges: rounded shoulders
         // along a crest: summits and saddles (a ridge at one height all along reads as a wall of teeth)
-        float peaks = 0.45f + 0.65f * smoothstepf(0.28f, 0.78f, fbm(x / 420.0f, z / 420.0f, g.seed + 84, 2));
+        float peaks = 0.45f + 0.65f * smoothstepf(0.28f, 0.78f, fbm(x / (420.0f * RS), z / (420.0f * RS), g.seed + 84, 2));
         // the main crest from the belt's profile, the spurs and side ridges on it: ranges +300..550, big ones +750
         float mount = (crest * (0.55f + 0.45f * rid) * K.mount_height + u * rid * K.mount_spur) * peaks;
         mount += smoothstepf(0.85f, 1.0f, upl) * smoothstepf(0.7f, 0.9f, peaks) * rid * K.mount_summit;  // rare great summits, +800..930
@@ -444,7 +451,7 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     if (fjm > 0) {
         float wx = x + (fbm(x / 500.0f, z / 500.0f, g.seed + 113, 2) - 0.5f) * 400;
         float wz = z + (fbm(x / 500.0f + 7.1f, z / 500.0f, g.seed + 114, 2) - 0.5f) * 400;
-        float dist = std::fabs(fbm(wx / 1100.0f, wz / 1100.0f, g.seed + 111, 3) - 0.5f);
+        float dist = std::fabs(fbm(wx / (1100.0f * g.k.world_scale), wz / (1100.0f * g.k.world_scale), g.seed + 111, 3) - 0.5f);
         float w = 0.012f + 0.012f * vnoise(x / 600.0f, z / 600.0f, g.seed + 112);
         float in = smoothstepf(w, w * 0.55f, dist) * fjm;
         if (in > 0) base = lerpf(base, std::min(base, -14.0f - 16.0f * vnoise(x / 80.0f, z / 80.0f, g.seed + 115)), in);
@@ -466,7 +473,7 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
         base = lerpf(base, std::max((float)SEA + 2, base - depth), cut);
     }
     // ravines: rare districts, narrow cuts along a noise contour, sheer below a short sloping lip
-    float rv = smoothstepf(g.k.ravine_lo, g.k.ravine_lo + 0.11f, vnoise(x / 1400.0f, z / 1400.0f, g.seed + 97)) * smoothstepf(500, 900, d);
+    float rv = smoothstepf(g.k.ravine_lo, g.k.ravine_lo + 0.11f, vnoise(x / (1400.0f * g.k.world_scale), z / (1400.0f * g.k.world_scale), g.seed + 97)) * smoothstepf(500, 900, d);
     if (rv > 0 && base > SEA + 6) {
         float wx = x + (fbm(x / 200.0f, z / 200.0f, g.seed + 98, 2) - 0.5f) * 120;
         float dist = std::fabs(fbm(wx / 420.0f, z / 420.0f, g.seed + 99, 2) - 0.5f);
@@ -585,6 +592,7 @@ int Gen::waterTop(int x, int z, int ground) const {
 // temperate values around the start and released with distance.
 static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M) {
     const GenKnobs& K = g.k;
+    x /= K.world_scale; z /= K.world_scale;
     T = 0.58f + (fbm(x / K.temp_scale + 3.3f, z / K.temp_scale - 1.1f, g.seed + 201, 3) - 0.5f) * K.temp_amp;
     M = 0.5f + (fbm(x / K.moist_scale - 7.0f, z / K.moist_scale + 2.0f, g.seed + 211, 3) - 0.5f) * K.moist_amp;
     T -= std::max(0.0f, h - 80) / K.temp_lapse;
@@ -777,7 +785,7 @@ static SpawnSite spawnSite(const Gen& g) {
             if (pass == 0) {
                 bool view = false;
                 for (int q = 0; q < 16 && !view; q++)
-                    for (float dr = 1500; dr <= 4000 && !view; dr += 500)
+                    for (float dr = 3000 * g.k.world_scale; dr <= 8000 * g.k.world_scale && !view; dr += 500)
                         if (g.height(bx + dr * std::cos(q * 0.3927f), bz + dr * std::sin(q * 0.3927f)) > 330) view = true;
                 if (!view) continue;
             }

@@ -1,8 +1,8 @@
-LATEST: world-gen v10
+LATEST: world at half horizontal scale
 
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world)
 
-- Spawn now prefers a river bank with a mountain range in view (1.5-4 km away).
-- Milder climate swings: less tundra and desert, more temperate land; fewer hard snow ovals.
-- Volcanoes: wider lava crater, black basalt and old lava streaks down the flanks.
-- Sinkholes rarer, ragged with a slumped lip instead of perfect round shafts.
+- Everything big is half as wide (plates, continents, ranges, climate zones, river spacing, volcanoes' spacing);
+  heights are unchanged, so ranges are twice as close and steeper. Knob: world_scale (1 = old size).
+- Spawn prefers a river bank with mountains in view; milder climate; volcano craters with basalt/lava flanks;
+  ragged sinkholes.
