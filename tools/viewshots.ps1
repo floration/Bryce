@@ -29,3 +29,6 @@ foreach ($v in $views) {
         Write-Host "$($v.n): ok"
     } else { Write-Host "$($v.n): FAILED (no image)" }
 }
+# terrain shares (mountain / hilly / flat / water) and biome shares around the spawn
+& g++ -std=c++17 -O2 -Isrc tools\terrain_stats.cpp src\gen.cpp src\blocks.cpp -o build\terrain_stats.exe
+if ($LASTEXITCODE -eq 0) { & build\terrain_stats.exe 1 | Tee-Object -FilePath "$out\$($tag)_stats.txt" }
