@@ -285,7 +285,7 @@ vec3 applyFog(vec3 col, vec3 wp) {
     float f = 1.0 - exp(-dist * density);
     f = max(f, smoothstep(u.cam.w * 0.82, u.cam.w, dist));
     // Mostly the average horizon colour: the full sun glow on near terrain washes it out at sunset.
-    vec3 fogc = mix(fogColor(d), u.fogCol.rgb, 0.65) * u.lightInfo.y;
+    vec3 fogc = mix(fogColor(d), u.fogCol.rgb, 0.2) * u.lightInfo.y;  // mostly the sky's own horizon colour, so distant land melts into it
     f *= mix(0.35, 1.0, u.lightInfo.y);
     return mix(col, fogc, clamp(f, 0.0, 1.0));
 }

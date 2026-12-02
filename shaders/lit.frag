@@ -66,7 +66,7 @@ void main() {
         if (u.cam.y < wp.y) N = -N;
         float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
         vec3 env = skyColor(reflect(-V, N), false);
-        col = mix(col, env * max(day, 0.15), clamp(0.04 + 0.96 * fres + 0.15, 0.0, 1.0));
+        col = mix(col, env * max(day, 0.15), clamp(0.02 + 0.7 * fres, 0.0, 0.85));  // mostly its own colour; reflection at grazing angles
         a = mix(0.6, 0.95, clamp(fres * 2.0 + 0.2, 0.0, 1.0));
     }
     col += base * mat.z * 2.2;  // glow (kiln fire)
