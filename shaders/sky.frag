@@ -275,12 +275,7 @@ void main() {
 
     // Gradient sky: the CPU works out the horizon ring and zenith colour (src/sky.cpp); blend between them.
     vec3 hor = horizonColor(d);
-    // the zenith is a deeper blue than the haze at the horizon (scaled by how bright the sky is now)
-    float bright = dot(u.skyTop.rgb, vec3(0.3, 0.5, 0.2));
-    vec3 zen = mix(u.skyTop.rgb, vec3(0.16, 0.34, 0.78) * bright * 1.6, 0.65);
-    vec3 col = mix(hor, zen, pow(smoothstep(0.0, 1.0, max(d.y, 0.0)), 0.5));
-    float s = max(dot(d, S), 0.0);
-    col += u.sunCol.rgb * (pow(s, 8.0) * 0.18 + pow(s, 64.0) * 0.25) * step(-0.05, S.y);  // glow around the sun
+    vec3 col = skyGradient(d);  // horizon ring to a deeper zenith, with the glow around the sun (common.glsl)
     // Sun disc.
     float sAng = acos(clamp(dot(d, S), -1.0, 1.0)), sR = 0.0095 * S_SUNDISC;
     if (sAng < sR && S.y > -0.02) col += u.sunCol.rgb * 60.0;

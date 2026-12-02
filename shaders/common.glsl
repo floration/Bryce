@@ -217,6 +217,18 @@ vec3 horizonColor(vec3 d) {
     return mix(u.horizon[i0].rgb, u.horizon[i1].rgb, fract(f));
 }
 
+// The drawn sky's gradient and sun glow (sky.frag adds the sun disc, stars and clouds on top). Fog at the view
+// limit uses it too, so far land fades into exactly the colour the sky has behind it.
+vec3 skyGradient(vec3 d) {
+    vec3 hor = horizonColor(d);
+    float bright = dot(u.skyTop.rgb, vec3(0.3, 0.5, 0.2));
+    vec3 zen = mix(u.skyTop.rgb, vec3(0.16, 0.34, 0.78) * bright * 1.6, 0.65);
+    vec3 col = mix(hor, zen, pow(smoothstep(0.0, 1.0, max(d.y, 0.0)), 0.5));
+    float s = max(dot(d, u.sunDir.xyz), 0.0);
+    col += u.sunCol.rgb * (pow(s, 8.0) * 0.18 + pow(s, 64.0) * 0.25) * step(-0.05, u.sunDir.y);
+    return col;
+}
+
 // Cheap sky for reflections and fog (the full atmosphere is in sky.frag).
 vec3 envColor(vec3 d) {
     vec3 hor = horizonColor(d);
@@ -288,7 +300,7 @@ vec3 applyFog(vec3 col, vec3 wp) {
     // Haze is mostly the sky's horizon colour; towards the view limit it becomes the sky colour in that very
     // direction (hills above the horizon fade into blue sky, not into a grey band), so far land never ends in a cut-out.
     vec3 fogc = mix(fogColor(d), u.fogCol.rgb, 0.2);
-    fogc = mix(fogc, envColor(vec3(d.x, max(d.y, 0.02), d.z)), edge) * u.lightInfo.y;
+    fogc = mix(fogc, skyGradient(d), edge) * u.lightInfo.y;
     f *= mix(0.35, 1.0, u.lightInfo.y);
     return mix(col, fogc, clamp(f, 0.0, 1.0));
 }
