@@ -12,7 +12,8 @@ enum Tex : uint8_t {
     TX_BEDROCK, TX_WATER, TX_TALLGRASS, TX_REEDS, TX_LOOSE_STONES, TX_FLINT_PEBBLES, TX_STICKS, TX_SNOW,
     TX_GRANITE, TX_LIMESTONE, TX_SANDSTONE, TX_SLATE, TX_BASALT, TX_COAL_ORE, TX_COPPER_ORE, TX_TIN_ORE,
     TX_IRON_ORE, TX_MUD, TX_DRY_GRASS_TOP, TX_DRY_GRASS_SIDE,
-    TX_XRAY_COAL, TX_XRAY_COPPER, TX_XRAY_TIN, TX_XRAY_IRON, TX_XRAY_CAVE, TX_XRAY_WATER,  // the ore view's bright ore tiles
+    TX_XRAY_COAL, TX_XRAY_COPPER, TX_XRAY_TIN, TX_XRAY_IRON, TX_XRAY_CAVE, TX_XRAY_WATER,
+    TX_AUTUMN_LEAVES, TX_GOLD_LEAVES,  // the ore view's bright ore tiles
     TX_COUNT
 };
 
@@ -29,6 +30,7 @@ enum Block : uint8_t {
     B_GRANITE, B_LIMESTONE, B_SANDSTONE, B_SLATE, B_BASALT,
     B_COAL_ORE, B_COPPER_ORE, B_TIN_ORE, B_IRON_ORE,
     B_MUD, B_DRY_GRASS,
+    B_AUTUMN_LEAVES, B_GOLD_LEAVES,  // birches turning: orange and yellow
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -48,8 +50,9 @@ extern const BlockDef BLOCKS[B_COUNT];
 inline bool solidBlock(uint8_t b) { return b < B_COUNT && b != B_PILE && (BLOCKS[b].shape == SH_CUBE || BLOCKS[b].shape == SH_MODEL); }
 // Anything the cursor can aim at: solid blocks, the belongings pile and ground cover.
 inline bool targetable(uint8_t b) { return b != B_AIR && b != B_WATER && b < B_COUNT; }
-inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && b != B_LEAVES && b != B_BIRCH_LEAVES && b != B_NEEDLES; }
-inline bool isLeaves(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES; }
+inline bool isLeavesId(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES || b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES; }
+inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
+inline bool isLeaves(uint8_t b) { return isLeavesId(b); }
 inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG; }
 inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }

@@ -42,6 +42,8 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Iron ore", SH_CUBE, TX_IRON_ORE, TX_IRON_ORE, TX_IRON_ORE, 14.0f, TOOL_HAMMER, TOOL_HAMMER, B_IRON_ORE, 1, false},
     {"Mud", SH_CUBE, TX_MUD, TX_MUD, TX_MUD, 1.0f, TOOL_DIGGER, TOOL_NONE, B_MUD, 1, false},
     {"Dry grass", SH_CUBE, TX_DRY_GRASS_TOP, TX_DRY_GRASS_SIDE, TX_DIRT, 0.9f, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false},
+    {"Autumn leaves", SH_CUBE, TX_AUTUMN_LEAVES, TX_AUTUMN_LEAVES, TX_AUTUMN_LEAVES, 0.4f, TOOL_KNIFE, TOOL_NONE, IT_STICK, 1, true},
+    {"Golden leaves", SH_CUBE, TX_GOLD_LEAVES, TX_GOLD_LEAVES, TX_GOLD_LEAVES, 0.4f, TOOL_KNIFE, TOOL_NONE, IT_STICK, 1, true},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",

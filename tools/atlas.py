@@ -221,6 +221,8 @@ def build_blocks():
     # the caves view: open air underground as pale stone, water below the sea as deep blue
     t['XRAY_CAVE'] = recolor(stone, [(170, 166, 156), (188, 184, 174), (204, 200, 190)])
     t['XRAY_WATER'] = recolor(stone, [(40, 84, 160), (50, 98, 178), (62, 112, 194)])
+    t['AUTUMN_LEAVES'] = recolor(load('leaves'), [(120, 46, 22), (150, 64, 26), (182, 88, 34), (206, 116, 44)])
+    t['GOLD_LEAVES'] = recolor(load('leaves'), [(130, 96, 22), (164, 126, 30), (196, 156, 40), (220, 184, 62)])
     t['MUD'] = recolor(load('dirt'), [(62, 50, 40), (68, 55, 44), (74, 60, 48), (80, 65, 52), (86, 70, 57), (92, 76, 62), (98, 82, 67)])
     t['DRY_GRASS_TOP'] = dry(load('grass_top'))
     t['DRY_GRASS_SIDE'] = dry(load('grass_side'))
@@ -231,7 +233,7 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
-             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER']
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}

@@ -86,14 +86,22 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         float wz = z + (fbm(x / 900.0f + 5.3f, z / 900.0f, g.seed + 72, 2) - 0.5f) * 800;
         float rid = 1 - std::fabs(2 * fbm(wx / 650.0f, wz / 650.0f, g.seed + 81, 4) - 1);
         rid = rid * rid;
+        // some ranges are broad massifs with big shoulders rather than knife-edge ridges
+        float massif = smoothstepf(0.45f, 0.65f, vnoise(x / 1700.0f, z / 1700.0f, g.seed + 87));
+        float dome = smoothstepf(0.3f, 0.78f, fbm(wx / 520.0f, wz / 520.0f, g.seed + 88, 3));
+        rid = lerpf(rid, dome * (0.75f + 0.25f * rid), massif * 0.7f);
         float mount = u * rid * 640;                                                  // ranges +300..550, large ones to +750
         mount += smoothstepf(0.74f, 0.84f, upliftAt(g, x, z)) * rid * rid * 330;     // rare great summits, +800..930
         // erosion: spurs and gullies down the flanks (ridged noise, stronger higher up), and rough crags, so a
         // mountainside isn't one smooth slope and its height reads
-        float gul = 1 - std::fabs(2 * fbm(wx / 150.0f, wz / 150.0f, g.seed + 83, 3) - 1);
-        float rough = 1 - std::fabs(2 * fbm(x / 56.0f, z / 56.0f, g.seed + 85, 3) - 1);
-        mount *= 0.72f + 0.42f * gul * gul;
-        mount += rough * rough * 22 * smoothstepf(60, 300, mount);
+        // gullies: ridged noise, strongly warped so the flutes wander, deepening with the height of the face;
+        // and a fainter finer set inside them
+        float gx = x + (fbm(x / 70.0f, z / 70.0f, g.seed + 89, 2) - 0.5f) * 110;
+        float gz = z + (fbm(x / 70.0f + 3.7f, z / 70.0f, g.seed + 90, 2) - 0.5f) * 110;
+        float gul = 1 - std::fabs(2 * fbm(gx / 160.0f, gz / 160.0f, g.seed + 83, 3) - 1);
+        float fine = 1 - std::fabs(2 * fbm(gx / 48.0f, gz / 48.0f, g.seed + 85, 2) - 1);
+        mount *= 0.74f + 0.34f * std::pow(gul, 1.5f) + 0.08f * fine;
+        mount += (vnoise(x / 13.0f, z / 13.0f, g.seed + 86) - 0.5f) * 10 * smoothstepf(60, 300, mount);  // broken rock
         r += mount;
         if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
     }
@@ -110,6 +118,23 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         float t = r / step, f = t - std::floor(t);
         float rt = (std::floor(t) + smoothstepf(0.6f, 0.7f, f)) * step;
         r = lerpf(r, rt, tm);
+    }
+    // spire clusters: rare groups of 3-5 tall needles of rock (cells 480 across, about one in eight has one)
+    {
+        int cx = (int)std::floor(x / 480.0f), cz = (int)std::floor(z / 480.0f);
+        if (rnd(cx, cz, g.seed + 131) < 0.13f && far > 0.99f) {
+            float ccx = cx * 480 + 120 + rnd(cx, cz, g.seed + 132) * 240, ccz = cz * 480 + 120 + rnd(cx, cz, g.seed + 133) * 240;
+            int n = 3 + (int)(rnd(cx, cz, g.seed + 134) * 3);
+            float best = 0;
+            for (int i = 0; i < n; i++) {
+                float a = rnd(cx * 7 + i, cz, g.seed + 135) * 6.283f, dd = 10 + rnd(cx, cz * 7 + i, g.seed + 136) * 34;
+                float px = ccx + std::cos(a) * dd, pz = ccz + std::sin(a) * dd;
+                float rad = 6 + rnd(cx + i, cz - i, g.seed + 137) * 9, hgt = 45 + rnd(cx - i, cz + i, g.seed + 138) * 85;
+                float q = std::sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) + (vnoise(x / 4.0f, z / 4.0f, g.seed + 139) - 0.5f) * 4;
+                if (q < rad) best = std::max(best, hgt * std::pow(1 - q / rad, 0.55f));
+            }
+            r += best;
+        }
     }
     // crags: occasional steep-sided rock towers with jagged tops (rare spires in rough country)
     float knob = vnoise(x / 70.0f, z / 70.0f, g.seed + 91);
@@ -227,11 +252,18 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
     } else if (shore) {
         top = sub = (bi == BI_DESERT || vnoise(x / 8.0f, z / 8.0f, seed + 17) >= 0.35f) ? B_SAND : B_GRAVEL;
         if (bi == BI_MARSH) { top = B_MUD; sub = B_MUD; }
+    } else if (h > 330 && [&] {
+                   // snow: patchy, lying on ledges and in streaks down the faces, more of it higher up
+                   float line = 430 + (vnoise(x / 90.0f, z / 90.0f, seed + 29) - 0.5f) * 90;
+                   float c = smoothstepf(line - 90, line + 70, (float)h);
+                   if (slope <= 1) return rnd(x, z, seed + 30) < c * 1.3f;
+                   float streak = vnoise(x / 2.5f, z / 2.5f, seed + 31) * 0.5f + vnoise(x / 9.0f, z / 9.0f, seed + 32) * 0.5f;
+                   return streak < c * (slope >= 6 ? 0.45f : 0.8f);
+               }()) {
+        top = B_SNOW; sub = rockAt(x, h - 1, z); soil = 1;
     } else if (slope >= 3) {
         top = sub = rockAt(x, h, z);  // cliffs show the bedrock
         soil = 0;
-    } else if (h > 430 + (int)(rnd(x, z, seed + 29) * 24)) {
-        top = B_SNOW; sub = rockAt(x, h - 1, z); soil = 1;  // high tops
     } else {
         switch (bi) {
         case BI_DESERT: top = sub = B_SAND; soil = 4 + (int)(rnd(x, z, seed + 27) * 3); break;
@@ -354,7 +386,7 @@ static int clayDepthAt(const Gen& g, int x, int z, int h, int cx, int cz) {
 }
 
 // Trees: one candidate per 7x7 cell, jittered; forest density varies across the land.
-struct TreeSpot { int x, z, kind, trunk, base; bool ok; };
+struct TreeSpot { int x, z, kind, trunk, base, size; uint8_t leaf; bool ok; };  // size 0 ordinary, 1 big
 static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     TreeSpot t{};
     uint32_t h = ghash(cellX, cellZ, g.seed + 77);
@@ -368,7 +400,13 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     t.ok = ((h >> 16) & 255) / 255.0f < p;
     if (!t.ok) return t;
     t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : 2;  // oak, birch, pine
+    t.leaf = leaf;
+    // some birches turning (in patches), and every so often a big tree: a tall spruce or a broad oak
+    float tv = rnd(t.x, t.z, g.seed + 79);
+    if (t.kind == 1 && vnoise(t.x / 90.0f, t.z / 90.0f, g.seed + 78) > 0.55f) t.leaf = tv < 0.5f ? B_AUTUMN_LEAVES : B_GOLD_LEAVES;
+    t.size = (t.kind != 1 && tv > 0.82f) ? 1 : 0;
     t.trunk = 4 + (int)((h >> 24) % 3) + (t.kind == 2 ? 2 : 0);
+    if (t.size) t.trunk += t.kind == 2 ? 6 + (int)((h >> 28) % 6) : 3;
     t.base = s + 1;
     if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
     if (s > 380 + (int)((h & 15) * 2)) t.ok = false;                       // treeline (ragged)
@@ -445,26 +483,26 @@ void Gen::column(Chunk& c) const {
         c.maxTop = std::max(c.maxTop, wy);
         if (opaqueBlock(b)) c.skyTop[lz * CS + lx] = std::max(c.skyTop[lz * CS + lx], wy);
     };
-    for (int cz = fdiv(z0 - 4, 7); cz <= fdiv(z0 + CS + 4, 7); cz++)
-        for (int cx = fdiv(x0 - 4, 7); cx <= fdiv(x0 + CS + 4, 7); cx++) {
+    for (int cz = fdiv(z0 - 5, 7); cz <= fdiv(z0 + CS + 5, 7); cz++)
+        for (int cx = fdiv(x0 - 5, 7); cx <= fdiv(x0 + CS + 5, 7); cx++) {
             TreeSpot t = treeIn(*this, cx, cz, spawnX);
             if (!t.ok) continue;
             int base = t.base;
             uint8_t log = t.kind == 0 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : B_PINE_LOG;
-            uint8_t leaf = t.kind == 0 ? B_LEAVES : t.kind == 1 ? B_BIRCH_LEAVES : B_NEEDLES;
+            uint8_t leaf = t.leaf;
             int top = base + t.trunk;
-            if (t.kind == 2) {  // pine: stacked rings narrowing upwards
-                for (int y = base + 2; y <= top + 1; y++) {
-                    int r = std::max(0, (top + 1 - y) / 2 + ((y & 1) ? 0 : -1));
-                    r = std::min(r, 2);
+            if (t.kind == 2) {  // pine: stacked rings narrowing upwards (a big spruce: wider, from higher up)
+                for (int y = base + (t.size ? 4 : 2); y <= top + 1; y++) {
+                    int r = std::max(0, (top + 1 - y) / (t.size ? 3 : 2) + ((y & 1) ? 0 : -1));
+                    r = std::min(r, t.size ? 3 : 2);
                     for (int dz = -r; dz <= r; dz++)
                         for (int dx = -r; dx <= r; dx++)
                             if (std::abs(dx) + std::abs(dz) <= r + 1) put(t.x + dx, y, t.z + dz, leaf, false);
                 }
                 put(t.x, top + 2, t.z, leaf, false);
             } else {
-                for (int y = top - 2; y <= top + 1; y++) {
-                    int r = y >= top ? 1 : 2;
+                for (int y = top - (t.size ? 3 : 2); y <= top + 1; y++) {
+                    int r = y >= top ? (t.size ? 2 : 1) : (t.size ? 3 : 2);
                     for (int dz = -r; dz <= r; dz++)
                         for (int dx = -r; dx <= r; dx++) {
                             if (std::abs(dx) == r && std::abs(dz) == r && (r == 1 || rnd(t.x + dx * 7, y * 13 + dz, seed) < 0.6f)) continue;
