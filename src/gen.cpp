@@ -2617,6 +2617,67 @@ void Gen::column(Chunk& c) const {
                 }
             }
         }
+    // Trees clinging to cliffs: rooted in a crack in the face, the trunk leaning out over the drop and turning up,
+    // a small crown (pines in the cold and up high, gnarled oaks elsewhere). And drowned trees: dead trunks standing
+    // in the shallows of lakes and marshes, where the water rose over a wood.
+    for (int cz = fdiv(z0 - 6, 9); cz <= fdiv(z0 + CS + 6, 9); cz++)
+        for (int cx = fdiv(x0 - 6, 9); cx <= fdiv(x0 + CS + 6, 9); cx++) {
+            uint32_t hh = ghash(cx, cz, seed + 1501);
+            int tx = cx * 9 + (int)(hh % 9), tz = cz * 9 + (int)((hh >> 8) % 9);
+            float roll = ((hh >> 16) & 1023) / 1024.0f;
+            if (roll > 0.3f) continue;
+            int h = surface(tx, tz);
+            if (h <= SEA + 1 || h > 400) continue;
+            static const int D4[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            int best = -1, drop = 0;
+            for (int i = 0; i < 4; i++) {
+                int hn = surface(tx + D4[i][0], tz + D4[i][1]);
+                if (h - hn > drop) { drop = h - hn; best = i; }
+            }
+            int wt = waterTop(tx, tz, h);
+            if (best >= 0 && drop >= 5 && wt < h) {  // a cliff face here
+                float veg = vegAt(*this, (float)tx, (float)tz, (float)h), T, M;
+                climateAt(*this, (float)tx, (float)tz, (float)h, T, M);
+                if (roll > 0.3f * smoothstepf(0.15f, 0.5f, veg) * smoothstepf(0.08f, 0.2f, T)) continue;
+                int dx = D4[best][0], dz = D4[best][1];
+                int ry = h - 1 - (int)(rnd(cx, cz, seed + 1503) * std::min(drop - 3, 12));  // root a way down the face
+                if (surface(tx + dx, tz + dz) >= ry) continue;
+                bool pine = T < 0.35f || h > 260;
+                uint8_t log = pine ? B_PINE_LOG : B_LOG, lf = pine ? B_NEEDLES : B_LEAVES;
+                int out = 1 + (int)(rnd(cx, cz, seed + 1505) * 2.5f), up = 2 + (int)(rnd(cx, cz, seed + 1507) * 3);
+                int px = tx, py = ry, pz = tz;
+                for (int i = 0; i < out; i++) { px += dx; pz += dz; if (i > 0) py++; put(px, py, pz, log, true); }  // (leaning out)
+                for (int i = 0; i < up; i++) { py++; put(px, py, pz, log, true); }
+                float cr = pine ? 1.6f : 2.1f;
+                for (int ly = -1; ly <= 2; ly++)
+                    for (int lz = -2; lz <= 2; lz++)
+                        for (int lx = -2; lx <= 2; lx++) {
+                            float rr = pine ? cr * (1 - ly * 0.3f) : cr * (ly == 2 ? 0.6f : 1);
+                            if (lx * lx + lz * lz > rr * rr || (lx == 0 && lz == 0 && ly <= 0)) continue;
+                            if (rnd3(px + lx, py + ly, pz + lz, seed + 1509) < 0.12f) continue;
+                            put(px + lx, py + ly, pz + lz, lf, false);
+                        }
+                put(px, py + 1, pz, lf, false);
+                continue;
+            }
+            // drowned trees: shallow fresh water, 1-4 deep, in wooded or wet country
+            if (wt > h && wt > SEA && wt - h <= 4 && roll < 0.22f) {
+                float veg = vegAt(*this, (float)tx, (float)tz, (float)wt);
+                if (veg < 0.25f) continue;
+                Gen::River rv = river((float)tx, (float)tz);
+                if (rv.d < rv.hw - 1) continue;  // (not in a river's current)
+                int top = wt + 2 + (int)(rnd(cx, cz, seed + 1511) * 6);
+                for (int y = h + 1; y <= top; y++) put(tx, y, tz, B_LOG, true);
+                // a few broken branch stubs, bare
+                for (int i = 0; i < 2; i++) {
+                    if (rnd(cx, cz, seed + 1513 + i) < 0.5f) continue;
+                    int sy = wt + 1 + (int)(rnd(cx, cz, seed + 1515 + i) * (top - wt));
+                    const int* d = D4[(int)(rnd(cx, cz, seed + 1517 + i) * 4) & 3];
+                    put(tx + d[0], std::min(sy, top), tz + d[1], B_LOG, false);
+                }
+                if (rnd(cx, cz, seed + 1519) < 0.3f) put(tx + 1, wt + 1, tz, B_SHELF_FUNGUS, false);
+            }
+        }
 }
 
 // Caves: worm tunnels where two smooth 3D noise fields both cross their middle value, and occasional rooms
