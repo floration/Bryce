@@ -1388,7 +1388,9 @@ float Gen::height(float x, float z) const {
     float lvl = r.level, d = r.d, hw = r.hw;
     // a creek in the hills runs in a shallow swale near the surface, not a deep slot cut down to the level of the
     // big rivers (it drops to them where it joins); its water shows where the ground dips to its level
-    if (hw < 1.5f && base > lvl) lvl = std::max(lvl, base - (1.5f + 2.5f * hw) * (0.7f + 0.6f * fbm(x / 60.0f, z / 60.0f, seed + 359, 2)));
+    // (streams up to about 8 wide too: high above the valley's level they'd otherwise saw a deep dry slot down
+    // toward it, a dark line wandering over the uplands)
+    if (hw < 4.0f && base > lvl) lvl = std::max(lvl, base - (1.5f + 2.5f * hw) * (0.7f + 0.6f * fbm(x / 60.0f, z / 60.0f, seed + 359, 2)));
     // out at sea a river only deepens (its bank would otherwise lift the sea floor into shallow streaks)
     if (base < SEA - 10) return base;  // (no river channels running on across the sea floor)
     if (base < SEA) return d < hw ? std::min(base, lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength)) : base;
@@ -1444,13 +1446,13 @@ int Gen::waterTop(int x, int z, int ground) const {
     if (lakeReach(*this, (float)x, (float)z, lk) < 1.0f && ground < lk.level) wt = std::max(wt, (int)lk.level);
     River r = river((float)x, (float)z);
     if (r.d < r.hw + 31 && r.hw >= 1.0f && ground < (int)r.level) wt = std::max(wt, (int)r.level);
-    else if (r.d < r.hw && r.hw >= 0.5f && r.hw < 1.5f && ground >= (int)r.level && ground > SEA) {
+    else if (r.d < r.hw && r.hw >= 0.5f && r.hw < 4.0f && ground >= (int)r.level && ground > SEA) {
         // a creek in its hillside swale runs above the valley's level: water in its bed, a block or two deep but
         // under the banks on either side
         float bx = (float)x + 0.5f + r.nx * (r.hw - r.d + 1.5f), bz = (float)z + 0.5f + r.nz * (r.hw - r.d + 1.5f);
         float ox = (float)x + 0.5f - r.nx * (r.hw + r.d + 1.5f), oz = (float)z + 0.5f - r.nz * (r.hw + r.d + 1.5f);
         int bank = (int)std::floor(std::min(height(bx, bz), height(ox, oz)));
-        int lvlW = std::min(bank - 1, ground + 1 + (r.hw > 1.0f ? 1 : 0));
+        int lvlW = std::min(bank - 1, ground + 1 + (r.hw > 1.0f ? 1 : 0) + (r.hw > 2.5f ? 1 : 0));
         if (lvlW > ground) wt = std::max(wt, lvlW);
     }
     return wt;
@@ -1645,6 +1647,18 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
                 else if (st.sand + jit > 0.58f) { top = B_SANDY_GRASS; sub = B_SAND; }
                 else if (st.org + jit > 0.68f && st.sand < 0.5f) top = B_LUSH_GRASS;
                 if (st.clay + jit > 0.58f && top != B_PEAT) sub = B_CLAY;
+            }
+            if (top == B_GRASS && bi != BI_MARSH) {
+                float jit = (rnd(x, z, seed + 388) - 0.5f) * 0.1f, T, M;
+                climateAt(*this, (float)x, (float)z, (float)h, T, M);
+                // meadow mosaic: broad irregular swathes of sun-dried grass and of deep green sward, so open
+                // country reads as a patchwork from above instead of one even green
+                float wu = x + (vnoise(x / 70.0f, z / 70.0f, seed + 1631) - 0.5f) * 90, wv = z + (vnoise(x / 70.0f, z / 70.0f, seed + 1633) - 0.5f) * 90;
+                float mq = 0.55f * vnoise(wu / 150.0f, wv / 110.0f, seed + 1635) + 0.3f * vnoise(wu / 47.0f, wv / 61.0f, seed + 1637) + 0.15f * vnoise(wu / 13.0f, wv / 13.0f, seed + 1639);
+                mq = 0.5f + (mq - 0.5f) * 2.4f + jit;   // (smooth noise bunches at the middle: stretch it)
+                float dry = 0.86f + 0.12f * smoothstepf(0.3f, 0.75f, M);   // (drier climates: more of it)
+                if (mq > dry && slope <= 3) top = B_DRY_GRASS;
+                else if (mq < 0.22f - 0.08f * smoothstepf(0.6f, 0.3f, M)) top = bi == BI_HEATH ? B_SANDY_GRASS : B_LUSH_GRASS;  // (heath: thin sandy turf)
             }
             if (bi == BI_MARSH && vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) top = B_MUD;
             if (bi == BI_ROCKY_PEAKS || (bi == BI_HIGHLAND && vnoise(x / 11.0f, z / 11.0f, seed + 35) < 0.2f)) top = B_GRAVEL;
@@ -2418,7 +2432,7 @@ void Gen::column(Chunk& c) const {
                     if (top == B_LUSH_GRASS) grassy = std::min(0.9f, grassy * 1.4f);
                     if ((d < hw + 6 || bi == BI_MARSH || top == B_PEAT) && r < 0.3f) k.cover = B_REEDS;
                     else if (r < grassy) k.cover = B_TALLGRASS;
-                    else if (r < grassy + 0.02f) k.cover = B_LOOSE_STONES;
+                    else if (r < grassy + 0.02f) k.cover = (d < hw + 16 && rnd(wx, wz, seed + 1623) < 0.5f) ? B_FLINT_PEBBLES : B_LOOSE_STONES;  // (creek-washed flint by the banks)
                     else if (r < grassy + 0.03f && biomeDef(bi).sticks) k.cover = B_FALLEN_STICKS;
                 } else if (top == B_MUD) {
                     if (r < 0.35f) k.cover = B_REEDS;

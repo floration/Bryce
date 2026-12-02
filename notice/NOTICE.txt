@@ -1,7 +1,5 @@
-v30 (rougher land, more streams)
-- Denser stream network: about twice as many creeks (1.5 km of channel per km2, was 0.8), joining into streams and rivers; creeks no longer pinch out part way; small creeks on hillsides now hold water in their beds.
-- The noise-drawn ravines that ignored the water are nearly gone; terrace risers break up along their length and low steps are mostly grassed, so the grey contour lines across the hills are gone.
-- v30 tweaks: broader swells and dips on open ground, bare-earth patches fewer and ragged (dry grass at the edges), rusty ore soil much rarer, more bushes and boulders in open country.
-- Ground clutter: hummocky micro-relief (kept off the big flats), grass in clumps, worn bare-earth patches, boulders in loose clusters, bushes at wood edges, fallen logs in forests.
-- Also in v28: erosion features, springs, tar pits, rusty soil, volcanoes, magma pockets, cliff and drowned trees.
-Please playtest: walk the hills near spawn and follow a creek downhill. Tell me whether it still feels too clean.
+v31 (meadow patchwork, wet upland creeks)
+- Open grassland is now a patchwork from above: broad irregular swathes of sun-dried grass and of deep green sward (thin sandy turf on heath) among the ordinary grass. Drier country has more of the dry swathes.
+- The dark dry slots in the uplands (the NW hills by -41500,-2500 showed them) are mostly gone: bigger hillside creeks, up to about 8 wide, stay shallow and hold water in their beds instead of being sawn down toward the valley far below.
+- Flint pebbles now also lie among the loose stones near creek banks, so there is always some near the start.
+Please playtest: look over the grassland near spawn from a hill, and walk the NW uplands to see if any dry grooves remain.
