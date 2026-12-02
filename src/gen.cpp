@@ -517,8 +517,10 @@ Gen::River Gen::river(float x, float z) const {
     // (older ground winds more: its streams have had longer to meander)
     float age = drainCell(*this, (int)std::floor(x / RC), (int)std::floor(z / RC)).age;
     float mw = lerpf(70.0f, 160.0f, age);
-    float qx = x + (fbm(x / 230.0f, z / 230.0f, seed + 345, 2) - 0.5f) * mw + (vnoise(x / 60.0f, z / 60.0f, seed + 347) - 0.5f) * (8 + 18 * age);
-    float qz = z + (fbm(x / 230.0f + 3.7f, z / 230.0f, seed + 346, 2) - 0.5f) * mw + (vnoise(x / 60.0f + 1.3f, z / 60.0f, seed + 348) - 0.5f) * (8 + 18 * age);
+    float qx = x + (fbm(x / 230.0f, z / 230.0f, seed + 345, 2) - 0.5f) * mw + (vnoise(x / 60.0f, z / 60.0f, seed + 347) - 0.5f) * (8 + 18 * age)
+                 + (vnoise(x / 14.0f, z / 14.0f, seed + 349) - 0.5f) * 5;  // (ragged banks up close)
+    float qz = z + (fbm(x / 230.0f + 3.7f, z / 230.0f, seed + 346, 2) - 0.5f) * mw + (vnoise(x / 60.0f + 1.3f, z / 60.0f, seed + 348) - 0.5f) * (8 + 18 * age)
+                 + (vnoise(x / 14.0f + 5.1f, z / 14.0f, seed + 350) - 0.5f) * 5;
     int ci = (int)std::floor(qx / RC), cj = (int)std::floor(qz / RC);
     // old ground: more creeks (they show with less land behind them) and narrower, deeper rivers; young ground:
     // fewer creeks, rivers wide and shallow
@@ -542,6 +544,8 @@ Gen::River Gen::river(float x, float z) const {
             float hw = lerpf(width(acc), width(std::max(acc, accD)), t * t);
             // (a creek fades in at its source)
             hw *= smoothstepf(minAcc - 0.5f, minAcc + 2.5f, acc + t * (accD - acc));
+            // (the width wanders: pools and narrows, not a ruled channel)
+            hw *= 0.72f + 0.56f * fbm(x / 45.0f, z / 45.0f, seed + 351, 2);
             if (hw < 0.5f) continue;
             if (d - hw >= best.d - best.hw) continue;
             float la = drainLevel(*this, i, j), lb2 = dn.sea ? (float)SEA : drainLevel(*this, i + di, j + dj);
@@ -963,6 +967,16 @@ float Gen::height(float x, float z) const {
     if (base > 900) base = 900 + (base - 900) * 0.4f;  // (summits and spires stay under about +960)
     Lake lk;
     float q = lakeReach(*this, x, z, lk);
+    // canyon country (rare): a broad tableland lifted on old ground; the streams keep their level and cut down
+    // through it (see the gorge below)
+    float plateau = 0;
+    if (k.canyons > 0 && base > SEA + 8) {
+        float lo = 0.70f - 0.05f * k.canyons;
+        float pm = smoothstepf(lo, lo + 0.07f, fbm(x / 9000.0f, z / 9000.0f, seed + 360, 3) + 0.08f * (ageAt(*this, x, z) - 0.5f))
+                 * smoothstepf(SEA + 8, SEA + 50, base) * smoothstepf(0.9f, 2.5f, q);
+        plateau = (55 + 110 * fbm(x / 2500.0f, z / 2500.0f, seed + 361, 2)) * pm;
+        base += plateau;
+    }
     if (q < 1.2f) {
         // the bowl under the water, a lip of ground at the level around it so the water stays put
         // (ground above the shore slopes down to it over the lip, rather than dropping in a wall at the waterline)
@@ -974,18 +988,42 @@ float Gen::height(float x, float z) const {
     // the valley: its width grows with the river (a creek runs in a small gully, a big river in a broad vale)
     float vsz = smoothstepf(0.8f, 9.0f, r.hw);
     float vw = 6 + r.hw * 3 + (relief * 0.6f + 20) * vsz;
-    if (r.d > r.hw + vw + 10) return base;
+    vw *= 0.65f + 0.7f * fbm(x / 110.0f, z / 110.0f, seed + 352, 2);  // (the valley opens and pinches)
+    // canyons: inside a canyon plateau every stream has cut a gorge with stepped walls; it narrows to a box
+    // head where the creek starts
+    float cW = plateau > 1 ? (20 + plateau * 1.1f) * smoothstepf(0.5f, 2.0f, r.hw) : 0;
+    if (r.d > r.hw + std::max(vw + 10, cW)) return base;
     float lvl = r.level, d = r.d, hw = r.hw;
     // out at sea a river only deepens (its bank would otherwise lift the sea floor into shallow streaks)
     if (base < SEA - 10) return base;  // (no river channels running on across the sea floor)
     if (base < SEA) return d < hw ? std::min(base, lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength)) : base;
-    if (d < hw) return lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength * smoothstepf(0.5f, 3.0f, hw));
-    float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 0.8f;
+    // the bed: deeper pools and shallow riffles, stones and bars
+    float bed = lvl - 1.0f - (1 - d / hw) * 2.0f * (0.4f + 1.2f * fbm(x / 18.0f, z / 18.0f, seed + 353, 2))
+              + (vnoise(x / 3.0f, z / 3.0f, seed + 354) - 0.5f) * 1.2f;
+    if (d < hw) return lerpf(base, std::min(bed, lvl - 0.6f), r.strength * smoothstepf(0.5f, 3.0f, hw));
+    // the floodplain beside it is bumpy: hummocks, little levees, scattered rocks
+    float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 2.2f
+               + (vnoise(x / 6.0f, z / 6.0f, seed + 355) - 0.5f) * 1.2f + smoothstepf(hw + 4, hw, d) * 0.8f;
     // erosion: the valley widens where the river cuts through high ground (benches, not walls); toward its
     // source in the hills it fades out
     float t = std::max(smoothstepf(hw, hw + vw, d), 1 - r.strength);
     t = std::max(t, 1 - smoothstepf(0.5f, 3.0f, hw));  // (a stream fading in or out takes its valley with it, not a wall)
-    return lerpf(bank, base, t);  // lower land beside the river floods to its level (see waterTop)
+    // rough valley sides: gullies and spurs down the slope, rocky ledges where it's steep and old
+    float rough = fbm(x / 26.0f, z / 26.0f, seed + 356, 3) - 0.5f;
+    t = clampf(t + rough * 0.45f * t * (1 - t) * 4, 0, 1);
+    float h = lerpf(bank, base, t);
+    float side = t * (1 - t) * 4 * std::max(0.0f, base - bank);  // (only on the slope, scaled by its drop)
+    h += (vnoise(x / 7.0f, z / 7.0f, seed + 357) - 0.5f) * std::min(4.0f, side * 0.12f);
+    if (cW > 0 && d < hw + cW) {
+        // the gorge: cliffs and benches, ragged along the rim
+        float sv = clampf((d - hw) / cW + (fbm(x / 30.0f, z / 30.0f, seed + 362, 3) - 0.5f) * 0.18f, 0, 1);
+        const float n = 4;
+        float u = sv * n, kk = std::floor(u), fr = u - kk;
+        float f = std::min(1.0f, (kk + smoothstepf(0.45f, 0.7f, fr)) / n);
+        float wall = lvl + 1 + (base - lvl - 1) * f + (vnoise(x / 5.0f, z / 5.0f, seed + 363) - 0.5f) * 1.5f;
+        h = std::min(h, wall);
+    }
+    return h;  // lower land beside the river floods to its level (see waterTop)
 }
 
 int Gen::waterTop(int x, int z, int ground) const {

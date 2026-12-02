@@ -1,5 +1,4 @@
-v21 (layer 6: rivers)
-- Rivers now follow real drainage: every stream runs downhill, joins bigger rivers and reaches the sea.
-- Old ground: deeper cuts, bendier creeks, more tributaries. Young ground: wider, shallower rivers, fewer creeks.
-- Ice seas and glaciers now show in distant terrain too (before, only up close).
-Please playtest: walk a river from its source down to the sea, and check the ice sea at -114300, 31200.
+v22 (rivers rougher up close; rare canyons)
+- Rivers up close: ragged banks, width that pools and narrows, deep pools and riffles, bumpy floodplain, gullied valley sides.
+- Canyon country (rare, about 4% of land): a raised tableland where every stream has cut a deep gorge (55-165 blocks) with stepped cliff walls.
+Please playtest: a canyon at about -54500, 7700, and any river near spawn up close.

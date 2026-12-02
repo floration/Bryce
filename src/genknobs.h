@@ -71,6 +71,7 @@
     K(river_main_scale, 3200.0f, 1500.0f, 6000.0f)                                                     \
     K(river_stream_scale, 1300.0f, 600.0f, 2500.0f)                                                    \
     K(river_min_acc, 6.0f, 2.0f, 30.0f)       /* cells of land draining through before a creek shows */ \
+    K(canyons, 1.0f, 0.0f, 3.0f)              /* how often big rivers cut deep canyons (rare) */ \
     K(river_width, 4.5f, 2.5f, 8.0f)           /* main river half width */                            \
     K(lake_chance, 0.45f, 0.0f, 0.8f)                                                                  \
     /* features */                                                                                     \
