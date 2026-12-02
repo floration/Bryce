@@ -1061,21 +1061,36 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
             base = lerpf(base, floorY, cut * rv);
         }
     }
-    // sinkholes: about one in five 160-block cells has a round shaft 4-11 across, 25-70 deep
+    // sinkholes: about one in five 160-block cells. Most are dolines (broad, lobed bowls a few blocks deep);
+    // the rest are collapse shafts, their rims lobed and slumped, with a ledge part way down on some sides
     int cx = (int)std::floor(x / 160.0f), cz = (int)std::floor(z / 160.0f);
     // (mostly in the layered sedimentary rock, where limestone dissolves; a few elsewhere)
     if (rnd(cx, cz, g.seed + 121) < g.k.sinkhole_chance * (rockColumn(g, cx * 160 + 80, cz * 160 + 80).province == 2 ? 0.9f : 0.15f)) {
-        float sx = cx * 160 + 24 + rnd(cx, cz, g.seed + 122) * 112, sz = cz * 160 + 24 + rnd(cx, cz, g.seed + 123) * 112;
-        float rad = 4 + 7 * rnd(cx, cz, g.seed + 124);
+        float sx = cx * 160 + 34 + rnd(cx, cz, g.seed + 122) * 92, sz = cz * 160 + 34 + rnd(cx, cz, g.seed + 123) * 92;
+        bool shaft = rnd(cx, cz, g.seed + 130) < 0.45f;
+        float rad = shaft ? 3 + 6 * rnd(cx, cz, g.seed + 124) : 10 + 18 * rnd(cx, cz, g.seed + 124);
         float an = rnd(cx, cz, g.seed + 128) * 6.2832f, el = 1 + rnd(cx, cz, g.seed + 129) * 0.9f;
         float ux = (x - sx) * std::cos(an) + (z - sz) * std::sin(an), uz = -(x - sx) * std::sin(an) + (z - sz) * std::cos(an);
-        float dd = std::sqrt(ux * ux / el + uz * uz * el) + (vnoise(x / 3.0f, z / 3.0f, g.seed + 125) - 0.5f) * 2.0f +
-                   (vnoise(x / 9.0f, z / 9.0f, g.seed + 127) - 0.5f) * rad * 0.8f;  // ragged, not a perfect circle
-        if (dd < rad + 6 && base > SEA + 4) {
-            float depth = 25 + 45 * rnd(cx, cz, g.seed + 126);
-            // a slumped funnel lip, then the shaft
-            base = lerpf(base, base - 6, smoothstepf(rad + 6, rad + 1, dd));
-            base = lerpf(base, base - depth, smoothstepf(rad + 1.5f, rad, dd));
+        float rr = std::sqrt(ux * ux / el + uz * uz * el);
+        if (rr < rad * 1.6f + 14 && base > SEA + 4) {
+            // lobes: the radius wanders around the rim (noise on the circle, so it closes up)
+            float ca = rr > 0.01f ? ux / rr : 1, sa = rr > 0.01f ? uz / rr : 0;
+            float lobe = 1 + 0.55f * (fbm(ca * 1.4f + cx * 3.1f, sa * 1.4f + cz * 1.7f, g.seed + 131, 2) - 0.5f) * 2;
+            float dd = rr / lobe + (vnoise(x / 3.0f, z / 3.0f, g.seed + 125) - 0.5f) * 1.6f + (vnoise(x / 9.0f, z / 9.0f, g.seed + 127) - 0.5f) * rad * 0.35f;
+            if (!shaft) {
+                float depth = 4 + 10 * rnd(cx, cz, g.seed + 126);
+                float q = clampf(dd / rad, 0, 1);
+                base -= depth * (1 - q * q) * (1 - q * q);  // (a soft bowl, no wall)
+            } else {
+                float depth = 25 + 45 * rnd(cx, cz, g.seed + 126);
+                float lipW = 5 + 6 * rnd(cx, cz, g.seed + 132);
+                base = lerpf(base, base - 4 - lipW * 0.5f, smoothstepf(rad + lipW, rad + 1, dd));  // the slumped funnel
+                // a ledge part way down where the lobe noise says so
+                float ledge = smoothstepf(0.55f, 0.7f, vnoise(ca * 2.0f + 7.7f, sa * 2.0f, g.seed + 133));
+                float wall = smoothstepf(rad + 1.5f, rad, dd);
+                float inner = smoothstepf(rad - 1.0f, rad - 3.0f, dd);
+                base -= depth * (ledge > 0 ? lerpf(wall, 0.35f * wall + 0.65f * inner, ledge) : wall);
+            }
         }
     }
     return base;
