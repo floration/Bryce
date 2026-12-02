@@ -97,8 +97,9 @@ static void testWorld() {
     CHECK(w.skyTop(x, z) == top + 5);
     w.set(x, top + 5, z, B_AIR);
     CHECK(w.skyTop(x, z) <= top);
-    // the deep world is stone until the floor
-    CHECK(w.get(x, -1500, z) == B_STONE && w.get(x, YFLOOR + 1, z) == B_STONE && w.get(x, YFLOOR, z) == B_BEDROCK);
+    // the deep world is solid rock (in bands) until the floor
+    auto rocky = [](uint8_t b) { return isRock(b) || isDeposit(b); };
+    CHECK(rocky(w.get(x, -1500, z)) && rocky(w.get(x, YFLOOR + 1, z)) && w.get(x, YFLOOR, z) == B_BEDROCK);
     // memory stays small: deep sections are uniform
     Chunk* c = w.chunk(fdiv(x, CS), fdiv(z, CS));
     CHECK(c->sec[secOf(-1500)] && c->sec[secOf(-1500)]->b.empty());

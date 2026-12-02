@@ -20,6 +20,7 @@ enum Tex : uint8_t {
     TX_NATIVE_COPPER, TX_MALACHITE, TX_TIN_GRAVEL, TX_BOG_IRON, TX_MAGNETITE, TX_FIRECLAY, TX_FLINT_BAND, TX_QUARTZ,
     TX_GALENA, TX_SPHALERITE, TX_XRAY_PBZN, TX_XRAY_MINERAL,
     TX_GOLD_GRAVEL, TX_GOLD_ORE, TX_SILVER_ORE, TX_PENTLANDITE, TX_LATERITE, TX_SCHEELITE, TX_WOLFRAMITE, TX_BAUXITE, TX_MAGNESITE, TX_CHROMITE, TX_MANGANESE, TX_MOLYBDENITE, TX_SPODUMENE, TX_BASTNASITE, TX_PYROCHLORE, TX_MONAZITE_SAND, TX_REE_CLAY, TX_ILMENITE_SAND, TX_RUTILE, TX_URANINITE, TX_KAOLIN, TX_MICA, TX_DOLOSTONE, TX_SILICA_SAND, TX_FELDSPAR, TX_GARNET, TX_GRAPHITE, TX_HALITE, TX_BORAX, TX_PHOSPHORITE, TX_FLUORITE, TX_GYPSUM, TX_TRONA, TX_POTASH, TX_KIMBERLITE, TX_DIAMOND_GRAVEL, TX_OIL_SAND, TX_GAS_ROCK, TX_BRINE_ROCK, TX_HOT_ROCK, TX_CLEAR_QUARTZ, TX_SERPENTINITE, TX_CARBONATITE, TX_XRAY_FUEL,
+    TX_SCHIST, TX_GNEISS, TX_MARBLE, TX_GABBRO,
     TX_COUNT
 };
 
@@ -54,6 +55,8 @@ enum Block : uint8_t {
     // gas pockets: sealed cavities in the rock full of gas (invisible, walk-through; what they do when opened is
     // up to the game): firedamp (methane) by coal and in gas country, carbon dioxide by volcanic ground, sour gas
     B_METHANE, B_CO2, B_SOUR_GAS,
+    // the deep rock bands (see rockBands in gen.cpp): mica schist, banded gneiss, marble, gabbro
+    B_SCHIST, B_GNEISS, B_MARBLE, B_GABBRO,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -84,7 +87,7 @@ inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
 inline bool isOre(uint8_t b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
 // Every ore or mined mineral deposit (the first four ores plus the named deposits), and its tile in the ore view.
 // (isOre is kept to the first four, whose ore-view tiles are contiguous.)
-inline bool isDeposit(uint8_t b) { return isOre(b) || (b >= B_NATIVE_COPPER && b <= B_CARBONATITE); }
+inline bool isDeposit(uint8_t b) { return isOre(b) || (b >= B_NATIVE_COPPER && b <= B_CARBONATITE && b != B_DOLOSTONE && b != B_SERPENTINITE); }  // (host rocks are not)
 inline uint8_t depositXrayTex(uint8_t b) {
     switch (b) {
     case B_COAL_ORE: return TX_XRAY_COAL;
@@ -97,7 +100,7 @@ inline uint8_t depositXrayTex(uint8_t b) {
     default: return TX_XRAY_MINERAL;  // fireclay, flint, quartz
     }
 }
-inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT); }
+inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT) || (b >= B_SCHIST && b <= B_GABBRO); }
 // Host rocks the deposit pass makes (not resources in themselves, but quarried like rock)
 inline bool isHostRock(uint8_t b) { return isRock(b) || b == B_DOLOSTONE || b == B_SERPENTINITE || b == B_CARBONATITE; }
 // Blocks the player can stand inside (air, water, ground cover).

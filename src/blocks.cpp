@@ -122,6 +122,10 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Methane pocket", SH_NONE, TX_NONE, TX_NONE, TX_NONE, 0, TOOL_NONE, TOOL_NONE, -1, 0, true},
     {"Carbon dioxide pocket", SH_NONE, TX_NONE, TX_NONE, TX_NONE, 0, TOOL_NONE, TOOL_NONE, -1, 0, false},
     {"Sour gas pocket", SH_NONE, TX_NONE, TX_NONE, TX_NONE, 0, TOOL_NONE, TOOL_NONE, -1, 0, true},
+    {"Schist", SH_CUBE, TX_SCHIST, TX_SCHIST, TX_SCHIST, 11.0f, TOOL_HAMMER, TOOL_HAMMER, B_SCHIST, 1, false},
+    {"Gneiss", SH_CUBE, TX_GNEISS, TX_GNEISS, TX_GNEISS, 15.0f, TOOL_HAMMER, TOOL_HAMMER, B_GNEISS, 1, false},
+    {"Marble", SH_CUBE, TX_MARBLE, TX_MARBLE, TX_MARBLE, 10.0f, TOOL_HAMMER, TOOL_HAMMER, B_MARBLE, 1, false},
+    {"Gabbro", SH_CUBE, TX_GABBRO, TX_GABBRO, TX_GABBRO, 17.0f, TOOL_HAMMER, TOOL_HAMMER, B_GABBRO, 1, false},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
@@ -159,7 +163,7 @@ uint8_t itemBlock(int id) {
     case B_COAL_ORE: case B_COPPER_ORE: case B_TIN_ORE: case B_IRON_ORE: case B_MUD:
     case B_NATIVE_COPPER: case B_MALACHITE: case B_TIN_GRAVEL: case B_BOG_IRON: case B_MAGNETITE: case B_FIRECLAY:
     case B_FLINT_BAND: case B_QUARTZ: case B_GALENA: case B_SPHALERITE:
-    case B_GOLD_GRAVEL: case B_GOLD_ORE: case B_SILVER_ORE: case B_PENTLANDITE: case B_LATERITE: case B_SCHEELITE: case B_WOLFRAMITE: case B_BAUXITE: case B_MAGNESITE: case B_CHROMITE: case B_MANGANESE: case B_MOLYBDENITE: case B_SPODUMENE: case B_BASTNASITE: case B_PYROCHLORE: case B_MONAZITE_SAND: case B_REE_CLAY: case B_ILMENITE_SAND: case B_RUTILE: case B_URANINITE: case B_KAOLIN: case B_MICA: case B_DOLOSTONE: case B_SILICA_SAND: case B_FELDSPAR: case B_GARNET: case B_GRAPHITE: case B_HALITE: case B_BORAX: case B_PHOSPHORITE: case B_FLUORITE: case B_GYPSUM: case B_TRONA: case B_POTASH: case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: case B_CLEAR_QUARTZ: case B_SERPENTINITE: case B_CARBONATITE:
+    case B_GOLD_GRAVEL: case B_GOLD_ORE: case B_SILVER_ORE: case B_PENTLANDITE: case B_LATERITE: case B_SCHEELITE: case B_WOLFRAMITE: case B_BAUXITE: case B_MAGNESITE: case B_CHROMITE: case B_MANGANESE: case B_MOLYBDENITE: case B_SPODUMENE: case B_BASTNASITE: case B_PYROCHLORE: case B_MONAZITE_SAND: case B_REE_CLAY: case B_ILMENITE_SAND: case B_RUTILE: case B_URANINITE: case B_KAOLIN: case B_MICA: case B_DOLOSTONE: case B_SILICA_SAND: case B_FELDSPAR: case B_GARNET: case B_GRAPHITE: case B_HALITE: case B_BORAX: case B_PHOSPHORITE: case B_FLUORITE: case B_GYPSUM: case B_TRONA: case B_POTASH: case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: case B_CLEAR_QUARTZ: case B_SERPENTINITE: case B_CARBONATITE: case B_SCHIST: case B_GNEISS: case B_MARBLE: case B_GABBRO:
         return (uint8_t)id;
     default: return B_AIR;
     }

@@ -1789,6 +1789,117 @@ static uint8_t rockIn(const RockColumn& r, int y) {
 }
 uint8_t Gen::rockAt(int x, int y, int z) const { return rockIn(rockColumn(*this, x, z), y); }
 
+// ---------------- deep rock bands ----------------
+// Under the named rock of the surface provinces (band 0, the skin) the crust goes down in bands, each 200-300
+// blocks thick: deep layered sediments, then metamorphic rock (slate, schist, marble), then gneiss and granite,
+// then gabbro and basalt with serpentinite at the bottom. Every band's thickness varies on its own across the
+// land (one can be thick where the next is thin), and all are thinner where the ground is old and worn, so the
+// deep rock comes closer to the surface there, and thicker on young ground. The stack rides up under mountain
+// belts. Which rock a band is varies across the land too, from a short list for its depth (consecutive lists
+// share no rock, so two bands never merge into one). Contacts between bands are warped and dithered.
+static const int NBAND = 20;
+static const uint8_t BAND_LAYERED = 0;  // (a band of bedded sediments: sandstone, slate, limestone, stone)
+static const uint8_t BAND_ROCKS[][3] = {  // (the middle one is the most common)
+    {0, 0, 0},                                    // 0: the skin (the provinces)
+    {B_SANDSTONE, BAND_LAYERED, B_STONE},         // 1
+    {B_SLATE, B_LIMESTONE, B_SLATE},              // 2
+    {B_MARBLE, B_SCHIST, B_GNEISS},               // 3
+    {B_SLATE, B_STONE, B_GRANITE},                // 4
+    {B_MARBLE, B_SCHIST, B_GNEISS},               // 5
+    {B_GRANITE, B_STONE, B_GABBRO},               // 6
+    {B_SCHIST, B_GNEISS, B_MARBLE},               // 7
+    {B_GRANITE, B_GABBRO, B_BASALT},              // 8
+    {B_SCHIST, B_GNEISS, B_SERPENTINITE},         // 9
+    {B_GRANITE, B_GABBRO, B_BASALT},              // 10
+    {B_GNEISS, B_SERPENTINITE, B_SCHIST},         // 11
+    {B_BASALT, B_GABBRO, B_GRANITE},              // 12
+    {B_SERPENTINITE, B_GNEISS, B_SERPENTINITE},   // 13
+    {B_GABBRO, B_BASALT, B_GABBRO},               // 14 (and on down, alternating with 13)
+};
+static int bandList(int j) { return j <= 14 ? j : 13 + ((j - 13) & 1); }
+struct BandNode { float bot[NBAND], kv[NBAND]; };
+// (on a 32-block grid, cached: the fields under it are slow, and interpolated between nodes)
+static const BandNode& bandNode(const Gen& g, int gx, int gz) {
+    struct Slot { int gx = INT32_MIN, gz = 0; uint32_t key = 0; BandNode n; };
+    static thread_local Slot cache[1024];
+    Slot& sl = cache[(ghash(gx, gz, 77) >> 8) & 1023];
+    if (sl.gx == gx && sl.gz == gz && sl.key == g.key()) return sl.n;
+    sl.gx = gx; sl.gz = gz; sl.key = g.key();
+    float x = gx * 32.0f, z = gz * 32.0f;
+    float wear = 0.5f * ageAt(g, x, z) + 0.5f * erosionAt(g, x, z);  // (0 young and fresh .. 1 old and worn)
+    float ref = 20 + 0.45f * upliftAt(g, x, z) * g.k.mount_height;
+    float y = ref;
+    for (int j = 0; j < NBAND; j++) {
+        float n = clampf((vnoise(x / 1400.0f + j * 3.1f, z / 1400.0f, g.seed + 820 + j * 5) - 0.5f) * 2.2f + 0.5f, 0, 1);
+        float t = 200 + 100 * clampf(0.5f * (1 - wear) + 0.5f * n, 0, 1);
+        y -= t;
+        sl.n.bot[j] = y;
+        sl.n.kv[j] = clampf((vnoise(x / 2600.0f, z / 2600.0f + j * 2.7f, g.seed + 850 + j * 5) - 0.5f) * 2.2f + 0.5f, 0, 0.999f);
+    }
+    return sl.n;
+}
+struct RockBands { float bot[NBAND], kv[NBAND]; };
+static void rockBands(const Gen& g, int x, int z, int h, RockBands& rb) {
+    int gx = fdiv(x, 32), gz = fdiv(z, 32);
+    float fx = (x - gx * 32) / 32.0f, fz = (z - gz * 32) / 32.0f;
+    const BandNode &a = bandNode(g, gx, gz), &b = bandNode(g, gx + 1, gz), &c = bandNode(g, gx, gz + 1), &d = bandNode(g, gx + 1, gz + 1);
+    for (int j = 0; j < NBAND; j++) {
+        rb.bot[j] = (a.bot[j] * (1 - fx) + b.bot[j] * fx) * (1 - fz) + (c.bot[j] * (1 - fx) + d.bot[j] * fx) * fz;
+        rb.kv[j] = (a.kv[j] * (1 - fx) + b.kv[j] * fx) * (1 - fz) + (c.kv[j] * (1 - fx) + d.kv[j] * fx) * fz;
+    }
+    rb.bot[0] = std::min(rb.bot[0], (float)(h - 30));  // (always some skin under the ground)
+    for (int j = 1; j < NBAND; j++) rb.bot[j] = std::min(rb.bot[j], rb.bot[j - 1] - 120);
+}
+static int bandIndex(const RockBands& rb, float y) {
+    int j = 0;
+    while (j < NBAND - 1 && y < rb.bot[j]) j++;
+    return j;
+}
+// the band a block is in, its contacts warped and dithered
+static int bandAt(const Gen& g, const RockBands& rb, int x, int y, int z) {
+    int j = bandIndex(rb, (float)y);
+    float near = std::min(std::fabs(y - rb.bot[j]), j ? std::fabs(y - rb.bot[j - 1]) : 1e9f);
+    if (near < 9) {
+        float e = (vnoise3(x / 13.0f, y / 7.0f, z / 13.0f, g.seed + 871) - 0.5f) * 16 + (rnd3(x, y, z, g.seed + 872) - 0.5f) * 5;
+        j = bandIndex(rb, y + e);
+    }
+    return j;
+}
+// which rock band j is in this column (ragged, dithered borders between one rock and the next)
+static uint8_t bandKind(const Gen& g, const RockBands& rb, int j, int x, int z) {
+    float kv = rb.kv[j] + (vnoise(x / 9.0f, z / 9.0f, g.seed + 861 + j * 3) - 0.5f) * 0.035f + (rnd(x, z, g.seed + 862 + j) - 0.5f) * 0.012f;
+    int i = std::min(2, std::max(0, (int)(kv * 3)));
+    return BAND_ROCKS[bandList(j)][i];
+}
+static uint8_t bandRock(const Gen& g, const RockBands& rb, int j, const RockColumn& rc, int x, int y, int z) {
+    uint8_t k = bandKind(g, rb, j, x, z);
+    if (k != BAND_LAYERED) return k;
+    // bedded sediments, beds 12-28 thick along the dipping bedding
+    float yy = y + rc.tilt * 0.6f + (vnoise3(x / 40.0f, y / 20.0f, z / 40.0f, g.seed + 873) - 0.5f) * 6;
+    int L = (int)std::floor(yy / 20.0f);
+    float cut = 0.3f + 0.4f * ((ghash(L, 9, g.seed + 874) & 255) / 255.0f);
+    int layer = L * 2 + (yy / 20.0f - L > cut);
+    static const uint8_t KINDS[5] = {B_SANDSTONE, B_SLATE, B_LIMESTONE, B_STONE, B_SLATE};
+    return KINDS[ghash(layer, 5, g.seed + 875) % 5];
+}
+// a whole section in one band of one rock? (for the deep fast path; 0 if not)
+static uint8_t uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0, int y1) {
+    RockBands rb;
+    rockBands(g, x0, z0, ch.col[0].ground, rb);
+    int j = bandIndex(rb, y1 + 12.0f);
+    if (j == 0) return 0;
+    uint8_t k = 255;
+    for (int z = 0; z < CS; z++)
+        for (int x = 0; x < CS; x++) {
+            rockBands(g, x0 + x, z0 + z, ch.col[z * CS + x].ground, rb);
+            if (!(rb.bot[j] <= y0 - 12 && rb.bot[j - 1] > y1 + 12)) return 0;
+            uint8_t b = bandKind(g, rb, j, x0 + x, z0 + z);
+            if (b == BAND_LAYERED || (k != 255 && b != k)) return 0;
+            k = b;
+        }
+    return k;
+}
+
 // ---------------- ores ----------------
 // Named deposits, each in the rock it belongs to and in a district of its own, following the design's ore spec
 // (docs/design-master.md: ore generation, worldgen resource catalog). Districts are broad regions a few km
@@ -1936,10 +2047,13 @@ static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int 
     uint8_t ore;
     switch (kind) {
     case 0: if (!strata && host != B_STONE) return host; ore = B_COAL_ORE; break;
-    case 2: ore = depth < 14 ? B_MALACHITE : (h >> 30) ? B_COPPER_ORE : B_NATIVE_COPPER; break;
-    case 3: if (host != B_GRANITE && host != B_STONE) return host; ore = B_TIN_ORE; break;
-    case 4: if (host != B_LIMESTONE && host != B_DOLOSTONE) return host; ore = (h >> 29) & 1 ? B_GALENA : B_SPHALERITE; break;
-    default: if (host == B_GRANITE) return host; ore = (h >> 28) % 4 == 0 ? B_MAGNETITE : B_IRON_ORE; break;
+    case 2: ore = depth < 14 ? B_MALACHITE : (host == B_GABBRO || host == B_SERPENTINITE) && ((h >> 29) & 1) ? B_PENTLANDITE : (h >> 30) ? B_COPPER_ORE : B_NATIVE_COPPER; break;  // (nickel with the copper in the deep dark rock)
+    case 3: if (host != B_GRANITE && host != B_STONE && host != B_GNEISS) return host; ore = B_TIN_ORE; break;
+    case 4: if (host != B_LIMESTONE && host != B_DOLOSTONE && host != B_MARBLE) return host; ore = (h >> 29) & 1 ? B_GALENA : B_SPHALERITE; break;
+    default:
+        if (host == B_GRANITE) return host;
+        ore = host == B_SERPENTINITE ? B_CHROMITE : host == B_GABBRO || host == B_BASALT ? ((h >> 28) % 2 ? B_MAGNETITE : B_IRON_ORE) : (h >> 28) % 4 == 0 ? B_MAGNETITE : B_IRON_ORE;  // (chromite in the ultramafic rock)
+        break;
     }
     float room = CELL[tier] * 0.5f;
     float rx = R0[tier] + ((h >> 21) & 3) * RS[tier];
@@ -1950,6 +2064,23 @@ static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int 
     float dx = (x + 0.5f - ox) / rx, dy = (y + 0.5f - oy) / ry, dz = (z + 0.5f - oz) / rz;
     float rag = tier == 0 ? (rnd3(x, y, z, g.seed + 1903) - 0.5f) * 0.6f : (vnoise3(x / 4.0f, y / 4.0f, z / 4.0f, g.seed + 1905) - 0.5f) * 0.9f;
     return dx * dx + dy * dy + dz * dz + rag < 1.0f ? ore : host;
+}
+// (could any pod reach this section? conservative: any cell that might hold one)
+static bool podsIn(const Gen& g, int x0, int y0, int z0, int minG, int maxG) {
+    static const int CELL[3] = {9, 26, 70}, D0[3] = {3, 150, 800}, D1[3] = {300, 1100, 3060};
+    static const float P[3] = {0.55f, 0.22f, 0.14f};
+    int y1 = y0 + SH - 1;
+    for (int t = 0; t < 3; t++) {
+        if (maxG - y0 < D0[t] || minG - y1 > D1[t]) continue;
+        int C = CELL[t];
+        for (int cy = fdiv(y0, C); cy <= fdiv(y1, C); cy++)
+            for (int cz = fdiv(z0, C); cz <= fdiv(z0 + CS - 1, C); cz++)
+                for (int cx = fdiv(x0, C); cx <= fdiv(x0 + CS - 1, C); cx++) {
+                    uint32_t h = ghash3(cx, cy, cz, g.seed + 1901 + t * 7);
+                    if ((h & 1023) / 1023.0f <= P[t] * 1.45f) return true;
+                }
+    }
+    return false;
 }
 static uint8_t podAt(const Gen& g, const OreCol& oc, int x, int y, int z, int depth, uint8_t host) {
     for (int t = 0; t < 3; t++) { uint8_t b = podTier(g, oc, x, y, z, depth, host, t); if (b != host) return b; }
@@ -3479,7 +3610,10 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     // deposit bodies reaching this section
     DepBody dbs[32];
     int ndbs = depNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), y0, y1, dbs, 32);
-    if (!decoHere && !deep && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
+    if (!decoHere && !deep && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG)) {
+        uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
+        if (u) { out.uniform = u; return; }
+    }
     out.b.resize(CS * SH * CS);
     // caves reach this section at all?
     bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
@@ -3510,6 +3644,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             int h = k.ground;
             int wx = x0 + x, wz = z0 + z;
             RockColumn rc = rockColumn(*this, wx, wz);
+            RockBands rbs; rockBands(*this, wx, wz, h, rbs);
             OreCol oc = oreCol(*this, wx, wz, cub, ncub);
             DepBody cdb[8]; int ncdb = 0;  // (the bodies whose reach covers this column)
             for (int i = 0; i < ndbs && ncdb < 8; i++) {
@@ -3536,9 +3671,10 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     if (depth == 0) b = k.top;
                     else if (depth < k.soil) b = k.sub;
                     else {
-                        // (the named rock gives way to plain deep stone along a ragged, not a level, line)
-                        bool deepRock = depth > CAVE_DEPTH + 40 && depth > CAVE_DEPTH + 40 + (int)(vnoise3(wx / 21.0f, y / 11.0f, wz / 21.0f, seed + 667) * 30);
-                        b = deepRock ? B_STONE : rockIn(rc, y);
+                        // (the named rock of the provinces is the skin over the deep bands)
+                        int bj = bandAt(*this, rbs, wx, y, wz);
+                        bool deepRock = bj > 0;
+                        b = deepRock ? bandRock(*this, rbs, bj, rc, wx, y, wz) : rockIn(rc, y);
                         b = oreAt(*this, rc, oc, wx, y, wz, depth, b);
                         if (vcNear && !deepRock) {
                             if (y > coneBase) {  // the cone's own beds: thick lava flows between ash and cinder layers

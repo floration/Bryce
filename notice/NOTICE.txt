@@ -1,7 +1,14 @@
-v35 (more ore near the top; deeper = rarer but bigger)
-- Everyday ores (coal, iron, copper, tin, lead-zinc) now also come as pockets scattered all through the rock, on top of the named deposits: many small ones in the top ~250 blocks under the ground, larger and rarer ones down to ~1,000, and a few big masses below that. Richer in their districts. The nearest coal and iron to the start are now a few blocks away instead of km.
-- Mid-game supply everywhere in medium amounts: ironstone/magnetite lenses (about one per km2) and small malachite/native copper pockets near the surface (about two per km2).
-- Diamonds: kimberlite pipes about 4x more common, plus small kimberlite pods scattered deep down (350-2,700 under the ground).
-- Late-game metals (nickel, tungsten) a bit rarer; gold, silver, uranium rarer than in v34.
-- Gas pockets (methane, carbon dioxide, sour gas) with dead ground over the shallow ones (from v34).
-Please playtest: dig straight down from the start and see how often you hit ore in the first 100 blocks.
+v36: the deep world is now layered rock
+
+Below the surface rock the crust now goes down in bands, each 200-300 blocks thick:
+  deep layered sediments -> slate, schist and marble -> granite and gneiss -> gabbro, basalt and serpentinite at the bottom.
+- Every band's thickness varies on its own across the land. All of them are thinner on old, worn ground,
+  so the deep rock comes closer to the surface there, and thicker on young ground. The stack rides up under mountains.
+- Which rock a band is also changes across the land. Contacts between bands are warped and dithered.
+- New blocks: schist, gneiss, marble, gabbro.
+- Ores follow their host rock: chromite pods in serpentinite, nickel (pentlandite) with copper in gabbro,
+  lead-zinc in marble, tin in gneiss.
+- Fix: the deep ore pockets (the bigger, rarer ones) were being skipped in solid deep sections. They now generate.
+
+Playtest: dig a deep shaft (or use the ore view) and check the band colours and the deep pods.
+Picture: bryce-shots/ores/rock_bands_4km.png

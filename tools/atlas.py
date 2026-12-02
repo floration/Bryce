@@ -399,6 +399,22 @@ def build_blocks():
     t['SERPENTINITE'] = flecks(rc(stone, [(70, 96, 74), (80, 108, 84), (90, 120, 94)]), [(120, 150, 110), (50, 70, 56)], 158, 10)
     t['CARBONATITE'] = flecks(rc(stone, [(180, 168, 150), (192, 180, 162), (204, 192, 174)]), [(150, 120, 90)], 159, 8)
     t['XRAY_FUEL'] = recolor(stone, [(60, 60, 60), (230, 200, 60), (250, 230, 120)])
+    # deep rock bands
+    def banded(img, dark, light, seed, period):
+        # foliation: wavy light and dark bands across the tile
+        rnd = random.Random(seed); out = img.copy(); px = out.load()
+        ph = [rnd.random() * 6.28 for _ in range(2)]
+        import math
+        for y in range(16):
+            for x in range(16):
+                v = math.sin((y + 1.3 * math.sin(x / 3.0 + ph[0])) * 6.28 / period + ph[1])
+                if v > 0.55: px[x, y] = light + (255,)
+                elif v < -0.6: px[x, y] = dark + (255,)
+        return out
+    t['SCHIST'] = flecks(banded(rc(stone, [(104, 110, 104), (116, 122, 114), (128, 134, 124)]), (88, 94, 90), (150, 156, 146), 160, 4.0), [(188, 190, 176), (170, 176, 168)], 160, 12)
+    t['GNEISS'] = banded(rc(stone, [(128, 120, 116), (140, 132, 126), (152, 144, 138)]), (70, 68, 72), (196, 186, 176), 161, 6.0)
+    t['MARBLE'] = banded(rc(stone, [(214, 214, 208), (224, 224, 218), (234, 234, 228)]), (168, 170, 172), (244, 244, 240), 162, 9.0)
+    t['GABBRO'] = flecks(rc(stone, [(44, 52, 48), (52, 60, 56), (60, 68, 62)]), [(150, 156, 150), (120, 128, 122), (30, 36, 34)], 163, 18)
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -408,7 +424,7 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
              'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT', 'TRAVERTINE', 'SULFUR', 'GEYSER', 'SCORIA', 'TUFF', 'ASH', 'GOSSAN', 'TAR',
              'NATIVE_COPPER', 'MALACHITE', 'TIN_GRAVEL', 'BOG_IRON', 'MAGNETITE', 'FIRECLAY', 'FLINT_BAND', 'QUARTZ', 'GALENA', 'SPHALERITE', 'XRAY_PBZN', 'XRAY_MINERAL',
-             'GOLD_GRAVEL', 'GOLD_ORE', 'SILVER_ORE', 'PENTLANDITE', 'LATERITE', 'SCHEELITE', 'WOLFRAMITE', 'BAUXITE', 'MAGNESITE', 'CHROMITE', 'MANGANESE', 'MOLYBDENITE', 'SPODUMENE', 'BASTNASITE', 'PYROCHLORE', 'MONAZITE_SAND', 'REE_CLAY', 'ILMENITE_SAND', 'RUTILE', 'URANINITE', 'KAOLIN', 'MICA', 'DOLOSTONE', 'SILICA_SAND', 'FELDSPAR', 'GARNET', 'GRAPHITE', 'HALITE', 'BORAX', 'PHOSPHORITE', 'FLUORITE', 'GYPSUM', 'TRONA', 'POTASH', 'KIMBERLITE', 'DIAMOND_GRAVEL', 'OIL_SAND', 'GAS_ROCK', 'BRINE_ROCK', 'HOT_ROCK', 'CLEAR_QUARTZ', 'SERPENTINITE', 'CARBONATITE', 'XRAY_FUEL']
+             'GOLD_GRAVEL', 'GOLD_ORE', 'SILVER_ORE', 'PENTLANDITE', 'LATERITE', 'SCHEELITE', 'WOLFRAMITE', 'BAUXITE', 'MAGNESITE', 'CHROMITE', 'MANGANESE', 'MOLYBDENITE', 'SPODUMENE', 'BASTNASITE', 'PYROCHLORE', 'MONAZITE_SAND', 'REE_CLAY', 'ILMENITE_SAND', 'RUTILE', 'URANINITE', 'KAOLIN', 'MICA', 'DOLOSTONE', 'SILICA_SAND', 'FELDSPAR', 'GARNET', 'GRAPHITE', 'HALITE', 'BORAX', 'PHOSPHORITE', 'FLUORITE', 'GYPSUM', 'TRONA', 'POTASH', 'KIMBERLITE', 'DIAMOND_GRAVEL', 'OIL_SAND', 'GAS_ROCK', 'BRINE_ROCK', 'HOT_ROCK', 'CLEAR_QUARTZ', 'SERPENTINITE', 'CARBONATITE', 'XRAY_FUEL', 'SCHIST', 'GNEISS', 'MARBLE', 'GABBRO']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}
