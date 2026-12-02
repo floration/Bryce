@@ -111,8 +111,8 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     if (up > 0) r += (1 - std::fabs(2 * fbm(x / 60.0f, z / 60.0f, g.seed + 93, 2) - 1)) * 14 * up * lerpf(0.4f, 1.0f, far);
     // terraces: in some districts the slopes step into benches and sheer risers (cliffs that show the strata)
     // (uncommon: a district here and there, not the whole country)
-    float tm = std::max(smoothstepf(0.68f, 0.76f, vnoise(x / 700.0f, z / 700.0f, g.seed + 95)),
-                        0.6f * smoothstepf(0.66f, 0.76f, vnoise(x / 400.0f, z / 400.0f, g.seed + 94)) * smoothstepf(150, 350, r)) * far;
+    // (uplands only: on mountains the risers stacked into rows of sheer slabs, a sawtooth crest from afar)
+    float tm = smoothstepf(0.68f, 0.76f, vnoise(x / 700.0f, z / 700.0f, g.seed + 95)) * (1 - smoothstepf(120, 220, r)) * far;
     if (tm > 0 && r > 2) {
         float step = 9 + 14 * vnoise(x / 300.0f, z / 300.0f, g.seed + 96);
         float t = r / step, f = t - std::floor(t);
@@ -403,7 +403,8 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     t.leaf = leaf;
     // some birches turning (in patches), and every so often a big tree: a tall spruce or a broad oak
     float tv = rnd(t.x, t.z, g.seed + 79);
-    if (t.kind == 1 && vnoise(t.x / 90.0f, t.z / 90.0f, g.seed + 78) > 0.55f) t.leaf = tv < 0.5f ? B_AUTUMN_LEAVES : B_GOLD_LEAVES;
+    float far = std::sqrt((float)t.x * t.x + (float)t.z * t.z);
+    if (t.kind == 1 && far > 700 && vnoise(t.x / 110.0f, t.z / 110.0f, g.seed + 78) > 0.66f) t.leaf = tv < 0.5f ? B_AUTUMN_LEAVES : B_GOLD_LEAVES;
     t.size = (t.kind != 1 && tv > 0.82f) ? 1 : 0;
     t.trunk = 4 + (int)((h >> 24) % 3) + (t.kind == 2 ? 2 : 0);
     if (t.size) t.trunk += t.kind == 2 ? 6 + (int)((h >> 28) % 6) : 3;
@@ -501,8 +502,11 @@ void Gen::column(Chunk& c) const {
                 }
                 put(t.x, top + 2, t.z, leaf, false);
             } else {
-                for (int y = top - (t.size ? 3 : 2); y <= top + 1; y++) {
+                // birch: a taller, rounder crown (narrow at the bottom and the top); oak: broad
+                bool birch = t.kind == 1;
+                for (int y = top - (t.size ? 3 : birch ? 3 : 2); y <= top + 1; y++) {
                     int r = y >= top ? (t.size ? 2 : 1) : (t.size ? 3 : 2);
+                    if (birch && y == top - 3) r = 1;
                     for (int dz = -r; dz <= r; dz++)
                         for (int dx = -r; dx <= r; dx++) {
                             if (std::abs(dx) == r && std::abs(dz) == r && (r == 1 || rnd(t.x + dx * 7, y * 13 + dz, seed) < 0.6f)) continue;
