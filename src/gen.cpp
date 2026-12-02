@@ -1133,6 +1133,33 @@ static float vegAt(const Gen& g, float x, float z, float h) {
             - 0.4f * smoothstepf(0.5f, 0.9f, saltAt(g, x, z, h));  // salty ground: little grows
     return clampf(v + (vnoise(x / 9.0f, z / 9.0f, g.seed + 381) - 0.5f) * 0.06f, 0, 1);  // (dithered band edges)
 }
+// Soil texture: the share of sand, of clay (with silt) and of organic matter, from the rock it weathered out of,
+// the water (heavy rain on slopes and high ground washes the fine stuff and the nutrients away, leaving it sandy
+// and thin; it settles in the low flat ground as silt and clay; dry country stays sandy, blown), the plants
+// (roots hold soil and nutrients: lush cover makes dark loam, sparse cover leaves it sandy), the fungi (they
+// feed it) and age (old ground weathers to clay). A noise of its own so it doesn't copy any one layer.
+struct SoilTex { float sand, clay, org; };
+static SoilTex soilTexAt(const Gen& g, float x, float z, float h) {
+    float T, M;
+    climateAt(g, x, z, h, T, M);
+    float p = fbm(x / 2400.0f + 11.0f, z / 2400.0f - 5.0f, g.seed + 301, 2), q = fbm(x / 1800.0f - 3.0f, z / 1800.0f + 9.0f, g.seed + 307, 2);
+    float basalt = smoothstepf(0.66f, 0.74f, q), granite = smoothstepf(0.44f, 0.36f, p) * (1 - basalt);
+    float strata = smoothstepf(0.52f, 0.6f, p) * (1 - basalt);
+    float pl = plainsAt(g, x, z), veg = vegAt(g, x, z, h), fun = fungiAt(g, x, z, h), age = ageAt(g, x, z);
+    float wash = smoothstepf(0.4f, 0.85f, M) * (1 - pl) * smoothstepf(90, 320, h);       // runoff carries the fines off
+    float depo = smoothstepf(0.3f, 0.75f, M) * pl * smoothstepf(220, 40, h);             // and lays them down low
+    float dry = smoothstepf(0.35f, 0.12f, M);
+    SoilTex t;
+    t.sand = 0.35f + 0.22f * granite + 0.12f * strata - 0.2f * basalt + 0.3f * wash - 0.28f * depo - 0.35f * (veg - 0.4f) + 0.3f * dry
+           + (fbm(x / 1300.0f, z / 1300.0f, g.seed + 420, 3) - 0.5f) * 0.4f;
+    t.clay = 0.25f + 0.28f * basalt + 0.1f * strata + 0.35f * depo + 0.15f * (age - 0.5f) - 0.22f * wash - 0.15f * dry
+           + (fbm(x / 1500.0f, z / 1500.0f, g.seed + 421, 3) - 0.5f) * 0.4f;
+    t.org = 0.08f + 0.5f * veg + 0.3f * fun + 0.2f * smoothstepf(0.6f, 0.9f, M) * smoothstepf(0.45f, 0.25f, T) - 0.25f * wash
+          + (fbm(x / 900.0f, z / 900.0f, g.seed + 422, 2) - 0.5f) * 0.25f;
+    t.sand = clampf(t.sand, 0, 1); t.clay = clampf(t.clay, 0, 1); t.org = clampf(t.org, 0, 1);
+    return t;
+}
+
 // Tablelands (rare): high plateaus, a few kilometres across, standing on the land with a level top 120-380 above it
 // and cliffs round the edge. The edge stands in two or three tiers of cliff and talus, bitten into by bays and
 // spurs; rivers that cross keep their level and cut a gorge through (see the river valley in height).
@@ -1431,6 +1458,17 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
             top = d.top; sub = d.sub;
             if (d.soil >= 0) soil = d.soil + (bi == BI_DESERT ? (int)(rnd(x, z, seed + 27) * 3) - 1 : 0);
             else soil = (int)(soilAt(*this, (float)x, (float)z, (float)h) + rnd(x, z, seed + 387));  // (the soil layer)
+            if (top == B_GRASS && sub == B_DIRT) {
+                // the soil texture: peat bogs, dark loam under lush grass, thin grass over sand, clay under the turf
+                SoilTex st = soilTexAt(*this, (float)x, (float)z, (float)h);
+                float jit = (rnd(x, z, seed + 388) - 0.5f) * 0.1f;  // (dithered edges)
+                float T, M;
+                climateAt(*this, (float)x, (float)z, (float)h, T, M);
+                if (st.org + jit > 0.93f && M > 0.7f && slope <= 1) { top = B_PEAT; sub = B_PEAT; soil = std::max(soil, 5); }
+                else if (st.sand + jit > 0.58f) { top = B_SANDY_GRASS; sub = B_SAND; }
+                else if (st.org + jit > 0.68f && st.sand < 0.5f) top = B_LUSH_GRASS;
+                if (st.clay + jit > 0.58f && top != B_PEAT) sub = B_CLAY;
+            }
             if (bi == BI_MARSH && vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) top = B_MUD;
             if (bi == BI_ROCKY_PEAKS || (bi == BI_HIGHLAND && vnoise(x / 11.0f, z / 11.0f, seed + 35) < 0.2f)) top = B_GRAVEL;
         }
@@ -1830,11 +1868,14 @@ void Gen::column(Chunk& c) const {
                 // floor mushrooms: now and then in woods, everywhere in mushroom woods
                 float mush = biomeDef(bi).mushrooms;
                 float mr = rnd(wx, wz, seed + 24);
-                if (mr < 0.07f && mush < 0.07f && top == B_GRASS)  // (the fungi layer: rich in damp old woods, none in the dry)
+                bool grassTop = top == B_GRASS || top == B_LUSH_GRASS || top == B_SANDY_GRASS;
+                if (mr < 0.07f && mush < 0.07f && grassTop && top != B_SANDY_GRASS)  // (the fungi layer: rich in damp old woods, none in the dry)
                     mush = std::max(mush * 0.3f, 0.07f * fungiAt(*this, (float)wx, (float)wz, (float)h));
-                if (top == B_GRASS && mr < mush) k.cover = B_MUSHROOMS;
-                else if (top == B_GRASS || top == B_DRY_GRASS) {
-                    if ((d < hw + 6 || bi == BI_MARSH) && r < 0.3f) k.cover = B_REEDS;
+                if (grassTop && top != B_SANDY_GRASS && mr < mush) k.cover = B_MUSHROOMS;
+                else if (grassTop || top == B_DRY_GRASS || top == B_PEAT) {
+                    if (top == B_SANDY_GRASS) grassy *= 0.5f;   // (thin grass on sand)
+                    if (top == B_LUSH_GRASS) grassy = std::min(0.9f, grassy * 1.4f);
+                    if ((d < hw + 6 || bi == BI_MARSH || top == B_PEAT) && r < 0.3f) k.cover = B_REEDS;
                     else if (r < grassy) k.cover = B_TALLGRASS;
                     else if (r < grassy + 0.02f) k.cover = B_LOOSE_STONES;
                     else if (r < grassy + 0.03f && biomeDef(bi).sticks) k.cover = B_FALLEN_STICKS;
@@ -2229,6 +2270,7 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.soil = soilAt(*this, x, z, f.height);
     f.rain = rainfall(x, z);
     f.fungi = fungiAt(*this, x, z, f.height);
+    { SoilTex st = soilTexAt(*this, x, z, f.height); f.sand = st.sand; f.clay = st.clay; f.org = st.org; }
     f.wind = windiness(x, z);
     return f;
 }

@@ -210,6 +210,37 @@ def flecks(base, cols, seed, n):
             p[(cx + dx) % 16, (cy + dy) % 16] = r.choice(cols) + (255,)
     return img
 
+def regreen(img, ramp):
+    # green pixels onto another green ramp by brightness (soil left as it is)
+    px = img.load()
+    greens = sorted({px[x, y][:3] for y in range(16) for x in range(16) if px[x, y][1] > px[x, y][0] + 10}, key=sum)
+    out = img.copy(); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            c = px[x, y][:3]
+            if c in greens:
+                j = round(greens.index(c) * (len(ramp) - 1) / max(1, len(greens) - 1))
+                o[x, y] = ramp[j] + (255,)
+    return out
+
+def speckle_with(img, other, share, seed):
+    # some pixels taken from another tile (sand showing through thin grass)
+    import random
+    r = random.Random(seed); out = img.copy(); o = out.load(); q = other.load()
+    for y in range(16):
+        for x in range(16):
+            if r.random() < share: o[x, y] = q[x, y]
+    return out
+
+def soil_to(img, other):
+    # the soil (non-green) pixels of a grass side swapped for another tile's
+    px = img.load(); q = other.load(); out = img.copy(); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            c = px[x, y]
+            if not (c[1] > c[0] + 10): o[x, y] = q[x, y]
+    return out
+
 def dry(img):
     # grass turned dry: green pixels onto a straw ramp by brightness, soil left as it is
     ramp = [(132, 124, 70), (150, 140, 80), (166, 156, 92), (180, 170, 104)]
@@ -279,6 +310,12 @@ def build_blocks():
     t['PACKED_ICE'] = flecks(recolor(stone, [(92, 138, 196), (106, 152, 206), (120, 166, 216)]), [(170, 204, 236)], 77, 6)
     # salt crust: bright white-grey with cracks of pale tan (dry salt flats)
     t['SALT'] = flecks(recolor(load('sand'), [(214, 212, 204), (224, 222, 214), (232, 230, 224), (240, 238, 232), (246, 244, 240), (250, 249, 246)]), [(196, 184, 160), (255, 255, 255)], 79, 7)
+    # soils: rich loam under lush deep-green grass; sandy soil with thin grass and sand showing; dark peat
+    t['LUSH_GRASS_TOP'] = regreen(load('grass_top'), [(46, 112, 40), (54, 126, 44), (62, 140, 50), (72, 152, 56)])
+    t['LUSH_GRASS_SIDE'] = regreen(load('grass_side'), [(46, 112, 40), (54, 126, 44), (62, 140, 50), (72, 152, 56)])
+    t['SANDY_GRASS_TOP'] = speckle_with(regreen(load('grass_top'), [(104, 140, 66), (118, 152, 74), (132, 162, 84), (146, 172, 94)]), load('sand'), 0.45, 81)
+    t['SANDY_GRASS_SIDE'] = soil_to(regreen(load('grass_side'), [(104, 140, 66), (118, 152, 74), (132, 162, 84), (146, 172, 94)]), load('sand'))
+    t['PEAT'] = flecks(recolor(load('dirt'), [(34, 24, 18), (40, 29, 22), (46, 34, 26), (52, 39, 30), (58, 44, 34), (64, 49, 38), (70, 54, 42)]), [(84, 70, 44), (28, 20, 14)], 83, 10)
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -286,7 +323,7 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
-             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT']
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}
