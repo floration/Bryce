@@ -89,6 +89,7 @@ struct Gen {
     // point and the unit direction from it toward the point; d is huge where there is none.
     struct River { float d, hw, level, cx, cz, nx, nz; float strength = 1; };
     River river(float x, float z) const;
+    static void lodCell(int cell);  // this thread samples for far terrain at this cell size (0: full detail); rivers drop out when coarse
     // Tectonics at a point: distance to the nearest plate edge, how the plates meet there, and what that makes.
     struct Tect {
         float edge;       // blocks to the plate edge

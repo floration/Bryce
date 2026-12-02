@@ -519,8 +519,13 @@ static float drainLevel(const Gen& g, int i, int j) {
     }
     return drainCell(g, i, j).level > -1e8f ? drainCell(g, i, j).level : lv;
 }
+static thread_local int tlLodCell = 0;
+void Gen::lodCell(int cell) { tlLodCell = cell; }
 Gen::River Gen::river(float x, float z) const {
     River best{1e9f, 0, (float)SEA, x, z, 1, 0};
+    // far terrain in cells of 128+ blocks: a river and its valley are under a cell wide, and walking the drainage
+    // that far out costs most of the far-terrain build
+    if (tlLodCell >= 128) return best;
     drainTrim(*this);
     // meanders: the query point is warped, so the links between cell points bend and wind
     // (older ground winds more: its streams have had longer to meander)
@@ -1081,13 +1086,16 @@ static WetNode wetNode(const Gen& g, int ix, int iz) {
 static float wetAt(const Gen& g, float x, float z, float* seaOut = nullptr) {
     struct Slot { int ix = INT32_MIN, iz = 0; uint32_t key = 0; WetNode v{}; };
     static thread_local Slot cache[1024];
-    const float G = 256.0f;
+    // (far terrain in coarse cells reads every 4th node: the same nodes, so far and near agree; otherwise
+    // nearly every coarse sample would compute fresh ones)
+    const int st = tlLodCell >= 128 ? 4 : 1;
+    const float G = 256.0f * st;
     float fx = x / G, fz = z / G;
     int ix = (int)std::floor(fx), iz = (int)std::floor(fz);
     fx -= ix; fz -= iz;
     WetNode v[4];
     for (int c = 0; c < 4; c++) {
-        int nx = ix + (c & 1), nz = iz + (c >> 1);
+        int nx = (ix + (c & 1)) * st, nz = (iz + (c >> 1)) * st;
         Slot& s = cache[((uint32_t)nx * 0x9E3779B1u ^ (uint32_t)nz * 0x85EBCA77u) >> 22];
         if (s.ix != nx || s.iz != nz || s.key != g.key()) { s.ix = nx; s.iz = nz; s.key = g.key(); s.v = wetNode(g, nx, nz); }
         v[c] = s.v;

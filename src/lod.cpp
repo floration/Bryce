@@ -63,6 +63,8 @@ static float rnd01(int x, int z) {
 void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
     int c = cellSize(k);
     L.cx = cx; L.cz = cz; L.seed = gen.key();
+    Gen::lodCell(c);
+    struct Reset { ~Reset() { Gen::lodCell(0); } } reset;
     L.top.assign((size_t)NS * NS, 0);
     L.col.assign((size_t)NS * NS, 0);
     std::vector<float> ground((size_t)NS * NS);
