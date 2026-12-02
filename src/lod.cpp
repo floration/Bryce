@@ -1,10 +1,10 @@
-// Distant terrain: beyond the full-detail chunks, the land out to 4096 chunks (65,536 blocks) is drawn in
+// Distant terrain: beyond the full-detail chunks, the land out to 8192 chunks (131,072 blocks) is drawn in
 // levels of coarser blocks, sampled straight from the world generator (no real blocks are generated for it):
 //
 //   level 0: 2 x 2 x 2 blocks out to 64 chunks      level 4:  32 x 32 x 32 out to 1,024 chunks
 //   level 1: 4 x 4 x 4 out to 128 chunks            level 5:  64 x 64 x 64 out to 2,048 chunks
 //   level 2: 8 x 8 x 8 out to 256 chunks            level 6: 128 x 128 x 128 out to 4,096 chunks
-//   level 3: 16 x 16 x 16 out to 512 chunks
+//   level 3: 16 x 16 x 16 out to 512 chunks         level 7: 256 x 256 x 256 out to 8,192 chunks
 //
 // Each level is a 1024 x 1024 grid of columns centred near the player, so on screen every level's blocks are
 // about the same few pixels across. A column is a flat top at a whole number of its own block size, with
@@ -22,7 +22,7 @@
 
 namespace {
 
-constexpr int NLEV = 7, G = 1024, NS = G + 2;  // columns per side; samples per side (one extra ring)
+constexpr int NLEV = 8, G = 1024, NS = G + 2;  // columns per side; samples per side (one extra ring)
 constexpr int TT = 8, TC = G / TT;            // tiles per side, columns per tile side
 inline int cellSize(int k) { return 2 << k; }
 inline int snapSize(int k) { return 128 << k; }  // centres are multiples of this (and of the next level's cell)
