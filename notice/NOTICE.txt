@@ -10,7 +10,11 @@ NEWEST (after your reference pictures):
 - Spire clusters: rare groups of 3-5 tall rock needles (try X 4440 Z -6000, or X -4104 Z -5592).
 - Distant terrain now uses the block textures (grass, rock, snow, sand, leaves over forest, water), one texture
   per coarse block, so far land reads as big blocks of real material instead of flat colour.
-- Trees: occasional big trees (tall spruces up to ~20 high, broad oaks), and birch patches turning orange and gold.
+- Trees: occasional big trees (tall spruces up to ~20 high, broad oaks); rounder birch crowns. No generated autumn
+  trees any more (autumn colour will come with the seasons).
+- Mushroom woods: a rare damp biome with giant red-domed and flat brown mushrooms (try X -876 Z -8203).
+- Forests now and then have small mushrooms on the floor and shelf fungus on trunks.
+- Mountain crests have summits and saddles along them instead of one even row of teeth.
 
 NEWEST: rougher, more dramatic terrain (away from the start valley, which stays gentle).
 - Mountains: spurs and gullies down their flanks, rough crags, and cliff bands, so their height reads.

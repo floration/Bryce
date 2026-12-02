@@ -62,7 +62,7 @@ struct Chunk {
 };
 
 // Terrain generation (gen.cpp).
-enum Biome : uint8_t { BI_MEADOW, BI_FOREST, BI_TAIGA, BI_HEATH, BI_MARSH, BI_SAVANNA, BI_DESERT, BI_TUNDRA, BI_WARM_FOREST };
+enum Biome : uint8_t { BI_MEADOW, BI_FOREST, BI_TAIGA, BI_HEATH, BI_MARSH, BI_SAVANNA, BI_DESERT, BI_TUNDRA, BI_WARM_FOREST, BI_MUSHROOM };
 constexpr int CAVE_DEPTH = 180;  // caves wind through the top this many blocks under the ground
 struct Gen {
     uint32_t seed = 1;

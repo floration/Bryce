@@ -84,13 +84,15 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         // warp the ridges so belts run in sweeping lines rather than blobs
         float wx = x + (fbm(x / 900.0f, z / 900.0f, g.seed + 71, 2) - 0.5f) * 800;
         float wz = z + (fbm(x / 900.0f + 5.3f, z / 900.0f, g.seed + 72, 2) - 0.5f) * 800;
-        float rid = 1 - std::fabs(2 * fbm(wx / 650.0f, wz / 650.0f, g.seed + 81, 4) - 1);
+        float rid = 1 - std::fabs(2 * fbm(wx / 650.0f, wz / 650.0f, g.seed + 81, 3) - 1);
         rid = rid * rid;
         // some ranges are broad massifs with big shoulders rather than knife-edge ridges
         float massif = smoothstepf(0.45f, 0.65f, vnoise(x / 1700.0f, z / 1700.0f, g.seed + 87));
         float dome = smoothstepf(0.3f, 0.78f, fbm(wx / 520.0f, wz / 520.0f, g.seed + 88, 3));
         rid = lerpf(rid, dome * (0.75f + 0.25f * rid), massif * 0.7f);
-        float mount = u * rid * 640;                                                  // ranges +300..550, large ones to +750
+        // along a crest: summits and saddles (a ridge at one height all along reads as a wall of teeth)
+        float peaks = 0.45f + 0.65f * smoothstepf(0.28f, 0.78f, fbm(x / 420.0f, z / 420.0f, g.seed + 84, 2));
+        float mount = u * rid * 640 * peaks;                                                  // ranges +300..550, large ones to +750
         mount += smoothstepf(0.74f, 0.84f, upliftAt(g, x, z)) * rid * rid * 330;     // rare great summits, +800..930
         // erosion: spurs and gullies down the flanks (ridged noise, stronger higher up), and rough crags, so a
         // mountainside isn't one smooth slope and its height reads
@@ -100,7 +102,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         float gz = z + (fbm(x / 70.0f + 3.7f, z / 70.0f, g.seed + 90, 2) - 0.5f) * 110;
         float gul = 1 - std::fabs(2 * fbm(gx / 160.0f, gz / 160.0f, g.seed + 83, 3) - 1);
         float fine = 1 - std::fabs(2 * fbm(gx / 48.0f, gz / 48.0f, g.seed + 85, 2) - 1);
-        mount *= 0.74f + 0.34f * std::pow(gul, 1.5f) + 0.08f * fine;
+        mount *= 0.82f + 0.22f * std::pow(gul, 1.5f) + 0.04f * fine;
         mount += (vnoise(x / 13.0f, z / 13.0f, g.seed + 86) - 0.5f) * 10 * smoothstepf(60, 300, mount);  // broken rock
         r += mount;
         if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
@@ -231,6 +233,9 @@ int Gen::biome(float x, float z, float h) const {
     if (T < 0.13f) return BI_TUNDRA;
     if (T < 0.31f) return BI_TAIGA;
     if (T < 0.66f) {
+        // mushroom woods: rare damp, mild lowland districts, away from the start
+        if (T > 0.38f && M > 0.62f && h < 220 && x * x + z * z > 2500.0f * 2500.0f &&
+            vnoise(x / 900.0f, z / 900.0f, seed + 241) > 0.62f) return BI_MUSHROOM;
         if (M > 0.68f && h < 70) return BI_MARSH;
         if (M > 0.46f) return BI_FOREST;
         if (M > 0.33f) return BI_MEADOW;
@@ -288,6 +293,7 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
     switch (bi) {
     case BI_FOREST: mult = 1.0f; break;
     case BI_WARM_FOREST: mult = 1.2f; leaf = B_LEAVES; break;
+    case BI_MUSHROOM: mult = 0.75f; leaf = B_MUSH_CAP_RED; dens = std::max(dens, 0.5f); break;
     case BI_TAIGA: mult = 1.05f; leaf = B_NEEDLES; break;
     case BI_HEATH: mult = 0.5f; leaf = B_NEEDLES; break;
     case BI_MEADOW: mult = 0.3f; break;
@@ -403,11 +409,12 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     t.leaf = leaf;
     // some birches turning (in patches), and every so often a big tree: a tall spruce or a broad oak
     float tv = rnd(t.x, t.z, g.seed + 79);
-    float far = std::sqrt((float)t.x * t.x + (float)t.z * t.z);
-    if (t.kind == 1 && far > 700 && vnoise(t.x / 110.0f, t.z / 110.0f, g.seed + 78) > 0.66f) t.leaf = tv < 0.5f ? B_AUTUMN_LEAVES : B_GOLD_LEAVES;
-    t.size = (t.kind != 1 && tv > 0.82f) ? 1 : 0;
+    // (autumn colours come with the seasons later, not from generation)
+    if (leaf == B_MUSH_CAP_RED) { t.kind = 3; t.leaf = tv < 0.55f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN; }
+    t.size = (t.kind != 1 && t.kind != 3 && tv > 0.82f) ? 1 : 0;
     t.trunk = 4 + (int)((h >> 24) % 3) + (t.kind == 2 ? 2 : 0);
     if (t.size) t.trunk += t.kind == 2 ? 6 + (int)((h >> 28) % 6) : 3;
+    if (t.kind == 3) t.trunk = 5 + (int)((h >> 24) % 7);  // giant mushroom stem
     t.base = s + 1;
     if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
     if (s > 380 + (int)((h & 15) * 2)) t.ok = false;                       // treeline (ragged)
@@ -452,7 +459,10 @@ void Gen::column(Chunk& c) const {
                 // how much grass grows, by biome
                 float grassy = bi == BI_MEADOW ? 0.45f : bi == BI_SAVANNA ? 0.32f : bi == BI_TAIGA ? 0.1f : bi == BI_HEATH ? 0.14f :
                                bi == BI_MARSH ? 0.2f : 0.26f;
-                if (top == B_GRASS || top == B_DRY_GRASS) {
+                // floor mushrooms: now and then in woods, everywhere in mushroom woods
+                float mush = bi == BI_MUSHROOM ? 0.16f : (bi == BI_FOREST || bi == BI_TAIGA || bi == BI_WARM_FOREST) ? 0.012f : 0;
+                if (top == B_GRASS && rnd(wx, wz, seed + 24) < mush) k.cover = B_MUSHROOMS;
+                else if (top == B_GRASS || top == B_DRY_GRASS) {
                     if ((d < hw + 6 || bi == BI_MARSH) && r < 0.3f) k.cover = B_REEDS;
                     else if (r < grassy) k.cover = B_TALLGRASS;
                     else if (r < grassy + 0.02f) k.cover = B_LOOSE_STONES;
@@ -489,6 +499,24 @@ void Gen::column(Chunk& c) const {
             TreeSpot t = treeIn(*this, cx, cz, spawnX);
             if (!t.ok) continue;
             int base = t.base;
+            if (t.kind == 3) {  // giant mushroom: a pale stem; a red dome cap, or a broad flat brown one
+                int top = base + t.trunk;
+                int R = 2 + (int)(rnd(t.x, t.z, seed + 81) * 2.5f);
+                bool red = t.leaf == B_MUSH_CAP_RED;
+                for (int y = top - (red ? 2 : 0); y <= top + 1; y++) {
+                    int r = red ? (y == top + 1 ? R - 1 : R) : (y == top + 1 ? R + 1 : 0);
+                    if (!red && y < top + 1) continue;
+                    for (int dz = -r; dz <= r; dz++)
+                        for (int dx = -r; dx <= r; dx++) {
+                            int q = dx * dx + dz * dz;
+                            if (q > r * r + r) continue;
+                            if (red && y < top + 1 && q < (r - 1) * (r - 1) + 1) continue;  // the dome's skirt is a ring
+                            put(t.x + dx, y, t.z + dz, t.leaf, false);
+                        }
+                }
+                for (int y = base; y <= top; y++) put(t.x, y, t.z, B_MUSH_STEM, true);
+                continue;
+            }
             uint8_t log = t.kind == 0 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : B_PINE_LOG;
             uint8_t leaf = t.leaf;
             int top = base + t.trunk;
@@ -515,6 +543,12 @@ void Gen::column(Chunk& c) const {
                 }
             }
             for (int y = base; y < top; y++) put(t.x, y, t.z, log, true);
+            // now and then a shelf of bracket fungus low on the trunk
+            if (t.kind != 2 && rnd(t.x, t.z, seed + 93) < 0.1f) {
+                static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                const int* sd = SD[(int)(rnd(t.x, t.z, seed + 94) * 4) & 3];
+                put(t.x + sd[0], base + 1 + (int)(rnd(t.x, t.z, seed + 95) * 2), t.z + sd[1], B_SHELF_FUNGUS, false);
+            }
             // dead wood under the canopy
             if (rnd(t.x, t.z, seed + 91) < 0.5f) {
                 int sx = t.x + 2, sz = t.z - 1;

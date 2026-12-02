@@ -44,6 +44,11 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Dry grass", SH_CUBE, TX_DRY_GRASS_TOP, TX_DRY_GRASS_SIDE, TX_DIRT, 0.9f, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false},
     {"Autumn leaves", SH_CUBE, TX_AUTUMN_LEAVES, TX_AUTUMN_LEAVES, TX_AUTUMN_LEAVES, 0.4f, TOOL_KNIFE, TOOL_NONE, IT_STICK, 1, true},
     {"Golden leaves", SH_CUBE, TX_GOLD_LEAVES, TX_GOLD_LEAVES, TX_GOLD_LEAVES, 0.4f, TOOL_KNIFE, TOOL_NONE, IT_STICK, 1, true},
+    {"Mushroom stem", SH_CUBE, TX_MUSH_STEM, TX_MUSH_STEM, TX_MUSH_STEM, 1.5f, TOOL_AXE, TOOL_NONE, -1, 0, true},
+    {"Red mushroom cap", SH_CUBE, TX_MUSH_CAP_RED, TX_MUSH_CAP_RED, TX_MUSH_STEM, 1.0f, TOOL_KNIFE, TOOL_NONE, -1, 0, true},
+    {"Brown mushroom cap", SH_CUBE, TX_MUSH_CAP_BROWN, TX_MUSH_CAP_BROWN, TX_MUSH_STEM, 1.0f, TOOL_KNIFE, TOOL_NONE, -1, 0, true},
+    {"Mushrooms", SH_CROSS, TX_MUSHROOMS, TX_MUSHROOMS, TX_MUSHROOMS, 0.1f, TOOL_NONE, TOOL_NONE, -1, 0, false},
+    {"Shelf fungus", SH_FLAT, TX_SHELF_FUNGUS, TX_SHELF_FUNGUS, TX_SHELF_FUNGUS, 0.2f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
