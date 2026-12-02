@@ -159,6 +159,12 @@ Gen::Tect Gen::tect(float x, float z) const {
     if (push > 0) {
         if (cA && cB) {
             t.uplift = push * (1 - smoothstepf(0, k.range_width, d));  // the great ranges, on both sides of the seam
+            // the giant peaks: only along the heart of a collision between continents, on continental crust, and
+            // only inside rare 'mountainness' districts (so a few great ranges in the world, not every seam)
+            float mtn = fbm(x / 26000.0f, z / 26000.0f, seed + 571, 2);
+            float lo = 0.66f - 0.06f * k.great_ranges;
+            t.great = push * (1 - smoothstepf(0, k.range_width * 0.75f, d)) * std::min(crA, crB) * smoothstepf(lo, lo + 0.08f, mtn) *
+                      (k.great_ranges > 0 ? 1.0f : 0.0f);
         } else if (cA && !cB) {
             float q = (d - k.coast_range) / (k.coast_range * 0.75f);
             t.uplift = push * std::exp(-q * q);  // the coastal range over a subducting ocean
@@ -182,7 +188,11 @@ Gen::Tect Gen::tect(float x, float z) const {
         float line = 1 - std::fabs(2 * vnoise(ox2 / S, oz2 / S, seed + 563) - 1);
         float dist = smoothstepf(0.35f, 0.6f, fbm(x / 30000.0f, z / 30000.0f, seed + 564, 2));  // (some districts)
         float w = 0.9f - 0.04f * k.old_ranges;
-        float old = smoothstepf(w, w + 0.07f, line) * dist * crA * (0.55f + 0.35f * vnoise(x / 4000.0f, z / 4000.0f, seed + 565));
+        // a soft cross-profile: wide foothill shoulders rising to a crest line, not a plateau with a hard rim
+        float prof = 0.3f * smoothstepf(w - 0.12f, w + 0.02f, line) + 0.7f * smoothstepf(w, 1.0f, line);
+        // broken into separate massifs with low gaps between, and of uneven height
+        float seg = 0.25f + 0.75f * smoothstepf(0.3f, 0.65f, vnoise(x / 7000.0f, z / 7000.0f, seed + 566));
+        float old = prof * seg * dist * crA * (0.5f + 0.4f * vnoise(x / 4000.0f, z / 4000.0f, seed + 565));
         t.uplift = std::max(t.uplift, old * std::min(1.0f, k.old_ranges));
     }
     if (pull > 0) t.rift = pull * (1 - smoothstepf(0, k.rift_width, d));
@@ -537,8 +547,10 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         // along a crest: summits and saddles (a ridge at one height all along reads as a wall of teeth)
         float peaks = 0.45f + 0.65f * smoothstepf(0.28f, 0.78f, fbm(x / (420.0f * RS), z / (420.0f * RS), g.seed + 84, 2));
         // the main crest from the belt's profile, the spurs and side ridges on it: ranges +300..550, big ones +750
-        float mount = (crest * (0.55f + 0.45f * rid) * K.mount_height + u * rid * K.mount_spur) * peaks;
-        mount += smoothstepf(0.85f, 1.0f, upl) * smoothstepf(0.7f, 0.9f, peaks) * rid * K.mount_summit;  // rare great summits, +800..930
+        // ordinary ranges stay moderate (about +200..330); only the rare great ranges stand at full height
+        float great = g.tect(x, z).great;
+        float mount = (crest * (0.55f + 0.45f * rid) * K.mount_height + u * rid * K.mount_spur) * peaks * lerpf(0.75f, 1.0f, great);
+        mount += great * smoothstepf(0.85f, 1.0f, upl) * smoothstepf(0.7f, 0.9f, peaks) * rid * K.mount_summit;  // great summits, +800..930
         // erosion: spurs and gullies down the flanks (ridged noise, stronger higher up), and rough crags, so a
         // mountainside isn't one smooth slope and its height reads
         // gullies: ridged noise, strongly warped so the flutes wander, deepening with the height of the face;
@@ -550,6 +562,9 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         mount *= 1 + lerpf(1.15f, 0.35f, ero) * (-0.18f + 0.22f * std::pow(gul, 1.5f) + 0.04f * fine);  // (young: deep gullies)
         mount *= lerpf(1.12f, 0.6f, ero);  // young ranges stand tall, old ones are worn down
         mount += (vnoise(x / 13.0f, z / 13.0f, g.seed + 86) - 0.5f) * 10 * smoothstepf(60, 300, mount);  // broken rock
+        // ordinary ranges top out near y 500 (a soft cap); only the great ranges climb to 900-950
+        float cap = lerpf(400.0f, 900.0f, great);
+        if (mount > cap - 60) mount = cap - 60 + (1 - std::exp(-(mount - cap + 60) / 60.0f)) * 60;
         r += mount;
         mountAdd = mount;
         if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
@@ -562,11 +577,13 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     // (uncommon: a district here and there, not the whole country)
     // (uplands only: on mountains the risers stacked into rows of sheer slabs, a sawtooth crest from afar)
     float tm = smoothstepf(K.terrace_lo, K.terrace_lo + 0.08f, vnoise(x / 700.0f, z / 700.0f, g.seed + 95)) * (1 - smoothstepf(120, 220, r)) * far;
-    if (tm > 0 && r > 2) {
+    tm *= 1 - u;  // (not on a range: stacked risers there stood up as sheer flat-sided columns)
+    if (tm > 0 && r - mountAdd > 2) {
+        float hr = r - mountAdd;  // (the hills only)
         float step = 9 + 14 * vnoise(x / 300.0f, z / 300.0f, g.seed + 96);
-        float t = r / step, f = t - std::floor(t);
+        float t = hr / step, f = t - std::floor(t);
         float rt = (std::floor(t) + smoothstepf(0.6f, 0.7f, f)) * step;
-        r = lerpf(r, rt, tm);
+        r = mountAdd + lerpf(hr, rt, tm);
     }
     // spire clusters: rare groups of 3-5 tall needles of rock (cells 480 across, about one in eight has one)
     {

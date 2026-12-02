@@ -94,6 +94,7 @@ struct Gen {
         float level;      // -1 oceanic .. 1 continental (blended across edges)
         float uplift;     // 0..1 mountain range strength (crest along the edge or the coastal range)
         float trench, rift, fault, volcanic, interior;  // 0..1 each
+        float great;      // 0..1 where the giant peaks may rise (continent-continent collisions only, rare)
         bool continental;
         float crust;      // 0 ocean floor .. 1 continental crust, on this plate here
     };

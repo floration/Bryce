@@ -1,3 +1,3 @@
-Layer 3 (mountain ranges): continents now have long worn mountain chains along old seams, not only at plate edges.
-Mountains cover about 18-24% of land (was about 8%), with fewer volcanic hotspots on the continents.
-Please fly along a range near spawn and check the crests, passes and foothills.
+Layer 3 softened: ordinary ranges are rounded, broken into massifs, and top out near y 500. No more terraced
+stripes or sheer rock columns on them. Giant peaks (y 900-950) only rise where continents collide, rarely;
+the nearest is about 20 km west and 17 km south of spawn. Please walk the range near spawn and visit the giant one.
