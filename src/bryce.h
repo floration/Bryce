@@ -94,6 +94,7 @@ float lodReach();                          // blocks
 bool meshChunks(float budgetMs);    // build meshes for dirty chunks near the player, up to budgetMs of work; true: all built
 void freeAllMeshes();
 void collectChunkSlots(std::vector<TDraw>& out, std::vector<TDraw>& cut);  // terrain in view, nearest first
+bool distantVisible();             // false when shut in where no distant terrain can be seen
 void drawModels();                  // stations, drops, held item, break overlay, water
 // ---------------- ui.cpp ----------------
 void drawUI(float dt);

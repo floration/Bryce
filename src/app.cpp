@@ -238,7 +238,7 @@ static void frame(float dt) {
     slots.clear(); cutSlots.clear(); lods.clear();
     collectChunkSlots(slots, cutSlots);
     lodUpdate(fdiv((int)std::floor(PL.pos.x), CS), fdiv((int)std::floor(PL.pos.z), CS), g_viewChunks);
-    lodSlots(lods, U.vpFar);
+    if (distantVisible()) lodSlots(lods, U.vpFar);
     drawModels();
     drawUI(dt);
     static std::vector<TDraw> none;
@@ -372,7 +372,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             g_time += dt;
             g_tod = std::fmod(g_tod + dt / DAY_LEN, 1.0f);
             g_hint.clear();
-            if (shotMode) {
+            if (shotMode || (g_smoke && !loaded)) {  // held still (a smoke run waits for the world to load)
                 PL.pos = shotPos; PL.vel = {0, 0, 0}; PL.air = 10;
             } else if (g_smoke) {
                 PL.yaw += dt * 0.4f;
@@ -424,7 +424,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 double n = std::max(1, fpsN);
                 logf("frame ms: sim %.3f  mesh %.3f  scene %.3f  render %.3f (fence wait %.3f, acquire %.3f)  terrain draws %.0f\n",
                      g_prof[0] / n, g_prof[1] / n, g_prof[2] / n, g_prof[3] / n, g_prof[4] / n, g_prof[5] / n, g_prof[6] / n);
-                logf("gpu ms: sky %.3f  shadow %.3f  terrain %.3f  objects %.3f  sky composite %.3f  transparent %.3f  hud %.3f\n",
+                logf("gpu ms: sky %.3f  sky+distant %.3f  terrain %.3f  objects %.3f  sky composite %.3f  transparent %.3f  hud %.3f\n",
                      g_gpu[0] / n, g_gpu[1] / n, g_gpu[2] / n, g_gpu[3] / n, g_gpu[4] / n, g_gpu[5] / n, g_gpu[6] / n);
                 (void)smokeStart;
                 break;

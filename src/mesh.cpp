@@ -5,6 +5,7 @@
 #include "lightmap.h"
 #include <algorithm>
 #include <chrono>
+#include <array>
 #include <climits>
 #include <cstring>
 
@@ -23,11 +24,30 @@ struct ChunkDraw {
     // (at[d]..at[d + 1]), then its cut-out sprites (cut0..cut1). Drawing picks per section and direction.
     struct Sec { int s; uint32_t at[7]; uint32_t cut0, cut1; };
     std::vector<Sec> secs;
-    // Which faces of each section connect through open (see-through) space: bit a * 6 + b. The cave
-    // culling walk only passes through a section from one face to another when they connect.
-    uint64_t conn[NSEC];
+    // Which parts of each section's faces connect through open (see-through) space. Each face is cut into
+    // 4 zones (sides: 8-block bands of height; top and bottom: quarters), so a cave and the open ground
+    // above it in the same section don't count as connected. zc[a] has bit b set when zone a reaches zone b.
+    // The cave culling walk only passes through a section between connected zones.
+    // zi[s]: index into zones, or ZONES_NONE (solid) / ZONES_ALL (open throughout).
+    int16_t zi[NSEC];
+    std::vector<std::array<uint32_t, 24>> zones;
 };
-static const uint64_t CONN_ALL = (1ull << 36) - 1;
+static const int16_t ZONES_NONE = -1, ZONES_ALL = -2;
+static const uint32_t ZALL = (1u << 24) - 1;
+// The zone (0..23) of a cell of a section that lies on face f.
+static inline int zoneOf(int f, int x, int y, int z) {
+    return f * 4 + (f == 2 || f == 3 ? (x >> 3) + 2 * (z >> 3) : y >> 3);
+}
+static inline uint32_t cellZones(int x, int y, int z) {
+    uint32_t m = 0;
+    if (x == CS - 1) m |= 1u << zoneOf(0, x, y, z);
+    if (x == 0) m |= 1u << zoneOf(1, x, y, z);
+    if (y == SH - 1) m |= 1u << zoneOf(2, x, y, z);
+    if (y == 0) m |= 1u << zoneOf(3, x, y, z);
+    if (z == CS - 1) m |= 1u << zoneOf(4, x, y, z);
+    if (z == 0) m |= 1u << zoneOf(5, x, y, z);
+    return m;
+}
 static std::unordered_map<int64_t, ChunkDraw> g_draw;
 
 static const int PW = CS + 2, PH = SH + 2;  // padded grid: one cell all round
@@ -137,24 +157,24 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
     at[6] = (uint32_t)(VS.size() / 4);
 }
 
-// Which faces of the section in grid T connect through cells that aren't opaque (flood fill).
-static uint64_t sectionConn() {
+// Which face zones of the section in grid T connect through cells that aren't opaque (flood fill).
+static void sectionZones(std::array<uint32_t, 24>& zc) {
     static std::vector<uint8_t> seen;
     static std::vector<int> stack;
     seen.assign((size_t)CS * SH * CS, 0);
-    uint64_t conn = 0;
+    zc.fill(0);
     for (int start = 0; start < CS * SH * CS; start++) {
         if (seen[start]) continue;
         int sx = start % CS, sz = (start / CS) % CS, sy = start / (CS * CS);
-        if (OPQ[pidx(sx + 1, sy + 1, sz + 1)]) { seen[start] = 1; continue; }
-        int faces = 0;
+        seen[start] = 1;
+        if (OPQ[pidx(sx + 1, sy + 1, sz + 1)]) continue;
+        uint32_t m = 0;
         stack.clear();
         stack.push_back(start);
-        seen[start] = 1;
         while (!stack.empty()) {
             int i = stack.back(); stack.pop_back();
             int x = i % CS, z = (i / CS) % CS, y = i / (CS * CS);
-            faces |= (x == CS - 1) | (x == 0) << 1 | (y == SH - 1) << 2 | (y == 0) << 3 | (z == CS - 1) << 4 | (z == 0) << 5;
+            m |= cellZones(x, y, z);
             const int N[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
             for (auto& n : N) {
                 int nx = x + n[0], ny = y + n[1], nz = z + n[2];
@@ -165,13 +185,8 @@ static uint64_t sectionConn() {
                 if (!OPQ[pidx(nx + 1, ny + 1, nz + 1)]) stack.push_back(j);
             }
         }
-        for (int a = 0; a < 6; a++)
-            if (faces >> a & 1)
-                for (int b = 0; b < 6; b++)
-                    if (faces >> b & 1) conn |= 1ull << (a * 6 + b);
-        if (conn == CONN_ALL) break;
+        for (int a = 0; a < 24; a++) if (m >> a & 1) zc[a] |= m;
     }
-    return conn;
 }
 
 // Whether a section can show nothing: one block throughout, and every neighbouring section hides it.
@@ -228,7 +243,13 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     }
     d.minY = std::min(d.minY, oy + 1);
     d.maxY = std::max(d.maxY, oy + SH);
-    d.conn[s] = sectionConn();
+    std::array<uint32_t, 24> zc;
+    sectionZones(zc);
+    bool all = true, none = true;
+    for (uint32_t z : zc) { all = all && z == ZALL; none = none && !z; }
+    if (all) d.zi[s] = ZONES_ALL;
+    else if (none) d.zi[s] = ZONES_NONE;
+    else { d.zi[s] = (int16_t)d.zones.size(); d.zones.push_back(zc); }
     ChunkDraw::Sec rec;
     rec.s = s;
     greedy(ox, oy, oz, rec.at);
@@ -309,6 +330,7 @@ static void buildChunk(Chunk& c) {
     ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
     d.c = &c;
     d.secs.clear();
+    d.zones.clear();
     d.light.clear();
     d.water.clear();
     d.models.clear();
@@ -318,8 +340,8 @@ static void buildChunk(Chunk& c) {
         // sections that aren't meshed: open air above the ground, solid below it, or one block throughout
         if (cand[s] && !sectionHidden(c, s, side)) { buildSection(c, s, nb, d); continue; }
         Section* sc = c.sec[s].get();
-        if (sc && sc->b.empty()) d.conn[s] = opaqueBlock(sc->uniform) ? 0 : CONN_ALL;
-        else d.conn[s] = secY0(s) > c.maxTop ? CONN_ALL : 0;
+        if (sc && sc->b.empty()) d.zi[s] = opaqueBlock(sc->uniform) ? ZONES_NONE : ZONES_ALL;
+        else d.zi[s] = secY0(s) > c.maxTop ? ZONES_ALL : ZONES_NONE;
     }
     if (d.minY > d.maxY) d.minY = d.maxY = 0;
     V = &VS;
@@ -400,35 +422,36 @@ static bool boxInFrustum(const Frustum& F, v3 mn, v3 mx) {
 
 // Cave culling. When the camera is shut in (underground, or under a roof), a walk outwards from the camera's
 // section through open space finds the sections that could be seen; the rest are skipped. A walk only passes
-// through a section between faces its open space connects, never steps back towards the camera, and never
-// leaves the view. Under the open sky everything in the view can be seen, so no walk is made.
+// through a section between face zones its open space connects, never steps back towards the camera, and
+// never leaves the view. Under the open sky everything in the view can be seen, so no walk is made.
 static int g_bfsR = 0, g_bfsN = 0, g_bfsCx = 0, g_bfsCz = 0;
-static std::vector<uint8_t> g_secVis;   // per (chunk, section) in the walk's area: faces entered (bits 0-5), seen (bit 7)
+static std::vector<uint32_t> g_secVis;  // per (chunk, section) in the walk's area: zones entered (bits 0-23), seen (bit 31)
 static bool g_cull = false;
+static const uint32_t SEEN = 1u << 31;
 static bool sectionSeen(int cx, int cz, int s) {
     if (!g_cull) return true;
     int dx = cx - g_bfsCx + g_bfsR, dz = cz - g_bfsCz + g_bfsR;
     if (dx < 0 || dz < 0 || dx >= g_bfsN || dz >= g_bfsN) return false;
-    return g_secVis[((size_t)dz * g_bfsN + dx) * NSEC + s] & 128;
+    return (g_secVis[((size_t)dz * g_bfsN + dx) * NSEC + s] & SEEN) != 0;
 }
-// Faces of the camera's own section reachable from the camera's cell through open space.
-static int cameraFaces(int ex, int ey, int ez) {
+// Face zones of the camera's own section reachable from the camera's cell through open space.
+static uint32_t cameraZones(int ex, int ey, int ez) {
     Chunk* c = W.chunk(fdiv(ex, CS), fdiv(ez, CS));
     int s = secOf(ey);
     Section* sc = W.section(*c, s);
     int lx0 = ex - c->cx * CS, ly0 = ey - secY0(s), lz0 = ez - c->cz * CS;
-    if (sc->b.empty() || opaqueBlock(sc->get(lx0, ly0, lz0))) return 63;
+    if (sc->b.empty() || opaqueBlock(sc->get(lx0, ly0, lz0))) return ZALL;
     static std::vector<uint8_t> seen;
     static std::vector<int> stack;
     seen.assign((size_t)CS * SH * CS, 0);
     stack.clear();
     int st = (ly0 * CS + lz0) * CS + lx0;
     stack.push_back(st); seen[st] = 1;
-    int faces = 0;
+    uint32_t m = 0;
     while (!stack.empty()) {
         int i = stack.back(); stack.pop_back();
         int x = i % CS, z = (i / CS) % CS, y = i / (CS * CS);
-        faces |= (x == CS - 1) | (x == 0) << 1 | (y == SH - 1) << 2 | (y == 0) << 3 | (z == CS - 1) << 4 | (z == 0) << 5;
+        m |= cellZones(x, y, z);
         const int N[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
         for (auto& n : N) {
             int nx = x + n[0], ny = y + n[1], nz = z + n[2];
@@ -439,14 +462,20 @@ static int cameraFaces(int ex, int ey, int ez) {
             if (!opaqueBlock(sc->get(nx, ny, nz))) stack.push_back(j);
         }
     }
-    return faces;
+    return m;
 }
+static int g_walkVisits = 0;
+static bool g_walkOut = true;  // the walk reached the edge of the near world (or open sky above it)
+bool distantVisible() { return !g_cull || g_walkOut; }
 static void caveWalk(const Frustum& F) {
     extern int g_viewChunks;
     int ex = (int)std::floor(g_eye.x), ey = (int)std::floor(g_eye.y), ez = (int)std::floor(g_eye.z);
     g_cull = false;
+    g_walkVisits = 0;
+    g_walkOut = true;
     if (ey < YMIN || ey > YMAX || ey > W.skyTop(ex, ez)) return;  // under the open sky
     g_cull = true;
+    g_walkOut = false;
     g_bfsR = g_viewChunks + 1; g_bfsN = 2 * g_bfsR + 1;
     g_bfsCx = fdiv(ex, CS); g_bfsCz = fdiv(ez, CS);
     g_secVis.assign((size_t)g_bfsN * g_bfsN * NSEC, 0);
@@ -459,36 +488,54 @@ static void caveWalk(const Frustum& F) {
             if (it != g_draw.end()) { cd[dz * g_bfsN + dx] = &it->second; topY = std::max(topY, it->second.maxY); }
         }
     int cs = secOf(ey);
-    static std::vector<int> queue;  // (index << 3 | entry face), entry 6: the camera's section
+    static std::vector<int> queue;  // (index << 5 | entry zone), entry 24: the camera's section
     queue.clear();
     int i0 = (g_bfsR * g_bfsN + g_bfsR) * NSEC + cs;
-    g_secVis[i0] = 128;
-    queue.push_back(i0 << 3 | 6);
-    int camFaces = cameraFaces(ex, ey, ez);
+    g_secVis[i0] = SEEN;
+    queue.push_back(i0 << 5 | 24);
+    uint32_t camZones = cameraZones(ex, ey, ez);
     const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
     for (size_t qi = 0; qi < queue.size(); qi++) {
-        int idx = queue[qi] >> 3, entry = queue[qi] & 7;
+        int idx = queue[qi] >> 5, entry = queue[qi] & 31;
         int s = idx % NSEC, col = idx / NSEC, dx = col % g_bfsN, dz = col / g_bfsN;
-        uint64_t conn = CONN_ALL;
-        if (ChunkDraw* d = cd[col]) conn = d->conn[s];
+        uint32_t out;
+        if (entry == 24) out = camZones;
+        else {
+            out = ZALL;
+            if (ChunkDraw* d = cd[col]) {
+                int z = d->zi[s];
+                out = z == ZONES_ALL ? ZALL : z == ZONES_NONE ? 0 : d->zones[z][entry];
+            }
+        }
         for (int o = 0; o < 6; o++) {
-            if (entry == 6 ? !(camFaces >> o & 1) : !(conn >> (entry * 6 + o) & 1)) continue;
+            uint32_t zs = (out >> (o * 4)) & 15;  // the zones of face o it can leave by
+            if (!zs) continue;
             int nx = dx + D[o][0], ns = s + D[o][1], nz = dz + D[o][2];
             // never back towards the camera
             if ((o == 0 && dx < g_bfsR) || (o == 1 && dx > g_bfsR) || (o == 2 && s < cs) || (o == 3 && s > cs) ||
                 (o == 4 && dz < g_bfsR) || (o == 5 && dz > g_bfsR)) continue;
             if (nx < 0 || nz < 0 || nx >= g_bfsN || nz >= g_bfsN || ns < 0 || ns >= NSEC) continue;
-            if (o == 2 && secY0(ns) > topY) continue;
+            if (o == 2 && secY0(ns) > topY) { g_walkOut = true; continue; }
+            {
+                int rx = nx - g_bfsR, rz = nz - g_bfsR;
+                if (rx * rx + rz * rz >= (g_viewChunks - 1) * (g_viewChunks - 1)) g_walkOut = true;
+            }
             int ni = (nz * g_bfsN + nx) * NSEC + ns;
-            int in = o ^ 1;  // the face it is entered by
-            uint8_t& v = g_secVis[ni];
-            if (v & (1 << in)) continue;
+            uint32_t& v = g_secVis[ni];
             float x0 = (float)(g_bfsCx + nx - g_bfsR) * CS, z0 = (float)(g_bfsCz + nz - g_bfsR) * CS, y0 = (float)secY0(ns);
-            if (!(v & 128) && !boxInFrustum(F, {x0, y0, z0}, {x0 + CS, y0 + SH, z0 + CS})) continue;
-            v |= 128 | (1 << in);
-            queue.push_back(ni << 3 | in);
+            if (!(v & SEEN) && !boxInFrustum(F, {x0, y0, z0}, {x0 + CS, y0 + SH, z0 + CS})) continue;
+            v |= SEEN;
+            // entered by the matching zones of the opposite face
+            for (int q = 0; q < 4; q++) {
+                if (!(zs >> q & 1)) continue;
+                int in = (o ^ 1) * 4 + q;
+                if (v & (1u << in)) continue;
+                v |= 1u << in;
+                queue.push_back(ni << 5 | in);
+            }
         }
     }
+    g_walkVisits = (int)queue.size();
 }
 
 // Terrain in view, nearest chunk first (so the depth test rejects most hidden pixels before they are shaded):
