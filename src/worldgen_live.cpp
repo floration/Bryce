@@ -1,7 +1,7 @@
 // Live world-generation tuning: build\worldgen.ini holds the knobs (genknobs.h); saving it while the game runs
 // regenerates the world around the player. Keys: F9 reload now, Shift+F9 a random variation (saved to the file
 // and to build\worldgen_vars\), Ctrl+F9 back to defaults, F10 next seed with the same knobs, M the map overlay
-// (cycles continentalness, uplift, plains, temperature, moisture, biome, height + water, tectonics, erosion, weirdness, volcanism, then off).
+// (cycles continentalness, uplift, plains, temperature, moisture, biome, height + water, tectonics, erosion, weirdness, volcanism, age, then off).
 // The map is sampled on a worker thread (256x256 at 32 blocks a pixel) and drawn by the HUD (ui.cpp).
 #include "bryce.h"
 #include <sys/stat.h>
@@ -19,9 +19,9 @@ static long long fileTime(const std::string& p) {
 }
 
 // ---------------- the map ----------------
-static const char* MAP_NAMES[11] = {"continentalness", "uplift (mountain belts)", "plains", "temperature", "moisture", "biome",
+static const char* MAP_NAMES[12] = {"continentalness", "uplift (mountain belts)", "plains", "temperature", "moisture", "biome",
                                    "height + water", "tectonics (plates and edges)", "erosion (young sharp .. old worn)",
-                                    "weirdness (orange mesas, red hoodoos, teal karst)", "volcanism"};
+                                    "weirdness (orange mesas, red hoodoos, teal karst)", "volcanism", "age (recent, aged, old, older)"};
 static const int MAP_N = 256;
 static const float MAP_BPP = 32;  // blocks per pixel
 struct MapJob {
@@ -109,6 +109,12 @@ static void colourMap() {
                 c = v < 0.5f ? lerp3(v3{0, 0, 0}, v3{0.9f, 0.1f, 0.05f}, v * 2) : lerp3(v3{0.9f, 0.1f, 0.05f}, v3{1, 0.97f, 0.75f}, v * 2 - 1);
                 break;
             }
+            case 11: {  // four bands: recent green, aged tan, old brown, older dark purple
+                static const v3 A[4] = {{0.45f, 0.8f, 0.35f}, {0.85f, 0.75f, 0.45f}, {0.6f, 0.4f, 0.2f}, {0.35f, 0.15f, 0.4f}};
+                int band = f.age < 0.25f ? 0 : f.age < 0.5f ? 1 : f.age < 0.75f ? 2 : 3;
+                c = wet ? A[band] * 0.45f : A[band];
+                break;
+            }
             default: {
                 if (wet) {
                     float depth = f.water - f.height;
@@ -183,7 +189,7 @@ static void regenerate(const char* why) {
 
 void genLiveInit(const char* cmdLine) {
     g_knobPath = g_dir + "worldgen.ini";
-    if (const char* t = strstr(cmdLine, "-map ")) g_mapMode = std::max(-1, std::min(10, atoi(t + 5)));  // (shots: map overlay on)
+    if (const char* t = strstr(cmdLine, "-map ")) g_mapMode = std::max(-1, std::min(11, atoi(t + 5)));  // (shots: map overlay on)
     // shots and smoke runs use the built-in defaults unless given a knob file (-gen path)
     if (const char* t = strstr(cmdLine, "-gen ")) {
         char buf[260] = {};
@@ -208,7 +214,7 @@ void genLiveInit(const char* cmdLine) {
 void genLiveUpdate(float dt, bool f9, bool f10, bool mapKey, bool shift, bool ctrl) {
     if (mapKey) {
         if (shift) g_mapMode = -1;
-        else g_mapMode = g_mapMode >= 10 ? -1 : g_mapMode + 1;
+        else g_mapMode = g_mapMode >= 11 ? -1 : g_mapMode + 1;
         colourMap();
     }
     if (f10) {
