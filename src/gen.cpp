@@ -1027,14 +1027,27 @@ float Gen::height(float x, float z) const {
     t = clampf(t + rough * 0.45f * t * (1 - t) * 4, 0, 1);
     float h = lerpf(bank, base, t);
     float side = t * (1 - t) * 4 * std::max(0.0f, base - bank);  // (only on the slope, scaled by its drop)
-    h += (vnoise(x / 7.0f, z / 7.0f, seed + 357) - 0.5f) * std::min(4.0f, side * 0.12f);
+    {   // (gullies of uneven spacing: warped, several scales, so the slope isn't combed)
+        float wx = x + (vnoise(x / 23.0f, z / 23.0f, seed + 364) - 0.5f) * 14, wz = z + (vnoise(x / 23.0f + 7.7f, z / 23.0f, seed + 365) - 0.5f) * 14;
+        h += (fbm(wx / 11.0f, wz / 11.0f, seed + 357, 3) - 0.5f) * std::min(5.0f, side * 0.14f);
+    }
     if (cW > 0 && d < hw + cW) {
         // the gorge: cliffs and benches, ragged along the rim
-        float sv = clampf((d - hw) / cW + (fbm(x / 30.0f, z / 30.0f, seed + 362, 3) - 0.5f) * 0.18f, 0, 1);
-        const float n = 4;
-        float u = sv * n, kk = std::floor(u), fr = u - kk;
-        float f = std::min(1.0f, (kk + smoothstepf(0.45f, 0.7f, fr)) / n);
-        float wall = lvl + 1 + (base - lvl - 1) * f + (vnoise(x / 5.0f, z / 5.0f, seed + 363) - 0.5f) * 1.5f;
+        // the rim wanders at several scales (bays, buttresses, notches), the layers vary in thickness from place
+        // to place, and fallen rock piles at the foot of each cliff
+        float wob = (fbm(x / 140.0f, z / 140.0f, seed + 366, 2) - 0.5f) * 0.3f + (fbm(x / 30.0f, z / 30.0f, seed + 362, 3) - 0.5f) * 0.16f
+                  + (vnoise(x / 9.0f + 2.3f, z / 11.0f, seed + 367) - 0.5f) * 0.05f;
+        float sv = clampf((d - hw) / cW + wob, 0, 1);
+        // the rock lies in beds: hard ones stand as cliffs, soft ones weather back to benches, at the same height
+        // all along the gorge (so the ledges follow the contours, not the river), with fallen rock at each foot
+        float H = (base - lvl - 1) * std::pow(sv, 0.8f);
+        float T = 11 + 9 * fbm(x / 600.0f, z / 600.0f, seed + 368, 2);
+        float u = H / T + (fbm(x / 250.0f, z / 250.0f, seed + 371, 2) - 0.5f) * 0.6f;
+        float kk = std::floor(u), fr = u - kk;
+        float cliff = lerpf(0.3f, 0.65f, vnoise(kk * 3.1f, 0.5f, seed + 369));  // (each bed its own hardness)
+        float Hs = T * (kk + smoothstepf(cliff, cliff + 0.2f, fr)) - (fbm(x / 250.0f, z / 250.0f, seed + 371, 2) - 0.5f) * 0.6f * T;
+        float talus = smoothstepf(cliff, cliff - 0.25f, fr) * smoothstepf(0, 0.12f, fr) * fbm(x / 5.0f, z / 5.0f, seed + 370, 2) * 5;
+        float wall = lvl + 1 + std::min(base - lvl - 1, std::max(0.0f, Hs + talus)) + (fbm(x / 8.0f, z / 8.0f, seed + 363, 2) - 0.5f) * 1.5f;
         h = std::min(h, wall);
     }
     return h;  // lower land beside the river floods to its level (see waterTop)

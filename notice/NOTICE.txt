@@ -1,4 +1,5 @@
-v22 (rivers rougher up close; rare canyons)
-- Rivers up close: ragged banks, width that pools and narrows, deep pools and riffles, bumpy floodplain, gullied valley sides.
-- Canyon country (rare, about 4% of land): a raised tableland where every stream has cut a deep gorge (55-165 blocks) with stepped cliff walls.
-Please playtest: a canyon at about -54500, 7700, and any river near spawn up close.
+v22 (canyon walls)
+- Canyon walls are now built from rock beds: cliffs and benches at the same heights all along the gorge, beds of varying thickness and hardness, fallen rock at the foot of each cliff, and a wandering rim. This replaces the regular "combed" flutes.
+- Valley-side gullies have uneven spacing.
+- Also in this build: rivers rougher up close, rare canyon country, and faster far terrain.
+Please playtest: the river canyon at -37762, 1260 (about 2 km from spawn).
