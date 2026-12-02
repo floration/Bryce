@@ -198,16 +198,38 @@ float Gen::landBase(float x, float z) const {
         float L = k.world_scale;
         float bl = fbm(x / (1500.0f * L), z / (1500.0f * L), seed + 703, 4);
         float isl = smoothstepf(0.6f, 0.8f, bl);
-        b = lerpf(b, std::max(b, -40.0f + isl * 120.0f), ar);
+        b = lerpf(b, std::max(b, -130.0f + isl * 210.0f), ar);  // (between the islands the sea stays deep)
+    }
+    const float L = k.world_scale;
+    // ragged coasts: near sea level the shore is pushed in and out at a few scales (bays, headlands, peninsulas,
+    // inlets and offshore islets), so coastlines are not smooth curves
+    if (k.coast_jag > 0) {
+        float nearShore = smoothstepf(170, 10, std::fabs(b));
+        if (nearShore > 0) {
+            float jx = x + (fbm(x / (2500 * L), z / (2500 * L), seed + 711, 2) - 0.5f) * 1500 * L;
+            float j = (fbm(jx / (1800 * L), z / (1800 * L), seed + 712, 3) - 0.5f) * 260 +
+                      (fbm(x / (420 * L), z / (420 * L), seed + 713, 2) - 0.5f) * 90;
+            b += j * nearShore * k.coast_jag;
+        }
+    }
+    // shelves: a calm coast (a continent's edge inside its plate) has a wide shallow shelf before the deep sea;
+    // an active one (with a trench offshore) drops steeply
+    if (b < 0 && k.shelf > 0) {
+        float calm = (1 - smoothstepf(0.0f, 0.3f, t.trench)) * k.shelf;
+        float sh = b > -110 ? b * 0.27f : std::max(b, -29.7f + (b + 110) * 2.2f);
+        b = lerpf(b, sh, calm);
+        if (b > -1 && b < 0) b = -1;
     }
     // seaways: narrow winding straits through low land, so the seas join up (straits, sounds, inland channels)
-    if (k.seaways > 0 && b < 70) {
+    if (k.seaways > 0 && b < 70 && b > -45) {
         float ss = 5000.0f * k.world_scale;
         float sx = x + (fbm(x / (ss * 0.5f), z / (ss * 0.5f), seed + 56, 2) - 0.5f) * ss * 0.4f;
         float f = std::fabs(fbm(sx / ss, z / ss, seed + 55, 3) - 0.5f);
         float w = 0.025f + 0.025f * vnoise(x / (ss * 0.6f), z / (ss * 0.6f), seed + 57);
-        b -= smoothstepf(w, w * 0.3f, f) * smoothstepf(70, 15, b) * 80 * k.seaways;  // (only low coastal land: it joins seas, not inland ponds)
+        b -= smoothstepf(w, w * 0.3f, f) * smoothstepf(70, 15, b) * smoothstepf(-45, -15, b) * 80 * k.seaways;  // (only low coastal land: it joins seas, not inland ponds)
     }
+    // broad tilt of the interiors: raised plateaus in some, low basins in others (well inland only)
+    b += (fbm(x / (14000 * L), z / (14000 * L), seed + 715, 2) - 0.5f) * 2 * k.interior_tilt * smoothstepf(10, 70, b);
     if (b > k.lowland_cap) b = k.lowland_cap + (b - k.lowland_cap) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     return b;
 }

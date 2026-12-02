@@ -1,2 +1,2 @@
-LATEST: 71% ocean (like Earth): one world ocean, separate continents and island chains.
-Play: new world, fly high (F6) and look out over the coast and sea.
+LATEST: coasts: ragged shores (bays, headlands, islets), wide shallow shelves off calm coasts, plateaus and basins inland.
+Play: new world, fly high (F6) along a coast.

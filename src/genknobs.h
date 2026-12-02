@@ -12,6 +12,9 @@
     K(cont_scale, 5000.0f, 2500.0f, 10000.0f)  /* coast/inland-sea noise size */                           \
     K(cont_warp, 4000.0f, 0.0f, 8000.0f)       /* how much coasts are bent out of round */            \
     K(seaways, 1.0f, 0.0f, 2.0f)               /* straits joining the seas through low land */        \
+    K(coast_jag, 1.0f, 0.0f, 2.0f)            /* raggedness of coastlines: bays, headlands, inlets */\
+    K(shelf, 1.0f, 0.0f, 1.0f)                /* wide shallow shelves off calm coasts */\
+    K(interior_tilt, 45.0f, 0.0f, 120.0f)     /* plateaus and basins across continent interiors */\
     K(lowland_cap, 40.0f, 20.0f, 80.0f)        /* interiors flatten above this height */              \
     /* world scale */                                                                                  \
     K(world_scale, 0.5f, 0.25f, 1.0f)          /* horizontal size of everything big (1 = original, 0.5 = half): plates,\
