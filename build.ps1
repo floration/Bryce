@@ -64,10 +64,13 @@ foreach ($s in $srcs) {
 }
 RunAll $jobs
 
-# link (only when something changed)
+# link (when an object file is newer than the game, or there is no game yet)
 $exe = 'build\Bryce.exe'
 $objs = $srcs | ForEach-Object { "build\obj\$_.o" }
-if ($jobs.Count -gt 0 -or -not (Test-Path $exe)) {
+$stale = -not (Test-Path $exe)
+if (-not $stale) { $exeTime = (Get-Item $exe).LastWriteTimeUtc; foreach ($o in $objs) { if ((Get-Item $o).LastWriteTimeUtc -gt $exeTime) { $stale = $true } } }
+if ($jobs.Count -gt 0 -or $stale) {
+    if (Get-Process Bryce -ErrorAction SilentlyContinue) { Write-Host 'FAILED: Bryce is running; close the game and build again'; exit 1 }
     & g++ @objs -o $exe -mwindows -static "-L$sdk\Lib" -lvulkan-1 -lgdi32 -luser32 -lwinmm
     if ($LASTEXITCODE -ne 0) { Write-Host 'FAILED: link'; exit 1 }
 }
