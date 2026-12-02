@@ -1,2 +1,2 @@
-LATEST: coasts: ragged shores (bays, headlands, islets), wide shallow shelves off calm coasts, plateaus and basins inland.
-Play: new world, fly high (F6) along a coast.
+LATEST: jagged coasts with islets, peninsulas and capes along plate edges; seamounts, mid-ocean ridges, sandbars and barrier islands.
+Play: new world, fly (F6) along a coast and over the shallows.

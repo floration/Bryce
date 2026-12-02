@@ -13,6 +13,9 @@
     K(cont_warp, 4000.0f, 0.0f, 8000.0f)       /* how much coasts are bent out of round */            \
     K(seaways, 1.0f, 0.0f, 2.0f)               /* straits joining the seas through low land */        \
     K(coast_jag, 1.0f, 0.0f, 2.0f)            /* raggedness of coastlines: bays, headlands, inlets */\
+    K(coast_features, 1.0f, 0.0f, 2.0f)       /* offshore islets, peninsulas, capes and island chains along plate edges */\
+    K(seamounts, 1.0f, 0.0f, 2.0f)            /* underwater mountains on the deep floor */\
+    K(sandbars, 1.0f, 0.0f, 2.0f)             /* sandbars and barrier islands along calm coasts */\
     K(shelf, 1.0f, 0.0f, 1.0f)                /* wide shallow shelves off calm coasts */\
     K(interior_tilt, 45.0f, 0.0f, 120.0f)     /* plateaus and basins across continent interiors */\
     K(lowland_cap, 40.0f, 20.0f, 80.0f)        /* interiors flatten above this height */              \

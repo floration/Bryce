@@ -108,7 +108,13 @@ Gen::Tect Gen::tect(float x, float z) const {
     ex /= el; ez /= el;
     // crust: a plate that carries continents has them where the continent noise stands above its threshold;
     // the rest of it is ocean floor (so many coasts lie inside a plate: calm, with a wide shelf)
-    const float cn = contNoise(*this, ox, oz, 3, k.crust_scale);  // (broad: crust comes in big pieces)
+    // (the crust's edge is bent hard at several scales, so continents get ragged outlines: gulfs, peninsulas, capes)
+    const float L = k.world_scale;
+    float qx = ox + ((fbm(ox / (7000 * L), oz / (7000 * L), seed + 741, 3) - 0.5f) * 6000 +
+                     (fbm(ox / (1800 * L), oz / (1800 * L), seed + 743, 2) - 0.5f) * 1400) * L * k.coast_jag;
+    float qz = oz + ((fbm(ox / (7000 * L) + 4.4f, oz / (7000 * L), seed + 742, 3) - 0.5f) * 6000 +
+                     (fbm(ox / (1800 * L) + 2.2f, oz / (1800 * L), seed + 744, 2) - 0.5f) * 1400) * L * k.coast_jag;
+    const float cn = contNoise(*this, qx, qz, 4, k.crust_scale);  // (broad: crust comes in big pieces)
     auto crust = [&](int i, int j) {
         // continents cluster: neighbouring plates tend to share (a broad noise over the plate grid), so land comes
         // as big continents and island chains in one world ocean rather than land rings around lakes of sea
@@ -204,12 +210,38 @@ float Gen::landBase(float x, float z) const {
     // ragged coasts: near sea level the shore is pushed in and out at a few scales (bays, headlands, peninsulas,
     // inlets and offshore islets), so coastlines are not smooth curves
     if (k.coast_jag > 0) {
-        float nearShore = smoothstepf(170, 10, std::fabs(b));
+        float nearShore = smoothstepf(260, 20, std::fabs(b));
         if (nearShore > 0) {
             float jx = x + (fbm(x / (2500 * L), z / (2500 * L), seed + 711, 2) - 0.5f) * 1500 * L;
-            float j = (fbm(jx / (1800 * L), z / (1800 * L), seed + 712, 3) - 0.5f) * 260 +
-                      (fbm(x / (420 * L), z / (420 * L), seed + 713, 2) - 0.5f) * 90;
+            float jz = z + (fbm(x / (2500 * L) + 3.3f, z / (2500 * L), seed + 714, 2) - 0.5f) * 1500 * L;
+            float rg = 1 - std::fabs(fbm(jx / (900 * L), jz / (900 * L), seed + 716, 3) - 0.5f) * 2;  // (ridged: sharp capes and coves)
+            // how ragged varies by stretch of coast: some smooth sandy bights, some shattered rocky shores
+            float wild = 0.4f + 1.2f * fbm(x / (12000 * L), z / (12000 * L), seed + 717, 2);
+            float j = ((fbm(jx / (4000 * L), jz / (4000 * L), seed + 718, 2) - 0.5f) * 420 +
+                       (fbm(jx / (1800 * L), jz / (1800 * L), seed + 712, 3) - 0.5f) * 220 +
+                       (rg - 0.6f) * 140 + (fbm(x / (300 * L), z / (300 * L), seed + 713, 2) - 0.5f) * 80) * wild;
             b += j * nearShore * k.coast_jag;
+        }
+    }
+    // features off the coast, on the shelf and shallow sea:
+    //  - islands and islets scattered offshore
+    //  - peninsulas: long fingers of land running out to sea along noise lines, in random directions
+    //  - along a plate edge near the coast: capes and island chains that follow the edge
+    if (b > -260 && b < 40 && k.coast_features > 0) {
+        float cf = k.coast_features;
+        float off = smoothstepf(-260, -120, b) * smoothstepf(40, 0, b);  // (the sea near land)
+        if (off > 0) {
+            float isl = smoothstepf(0.64f, 0.76f, fbm(x / (700 * L), z / (700 * L), seed + 721, 3));
+            isl *= smoothstepf(0.35f, 0.6f, fbm(x / (5000 * L), z / (5000 * L), seed + 722, 2));  // (in clusters)
+            float px = x + (fbm(x / (3000 * L), z / (3000 * L), seed + 723, 2) - 0.5f) * 2500 * L;
+            float pz = z + (fbm(x / (3000 * L) + 5.1f, z / (3000 * L), seed + 724, 2) - 0.5f) * 2500 * L;
+            float line = 1 - std::fabs(fbm(px / (7000 * L), pz / (7000 * L), seed + 725, 2) - 0.5f) * 2;
+            float wid = 0.955f + 0.02f * vnoise(x / (1500 * L), z / (1500 * L), seed + 726);
+            float pen = smoothstepf(wid, wid + 0.02f, line) * smoothstepf(0.45f, 0.65f, fbm(x / (9000 * L), z / (9000 * L), seed + 727, 2));
+            float arc = smoothstepf(700 * L, 150 * L, t.edge) * smoothstepf(0.5f, 0.62f, fbm(x / (900 * L), z / (900 * L), seed + 728, 2)) *
+                        smoothstepf(0.4f, 0.6f, fbm(x / (8000 * L), z / (8000 * L), seed + 729, 2));
+            float up = std::max({isl, pen, arc}) * off * cf;
+            if (up > 0) b = std::max(b, lerpf(b, 12.0f + 25.0f * vnoise(x / (200 * L), z / (200 * L), seed + 730), std::min(1.0f, up)));
         }
     }
     // shelves: a calm coast (a continent's edge inside its plate) has a wide shallow shelf before the deep sea;
@@ -219,6 +251,29 @@ float Gen::landBase(float x, float z) const {
         float sh = b > -110 ? b * 0.27f : std::max(b, -29.7f + (b + 110) * 2.2f);
         b = lerpf(b, sh, calm);
         if (b > -1 && b < 0) b = -1;
+    }
+    if (b < -60 && k.seamounts > 0) {
+        // seamounts: lone underwater mountains on the deep floor, a few nearly reaching the surface
+        float C = 2600 * L;
+        int ci = (int)std::floor(x / C), cj = (int)std::floor(z / C);
+        for (int dj = -1; dj <= 1; dj++)
+            for (int di = -1; di <= 1; di++) {
+                int i = ci + di, j = cj + dj;
+                if (rnd(i, j, seed + 751) > 0.35f * k.seamounts) continue;
+                float sx = (i + rnd(i, j, seed + 752)) * C, sz = (j + rnd(i, j, seed + 753)) * C;
+                float r = (300 + 700 * rnd(i, j, seed + 754)) * L * 2, hgt = 60 + 170 * rnd(i, j, seed + 755);
+                float d = std::sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz)) / r;
+                if (d < 1) b = std::max(b, std::min(-8.0f, b + hgt * (1 - d * d) * (1 - d * d)));
+            }
+    }
+    if (b < -40 && t.rift > 0) b += t.rift * 70;  // (where ocean plates part: a mid-ocean ridge stands up from the floor)
+    if (b > -22 && b < -2 && k.sandbars > 0) {
+        // sandbars and barrier islands: long thin shoals running along calm coasts, some just breaking the surface
+        float calm = 1 - smoothstepf(0.0f, 0.3f, t.trench);
+        float sx = x + (fbm(x / (1200 * L), z / (1200 * L), seed + 761, 2) - 0.5f) * 900 * L;
+        float line = 1 - std::fabs(fbm(sx / (2200 * L), z / (2200 * L), seed + 762, 2) - 0.5f) * 2;
+        float bar = smoothstepf(0.965f, 0.99f, line) * smoothstepf(0.45f, 0.6f, fbm(x / (6000 * L), z / (6000 * L), seed + 763, 2));
+        b = lerpf(b, 1.5f + 2.5f * vnoise(x / (90 * L), z / (90 * L), seed + 764), bar * calm * k.sandbars);
     }
     // seaways: narrow winding straits through low land, so the seas join up (straits, sounds, inland channels)
     if (k.seaways > 0 && b < 70 && b > -45) {
