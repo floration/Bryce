@@ -306,11 +306,11 @@ static float coneAt(const Gen& g, float x, float z, bool* crater) {
     float dx = x - c.x, dz = z - c.z;
     float d = std::sqrt(dx * dx + dz * dz) + (fbm(x / 60.0f, z / 60.0f, g.seed + 634, 2) - 0.5f) * 40;
     if (d >= c.r) return 0;
-    float rc = c.r * 0.09f;
+    float rc = c.r * 0.12f;
     float rim = c.h * std::pow(1 - rc / c.r, 1.4f);
     if (d < rc) {  // the crater: a bowl to a flat lava floor
         if (crater) *crater = d < rc * 0.8f;
-        return std::max(rim - 45, rim - 45 * (1 - d / rc) * 3);
+        return std::max(rim - 70, rim - 70 * (1 - d / rc) * 3);
     }
     // the flanks, with lava-carved ribs
     float rib = 1 - std::fabs(2 * fbm(std::atan2(dz, dx) * 6.0f, d / 120.0f, g.seed + 635, 2) - 1);
@@ -323,6 +323,13 @@ static uint8_t volcSurface(const Gen& g, int x, int z, int h, bool wet, bool sho
     bool crater;
     coneAt(g, (float)x, (float)z, &crater);
     if (crater) return B_LAVA;
+    if (coneAt(g, (float)x, (float)z) > 30 && !wet) {
+        // a cone's flanks: black basalt and old lava streaks running down it, some glowing near the top
+        float c = coneAt(g, (float)x, (float)z);
+        float streak = vnoise(x / 9.0f, z / 9.0f, g.seed + 645) * 0.6f + vnoise(x / 40.0f, z / 40.0f, g.seed + 646) * 0.4f;
+        if (c > 300 && streak < 0.16f) return B_LAVA;
+        if (streak < 0.62f) return B_BASALT;
+    }
     if (shore || (wet && h > SEA - 4)) return v > 0.45f ? B_BLACK_SAND : 0;
     if (wet) return 0;
     // lava flows: winding tongues along noise contours, where volcanism is high
@@ -476,9 +483,12 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     if (rnd(cx, cz, g.seed + 121) < g.k.sinkhole_chance) {
         float sx = cx * 160 + 24 + rnd(cx, cz, g.seed + 122) * 112, sz = cz * 160 + 24 + rnd(cx, cz, g.seed + 123) * 112;
         float rad = 4 + 7 * rnd(cx, cz, g.seed + 124);
-        float dd = std::sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz)) + (vnoise(x / 3.0f, z / 3.0f, g.seed + 125) - 0.5f) * 2.0f;
-        if (dd < rad + 1.5f && base > SEA + 4) {
+        float dd = std::sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz)) + (vnoise(x / 3.0f, z / 3.0f, g.seed + 125) - 0.5f) * 2.0f +
+                   (vnoise(x / 9.0f, z / 9.0f, g.seed + 127) - 0.5f) * rad * 0.8f;  // ragged, not a perfect circle
+        if (dd < rad + 6 && base > SEA + 4) {
             float depth = 25 + 45 * rnd(cx, cz, g.seed + 126);
+            // a slumped funnel lip, then the shaft
+            base = lerpf(base, base - 6, smoothstepf(rad + 6, rad + 1, dd));
             base = lerpf(base, base - depth, smoothstepf(rad + 1.5f, rad, dd));
         }
     }
@@ -575,7 +585,7 @@ int Gen::waterTop(int x, int z, int ground) const {
 // temperate values around the start and released with distance.
 static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M) {
     const GenKnobs& K = g.k;
-    T = 0.5f + (fbm(x / K.temp_scale + 3.3f, z / K.temp_scale - 1.1f, g.seed + 201, 3) - 0.5f) * K.temp_amp;
+    T = 0.58f + (fbm(x / K.temp_scale + 3.3f, z / K.temp_scale - 1.1f, g.seed + 201, 3) - 0.5f) * K.temp_amp;
     M = 0.5f + (fbm(x / K.moist_scale - 7.0f, z / K.moist_scale + 2.0f, g.seed + 211, 3) - 0.5f) * K.moist_amp;
     T -= std::max(0.0f, h - 80) / K.temp_lapse;
 }
@@ -736,10 +746,12 @@ static SpawnSite spawnSite(const Gen& g) {
     static thread_local SpawnSite site;
     if (cached && cachedSeed == g.key()) return site;
     site = {0, 0, 3, 3};
-    // rings of points outward from 0,0; each one near a river steps to that river's bank
-    for (int ring = 0; ring < 160; ring++) {
+    // rings of points outward from 0,0; each one near a river steps to that river's bank. First pass: only
+    // where a mountain range stands within sight (1.5-4 km); if there is none, anywhere suitable.
+    bool done = false;
+    for (int pass = 0; pass < 2 && !done; pass++)
+    for (int ring = 0; ring < (pass ? 160 : 220); ring++) {
         int n = ring == 0 ? 1 : ring * 8;
-        bool done = false;
         for (int k = 0; k < n && !done; k++) {
             float a = k * 6.2831853f / n, rad = ring * 40.0f;
             float px = std::cos(a) * rad, pz = std::sin(a) * rad;
@@ -762,6 +774,13 @@ static SpawnSite spawnSite(const Gen& g) {
                 mx = std::max(mx, hh); mn = std::min(mn, hh);
             }
             if (mx - mn > 120) continue;
+            if (pass == 0) {
+                bool view = false;
+                for (int q = 0; q < 16 && !view; q++)
+                    for (float dr = 1500; dr <= 4000 && !view; dr += 500)
+                        if (g.height(bx + dr * std::cos(q * 0.3927f), bz + dr * std::sin(q * 0.3927f)) > 330) view = true;
+                if (!view) continue;
+            }
             // the clay: along the bank, at the water's edge on the same side
             float tx = -r.nz, tz = r.nx;
             Gen::River c = g.river(bx + tx * 7, bz + tz * 7);

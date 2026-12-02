@@ -56,12 +56,12 @@
     K(terrace_lo, 0.68f, 0.55f, 0.9f)          /* higher = fewer terraced districts */                \
     K(spire_chance, 0.13f, 0.0f, 0.3f)                                                                 \
     K(crag_lo, 0.87f, 0.80f, 0.97f)            /* higher = fewer crags */                             \
-    K(sinkhole_chance, 0.2f, 0.0f, 0.4f)                                                               \
+    K(sinkhole_chance, 0.07f, 0.0f, 0.4f)                                                               \
     K(ravine_lo, 0.55f, 0.40f, 0.80f)          /* higher = fewer ravines */                           \
     K(fjords, 1.0f, 0.0f, 1.0f)                                                                        \
     /* climate */                                                                                      \
     K(temp_scale, 5200.0f, 2500.0f, 10000.0f)                                                          \
-    K(temp_amp, 2.4f, 1.0f, 3.5f)                                                                      \
+    K(temp_amp, 1.7f, 1.0f, 3.5f)                                                                      \
     K(moist_scale, 3800.0f, 2000.0f, 8000.0f)                                                          \
     K(moist_amp, 2.4f, 1.0f, 3.5f)                                                                     \
     K(temp_lapse, 900.0f, 500.0f, 1500.0f)     /* blocks of climb per unit of cooling */

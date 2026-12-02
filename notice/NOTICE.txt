@@ -1,8 +1,8 @@
-LATEST: world-gen fixes after v8
+LATEST: world-gen v10
 
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world)
 
-- Volcanoes are real cones now (were clipped into giant pits); rivers no longer cut through them.
-- Hoodoo spike fields are a rare find (about 0.1% of land), scattered instead of on a grid; never at spawn.
-- Plate edges are softer: trenches lie just offshore, ranges fade out where three plates meet.
-- More plate edges raise mountains. Knob: hoodoo_lo (higher = rarer hoodoos).
+- Spawn now prefers a river bank with a mountain range in view (1.5-4 km away).
+- Milder climate swings: less tundra and desert, more temperate land; fewer hard snow ovals.
+- Volcanoes: wider lava crater, black basalt and old lava streaks down the flanks.
+- Sinkholes rarer, ragged with a slumped lip instead of perfect round shafts.
