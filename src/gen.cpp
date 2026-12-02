@@ -2028,7 +2028,7 @@ static const DepDef DEP[DK_COUNT] = {
     /* phosphorite   */ {DS_LENS, DH_STRATA, DD_ALL, 1024, 0.35f, 12, 120, 25, 100, 12, 60, 1, 8},
     /* fluorite vein */ {DS_VEIN, DH_ANY, DD_PBZN, 640, 0.4f, 14, 140, 14, 70, 20, 50, 1, 6},
     /* native sulfur */ {DS_LENS, DH_ANY, DD_VOLC, 768, 0.35f, 0, 80, 6, 32, 4, 20, 1, 8},
-    /* kimberlite    */ {DS_PIPE, DH_ANY, DD_KIMB, 1024, 0.3f, 10, 60, 10, 34, 180, 600, 0, 0},
+    /* kimberlite    */ {DS_PIPE, DH_ANY, DD_KIMB, 1024, 0.3f, 10, 60, 10, 34, 300, 2600, 0, 0},  // (roots reach far down)
     /* oil reservoir */ {DS_LENS, DH_ANY, DD_FUEL, 1024, 0.55f, 200, 1800, 120, 380, 80, 240, 10, 40},
     /* gas reservoir */ {DS_LENS, DH_ANY, DD_FUEL, 1024, 0.35f, 250, 1800, 120, 400, 80, 260, 10, 45},
     /* brine         */ {DS_LENS, DH_ANY, DD_EVAP, 1024, 0.5f, 200, 1800, 120, 400, 80, 260, 10, 40},
@@ -3451,7 +3451,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             float vv = volcAt(*this, (float)wx, (float)wz);
             int coneBase = vcNear ? h - (int)coneAt(*this, (float)wx, (float)wz) : YMAX;
             float vTilt = vcNear ? (fbm(wx / 60.0f, wz / 60.0f, seed + 661, 2) - 0.5f) * 30 : 0;
-            int lavaY = YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8;  // (molten rock only under volcanic country)
+            int lavaY = vv < 0.3f ? YFLOOR : YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8;  // (molten rock only under volcanic country)
             if (vv > 0.7f) lavaY = std::max(lavaY, h - CAVE_DEPTH + (int)((vv - 0.7f) / 0.3f * 110));
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
