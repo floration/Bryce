@@ -102,8 +102,9 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     float up = smoothstepf(0.36f, 0.52f, hills);
     if (up > 0) r += (1 - std::fabs(2 * fbm(x / 60.0f, z / 60.0f, g.seed + 93, 2) - 1)) * 14 * up * lerpf(0.4f, 1.0f, far);
     // terraces: in some districts the slopes step into benches and sheer risers (cliffs that show the strata)
-    float tm = std::max(smoothstepf(0.5f, 0.62f, vnoise(x / 700.0f, z / 700.0f, g.seed + 95)),
-                        0.8f * smoothstepf(0.45f, 0.6f, vnoise(x / 400.0f, z / 400.0f, g.seed + 94)) * smoothstepf(150, 350, r)) * far;
+    // (uncommon: a district here and there, not the whole country)
+    float tm = std::max(smoothstepf(0.68f, 0.76f, vnoise(x / 700.0f, z / 700.0f, g.seed + 95)),
+                        0.6f * smoothstepf(0.66f, 0.76f, vnoise(x / 400.0f, z / 400.0f, g.seed + 94)) * smoothstepf(150, 350, r)) * far;
     if (tm > 0 && r > 2) {
         float step = 9 + 14 * vnoise(x / 300.0f, z / 300.0f, g.seed + 96);
         float t = r / step, f = t - std::floor(t);

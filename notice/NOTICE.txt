@@ -5,7 +5,7 @@ Quick start with the pottery stations and materials: build\Bryce.exe -pottery
 
 NEWEST: rougher, more dramatic terrain (away from the start valley, which stays gentle).
 - Mountains: spurs and gullies down their flanks, rough crags, and cliff bands, so their height reads.
-- Hills: ridged rough detail; some districts step into terraces with sheer rock risers.
+- Hills: ridged rough detail; an occasional district steps into terraces with sheer rock risers.
 - Crags and rock towers instead of the bald domes.
 - Ravines: narrow cuts 25-75 deep with sheer walls (try X 1205 Z -1545).
 - Fjords: sea inlets winding into coastal mountains (try X -1966 Z -792).
