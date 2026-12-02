@@ -297,6 +297,7 @@ vec3 applyFog(vec3 col, vec3 wp) {
     float f = 1.0 - exp(-dist * density);
     float edge = smoothstep(u.cam.w * 0.7, u.cam.w * 0.97, dist);
     f = max(f, edge);
+    if (f * mix(0.35, 1.0, u.lightInfo.y) < 0.004) return col;  // near: no haze worth the sky lookups
     // Haze is mostly the sky's horizon colour; towards the view limit it becomes the sky colour in that very
     // direction (hills above the horizon fade into blue sky, not into a grey band), so far land never ends in a cut-out.
     vec3 fogc = mix(fogColor(d), u.fogCol.rgb, 0.2);

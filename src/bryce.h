@@ -89,7 +89,7 @@ void pinboardTake();
 // ---------------- mesh.cpp ----------------
 void meshChunks(int budget);        // build meshes for dirty chunks near the player
 void freeAllMeshes();
-void collectChunkSlots(std::vector<int>& out);
+void collectChunkSlots(std::vector<int>& out, std::vector<int>& cut);  // chunk meshes in view, nearest first
 void drawModels();                  // stations, drops, held item, break overlay, water
 // ---------------- ui.cpp ----------------
 void drawUI(float dt);

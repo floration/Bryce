@@ -110,7 +110,7 @@ struct Renderer {
     // Terrain chunk meshes: quads (4 vertices each), one buffer per chunk; freeing is deferred until the GPU is done.
     int uploadTerrain(const Vertex* v, uint32_t vertCount);
     void releaseTerrain(int id);
-    void render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& shadowSlots, DrawLists& dl);
+    void render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& cutSlots, const std::vector<int>& shadowSlots, DrawLists& dl);
 
     // internals
     HWND hwnd{};
@@ -137,7 +137,7 @@ struct Renderer {
     VkRenderPass renderPass{};
     VkDescriptorSetLayout dsl{};
     VkPipelineLayout layout{};
-    VkPipeline pTerrain{}, pObj{}, pBlend{}, pSky{}, pHud{};
+    VkPipeline pTerrainCut{}, pTerrain{}, pObj{}, pBlend{}, pSky{}, pHud{};
     // shadow map
     VkImage shadowImg{};
     VkDeviceMemory shadowMem{};
@@ -193,7 +193,7 @@ struct Renderer {
     void destroySwapchain();
     void recreateSwapchain();
     VkShaderModule loadShader(const char* name);
-    VkPipeline makePipeline(const char* vs, const char* fs, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass = VK_NULL_HANDLE, bool cullBack = false);
+    VkPipeline makePipeline(const char* vs, const char* fs, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass = VK_NULL_HANDLE, bool cullBack = false, int cutout = 1);
     void createFont();
     void createMeshes();
 };

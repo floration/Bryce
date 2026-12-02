@@ -50,7 +50,8 @@ struct Chunk {
     int minGround = 0, maxTop = 0;  // generated range: lowest ground, highest ground/water/tree top
     bool edited = false;
     bool meshDirty = true;
-    int mesh = -1;               // renderer mesh id (owned by mesh.cpp), -1 none
+    int mesh = -1;               // renderer mesh id (owned by mesh.cpp), -1 none: solid faces
+    int meshCut = -1;            // plants and other cut-out sprites (drawn with a slower shader)
     void markDirty(int) { meshDirty = true; }  // (per section, should meshing ever go per section)
 };
 

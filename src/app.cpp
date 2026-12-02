@@ -218,16 +218,16 @@ static void frame(float dt) {
     U.params = {(float)g_time, under ? 0.08f : 0.0011f * (1.0f + 2.0f * g_rain), (float)R.width, (float)R.height};
     // scene
     DL.clear();
-    static std::vector<int> slots;
-    slots.clear();
-    collectChunkSlots(slots);
+    static std::vector<int> slots, cutSlots;
+    slots.clear(); cutSlots.clear();
+    collectChunkSlots(slots, cutSlots);
     drawModels();
     drawUI(dt);
     static std::vector<int> none;
     g_slotsDrawn = slots.size();
     LARGE_INTEGER a, b, f;
     QueryPerformanceCounter(&a);
-    R.render(U, slots, none, DL);
+    R.render(U, slots, cutSlots, none, DL);
     QueryPerformanceCounter(&b);
     QueryPerformanceFrequency(&f);
     g_profRender = (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart;

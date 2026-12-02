@@ -253,7 +253,8 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     pSky = makePipeline("sky.vert.spv", "sky_composite.frag.spv", 2, false, true, false);  // upsampled sky, only where nothing was drawn
     if (!skyPass) { createSkyTarget(); destroySkyTarget(); }  // window may start minimised: make sure the pass exists
     pSkyHalf = makePipeline("sky.vert.spv", "sky.frag.spv", 2, false, false, false, skyPass);
-    pTerrain = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true, VK_NULL_HANDLE, true);
+    pTerrain = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true, VK_NULL_HANDLE, true, 0);  // solid: early depth
+    pTerrainCut = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true, VK_NULL_HANDLE, true, 1);  // plants (cut-out)
     pObj = makePipeline("object.vert.spv", "lit.frag.spv", 1, false, true, true);
     pBlend = makePipeline("object.vert.spv", "lit.frag.spv", 1, true, true, false);
     pHud = makePipeline("hud.vert.spv", "hud.frag.spv", 3, true, false, false);
@@ -487,7 +488,7 @@ VkShaderModule Renderer::loadShader(const char* name) {
 }
 
 // kind: 0 terrain, 1 instanced object, 2 sky (no input), 3 hud
-VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass, bool cullBack) {
+VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int kind, bool blend, bool depthTest, bool depthWrite, VkRenderPass pass, bool cullBack, int cutout) {
     VkShaderModule vs = loadShader(vsName), fs = loadShader(fsName);
     VkPipelineShaderStageCreateInfo st[2]{};
     st[0].sType = st[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -497,6 +498,9 @@ VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int ki
     st[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     st[1].module = fs;
     st[1].pName = "main";
+    VkSpecializationMapEntry se{0, 0, sizeof(int)};
+    VkSpecializationInfo si{1, &se, sizeof(int), &cutout};
+    st[1].pSpecializationInfo = &si;  // lit.frag: CUTOUT (other shaders ignore it)
 
     std::vector<VkVertexInputBindingDescription> binds;
     std::vector<VkVertexInputAttributeDescription> attrs;
@@ -859,7 +863,7 @@ void Renderer::createMeshes() {
     memcpy(meshIB.map, mb.i.data(), mb.i.size() * 4);
 }
 
-void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& shadowSlots, DrawLists& dl) {
+void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& cutSlots, const std::vector<int>& shadowSlots, DrawLists& dl) {
     if (needResize || !swapchain) {
         needResize = false;
         recreateSwapchain();
@@ -991,6 +995,8 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     stamp(2);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pTerrain);
     drawTerrain(cmd, slots);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pTerrainCut);
+    drawTerrain(cmd, cutSlots);
     stamp(3);
 
     VkBuffer vbs[2] = {meshVB.buf, F.inst.buf};
@@ -1138,7 +1144,7 @@ void Renderer::shutdown() {
     vkFreeMemory(device, fontMem, nullptr);
     vkDestroyDescriptorPool(device, dpool, nullptr);
     vkDestroyCommandPool(device, pool, nullptr);
-    for (VkPipeline p : {pTerrain, pObj, pBlend, pSky, pHud}) vkDestroyPipeline(device, p, nullptr);
+    for (VkPipeline p : {pTerrain, pTerrainCut, pObj, pBlend, pSky, pHud}) vkDestroyPipeline(device, p, nullptr);
     vkDestroyPipelineLayout(device, layout, nullptr);
     vkDestroyDescriptorSetLayout(device, dsl, nullptr);
     destroySwapchain();

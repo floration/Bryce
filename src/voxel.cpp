@@ -91,6 +91,7 @@ void VoxelWorld::unloadFar(int cx, int cz, int r, std::vector<int>& freed) {
         Chunk& c = *it->second;
         if (std::abs(c.cx - cx) <= r && std::abs(c.cz - cz) <= r) { ++it; continue; }
         if (c.mesh >= 0) { freed.push_back(c.mesh); c.mesh = -1; c.meshDirty = true; }
+        if (c.meshCut >= 0) { freed.push_back(c.meshCut); c.meshCut = -1; c.meshDirty = true; }
         if (!c.edited) { it = chunks.erase(it); continue; }
         for (auto& sc : c.sec) if (sc && !sc->edited) sc.reset();
         ++it;

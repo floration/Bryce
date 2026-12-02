@@ -10,6 +10,8 @@ layout(location = 5) in vec3 tuv;
 layout(location = 6) in vec3 lnrm;
 layout(set = 0, binding = 4) uniform sampler2D atlas;
 layout(location = 0) out vec4 o;
+// 0 for solid terrain: no discard anywhere in the shader, so the GPU can reject hidden pixels before shading them.
+layout(constant_id = 0) const int CUTOUT = 1;
 
 // 16x16 texel tiles in a 16x16-tile atlas; uv repeats every block (merged faces span several).
 vec4 tileTex(float tile, vec2 uv) {
@@ -34,7 +36,7 @@ void main() {
     float a = alpha, sky, blk, shade = 1.0;
     if (type == 2) {
         vec4 t = tileTex(tuv.z - 1.0, tuv.xy);
-        if (t.a < 0.5) discard;  // cut-out plants
+        if (CUTOUT != 0 && t.a < 0.5) discard;  // cut-out plants
         base = pow(max(wc, vec3(0.0)), vec3(1.5)) * texLinear(t.rgb);  // softer face shade than full display terms
         sky = wn.x; blk = wn.y;  // face shade is already in the vertex colour
     } else {
@@ -49,7 +51,7 @@ void main() {
             float tile = float(type - 100);
             if (an.y > 0.5 && mat.x > 0.5) tile = mat.x - 1.0;
             vec4 t = tileTex(tile, uv);
-            if (t.a < 0.5) discard;
+            if (CUTOUT != 0 && t.a < 0.5) discard;
             base *= texLinear(t.rgb);
         }
     }

@@ -23,7 +23,8 @@ static const int PW = CS + 2, PH = SH + 2;  // padded grid: one cell all round
 static inline int pidx(int x, int y, int z) { return (y * PW + z) * PW + x; }
 
 static std::vector<uint8_t> T, OPQ, EMIT, SKY, BLK;
-static std::vector<Vertex> V;
+static std::vector<Vertex> VS, VC;  // solid faces, cut-out sprites
+static std::vector<Vertex>* V = &VS;
 
 static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int tile, float uw, float vh, bool flipUV = false) {
     Vertex q[4];
@@ -37,7 +38,7 @@ static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int 
         q[i].r = q[i].g = q[i].b = shade;
         q[i].u = us[i]; q[i].v = vs[i]; q[i].tile = (float)tile + 1;
     }
-    V.insert(V.end(), q, q + 4);
+    V->insert(V->end(), q, q + 4);
 }
 
 static inline int faceTile(uint8_t b, int dir) {
@@ -186,9 +187,11 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 int li = pidx(x + 1, y, z + 1);
                 uint8_t b = T[li];
                 if (b == B_AIR) continue;
+                V = &VS;
                 Shape sh = BLOCKS[b].shape;
                 float sky = SKY[li] / 15.0f, blk = BLK[li] / 15.0f;
                 float X = (float)(ox + x), Y = (float)(oy + y), Z = (float)(oz + z);
+                if (sh == SH_CROSS || sh == SH_FLAT) V = &VC;
                 if (sh == SH_CROSS) {
                     int tile = BLOCKS[b].side;
                     float h = b == B_REEDS ? 1.4f : 0.9f, e = 0.15f;
@@ -245,12 +248,15 @@ static void buildChunk(Chunk& c) {
     d.water.clear();
     d.models.clear();
     d.minY = YMAX + 1; d.maxY = YMIN;
-    V.clear();
+    VS.clear(); VC.clear(); V = &VS;
     for (int s = 0; s < NSEC; s++)
         if (cand[s] && !sectionHidden(c, s, side)) buildSection(c, s, nb, d);
     if (d.minY > d.maxY) d.minY = d.maxY = 0;
+    V = &VS;
     if (c.mesh >= 0) R.releaseTerrain(c.mesh);
-    c.mesh = V.empty() ? -1 : R.uploadTerrain(V.data(), (uint32_t)V.size());
+    if (c.meshCut >= 0) R.releaseTerrain(c.meshCut);
+    c.mesh = VS.empty() ? -1 : R.uploadTerrain(VS.data(), (uint32_t)VS.size());
+    c.meshCut = VC.empty() ? -1 : R.uploadTerrain(VC.data(), (uint32_t)VC.size());
     c.meshDirty = false;
 }
 
@@ -284,22 +290,24 @@ void meshChunks(int budget) {
 }
 
 void freeAllMeshes() {
-    for (auto& kv : W.chunks)
+    for (auto& kv : W.chunks) {
         if (kv.second->mesh >= 0) { R.releaseTerrain(kv.second->mesh); kv.second->mesh = -1; kv.second->meshDirty = true; }
+        if (kv.second->meshCut >= 0) { R.releaseTerrain(kv.second->meshCut); kv.second->meshCut = -1; kv.second->meshDirty = true; }
+    }
     g_draw.clear();
 }
 
 // Chunks in view, nearest first (so the depth test rejects most hidden pixels before they are shaded).
 // The test is against the chunk's box, not a sphere: tall mountain chunks are much taller than wide.
-void collectChunkSlots(std::vector<int>& out) {
+void collectChunkSlots(std::vector<int>& out, std::vector<int>& cut) {
     Frustum F;
     F.fromVP(g_VP);
-    static std::vector<std::pair<float, int>> vis;
+    static std::vector<std::pair<float, Chunk*>> vis;
     vis.clear();
     for (auto& kv : g_draw) {
         int cx = (int)(kv.first >> 32), cz = (int)(int32_t)(kv.first & 0xFFFFFFFF);
         Chunk* c = W.chunk(cx, cz, false);
-        if (!c || c->mesh < 0) continue;
+        if (!c || (c->mesh < 0 && c->meshCut < 0)) continue;
         v3 mn{(float)cx * CS, (float)kv.second.minY, (float)cz * CS}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
         bool in = true;
         for (auto& q : F.p) {  // the box corner furthest along the plane normal must be inside
@@ -310,10 +318,13 @@ void collectChunkSlots(std::vector<int>& out) {
         float dx = std::max(mn.x - g_eye.x, std::max(0.0f, g_eye.x - mx.x));
         float dy = std::max(mn.y - g_eye.y, std::max(0.0f, g_eye.y - mx.y));
         float dz = std::max(mn.z - g_eye.z, std::max(0.0f, g_eye.z - mx.z));
-        vis.push_back({dx * dx + dy * dy + dz * dz, c->mesh});
+        vis.push_back({dx * dx + dy * dy + dz * dz, c});
     }
-    std::sort(vis.begin(), vis.end());
-    for (auto& v : vis) out.push_back(v.second);
+    std::sort(vis.begin(), vis.end(), [](const std::pair<float, Chunk*>& a, const std::pair<float, Chunk*>& b) { return a.first < b.first; });
+    for (auto& v : vis) {
+        if (v.second->mesh >= 0) out.push_back(v.second->mesh);
+        if (v.second->meshCut >= 0 && v.first < 96.0f * 96.0f) cut.push_back(v.second->meshCut);  // plants are left out beyond 96 blocks
+    }
 }
 
 // ---------------- objects ----------------
