@@ -24,7 +24,7 @@ foreach ($line in $list) {
     foreach ($s in $shots) {
         $raw = "$env:TEMP\bryce_biome_$($name)_$($s.k).bmp"  # (one file each: the loaded image keeps it locked)
         if (Test-Path $raw) { Remove-Item $raw }
-        Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($s.a)" -Wait
+        Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($s.a) -tod 0.35 -frames 120000" -Wait
         if (Test-Path $raw) { $imgs += [System.Drawing.Image]::FromFile($raw) } else { $imgs += $null }
     }
     $rows += , @($name, $x, $z, $y, $imgs)

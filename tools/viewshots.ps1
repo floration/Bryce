@@ -18,9 +18,9 @@ $views = @(
 foreach ($v in $views) {
     $raw = "$env:TEMP\bryce_$($v.n).bmp"
     if (Test-Path $raw) { Remove-Item $raw }
-    $p = Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($v.a)" -PassThru -Wait
+    $p = Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($v.a) -tod 0.35 -frames 120000" -PassThru -Wait
     if (-not (Test-Path $raw)) {  # (retry once: a run can exit early on a slow start)
-        $p = Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($v.a)" -PassThru -Wait
+        $p = Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($v.a) -tod 0.35 -frames 120000" -PassThru -Wait
     }
     if (Test-Path $raw) {
         $img = [System.Drawing.Image]::FromFile($raw)

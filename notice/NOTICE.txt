@@ -1,2 +1,2 @@
-LATEST: one world ocean (about 62% sea) with continents 30-100 km across; you start on the biggest land near the middle.
-Play: new world, fly high (F6) and look out over the coast and sea.
+LATEST: the world is 2,000,000 blocks across with an edge at ±1,000,000 (positions in double precision), and distant terrain now reaches 8192 chunks (131 km).
+Play: fly (F6), press F5 to jump to the east edge, walk and build there, fly into the edge wall, F5 to go back; fly high over an ocean to see the far shore.
