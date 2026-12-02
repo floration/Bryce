@@ -226,7 +226,7 @@ static void cubeFaces(int x, int y, int z, int ox, int oy, int oz, uint8_t b, in
 
 static bool g_keepLight = true;
 static bool g_deep = false;  // mesh the caves under this chunk too
-constexpr int DEEP_RING = 12;
+constexpr int DEEP_RING = 12, DEEP_SECS = 3, DEEP_NONE = -1000;
 static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     int ox = c.cx * CS, oz = c.cz * CS, oy = secY0(s) - 1;
     // blocks: this section and a one-block border from the neighbours (above, below and around)
@@ -367,9 +367,18 @@ static void buildChunk(Chunk& c) {
     }
     // Near the player, the caves under the ground too (down to CAVE_DEPTH), within the view sphere.
     c.meshDeep = g_deep;
-    if (g_deep)
-        for (int s = std::max(0, secOf(std::max(YMIN, lowG - CAVE_DEPTH - 1))); s < lo; s++)
+    c.deepSec = DEEP_NONE;
+    if (g_deep) {
+        int sd = std::max(0, secOf(std::max(YMIN, lowG - CAVE_DEPTH - 1)));
+        for (int s = sd; s < lo; s++)
             if (std::abs(secY0(s) + SH / 2 - py) <= reachY + SH / 2) cand[s] = true;
+        // deeper still (the deep caverns): the sections around the player when they are down there
+        int ps = secOf(std::max(YMIN, std::min(YMAX, py)));
+        if (ps - DEEP_SECS < sd) {
+            c.deepSec = ps;
+            for (int s = std::max(0, ps - DEEP_SECS); s <= std::min(sd - 1, ps + DEEP_SECS); s++) cand[s] = true;
+        }
+    }
     ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
     d.c = &c;
     d.secs.clear();
@@ -430,7 +439,12 @@ bool meshChunks(float budgetMs) {
                     if (std::max(std::abs(dx), std::abs(dz)) != ring) continue;
                     if (dx * dx + dz * dz > r * r) continue;  // round: the full-detail area is a sphere
                     Chunk* c = W.chunk(pcx + dx, pcz + dz);
-                    if (!c->meshDirty && (pass == 0 || ring > DEEP_RING || c->meshDeep)) continue;
+                    bool deepStale = false;  // (down among the deep caverns, the sections meshed follow the player)
+                    if (pass == 1 && ring <= DEEP_RING && c->meshDeep) {
+                        bool down = psy - DEEP_SECS < secOf(std::max(YMIN, c->minGround - CAVE_DEPTH - 1));
+                        deepStale = down && std::abs(psy - c->deepSec) > 1;
+                    }
+                    if (!c->meshDirty && !deepStale && (pass == 0 || ring > DEEP_RING || c->meshDeep)) continue;
                     g_keepLight = ring <= 6;
                     g_deep = ring <= DEEP_RING && (pass == 1 || c->meshDeep);  // (an edit keeps the caves)
                     buildChunk(*c);

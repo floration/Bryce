@@ -88,21 +88,83 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         rid = rid * rid;
         float mount = u * rid * 640;                                                  // ranges +300..550, large ones to +750
         mount += smoothstepf(0.74f, 0.84f, upliftAt(g, x, z)) * rid * rid * 330;     // rare great summits, +800..930
+        // erosion: spurs and gullies down the flanks (ridged noise, stronger higher up), and rough crags, so a
+        // mountainside isn't one smooth slope and its height reads
+        float gul = 1 - std::fabs(2 * fbm(wx / 150.0f, wz / 150.0f, g.seed + 83, 3) - 1);
+        float rough = 1 - std::fabs(2 * fbm(x / 38.0f, z / 38.0f, g.seed + 85, 2) - 1);
+        mount *= 0.72f + 0.42f * gul * gul;
+        mount += rough * rough * 34 * smoothstepf(60, 300, mount);
         r += mount;
         if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
     }
-    // terrain variation: occasional rocky knobs
+    float far = smoothstepf(250, 600, std::sqrt(x * x + z * z));  // (the start keeps its gentle valley)
+    // rough uplands: ridged detail on the hills, so they aren't all smooth swells
+    float up = smoothstepf(0.36f, 0.52f, hills);
+    if (up > 0) r += (1 - std::fabs(2 * fbm(x / 60.0f, z / 60.0f, g.seed + 93, 2) - 1)) * 14 * up * lerpf(0.4f, 1.0f, far);
+    // terraces: in some districts the slopes step into benches and sheer risers (cliffs that show the strata)
+    float tm = std::max(smoothstepf(0.5f, 0.62f, vnoise(x / 700.0f, z / 700.0f, g.seed + 95)),
+                        0.8f * smoothstepf(0.45f, 0.6f, vnoise(x / 400.0f, z / 400.0f, g.seed + 94)) * smoothstepf(150, 350, r)) * far;
+    if (tm > 0 && r > 2) {
+        float step = 9 + 14 * vnoise(x / 300.0f, z / 300.0f, g.seed + 96);
+        float t = r / step, f = t - std::floor(t);
+        float rt = (std::floor(t) + smoothstepf(0.6f, 0.7f, f)) * step;
+        r = lerpf(r, rt, tm);
+    }
+    // crags: occasional steep-sided rock towers with jagged tops (rare spires in rough country)
     float knob = vnoise(x / 70.0f, z / 70.0f, g.seed + 91);
-    r += smoothstepf(0.86f, 0.97f, knob) * 24 * smoothstepf(0.4f, 0.6f, hills);
+    float crag = smoothstepf(0.87f, 0.9f, knob) * far;
+    if (crag > 0) r += crag * (16 + 26 * vnoise(x / 9.0f, z / 9.0f, g.seed + 92)) * smoothstepf(0.3f, 0.55f, hills + 0.15f * u);
     // the sea floor stays gentle: no peaks under water except islands where uplift is strong
     if (base < 0) r *= std::min(1.0f, smoothstepf(-60, 0, base) + u);
     return r;
 }
 
+// Cuts into the land: fjords (sea inlets winding into coastal mountains), ravines (narrow, sheer, tens of blocks
+// deep) and sinkholes (round shafts; below the sea they fill as pools). Away from the start.
+static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
+    float d = std::sqrt(x * x + z * z);
+    if (d < 500) return base;
+    // fjords: where the coast meets uplift, channels along a noise contour run in from the sea
+    float fjm = smoothstepf(100, 35, lb) * smoothstepf(0.42f, 0.58f, upliftAt(g, x, z)) * smoothstepf(1200, 2200, d);
+    if (fjm > 0) {
+        float wx = x + (fbm(x / 500.0f, z / 500.0f, g.seed + 113, 2) - 0.5f) * 400;
+        float wz = z + (fbm(x / 500.0f + 7.1f, z / 500.0f, g.seed + 114, 2) - 0.5f) * 400;
+        float dist = std::fabs(fbm(wx / 1100.0f, wz / 1100.0f, g.seed + 111, 3) - 0.5f);
+        float w = 0.012f + 0.012f * vnoise(x / 600.0f, z / 600.0f, g.seed + 112);
+        float in = smoothstepf(w, w * 0.55f, dist) * fjm;
+        if (in > 0) base = lerpf(base, std::min(base, -14.0f - 16.0f * vnoise(x / 80.0f, z / 80.0f, g.seed + 115)), in);
+    }
+    // ravines: rare districts, narrow cuts along a noise contour, sheer below a short sloping lip
+    float rv = smoothstepf(0.55f, 0.66f, vnoise(x / 1400.0f, z / 1400.0f, g.seed + 97)) * smoothstepf(500, 900, d);
+    if (rv > 0 && base > SEA + 6) {
+        float wx = x + (fbm(x / 200.0f, z / 200.0f, g.seed + 98, 2) - 0.5f) * 120;
+        float dist = std::fabs(fbm(wx / 420.0f, z / 420.0f, g.seed + 99, 2) - 0.5f);
+        const float w = 0.011f;
+        float cut = 0.85f * smoothstepf(w, w * 0.7f, dist) + 0.15f * smoothstepf(w * 2.2f, w, dist);
+        if (cut > 0) {
+            float depth = 24 + 50 * vnoise(x / 260.0f, z / 260.0f, g.seed + 100);
+            float floorY = std::max((float)SEA + 2, base - depth);
+            base = lerpf(base, floorY, cut * rv);
+        }
+    }
+    // sinkholes: about one in five 160-block cells has a round shaft 4-11 across, 25-70 deep
+    int cx = (int)std::floor(x / 160.0f), cz = (int)std::floor(z / 160.0f);
+    if (rnd(cx, cz, g.seed + 121) < 0.2f) {
+        float sx = cx * 160 + 24 + rnd(cx, cz, g.seed + 122) * 112, sz = cz * 160 + 24 + rnd(cx, cz, g.seed + 123) * 112;
+        float rad = 4 + 7 * rnd(cx, cz, g.seed + 124);
+        float dd = std::sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz)) + (vnoise(x / 3.0f, z / 3.0f, g.seed + 125) - 0.5f) * 2.0f;
+        if (dd < rad + 1.5f && base > SEA + 4) {
+            float depth = 25 + 45 * rnd(cx, cz, g.seed + 126);
+            base = lerpf(base, base - depth, smoothstepf(rad + 1.5f, rad, dd));
+        }
+    }
+    return base;
+}
+
 float Gen::height(float x, float z) const {
     float lb = landBase(x, z);
     float relief = reliefAt(*this, x, z, lb);
-    float base = lb + (fbm(x / 90.0f, z / 90.0f, seed) - 0.5f) * 22 + relief;
+    float base = cutsAt(*this, x, z, lb, lb + (fbm(x / 90.0f, z / 90.0f, seed) - 0.5f) * 22 + relief);
     float lvl = riverLevel(z);
     float d = std::fabs(x - riverX(z)), hw = riverHalfWidth(z, seed);
     if (d < hw) return lvl - 1.5f - (1 - d / hw) * 2.0f;
@@ -316,19 +378,23 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
 
 void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
-    int hs[CS + 2][CS + 2];
-    for (int z = -1; z <= CS; z++)
-        for (int x = -1; x <= CS; x++) hs[z + 1][x + 1] = std::max(YFLOOR + 8, std::min(YMAX - 40, surface(x0 + x, z0 + z)));
+    constexpr int P = 3;  // heights around the chunk too (slopes, and how far down the open side of a cliff goes)
+    int hs[CS + 2 * P][CS + 2 * P];
+    for (int z = -P; z < CS + P; z++)
+        for (int x = -P; x < CS + P; x++) hs[z + P][x + P] = std::max(YFLOOR + 8, std::min(YMAX - 40, surface(x0 + x, z0 + z)));
     int ckx, cky, ckz;
     clayBank(ckx, cky, ckz);
     c.minGround = YMAX; c.maxTop = YMIN;
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
             Chunk::Col& k = c.col[z * CS + x];
-            int wx = x0 + x, wz = z0 + z, h = hs[z + 1][x + 1];
+            int wx = x0 + x, wz = z0 + z, h = hs[z + P][x + P];
             int slope = 0;
             static const int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-            for (auto& dd : D) slope = std::max(slope, std::abs(hs[z + 1 + dd[1]][x + 1 + dd[0]] - h));
+            for (auto& dd : D) slope = std::max(slope, std::abs(hs[z + P + dd[1]][x + P + dd[0]] - h));
+            int lowN = h;
+            for (int dz = -P; dz <= P; dz++)
+                for (int dx = -P; dx <= P; dx++) lowN = std::min(lowN, hs[z + P + dz][x + P + dx]);
             int wt = waterTop(wx, wz, h);
             float d = std::fabs(wx - riverX((float)wz)), hw = riverHalfWidth((float)wz, seed);
             bool under = wt > h, shore = !under && h <= std::max((float)SEA, riverLevel((float)wz)) + 1 && (h <= SEA + 1 || d < hw + 32);
@@ -338,6 +404,7 @@ void Gen::column(Chunk& c) const {
             int bi = biome((float)wx, (float)wz, (float)h);
             k.ground = (int16_t)h; k.water = (int16_t)wt; k.top = top; k.sub = sub;
             k.soil = (uint8_t)soil;
+            k.lowN = (int16_t)lowN;
             k.clay = (uint8_t)clayDepthAt(*this, wx, wz, h, ckx, ckz);
             k.cover = B_AIR;
             if (!under) {
@@ -449,6 +516,42 @@ struct CaveField {
     }
 };
 
+// Deep caverns: below the ordinary caves, wider tunnels and big chambers, rarer, down to near the bedrock.
+struct DeepField {
+    static constexpr int NX = CS / 4 + 1, NY = SH / 4 + 1;
+    float a[NX][NY][NX], b[NX][NY][NX], room[NX][NY][NX];
+    bool any;  // could anything be open in this section (with margin)?
+    void build(const Gen& g, int x0, int y0, int z0) {
+        any = false;
+        for (int i = 0; i < NX; i++)
+            for (int j = 0; j < NY; j++)
+                for (int k = 0; k < NX; k++) {
+                    float x = (float)(x0 + i * 4), y = (float)(y0 + j * 4), z = (float)(z0 + k * 4);
+                    a[i][j][k] = vnoise3(x / 70.0f, y / 34.0f, z / 70.0f, g.seed + 521);
+                    b[i][j][k] = vnoise3(x / 70.0f - 9.7f, y / 34.0f, z / 70.0f + 3.3f, g.seed + 523);
+                    room[i][j][k] = vnoise3(x / 110.0f, y / 46.0f, z / 110.0f, g.seed + 527);
+                    float u = a[i][j][k] - 0.5f, v = b[i][j][k] - 0.5f;
+                    if (u * u + v * v < 0.1f * 0.1f || room[i][j][k] > 0.7f) any = true;
+                }
+    }
+    bool open(int lx, int ly, int lz, float fade) const {
+        float u = CaveField::at(a, lx, ly, lz) - 0.5f, v = CaveField::at(b, lx, ly, lz) - 0.5f;
+        float w = 0.05f * fade;
+        if (u * u + v * v < w * w) return true;
+        return CaveField::at(room, lx, ly, lz) > 0.83f - 0.07f * fade;
+    }
+};
+
+// Underground water: caves flood up to water tables in bands 96 blocks apart (each about 9 deep, tilting
+// gently across the land), where the band is active, so cave floors hold lakes and some passages are drowned.
+static bool inWaterTable(const Gen& g, int x, int y, int z, float off) {
+    float t = y + off + 96.0f * 1000;
+    float p = std::fmod(t, 96.0f);
+    if (p >= 9) return false;
+    int layer = (int)std::floor(t / 96.0f);
+    return vnoise(x / 300.0f, z / 300.0f, g.seed + 703 + layer * 7) > 0.38f;
+}
+
 void Gen::fill(const Chunk& c, int s, Section& out) const {
     int y0 = secY0(s), y1 = y0 + SH - 1;
     bool decoHere = false;
@@ -456,13 +559,17 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     out.b.clear();
     if (!decoHere) {
         if (y0 > c.maxTop) { out.uniform = B_AIR; return; }
-        if (y1 < c.minGround - CAVE_DEPTH - 40 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
     }
-    out.b.resize(CS * SH * CS);
     int x0 = c.cx * CS, z0 = c.cz * CS;
-    // caves reach this section at all?
     int maxG = c.minGround;
     for (auto& k : c.col) maxG = std::max(maxG, (int)k.ground);
+    // deep caverns reach this section? (from 120 under the ground to near the bedrock)
+    static thread_local DeepField df;
+    bool deep = y0 <= maxG - 120 && y1 > YFLOOR + 16;
+    if (deep) { df.build(*this, x0, y0, z0); deep = df.any; }
+    if (!decoHere && !deep && y1 < c.minGround - CAVE_DEPTH - 40 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
+    out.b.resize(CS * SH * CS);
+    // caves reach this section at all?
     bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
     static thread_local CaveField cf;
     if (caves) cf.build(*this, x0, y0, z0);
@@ -473,6 +580,9 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             int wx = x0 + x, wz = z0 + z;
             RockColumn rc = rockColumn(*this, wx, wz);
             bool wet = k.water >= h;
+            bool cliff = h - k.lowN >= 4 && !wet && (wx * wx + wz * wz) > 200 * 200;  // a steep side: undercuts and overhangs
+            float wtOff = (fbm(wx / 500.0f, wz / 500.0f, seed + 701, 2) - 0.5f) * 80;
+            bool floorWet = true;  // (the block under this one holds water up: rock or water)
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
                 uint8_t b;
@@ -486,11 +596,21 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         b = oreAt(*this, wx, y, wz, depth, b);
                     }
                     if (k.clay && depth < k.clay) b = B_CLAY;
+                    bool cave = false;
+                    // overhangs: on a steep side, the rock above the open ground next to it is undercut in places
+                    if (cliff && depth >= 2 && y > k.lowN && vnoise3(wx / 10.0f, y / 5.0f, wz / 10.0f, seed + 601) > 0.64f) b = B_AIR;
                     // caves: from 6 under the ground (14 under water) down to CAVE_DEPTH, thinning with depth
                     if (caves && depth >= (wet ? 14 : 6) && depth <= CAVE_DEPTH) {
                         float fade = std::min(1.0f, (depth - 5) / 12.0f) * std::min(1.0f, (CAVE_DEPTH - depth) / 30.0f);
-                        if (cf.open(x, ly, z, fade)) b = B_AIR;
+                        if (cf.open(x, ly, z, fade)) cave = true;
                     }
+                    // deep caverns
+                    if (deep && !cave && depth >= 120) {
+                        float fade = smoothstepf(120, 220, (float)depth) * smoothstepf((float)YFLOOR + 16, (float)YFLOOR + 70, (float)y);
+                        if (fade > 0 && df.open(x, ly, z, fade)) cave = true;
+                    }
+                    if (cave) b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
+                    floorWet = b != B_AIR;
                 } else if (y <= k.water) b = B_WATER;
                 else if (y == h + 1) b = k.cover;
                 else b = B_AIR;

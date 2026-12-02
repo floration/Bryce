@@ -42,7 +42,7 @@ struct Section {
 struct Chunk {
     int cx = 0, cz = 0;
     std::unique_ptr<Section> sec[NSEC];  // null: not generated yet
-    struct Col { int16_t ground, water; uint8_t top, sub, soil, clay, cover; };
+    struct Col { int16_t ground, water, lowN; uint8_t top, sub, soil, clay, cover; };  // lowN: lowest ground within 3
     Col col[CS * CS];      // generated ground top, water top (< ground: none), surface blocks and ground cover
     struct Deco { uint8_t lx, lz, b, over; int16_t y; };
     std::vector<Deco> deco;  // trees and anything else laid over the ground, in placement order
@@ -50,6 +50,7 @@ struct Chunk {
     int minGround = 0, maxTop = 0;  // generated range: lowest ground, highest ground/water/tree top
     bool edited = false;
     bool meshDirty = true;
+    int deepSec = -1000;         // the player's section when the deep caverns around it were meshed
     bool meshDeep = false;       // the mesh includes the caves under the ground (built near the player only)
     int mesh = -1;               // renderer mesh id (owned by mesh.cpp), -1 none: solid faces
     int meshOre = -1;            // ore faces only, for the spectator's ore view

@@ -3,6 +3,18 @@ PLAYTEST: the tall world (Y -3071 to +1024, sea at Y 0), on top of the clay-to-p
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe
 Quick start with the pottery stations and materials: build\Bryce.exe -pottery
 
+NEWEST: rougher, more dramatic terrain (away from the start valley, which stays gentle).
+- Mountains: spurs and gullies down their flanks, rough crags, and cliff bands, so their height reads.
+- Hills: ridged rough detail; some districts step into terraces with sheer rock risers.
+- Crags and rock towers instead of the bald domes.
+- Ravines: narrow cuts 25-75 deep with sheer walls (try X 1205 Z -1545).
+- Fjords: sea inlets winding into coastal mountains (try X -1966 Z -792).
+- Sinkholes: round shafts 4-11 across, 25-70 deep (try X -1796 Z 2301).
+- Overhangs: steep sides are undercut in places, with ledges and rock shelters.
+- Underground lakes: caves flood up to water tables, so some floors hold lakes and some passages are drowned.
+- Deep caverns: wide tunnels and big chambers from about 120 below the ground all the way down to near the
+  bedrock (drawn around you when you're down there).
+
 NEW IN THIS BUILD: the world generation's next layers.
 - Biomes from a temperature and moisture climate (colder and drier with height): meadow, forest, taiga, heath,
   marsh, savanna, desert, tundra and warm forest. The start area (about 1-2 km around spawn) is always temperate;
