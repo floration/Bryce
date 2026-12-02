@@ -172,6 +172,19 @@ Gen::Tect Gen::tect(float x, float z) const {
             else t.trench = push * smoothstepf(0, 900, d) * (1 - smoothstepf(1100, 2600, d));
         }
     }
+    // old ranges: worn-down chains along ancient seams inside the continents, far from any active edge
+    // (so a continent with no plate edge still has a spine of hills and mountains)
+    if (k.old_ranges > 0 && crA > 0) {
+        // (one octave, broad warp: long sweeping chains, not worms)
+        float S = 22000.0f;
+        float ox2 = x + (fbm(x / 15000.0f, z / 15000.0f, seed + 561, 2) - 0.5f) * 8000;
+        float oz2 = z + (fbm(x / 15000.0f + 3.1f, z / 15000.0f, seed + 562, 2) - 0.5f) * 8000;
+        float line = 1 - std::fabs(2 * vnoise(ox2 / S, oz2 / S, seed + 563) - 1);
+        float dist = smoothstepf(0.35f, 0.6f, fbm(x / 30000.0f, z / 30000.0f, seed + 564, 2));  // (some districts)
+        float w = 0.9f - 0.04f * k.old_ranges;
+        float old = smoothstepf(w, w + 0.07f, line) * dist * crA * (0.55f + 0.35f * vnoise(x / 4000.0f, z / 4000.0f, seed + 565));
+        t.uplift = std::max(t.uplift, old * std::min(1.0f, k.old_ranges));
+    }
     if (pull > 0) t.rift = pull * (1 - smoothstepf(0, k.rift_width, d));
     if (slide > 0) t.fault = slide * along * (1 - smoothstepf(0, 40, d));
     t.interior = smoothstepf(k.interior_lo, k.interior_hi, d);
@@ -416,6 +429,7 @@ static float volcAt(const Gen& g, float x, float z) {
     float L = g.k.world_scale;
     float hs = smoothstepf(g.k.hotspot_lo, g.k.hotspot_lo + 0.12f, fbm(x / (8000.0f * L) + 2.2f, z / (8000.0f * L) - 1.3f, g.seed + 621, 3));
     Gen::Tect tt = g.tect(x, z);
+    hs *= 1 - 0.3f * tt.crust;  // (hotspots mostly punch through thin ocean crust; fewer on the continents)
     float arc = std::max(tt.volcanic * 0.65f, archAt(g, x, z, tt) * 0.95f);  // (arcs, and the island hotspots)
     float bg = 0.15f * fbm(x / (3000.0f * L), z / (3000.0f * L), g.seed + 622, 2);
     return clampf((std::max(hs, arc) + bg) * g.k.volcano_amount, 0, 1);
