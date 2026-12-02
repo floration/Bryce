@@ -25,7 +25,7 @@
     K(cont_cluster_amt, 0.6f, 0.0f, 1.0f)     /* 0 = plates pick continents independently, 1 = continents cluster */\
     K(crust_scale, 3.0f, 1.0f, 6.0f)          /* continental crust patches, in continent-noise sizes */\
     K(plate_warp, 5000.0f, 0.0f, 9000.0f)      /* how much plate edges wander */                      \
-    K(plate_land, 0.54f, 0.2f, 0.9f)            /* share of plates that are continental */             \
+    K(plate_land, 0.3f, 0.2f, 0.9f)            /* share of plates that are continental */             \
     K(plate_lift, 150.0f, 30.0f, 250.0f)        /* continental plates stand this far above oceanic */  \
     K(range_width, 2000.0f, 1000.0f, 4000.0f)  /* half width of a collision range */                  \
     K(coast_range, 1100.0f, 500.0f, 2000.0f)   /* coastal range distance inland over a subduction */  \
