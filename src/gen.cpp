@@ -11,6 +11,7 @@
 // are filled only when something reads them.
 #include "voxel.h"
 #include <cstring>
+#include <climits>
 #include <algorithm>
 #include <cmath>
 
@@ -57,6 +58,16 @@ static float vnoise3(float x, float y, float z, uint32_t s) {
 //   pull apart: a rift valley on land (long lakes), a ridge on the sea floor;
 //   slide past: a fault line, a straight ravine.
 // Far from any edge is the calm interior, where most land lies: plains and gentle hills.
+// The continent noise (raw block coordinates): broad swells, warped out of round, with ragged finer octaves.
+// Where it stands above a plate's threshold the plate carries continental crust (land and shelf).
+static float contNoise(const Gen& g, float x, float z, int oct = 5, float big = 1) {
+    const GenKnobs& k = g.k;
+    float ws = k.cont_scale * k.world_scale * 0.625f;
+    float wx = x + (fbm(x / ws, z / ws, g.seed + 52, 2) - 0.5f) * k.cont_warp * k.world_scale;
+    float wz = z + (fbm(x / ws + 6.1f, z / ws, g.seed + 53, 2) - 0.5f) * k.cont_warp * k.world_scale;
+    float cs = k.cont_scale * k.world_scale * big;
+    return fbm(wx / cs, wz / cs, g.seed + 51 + (big != 1 ? 7 : 0), oct);
+}
 Gen::Tect Gen::tect(float x, float z) const {
     struct Slot { float x = 1e30f, z = 1e30f; uint32_t key = 0; Tect t; };
     static thread_local Slot cache[64];
@@ -77,11 +88,14 @@ Gen::Tect Gen::tect(float x, float z) const {
     int c1i = 0, c1j = 0, c2i = 0, c2j = 0;
     // plates come in random sizes: each seed point has a weight, and a heavier plate reaches further before
     // meeting its neighbours (a weighted Voronoi; distance less the weight), so a few are huge and some small
-    for (int j = cj - 2; j <= cj + 2; j++)
-        for (int i = ci - 2; i <= ci + 2; i++) {
+    // (a few great plates reach several cells: search far enough to find them)
+    const int SR = 2 + (int)std::ceil(k.plate_great * 1.0f);
+    for (int j = cj - SR; j <= cj + SR; j++)
+        for (int i = ci - SR; i <= ci + SR; i++) {
             float px = (i + 0.1f + 0.8f * rnd(i, j, seed + 511)) * P, pz = (j + 0.1f + 0.8f * rnd(i, j, seed + 512)) * P;
             float wgt = rnd(i, j, seed + 516);
             wgt = wgt * wgt * k.plate_size_var * P;
+            if (rnd(i, j, seed + 517) < k.plate_great_share) wgt = std::max(wgt, (0.4f + 0.6f * rnd(i, j, seed + 518)) * k.plate_great * P);
             float dd = std::sqrt((wx - px) * (wx - px) + (wz - pz) * (wz - pz)) - wgt;
             if (dd < d1) { d3 = d2; d2 = d1; p2x = p1x; p2z = p1z; c2i = c1i; c2j = c1j; d1 = dd; p1x = px; p1z = pz; c1i = i; c1j = j; }
             else if (dd < d2) { d3 = d2; d2 = dd; p2x = px; p2z = pz; c2i = i; c2j = j; }
@@ -90,8 +104,18 @@ Gen::Tect Gen::tect(float x, float z) const {
     float ex = p2x - p1x, ez = p2z - p1z, el = std::sqrt(ex * ex + ez * ez);
     t.edge = (d2 - d1) * 0.5f;  // distance to the edge with the nearest neighbour plate (about)
     ex /= el; ez /= el;
+    // crust: a plate that carries continents has them where the continent noise stands above its threshold;
+    // the rest of it is ocean floor (so many coasts lie inside a plate: calm, with a wide shelf)
+    const float cn = contNoise(*this, ox, oz, 3, k.crust_scale);  // (broad: crust comes in big pieces)
+    auto crust = [&](int i, int j) {
+        if (rnd(i, j, seed + 513) >= k.plate_land) return 0.0f;  // an all-ocean plate
+        float thr = k.cont_bias - 0.115f + (rnd(i, j, seed + 519) - 0.5f) * 0.14f;
+        return smoothstepf(thr - 0.035f, thr + 0.015f, cn);
+    };
+    float crA = crust(c1i, c1j), crB = crust(c2i, c2j);
+    t.crust = crA;
     auto plate = [&](int i, int j, bool& cont, float& vx, float& vz) {
-        cont = rnd(i, j, seed + 513) < k.plate_land;
+        cont = (i == c1i && j == c1j ? crA : crB) > 0.5f;
         float a = rnd(i, j, seed + 514) * 6.2831853f, sp = 0.4f + 0.6f * rnd(i, j, seed + 515);
         vx = std::cos(a) * sp; vz = std::sin(a) * sp;
     };
@@ -105,7 +129,7 @@ Gen::Tect Gen::tect(float x, float z) const {
     float shear = std::fabs(rvx * ez - rvz * ex);
     t.conv = conv;
     // continental level: this plate's, blending into the neighbour's across the edge
-    float sa = cA ? 1.0f : -1.0f, sb = cB ? 1.0f : -1.0f;
+    float sa = crA * 2 - 1, sb = crB * 2 - 1;
     t.level = lerpf(sa, sb, 0.5f * (1 - smoothstepf(0, 2500, t.edge)));
     float d = t.edge;
     // along the edge some stretches are more active than others
@@ -113,7 +137,7 @@ Gen::Tect Gen::tect(float x, float z) const {
     // near a meeting of three plates the edge changes character: fade the effects out there instead of
     // switching on a straight line
     along *= smoothstepf(0, 1800, (d3 - d2) * 0.5f);
-    float push = smoothstepf(0.05f, 0.6f, conv) * along;
+    float push = smoothstepf(0.0f, 0.4f, conv) * along;
     float pull = smoothstepf(0.15f, 0.9f, -conv) * along;
     float slide = smoothstepf(0.5f, 1.2f, shear) * (1 - smoothstepf(0.2f, 0.6f, std::fabs(conv)));
     if (push > 0) {
@@ -145,12 +169,8 @@ float Gen::landBase(float x, float z) const {
     // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
     // Continents tens of kilometres across, with ragged coasts (the finer octaves) and warped so they
     // aren't round; the sea between them is broad ocean, with inland seas and offshore islands here and there.
-    float ws = k.cont_scale * k.world_scale * 0.625f;
-    float wx = x + (fbm(x / ws, z / ws, seed + 52, 2) - 0.5f) * k.cont_warp * k.world_scale;
-    float wz = z + (fbm(x / ws + 6.1f, z / ws, seed + 53, 2) - 0.5f) * k.cont_warp * k.world_scale;
-    float cs = k.cont_scale * k.world_scale;
-    float b = -32 + (fbm(wx / cs, wz / cs, seed + 51, 5) - k.cont_bias) * k.cont_amp;
     Tect t = tect(x, z);
+    float b = -32 + (contNoise(*this, x, z) - k.cont_bias) * k.cont_amp;
     b += t.level * k.plate_lift - t.trench * k.trench_depth;  // continents ride high, oceans sit low, trenches deeper
     // seaways: narrow winding straits through low land, so the seas join up (straits, sounds, inland channels)
     if (k.seaways > 0 && b < 70) {
@@ -598,6 +618,52 @@ int Gen::waterTop(int x, int z, int ground) const {
 // ---------------- climate and biomes ----------------
 // Temperature and moisture vary over a few kilometres; temperature also falls with height. Both are held at
 // temperate values around the start and released with distance.
+// Where the rain comes from: wet near the sea, drier deep inside a continent, and dry in the shadow behind a
+// mountain range (the prevailing wind blows from the west, swinging a little by region). Worked out on a
+// 256-block grid and blended between nodes (it changes over kilometres, and each node looks a long way round).
+static float wetNode(const Gen& g, int ix, int iz) {
+    const float G = 256.0f;
+    float x = ix * G, z = iz * G, ws = g.k.world_scale * 2;  // (radii tuned at half scale)
+    static const float R[3] = {700, 1800, 4000}, W[3] = {1.0f, 0.7f, 0.45f};
+    float sea = 0, tot = 0;
+    for (int ri = 0; ri < 3; ri++)
+        for (int a = 0; a < 8; a++) {
+            float an = a * 0.785398f + ri * 0.39f;
+            float r = R[ri] * ws;
+            if (g.landBase(x + std::cos(an) * r, z + std::sin(an) * r) < 0) sea += W[ri];
+            tot += W[ri];
+        }
+    sea /= tot;
+    if (g.landBase(x, z) < 0) sea = std::max(sea, 0.8f);
+    // rain shadow: high ground upwind
+    float wa = (vnoise(x / 40000.0f, z / 40000.0f, g.seed + 251) - 0.5f) * 1.6f;  // wind from the west, +-45 degrees
+    float wx = -std::cos(wa), wz = -std::sin(wa);
+    auto relief = [&](float px, float pz) { return std::max(0.0f, g.landBase(px, pz)) + g.tect(px, pz).uplift * g.k.mount_height; };
+    float here = relief(x, z), shadow = 0;
+    static const float D[4] = {500, 1100, 1900, 3000};
+    for (int i = 0; i < 4; i++) {
+        float up = relief(x + wx * D[i] * ws, z + wz * D[i] * ws);
+        shadow = std::max(shadow, smoothstepf(80, 380, up - here) * (1 - i * 0.15f));
+    }
+    return sea * 0.9f - shadow * 0.55f;
+}
+static float wetAt(const Gen& g, float x, float z) {
+    struct Slot { int ix = INT32_MIN, iz = 0; uint32_t key = 0; float v = 0; };
+    static thread_local Slot cache[1024];
+    const float G = 256.0f;
+    float fx = x / G, fz = z / G;
+    int ix = (int)std::floor(fx), iz = (int)std::floor(fz);
+    fx -= ix; fz -= iz;
+    float v[4];
+    for (int c = 0; c < 4; c++) {
+        int nx = ix + (c & 1), nz = iz + (c >> 1);
+        Slot& s = cache[((uint32_t)nx * 0x9E3779B1u ^ (uint32_t)nz * 0x85EBCA77u) >> 22];
+        if (s.ix != nx || s.iz != nz || s.key != g.key()) { s.ix = nx; s.iz = nz; s.key = g.key(); s.v = wetNode(g, nx, nz); }
+        v[c] = s.v;
+    }
+    fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+    return lerpf(lerpf(v[0], v[1], fx), lerpf(v[2], v[3], fx), fz);
+}
 static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M) {
     const GenKnobs& K = g.k;
     x /= K.world_scale; z /= K.world_scale;
@@ -611,7 +677,8 @@ static void climateAt(const Gen& g, float x, float z, float h, float& T, float& 
         return lerpf(big, small, r * std::min(1.0f, K.clim_size_var));
     };
     T = 0.58f + (zoned(K.temp_scale, 3.3f, -1.1f, g.seed + 201) - 0.5f) * K.temp_amp;
-    M = 0.5f + (zoned(K.moist_scale, -7.0f, 2.0f, g.seed + 211) - 0.5f) * K.moist_amp;
+    M = 0.5f + (zoned(K.moist_scale, -7.0f, 2.0f, g.seed + 211) - 0.5f) * K.moist_amp * (1 - 0.5f * K.rain_geo);
+    if (K.rain_geo > 0) M += (wetAt(g, x * K.world_scale, z * K.world_scale) - 0.12f) * K.rain_geo;  // (x, z were unscaled above)
     T -= std::max(0.0f, h - 80) / K.temp_lapse;
 }
 int Gen::biome(float x, float z, float h) const {
@@ -776,6 +843,15 @@ static SpawnSite spawnSite(const Gen& g) {
             float bx = r.cx + r.nx * (r.hw + 6), bz = r.cz + r.nz * (r.hw + 6);
             float h = g.height(bx, bz);
             if (h < 10 || h > 100 || h < r.level + 1 || volcAt(g, bx, bz) > 0.35f || weirdAt(g, bx, bz) > 0) continue;
+            {
+                bool wet = false;  // (dry land to stand on, not a lake or the sea over the bank)
+                for (int q = 0; q < 3 && !wet; q++) {
+                    float dx = bx + r.nx * q * 12, dz = bz + r.nz * q * 12;
+                    int ix = (int)std::floor(dx), iz = (int)std::floor(dz), ih = g.surface(ix, iz);
+                    wet = g.waterTop(ix, iz, ih) > ih;
+                }
+                if (wet) continue;
+            }
             int bi = g.biome(bx, bz, h);
             if (!biomeDef(bi).spawnOk) continue;
             float mx = h, mn = h;
