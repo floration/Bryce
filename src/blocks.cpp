@@ -61,6 +61,9 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Travertine", SH_CUBE, TX_TRAVERTINE, TX_TRAVERTINE, TX_TRAVERTINE, 7.0f, TOOL_HAMMER, TOOL_HAMMER, B_TRAVERTINE, 1, false},
     {"Sulfur crust", SH_CUBE, TX_SULFUR, TX_SULFUR, TX_TRAVERTINE, 1.2f, TOOL_HAMMER, TOOL_NONE, B_SULFUR, 1, false},
     {"Geyser vent", SH_CUBE, TX_GEYSER, TX_TRAVERTINE, TX_TRAVERTINE, 1e9f, TOOL_NONE, TOOL_NONE, -1, 0, false},
+    {"Scoria", SH_CUBE, TX_SCORIA, TX_SCORIA, TX_SCORIA, 4.0f, TOOL_HAMMER, TOOL_NONE, B_SCORIA, 1, false},
+    {"Tuff", SH_CUBE, TX_TUFF, TX_TUFF, TX_TUFF, 6.0f, TOOL_HAMMER, TOOL_HAMMER, B_TUFF, 1, false},
+    {"Volcanic ash", SH_CUBE, TX_ASH, TX_ASH, TX_ASH, 0.7f, TOOL_DIGGER, TOOL_NONE, B_ASH, 1, false},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",

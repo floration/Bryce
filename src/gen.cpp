@@ -682,7 +682,7 @@ static float volcAt(const Gen& g, float x, float z) {
     return clampf((std::max(hs, arc) + bg) * g.k.volcano_amount, 0, 1);
 }
 // A volcano's cone near a point: one candidate per 4000-block cell, raised where volcanism is very high.
-struct Cone { bool ok; float x, z, h, r; };
+struct Cone { bool ok; float x, z, h, r; bool active; };  // active: lava in the crater and on the flanks (young ground)
 static Cone coneIn(const Gen& g, int cx, int cz) {
     struct Slot { int cx, cz; uint32_t key; Cone c; bool used; };
     static thread_local Slot cache[64];
@@ -695,6 +695,8 @@ static Cone coneIn(const Gen& g, int cx, int cz) {
     c.ok = g.k.volcano_cones > 0 && volcAt(g, c.x, c.z) > 0.85f && g.landBase(c.x, c.z) > -40;
     c.h = 320 + rnd(cx, cz, g.seed + 633) * 260;
     c.r = c.h * 2.6f;
+    // live or dormant: the younger the ground, the likelier it still has lava in it
+    c.active = c.ok && rnd(cx, cz, g.seed + 636) < lerpf(0.8f, 0.12f, smoothstepf(0.05f, 0.6f, ageAt(g, c.x, c.z)));
     s = {cx, cz, g.key(), c, true};
     return c;
 }
@@ -727,28 +729,63 @@ static float coneAt(const Gen& g, float x, float z, bool* crater) {
     float rib = 1 - std::fabs(2 * fbm(std::atan2(dz, dx) * 6.0f, d / 120.0f, g.seed + 635, 2) - 1);
     return c.h * std::pow(1 - d / c.r, 1.4f) * (0.92f + 0.12f * rib);
 }
+// The nearest volcano cone to a point (false: none within reach) and the distance to its centre.
+static bool coneNear(const Gen& g, float x, float z, Cone& out, float& d) {
+    if (g.k.volcano_cones <= 0 || g.k.volcano_amount <= 0) return false;
+    float C = 4000.0f * g.k.world_scale;
+    int cx = (int)std::floor(x / C), cz = (int)std::floor(z / C);
+    float best = 1e30f;
+    for (int j = cz - 1; j <= cz + 1; j++)
+        for (int i = cx - 1; i <= cx + 1; i++) {
+            Cone q = coneIn(g, i, j);
+            if (!q.ok) continue;
+            float dd = (x - q.x) * (x - q.x) + (z - q.z) * (z - q.z);
+            if (dd < best) { best = dd; out = q; }
+        }
+    if (best > 1e29f) return false;
+    d = std::sqrt(best);
+    return d < out.r * 1.8f;
+}
 // The volcanic surface at a column: 0 ordinary, else the block (lava flow, basalt field, obsidian, black sand).
+// A live cone has a lava crater, glowing streaks and lava rivers down its ribs, cinders near the top; a dormant
+// one has cooled: a crater lake (see column), old basalt and tuff showing through grass on ashy soil.
 static uint8_t volcSurface(const Gen& g, int x, int z, int h, bool wet, bool shore) {
     float v = volcAt(g, (float)x, (float)z);
     if (v < 0.4f) return 0;
     bool crater;
-    coneAt(g, (float)x, (float)z, &crater);
-    if (crater) return B_LAVA;
-    if (coneAt(g, (float)x, (float)z) > 30 && !wet) {
-        // a cone's flanks: black basalt and old lava streaks running down it, some glowing near the top
-        float c = coneAt(g, (float)x, (float)z);
+    float c = coneAt(g, (float)x, (float)z, &crater);
+    Cone cn{}; float cd = 0;
+    bool near = c > 0 && coneNear(g, (float)x, (float)z, cn, cd);
+    bool live = near && cn.active;
+    if (crater) return live ? B_LAVA : B_BASALT;
+    if (c > 30 && !wet) {
         float streak = vnoise(x / 9.0f, z / 9.0f, g.seed + 645) * 0.6f + vnoise(x / 40.0f, z / 40.0f, g.seed + 646) * 0.4f;
-        if (c > 300 && streak < 0.16f) return B_LAVA;
-        if (streak < 0.62f) return B_BASALT;
+        if (live) {
+            // lava rivers: a few winding channels from near the rim down the flanks
+            float ang = std::atan2(z - cn.z, x - cn.x);
+            float ch = std::fabs(fbm(ang * 2.2f + cd / 260.0f, cd / 900.0f, g.seed + 647, 2) - 0.5f);
+            float w = 0.016f * smoothstepf(cn.r * 0.85f, cn.r * 0.3f, cd);
+            if (ch < w) return B_LAVA;
+            if (ch < w * 1.8f) return B_BASALT;
+            if (c > 300 && streak < 0.16f) return B_LAVA;
+            if (cd < cn.r * 0.45f && streak < 0.5f) return B_SCORIA;  // cinders near the top
+            if (streak < 0.62f) return B_BASALT;
+            return vnoise(x / 14.0f, z / 14.0f, g.seed + 648) > 0.55f ? B_ASH : B_SCORIA;
+        }
+        // dormant: old flows weathered to basalt ribs and tuff, grass taking the rest
+        if (streak < 0.2f) return B_BASALT;
+        float tu = vnoise((0.8f * x + 0.6f * z) / 19.0f, (-0.6f * x + 0.8f * z) / 13.0f, g.seed + 649) + (rnd(x, z, g.seed + 650) - 0.5f) * 0.12f;
+        if (tu > 0.84f) return B_TUFF;  // (pale tuff outcrops, apart from the basalt)
+        return 0;
     }
     if (shore || (wet && h > SEA - 4)) return v > 0.45f ? B_BLACK_SAND : 0;
     if (wet) return 0;
-    // lava flows: winding tongues along noise contours, where volcanism is high
+    // lava flows: winding tongues along noise contours, where volcanism is high (molten only on young ground)
     if (v > 0.6f) {
         float wx = x + (fbm(x / 120.0f, z / 120.0f, g.seed + 641, 2) - 0.5f) * 80;
         float f = std::fabs(fbm(wx / 420.0f, z / 420.0f, g.seed + 642, 3) - 0.5f);
         float w = 0.004f + 0.012f * smoothstepf(0.6f, 1.0f, v);
-        if (f < w) return h <= SEA + 2 ? B_OBSIDIAN : B_LAVA;
+        if (f < w) return h <= SEA + 2 ? B_OBSIDIAN : ageAt(g, (float)x, (float)z) < 0.3f ? B_LAVA : B_BASALT;
         if (f < w * 1.6f) return B_BASALT;  // the cooled crust along its sides
     }
     // basalt fields: bare black rock in patches, more of it the hotter the ground
@@ -1975,6 +2012,14 @@ void Gen::column(Chunk& c) const {
                 }
             }
     }
+    // a volcano near this chunk: its ash apron, a dormant one's crater lake, obsidian boulders
+    Cone vc{}; float vcd = 0;
+    bool vcNear = coneNear(*this, x0 + CS * 0.5f, z0 + CS * 0.5f, vc, vcd) && vcd < vc.r * 1.8f + CS;
+    int craterLvl = -100000;
+    if (vcNear && !vc.active && vcd < vc.r * 0.12f + CS) {  // (the floor's level: the highest of a few points on it, so a creek cut doesn't lower it)
+        float rf = vc.r * 0.12f * 0.4f;
+        for (int i = 0; i < 6; i++) craterLvl = std::max(craterLvl, surface((int)(vc.x + std::cos(i * 1.047f) * rf), (int)(vc.z + std::sin(i * 1.047f) * rf)) + 9);
+    }
     c.minGround = YMAX; c.maxTop = YMIN;
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
@@ -1988,6 +2033,7 @@ void Gen::column(Chunk& c) const {
                 for (int dx = -P; dx <= P; dx++) lowN = std::min(lowN, hs[z + P + dz][x + P + dx]);
             int wt = waterTop(wx, wz, h);
             if (poolLvl[z][x] >= 0) wt = std::max(wt, (int)poolLvl[z][x]);
+            if (h < craterLvl && std::hypot(wx - vc.x, wz - vc.z) < vc.r * 0.12f) wt = std::max(wt, craterLvl);  // a crater lake
             River rv = river((float)wx, (float)wz);
             float d = rv.d, hw = rv.hw;
             bool under = wt > h, shore = !under && (h <= SEA + 1 || (d < hw + 32 && h <= std::max((float)SEA, rv.level) + 1));
@@ -1995,7 +2041,22 @@ void Gen::column(Chunk& c) const {
             int soil;
             surfaceBlocks(wx, wz, h, slope, wt, top, sub, soil);
             uint8_t vs = volcSurface(*this, wx, wz, h, under, shore);
-            if (vs) { top = vs; sub = vs == B_LAVA ? B_BASALT : vs; soil = vs == B_BLACK_SAND ? 3 : 2; }
+            if (vs) { top = vs; sub = vs == B_LAVA ? B_BASALT : vs; soil = vs == B_BLACK_SAND ? 3 : vs == B_ASH ? 4 : 2; }
+            if (vcNear && !vs && !under) {
+                // the ash apron: on a live volcano bare grey ash near it and ash under the grass further out; on a
+                // dormant one the ash has weathered into rich soil (lush grass over ash)
+                float cd = std::hypot(wx - vc.x, wz - vc.z) + (fbm(wx / 90.0f, wz / 90.0f, seed + 651, 2) - 0.5f) * vc.r * 0.4f;
+                float ash = smoothstepf(vc.r * 1.6f, vc.r * 0.55f, cd);
+                float j = (vnoise(wx / 11.0f, wz / 11.0f, seed + 652) - 0.5f) * 0.5f + (rnd(wx, wz, seed + 653) - 0.5f) * 0.25f;
+                bool soilTop = top == B_GRASS || top == B_LUSH_GRASS || top == B_SANDY_GRASS || top == B_DRY_GRASS || top == B_DIRT || top == B_PEAT;
+                if (ash + j > 0.35f && soilTop) {
+                    if (vc.active && ash + j > 0.85f) { top = B_ASH; sub = B_ASH; soil = std::max(soil, 4); }
+                    else {
+                        sub = B_ASH; soil = std::max(soil, 3);
+                        if (!vc.active && (top == B_GRASS || top == B_SANDY_GRASS) && ash + j > 0.55f) top = B_LUSH_GRASS;
+                    }
+                }
+            }
             int bi = biome((float)wx, (float)wz, (float)h);
             k.ground = (int16_t)h; k.water = (int16_t)wt; k.top = top; k.sub = sub;
             k.liq = B_WATER;
@@ -2097,6 +2158,27 @@ void Gen::column(Chunk& c) const {
         c.maxTop = std::max(c.maxTop, wy);
         if (opaqueBlock(b)) c.skyTop[lz * CS + lx] = std::max(c.skyTop[lz * CS + lx], wy);
     };
+    if (vcNear) {
+        // obsidian boulders strewn over a volcano's flanks and foot (more on a dormant one, the rest buried in ash)
+        for (int bz = fdiv(z0 - 4, 11); bz <= fdiv(z0 + CS + 4, 11); bz++)
+            for (int bx = fdiv(x0 - 4, 11); bx <= fdiv(x0 + CS + 4, 11); bx++) {
+                uint32_t hh = ghash(bx, bz, seed + 655);
+                int ox = bx * 11 + (int)(hh % 11), oz = bz * 11 + (int)((hh >> 8) % 11);
+                float dd = std::hypot(ox - vc.x, oz - vc.z);
+                float p = (vc.active ? 0.05f : 0.11f) * smoothstepf(vc.r * 1.3f, vc.r * 0.5f, dd) * smoothstepf(vc.r * 0.12f, vc.r * 0.2f, dd);
+                if (((hh >> 16) & 1023) / 1024.0f >= p) continue;
+                int gy = surface(ox, oz);
+                if (waterTop(ox, oz, gy) >= gy) continue;
+                float rx = 1.2f + 1.8f * rnd(bx, bz, seed + 656), ry = rx * (0.6f + 0.5f * rnd(bx, bz, seed + 657)), rz = rx * (0.7f + 0.5f * rnd(bx, bz, seed + 658));
+                int R = (int)std::ceil(std::max(rx, rz));
+                for (int dz = -R; dz <= R; dz++)
+                    for (int dx = -R; dx <= R; dx++)
+                        for (int dy = -1; dy <= (int)std::ceil(ry); dy++) {
+                            float q = dx * dx / (rx * rx) + dz * dz / (rz * rz) + (dy + 0.5f) * (dy + 0.5f) / (ry * ry);
+                            if (q < 1 - 0.25f * rnd3(ox + dx, gy + dy, oz + dz, seed + 659)) put(ox + dx, gy + dy, oz + dz, B_OBSIDIAN, true);
+                        }
+            }
+    }
     for (int cz = fdiv(z0 - 7, 7); cz <= fdiv(z0 + CS + 7, 7); cz++)
         for (int cx = fdiv(x0 - 7, 7); cx <= fdiv(x0 + CS + 7, 7); cx++) {
             TreeSpot t = treeIn(*this, cx, cz, spawnX, spawnZ);
@@ -2270,12 +2352,15 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     int nmg = magmaNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), mg, 6), nm = 0;
     for (int i = 0; i < nmg; i++)
         if (mg[i].cy - mg[i].ry * 1.5f - 6 <= y1 && mg[i].surf + 8 >= y0) mg[nm++] = mg[i];
-    if (!decoHere && !deep && !nm && y1 < c.minGround - CAVE_DEPTH - 40 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
+    if (!decoHere && !deep && !nm && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
     out.b.resize(CS * SH * CS);
     // caves reach this section at all?
     bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
     static thread_local CaveField cf;
     if (caves) cf.build(*this, x0, y0, z0);
+    // a volcano here: its cone is built of lava and ash beds, with obsidian masses in and under it
+    Cone vc{}; float vcd = 0;
+    bool vcNear = coneNear(*this, x0 + CS * 0.5f, z0 + CS * 0.5f, vc, vcd) && vcd < vc.r * 1.2f + CS;
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
             const Chunk::Col& k = c.col[z * CS + x];
@@ -2289,6 +2374,8 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             // underground lava: cave floors below this level hold lava; it lies deep in quiet country and
             // rises toward the surface where volcanism is high
             float vv = volcAt(*this, (float)wx, (float)wz);
+            int coneBase = vcNear ? h - (int)coneAt(*this, (float)wx, (float)wz) : YMAX;
+            float vTilt = vcNear ? (fbm(wx / 60.0f, wz / 60.0f, seed + 661, 2) - 0.5f) * 30 : 0;
             int lavaY = YFLOOR + 60 + (int)(vv * 1400) / 8 * 8;
             if (vv > 0.7f) lavaY = std::max(lavaY, h - CAVE_DEPTH + (int)((vv - 0.7f) / 0.3f * 110));
             for (int ly = 0; ly < SH; ly++) {
@@ -2300,8 +2387,22 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     if (depth == 0) b = k.top;
                     else if (depth < k.soil) b = k.sub;
                     else {
-                        b = depth > CAVE_DEPTH + 40 ? B_STONE : rockIn(rc, y);
+                        // (the named rock gives way to plain deep stone along a ragged, not a level, line)
+                        bool deepRock = depth > CAVE_DEPTH + 40 && depth > CAVE_DEPTH + 40 + (int)(vnoise3(wx / 21.0f, y / 11.0f, wz / 21.0f, seed + 667) * 30);
+                        b = deepRock ? B_STONE : rockIn(rc, y);
                         b = oreAt(*this, wx, y, wz, depth, b);
+                        if (vcNear && !deepRock) {
+                            if (y > coneBase) {  // the cone's own beds: thick lava flows between ash and cinder layers
+                                float yy = y + vTilt + (vnoise3(wx / 23.0f, y / 9.0f, wz / 23.0f, seed + 664) - 0.5f) * 5;
+                                int L = (int)std::floor(yy / 11.0f);
+                                float cut = 0.2f + 0.6f * ((ghash(L, 12, seed + 662) & 255) / 255.0f);  // (beds of uneven thickness)
+                                int bed = L * 2 + (yy / 11.0f - L > cut);
+                                float t = ((ghash(bed, 11, seed + 662) & 255) / 255.0f);
+                                b = t < 0.58f ? B_BASALT : t < 0.84f ? B_TUFF : B_SCORIA;
+                            }
+                            if (depth > 3 && std::hypot(wx - vc.x, wz - vc.z) < vc.r * 1.1f &&
+                                vnoise3(wx / 9.0f, y / 6.0f, wz / 9.0f, seed + 663) > 0.84f) b = B_OBSIDIAN;  // obsidian masses
+                        }
                     }
                     if (k.clay && depth < k.clay) b = B_CLAY;
                     bool cave = false;
