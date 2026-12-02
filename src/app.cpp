@@ -309,6 +309,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     // the world around has finished meshing (or at the frame limit).
     bool shotMode = !shotPath.empty();
     v3 shotPos = PL.pos;
+    if (const char* t = strstr(cmdLine, "-up ")) shotPos.y += (float)atof(t + 4);  // a shot from higher up
     bool loaded = false;
     int loadedAt = 0;
     if (!g_smoke) setCapture(true);
