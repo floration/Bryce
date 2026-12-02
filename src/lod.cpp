@@ -82,7 +82,12 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
             int g = (int)std::floor(h);
             int wt = gen.waterTop((int)std::floor(x), (int)std::floor(z), g);
             ground[i] = h;
-            if (wt >= g) { L.top[i] = (float)wt + 0.88f; wet[i] = 1; }
+            int ilo, ihi;
+            uint8_t ib;
+            if (gen.iceRun((int)std::floor(x), (int)std::floor(z), g, wt, ilo, ihi, ib) && ihi >= std::max(g, wt)) {
+                // ice on the water or the ground (sea ice, shelves, bergs, spikes): its top, in ice colours
+                L.top[i] = std::round((float)(ihi + 1) / c) * c; wet[i] = ib == B_ICE ? 4 : 5;
+            } else if (wt >= g) { L.top[i] = (float)wt + 0.88f; wet[i] = 1; }
             else { L.top[i] = std::round((float)(g + 1) / c) * c; wet[i] = 0; }
         }
     for (int iz = 0; iz < NS; iz++)
@@ -94,7 +99,8 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
             float slope = std::sqrt(dx * dx + dz * dz);
             // per column: top tile | side tile << 8 | variety << 16 (3: water)
             uint32_t col;
-            if (wet[i]) col = TX_WATER | TX_WATER << 8 | 3u << 16;
+            if (wet[i] >= 4) col = (wet[i] == 4 ? TX_ICE | TX_ICE << 8 : TX_PACKED_ICE | TX_PACKED_ICE << 8);
+            else if (wet[i]) col = TX_WATER | TX_WATER << 8 | 3u << 16;
             else {
                 // the generator's own surface block (biome, cliffs, snow), under the forest's canopy
                 float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;

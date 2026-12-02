@@ -81,6 +81,8 @@ struct Gen {
     int biome(float x, float z, float h) const;    // climate (temperature, moisture, height) -> biome
     // The blocks at a column's surface: top block, the soil under it and how deep that soil goes.
     void surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const;
+    // Ice standing on the ground or the water here (sea ice, shelves, bergs, spikes): its block and run lo..hi, or false.
+    bool iceRun(int x, int z, int h, int water, int& lo, int& hi, uint8_t& block) const;
     float treeChance(float x, float z, float h, uint8_t& leaf) const;  // 0..1 forest cover, and its leaves
     uint8_t rockAt(int x, int y, int z) const;     // the bedrock (named rock, in provinces and tilted strata)
     // The nearest river to a point: distance from its centre line, half width, water surface, the centre-line

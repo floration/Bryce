@@ -329,44 +329,230 @@ float Gen::landBase(float x, float z) const {
 // Uplift: mountain range strength (0..1), from the plates (see tect).
 static float upliftAt(const Gen& g, float x, float z) { return g.tect(x, z).uplift; }
 
-// Rivers: a network along the zero lines of two noise fields, main rivers a few kilometres apart and smaller
-// streams between them (in patches, so they start and end). Each rises in the hills at the foot of the
-// mountains (it tapers out where uplift climbs) and runs on to the sea or into another river. The water sits a
-// few blocks under the lowland it crosses (the continental base at its centre line), so it falls toward the sea.
+// Rivers: a drainage network. The land is sampled on a grid of jittered points (one per 160-block cell); each
+// point drains to its lowest neighbour, and a river runs along those links wherever enough land drains through
+// (the number of cells upstream). So creeks rise in the hills, join into streams and rivers that widen
+// downstream, and run on to the sea; rivers never cross. The water level steps down toward the mouth.
 static float coneAt(const Gen& g, float x, float z, bool* crater = nullptr);
-static float riverField(float x, float z, uint32_t s, float scale) { return fbm(x / scale, z / scale, s, 4) - 0.5f; }
+static float ageAt(const Gen& g, float x, float z);
+namespace {
+constexpr float RC = 160.0f;  // drainage cell size, blocks
+struct DrainCell {
+    int i = INT32_MIN, j = 0; uint32_t key = 0;
+    float px, pz, elev, lb;
+    int8_t di, dj;      // downstream neighbour (0,0: none: a sink, or the sea)
+    bool sea;
+    bool linked = false;  // (di, dj worked out)
+    bool jump = false;    // (drains over a hollow's rim to a cell further off)
+    float age;          // geological age here (old ground: deeper, bendier rivers, more creeks)
+    float acc = -1;     // cells draining through here (counting itself)
+    float level = -1e9f;  // water level here
+};
+struct DrainCache {
+    // (a map, not a small hash table: working out how much drains through a cell walks far upstream, and a
+    // table that evicted cells on the way made it redo the same work over and over)
+    std::unordered_map<uint64_t, DrainCell> m;
+    uint32_t key = 0;
+};
+}
+static DrainCell& drainCell(const Gen& g, int i, int j) {
+    static thread_local DrainCache cache;
+    if (cache.key != g.key() || cache.m.size() > 400000) { cache.m.clear(); cache.key = g.key(); }
+    uint64_t id = ((uint64_t)(uint32_t)i << 32) | (uint32_t)j;
+    auto [it, fresh] = cache.m.try_emplace(id);
+    DrainCell& c = it->second;
+    if (!fresh) return c;
+    c = DrainCell{};
+    c.i = i; c.j = j; c.key = g.key();
+    c.px = (i + 0.2f + 0.6f * rnd(i, j, g.seed + 341)) * RC;
+    c.pz = (j + 0.2f + 0.6f * rnd(i, j, g.seed + 342)) * RC;
+    c.lb = g.landBase(c.px, c.pz);
+    c.sea = c.lb < SEA;
+    // what the water feels: the base land, the ranges standing on it, and a broad gentle tilt so flats still drain
+    c.elev = c.lb + g.tect(c.px, c.pz).uplift * g.k.mount_height * 0.6f + coneAt(g, c.px, c.pz) +
+             (fbm(c.px / 3000.0f, c.pz / 3000.0f, g.seed + 343, 2) - 0.5f) * 40;
+    c.age = ageAt(g, c.px, c.pz);
+    c.di = c.dj = 0;
+    return c;
+}
+// The downstream neighbour (cells link to the lowest of their 8 neighbours, if lower).
+static DrainCell& drainDown(const Gen& g, int i, int j) {
+    DrainCell& c = drainCell(g, i, j);
+    if (c.linked || c.sea) return c;  // (links already worked out; the sea doesn't drain)
+    float best = c.elev;
+    int bi = 0, bj = 0;
+    for (int dj = -1; dj <= 1; dj++)
+        for (int di = -1; di <= 1; di++) {
+            if (!di && !dj) continue;
+            float e = drainCell(g, i + di, j + dj).elev;
+            if (di && dj) e += (c.elev - e) * 0.29f;  // (diagonals are further: compare by slope)
+            if (e < best) { best = e; bi = di; bj = dj; }
+        }
+    if (!bi && !bj) {
+        // a hollow: the water fills it until it spills over the lowest point of its rim. Flood outward from
+        // here in order of height until reaching a cell that drains away outside the flooded ground; the river
+        // runs on from here to that pour point (across the lake that fills the hollow).
+        constexpr int R = 9, W = 2 * R + 1;
+        bool seen[W * W] = {};
+        struct Q { float e; int8_t a, b; };
+        Q heap[W * W];
+        int hn = 0;
+        auto push = [&](float e, int a, int b) {
+            if (a < -R || a > R || b < -R || b > R || seen[(b + R) * W + a + R]) return;
+            seen[(b + R) * W + a + R] = true;
+            int k = hn++;
+            heap[k] = {e, (int8_t)a, (int8_t)b};
+            while (k > 0 && heap[(k - 1) / 2].e > heap[k].e) { std::swap(heap[k], heap[(k - 1) / 2]); k = (k - 1) / 2; }
+        };
+        auto pop = [&]() {
+            Q top = heap[0];
+            heap[0] = heap[--hn];
+            for (int k = 0;;) {
+                int l = 2 * k + 1, r = l + 1, m = k;
+                if (l < hn && heap[l].e < heap[m].e) m = l;
+                if (r < hn && heap[r].e < heap[m].e) m = r;
+                if (m == k) break;
+                std::swap(heap[k], heap[m]); k = m;
+            }
+            return top;
+        };
+        push(c.elev, 0, 0);
+        while (hn > 0) {
+            Q q = pop();
+            float qe = drainCell(g, i + q.a, j + q.b).elev;
+            if (q.a || q.b) {
+                if (drainCell(g, i + q.a, j + q.b).sea) { bi = q.a; bj = q.b; break; }
+                // its own way down, strictly lower: out of the flooded ground?
+                float nb = qe; int ei0 = 0, ej0 = 0;
+                for (int ej = -1; ej <= 1; ej++)
+                    for (int ei = -1; ei <= 1; ei++) {
+                        if (!ei && !ej) continue;
+                        float e = drainCell(g, i + q.a + ei, j + q.b + ej).elev;
+                        if (ei && ej) e += (qe - e) * 0.29f;
+                        if (e < nb) { nb = e; ei0 = ei; ej0 = ej; }
+                    }
+                int ta = q.a + ei0, tb = q.b + ej0;
+                bool inside = ta >= -R && ta <= R && tb >= -R && tb <= R && seen[(tb + R) * W + ta + R];
+                if ((ei0 || ej0) && !inside) {
+                    // follow it down (strictly) to where it ends: the sea, or a hollow lower than this one. (A
+                    // hollow no lower could spill back here: a loop.)
+                    int a = i + ta, b = j + tb;
+                    bool ok = false;
+                    for (int st = 0; st < 400; st++) {
+                        DrainCell& u = drainCell(g, a, b);
+                        if (u.sea) { ok = true; break; }
+                        float ue = u.elev, ub = ue; int ua = 0, uc = 0;
+                        for (int ej = -1; ej <= 1; ej++)
+                            for (int ei = -1; ei <= 1; ei++) {
+                                if (!ei && !ej) continue;
+                                float e = drainCell(g, a + ei, b + ej).elev;
+                                if (ei && ej) e += (ue - e) * 0.29f;
+                                if (e < ub) { ub = e; ua = ei; uc = ej; }
+                            }
+                        if (!ua && !uc) { ok = ue < c.elev - 0.01f || (ue < c.elev + 0.01f && (a < i || (a == i && b < j))); break; }
+                        a += ua; b += uc;
+                    }
+                    if (ok) { bi = q.a; bj = q.b; break; }
+                }
+            }
+            for (int ej = -1; ej <= 1; ej++)
+                for (int ei = -1; ei <= 1; ei++)
+                    if (ei || ej) push(std::max(qe, drainCell(g, i + q.a + ei, j + q.b + ej).elev), q.a + ei, q.b + ej);
+        }
+    }
+    DrainCell& again = drainCell(g, i, j);  // (the cache slot may have been reused)
+    again.di = (int8_t)bi; again.dj = (int8_t)bj; again.linked = true;
+    again.jump = std::abs(bi) > 1 || std::abs(bj) > 1;
+    return again;
+}
+static float drainAcc(const Gen& g, int i, int j, int depth = 0) {
+    {
+        DrainCell& c = drainCell(g, i, j);
+        if (c.acc >= 0) return c.acc;
+    }
+    DrainCell& c0 = drainDown(g, i, j);
+    float acc = 1;
+    if (depth < 90 && !c0.sea)
+        for (int dj = -1; dj <= 1; dj++)
+            for (int di = -1; di <= 1; di++) {
+                if (!di && !dj) continue;
+                DrainCell& n = drainDown(g, i + di, j + dj);
+                if (!n.sea && n.i + n.di == i && n.j + n.dj == j) acc += drainAcc(g, i + di, j + dj, depth + 1);
+            }
+    // hollows further off that spill to here
+    if (depth < 90 && !c0.sea)
+        for (int dj = -9; dj <= 9; dj++)
+            for (int di = -9; di <= 9; di++) {
+                if (std::abs(di) <= 1 && std::abs(dj) <= 1) continue;
+                DrainCell& n = drainDown(g, i + di, j + dj);
+                if (n.jump && n.i + n.di == i && n.j + n.dj == j) acc += drainAcc(g, i + di, j + dj, depth + 1);
+            }
+    DrainCell& c = drainCell(g, i, j);
+    c.acc = acc;
+    return acc;
+}
+// Water level at a cell: a few blocks under its land, but never below the level downstream (so it only falls
+// toward the mouth; where the land dips on the way the river ponds a little).
+static float drainLevel(const Gen& g, int i, int j) {
+    int ci[260], cj[260], n = 0;
+    float lv = (float)SEA;
+    for (int ii = i, jj = j; n < 260; n++) {
+        DrainCell& c = drainDown(g, ii, jj);
+        if (c.level > -1e8f) { lv = c.level; break; }
+        if (c.sea) { lv = (float)SEA; break; }
+        ci[n] = ii; cj[n] = jj;
+        if (!c.di && !c.dj) { lv = std::max((float)SEA, c.lb - 2 - 6 * c.age); n++; break; }  // a sink
+        ii += c.di; jj += c.dj;
+    }
+    for (int q = n - 1; q >= 0; q--) {
+        DrainCell& c = drainCell(g, ci[q], cj[q]);
+        lv = std::max(lv, std::floor(std::max((float)SEA, c.lb - 2 - 6 * c.age)));  // (old ground: cut deeper)
+        c.level = lv;
+    }
+    return drainCell(g, i, j).level > -1e8f ? drainCell(g, i, j).level : lv;
+}
 Gen::River Gen::river(float x, float z) const {
     River best{1e9f, 0, (float)SEA, x, z, 1, 0};
-    float strength = -1;  // (worked out only near a line: uplift is dear)
-    for (int k = 0; k < 2; k++) {
-        float scale = (k ? this->k.river_stream_scale : this->k.river_main_scale) * this->k.world_scale;
-        uint32_t s = seed + (k ? 311 : 301);
-        float f = riverField(x, z, s, scale);
-        // (quick reject: far from this field's line. It has to reach past the widest valley the caller cuts
-        // (hw + 40 + relief * 0.8, a few hundred blocks in hill country): a tighter cut left the valley side
-        // ending in a sheer wall where the field's slope was gentle)
-        if (std::fabs(f) > 0.12f) continue;
-        if (strength < 0) strength = (1 - smoothstepf(0.12f, 0.4f, upliftAt(*this, x, z))) * (1 - smoothstepf(10, 80, coneAt(*this, x, z)));
-        if (strength <= 0) return best;
-        float gx = (riverField(x + 2, z, s, scale) - riverField(x - 2, z, s, scale)) / 4;
-        float gz = (riverField(x, z + 2, s, scale) - riverField(x, z - 2, s, scale)) / 4;
-        float G = std::sqrt(gx * gx + gz * gz);
-        if (G < 1e-7f) continue;
-        float sd = f / G;  // signed distance to the line, in blocks
-        if (std::fabs(sd) > 420) continue;
-        float hw = k ? (2.5f + 1.5f * vnoise(x / 80.0f, z / 80.0f, seed + 313)) *
-                           smoothstepf(0.45f, 0.6f, vnoise(x / 1500.0f, z / 1500.0f, seed + 315))
-                     : this->k.river_width + 3.5f * vnoise(x / 90.0f, z / 90.0f, seed + 303);
-        hw *= strength;
-        if (hw < 0.5f) continue;
-        float d = std::fabs(sd);
-        if (d - hw >= best.d - best.hw) continue;
-        float sg = sd >= 0 ? 1.0f : -1.0f;
-        best.d = d; best.hw = hw; best.strength = strength;
-        best.nx = sg * gx / G; best.nz = sg * gz / G;
-        best.cx = x - best.nx * d; best.cz = z - best.nz * d;
-        best.level = std::floor(std::max((float)SEA, landBase(best.cx, best.cz) - 6));
-    }
+    // meanders: the query point is warped, so the links between cell points bend and wind
+    // (older ground winds more: its streams have had longer to meander)
+    float age = drainCell(*this, (int)std::floor(x / RC), (int)std::floor(z / RC)).age;
+    float mw = lerpf(70.0f, 160.0f, age);
+    float qx = x + (fbm(x / 230.0f, z / 230.0f, seed + 345, 2) - 0.5f) * mw + (vnoise(x / 60.0f, z / 60.0f, seed + 347) - 0.5f) * (8 + 18 * age);
+    float qz = z + (fbm(x / 230.0f + 3.7f, z / 230.0f, seed + 346, 2) - 0.5f) * mw + (vnoise(x / 60.0f + 1.3f, z / 60.0f, seed + 348) - 0.5f) * (8 + 18 * age);
+    int ci = (int)std::floor(qx / RC), cj = (int)std::floor(qz / RC);
+    // old ground: more creeks (they show with less land behind them) and narrower, deeper rivers; young ground:
+    // fewer creeks, rivers wide and shallow
+    const float minAcc = this->k.river_min_acc * lerpf(1.8f, 0.55f, age), wk = this->k.river_width / 4.5f * lerpf(1.3f, 0.9f, age);
+    auto width = [&](float acc) { return std::min(13.0f, (0.55f + 0.33f * std::sqrt(acc))) * wk; };
+    for (int j = cj - 2; j <= cj + 2; j++)
+        for (int i = ci - 2; i <= ci + 2; i++) {
+            DrainCell& c = drainDown(*this, i, j);
+            if (c.sea || (!c.di && !c.dj)) continue;
+            float ax = c.px, az = c.pz;
+            int di = c.di, dj = c.dj;
+            float acc = drainAcc(*this, i, j);
+            if (acc < minAcc) continue;
+            DrainCell& dn = drainCell(*this, i + di, j + dj);
+            float bx = dn.px, bz = dn.pz;
+            float vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz;
+            float t = clampf(((qx - ax) * vx + (qz - az) * vz) / L2, 0, 1);
+            float ex = qx - (ax + vx * t), ez = qz - (az + vz * t);
+            float d = std::sqrt(ex * ex + ez * ez);
+            float accD = dn.sea ? acc : drainAcc(*this, i + di, j + dj);
+            float hw = lerpf(width(acc), width(std::max(acc, accD)), t * t);
+            // (a creek fades in at its source)
+            hw *= smoothstepf(minAcc - 0.5f, minAcc + 2.5f, acc + t * (accD - acc));
+            if (hw < 0.5f) continue;
+            if (d - hw >= best.d - best.hw) continue;
+            float la = drainLevel(*this, i, j), lb2 = dn.sea ? (float)SEA : drainLevel(*this, i + di, j + dj);
+            best.d = d; best.hw = hw;
+            float L = std::sqrt(L2);
+            // the normal, pointing from the line toward the point
+            if (d > 1e-3f) { best.nx = ex / d; best.nz = ez / d; } else { best.nx = -vz / L; best.nz = vx / L; }
+            best.cx = x - best.nx * d; best.cz = z - best.nz * d;
+            best.level = std::floor(lerpf(la, std::min(la, lb2), t));
+            best.strength = 1 - smoothstepf(10, 80, coneAt(*this, x, z));
+        }
     return best;
 }
 
@@ -785,7 +971,10 @@ float Gen::height(float x, float z) const {
         else base = std::max(base, lk.level + 1.0f);
     }
     River r = river(x, z);
-    if (r.d > r.hw + 40 + relief * 0.8f) return base;
+    // the valley: its width grows with the river (a creek runs in a small gully, a big river in a broad vale)
+    float vsz = smoothstepf(0.8f, 9.0f, r.hw);
+    float vw = 6 + r.hw * 3 + (relief * 0.6f + 20) * vsz;
+    if (r.d > r.hw + vw + 10) return base;
     float lvl = r.level, d = r.d, hw = r.hw;
     // out at sea a river only deepens (its bank would otherwise lift the sea floor into shallow streaks)
     if (base < SEA - 10) return base;  // (no river channels running on across the sea floor)
@@ -794,7 +983,7 @@ float Gen::height(float x, float z) const {
     float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 0.8f;
     // erosion: the valley widens where the river cuts through high ground (benches, not walls); toward its
     // source in the hills it fades out
-    float t = std::max(smoothstepf(hw, hw + 30 + relief * 0.8f, d), 1 - r.strength);
+    float t = std::max(smoothstepf(hw, hw + vw, d), 1 - r.strength);
     t = std::max(t, 1 - smoothstepf(0.5f, 3.0f, hw));  // (a stream fading in or out takes its valley with it, not a wall)
     return lerpf(bank, base, t);  // lower land beside the river floods to its level (see waterTop)
 }
@@ -949,6 +1138,15 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
             if (d.soil >= 0) soil = d.soil + (bi == BI_DESERT ? (int)(rnd(x, z, seed + 27) * 3) - 1 : 0);
             if (bi == BI_MARSH && vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) top = B_MUD;
             if (bi == BI_ROCKY_PEAKS || (bi == BI_HIGHLAND && vnoise(x / 11.0f, z / 11.0f, seed + 35) < 0.2f)) top = B_GRAVEL;
+        }
+    }
+    // glaciers: on cold high ground the snow has packed to ice, a few blocks deep (snow lies on the flats)
+    if (!under && h > 200 && slope < 6) {
+        float T, M;
+        climateAt(*this, (float)x, (float)z, (float)h, T, M);
+        if (T < -0.04f) {
+            top = slope <= 1 ? B_SNOW : B_PACKED_ICE; sub = B_PACKED_ICE;
+            soil = 3 + (int)(6 * smoothstepf(-0.04f, -0.25f, T));
         }
     }
 }
@@ -1229,6 +1427,16 @@ static void iceAt(const Gen& g, int x, int z, int h, int wt, float T, Chunk::Col
     }
 }
 
+bool Gen::iceRun(int x, int z, int h, int water, int& lo, int& hi, uint8_t& block) const {
+    float T, M;
+    climateAt(*this, (float)x, (float)z, (float)std::max(h, (int)SEA), T, M);
+    Chunk::Col k{};
+    iceAt(*this, x, z, h, water, T, k);
+    if (!k.ice) return false;
+    lo = k.iceLo; hi = k.iceHi; block = k.ice;
+    return true;
+}
+
 void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
     constexpr int P = 3;  // heights around the chunk too (slopes, and how far down the open side of a cliff goes)
@@ -1296,12 +1504,7 @@ void Gen::column(Chunk& c) const {
             {
                 float T, M;
                 climateAt(*this, (float)wx, (float)wz, (float)std::max(h, (int)SEA), T, M);
-                // glaciers: on cold high ground the snow has packed to ice, a few blocks deep (snow on the flats)
-                if (!under && !vs && T < -0.04f && h > 200 && slope < 6) {
-                    k.top = slope <= 1 ? B_SNOW : B_PACKED_ICE; k.sub = B_PACKED_ICE;
-                    k.soil = (uint8_t)(3 + (int)(6 * smoothstepf(-0.04f, -0.25f, T)));
-                    k.cover = B_AIR;
-                }
+                if (k.top == B_PACKED_ICE || k.sub == B_PACKED_ICE) k.cover = B_AIR;  // (a glacier: see surfaceBlocks)
                 iceAt(*this, wx, wz, h, wt, T, k);
                 if (k.ice) {
                     if (k.iceLo <= h + 1 && k.iceHi > h) k.cover = B_AIR;

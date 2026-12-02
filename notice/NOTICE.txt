@@ -1,4 +1,5 @@
-Temperature: coasts milder, deep interiors hotter and colder, with rare very hot or very cold seas. New ice: ice shelves and floes
-on very cold seas, icebergs, ice spike fields on frozen flats, glaciers on cold high ground. Edges of temperature and
-moisture are feathered, and several terrain walls are gone (lake shores, stream ends, plate edges, fjords, faults, ravines).
-Please look for any remaining straight walls, and visit a cold coast.
+v21 (layer 6: rivers)
+- Rivers now follow real drainage: every stream runs downhill, joins bigger rivers and reaches the sea.
+- Old ground: deeper cuts, bendier creeks, more tributaries. Young ground: wider, shallower rivers, fewer creeks.
+- Ice seas and glaciers now show in distant terrain too (before, only up close).
+Please playtest: walk a river from its source down to the sea, and check the ice sea at -114300, 31200.
