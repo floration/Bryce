@@ -16,7 +16,7 @@ enum Tex : uint8_t {
     TX_AUTUMN_LEAVES, TX_GOLD_LEAVES, TX_MUSH_STEM, TX_MUSH_CAP_RED, TX_MUSH_CAP_BROWN, TX_MUSHROOMS, TX_SHELF_FUNGUS, TX_LAVA, TX_OBSIDIAN, TX_BLACK_SAND,  // the ore view's bright ore tiles
     TX_ICE, TX_PACKED_ICE, TX_SALT,
     TX_LUSH_GRASS_TOP, TX_LUSH_GRASS_SIDE, TX_SANDY_GRASS_TOP, TX_SANDY_GRASS_SIDE, TX_PEAT,
-    TX_TRAVERTINE, TX_SULFUR, TX_GEYSER, TX_SCORIA, TX_TUFF, TX_ASH,
+    TX_TRAVERTINE, TX_SULFUR, TX_GEYSER, TX_SCORIA, TX_TUFF, TX_ASH, TX_GOSSAN, TX_TAR,
     TX_COUNT
 };
 
@@ -42,6 +42,7 @@ enum Block : uint8_t {
     B_LUSH_GRASS, B_SANDY_GRASS, B_PEAT,  // soils: rich loam, sandy soil, peat bog
     B_TRAVERTINE, B_SULFUR, B_GEYSER,  // hot ground over magma: spring terraces and sinter, sulfur crust, a geyser's vent
     B_SCORIA, B_TUFF, B_ASH,  // volcanic: cinders on a live cone, pale welded ash rock, ashy soil
+    B_GOSSAN, B_TAR,  // what shows over things underground: rusty soil over a shallow ore body, tar welling up from oil
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };

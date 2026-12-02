@@ -1852,6 +1852,65 @@ static int clayDepthAt(const Gen& g, int x, int z, int h, int cx, int cz) {
 }
 
 // Trees: one candidate per 7x7 cell, jittered; forest density varies across the land.
+// ---------------- what shows over things underground ----------------
+// Springs where a water table meets a hillside; tar seeps where oil rises in old sedimentary ground; rusty
+// gossan soil over a shallow body of iron or copper ore. (Hot ground over magma pockets is above.)
+static bool inWaterTable(const Gen& g, int x, int y, int z, float off);
+struct Seep { bool ok; bool tar; float x, z, r; int level; };
+static constexpr int SEEP_CELL = 48;
+static Seep seepIn(const Gen& g, int cx, int cz) {
+    struct Slot { int cx, cz; uint32_t key; Seep s; bool used; };
+    static thread_local Slot cache[128];
+    Slot& sl = cache[(uint32_t)(cx * 29 + cz * 13) & 127];
+    if (sl.used && sl.cx == cx && sl.cz == cz && sl.key == g.key()) return sl.s;
+    Seep e{};
+    uint32_t S = g.seed + 1401;
+    e.x = (cx + 0.2f + 0.6f * rnd(cx, cz, S)) * SEEP_CELL;
+    e.z = (cz + 0.2f + 0.6f * rnd(cx, cz, S + 1)) * SEEP_CELL;
+    float roll = rnd(cx, cz, S + 2);
+    if (roll < 0.3f) {
+        int ix = (int)e.x, iz = (int)e.z, h = g.surface(ix, iz);
+        if (h > SEA + 2 && g.waterTop(ix, iz, h) < h) {
+            int lo = h, hi = h;
+            e.r = 1.4f + 1.6f * rnd(cx, cz, S + 3);
+            for (int k = 0; k < 8; k++) {
+                float b = k * 0.785f;
+                int hh = g.surface((int)(e.x + std::cos(b) * (e.r + 1)), (int)(e.z + std::sin(b) * (e.r + 1)));
+                lo = std::min(lo, hh); hi = std::max(hi, hh);
+            }
+            Gen::River rv = g.river(e.x, e.z);
+            bool clear = rv.d > rv.hw + e.r + 4;
+            float wtOff = (fbm(ix / 500.0f, iz / 500.0f, g.seed + 701, 2) - 0.5f) * 80;
+            if (clear && roll < 0.25f && hi - lo >= 1 && hi - lo <= 7 && inWaterTable(g, ix, h - 2, iz, wtOff)) {
+                e.ok = true; e.level = lo;  // a spring: the water table comes out of the slope
+            } else if (clear && roll < 0.04f && hi - lo <= 3 && h < 90 && ageAt(g, e.x, e.z) > 0.55f && rockColumn(g, ix, iz).province == 2) {
+                e.ok = true; e.tar = true; e.r += 1.5f + 2.5f * rnd(cx, cz, S + 4); e.level = lo;  // a tar seep over old oil-bearing strata
+            }
+        }
+    }
+    sl = {cx, cz, g.key(), e, true};
+    return e;
+}
+// A shallow ore body (iron or copper) under a 12-cell: its centre, depth under the ground and whether there is one.
+struct OreShow { bool ok; float x, z, r; };
+static OreShow oreShowIn(const Gen& g, int cx, int cy, int cz) {
+    OreShow o{};
+    uint32_t h = ghash3(cx, cy, cz, g.seed + 401);  // (the same draw as oreAt)
+    float r = (h & 1023) / 1023.0f;
+    int kind = (h >> 10) % 4;
+    if (kind < 2) return o;
+    r /= oreMult(g, cx, cz).m[kind];
+    if (r > (kind == 2 ? 0.3f : 0.35f)) return o;
+    float ox = cx * 12 + 2.0f + ((h >> 12) & 7), oy = cy * 12 + 2.0f + ((h >> 15) & 7), oz = cz * 12 + 2.0f + ((h >> 18) & 7);
+    int gy = g.surface((int)ox, (int)oz), depth = gy - (int)oy;
+    if (depth < 4 || depth > 12) return o;
+    uint8_t host = g.rockAt((int)ox, (int)oy, (int)oz);
+    if (kind == 3 && (host == B_GRANITE || host == B_BASALT)) return o;
+    if (rnd(cx, cz, g.seed + 1411 + cy) > 0.14f) return o;  // (only now and then does one show)
+    o.ok = true; o.x = ox; o.z = oz; o.r = 2.5f + (12 - depth) * 0.35f;
+    return o;
+}
+
 struct TreeSpot { int x, z, kind, trunk, base, size; uint8_t leaf; bool ok; };  // size 0 ordinary, 1 big
 static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float spawnZ) {
     TreeSpot t{};
@@ -1905,6 +1964,11 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     Gen::River r = g.river((float)t.x, (float)t.z);
     if (r.d < r.hw + 3) t.ok = false;
     if (t.ok && magmaHeat(g, (float)t.x, (float)t.z) > 0.45f) t.ok = false;  // (nothing grows on the hot ground)
+    for (int j = fdiv(t.z, SEEP_CELL) - 1; t.ok && j <= fdiv(t.z, SEEP_CELL) + 1; j++)
+        for (int i = fdiv(t.x, SEEP_CELL) - 1; i <= fdiv(t.x, SEEP_CELL) + 1; i++) {
+            Seep e = seepIn(g, i, j);
+            if (e.ok && std::hypot(t.x - e.x, t.z - e.z) < e.r + 2.5f) t.ok = false;  // (not in a spring or tar pit)
+        }
     return t;
 }
 
@@ -1967,6 +2031,7 @@ bool Gen::iceRun(int x, int z, int h, int water, int& lo, int& hi, uint8_t& bloc
     return true;
 }
 
+
 void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
     constexpr int P = 3;  // heights around the chunk too (slopes, and how far down the open side of a cliff goes)
@@ -2012,6 +2077,45 @@ void Gen::column(Chunk& c) const {
                 }
             }
     }
+    // springs and tar seeps (basins cut into the ground, a lip raised on the low side) and rusty ground over ore
+    Seep seeps[12]; int nsp = 0;
+    for (int j = fdiv(z0 - 8, SEEP_CELL); j <= fdiv(z0 + CS + 8, SEEP_CELL); j++)
+        for (int i = fdiv(x0 - 8, SEEP_CELL); i <= fdiv(x0 + CS + 8, SEEP_CELL); i++) {
+            Seep e = seepIn(*this, i, j);
+            if (e.ok && nsp < 12) seeps[nsp++] = e;
+        }
+    int16_t seepLvl[CS][CS]; uint8_t seepKind[CS][CS];  // seepKind: 1 spring pool, 2 tar, 3 lip / wet ring
+    for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { seepLvl[z][x] = -1; seepKind[z][x] = 0; }
+    for (int i = 0; i < nsp; i++) {
+        const Seep& e = seeps[i];
+        for (int z = -P; z < CS + P; z++)
+            for (int x = -P; x < CS + P; x++) {
+                int wx = x0 + x, wz = z0 + z;
+                float dx = wx + 0.5f - e.x, dz = wz + 0.5f - e.z;
+                if (std::fabs(dx) > e.r * 1.4f + 6 || std::fabs(dz) > e.r * 1.4f + 6) continue;
+                float d = std::sqrt(dx * dx + dz * dz) + (vnoise(wx / 3.0f, wz / 3.0f, seed + 1413) - 0.5f) * (0.8f + e.r * 0.4f);
+                int& hh = hs[z + P][x + P];
+                bool in = x >= 0 && z >= 0 && x < CS && z < CS;
+                if (d < e.r) {
+                    hh = e.tar ? std::min(hh, e.level) : std::min(hh, e.level - 1);
+                    if (in) { seepLvl[z][x] = (int16_t)e.level; seepKind[z][x] = e.tar ? 2 : 1; }
+                } else if (d < e.r + 1.5f) {
+                    hh = std::max(hh, e.level);
+                    if (in) seepKind[z][x] = 3;
+                } else if (d < e.r + 5 && in && !seepKind[z][x]) seepKind[z][x] = 4 + (e.tar ? 1 : 0);  // the wet (or tarry) ring
+            }
+    }
+    OreShow os[16]; int nos = 0;
+    {
+        int gmin = YMAX, gmax = YMIN;
+        for (int z = 0; z < CS + 2 * P; z++) for (int x = 0; x < CS + 2 * P; x++) { gmin = std::min(gmin, hs[z][x]); gmax = std::max(gmax, hs[z][x]); }
+        for (int j = fdiv(z0 - 8, 12); j <= fdiv(z0 + CS + 8, 12); j++)
+            for (int i = fdiv(x0 - 8, 12); i <= fdiv(x0 + CS + 8, 12); i++)
+                for (int cy = fdiv(gmin - 16, 12); cy <= fdiv(gmax - 2, 12); cy++) {
+                    OreShow o = oreShowIn(*this, i, cy, j);
+                    if (o.ok && nos < 16) os[nos++] = o;
+                }
+    }
     // a volcano near this chunk: its ash apron, a dormant one's crater lake, obsidian boulders
     Cone vc{}; float vcd = 0;
     bool vcNear = coneNear(*this, x0 + CS * 0.5f, z0 + CS * 0.5f, vc, vcd) && vcd < vc.r * 1.8f + CS;
@@ -2033,6 +2137,7 @@ void Gen::column(Chunk& c) const {
                 for (int dx = -P; dx <= P; dx++) lowN = std::min(lowN, hs[z + P + dz][x + P + dx]);
             int wt = waterTop(wx, wz, h);
             if (poolLvl[z][x] >= 0) wt = std::max(wt, (int)poolLvl[z][x]);
+            if (seepKind[z][x] == 1) wt = std::max(wt, (int)seepLvl[z][x]);
             if (h < craterLvl && std::hypot(wx - vc.x, wz - vc.z) < vc.r * 0.12f) wt = std::max(wt, craterLvl);  // a crater lake
             River rv = river((float)wx, (float)wz);
             float d = rv.d, hw = rv.hw;
@@ -2107,6 +2212,27 @@ void Gen::column(Chunk& c) const {
                 if (k.ice) {
                     if (k.iceLo <= h + 1 && k.iceHi > h) k.cover = B_AIR;
                     c.maxTop = std::max(c.maxTop, (int)k.iceHi);
+                }
+            }
+            if (uint8_t sk = seepKind[z][x]) {
+                float rr = rnd(wx, wz, seed + 1415);
+                if (sk == 1) { k.top = rr < 0.5f ? B_MUD : B_GRAVEL; k.sub = B_CLAY; k.cover = B_AIR; }
+                else if (sk == 2) { k.top = k.sub = B_TAR; k.soil = 4; k.cover = B_AIR; }
+                else if (!under) {
+                    bool tarry = sk == 5;
+                    if (sk == 3) { k.top = tarry ? B_TAR : B_MUD; k.sub = tarry ? B_DIRT : B_CLAY; k.cover = tarry ? B_AIR : rr < 0.5f ? B_REEDS : B_AIR; }
+                    else if (tarry) { if (rr < 0.35f) { k.top = B_TAR; k.cover = B_AIR; } else if (k.top == B_GRASS || k.top == B_LUSH_GRASS) k.top = B_DRY_GRASS; }
+                    else if (k.top == B_GRASS || k.top == B_DRY_GRASS || k.top == B_SANDY_GRASS) { k.top = rr < 0.3f ? B_PEAT : B_LUSH_GRASS; if (rr < 0.35f) k.cover = B_REEDS; }
+                }
+            }
+            if (nos && !under) {  // rusty gossan over a shallow ore body
+                for (int i = 0; i < nos; i++) {
+                    float d = std::hypot(wx + 0.5f - os[i].x, wz + 0.5f - os[i].z) + (vnoise(wx / 3.0f, wz / 3.0f, seed + 1417) - 0.5f) * 2.5f;
+                    if (d < os[i].r && rnd(wx, wz, seed + 1419) < smoothstepf(os[i].r, os[i].r * 0.4f, d) * 1.2f) {
+                        k.top = B_GOSSAN; if (k.sub == B_DIRT || k.sub == B_SAND) k.sub = B_GOSSAN;
+                        if (k.cover == B_TALLGRASS || k.cover == B_MUSHROOMS) k.cover = rnd(wx, wz, seed + 1421) < 0.3f ? B_TALLGRASS : B_AIR;
+                        break;
+                    }
                 }
             }
             if (nmg) {  // the hot ground over a magma pocket

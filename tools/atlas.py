@@ -334,6 +334,9 @@ def build_blocks():
     # volcanic: rusty black cinders full of holes; pale grey-buff tuff; soft grey ash
     t['SCORIA'] = flecks(recolor(load('gravel'), [(52, 30, 26), (66, 38, 30), (82, 46, 34), (98, 56, 40), (112, 64, 44)]), [(24, 16, 16), (140, 74, 46)], 87, 14)
     t['TUFF'] = flecks(recolor(stone, [(168, 160, 144), (178, 170, 154), (188, 180, 164), (198, 190, 174)]), [(140, 128, 112), (120, 110, 100)], 89, 9)
+    # rusty gossan soil (iron-stained, over ore); glossy black tar with a faint sheen
+    t['GOSSAN'] = flecks(recolor(load('dirt'), [(112, 52, 26), (128, 62, 30), (144, 74, 34), (158, 86, 40), (172, 98, 46), (184, 112, 54), (196, 128, 64)]), [(214, 150, 70), (90, 40, 22)], 91, 10)
+    t['TAR'] = flecks(recolor(stone, [(14, 12, 12), (18, 16, 16), (22, 20, 20), (28, 26, 26)]), [(70, 66, 76), (46, 44, 52)], 93, 6)
     t['ASH'] = recolor(load('sand'), [(92, 90, 90), (100, 98, 98), (108, 106, 106), (116, 114, 112), (124, 122, 120), (132, 130, 128)])
     return t
 
@@ -342,7 +345,7 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
-             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT', 'TRAVERTINE', 'SULFUR', 'GEYSER', 'SCORIA', 'TUFF', 'ASH']
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT', 'TRAVERTINE', 'SULFUR', 'GEYSER', 'SCORIA', 'TUFF', 'ASH', 'GOSSAN', 'TAR']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}

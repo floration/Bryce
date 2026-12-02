@@ -64,6 +64,8 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Scoria", SH_CUBE, TX_SCORIA, TX_SCORIA, TX_SCORIA, 4.0f, TOOL_HAMMER, TOOL_NONE, B_SCORIA, 1, false},
     {"Tuff", SH_CUBE, TX_TUFF, TX_TUFF, TX_TUFF, 6.0f, TOOL_HAMMER, TOOL_HAMMER, B_TUFF, 1, false},
     {"Volcanic ash", SH_CUBE, TX_ASH, TX_ASH, TX_ASH, 0.7f, TOOL_DIGGER, TOOL_NONE, B_ASH, 1, false},
+    {"Rusty soil", SH_CUBE, TX_GOSSAN, TX_GOSSAN, TX_GOSSAN, 1.1f, TOOL_DIGGER, TOOL_NONE, B_GOSSAN, 1, false},
+    {"Tar", SH_CUBE, TX_TAR, TX_TAR, TX_TAR, 1.5f, TOOL_DIGGER, TOOL_NONE, B_TAR, 1, true},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
