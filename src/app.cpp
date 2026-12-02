@@ -313,7 +313,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
     loadSettings();
     extern int g_weatherForce;
-    if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 120; g_weatherForce = 0; }  // shots compare across builds: standard view and clear weather, not the player's settings
+    if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 80; g_weatherForce = 0; }  // shots compare across builds: standard view, FOV 80 (120 bends the edges), clear weather
     if (const char* t = strstr(cmdLine, "-view ")) g_viewChunks = std::max(4, std::min(32, atoi(t + 6)));  // (shots: a nearer view to load faster)
     if (g_smoke) { R.vsync = false; g_spectator = false; }
     if (strstr(cmdLine, "-xray")) g_spectator = g_xray = true;      // start in the ore view
