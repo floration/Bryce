@@ -1437,6 +1437,7 @@ int Renderer::uploadTerrain(const TVertex* v, uint32_t vertCount) {
         A.vb = makeBuffer((VkDeviceSize)ARENA_QUADS * 4 * sizeof(TVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true);
         A.freeQ[quads] = ARENA_QUADS - quads;
         arenas.push_back(std::move(A));
+        logf("terrain arena %d (%d MB total)\n", (int)arenas.size(), (int)(arenas.size() * ARENA_QUADS * 4 * sizeof(TVertex) >> 20));
         ai = (int)arenas.size() - 1; first = 0;
     }
     int id;

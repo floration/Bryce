@@ -1,17 +1,20 @@
-// Distant terrain: beyond the full-detail chunks, the land out to 4096 chunks (65,536 blocks) is drawn as
-// nested height-field rings sampled straight from the world generator (no blocks are ever generated for it).
+// Distant terrain: beyond the full-detail chunks, the land out to 4096 chunks (65,536 blocks) is drawn in
+// levels of coarser blocks, sampled straight from the world generator (no real blocks are generated for it):
 //
-// Level k samples the ground every 16 << k blocks on a 128 x 128 cell grid centred near the player, so each
-// level reaches twice as far as the one inside it: 1,024 blocks for level 0 up to 65,536 for level 6. Each
-// level leaves a hole exactly where the next finer one (or the full-detail chunks, for level 0) is drawn;
-// centres snap to twice the level's spacing, so hole edges always fall on grid lines.
+//   level 0: 2 x 2 x 2 blocks out to 64 chunks      level 4:  32 x 32 x 32 out to 1,024 chunks
+//   level 1: 4 x 4 x 4 out to 128 chunks            level 5:  64 x 64 x 64 out to 2,048 chunks
+//   level 2: 8 x 8 x 8 out to 256 chunks            level 6: 128 x 128 x 128 out to 4,096 chunks
+//   level 3: 16 x 16 x 16 out to 512 chunks
 //
-// Each cell is drawn the way the near world looks: a flat-topped column with steps down to lower neighbours,
-// lit like block faces (tops full, sides darker), so distant hills read as big blocks rather than smooth
-// slopes. Walls hang down from every edge that borders the hole or the outside, hiding cracks between levels.
-// A level's mesh is cut into 4 x 4 tiles so tiles out of view are skipped.
+// Each level is a 1024 x 1024 grid of columns centred near the player, so on screen every level's blocks are
+// about the same few pixels across. A column is a flat top at a whole number of its own block size, with
+// steps down to lower neighbours, lit like block faces (tops full, sides darker). Each level leaves a hole
+// where the next finer level is drawn; level 0's hole is a circle a little inside the full-detail chunks
+// (they draw over the overlap). Centres move in steps of 256 of a level's blocks, so a level is rebuilt
+// rarely.
 //
-// Sampling runs on a worker thread; the main thread only builds meshes from finished samples.
+// Building runs on worker threads (one per level that changed); the main thread only copies finished tiles
+// to the GPU, a few a frame, and swaps a whole new set in at once so levels never disagree about holes.
 #include "bryce.h"
 #include <windows.h>
 #include <algorithm>
@@ -19,40 +22,38 @@
 
 namespace {
 
-constexpr int NLEV = 7, G = 128, NS = G + 3;  // cells per side; samples per side (one extra ring for normals)
-constexpr int TT = 4, TC = G / TT;            // tiles per side, cells per tile side
+constexpr int NLEV = 7, G = 1024, NS = G + 2;  // columns per side; samples per side (one extra ring)
+constexpr int TT = 8, TC = G / TT;            // tiles per side, columns per tile side
+inline int cellSize(int k) { return 2 << k; }
+inline int snapSize(int k) { return 256 << k; }  // centres are multiples of this (and of the next level's cell)
 
-struct Samples {
-    int k = -1, cx = 0, cz = 0;  // level, centre (blocks)
+struct TileOut { std::vector<TVertex> v; int minY = 0, maxY = 0; };
+struct Want {
+    int cx[NLEV] = {}, cz[NLEV] = {};
+    int holeR = 0;  // level 0: hole radius in chunks around its centre
     uint32_t seed = 0;
-    std::vector<float> h;        // NS x NS cell tops (ground or water), cell centres from (cx - 64 s - s / 2, ...)
-    std::vector<uint32_t> col;   // sRGB colour per sample
+    bool operator==(const Want& o) const {
+        if (holeR != o.holeR || seed != o.seed) return false;
+        for (int k = 0; k < NLEV; k++) if (cx[k] != o.cx[k] || cz[k] != o.cz[k]) return false;
+        return true;
+    }
+};
+struct Result {
+    Want w;
+    bool changed[NLEV] = {};
+    TileOut tiles[NLEV][TT * TT];
 };
 
-struct Level {
-    Samples cur;                  // what is drawn
-    int wantX = INT32_MIN, wantZ = INT32_MIN;
-    int mesh[TT * TT];
-    int tminY[TT * TT] = {}, tmaxY[TT * TT] = {};
-    bool meshDirty = false;
-    int holeX0 = 0, holeZ0 = 0, holeX1 = 0, holeZ1 = 0;  // the hole the mesh was built with
-    Level() { for (int& m : mesh) m = -1; }
-    void release() { for (int& m : mesh) { if (m >= 0) R.releaseTerrain(m); m = -1; } }
+// ---- worker side ----
+struct LevelCache {  // owned by the worker
+    int cx = INT32_MIN, cz = INT32_MIN;
+    uint32_t seed = 0;
+    std::vector<float> top;      // NS x NS column tops
+    std::vector<uint32_t> col;   // sRGB colour per column
+    int64_t builtKey[3] = {INT64_MIN, 0, 0};
 };
+LevelCache g_cache[NLEV];
 
-Level L[NLEV];
-int g_pcx = 0, g_pcz = 0, g_r = 0;  // the full-detail area (chunks within g_r of g_pcx, g_pcz)
-uint32_t g_lodSeed = 0;
-
-// worker
-CRITICAL_SECTION g_cs;
-HANDLE g_wake = nullptr, g_thread = nullptr;
-volatile bool g_quit = false;
-struct Job { int k, cx, cz; Gen gen; bool pending = false; } g_job[NLEV];
-Samples g_done[NLEV];
-bool g_doneReady[NLEV] = {};
-
-// Average colours of the block textures, for colouring distant land.
 uint32_t texColour(int tile) {
     if (R.blockPx.empty()) return 0x808080;
     int tx = tile % 16, ty = tile / 16;
@@ -67,7 +68,7 @@ uint32_t texColour(int tile) {
     auto c = [&](int v) { return (uint32_t)std::min(255, v * 2 / n); };  // the CPU atlas is halved
     return c(r) | c(g) << 8 | c(b) << 16;
 }
-uint32_t C_GRASS, C_FOREST, C_SAND, C_STONE, C_SNOW, C_WATER, C_GRAVEL;
+uint32_t C_GRASS, C_FOREST, C_SAND, C_STONE, C_SNOW, C_WATER;
 uint32_t mixc(uint32_t a, uint32_t b, float t) {
     uint32_t o = 0;
     for (int i = 0; i < 3; i++) {
@@ -77,118 +78,195 @@ uint32_t mixc(uint32_t a, uint32_t b, float t) {
     return o;
 }
 
-void sample(const Job& j, Samples& out) {
-    int s = 16 << j.k;
-    out.k = j.k; out.cx = j.cx; out.cz = j.cz; out.seed = j.gen.seed;
-    out.h.assign(NS * NS, 0);
-    out.col.assign(NS * NS, 0);
-    int x0 = j.cx - (G / 2 + 1) * s, z0 = j.cz - (G / 2 + 1) * s;
-    std::vector<float> ground(NS * NS);
+void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
+    int c = cellSize(k);
+    L.cx = cx; L.cz = cz; L.seed = gen.seed;
+    L.top.assign((size_t)NS * NS, 0);
+    L.col.assign((size_t)NS * NS, 0);
+    std::vector<float> ground((size_t)NS * NS);
+    std::vector<uint8_t> wet((size_t)NS * NS);
+    int x0 = cx - (G / 2 + 1) * c, z0 = cz - (G / 2 + 1) * c;  // corner of sample 0's column
     for (int iz = 0; iz < NS; iz++)
         for (int ix = 0; ix < NS; ix++) {
-            if (g_quit) return;
-            float x = (float)(x0 + ix * s + s / 2), z = (float)(z0 + iz * s + s / 2);
-            float h = j.gen.height(x, z);
-            ground[iz * NS + ix] = h;
+            size_t i = (size_t)iz * NS + ix;
+            float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
+            float h = gen.height(x, z);
             int g = (int)std::floor(h);
-            int wt = j.gen.waterTop((int)x, (int)z, g);
-            out.h[iz * NS + ix] = wt >= g ? (float)wt + 0.88f : (float)(g + 1);  // block tops, like the near world
+            int wt = gen.waterTop((int)std::floor(x), (int)std::floor(z), g);
+            ground[i] = h;
+            if (wt >= g) { L.top[i] = (float)wt + 0.88f; wet[i] = 1; }
+            else { L.top[i] = std::round((float)(g + 1) / c) * c; wet[i] = 0; }
         }
     for (int iz = 0; iz < NS; iz++)
         for (int ix = 0; ix < NS; ix++) {
-            int i = iz * NS + ix;
-            float h = ground[i], top = out.h[i];
-            float dx = (ground[iz * NS + std::min(NS - 1, ix + 1)] - ground[iz * NS + std::max(0, ix - 1)]) / (2.0f * s);
-            float dz = (ground[std::min(NS - 1, iz + 1) * NS + ix] - ground[std::max(0, iz - 1) * NS + ix]) / (2.0f * s);
+            size_t i = (size_t)iz * NS + ix;
+            float h = ground[i];
+            float dx = (ground[(size_t)iz * NS + std::min(NS - 1, ix + 1)] - ground[(size_t)iz * NS + std::max(0, ix - 1)]) / (2.0f * c);
+            float dz = (ground[(size_t)std::min(NS - 1, iz + 1) * NS + ix] - ground[(size_t)std::max(0, iz - 1) * NS + ix]) / (2.0f * c);
             float slope = std::sqrt(dx * dx + dz * dz);
-            uint32_t c;
-            if (top < std::floor(h) + 0.95f) c = C_WATER;
-            else if (h > 440) c = C_SNOW;
-            else if (slope > 1.1f) c = C_STONE;
-            else if (h < 3) c = C_SAND;
-            else if (h > 380) c = mixc(C_GRASS, C_STONE, 0.5f);
-            else c = mixc(C_GRASS, C_FOREST, std::min(1.0f, std::max(0.0f, slope * 0.8f)));
-            // a little variety cell to cell, like the speckle of block textures
-            uint32_t hsh = (uint32_t)(x0 + ix * s) * 73856093u ^ (uint32_t)(z0 + iz * s) * 19349663u;
+            uint32_t col;
+            if (wet[i]) col = C_WATER;
+            else if (h > 440) col = C_SNOW;
+            else if (slope > 1.1f) col = C_STONE;
+            else if (h < 3) col = C_SAND;
+            else if (h > 380) col = mixc(C_GRASS, C_STONE, 0.5f);
+            else col = mixc(C_GRASS, C_FOREST, std::min(1.0f, std::max(0.0f, slope * 0.8f)));
+            // a little variety column to column, like the speckle of block textures (three steps, so
+            // neighbouring tops still merge often)
+            uint32_t hsh = (uint32_t)(x0 + ix * c) * 73856093u ^ (uint32_t)(z0 + iz * c) * 19349663u;
             hsh ^= hsh >> 13; hsh *= 0x5bd1e995u; hsh ^= hsh >> 15;
-            float jit = 0.93f + 0.12f * (float)(hsh & 1023) / 1023.0f;
+            float jit = 0.94f + 0.05f * (float)(hsh % 3);
             uint32_t o = 0;
-            for (int ch = 0; ch < 3; ch++) o |= (uint32_t)std::min(255.0f, ((c >> (ch * 8)) & 255) * jit) << (ch * 8);
-            out.col[i] = o;
+            for (int ch = 0; ch < 3; ch++) o |= (uint32_t)std::min(255.0f, ((col >> (ch * 8)) & 255) * jit) << (ch * 8);
+            L.col[i] = o;
         }
 }
+
+void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
+    int c = cellSize(k);
+    int x0 = w.cx[k] - (G / 2) * c, z0 = w.cz[k] - (G / 2) * c;  // corner of column 0
+    auto T = [&](int ix, int iz) { return L.top[(size_t)(iz + 1) * NS + (ix + 1)]; };
+    auto C = [&](int ix, int iz) { return L.col[(size_t)(iz + 1) * NS + (ix + 1)] & 0xFFFFFF; };
+    // the hole: level 0 a circle of chunks; others the extent of the level inside
+    int hcx = fdiv(w.cx[0], CS), hcz = fdiv(w.cz[0], CS), hr = w.holeR;
+    int hx0 = 0, hz0 = 0, hx1 = 0, hz1 = 0;
+    if (k > 0) {
+        int e = (G / 2) * cellSize(k - 1);
+        hx0 = w.cx[k - 1] - e; hx1 = w.cx[k - 1] + e; hz0 = w.cz[k - 1] - e; hz1 = w.cz[k - 1] + e;
+    }
+    std::vector<uint8_t> hole((size_t)G * G);
+    for (int iz = 0; iz < G; iz++)
+        for (int ix = 0; ix < G; ix++) {
+            int bx = x0 + ix * c, bz = z0 + iz * c;
+            bool in;
+            if (k == 0) { int dx = fdiv(bx, CS) - hcx, dz = fdiv(bz, CS) - hcz; in = hr > 0 && dx * dx + dz * dz <= hr * hr; }
+            else in = bx >= hx0 && bx + c <= hx1 && bz >= hz0 && bz + c <= hz1;
+            hole[(size_t)iz * G + ix] = in;
+        }
+    auto H = [&](int ix, int iz) { return ix < 0 || iz < 0 || ix >= G || iz >= G || hole[(size_t)iz * G + ix]; };
+    float skirt = 2.0f * c;
+    const uint32_t SX = 153, SZ = 204;  // block side shading: 0.6 for x faces, 0.8 for z faces
+    for (int t = 0; t < TT * TT; t++) {
+        TileOut& out = tiles[t];
+        out.v.clear();
+        int tx = t % TT, tz = t / TT;
+        int mnY = 1 << 30, mxY = -(1 << 30);
+        auto put = [&](float x, float y, float z, uint32_t rgb, uint32_t shade) { out.v.push_back({x, y, z, rgb | shade << 24}); };
+        for (int iz = tz * TC; iz < (tz + 1) * TC; iz++) {
+            float Z0 = (float)(z0 + iz * c), Z1 = Z0 + c;
+            for (int ix = tx * TC; ix < (tx + 1) * TC;) {
+                if (H(ix, iz)) { ix++; continue; }
+                float y = T(ix, iz);
+                uint32_t col = C(ix, iz);
+                // tops merge along x while the height and colour hold
+                int run = 1;
+                while (ix + run < (tx + 1) * TC && !H(ix + run, iz) && T(ix + run, iz) == y && C(ix + run, iz) == col) run++;
+                float X0 = (float)(x0 + ix * c), X1 = (float)(x0 + (ix + run) * c);
+                // counter-clockwise seen from above
+                put(X0, y, Z0, col, 255); put(X0, y, Z1, col, 255); put(X1, y, Z1, col, 255); put(X1, y, Z0, col, 255);
+                mxY = std::max(mxY, (int)std::ceil(y));
+                // steps down to lower neighbours; walls down past the edge of the level or the hole
+                auto bottom = [&](int nx, int nz) { return H(nx, nz) ? y - skirt : std::min(y, T(nx, nz)); };
+                // north and south walls merge along the run where their bottoms match
+                for (int side = 0; side < 2; side++) {
+                    int nz = side ? iz + 1 : iz - 1;
+                    float Zw = side ? Z1 : Z0;
+                    for (int q = 0; q < run;) {
+                        float bq = bottom(ix + q, nz);
+                        int m = 1;
+                        while (q + m < run && bottom(ix + q + m, nz) == bq) m++;
+                        if (bq < y) {
+                            float a0 = (float)(x0 + (ix + q) * c), a1 = (float)(x0 + (ix + q + m) * c);
+                            if (!side) { put(a0, bq, Zw, col, SZ); put(a0, y, Zw, col, SZ); put(a1, y, Zw, col, SZ); put(a1, bq, Zw, col, SZ); }
+                            else { put(a1, bq, Zw, col, SZ); put(a1, y, Zw, col, SZ); put(a0, y, Zw, col, SZ); put(a0, bq, Zw, col, SZ); }
+                            mnY = std::min(mnY, (int)std::floor(bq));
+                        }
+                        q += m;
+                    }
+                }
+                // west wall of the run's first column, east wall of its last
+                float bw = bottom(ix - 1, iz), be = bottom(ix + run, iz);
+                if (bw < y) { put(X0, bw, Z1, col, SX); put(X0, y, Z1, col, SX); put(X0, y, Z0, col, SX); put(X0, bw, Z0, col, SX); }
+                if (be < y) { put(X1, be, Z0, col, SX); put(X1, y, Z0, col, SX); put(X1, y, Z1, col, SX); put(X1, be, Z1, col, SX); }
+                mnY = std::min(mnY, (int)std::floor(std::min(bw, be)));
+                ix += run;
+            }
+        }
+        out.minY = mnY; out.maxY = mxY;
+    }
+}
+
+struct LevelJob { int k; const Want* w; const Gen* gen; Result* res; };
+DWORD WINAPI levelThread(void* p) {
+    LevelJob& j = *(LevelJob*)p;
+    LevelCache& L = g_cache[j.k];
+    if (L.cx != j.w->cx[j.k] || L.cz != j.w->cz[j.k] || L.seed != j.w->seed || L.top.empty())
+        sampleLevel(j.k, j.w->cx[j.k], j.w->cz[j.k], *j.gen, L);
+    buildLevel(j.k, *j.w, L, j.res->tiles[j.k]);
+    return 0;
+}
+
+CRITICAL_SECTION g_cs;
+HANDLE g_wake = nullptr, g_thread = nullptr;
+volatile bool g_quit = false;
+bool g_jobPending = false;     // guarded by g_cs
+Want g_jobWant;
+Gen g_jobGen;
+Result* g_done = nullptr;      // guarded by g_cs
 
 DWORD WINAPI worker(void*) {
     while (!g_quit) {
         WaitForSingleObject(g_wake, 200);
-        for (;;) {
-            Job j;
-            bool any = false;
-            EnterCriticalSection(&g_cs);
-            for (int k = 0; k < NLEV; k++)  // finest first: it is the nearest
-                if (g_job[k].pending) { j = g_job[k]; g_job[k].pending = false; any = true; break; }
-            LeaveCriticalSection(&g_cs);
-            if (!any || g_quit) break;
-            Samples s;
-            sample(j, s);
-            if (g_quit) break;
-            EnterCriticalSection(&g_cs);
-            g_done[j.k] = std::move(s);
-            g_doneReady[j.k] = true;
-            LeaveCriticalSection(&g_cs);
+        EnterCriticalSection(&g_cs);
+        bool go = g_jobPending;
+        Want w = g_jobWant;
+        Gen gen = g_jobGen;
+        g_jobPending = false;
+        LeaveCriticalSection(&g_cs);
+        if (!go || g_quit) continue;
+        Result* res = new Result;
+        res->w = w;
+        LevelJob jobs[NLEV];
+        HANDLE th[NLEV];
+        int n = 0;
+        for (int k = 0; k < NLEV; k++) {
+            LevelCache& L = g_cache[k];
+            int64_t key[3] = {(int64_t)w.cx[k] << 32 ^ (uint32_t)w.cz[k],
+                              k == 0 ? (int64_t)w.holeR : ((int64_t)w.cx[k - 1] << 32 ^ (uint32_t)w.cz[k - 1]), (int64_t)w.seed};
+            if (L.builtKey[0] == key[0] && L.builtKey[1] == key[1] && L.builtKey[2] == key[2]) continue;
+            for (int q = 0; q < 3; q++) L.builtKey[q] = key[q];
+            res->changed[k] = true;
+            jobs[n] = {k, &res->w, &gen, res};
+            th[n] = CreateThread(nullptr, 0, levelThread, &jobs[n], 0, nullptr);
+            n++;
         }
+        if (n) WaitForMultipleObjects(n, th, TRUE, INFINITE);
+        for (int i = 0; i < n; i++) CloseHandle(th[i]);
+        if (g_quit) { delete res; break; }
+        EnterCriticalSection(&g_cs);
+        delete g_done;
+        g_done = res;
+        LeaveCriticalSection(&g_cs);
     }
     return 0;
 }
 
-void buildMesh(int k) {
-    Level& lv = L[k];
-    static std::vector<TVertex> V;
-    const Samples& S = lv.cur;
-    int s = 16 << k;
-    int x0 = S.cx - (G / 2) * s, z0 = S.cz - (G / 2) * s;  // grid corner (sample index 1)
-    auto H = [&](int ix, int iz) { return S.h[(iz + 1) * NS + (ix + 1)]; };
-    auto inHole = [&](int ix, int iz) {  // cell (ix, iz) lies inside the hole
-        int cx0 = x0 + ix * s, cz0 = z0 + iz * s;
-        if (k == 0) {  // level 0 cells are single chunks: the hole is the round full-detail area
-            int dx = fdiv(cx0, CS) - g_pcx, dz = fdiv(cz0, CS) - g_pcz;
-            return dx * dx + dz * dz <= g_r * g_r;
-        }
-        return cx0 >= lv.holeX0 && cx0 + s <= lv.holeX1 && cz0 >= lv.holeZ0 && cz0 + s <= lv.holeZ1;
-    };
-    float skirt = 2.0f * s;
-    auto put = [&](float x, float y, float z, uint32_t rgb, uint32_t shade) { V.push_back({x, y, z, rgb | shade << 24}); };
-    lv.release();
-    for (int t = 0; t < TT * TT; t++) {
-        int tx = t % TT, tz = t / TT;
-        V.clear();
-        int mnY = 1 << 30, mxY = -(1 << 30);
-        for (int iz = tz * TC; iz < (tz + 1) * TC; iz++)
-            for (int ix = tx * TC; ix < (tx + 1) * TC; ix++) {
-                if (inHole(ix, iz)) continue;
-                float y = H(ix, iz);
-                uint32_t c = S.col[(iz + 1) * NS + (ix + 1)] & 0xFFFFFF;
-                float X0 = (float)(x0 + ix * s), X1 = X0 + s, Z0 = (float)(z0 + iz * s), Z1 = Z0 + s;
-                // top, counter-clockwise seen from above
-                put(X0, y, Z0, c, 255); put(X0, y, Z1, c, 255); put(X1, y, Z1, c, 255); put(X1, y, Z0, c, 255);
-                // steps down to lower neighbours; walls down past the edge of the level or the hole
-                auto bottom = [&](int nx, int nz) {
-                    if (nx < 0 || nz < 0 || nx >= G || nz >= G || inHole(nx, nz)) return y - skirt;
-                    return std::min(y, H(nx, nz));
-                };
-                float bw = bottom(ix - 1, iz), be = bottom(ix + 1, iz), bn = bottom(ix, iz - 1), bs = bottom(ix, iz + 1);
-                uint32_t sx = 153, sz = 204;  // block side shading: 0.6 for x faces, 0.8 for z faces
-                if (bw < y) { put(X0, bw, Z1, c, sx); put(X0, y, Z1, c, sx); put(X0, y, Z0, c, sx); put(X0, bw, Z0, c, sx); }
-                if (be < y) { put(X1, be, Z0, c, sx); put(X1, y, Z0, c, sx); put(X1, y, Z1, c, sx); put(X1, be, Z1, c, sx); }
-                if (bn < y) { put(X0, bn, Z0, c, sz); put(X0, y, Z0, c, sz); put(X1, y, Z0, c, sz); put(X1, bn, Z0, c, sz); }
-                if (bs < y) { put(X1, bs, Z1, c, sz); put(X1, y, Z1, c, sz); put(X0, y, Z1, c, sz); put(X0, bs, Z1, c, sz); }
-                mnY = std::min(mnY, (int)std::floor(std::min(std::min(bw, be), std::min(bn, bs))));
-                mxY = std::max(mxY, (int)std::ceil(y));
-            }
-        lv.tminY[t] = mnY; lv.tmaxY[t] = mxY;
-        lv.mesh[t] = V.empty() ? -1 : R.uploadTerrain(V.data(), (uint32_t)V.size());
-    }
-    lv.meshDirty = false;
+// ---- main thread side ----
+struct DrawnTile { int mesh = -1; int minY = 0, maxY = 0; };
+struct DrawnLevel { int cx = 0, cz = 0; bool valid = false; DrawnTile t[TT * TT]; };
+DrawnLevel g_drawn[NLEV];
+Result* g_up = nullptr;          // a finished set being copied to the GPU
+int g_upNext = 0;                // next (level * tiles + tile) to copy
+size_t g_upBytes = 0;
+DrawnTile g_upTiles[NLEV][TT * TT];
+bool g_inFlight = false;
+Want g_posted;
+bool g_havePosted = false;
+uint32_t g_lodSeed = 0;
+
+void releaseLevel(DrawnLevel& d) {
+    for (auto& t : d.t) { if (t.mesh >= 0) R.releaseTerrain(t.mesh); t.mesh = -1; }
+    d.valid = false;
 }
 
 }  // namespace
@@ -197,88 +275,121 @@ void lodShutdown() {
     if (!g_thread) return;
     g_quit = true;
     SetEvent(g_wake);
-    WaitForSingleObject(g_thread, 5000);
+    WaitForSingleObject(g_thread, 10000);
     CloseHandle(g_thread);
     g_thread = nullptr;
-    for (auto& lv : L) { lv.release(); lv = Level{}; }
+    for (auto& d : g_drawn) releaseLevel(d);
+    for (auto& l : g_upTiles) for (auto& t : l) { if (t.mesh >= 0) R.releaseTerrain(t.mesh); t.mesh = -1; }
+    delete g_up; g_up = nullptr;
+    delete g_done; g_done = nullptr;
 }
 
-// Keeps the rings centred on the player and their holes matching the full-detail area (chunks pcx +- r).
+// Keeps the levels centred on the player, with level 0's hole inside the full-detail area (chunks within r).
 void lodUpdate(int pcx, int pcz, int r) {
+    (void)pcx; (void)pcz;
     if (!g_thread) {
         InitializeCriticalSection(&g_cs);
         g_wake = CreateEventA(nullptr, FALSE, FALSE, nullptr);
         C_GRASS = texColour(TX_GRASS_TOP); C_FOREST = mixc(texColour(TX_LEAVES), texColour(TX_NEEDLES), 0.4f);
         C_SAND = texColour(TX_SAND); C_STONE = texColour(TX_STONE); C_SNOW = texColour(TX_SNOW);
         C_WATER = 0x8a5a2c;  // a deep blue (0xBBGGRR)
-        C_GRAVEL = texColour(TX_GRAVEL);
         g_thread = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr);
     }
-    if (W.gen.seed != g_lodSeed) {  // a new world: start over
+    if (W.gen.seed != g_lodSeed) {  // a new world: drop what's drawn (the worker's caches are keyed by seed)
         g_lodSeed = W.gen.seed;
-        for (auto& lv : L) { lv.release(); lv = Level{}; }
-        EnterCriticalSection(&g_cs);
-        for (int k = 0; k < NLEV; k++) { g_job[k].pending = false; g_doneReady[k] = false; }
-        LeaveCriticalSection(&g_cs);
+        for (auto& d : g_drawn) releaseLevel(d);
     }
+    // the set wanted now: each level's centre snaps to its step; level 0's hole stays inside the
+    // full-detail area wherever the player is within half a step of the centre
+    Want w;
     float px = PL.pos.x, pz = PL.pos.z;
-    if (pcx != g_pcx || pcz != g_pcz || r != g_r) { g_pcx = pcx; g_pcz = pcz; g_r = r; L[0].meshDirty = true; }
-    bool posted = false;
-    EnterCriticalSection(&g_cs);
     for (int k = 0; k < NLEV; k++) {
-        Level& lv = L[k];
-        if (g_doneReady[k]) {
-            g_doneReady[k] = false;
-            if (g_done[k].seed == g_lodSeed) { lv.cur = std::move(g_done[k]); lv.meshDirty = true; }
-        }
-        int s2 = 32 << k;  // centres snap to twice the spacing
-        int cx = (int)std::floor(px / s2 + 0.5f) * s2, cz = (int)std::floor(pz / s2 + 0.5f) * s2;
-        if (cx != lv.wantX || cz != lv.wantZ) {
-            lv.wantX = cx; lv.wantZ = cz;
-            g_job[k] = Job{k, cx, cz, W.gen, true};
-            posted = true;
+        int s = snapSize(k);
+        w.cx[k] = (int)std::floor(px / s + 0.5f) * s;
+        w.cz[k] = (int)std::floor(pz / s + 0.5f) * s;
+    }
+    int halfStepChunks = snapSize(0) / CS / 2;
+    w.holeR = std::max(0, r - (int)std::ceil(halfStepChunks * 1.4143f) - 1);
+    w.seed = W.gen.seed;
+    // a finished set: start copying it
+    if (!g_up) {
+        EnterCriticalSection(&g_cs);
+        Result* res = g_done;
+        g_done = nullptr;
+        LeaveCriticalSection(&g_cs);
+        if (res) {
+            g_inFlight = false;
+            if (res->w.seed == g_lodSeed) { g_up = res; g_upNext = 0; }
+            else delete res;
         }
     }
-    LeaveCriticalSection(&g_cs);
-    if (posted) SetEvent(g_wake);
-    // holes: level 0 around the full-detail chunks, others around the level inside
-    for (int k = 0; k < NLEV; k++) {
-        Level& lv = L[k];
-        if (lv.cur.k < 0) continue;
-        int hx0, hz0, hx1, hz1;
-        if (k == 0) { hx0 = (pcx - r) * CS; hz0 = (pcz - r) * CS; hx1 = (pcx + r + 1) * CS; hz1 = (pcz + r + 1) * CS; }
-        else if (L[k - 1].cur.k >= 0) {
-            int sp = 16 << (k - 1), h = G / 2 * sp;
-            hx0 = L[k - 1].cur.cx - h; hz0 = L[k - 1].cur.cz - h; hx1 = L[k - 1].cur.cx + h; hz1 = L[k - 1].cur.cz + h;
-        } else { hx0 = hz0 = hx1 = hz1 = 0; }
-        if (hx0 != lv.holeX0 || hz0 != lv.holeZ0 || hx1 != lv.holeX1 || hz1 != lv.holeZ1) {
-            lv.holeX0 = hx0; lv.holeZ0 = hz0; lv.holeX1 = hx1; lv.holeZ1 = hz1;
-            lv.meshDirty = true;
+    // copy a few tiles a frame (about 8 MB), then swap the whole set in at once
+    if (g_up) {
+        size_t bytes = 0;
+        while (g_upNext < NLEV * TT * TT && bytes < (8u << 20)) {
+            int k = g_upNext / (TT * TT), t = g_upNext % (TT * TT);
+            g_upNext++;
+            if (!g_up->changed[k]) continue;
+            TileOut& o = g_up->tiles[k][t];
+            DrawnTile& d = g_upTiles[k][t];
+            d.mesh = o.v.empty() ? -1 : R.uploadTerrain(o.v.data(), (uint32_t)o.v.size());
+            d.minY = o.minY; d.maxY = o.maxY;
+            bytes += o.v.size() * sizeof(TVertex);
+            g_upBytes += o.v.size() * sizeof(TVertex);
+            std::vector<TVertex>().swap(o.v);
         }
-        if (lv.meshDirty) buildMesh(k);
+        if (g_upNext >= NLEV * TT * TT) {
+            int nl = 0;
+            for (int k = 0; k < NLEV; k++) nl += g_up->changed[k];
+            logf("distant terrain: %d levels rebuilt, %.1f MB\n", nl, g_upBytes / 1048576.0);
+            g_upBytes = 0;
+            for (int k = 0; k < NLEV; k++) {
+                if (!g_up->changed[k]) continue;
+                releaseLevel(g_drawn[k]);
+                for (int t = 0; t < TT * TT; t++) { g_drawn[k].t[t] = g_upTiles[k][t]; g_upTiles[k][t] = DrawnTile{}; }
+                g_drawn[k].cx = g_up->w.cx[k]; g_drawn[k].cz = g_up->w.cz[k];
+                g_drawn[k].valid = true;
+            }
+            delete g_up;
+            g_up = nullptr;
+        }
+    }
+    // ask for a new set when the wanted one differs from the last asked for (one at a time)
+    if (!g_inFlight && !g_up && (!g_havePosted || !(w == g_posted))) {
+        EnterCriticalSection(&g_cs);
+        g_jobWant = w;
+        g_jobGen = W.gen;
+        g_jobPending = true;
+        LeaveCriticalSection(&g_cs);
+        g_posted = w;
+        g_havePosted = true;
+        g_inFlight = true;
+        SetEvent(g_wake);
     }
 }
 
-// Tiles of the rings in view.
+// Tiles of the levels in view.
 void lodSlots(std::vector<TDraw>& out, const m4& vpFar) {
     Frustum F;
     F.fromVP(vpFar);
     for (int k = 0; k < NLEV; k++) {
-        const Level& lv = L[k];
-        if (lv.cur.k < 0) continue;
-        int s = 16 << k, x0 = lv.cur.cx - (G / 2) * s, z0 = lv.cur.cz - (G / 2) * s;
+        const DrawnLevel& lv = g_drawn[k];
+        if (!lv.valid) continue;
+        int c = cellSize(k), x0 = lv.cx - (G / 2) * c, z0 = lv.cz - (G / 2) * c;
+        float w = (float)(TC * c);
         for (int t = 0; t < TT * TT; t++) {
-            if (lv.mesh[t] < 0) continue;
-            float bx = (float)(x0 + (t % TT) * TC * s), bz = (float)(z0 + (t / TT) * TC * s), w = (float)(TC * s);
-            v3 mn{bx, (float)lv.tminY[t], bz}, mx{bx + w, (float)lv.tmaxY[t] + 1, bz + w};
+            const DrawnTile& d = lv.t[t];
+            if (d.mesh < 0) continue;
+            float bx = (float)(x0 + (t % TT) * TC * c), bz = (float)(z0 + (t / TT) * TC * c);
+            v3 mn{bx, (float)d.minY, bz}, mx{bx + w, (float)d.maxY + 1, bz + w};
             bool in = true;
             for (auto& q : F.p) {
                 float px = q.x >= 0 ? mx.x : mn.x, py = q.y >= 0 ? mx.y : mn.y, pz = q.z >= 0 ? mx.z : mn.z;
                 if (q.x * px + q.y * py + q.z * pz + q.w < 0) { in = false; break; }
             }
-            if (in) out.push_back({lv.mesh[t], 0, ~0u});
+            if (in) out.push_back({d.mesh, 0, ~0u});
         }
     }
 }
 
-float lodReach() { return (float)(G / 2 * (16 << (NLEV - 1))); }
+float lodReach() { return (float)(G / 2 * cellSize(NLEV - 1)); }
