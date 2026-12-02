@@ -1,5 +1,5 @@
-v24 (new layers and irregularity pass)
-- New layers: vegetation (bare rock to rainforest giants), salt (salt flats in dry basins), soil pH, soil depth, rain and wind (the weather leans on them where you are), fungi.
-- Lakes are stretched and lobed; crags, terraces, ravines and creeks no longer follow the noise grid (no lens shapes or square corners).
-- Bare rock cut to about 5% of gentle ground; canyons about 1% of land.
-Please playtest: walk around spawn, look for salt flats and rainforest giants, and check the weather changes.
+v25 (soils and hot ground)
+- Soil texture layer: lush deep-green grass on rich loam, sandy grass on washed sandy soil, peat bogs in wet hollows, clay under the topsoil where fines settle.
+- Magma pockets lie underground here and there (not only by volcanoes): a lava lake under a basalt and obsidian dome. Above each one the ground is hot: hot springs in travertine rims, sulfur crust, mud pots, dead grass, no snow; over shallow ones a geyser mound whose water pipe runs down toward the magma. (The vent block does not spout yet.)
+- Rock provinces underground now interfinger at their contacts instead of meeting in a sheer wall.
+Please playtest: find a patch of pale travertine and yellow sulfur (the nearest is about 690 blocks east-northeast of spawn on seed 1) and dig down from the geyser.

@@ -316,6 +316,21 @@ def build_blocks():
     t['SANDY_GRASS_TOP'] = speckle_with(regreen(load('grass_top'), [(104, 140, 66), (118, 152, 74), (132, 162, 84), (146, 172, 94)]), load('sand'), 0.45, 81)
     t['SANDY_GRASS_SIDE'] = soil_to(regreen(load('grass_side'), [(104, 140, 66), (118, 152, 74), (132, 162, 84), (146, 172, 94)]), load('sand'))
     t['PEAT'] = flecks(recolor(load('dirt'), [(34, 24, 18), (40, 29, 22), (46, 34, 26), (52, 39, 30), (58, 44, 34), (64, 49, 38), (70, 54, 42)]), [(84, 70, 44), (28, 20, 14)], 83, 10)
+    # hot ground: banded cream travertine (spring terraces, geyser sinter); bright sulfur crust; a vent's dark mouth
+    trav = recolor(stone, [(196, 184, 156), (208, 196, 168), (220, 208, 182), (230, 220, 196)])
+    tp = trav.load()
+    for y in range(16):
+        if y % 5 == 2:
+            for x in range(16): r, g, b, a = tp[x, y]; tp[x, y] = (r - 26, g - 30, b - 34, a)
+    t['TRAVERTINE'] = trav
+    t['SULFUR'] = flecks(recolor(load('sand'), [(196, 170, 40), (212, 186, 48), (226, 200, 60), (236, 214, 80), (244, 226, 110), (250, 236, 140)]), [(150, 120, 30), (255, 248, 190)], 85, 10)
+    g = trav.copy(); gp = g.load()
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if d < 3.2: gp[x, y] = (34, 44, 52, 255) if d < 2.2 else (120, 150, 156, 255)
+            elif d < 5.2: r, gg, b, a = gp[x, y]; gp[x, y] = (min(255, r + 14), min(255, gg + 18), min(255, b + 24), a)
+    t['GEYSER'] = g
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -323,7 +338,7 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
-             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT']
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT', 'LUSH_GRASS_TOP', 'LUSH_GRASS_SIDE', 'SANDY_GRASS_TOP', 'SANDY_GRASS_SIDE', 'PEAT', 'TRAVERTINE', 'SULFUR', 'GEYSER']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}

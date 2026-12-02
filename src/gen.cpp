@@ -756,6 +756,104 @@ static uint8_t volcSurface(const Gen& g, int x, int z, int h, bool wet, bool sho
     return 0;
 }
 
+
+// ---------------- magma pockets ----------------
+// Pools of magma lie here and there under the ground, apart from the volcanoes: more where volcanism is high, a
+// few even in quiet country. What is under the ground shows above it: over a pocket the ground is hot, with hot
+// springs in travertine rims, sulfur crust and mud pots, dead grass, no snow in the cold, and over a shallow one
+// a geyser or two whose pipe runs down toward the magma (the vent block is where the engine will make it spout).
+struct HotPool { float x, z, r; int level; };          // a hot spring: pool radius and water level
+struct Geyser { int x, z, top, pipeLo; float r; };     // a vent on a sinter mound; its pipe holds water down to pipeLo
+struct Magma {
+    bool ok; float x, z, r, ry, R; int cy, lava, surf;  // chamber centre and radii, lava level, ground above; R hot zone
+    int nPool, nGey; HotPool pool[6]; Geyser gey[2];
+};
+static constexpr float MAGMA_CELL = 640;
+static Magma magmaIn(const Gen& g, int cx, int cz) {
+    struct Slot { int cx, cz; uint32_t key; Magma m; bool used; };
+    static thread_local Slot cache[64];
+    Slot& sl = cache[(uint32_t)(cx * 31 + cz * 17) & 63];
+    if (sl.used && sl.cx == cx && sl.cz == cz && sl.key == g.key()) return sl.m;
+    Magma m{};
+    uint32_t S = g.seed + 1301;
+    m.x = (cx + 0.15f + 0.7f * rnd(cx, cz, S)) * MAGMA_CELL;
+    m.z = (cz + 0.15f + 0.7f * rnd(cx, cz, S + 1)) * MAGMA_CELL;
+    float v = volcAt(g, m.x, m.z);
+    m.ok = rnd(cx, cz, S + 2) < 0.07f + 0.45f * v && g.k.volcano_amount > 0;
+    if (m.ok) {
+        m.surf = g.surface((int)m.x, (int)m.z);
+        if (m.surf < SEA + 3 || coneAt(g, m.x, m.z) > 0) m.ok = false;  // (not under the sea, nor a volcano's own)
+        v3 sp = g.spawnPoint();
+        if (std::hypot(m.x - sp.x, m.z - sp.z) < 450) m.ok = false;  // (the start is ordinary ground; hot ground is a walk away)
+    }
+    if (m.ok) {
+        float depth = lerpf(45, 230, std::pow(rnd(cx, cz, S + 3), 1.3f)) * (1 - 0.35f * v);
+        m.r = 20 + 36 * std::pow(rnd(cx, cz, S + 4), 1.5f);
+        m.ry = m.r * (0.4f + 0.2f * rnd(cx, cz, S + 5));
+        m.cy = m.surf - (int)std::max(depth, m.ry + 30);
+        if (m.cy - m.ry < YFLOOR + 20) m.cy = YFLOOR + 20 + (int)m.ry;
+        m.lava = m.cy + (int)(m.ry * 0.1f);  // (more than half full: a lava lake under a low dome)
+        int dep = m.surf - m.cy;
+        m.R = m.r * 1.2f + 40 + std::max(0, 160 - dep) * 0.35f;  // (a shallow pocket heats more ground)
+        // hot springs: pools in basins on gentle ground, held in by a travertine rim
+        int want = 2 + (int)(rnd(cx, cz, S + 6) * 4);
+        for (int i = 0; i < want * 2 && m.nPool < want && m.nPool < 6; i++) {
+            float a = rnd(cx, cz, S + 10 + i) * 6.2832f, dd = std::sqrt(rnd(cx, cz, S + 30 + i)) * m.R * 0.7f;
+            HotPool p{m.x + std::cos(a) * dd, m.z + std::sin(a) * dd, 2.5f + 4.5f * rnd(cx, cz, S + 50 + i), 0};
+            int hc = g.surface((int)p.x, (int)p.z), lo = hc, hi = hc;
+            for (int k = 0; k < 8; k++) {
+                float b = k * 0.785f;
+                int hh = g.surface((int)(p.x + std::cos(b) * (p.r + 1)), (int)(p.z + std::sin(b) * (p.r + 1)));
+                lo = std::min(lo, hh); hi = std::max(hi, hh);
+            }
+            if (hi - lo > 4 || hc <= SEA + 1 || g.waterTop((int)p.x, (int)p.z, hc) >= hc) continue;
+            Gen::River rv = g.river(p.x, p.z);
+            if (rv.d < rv.hw + p.r + 4) continue;
+            p.level = lo;  // (the rim is raised to the level where the ground around is lower)
+            m.pool[m.nPool++] = p;
+        }
+        // geysers: over a shallow pocket, on a sinter mound near the middle
+        if (dep < 160) {
+            int n = 1 + (rnd(cx, cz, S + 7) < 0.4f ? 1 : 0);
+            for (int i = 0; i < n; i++) {
+                float a = rnd(cx, cz, S + 70 + i) * 6.2832f, dd = rnd(cx, cz, S + 72 + i) * m.R * 0.35f;
+                Geyser q{(int)(m.x + std::cos(a) * dd), (int)(m.z + std::sin(a) * dd), 0, 0, 5 + 4 * rnd(cx, cz, S + 74 + i)};
+                int hq = g.surface(q.x, q.z);
+                if (hq <= SEA + 1 || g.waterTop(q.x, q.z, hq) >= hq) continue;
+                q.top = hq + 2 + (int)(rnd(cx, cz, S + 76 + i) * 2);
+                q.pipeLo = m.cy + (int)m.ry + 6;
+                m.gey[m.nGey++] = q;
+            }
+        }
+    }
+    sl = {cx, cz, g.key(), m, true};
+    return m;
+}
+// The pockets whose hot ground or chamber might reach a box (x0..x1, z0..z1); returns how many.
+static int magmaNear(const Gen& g, float x0, float z0, float x1, float z1, Magma* out, int cap) {
+    int n = 0;
+    for (int j = (int)std::floor(z0 / MAGMA_CELL) - 1; j <= (int)std::floor(z1 / MAGMA_CELL) + 1; j++)
+        for (int i = (int)std::floor(x0 / MAGMA_CELL) - 1; i <= (int)std::floor(x1 / MAGMA_CELL) + 1; i++) {
+            Magma m = magmaIn(g, i, j);
+            if (!m.ok || m.x + m.R < x0 || m.x - m.R > x1 || m.z + m.R < z0 || m.z - m.R > z1) continue;
+            if (n < cap) out[n++] = m;
+        }
+    return n;
+}
+// How hot the ground is over a pocket (0 none, 1 over its heart); the edge of the hot ground is ragged.
+static float magmaHeatOf(const Gen& g, const Magma& m, float x, float z) {
+    float dx = x - m.x, dz = z - m.z;
+    float d = std::sqrt(dx * dx + dz * dz) + (fbm(x / 40.0f, z / 40.0f, g.seed + 1311, 3) - 0.5f) * m.R * 0.7f;
+    return smoothstepf(m.R, m.R * 0.3f, d);
+}
+static float magmaHeat(const Gen& g, float x, float z) {
+    Magma ms[4];
+    int n = magmaNear(g, x, z, x, z, ms, 4);
+    float h = 0;
+    for (int i = 0; i < n; i++) h = std::max(h, magmaHeatOf(g, ms[i], x, z));
+    return h;
+}
+
 static float reliefAt(const Gen& g, float x, float z, float base) {
     // ordinary uplands: rolling hills, up to ~100 over the lowland
     const GenKnobs& K = g.k;
@@ -878,7 +976,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
 
 // Cuts into the land: fjords (sea inlets winding into coastal mountains), ravines (narrow, sheer, tens of blocks
 // deep) and sinkholes (round shafts; below the sea they fill as pools). Away from the start.
-struct RockColumn { int province; float tilt; uint32_t layerSeed; };
+struct RockColumn { int province; float tilt; uint32_t layerSeed; float p, v; int x, z; };  // (p, v: the province fields, for ragged contacts)
 static RockColumn rockColumn(const Gen& g, int x, int z);
 static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     const float d = 1e9f;  // (no special start area)
@@ -1511,12 +1609,21 @@ static RockColumn rockColumn(const Gen& g, int x, int z) {
     float p = fbm(x / 2400.0f + 11.0f, z / 2400.0f - 5.0f, g.seed + 301, 2);
     float v = fbm(x / 1800.0f - 3.0f, z / 1800.0f + 9.0f, g.seed + 307, 2);
     r.province = v > 0.7f ? 3 : p < 0.4f ? 0 : p < 0.56f ? 1 : 2;  // 0 granite, 1 stone, 2 strata, 3 basalt
+    r.p = p; r.v = v; r.x = x; r.z = z;
     r.tilt = (fbm(x / 700.0f, z / 700.0f, g.seed + 311, 2) - 0.5f) * 140.0f;
     r.layerSeed = g.seed + 313;
     return r;
 }
 static uint8_t rockIn(const RockColumn& r, int y) {
-    switch (r.province) {
+    // near a contact between provinces the boundary leans with depth and interfingers, rather than standing
+    // as a sheer wall under the ground
+    int prov = r.province;
+    if (std::fabs(r.p - 0.4f) < 0.05f || std::fabs(r.p - 0.56f) < 0.05f || std::fabs(r.v - 0.7f) < 0.05f) {
+        float j = (vnoise3(r.x / 13.0f, y / 7.0f, r.z / 13.0f, r.layerSeed + 9) - 0.5f) * 0.05f + y * 0.00012f;
+        float p = r.p + j, v = r.v - j;
+        prov = v > 0.7f ? 3 : p < 0.4f ? 0 : p < 0.56f ? 1 : 2;
+    }
+    switch (prov) {
     case 0: return B_GRANITE;
     case 1: return B_STONE;
     case 3: return B_BASALT;
@@ -1760,6 +1867,7 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     if (s > 380 + (int)((h & 15) * 2)) t.ok = false;                       // treeline (ragged)
     Gen::River r = g.river((float)t.x, (float)t.z);
     if (r.d < r.hw + 3) t.ok = false;
+    if (t.ok && magmaHeat(g, (float)t.x, (float)t.z) > 0.45f) t.ok = false;  // (nothing grows on the hot ground)
     return t;
 }
 
@@ -1830,6 +1938,43 @@ void Gen::column(Chunk& c) const {
         for (int x = -P; x < CS + P; x++) hs[z + P][x + P] = std::max(YFLOOR + 8, std::min(YMAX - 40, surface(x0 + x, z0 + z)));
     int ckx, cky, ckz;
     clayBank(ckx, cky, ckz);
+    // hot ground over magma pockets: spring basins cut down, travertine rims and geyser mounds built up
+    Magma mg[6];
+    int nmg = magmaNear(*this, (float)(x0 - P), (float)(z0 - P), (float)(x0 + CS + P), (float)(z0 + CS + P), mg, 6);
+    int16_t poolLvl[CS][CS];   // a hot spring's water level over this column (-1 none)
+    uint8_t hotMark[CS][CS];   // 1 rim, 2 mound, 3 vent
+    for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) { poolLvl[z][x] = -1; hotMark[z][x] = 0; }
+    for (int i = 0; i < nmg; i++) {
+        const Magma& m = mg[i];
+        for (int z = -P; z < CS + P; z++)
+            for (int x = -P; x < CS + P; x++) {
+                int wx = x0 + x, wz = z0 + z;
+                int& hh = hs[z + P][x + P];
+                bool in = x >= 0 && z >= 0 && x < CS && z < CS;
+                for (int j = 0; j < m.nPool; j++) {
+                    const HotPool& q = m.pool[j];
+                    float dx = wx + 0.5f - q.x, dz = wz + 0.5f - q.z;
+                    if (std::fabs(dx) > q.r * 1.3f + 4 || std::fabs(dz) > q.r * 1.3f + 4) continue;
+                    float d = std::sqrt(dx * dx + dz * dz) + (vnoise(wx / 3.5f, wz / 3.5f, seed + 1321) - 0.5f) * (1.2f + q.r * 0.45f);  // (lobed, not round)
+                    if (d < q.r) {
+                        hh = std::min(hh, q.level - 1 - (d < q.r * 0.55f ? 1 : 0) - (d < q.r * 0.25f ? 1 : 0));
+                        if (in) poolLvl[z][x] = (int16_t)q.level;
+                    } else if (d < q.r + 2) {
+                        hh = std::max(hh, q.level);
+                        if (in) hotMark[z][x] = 1;
+                    }
+                }
+                for (int j = 0; j < m.nGey; j++) {
+                    const Geyser& q = m.gey[j];
+                    float dx = (float)(wx - q.x), dz = (float)(wz - q.z);
+                    float d = std::sqrt(dx * dx + dz * dz);
+                    if (d >= q.r) continue;
+                    float t = std::pow(d / q.r, 0.8f);
+                    hh = std::max(hh, (int)std::lround(q.top - t * std::max(0, q.top - hh)));
+                    if (in) hotMark[z][x] = (wx == q.x && wz == q.z) ? 3 : 2;
+                }
+            }
+    }
     c.minGround = YMAX; c.maxTop = YMIN;
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
@@ -1842,6 +1987,7 @@ void Gen::column(Chunk& c) const {
             for (int dz = -P; dz <= P; dz++)
                 for (int dx = -P; dx <= P; dx++) lowN = std::min(lowN, hs[z + P + dz][x + P + dx]);
             int wt = waterTop(wx, wz, h);
+            if (poolLvl[z][x] >= 0) wt = std::max(wt, (int)poolLvl[z][x]);
             River rv = river((float)wx, (float)wz);
             float d = rv.d, hw = rv.hw;
             bool under = wt > h, shore = !under && (h <= SEA + 1 || (d < hw + 32 && h <= std::max((float)SEA, rv.level) + 1));
@@ -1901,6 +2047,40 @@ void Gen::column(Chunk& c) const {
                     if (k.iceLo <= h + 1 && k.iceHi > h) k.cover = B_AIR;
                     c.maxTop = std::max(c.maxTop, (int)k.iceHi);
                 }
+            }
+            if (nmg) {  // the hot ground over a magma pocket
+                float heat = 0, apron = 0;
+                for (int i = 0; i < nmg; i++) {
+                    heat = std::max(heat, magmaHeatOf(*this, mg[i], (float)wx, (float)wz));
+                    for (int j = 0; j < mg[i].nPool; j++) {
+                        const HotPool& q = mg[i].pool[j];
+                        float d = std::hypot(wx + 0.5f - q.x, wz + 0.5f - q.z);
+                        apron = std::max(apron, smoothstepf(q.r + 7, q.r + 2, d));
+                    }
+                }
+                uint8_t hm = hotMark[z][x];
+                float rr = rnd(wx, wz, seed + 1323);
+                if (poolLvl[z][x] >= 0) { k.top = k.sub = B_TRAVERTINE; k.soil = 2; k.cover = B_AIR; k.liq = B_WATER; }
+                else if (hm) { k.top = hm == 3 ? B_GEYSER : B_TRAVERTINE; k.sub = B_TRAVERTINE; k.soil = 3; k.cover = B_AIR; }
+                else if (!under && (heat > 0.25f || apron > 0)) {
+                    float hot = heat + (vnoise(wx / 7.0f, wz / 7.0f, seed + 1325) - 0.5f) * 0.35f + (rr - 0.5f) * 0.2f;
+                    // (patch noise on rotated, warped coordinates, so patches are blotches, not squares)
+                    float pu = 0.8f * wx + 0.6f * wz + (vnoise(wx / 6.0f, wz / 6.0f, seed + 1337) - 0.5f) * 7;
+                    float pv = -0.6f * wx + 0.8f * wz + (vnoise(wx / 6.0f + 9, wz / 6.0f, seed + 1339) - 0.5f) * 7;
+                    auto patch = [&](float sc, uint32_t sd) { return vnoise(pu / sc, pv / sc, seed + sd); };
+                    if (k.top == B_SNOW || k.top == B_PACKED_ICE) {  // (warm ground: no snow; green in the cold)
+                        k.top = hot > 0.5f ? B_GRAVEL : B_GRASS; k.sub = B_DIRT; k.soil = 2; k.cover = B_AIR;
+                    }
+                    if (apron > 0 && rr < apron * 0.85f) { k.top = B_TRAVERTINE; k.sub = B_TRAVERTINE; k.cover = B_AIR; }
+                    else if (hot > 0.85f && slope <= 1 && patch(3.5f, 1327) > 0.8f) { k.top = B_MUD; k.sub = B_MUD; k.cover = B_AIR; }  // mud pots
+                    else if (hot > 0.8f && patch(5.0f, 1329) > 0.7f) { k.top = B_SULFUR; k.sub = B_TRAVERTINE; k.cover = B_AIR; }
+                    else if (hot > 0.62f && patch(9.0f, 1331) > 0.58f) { k.top = B_TRAVERTINE; k.sub = B_TRAVERTINE; k.cover = B_AIR; }
+                    else if (hot > 0.42f && (k.top == B_GRASS || k.top == B_LUSH_GRASS || k.top == B_SANDY_GRASS || k.top == B_PEAT)) {
+                        k.top = B_DRY_GRASS;
+                        if (k.cover == B_TALLGRASS && rr < 0.5f) k.cover = B_AIR;
+                    }
+                }
+                if (heat > 0.3f || poolLvl[z][x] >= 0 || hm) { k.ice = 0; k.iceLo = 1; k.iceHi = 0; }
             }
             c.minGround = std::min(c.minGround, h);
             c.maxTop = std::max(c.maxTop, std::max(wt, h + 1));
@@ -2085,7 +2265,12 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     static thread_local DeepField df;
     bool deep = y0 <= maxG - 120 && y1 > YFLOOR + 16;
     if (deep) { df.build(*this, x0, y0, z0); deep = df.any; }
-    if (!decoHere && !deep && y1 < c.minGround - CAVE_DEPTH - 40 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
+    // magma pockets (and geyser pipes) reaching this section
+    Magma mg[6];
+    int nmg = magmaNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), mg, 6), nm = 0;
+    for (int i = 0; i < nmg; i++)
+        if (mg[i].cy - mg[i].ry * 1.5f - 6 <= y1 && mg[i].surf + 8 >= y0) mg[nm++] = mg[i];
+    if (!decoHere && !deep && !nm && y1 < c.minGround - CAVE_DEPTH - 40 && y0 > YFLOOR) { out.uniform = B_STONE; return; }  // the deep basement
     out.b.resize(CS * SH * CS);
     // caves reach this section at all?
     bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
@@ -2135,6 +2320,22 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     if (cave) {
                         if (y < lavaY && floorWet) b = B_LAVA;
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
+                    }
+                    for (int i = 0; i < nm; i++) {
+                        const Magma& m = mg[i];
+                        float dx = wx + 0.5f - m.x, dz = wz + 0.5f - m.z, dy = (float)(y - m.cy);
+                        for (int j = 0; j < m.nGey; j++)  // a geyser's pipe: water down to a basalt plug over the magma
+                            if (wx == m.gey[j].x && wz == m.gey[j].z && depth >= 1) {
+                                if (y > m.gey[j].pipeLo) b = B_WATER;
+                                else if (y > m.gey[j].pipeLo - 3) b = B_BASALT;
+                            }
+                        float rh = m.r * 1.6f + 4, rv = m.ry * 1.6f + 4;
+                        if (std::fabs(dx) > rh || std::fabs(dz) > rh || std::fabs(dy) > rv) continue;
+                        float w = 0.78f + 0.44f * vnoise3(wx / 16.0f, y / 10.0f, wz / 16.0f, seed + 1333);
+                        float q = (dx * dx + dz * dz) / (m.r * m.r * w * w) + dy * dy / (m.ry * m.ry * w);
+                        if (q < 1) b = y <= m.lava ? B_LAVA : B_AIR;  // the chamber: a lava lake under a dome
+                        else if (q < 1.5f && (y <= m.lava + 1 || b != B_AIR))
+                            b = std::abs(y - m.lava) <= 2 || rnd3(wx, y, wz, seed + 1335) < 0.12f ? B_OBSIDIAN : B_BASALT;  // its chilled shell
                     }
                     floorWet = b != B_AIR;
                 } else if (y <= k.water) b = k.liq;
