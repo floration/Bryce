@@ -17,6 +17,23 @@ struct v3 {
     v3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
 };
 struct v4 { float x, y, z, w; };
+// A position in the world: doubles, so a point a million blocks out still moves in steps far finer than a block
+// (a float there only resolves 1/16 of a block). Offsets, velocities and directions stay v3; anything sent to the
+// GPU is made relative to the render origin first (see rel() in bryce.h).
+struct dv3 {
+    double x = 0, y = 0, z = 0;
+    dv3() = default;
+    constexpr dv3(double x_, double y_, double z_) : x(x_), y(y_), z(z_) {}
+    constexpr dv3(const v3& v) : x(v.x), y(v.y), z(v.z) {}  // (an offset or a small position: exact)
+    dv3 operator+(const dv3& b) const { return {x + b.x, y + b.y, z + b.z}; }
+    dv3 operator-(const dv3& b) const { return {x - b.x, y - b.y, z - b.z}; }
+    dv3 operator*(double s) const { return {x * s, y * s, z * s}; }
+    dv3& operator+=(const dv3& b) { x += b.x; y += b.y; z += b.z; return *this; }
+    dv3& operator-=(const dv3& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
+    v3 f() const { return {(float)x, (float)y, (float)z}; }  // only for differences of nearby points
+};
+inline double len(const dv3& a) { return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
+inline double clampd(double v, double a, double b) { return v < a ? a : (v > b ? b : v); }
 
 inline float dot(v3 a, v3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline v3 cross(v3 a, v3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }

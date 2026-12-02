@@ -136,6 +136,8 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
             bool in;
             if (k == 0) { int dx = fdiv(bx, CS) - hcx, dz = fdiv(bz, CS) - hcz; in = hr > 0 && dx * dx + dz * dz <= hr * hr; }
             else in = bx >= hx0 && bx + c <= hx1 && bz >= hz0 && bz + c <= hz1;
+            // beyond the world's edge there is nothing (a column counts by its centre)
+            if (!inWorld(bx + c / 2, bz + c / 2)) in = true;
             hole[(size_t)iz * G + ix] = in;
         }
     auto H = [&](int ix, int iz) { return ix < 0 || iz < 0 || ix >= G || iz >= G || hole[(size_t)iz * G + ix]; };
@@ -146,8 +148,10 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
         out.v.clear();
         int tx = t % TT, tz = t / TT;
         int mnY = 1 << 30, mxY = -(1 << 30);
+        // vertices are local to the tile's corner (lodSlots places it relative to the render origin)
+        int tbx = x0 + tx * TC * c, tbz = z0 + tz * TC * c;
         // packed: tiles and variety (from the column) | face << 18 | level << 20
-        auto put = [&](float x, float y, float z, uint32_t tiles, uint32_t face) { out.v.push_back({x, y, z, tiles | (face & 3) << 18 | (uint32_t)k << 20 | (face >> 5) << 23}); };
+        auto put = [&](float x, float y, float z, uint32_t tiles, uint32_t face) { out.v.push_back({x - tbx, y, z - tbz, tiles | (face & 3) << 18 | (uint32_t)k << 20 | (face >> 5) << 23}); };
         for (int iz = tz * TC; iz < (tz + 1) * TC; iz++) {
             float Z0 = (float)(z0 + iz * c), Z1 = Z0 + c;
             for (int ix = tx * TC; ix < (tx + 1) * TC;) {
@@ -295,7 +299,7 @@ void lodUpdate(int pcx, int pcz, int r) {
     // the set wanted now: each level's centre snaps to its step; level 0's hole stays inside the
     // full-detail area wherever the player is within half a step of the centre
     Want w;
-    float px = PL.pos.x, pz = PL.pos.z;
+    double px = PL.pos.x, pz = PL.pos.z;
     for (int k = 0; k < NLEV; k++) {
         int s = snapSize(k);
         w.cx[k] = (int)std::floor(px / s + 0.5f) * s;
@@ -373,14 +377,14 @@ void lodSlots(std::vector<TDraw>& out, const m4& vpFar) {
         for (int t = 0; t < TT * TT; t++) {
             const DrawnTile& d = lv.t[t];
             if (d.mesh < 0) continue;
-            float bx = (float)(x0 + (t % TT) * TC * c), bz = (float)(z0 + (t / TT) * TC * c);
+            float bx = (float)(x0 + (t % TT) * TC * c - g_orgX), bz = (float)(z0 + (t / TT) * TC * c - g_orgZ);
             v3 mn{bx, (float)d.minY, bz}, mx{bx + w, (float)d.maxY + 1, bz + w};
             bool in = true;
             for (auto& q : F.p) {
                 float px = q.x >= 0 ? mx.x : mn.x, py = q.y >= 0 ? mx.y : mn.y, pz = q.z >= 0 ? mx.z : mn.z;
                 if (q.x * px + q.y * py + q.z * pz + q.w < 0) { in = false; break; }
             }
-            if (in) out.push_back({d.mesh, 0, ~0u});
+            if (in) out.push_back({d.mesh, 0, ~0u, bx, 0, bz});
         }
     }
 }

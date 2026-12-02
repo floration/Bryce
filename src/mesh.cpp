@@ -280,7 +280,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     else { d.zi[s] = (int16_t)d.zones.size(); d.zones.push_back(zc); }
     ChunkDraw::Sec rec;
     rec.s = s;
-    greedy(ox, oy, oz, rec.at);
+    greedy(0, oy, 0, rec.at);  // (vertices local to the chunk in x and z: see TDraw)
     // The ore view: every ore face that isn't against the same ore. The caves view: underground space as
     // blocks, every face of open air (or water) below the sea that isn't against more of the same.
     bool below = oy + 1 < SEA;
@@ -288,10 +288,10 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
         for (int z = 0; z < CS; z++)
             for (int x = 0; x < CS; x++) {
                 uint8_t b = T[pidx(x + 1, y, z + 1)];
-                if (isOre(b)) { V = &VO; cubeFaces(x, y, z, ox, oy, oz, b, TX_XRAY_COAL + (b - B_COAL_ORE)); }
+                if (isOre(b)) { V = &VO; cubeFaces(x, y, z, 0, oy, 0, b, TX_XRAY_COAL + (b - B_COAL_ORE)); }
                 if (below && oy + y < SEA && (b == B_AIR || b == B_WATER)) {
                     V = &VK;
-                    cubeFaces(x, y, z, ox, oy, oz, b, b == B_WATER ? TX_XRAY_WATER : TX_XRAY_CAVE);
+                    cubeFaces(x, y, z, 0, oy, 0, b, b == B_WATER ? TX_XRAY_WATER : TX_XRAY_CAVE);
                 }
             }
     V = &VS;
@@ -306,7 +306,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 V = &VS;
                 Shape sh = BLOCKS[b].shape;
                 float sky = SKY[li] / 15.0f, blk = BLK[li] / 15.0f;
-                float X = (float)(ox + x), Y = (float)(oy + y), Z = (float)(oz + z);
+                float X = (float)x, Y = (float)(oy + y), Z = (float)z;  // mesh vertices: local to the chunk
                 if (sh == SH_CROSS || sh == SH_FLAT) V = &VC;
                 if (sh == SH_CROSS) {
                     int tile = BLOCKS[b].side;
@@ -322,6 +322,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 } else if (sh == SH_MODEL) {
                     d.models.push_back(x | (z << 4) | ((oy + y + YBIAS) << 8));
                 } else if (sh == SH_LIQUID) {
+                    float WX = (float)(ox + x), WZ = (float)(oz + z);  // water rects: world (whole blocks, exact)
                     uint8_t up = T[pidx(x + 1, y + 1, z + 1)];
                     if (up != B_WATER && !opaqueBlock(up)) {
                         int la = pidx(x + 1, y + 1, z + 1);
@@ -329,9 +330,9 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                         // merge along x with the previous rect when it continues it
                         if (!d.water.empty()) {
                             WaterRect& w = d.water.back();
-                            if (w.side < 0 && w.y == Y + 0.88f && w.z0 == Z && w.x1 == X && w.light == light) { w.x1 = X + 1; continue; }
+                            if (w.side < 0 && w.y == Y + 0.88f && w.z0 == WZ && w.x1 == WX && w.light == light) { w.x1 = WX + 1; continue; }
                         }
-                        d.water.push_back({X, Z, X + 1, Z + 1, Y + 0.88f, light, -1});
+                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y + 0.88f, light, -1});
                     }
                     // where the river steps down, the higher water shows its edge
                     static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -339,7 +340,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                         int ni = pidx(x + 1 + SD[k][0], y, z + 1 + SD[k][1]);
                         uint8_t nbk = T[ni];
                         if (nbk == B_WATER || opaqueBlock(nbk) || T[pidx(x + 1 + SD[k][0], y - 1, z + 1 + SD[k][1])] != B_WATER) continue;
-                        d.water.push_back({X, Z, X + 1, Z + 1, Y, (SKY[ni] << 4) | BLK[ni], k});
+                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y, (SKY[ni] << 4) | BLK[ni], k});
                     }
                 }
             }
@@ -357,7 +358,7 @@ static void buildChunk(Chunk& c) {
     bool cand[NSEC] = {};
     // (down to the lowest neighbouring ground: a hillside shows faces down to the valley next to it)
     int lowG = c.minGround;
-    for (int k = 0; k < 4; k++) lowG = std::min(lowG, side[k]->minGround);
+    for (int k = 0; k < 4; k++) lowG = std::min(lowG, side[k]->outside ? c.minGround - 64 : side[k]->minGround);  // (at the world's edge: a crust 64 deep shows)
     int lo = std::max(0, secOf(std::max(YMIN, lowG - 9))), hi = std::min(NSEC - 1, secOf(std::min(YMAX, c.maxTop + 1)));
     for (int s = lo; s <= hi; s++) cand[s] = true;
     // Away from the surface (mines, caves, anything dug or built) only sections within the view sphere count.
@@ -443,6 +444,7 @@ bool meshChunks(float budgetMs) {
                     if (std::max(std::abs(dx), std::abs(dz)) != ring) continue;
                     if (dx * dx + dz * dz > r * r) continue;  // round: the full-detail area is a sphere
                     Chunk* c = W.chunk(pcx + dx, pcz + dz);
+                    if (c->outside) continue;  // beyond the world's edge: nothing to mesh
                     bool deepStale = false;  // (down among the deep caverns, the sections meshed follow the player)
                     if (pass == 1 && ring <= DEEP_RING && c->meshDeep) {
                         bool down = psy - DEEP_SECS < secOf(std::max(YMIN, c->minGround - CAVE_DEPTH - 1));
@@ -594,7 +596,7 @@ static void caveWalk(const Frustum& F) {
             }
             int ni = (nz * g_bfsN + nx) * NSEC + ns;
             uint32_t& v = g_secVis[ni];
-            float x0 = (float)(g_bfsCx + nx - g_bfsR) * CS, z0 = (float)(g_bfsCz + nz - g_bfsR) * CS, y0 = (float)secY0(ns);
+            float x0 = (float)((g_bfsCx + nx - g_bfsR) * CS - g_orgX), z0 = (float)((g_bfsCz + nz - g_bfsR) * CS - g_orgZ), y0 = (float)secY0(ns);
             if (!(v & SEEN) && !boxInFrustum(F, {x0, y0, z0}, {x0 + CS, y0 + SH, z0 + CS})) continue;
             v |= SEEN;
             // entered by the matching zones of the opposite face
@@ -615,41 +617,42 @@ static void caveWalk(const Frustum& F) {
 // directions turned towards the camera.
 void collectChunkSlots(std::vector<TDraw>& out, std::vector<TDraw>& cut) {
     Frustum F;
-    F.fromVP(g_VP);
+    F.fromVP(g_VP);  // (relative to the render origin, like everything below)
     caveWalk(F);
+    v3 eye = rel(g_eye);
     static std::vector<std::pair<float, ChunkDraw*>> vis;
     vis.clear();
     for (auto& kv : g_draw) {
         int cx = (int)(kv.first >> 32), cz = (int)(int32_t)(kv.first & 0xFFFFFFFF);
         Chunk* c = kv.second.c;
         if (!c || (c->mesh < 0 && c->meshCut < 0)) continue;
-        v3 mn{(float)cx * CS, (float)kv.second.minY, (float)cz * CS}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
+        v3 mn{(float)(cx * CS - g_orgX), (float)kv.second.minY, (float)(cz * CS - g_orgZ)}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
         if (!boxInFrustum(F, mn, mx)) continue;
-        float dx = std::max(mn.x - g_eye.x, std::max(0.0f, g_eye.x - mx.x));
-        float dy = std::max(mn.y - g_eye.y, std::max(0.0f, g_eye.y - mx.y));
-        float dz = std::max(mn.z - g_eye.z, std::max(0.0f, g_eye.z - mx.z));
+        float dx = std::max(mn.x - eye.x, std::max(0.0f, eye.x - mx.x));
+        float dy = std::max(mn.y - eye.y, std::max(0.0f, eye.y - mx.y));
+        float dz = std::max(mn.z - eye.z, std::max(0.0f, eye.z - mx.z));
         vis.push_back({dx * dx + dy * dy + dz * dz, &kv.second});
     }
     std::sort(vis.begin(), vis.end(), [](const std::pair<float, ChunkDraw*>& a, const std::pair<float, ChunkDraw*>& b) { return a.first < b.first; });
-    auto add = [](std::vector<TDraw>& o, int mesh, uint32_t a, uint32_t b) {
+    auto add = [](std::vector<TDraw>& o, int mesh, uint32_t a, uint32_t b, float x0, float z0) {
         if (b <= a || mesh < 0) return;
         if (!o.empty() && o.back().mesh == mesh && o.back().first + o.back().quads == a) { o.back().quads += b - a; return; }
-        o.push_back({mesh, a, b - a});
+        o.push_back({mesh, a, b - a, x0, 0, z0});
     };
     for (auto& v : vis) {
         ChunkDraw& d = *v.second;
         Chunk* c = d.c;
-        float x0 = (float)c->cx * CS, z0 = (float)c->cz * CS;
+        float x0 = (float)(c->cx * CS - g_orgX), z0 = (float)(c->cz * CS - g_orgZ);
         bool plants = v.first < 96.0f * 96.0f;  // plants are left out beyond 96 blocks
-        bool face[6] = {g_eye.x > x0, g_eye.x < x0 + CS, false, false, g_eye.z > z0, g_eye.z < z0 + CS};
+        bool face[6] = {eye.x > x0, eye.x < x0 + CS, false, false, eye.z > z0, eye.z < z0 + CS};
         for (auto& sr : d.secs) {
             float y0 = (float)secY0(sr.s);
             if (!sectionSeen(c->cx, c->cz, sr.s)) continue;
             if (!boxInFrustum(F, {x0, y0, z0}, {x0 + CS, y0 + SH + 2, z0 + CS})) continue;
-            face[2] = g_eye.y > y0; face[3] = g_eye.y < y0 + SH;
+            face[2] = eye.y > y0; face[3] = eye.y < y0 + SH;
             for (int dir = 0; dir < 6; dir++)
-                if (face[dir]) add(out, c->mesh, sr.at[dir], sr.at[dir + 1]);
-            if (plants) add(cut, c->meshCut, sr.cut0, sr.cut1);
+                if (face[dir]) add(out, c->mesh, sr.at[dir], sr.at[dir + 1], x0, z0);
+            if (plants) add(cut, c->meshCut, sr.cut0, sr.cut1, x0, z0);
         }
     }
 }
@@ -662,8 +665,8 @@ void collectOreSlots(std::vector<TDraw>& out, bool caves) {
         Chunk* c = kv.second.c;
         int mesh = c ? (caves ? c->meshCave : c->meshOre) : -1;
         if (mesh < 0) continue;
-        v3 mn{(float)c->cx * CS, (float)kv.second.minY, (float)c->cz * CS}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
-        if (boxInFrustum(F, mn, mx)) out.push_back({mesh, 0, caves ? c->caveQuads : c->oreQuads});
+        v3 mn{(float)(c->cx * CS - g_orgX), (float)kv.second.minY, (float)(c->cz * CS - g_orgZ)}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
+        if (boxInFrustum(F, mn, mx)) out.push_back({mesh, 0, caves ? c->caveQuads : c->oreQuads, mn.x, 0, mn.z});
     }
 }
 
@@ -689,7 +692,7 @@ static Instance inst(const m4& M, v3 col, float a, int light, float type, float 
     i.mat[0] = topTile; i.mat[1] = (float)light; i.mat[2] = glow; i.mat[3] = type;
     return i;
 }
-// A box from mn to mx (world), plain colour or a texture tile.
+// A box from mn to mx (relative to the render origin), plain colour or a texture tile.
 static void box(v3 mn, v3 mx, v3 col, int light, int tile = -1, float glow = 0) {
     v3 c = (mn + mx) * 0.5f, h = (mx - mn) * 0.5f;
     DL.opaque[MESH_CUBE].push_back(inst(translate(c) * scale(h), col, 1, light, tile >= 0 ? 100.0f + tile : 0, 0, glow));
@@ -707,7 +710,8 @@ static void stationModel(int x, int y, int z, uint8_t b) {
             float a0 = 1 - z1, a1 = 1 - z0, b0 = x0, b1 = x1;
             x0 = a0; x1 = a1; z0 = b0; z1 = b1;
         }
-        box({x + x0, y + y0, z + z0}, {x + x1, y + y1, z + z1}, col, light, tile, glow);
+        v3 o = relBlock(x, y, z);
+        box({o.x + x0, o.y + y0, o.z + z0}, {o.x + x1, o.y + y1, o.z + z1}, col, light, tile, glow);
     };
     v3 W1{1, 1, 1};
     switch (b) {
@@ -765,10 +769,11 @@ static void stationModel(int x, int y, int z, uint8_t b) {
 }
 
 void drawModels() {
-    v3 cam = g_eye;
+    dv3 cam = g_eye;
+    const float OX = (float)g_orgX, OZ = (float)g_orgZ;  // (water rects are in whole world blocks: exact)
     for (auto& kv : g_draw) {
         int cx = (int)(kv.first >> 32), cz = (int)(int32_t)(kv.first & 0xFFFFFFFF);
-        float dx = (cx + 0.5f) * CS - cam.x, dz = (cz + 0.5f) * CS - cam.z;
+        float dx = (float)((cx + 0.5) * CS - cam.x), dz = (float)((cz + 0.5) * CS - cam.z);
         float d2 = dx * dx + dz * dz;
         for (int m : kv.second.models) {
             if (d2 > 96 * 96) break;
@@ -777,13 +782,13 @@ void drawModels() {
         }
         for (auto& w : kv.second.water) {
             if (w.side < 0) {
-                v3 c{(w.x0 + w.x1) * 0.5f, w.y, (w.z0 + w.z1) * 0.5f};
+                v3 c{(w.x0 - OX + w.x1 - OX) * 0.5f, w.y, (w.z0 - OZ + w.z1 - OZ) * 0.5f};
                 DL.blend[MESH_QUAD].push_back(inst(translate(c) * scale({(w.x1 - w.x0) * 0.5f, 1, (w.z1 - w.z0) * 0.5f}), {0.22f, 0.42f, 0.62f}, 0.8f, w.light, 1));
                 continue;
             }
             // an upright face on the cell's edge, from its floor to the water surface
             static const float ANG[4] = {-1.5707963f, 1.5707963f, 0, 0};
-            v3 c{w.x0 + 0.5f, w.y + 0.44f, w.z0 + 0.5f};
+            v3 c{w.x0 - OX + 0.5f, w.y + 0.44f, w.z0 - OZ + 0.5f};
             m4 M;
             if (w.side < 2) M = translate(c + v3{w.side == 0 ? 0.5f : -0.5f, 0, 0}) * rotZ(ANG[w.side]) * scale({0.44f, 1, 0.5f});
             else M = translate(c + v3{0, 0, w.side == 2 ? 0.5f : -0.5f}) * rotX(w.side == 2 ? 1.5707963f : -1.5707963f) * scale({0.5f, 1, 0.44f});
@@ -794,14 +799,14 @@ void drawModels() {
     for (auto& d : g_drops) {
         int light = lightAt((int)std::floor(d.p.x), (int)std::floor(d.p.y), (int)std::floor(d.p.z));
         float bob = std::sin(d.age * 2.5f) * 0.06f;
-        m4 M = translate(d.p + v3{0, 0.25f + bob, 0}) * rotY(d.age * 1.4f) * scale({0.15f, 0.15f, 0.15f});
+        m4 M = translate(rel(d.p) + v3{0, 0.25f + bob, 0}) * rotY(d.age * 1.4f) * scale({0.15f, 0.15f, 0.15f});
         uint8_t b = d.item < B_COUNT ? itemBlock(d.item) : B_AIR;
         int tile = b != B_AIR ? BLOCKS[b].side : -1;
         DL.opaque[MESH_CUBE].push_back(inst(M, tile >= 0 ? v3{1, 1, 1} : v3{0.75f, 0.6f, 0.4f}, 1, light, tile >= 0 ? 100.0f + tile : 0));
     }
     // the block being broken: a dark shell that thickens
     if (g_breakProg > 0 && g_breakY > -999) {
-        v3 c = blockCentre(g_breakX, g_breakY, g_breakZ);
+        v3 c = rel(blockCentre(g_breakX, g_breakY, g_breakZ));
         DL.blend[MESH_CUBE].push_back(inst(translate(c) * scale({0.505f, 0.505f, 0.505f}), {0, 0, 0}, 0.1f + 0.45f * g_breakProg, 15 << 4, 0));
     }
     // aimed block outline: thin dark edges
@@ -809,7 +814,7 @@ void drawModels() {
     if (g_screen == SCR_NONE && aimBlock(x, y, z, nx, ny, nz)) {
         uint8_t b = W.get(x, y, z);
         float h = BLOCKS[b].shape == SH_FLAT ? 0.06f : 1.0f;
-        v3 mn{(float)x, (float)y, (float)z}, mx{x + 1.0f, y + h, z + 1.0f};
+        v3 mn = relBlock(x, y, z), mx{mn.x + 1.0f, mn.y + h, mn.z + 1.0f};
         const float t = 0.012f;
         for (int e = 0; e < 12; e++) {
             v3 a = mn, bb = mx;

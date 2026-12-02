@@ -160,12 +160,49 @@ static void testCraftChain() {
     CHECK(!craftByName(q, s, "Cordage") && q.count(IT_FIBER) == 6);
 }
 
+// The 2,000,000-block world: the edge at +-1,000,000, and positions out there still resolve within a block.
+static void testWorldEdge() {
+    VoxelWorld w;
+    w.reset(1);
+    const int E = WORLD_R;
+    // inside, the last blocks before the edge are real ground; past it, nothing
+    int top = w.topSolid(E - 1, 5000);
+    CHECK(top > YFLOOR && top < YMAX);
+    CHECK(w.get(E, top, 5000) == B_AIR && w.get(-E - 1, top, 5000) == B_AIR && w.get(5000, top, E) == B_AIR);
+    Chunk* out = w.chunk(fdiv(E, CS), 0);
+    CHECK(out && out->outside && !w.chunk(fdiv(E - 1, CS), 0)->outside && !w.chunk(-WORLD_CR, 0)->outside && w.chunk(-WORLD_CR - 1, 0)->outside);
+    // nothing can be built past it, and the edge is a wall
+    w.set(E + 3, top + 2, 5000, B_STONE);
+    CHECK(w.get(E + 3, top + 2, 5000) == B_AIR);
+    CHECK(w.boxHits({E - 0.2, (double)top + 5, 4999.5}, {E + 0.4, (double)top + 6.8, 5000.1}));
+    CHECK(!w.boxHits({E - 0.7, (double)top + 5, 4999.5}, {E - 0.1, (double)top + 6.8, 5000.1}));
+    // a ray from far out: down from a quarter block into the next column over hits that column, not its neighbour
+    int x = E - 10, z = -E + 10;
+    int ty = w.topSolid(x, z);
+    int hx, hy, hz, nx, ny, nz;
+    CHECK(w.raycast(dv3{x + 0.97, ty + 3.0, z + 0.03}, v3{0, -1, 0}, 8, hx, hy, hz, nx, ny, nz, false) && hx == x && hz == z && hy == ty);
+    CHECK(w.raycast(dv3{x + 1.02, ty + 3.0, z + 0.03}, v3{0, -1, 0}, 8, hx, hy, hz, nx, ny, nz, false) && hx == x + 1 && hz == z);
+    // small steps add up out there as they do at home (floats would round each 0.004 step away)
+    dv3 p{E - 100.5, 0, 0};
+    for (int i = 0; i < 250; i++) p += v3{0.004f, 0, 0};
+    CHECK(std::fabs(p.x - (E - 99.5)) < 1e-3);
+    // the generator still makes sensible ground out there: heights in range, neighbours a few blocks apart at most
+    int worst = 0;
+    for (int i = 0; i < 64; i++) {
+        int a = w.gen.surface(E - 200 + i, 777777), b = w.gen.surface(E - 199 + i, 777777);
+        CHECK(a > YFLOOR && a < YMAX);
+        worst = std::max(worst, std::abs(a - b));
+    }
+    CHECK(worst < 40);
+}
+
 int main() {
     for (uint32_t seed : {1u, 2u, 3u, 1234u, 98765u}) testStart(seed);
     testWorld();
     testSaveLoad();
     testPack();
     testCraftChain();
+    testWorldEdge();
     printf("core tests: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

@@ -11,7 +11,8 @@
 // ---------------- player ----------------
 constexpr float P_W = 0.6f, P_H = 1.8f, P_EYE = 1.62f, REACH = 5.0f;
 struct Player {
-    v3 pos{0, 0, 0}, vel{0, 0, 0};  // feet centre
+    dv3 pos{0, 0, 0};  // feet centre (doubles: the world is 2,000,000 blocks across)
+    v3 vel{0, 0, 0};
     float yaw = 0, pitch = 0;
     float hp = 100, air = 10, fallFrom = 0;
     bool onGround = false, inWater = false, headInWater = false;
@@ -19,7 +20,7 @@ struct Player {
 };
 
 // Items lying in the world (a full pack spills here; picked up by walking over them).
-struct Drop { v3 p; int item, count; float age; };
+struct Drop { dv3 p; int item, count; float age; };
 
 // ---------------- globals ----------------
 extern Renderer R;
@@ -35,7 +36,15 @@ extern std::unordered_map<int64_t, uint8_t> g_facing;  // model blocks: 0-3, the
 extern double g_time;     // seconds of world time
 extern float g_tod;       // time of day 0..1 (0.25 sunrise, 0.5 noon)
 extern float g_rain;      // 0..1
-extern v3 g_eye, g_fwd;   // camera
+extern dv3 g_eye;         // camera position
+extern v3 g_fwd;          // camera direction
+// The render origin: whole blocks, near the camera (it moves in steps of ORG_STEP). Everything sent to the GPU
+// (chunk and distant terrain offsets, models, the camera) is relative to it, so floats stay small and exact
+// however far out in the world the player is.
+constexpr int ORG_STEP = 1024;
+extern int g_orgX, g_orgZ;
+inline v3 rel(const dv3& p) { return {(float)(p.x - g_orgX), (float)p.y, (float)(p.z - g_orgZ)}; }
+inline v3 relBlock(int x, int y, int z) { return {(float)(x - g_orgX), (float)y, (float)(z - g_orgZ)}; }
 extern m4 g_VP;
 extern bool g_smoke;
 extern std::string g_dir;  // folder of the exe (saves, settings)
@@ -47,8 +56,8 @@ extern std::string g_hint;  // one line under the crosshair this frame
 // ---------------- play.cpp ----------------
 int heldItem();
 bool takeHeld(int n);
-void giveOrDrop(int item, int n, v3 at);
-void giveOrDrop(const std::vector<Slot>& items, v3 at);
+void giveOrDrop(int item, int n, dv3 at);
+void giveOrDrop(const std::vector<Slot>& items, dv3 at);
 void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch);
 void updateInteract(float dt, bool lmb, bool rmbPressed);
 void updateDrops(float dt);
@@ -57,7 +66,7 @@ extern float g_breakProg;
 extern int g_breakX, g_breakY, g_breakZ;
 void killPlayer(const char* why);
 void newWorld(uint32_t seed, bool fixture);
-v3 blockCentre(int x, int y, int z);
+dv3 blockCentre(int x, int y, int z);
 
 // ---------------- station.cpp (pottery in the world) ----------------
 enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE };
@@ -69,7 +78,7 @@ extern int64_t g_readBoardKey;
 pot::Doc* docOfItem(int item);
 std::string itemLabel(int item);  // documents get their real name
 pot::Doc* carriedNotebook();
-const char* methodSourceAt(v3 at);
+const char* methodSourceAt(dv3 at);
 bool stationUse(int x, int y, int z);      // RMB on a station: true if handled
 void stationGone(int x, int y, int z, uint8_t b);  // a station was broken: contents come out exactly once
 void stationShiftClick(Slot& s);           // shift-click in the pack while a station is open
@@ -79,7 +88,7 @@ void potPour();
 void updateStations(float dt);
 void resultsSeen();
 void stationHint(int x, int y, int z, uint8_t b);
-void deathPile(v3 at);
+void deathPile(dv3 at);
 void studyNow();
 void copyEntry(int entry);
 void bindBook();

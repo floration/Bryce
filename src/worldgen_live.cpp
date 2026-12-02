@@ -166,7 +166,7 @@ static void mapUpdate() {
 // A new world from the current knobs and seed; the camera stays where it is (on the ground when walking).
 static void regenerate(const char* why) {
     W.gen.ver++;
-    v3 pos = PL.pos;
+    dv3 pos = PL.pos;
     float yaw = PL.yaw, pitch = PL.pitch;
     newWorld(W.gen.seed, false);
     if (!g_spectator) {

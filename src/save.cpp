@@ -3,10 +3,18 @@
 #include <cstring>
 
 static const uint32_t MAGIC = 0x52595242;  // "BRYR"
-static const uint32_t VERSION = 2;  // 2: the tall world (Y -3071..+1024, sea at 0)
+static const uint32_t VERSION = 3;  // 2: the tall world (Y -3071..+1024, sea at 0); 3: positions in doubles (the 2M-block world)
 
 template <class T> static void put(FILE* f, const T& v) { fwrite(&v, sizeof(T), 1, f); }
 template <class T> static bool get(FILE* f, T& v) { return fread(&v, sizeof(T), 1, f) == 1; }
+// A position: doubles from version 3, floats before.
+static bool getPos(FILE* f, dv3& p, uint32_t ver) {
+    if (ver >= 3) return get(f, p);
+    v3 q;
+    if (!get(f, q)) return false;
+    p = q;
+    return true;
+}
 
 static std::string savePath() { return g_dir + "world.sav"; }
 
@@ -42,17 +50,17 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0, seed = 0;
-    bool ok = get(f, magic) && magic == MAGIC && get(f, ver) && ver == VERSION && get(f, seed);
+    bool ok = get(f, magic) && magic == MAGIC && get(f, ver) && (ver == 2 || ver == VERSION) && get(f, seed);
     if (ok) {
         newWorld(seed, false);
-        ok = get(f, g_time) && get(f, g_tod) && get(f, g_rain) && get(f, PL.pos) && get(f, PL.yaw) && get(f, PL.pitch) && get(f, PL.hp) && get(f, PL.sel);
+        ok = get(f, g_time) && get(f, g_tod) && get(f, g_rain) && getPos(f, PL.pos, ver) && get(f, PL.yaw) && get(f, PL.pitch) && get(f, PL.hp) && get(f, PL.sel);
         for (auto& s : PK.s) ok = ok && get(f, s);
         ok = ok && get(f, PK.cursor);
         uint32_t n = 0;
         ok = ok && get(f, n) && n < 100000;
         for (uint32_t i = 0; ok && i < n; i++) {
             Drop d{};
-            ok = get(f, d.p) && get(f, d.item) && get(f, d.count);
+            ok = getPos(f, d.p, ver) && get(f, d.item) && get(f, d.count);
             g_drops.push_back(d);
         }
         ok = ok && get(f, n) && n < 1000000;

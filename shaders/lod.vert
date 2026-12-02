@@ -1,5 +1,7 @@
 #version 450
 #include "common.glsl"
+// where this chunk or tile sits relative to the render origin (its vertices are local to it)
+layout(push_constant) uniform Place { vec4 off; } place;
 // Distant terrain (lod.cpp): position plus one packed word: top tile, side tile, a little variety, the face
 // (0 top, 1 z wall, 2 x wall) and the level. Textured like block faces, one texture per coarse block, so a
 // level's 2x2x2 (4x4x4, ...) blocks read as big blocks of the same material; the mips keep it from shimmering.
@@ -25,11 +27,11 @@ void main() {
     vec3 tint = mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     float v = var == 3u ? 0.7 : 0.94 + 0.05 * float(var);  // (3: water, a little deeper)
     wc = tint * (bright * pow(shade, 1.5) * 1.2 * v) * sunShade(n, 1.0);  // as terrain.vert lights block faces
-    wp = pos;
+    wp = pos + place.off.xyz;
     wn = vec3(0.0, 1.0, 0.0);
     tuv = vec3(uv / cell, tile + 1.0);
     lnrm = vec3(0.0);
     mat = vec4(0.0, 0.0, 0.0, 2.0);  // drawn as terrain
     alpha = 1.0;
-    gl_Position = u.vpFar * vec4(pos, 1.0);
+    gl_Position = u.vpFar * vec4(pos + place.off.xyz, 1.0);
 }

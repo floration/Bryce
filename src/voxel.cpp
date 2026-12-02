@@ -9,7 +9,14 @@ Chunk* VoxelWorld::chunk(int cx, int cz, bool create) {
     if (!create) return nullptr;
     auto c = std::make_unique<Chunk>();
     c->cx = cx; c->cz = cz;
-    gen.column(*c);
+    if (chunkInWorld(cx, cz)) gen.column(*c);
+    else {  // beyond the edge: nothing at all
+        c->outside = true;
+        for (auto& k : c->col) { k = Chunk::Col{}; k.ground = (int16_t)(YMIN - 1); k.lowN = k.ground; k.water = (int16_t)(YMIN - 2); k.top = k.sub = k.cover = B_AIR; }
+        for (int& t : c->skyTop) t = YMIN - 1;
+        c->minGround = c->maxTop = YMIN;
+        c->meshDirty = false;
+    }
     Chunk* p = c.get();
     chunks[colKey(cx, cz)] = std::move(c);
     return p;
@@ -18,7 +25,7 @@ Chunk* VoxelWorld::chunk(int cx, int cz, bool create) {
 Section* VoxelWorld::section(Chunk& c, int s) {
     if (!c.sec[s]) {
         c.sec[s] = std::make_unique<Section>();
-        gen.fill(c, s, *c.sec[s]);
+        if (!c.outside) gen.fill(c, s, *c.sec[s]);  // (outside: uniform air)
     }
     return c.sec[s].get();
 }
@@ -43,7 +50,7 @@ static void lightBlockerChanged(VoxelWorld& w, Chunk& c, int lx, int y, int lz, 
 }
 
 void VoxelWorld::set(int x, int y, int z, uint8_t b) {
-    if (y <= YFLOOR || y > YMAX) return;
+    if (y <= YFLOOR || y > YMAX || !inWorld(x, z)) return;
     int cx = fdiv(x, CS), cz = fdiv(z, CS);
     Chunk* c = chunk(cx, cz);
     int s = secOf(y), ly = y - secY0(s);
@@ -101,16 +108,18 @@ void VoxelWorld::unloadFar(int cx, int cz, int r, std::vector<int>& freed) {
     }
 }
 
-bool VoxelWorld::raycast(v3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, int& nx, int& ny, int& nz, bool cover) {
+// (in doubles: a million blocks out a float can't tell where in its block the eye is)
+bool VoxelWorld::raycast(dv3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, int& nx, int& ny, int& nz, bool cover) {
     int x = (int)std::floor(o.x), y = (int)std::floor(o.y), z = (int)std::floor(o.z);
     int sx = d.x > 0 ? 1 : -1, sy = d.y > 0 ? 1 : -1, sz = d.z > 0 ? 1 : -1;
-    float tdx = d.x != 0 ? std::fabs(1 / d.x) : 1e30f, tdy = d.y != 0 ? std::fabs(1 / d.y) : 1e30f, tdz = d.z != 0 ? std::fabs(1 / d.z) : 1e30f;
-    float tx = d.x != 0 ? ((sx > 0 ? x + 1 - o.x : o.x - x) * tdx) : 1e30f;
-    float ty = d.y != 0 ? ((sy > 0 ? y + 1 - o.y : o.y - y) * tdy) : 1e30f;
-    float tz = d.z != 0 ? ((sz > 0 ? z + 1 - o.z : o.z - z) * tdz) : 1e30f;
+    double tdx = d.x != 0 ? std::fabs(1.0 / d.x) : 1e30, tdy = d.y != 0 ? std::fabs(1.0 / d.y) : 1e30, tdz = d.z != 0 ? std::fabs(1.0 / d.z) : 1e30;
+    double tx = d.x != 0 ? ((sx > 0 ? x + 1 - o.x : o.x - x) * tdx) : 1e30;
+    double ty = d.y != 0 ? ((sy > 0 ? y + 1 - o.y : o.y - y) * tdy) : 1e30;
+    double tz = d.z != 0 ? ((sz > 0 ? z + 1 - o.z : o.z - z) * tdz) : 1e30;
     nx = ny = nz = 0;
-    float t = 0;
+    double t = 0;
     while (t <= maxDist) {
+        if (!inWorld(x, z)) return false;  // the world's edge: nothing to aim at past it
         uint8_t b = get(x, y, z);
         if (cover ? targetable(b) : solidBlock(b)) { hx = x; hy = y; hz = z; return true; }
         if (tx < ty && tx < tz) { t = tx; tx += tdx; x += sx; nx = -sx; ny = nz = 0; }
@@ -120,11 +129,11 @@ bool VoxelWorld::raycast(v3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, i
     return false;
 }
 
-bool VoxelWorld::boxHits(v3 mn, v3 mx) {
-    for (int y = (int)std::floor(mn.y); y <= (int)std::floor(mx.y - 1e-4f); y++)
-        for (int z = (int)std::floor(mn.z); z <= (int)std::floor(mx.z - 1e-4f); z++)
-            for (int x = (int)std::floor(mn.x); x <= (int)std::floor(mx.x - 1e-4f); x++)
-                if (solid(x, y, z)) return true;
+bool VoxelWorld::boxHits(dv3 mn, dv3 mx) {
+    for (int y = (int)std::floor(mn.y); y <= (int)std::floor(mx.y - 1e-4); y++)
+        for (int z = (int)std::floor(mn.z); z <= (int)std::floor(mx.z - 1e-4); z++)
+            for (int x = (int)std::floor(mn.x); x <= (int)std::floor(mx.x - 1e-4); x++)
+                if (!inWorld(x, z) || solid(x, y, z)) return true;
     return false;
 }
 

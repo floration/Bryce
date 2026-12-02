@@ -250,7 +250,7 @@ vec4 flatClouds(vec3 d) {
     const float H = 380.0;
     if (d.y < 0.01 || u.cam.y > H) return vec4(0.0);
     float t = (H - u.cam.y) / d.y;
-    vec2 p = u.cam.xz + d.xz * t + vec2(u.atmo.w * 6.0, u.atmo.w * 2.0);  // drifting with the wind
+    vec2 p = worldXZ(u.cam.xyz) + d.xz * t + vec2(u.atmo.w * 6.0, u.atmo.w * 2.0);  // drifting with the wind
     vec2 cell = floor(p / 28.0);                                          // 28-unit blocks
     float n = vnoise(cell * 0.11) * 0.65 + vnoise(cell * 0.37 + 7.0) * 0.25 + hash12(cell) * 0.1;
     float stormy = clamp((u.params.y / 0.0008 - 1.0) / 3.0, 0.0, 1.0);  // the haze thickens with rain and overcast

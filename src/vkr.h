@@ -24,8 +24,9 @@ struct Vertex { float px, py, pz, nx, ny, nz, r, g, b, u = 0, v = 0, tile = 0; }
 // Terrain vertex, 16 bytes: position and one packed word: u 0-4, v 5-10, tile 11-18, sky light 19-22,
 // block light 23-26, face shade index 27-29 (terrain.vert unpacks it).
 struct TVertex { float x, y, z; uint32_t p; };  // tile: atlas index + 1 (0 = untextured)
-// One terrain draw: quads [first, first + quads) of a terrain mesh (quads ~0u: to its end).
-struct TDraw { int mesh; uint32_t first, quads; };
+// One terrain draw: quads [first, first + quads) of a terrain mesh (quads ~0u: to its end). Terrain meshes hold
+// positions local to their chunk or tile; ox, oy, oz place it relative to the render origin (a push constant).
+struct TDraw { int mesh; uint32_t first, quads; float ox = 0, oy = 0, oz = 0; };
 // 16x16 block textures in a 16x16-tile atlas.
 enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL_SNOW_SIDE, TL_PLANKS, TL_BRICKS, TL_LOG_SIDE,
             TL_LOG_TOP, TL_LEAVES, TL_CACTUS, TL_CHEST_SIDE, TL_CHEST_FRONT, TL_CHEST_TOP, TL_BIRCH_SIDE, TL_NEEDLES,
@@ -72,6 +73,7 @@ struct FrameUBO {
     v4 lightCol[32];  // rgb colour * intensity
     v4 lightInfo;     // x count
     m4 vpFar;         // projection for the distant terrain (its own depth range, drawn first)
+    v4 org;           // the render origin (positions above are relative to it): xy its x, z; zw the same wrapped to 0..4095
 };
 
 enum MeshId { MESH_SPHERE, MESH_CUBE, MESH_CYL, MESH_CONE, MESH_OCTA, MESH_TORUS, MESH_ROCK, MESH_QUAD, MESH_COUNT };

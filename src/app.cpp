@@ -11,7 +11,9 @@ DrawLists DL;
 VoxelWorld W;
 double g_time = 0;
 float g_tod = 0.3f;
-v3 g_eye, g_fwd{0, 0, -1};
+dv3 g_eye;
+v3 g_fwd{0, 0, -1};
+int g_orgX = 0, g_orgZ = 0;
 m4 g_VP;
 bool g_smoke = false;
 std::string g_dir;
@@ -143,7 +145,7 @@ static void saveSettings() {
 
 // ---------------- the smoke self-test: the pottery loop through the game's own functions ----------------
 static void smokeSelfTest() {
-    v3 sp = PL.pos;
+    dv3 sp = PL.pos;
     int bx = (int)std::floor(sp.x) + 2, bz = (int)std::floor(sp.z);
     int placed = 0;
     int ys[5];
@@ -207,9 +209,13 @@ static void frame(float dt) {
     float eyeH = P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);
     g_eye = PL.pos + v3{0, eyeH, 0};
     g_fwd = {std::sin(PL.yaw) * std::cos(PL.pitch), std::sin(PL.pitch), -std::cos(PL.yaw) * std::cos(PL.pitch)};
+    // the render origin follows the camera in whole steps; the camera is drawn relative to it
+    g_orgX = (int)std::floor(g_eye.x / ORG_STEP) * ORG_STEP;
+    g_orgZ = (int)std::floor(g_eye.z / ORG_STEP) * ORG_STEP;
+    v3 eye = rel(g_eye);
     float aspect = R.height ? (float)R.width / R.height : 1.0f;
     float vfov = 2.0f * std::atan(std::tan(g_fov * PI / 180.0f * 0.5f) / aspect);  // g_fov is horizontal
-    m4 view = lookDir(g_eye, g_fwd, {0, 1, 0});
+    m4 view = lookDir(eye, g_fwd, {0, 1, 0});
     m4 proj = perspective(vfov, aspect, 0.05f, 2000.0f);
     g_VP = proj * view;
     FrameUBO U{};
@@ -217,13 +223,15 @@ static void frame(float dt) {
     U.vpFar = perspective(vfov, aspect, 32.0f, lodReach() * 1.5f) * view;  // distant terrain: its own depth range
     U.ivp = inverse(g_VP);
     float viewDist = lodReach();  // haze ends at the far edge of the distant terrain
-    U.cam = V4(g_eye, viewDist);
+    U.cam = V4(eye, viewDist);
+    // the origin for shaders that need world positions (clouds: exact whole blocks; small detail: wrapped)
+    U.org = {(float)g_orgX, (float)g_orgZ, (float)(((g_orgX % 4096) + 4096) % 4096), (float)(((g_orgZ % 4096) + 4096) % 4096)};
     // sun and moon
     float ph = ((g_xray || g_caveView ? 0.0f : g_tod) - 0.25f) * 2 * PI;  // (the ore and caves views: against the night sky)  // 0 at sunrise, PI/2 at noon
     v3 sunDir = norm({std::cos(ph) * 0.85f, std::sin(ph), -0.35f});
     v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
     float night = 1.0f - smoothstepf(-0.12f, 0.12f, sunDir.y);
-    computeSky(U, sunDir, moonDir, night, g_eye.y, g_time + 330.0);  // +330 s: a new world starts in fair weather
+    computeSky(U, sunDir, moonDir, night, (float)g_eye.y, g_time + 330.0);  // +330 s: a new world starts in fair weather
     extern float g_overcast;
     U.sun = V4(sunDir.y > 0 ? sunDir : moonDir, 0);
     U.atmo = {g_tod, night, 0.45f, (float)g_time};
@@ -311,16 +319,24 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         for (int dy = 0; dy < 4; dy++)
             for (int dz = -3; dz <= 3; dz++)
                 for (int dx = -3; dx <= 3; dx++) W.set(x + dx, y + dy, z + dz, B_AIR);
-        PL.pos = {x + 0.5f, (float)y, z + 0.5f};
+        PL.pos = {x + 0.5, (double)y, z + 0.5};
+    }
+    if (const char* t = strstr(cmdLine, "-goto ")) {  // -goto X Z: start there, on the ground
+        double x = 0, z = 0;
+        sscanf(t + 6, "%lf %lf", &x, &z);
+        x = clampd(x, -WORLD_R + 1, WORLD_R - 2); z = clampd(z, -WORLD_R + 1, WORLD_R - 2);
+        PL.pos = {std::floor(x) + 0.5, std::max(W.topSolid((int)std::floor(x), (int)std::floor(z)), 0) + 1.01, std::floor(z) + 0.5};
+        PL.fallFrom = (float)PL.pos.y;
     }
     // A screenshot holds the camera still where it starts (no walking, falling or self-test), and is taken once
     // the world around has finished meshing (or at the frame limit).
     bool shotMode = !shotPath.empty();
-    v3 shotPos = PL.pos;
+    dv3 shotPos = PL.pos;
     if (const char* t = strstr(cmdLine, "-at ")) {  // a shot somewhere else: -at X Z (standing on the ground there)
-        float x = 0, z = 0;
-        sscanf(t + 4, "%f %f", &x, &z);
-        shotPos = {x + 0.5f, (float)std::max(W.topSolid((int)std::floor(x), (int)std::floor(z)), 0) + 1.6f, z + 0.5f};
+        double x = 0, z = 0;
+        sscanf(t + 4, "%lf %lf", &x, &z);
+        x = clampd(x, -WORLD_R, WORLD_R - 1); z = clampd(z, -WORLD_R, WORLD_R - 1);
+        shotPos = {x + 0.5, std::max(W.topSolid((int)std::floor(x), (int)std::floor(z)), 0) + 1.6, z + 0.5};
     }
     if (const char* t = strstr(cmdLine, "-up ")) shotPos.y += (float)atof(t + 4);  // a shot from higher up
     if (const char* t = strstr(cmdLine, "-y ")) shotPos.y = (float)atof(t + 3) - P_EYE;  // a shot with the eye at this height
@@ -382,6 +398,21 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (wheel) { PL.sel = ((PL.sel - wheel) % HOTBAR + HOTBAR) % HOTBAR; wheel = 0; }
             if (pressed(VK_F6)) { g_spectator = !g_spectator; g_xray = g_caveView = false; flyHintT = 2.0f; g_settingsDirty = true; PL.vel = {0, 0, 0}; }
             if (pressed(VK_F7) && g_spectator) { g_xray = !g_xray; g_caveView = false; flyHintT = 2.0f; }
+            if (pressed(VK_F5) && g_spectator) {  // (testing the far world) to 64 blocks inside the east edge, and back
+                static bool away = false;
+                static dv3 home;
+                if (!away) {
+                    home = PL.pos;
+                    double x = WORLD_R - 64.5, z = PL.pos.z;
+                    PL.pos = {x, std::max(W.topSolid((int)std::floor(x), (int)std::floor(z)), 0) + 30.0, z};
+                    say("To the east edge of the world, 1,000,000 blocks out (F5 to go back).");
+                } else {
+                    PL.pos = home;
+                    say("Back where you were.");
+                }
+                away = !away;
+                PL.vel = {0, 0, 0};
+            }
             if (pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
             if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you
                 int it = heldItem();

@@ -65,7 +65,8 @@ void main() {
     if (type == 1) {  // water: tinted, with a little sky reflection
         vec3 V = normalize(u.cam.xyz - wp);
         float t = u.params.x;
-        vec3 N = normalize(vec3(sin(wp.x * 0.9 + t * 1.3) * 0.04, 1.0, sin(wp.z * 0.8 - t * 1.1) * 0.04));
+        vec2 wq = wp.xz + u.org.zw;  // (small detail: the origin wrapped, so floats stay fine-grained)
+        vec3 N = normalize(vec3(sin(wq.x * 0.9 + t * 1.3) * 0.04, 1.0, sin(wq.y * 0.8 - t * 1.1) * 0.04));
         if (u.cam.y < wp.y) N = -N;
         float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
         vec3 env = skyColor(reflect(-V, N), false);

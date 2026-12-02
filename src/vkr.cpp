@@ -268,6 +268,9 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     VkPipelineLayoutCreateInfo plci{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
     plci.setLayoutCount = 1;
     plci.pSetLayouts = &dsl;
+    VkPushConstantRange pcr{VK_SHADER_STAGE_VERTEX_BIT, 0, 16};  // terrain: where the chunk or tile sits (TDraw::ox..oz)
+    plci.pushConstantRangeCount = 1;
+    plci.pPushConstantRanges = &pcr;
     VK(vkCreatePipelineLayout(device, &plci, nullptr, &layout));
 
     pSky = makePipeline("sky.vert.spv", "sky_composite.frag.spv", 2, false, true, false);  // upsampled sky, only where nothing was drawn
@@ -1514,6 +1517,7 @@ void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<TDraw>& draws)
     vkCmdBindIndexBuffer(cmd, quadIB.buf, 0, VK_INDEX_TYPE_UINT32);
     VkDeviceSize zero = 0;
     int bound = -1;
+    float placed[3] = {NAN, NAN, NAN};
     for (const TDraw& d : draws) {
         if (d.mesh < 0 || d.mesh >= (int)tmeshes.size()) continue;
         TMesh& t = tmeshes[d.mesh];
@@ -1521,6 +1525,11 @@ void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<TDraw>& draws)
         uint32_t n = std::min(d.quads, t.quads - d.first);
         if (!n) continue;
         if (t.arena != bound) { vkCmdBindVertexBuffers(cmd, 0, 1, &arenas[t.arena].vb.buf, &zero); bound = t.arena; }
+        if (d.ox != placed[0] || d.oy != placed[1] || d.oz != placed[2]) {
+            float pc[4] = {d.ox, d.oy, d.oz, 0};
+            vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof pc, pc);
+            placed[0] = d.ox; placed[1] = d.oy; placed[2] = d.oz;
+        }
         vkCmdDrawIndexed(cmd, n * 6, 1, 0, (int32_t)((t.first + d.first) * 4), 0);
     }
 }

@@ -1,5 +1,7 @@
 #version 450
 #include "common.glsl"
+// where this chunk or tile sits relative to the render origin (its vertices are local to it)
+layout(push_constant) uniform Place { vec4 off; } place;
 // Terrain: 16-byte vertices (see TVertex in vkr.h). Light is constant over a merged face, so it is worked out
 // here per vertex and the fragment shader only samples the texture.
 layout(location = 0) in vec3 pos;
@@ -25,11 +27,11 @@ void main() {
     float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(max(sl, bl), u.lightInfo.w * 15.0)), 1.6);
     vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     wc = tint * (bright * pow(shade, 1.5) * 1.2) * sunShade(n, sky / 15.0);  // softer face shade than full display terms
-    wp = pos;
+    wp = pos + place.off.xyz;
     wn = vec3(0.0, 1.0, 0.0);
     tuv = vec3(uu, vv, tile + 1.0);
     lnrm = vec3(0.0);
     mat = vec4(0.0, 0.0, 0.0, 2.0);
     alpha = 1.0;
-    gl_Position = u.vp * vec4(pos, 1.0);
+    gl_Position = u.vp * vec4(pos + place.off.xyz, 1.0);
 }

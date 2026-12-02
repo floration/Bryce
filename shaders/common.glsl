@@ -22,7 +22,10 @@ layout(set = 0, binding = 0) uniform FrameU {
     vec4 lightCol[32]; // colour * intensity
     vec4 lightInfo;    // x count, y camera sky visibility (0 underground)
     mat4 vpFar;        // projection for the distant terrain
+    vec4 org;          // render origin: every position here is relative to it. xy: its world x, z; zw: wrapped to 0..4095
 } u;
+// World x, z of a position (for patterns that must stay put in the world: clouds).
+vec2 worldXZ(vec3 p) { return p.xz + u.org.xy; }
 
 const float PI_ = 3.14159265;
 const float CLOUD_BOT = 900.0;
@@ -114,7 +117,7 @@ float layerDensity(vec4 A, vec4 B, vec4 C, vec3 p, bool cheap) {
     if (h < 0.0 || h > 1.0 || A.x <= 0.0) return 0.0;
     float type = C.w, sc = B.x, soft = B.w, cloudT = u.atmo.w;
     vec2 wind = vec2(cloudT * 9.0, cloudT * 3.5) * C.y;
-    vec3 q = p + vec3(wind.x, cloudT * 0.6, wind.y);
+    vec3 q = vec3(p.x + u.org.x, p.y, p.z + u.org.y) + vec3(wind.x, cloudT * 0.6, wind.y);
     vec2 dir = normalize(vec2(0.8, 0.35));
     vec2 xz = vec2(dot(q.xz, dir), dot(q.xz, vec2(-dir.y, dir.x)) * C.x);
     float d = 0.0;

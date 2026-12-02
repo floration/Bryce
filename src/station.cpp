@@ -31,11 +31,11 @@ pot::Doc* carriedNotebook() {
     return nullptr;
 }
 
-v3 blockCentre(int x, int y, int z) { return {x + 0.5f, y + 0.5f, z + 0.5f}; }
+dv3 blockCentre(int x, int y, int z) { return {x + 0.5, y + 0.5, z + 0.5}; }
 
 // Is the verified method here? In the notebook you carry, or written down on site: a page or book on a
 // pin board, or a notebook or copy lying on a study table, within reach of this spot.
-const char* methodSourceAt(v3 at) {
+const char* methodSourceAt(dv3 at) {
     pot::Doc* nb = carriedNotebook();
     if (nb && pot::docHasMethod(*nb)) return "your notebook";
     const char* found = nullptr;
@@ -57,7 +57,7 @@ const char* methodSourceAt(v3 at) {
 
 void stationGone(int x, int y, int z, uint8_t b) {
     int64_t k = blockKey(x, y, z);
-    v3 c = blockCentre(x, y, z);
+    dv3 c = blockCentre(x, y, z);
     if (b == B_RACK) {
         auto it = g_pot.racks.find(k);
         if (it != g_pot.racks.end()) { giveOrDrop(pot::rackDismantle(it->second), c); g_pot.racks.erase(it); }
@@ -178,7 +178,7 @@ void copyIntoNotebook() {
 bool potFill() {
     v3 d = g_fwd;
     for (float t = 0.3f; t < REACH; t += 0.2f) {
-        v3 q = g_eye + d * t;
+        dv3 q = g_eye + d * t;
         int x = (int)std::floor(q.x), y = (int)std::floor(q.y), z = (int)std::floor(q.z);
         uint8_t b = W.get(x, y, z);
         if (solidBlock(b)) return false;
@@ -238,7 +238,7 @@ void resultsSeen() {
 }
 
 // ---------------- death ----------------
-void deathPile(v3 at) {
+void deathPile(dv3 at) {
     std::vector<Slot> all;
     for (auto& s : PK.s) if (s.item >= 0) { all.push_back(s); s = Slot{}; }
     if (PK.cursor.item >= 0) { all.push_back(PK.cursor); PK.cursor = Slot{}; }

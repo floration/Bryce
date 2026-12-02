@@ -18,7 +18,7 @@ bool takeHeld(int n) {
     if (!s.count) s = Slot{};
     return true;
 }
-void giveOrDrop(int item, int n, v3 at) {
+void giveOrDrop(int item, int n, dv3 at) {
     if (item < 0 || n <= 0) return;
     int left = PK.add(item, n);
     if (left > 0) {
@@ -26,12 +26,12 @@ void giveOrDrop(int item, int n, v3 at) {
         say(std::string("Your pack is full: ") + itemLabel(item) + " left on the ground.", false);
     }
 }
-void giveOrDrop(const std::vector<Slot>& items, v3 at) {
+void giveOrDrop(const std::vector<Slot>& items, dv3 at) {
     for (auto& s : items) giveOrDrop(s.item, s.count, at);
 }
 
 // ---------------- movement ----------------
-static bool boxAt(v3 p) {
+static bool boxAt(dv3 p) {
     return W.boxHits({p.x - P_W / 2, p.y, p.z - P_W / 2}, {p.x + P_W / 2, p.y + P_H, p.z + P_W / 2});
 }
 
@@ -39,7 +39,16 @@ bool g_spectator = true;
 bool g_xray = false;  // the spectator's ore view (F7)
 bool g_caveView = false;  // the spectator's caves view (F8)
 float g_flySpeed = 12.0f;
+static void edgeHint() {
+    double d = WORLD_R - std::max(std::fabs(PL.pos.x), std::fabs(PL.pos.z));
+    if (d < 24) g_hint = "The edge of the world: nothing lies beyond.";
+}
+static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch);
 void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch) {
+    movePlayer(dt, fwd, back, left, right, jump, sprint, crouch);
+    edgeHint();
+}
+static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch) {
     if (g_spectator) {  // fly where you look; Space up, Shift or C down; through anything
         v3 f{std::sin(PL.yaw) * std::cos(PL.pitch), std::sin(PL.pitch), -std::cos(PL.yaw) * std::cos(PL.pitch)};
         v3 r{std::cos(PL.yaw), 0, std::sin(PL.yaw)};
@@ -54,7 +63,11 @@ void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jum
         v3 dv = want * g_flySpeed - PL.vel;
         PL.vel += dv * std::min(1.0f, 10.0f * dt);
         PL.pos += PL.vel * dt;
-        PL.pos.y = clampf(PL.pos.y, (float)YMIN, (float)YMAX + 400);
+        PL.pos.y = clampd(PL.pos.y, YMIN, YMAX + 400);
+        // the world's edge: flying stops at it too
+        const double E = WORLD_R - 0.5;
+        PL.pos.x = clampd(PL.pos.x, -E, E);
+        PL.pos.z = clampd(PL.pos.z, -E, E);
         PL.onGround = PL.inWater = PL.headInWater = false;
         PL.air = 10; PL.hp = std::max(PL.hp, 1.0f); PL.fallFrom = PL.pos.y;
         return;
@@ -88,14 +101,14 @@ void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jum
     }
     PL.vel.y = std::max(PL.vel.y, -40.0f);
     // Move one axis at a time against the blocks.
-    v3 p = PL.pos;
+    dv3 p = PL.pos;
     bool wasGround = PL.onGround;
     PL.onGround = false;
     float steps = std::ceil(len(PL.vel) * dt / 0.4f);
     int n = std::max(1, (int)steps);
     for (int i = 0; i < n; i++) {
-        float h = dt / n;
-        v3 q = p;
+        double h = (double)dt / n;
+        dv3 q = p;
         q.x += PL.vel.x * h;
         if (crouch && wasGround && !boxAt({q.x, q.y - 0.6f, q.z}) && !W.boxHits({q.x - P_W / 2, q.y - 0.6f, q.z - P_W / 2}, {q.x + P_W / 2, q.y - 0.01f, q.z + P_W / 2})) q.x = p.x;
         if (boxAt(q)) { q.x = p.x; PL.vel.x = 0; }
@@ -104,7 +117,7 @@ void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jum
         if (boxAt(q)) { q.z = p.z; PL.vel.z = 0; }
         q.y += PL.vel.y * h;
         if (boxAt(q)) {
-            if (PL.vel.y < 0) { q.y = std::floor(q.y) + 1.0f; if (boxAt(q)) q.y = p.y; PL.onGround = true; }
+            if (PL.vel.y < 0) { q.y = std::floor(q.y) + 1.0; if (boxAt(q)) q.y = p.y; PL.onGround = true; }
             else q.y = p.y;
             PL.vel.y = 0;
         }
@@ -120,7 +133,7 @@ void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jum
         }
         PL.fallFrom = PL.pos.y;
     } else if (PL.vel.y > 0 || PL.pos.y > PL.fallFrom) {
-        PL.fallFrom = std::max(PL.fallFrom, PL.pos.y);
+        PL.fallFrom = std::max(PL.fallFrom, (float)PL.pos.y);
     }
     // Breath and recovery.
     if (PL.headInWater) {
@@ -141,7 +154,7 @@ bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz) {
 static void breakBlock(int x, int y, int z) {
     uint8_t b = W.get(x, y, z);
     const BlockDef& d = BLOCKS[b];
-    v3 c = blockCentre(x, y, z);
+    dv3 c = blockCentre(x, y, z);
     if (isStation(b)) stationGone(x, y, z, b);
     W.set(x, y, z, B_AIR);
     if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
@@ -166,12 +179,13 @@ static bool placeBlock(int x, int y, int z, uint8_t b) {
     if (cur != B_AIR && cur != B_WATER && !isCover(cur)) return false;
     if (y <= YFLOOR || y >= YMAX) return false;
     // Not inside the player.
-    v3 mn{PL.pos.x - P_W / 2, PL.pos.y, PL.pos.z - P_W / 2}, mx{PL.pos.x + P_W / 2, PL.pos.y + P_H, PL.pos.z + P_W / 2};
+    if (!inWorld(x, z)) return false;
+    dv3 mn{PL.pos.x - P_W / 2, PL.pos.y, PL.pos.z - P_W / 2}, mx{PL.pos.x + P_W / 2, PL.pos.y + P_H, PL.pos.z + P_W / 2};
     if (solidBlock(b) && mx.x > x && mn.x < x + 1 && mx.y > y && mn.y < y + 1 && mx.z > z && mn.z < z + 1) return false;
     if (isCover(cur) && BLOCKS[cur].drop >= 0) giveOrDrop(BLOCKS[cur].drop, BLOCKS[cur].dropN, blockCentre(x, y, z));
     W.set(x, y, z, b);
     if (isStation(b)) {
-        float a = std::atan2(PL.pos.x - (x + 0.5f), (z + 0.5f) - PL.pos.z);  // facing the player
+        float a = (float)std::atan2(PL.pos.x - (x + 0.5), (z + 0.5) - PL.pos.z);  // facing the player
         int f = ((int)std::floor((a + PI / 4) / (PI / 2)) % 4 + 4) % 4;
         g_facing[blockKey(x, y, z)] = (uint8_t)f;
     }
@@ -225,7 +239,7 @@ void updateDrops(float dt) {
         int x = (int)std::floor(d.p.x), y = (int)std::floor(d.p.y - 0.15f), z = (int)std::floor(d.p.z);
         if (!solidBlock(W.get(x, y, z)) && d.p.y > YMIN) d.p.y -= 4 * dt;
         if (d.age < 1.0f || PL.hp <= 0) continue;
-        v3 c = PL.pos + v3{0, 0.9f, 0};
+        dv3 c = PL.pos + v3{0, 0.9f, 0};
         if (len(d.p - c) < 1.6f) {
             int left = PK.add(d.item, d.count);
             if (left < d.count) {
@@ -269,7 +283,7 @@ void newWorld(uint32_t seed, bool fixture) {
     W.gen.clayBank(cx, cy, cz);
     char b[200];
     snprintf(b, sizeof b, "A river. On the near bank, about %d blocks along, the earth shows grey: clay.",
-             (int)std::round(len(v3{cx + 0.5f, 0, cz + 0.5f} - v3{PL.pos.x, 0, PL.pos.z})));
+             (int)std::round(len(dv3{cx + 0.5, 0, cz + 0.5} - dv3{PL.pos.x, 0, PL.pos.z})));
     say(b);
     if (fixture) {
         for (int it : {IT_STUDY, IT_POTBENCH, IT_RACK, IT_KILN, IT_PINBOARD}) PK.add(it, 1);

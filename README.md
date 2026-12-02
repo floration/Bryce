@@ -23,10 +23,11 @@ tests\run_tests.bat          headless tests: world generation, pack, crafting, p
 WASD move, Space jump/swim up, Shift sprint, C or Ctrl crouch (won't walk off edges). Mouse look.
 Hold left button: break the block you aim at. Right button: use a station, place a block, read a document,
 fill a pot from water. 1-9 or the wheel: hotbar. E: pack and crafting. Q: drop one. Esc: pause. F11: fullscreen.
+Spectator (F6): fly; F5 jumps to the world's east edge and back.
 
 ## Now in the game (increment A, clay to pot)
 
-- A world 4096 blocks tall (Y -3071 to +1024, ocean at Y 0) stored in sparse 16x32x16 sections: lowland,
+- A world 2,000,000 blocks across (X and Z from -1,000,000 to 999,999, with an edge you cannot pass) and 4096 blocks tall (Y -3071 to +1024, ocean at Y 0) stored in sparse 16x32x16 sections: lowland,
   uplands with snow caps, coasts, and a river that steps down to the sea.
 - A riverbank start: finite water, a clay bank a few steps away, trees, tall grass, reeds, loose stones and flint.
 - Hand crafting from the pack: cordage, flint knife, stone axe and hammer, digging stick, planks, sticks, paper,

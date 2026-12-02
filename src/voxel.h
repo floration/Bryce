@@ -20,6 +20,13 @@ constexpr int YBIAS = 3071;         // Y + YBIAS = 0..4095
 constexpr int NSEC = 128;           // sections per column
 constexpr int YFLOOR = -3064;       // Y -3071..-3064 are unmineable basal rock (bedrock)
 constexpr int SEA = 0;              // ocean surface
+// The world is a square 2,000,000 blocks across: X and Z from -1,000,000 to 999,999. Beyond it there is nothing
+// (empty chunks, no distant terrain) and an invisible wall stops the player at the edge. The edge falls on chunk
+// borders (1,000,000 = 62,500 chunks of 16).
+constexpr int WORLD_R = 1000000;
+constexpr int WORLD_CR = WORLD_R / CS;  // in chunks: -62,500 .. 62,499
+inline bool inWorld(int x, int z) { return x >= -WORLD_R && x < WORLD_R && z >= -WORLD_R && z < WORLD_R; }
+inline bool chunkInWorld(int cx, int cz) { return cx >= -WORLD_CR && cx < WORLD_CR && cz >= -WORLD_CR && cz < WORLD_CR; }
 inline int secOf(int y) { return (y + YBIAS) / SH; }
 inline int secY0(int s) { return s * SH - YBIAS; }
 
@@ -51,6 +58,7 @@ struct Chunk {
     int skyTop[CS * CS];   // highest light-blocking block per column (kept up to date with edits)
     int minGround = 0, maxTop = 0;  // generated range: lowest ground, highest ground/water/tree top
     bool edited = false;
+    bool outside = false;        // beyond the world's edge: empty, never generated or edited
     bool meshDirty = true;
     int deepSec = -1000;         // the player's section when the deep caverns around it were meshed
     bool meshDeep = false;       // the mesh includes the caves under the ground (built near the player only)
@@ -120,8 +128,8 @@ struct VoxelWorld {
     // Meshes of dropped chunks are listed in freedMeshes for the renderer to release.
     void unloadFar(int cx, int cz, int r, std::vector<int>& freedMeshes);
 
-    bool raycast(v3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, int& nx, int& ny, int& nz, bool cover = true);
-    bool boxHits(v3 mn, v3 mx);
+    bool raycast(dv3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, int& nx, int& ny, int& nz, bool cover = true);
+    bool boxHits(dv3 mn, dv3 mx);  // (the world's edge counts as solid)
 
     void save(FILE* f);  // edited sections only
     bool load(FILE* f);
