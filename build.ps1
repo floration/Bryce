@@ -20,6 +20,7 @@ function RunAll($jobs) {
             $j = $queue.Dequeue()
             $err = [IO.Path]::GetTempFileName()
             $p = Start-Process -FilePath $j.exe -ArgumentList $j.args -NoNewWindow -PassThru -RedirectStandardError $err
+            $null = $p.Handle  # (Windows PowerShell 5.1 only keeps the exit code if the handle was read early)
             $running += [pscustomobject]@{ p = $p; err = $err; job = $j }
         }
         Start-Sleep -Milliseconds 20
