@@ -1856,7 +1856,7 @@ static int clayDepthAt(const Gen& g, int x, int z, int h, int cx, int cz) {
 // Springs where a water table meets a hillside; tar seeps where oil rises in old sedimentary ground; rusty
 // gossan soil over a shallow body of iron or copper ore. (Hot ground over magma pockets is above.)
 static bool inWaterTable(const Gen& g, int x, int y, int z, float off);
-struct Seep { bool ok; bool tar; float x, z, r; int level; };
+struct Seep { bool ok; bool tar; float x, z, r; int level; bool hole, wet; int depth; };  // hole: an erosion pothole (wet: a pond)
 static constexpr int SEEP_CELL = 48;
 static Seep seepIn(const Gen& g, int cx, int cz) {
     struct Slot { int cx, cz; uint32_t key; Seep s; bool used; };
@@ -1888,8 +1888,154 @@ static Seep seepIn(const Gen& g, int cx, int cz) {
             }
         }
     }
+    if (!e.ok && roll >= 0.3f) {
+        // potholes: where erosion is strong, round scoured hollows in gentle ground; the bigger ones hold a pond
+        float ero = erosionAt(g, e.x, e.z);
+        if (roll < 0.3f + 0.25f * smoothstepf(0.45f, 0.9f, ero)) {
+            int ix = (int)e.x, iz = (int)e.z, h = g.surface(ix, iz);
+            e.r = 2 + 5.5f * std::pow(rnd(cx, cz, S + 5), 1.6f) * (0.6f + 0.6f * ero);
+            int lo = h, hi = h;
+            for (int k = 0; k < 8; k++) {
+                float b = k * 0.785f + 0.3f;
+                int hh = g.surface((int)(e.x + std::cos(b) * (e.r + 1)), (int)(e.z + std::sin(b) * (e.r + 1)));
+                lo = std::min(lo, hh); hi = std::max(hi, hh);
+            }
+            Gen::River rv = g.river(e.x, e.z);
+            if (h > SEA + 2 && hi - lo <= 4 && g.waterTop(ix, iz, h) < h && rv.d > rv.hw + e.r + 3) {
+                e.ok = e.hole = true; e.level = lo;
+                e.depth = 2 + (int)(e.r * (0.35f + 0.4f * rnd(cx, cz, S + 6)));
+                float T, M;
+                climateAt(g, e.x, e.z, (float)h, T, M);
+                e.wet = e.r > 3.5f && rnd(cx, cz, S + 7) < 0.25f + 0.6f * M;
+            }
+        }
+    }
     sl = {cx, cz, g.key(), e, true};
     return e;
+}
+// Erosion at work on steep ground (more of it the stronger the erosion): rockslides (a bare scar down a steep
+// slope and a fan of rubble and boulders where it levels out), caves dug into mountainsides, and where the sea
+// meets steep land, sea caves and narrow crevices cut in at the waterline.
+struct Slide { float x, z, ux, uz, L1, L2, w, fx, fz, fr; };   // scar centre, downhill dir, extent up/down, width; fan
+struct Bore { float x, z, y, ux, uz, len, rw, rh; bool sea; };  // mouth (floor y), direction into the hill, size
+struct EroSite { bool slide, bore; Slide s; Bore b; };
+static constexpr int ERO_CELL = 160;
+static EroSite eroIn(const Gen& g, int cx, int cz) {
+    struct Slot { int cx, cz; uint32_t key; EroSite e; bool used; };
+    static thread_local Slot cache[64];
+    Slot& sl = cache[(uint32_t)(cx * 23 + cz * 11) & 63];
+    if (sl.used && sl.cx == cx && sl.cz == cz && sl.key == g.key()) return sl.e;
+    EroSite e{};
+    uint32_t S = g.seed + 1451;
+    float x = (cx + 0.15f + 0.7f * rnd(cx, cz, S)) * ERO_CELL, z = (cz + 0.15f + 0.7f * rnd(cx, cz, S + 1)) * ERO_CELL;
+    float ero = erosionAt(g, x, z);
+    float roll = rnd(cx, cz, S + 2), roll2 = rnd(cx, cz, S + 3);
+    auto grad = [&](float px, float pz, float& gx, float& gz) {
+        gx = (g.height(px + 6, pz) - g.height(px - 6, pz)) / 12.0f;
+        gz = (g.height(px, pz + 6) - g.height(px, pz - 6)) / 12.0f;
+    };
+    if (roll < 0.15f + 0.55f * smoothstepf(0.35f, 0.85f, ero)) {
+        float gx, gz;
+        grad(x, z, gx, gz);
+        float sm = std::sqrt(gx * gx + gz * gz);
+        float h = g.height(x, z);
+        if (sm > 0.75f && h > SEA + 8) {
+            Slide& s = e.s;
+            s.x = x; s.z = z; s.ux = -gx / sm; s.uz = -gz / sm;
+            s.L1 = 14 + 26 * rnd(cx, cz, S + 4); s.L2 = 10 + 20 * rnd(cx, cz, S + 5); s.w = 4 + 6 * rnd(cx, cz, S + 6);
+            // the fan: follow the slope down until it levels out
+            float px = x, pz = z;
+            for (int i = 0; i < 30; i++) {
+                float ax, az; grad(px, pz, ax, az);
+                float m = std::sqrt(ax * ax + az * az);
+                if (m < 0.25f || g.height(px, pz) <= SEA + 1) break;
+                px -= ax / m * 4; pz -= az / m * 4;
+            }
+            float dd = std::hypot(px - x, pz - z);
+            if (dd < 100) {
+                s.fx = px; s.fz = pz; s.fr = 7 + 0.35f * (s.L1 + s.L2) * (0.6f + 0.6f * rnd(cx, cz, S + 7));
+                e.slide = true;
+            }
+        }
+    }
+    // a cave into a steep mountainside, or at the waterline on a steep coast
+    float bx = (cx + 0.2f + 0.6f * rnd(cx, cz, S + 20)) * ERO_CELL, bz = (cz + 0.2f + 0.6f * rnd(cx, cz, S + 21)) * ERO_CELL;
+    {   // (by the sea, look along a few points for the waterline under steep ground)
+        float h0 = g.height(bx, bz);
+        if (h0 > SEA - 30 && h0 < SEA + 40 && !(h0 > SEA - 2 && h0 < SEA + 3))
+            for (int k = 0; k < 8; k++) {
+                float tx = (cx + 0.1f + 0.8f * rnd(cx, cz, S + 30 + k)) * ERO_CELL, tz = (cz + 0.1f + 0.8f * rnd(cx, cz, S + 40 + k)) * ERO_CELL;
+                float th = g.height(tx, tz);
+                if (th > SEA - 2 && th < SEA + 3) { bx = tx; bz = tz; break; }
+            }
+    }
+    float bero = erosionAt(g, bx, bz);
+    if (roll2 < 0.1f + 0.5f * smoothstepf(0.35f, 0.85f, bero)) {
+        float gx, gz;
+        grad(bx, bz, gx, gz);
+        float sm = std::sqrt(gx * gx + gz * gz), h = g.height(bx, bz);
+        Bore& b = e.b;
+        if (sm > 0.15f) { b.ux = gx / sm; b.uz = gz / sm; }  // (into the hill: uphill)
+        b.x = bx; b.z = bz;
+        if (h > SEA - 2 && h < SEA + 3) {
+            // the coast: steep land just inland?
+            float hin = g.height(bx + b.ux * 14, bz + b.uz * 14);
+            if (sm > 0.15f && hin > SEA + 12) {
+                bool crevice = rnd(cx, cz, S + 22) < 0.45f;
+                b.sea = true; b.y = SEA - 2;
+                b.len = crevice ? 10 + 14 * rnd(cx, cz, S + 23) : 14 + 22 * rnd(cx, cz, S + 23);
+                b.rw = crevice ? 1.1f + 0.7f * rnd(cx, cz, S + 24) : 2.5f + 3 * rnd(cx, cz, S + 24);
+                b.rh = crevice ? 7 + 5 * rnd(cx, cz, S + 25) : 3.5f + 2.5f * rnd(cx, cz, S + 25);
+                e.bore = true;
+            }
+        } else if (sm > 0.8f && h > SEA + 12) {
+            b.y = h - 1;
+            b.len = 22 + 40 * rnd(cx, cz, S + 23);
+            b.rw = 3 + 3.5f * rnd(cx, cz, S + 24);
+            b.rh = 3 + 2.5f * rnd(cx, cz, S + 25);
+            e.bore = true;
+        }
+    }
+    sl = {cx, cz, g.key(), e, true};
+    return e;
+}
+static int eroNear(const Gen& g, float x0, float z0, float x1, float z1, EroSite* out, int cap) {
+    int n = 0;
+    for (int j = (int)std::floor((z0 - 130) / ERO_CELL); j <= (int)std::floor((z1 + 130) / ERO_CELL); j++)
+        for (int i = (int)std::floor((x0 - 130) / ERO_CELL); i <= (int)std::floor((x1 + 130) / ERO_CELL); i++) {
+            EroSite e = eroIn(g, i, j);
+            if ((e.slide || e.bore) && n < cap) out[n++] = e;
+        }
+    return n;
+}
+// Inside a bore? 0 no, 1 open, 2 water (a sea cave below the sea's level).
+static int boreAt(const Gen& g, const Bore& b, int x, int y, int z) {
+    float px = x + 0.5f - b.x, pz = z + 0.5f - b.z;
+    float t = px * b.ux + pz * b.uz;
+    if (t < -8 || t > b.len) return 0;
+    float n = -px * b.uz + pz * b.ux;
+    n += (vnoise(t / 9.0f, b.x * 0.01f, g.seed + 1461) - 0.5f) * b.rw * 2.2f;  // (it winds)
+    float rr = b.rw * (1 - 0.65f * smoothstepf(b.len * 0.6f, b.len, t)) * (0.8f + 0.4f * vnoise(t / 5.0f, 3.3f, g.seed + 1463));
+    float rh = b.rh * (1 - 0.5f * smoothstepf(b.len * 0.6f, b.len, t));
+    float cy = b.y + rh * 0.55f + std::max(0.0f, t) * (b.sea ? 0.0f : 0.06f);
+    float v = (y + 0.5f - cy) / rh;
+    if (v < -0.55f) return 0;  // (a floor, not a round tube)
+    float q = (n / rr) * (n / rr) + v * v + (rnd3(x, y, z, g.seed + 1465) - 0.5f) * 0.2f;
+    if (q >= 1) return 0;
+    return b.sea && y <= SEA ? 2 : 1;
+}
+// Where a rockslide lies: 0 none, 1 its scar, 2 its fan of rubble (d: how far into it, 0 edge .. 1 middle).
+static int slideMark(const Gen& g, const Slide& s, float x, float z, float& d) {
+    float px = x - s.x, pz = z - s.z;
+    float t = px * s.ux + pz * s.uz, n = -px * s.uz + pz * s.ux;
+    n += (vnoise(t / 7.0f, s.x * 0.01f, g.seed + 1467) - 0.5f) * s.w * 0.9f;
+    float taper = 1 - 0.6f * smoothstepf(0, s.L1, -t);  // (narrowing up to the break-away)
+    if (t > -s.L1 && t < s.L2 && std::fabs(n) < s.w * taper) { d = 1 - std::fabs(n) / (s.w * taper); return 1; }
+    float fx = x - s.fx, fz = z - s.fz;
+    float ft = fx * s.ux + fz * s.uz, fn = -fx * s.uz + fz * s.ux;
+    float fd = std::sqrt(ft * ft * 0.6f + fn * fn) + (vnoise(x / 4.0f, z / 4.0f, g.seed + 1469) - 0.5f) * s.fr * 0.5f;
+    if (fd < s.fr) { d = 1 - fd / s.fr; return 2; }
+    return 0;
 }
 // A shallow ore body (iron or copper) under a 12-cell: its centre, depth under the ground and whether there is one.
 struct OreShow { bool ok; float x, z, r; };
@@ -1906,7 +2052,7 @@ static OreShow oreShowIn(const Gen& g, int cx, int cy, int cz) {
     if (depth < 4 || depth > 12) return o;
     uint8_t host = g.rockAt((int)ox, (int)oy, (int)oz);
     if (kind == 3 && (host == B_GRANITE || host == B_BASALT)) return o;
-    if (rnd(cx, cz, g.seed + 1411 + cy) > 0.14f) return o;  // (only now and then does one show)
+    if (rnd(cx, cz, g.seed + 1411 + cy) > 0.07f) return o;  // (only now and then does one show)
     o.ok = true; o.x = ox; o.z = oz; o.r = 2.5f + (12 - depth) * 0.35f;
     return o;
 }
@@ -1964,6 +2110,12 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     Gen::River r = g.river((float)t.x, (float)t.z);
     if (r.d < r.hw + 3) t.ok = false;
     if (t.ok && magmaHeat(g, (float)t.x, (float)t.z) > 0.45f) t.ok = false;  // (nothing grows on the hot ground)
+    for (int j = (int)std::floor((t.z - 130.0f) / ERO_CELL); t.ok && j <= (int)std::floor((t.z + 130.0f) / ERO_CELL); j++)
+        for (int i = (int)std::floor((t.x - 130.0f) / ERO_CELL); i <= (int)std::floor((t.x + 130.0f) / ERO_CELL); i++) {
+            EroSite e = eroIn(g, i, j);
+            float d;
+            if (e.slide && slideMark(g, e.s, (float)t.x, (float)t.z, d) && d > 0.2f) t.ok = false;  // (a slide swept it away)
+        }
     for (int j = fdiv(t.z, SEEP_CELL) - 1; t.ok && j <= fdiv(t.z, SEEP_CELL) + 1; j++)
         for (int i = fdiv(t.x, SEEP_CELL) - 1; i <= fdiv(t.x, SEEP_CELL) + 1; i++) {
             Seep e = seepIn(g, i, j);
@@ -2096,6 +2248,14 @@ void Gen::column(Chunk& c) const {
                 float d = std::sqrt(dx * dx + dz * dz) + (vnoise(wx / 3.0f, wz / 3.0f, seed + 1413) - 0.5f) * (0.8f + e.r * 0.4f);
                 int& hh = hs[z + P][x + P];
                 bool in = x >= 0 && z >= 0 && x < CS && z < CS;
+                if (e.hole) {  // a pothole: a bowl, dry or holding a pond a step under its rim
+                    if (d < e.r) {
+                        float q = d / e.r;
+                        hh = std::min(hh, e.level - std::max(1, (int)std::lround(e.depth * (1 - q * q))));
+                        if (in) { seepLvl[z][x] = (int16_t)(e.level - 1); seepKind[z][x] = e.wet ? 6 : 7; }
+                    } else if (e.wet && d < e.r + 3 && in && !seepKind[z][x]) seepKind[z][x] = 4;
+                    continue;
+                }
                 if (d < e.r) {
                     hh = e.tar ? std::min(hh, e.level) : std::min(hh, e.level - 1);
                     if (in) { seepLvl[z][x] = (int16_t)e.level; seepKind[z][x] = e.tar ? 2 : 1; }
@@ -2115,6 +2275,24 @@ void Gen::column(Chunk& c) const {
                     OreShow o = oreShowIn(*this, i, cy, j);
                     if (o.ok && nos < 16) os[nos++] = o;
                 }
+    }
+    // rockslides: the scar stripped to rock, the fan heaped with rubble
+    EroSite es[12];
+    int nes = eroNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), es, 12);
+    uint8_t slideAt[CS][CS]; float slideD[CS][CS];
+    for (int z = 0; z < CS; z++) for (int x = 0; x < CS; x++) slideAt[z][x] = 0;
+    for (int i = 0; i < nes; i++) {
+        if (!es[i].slide) continue;
+        for (int z = -P; z < CS + P; z++)
+            for (int x = -P; x < CS + P; x++) {
+                float d;
+                int m = slideMark(*this, es[i].s, x0 + x + 0.5f, z0 + z + 0.5f, d);
+                if (!m) continue;
+                int& hh = hs[z + P][x + P];
+                if (m == 2) hh += (int)std::lround(2.4f * d * d);  // (the rubble heap)
+                else if (d > 0.4f) hh -= 1;                         // (the scar's hollow)
+                if (x >= 0 && z >= 0 && x < CS && z < CS && slideAt[z][x] == 0) { slideAt[z][x] = (uint8_t)m; slideD[z][x] = d; }
+            }
     }
     // a volcano near this chunk: its ash apron, a dormant one's crater lake, obsidian boulders
     Cone vc{}; float vcd = 0;
@@ -2137,7 +2315,7 @@ void Gen::column(Chunk& c) const {
                 for (int dx = -P; dx <= P; dx++) lowN = std::min(lowN, hs[z + P + dz][x + P + dx]);
             int wt = waterTop(wx, wz, h);
             if (poolLvl[z][x] >= 0) wt = std::max(wt, (int)poolLvl[z][x]);
-            if (seepKind[z][x] == 1) wt = std::max(wt, (int)seepLvl[z][x]);
+            if (seepKind[z][x] == 1 || (seepKind[z][x] == 6 && h < seepLvl[z][x])) wt = std::max(wt, (int)seepLvl[z][x]);
             if (h < craterLvl && std::hypot(wx - vc.x, wz - vc.z) < vc.r * 0.12f) wt = std::max(wt, craterLvl);  // a crater lake
             River rv = river((float)wx, (float)wz);
             float d = rv.d, hw = rv.hw;
@@ -2217,12 +2395,25 @@ void Gen::column(Chunk& c) const {
             if (uint8_t sk = seepKind[z][x]) {
                 float rr = rnd(wx, wz, seed + 1415);
                 if (sk == 1) { k.top = rr < 0.5f ? B_MUD : B_GRAVEL; k.sub = B_CLAY; k.cover = B_AIR; }
+                else if (sk == 6 || sk == 7) {  // a scoured pothole: gravel and bare rock, silt in a pond
+                    if (under) { k.top = rr < 0.5f ? B_GRAVEL : B_CLAY; k.sub = B_GRAVEL; }
+                    else { k.top = rr < 0.45f ? B_GRAVEL : rr < 0.8f ? rockAt(wx, h - 1, wz) : B_COBBLE; k.sub = B_GRAVEL; k.cover = rr > 0.85f ? B_LOOSE_STONES : B_AIR; }
+                }
                 else if (sk == 2) { k.top = k.sub = B_TAR; k.soil = 4; k.cover = B_AIR; }
                 else if (!under) {
                     bool tarry = sk == 5;
                     if (sk == 3) { k.top = tarry ? B_TAR : B_MUD; k.sub = tarry ? B_DIRT : B_CLAY; k.cover = tarry ? B_AIR : rr < 0.5f ? B_REEDS : B_AIR; }
                     else if (tarry) { if (rr < 0.35f) { k.top = B_TAR; k.cover = B_AIR; } else if (k.top == B_GRASS || k.top == B_LUSH_GRASS) k.top = B_DRY_GRASS; }
                     else if (k.top == B_GRASS || k.top == B_DRY_GRASS || k.top == B_SANDY_GRASS) { k.top = rr < 0.3f ? B_PEAT : B_LUSH_GRASS; if (rr < 0.35f) k.cover = B_REEDS; }
+                }
+            }
+            if (slideAt[z][x] && !under) {
+                float rr = rnd(wx, wz, seed + 1471), d = slideD[z][x];
+                if (slideAt[z][x] == 1) {
+                    if (rr < 0.3f + 0.7f * d) { k.top = rr < 0.6f ? rockAt(wx, h - 1, wz) : B_GRAVEL; k.sub = B_GRAVEL; k.soil = 2; k.cover = rr > 0.9f ? B_LOOSE_STONES : B_AIR; }
+                } else if (rr < 0.35f + 0.75f * d) {
+                    k.top = rr < 0.5f ? B_GRAVEL : rr < 0.75f ? B_COBBLE : rockAt(wx, h - 1, wz); k.sub = B_GRAVEL; k.soil = 3;
+                    k.cover = rnd(wx, wz, seed + 1473) < 0.3f ? B_LOOSE_STONES : B_AIR;
                 }
             }
             if (nos && !under) {  // rusty gossan over a shallow ore body
@@ -2284,6 +2475,29 @@ void Gen::column(Chunk& c) const {
         c.maxTop = std::max(c.maxTop, wy);
         if (opaqueBlock(b)) c.skyTop[lz * CS + lx] = std::max(c.skyTop[lz * CS + lx], wy);
     };
+    for (int i = 0; i < nes; i++) {
+        if (!es[i].slide) continue;
+        const Slide& sd = es[i].s;
+        if (sd.fx + sd.fr < x0 - 4 || sd.fx - sd.fr > x0 + CS + 4 || sd.fz + sd.fr < z0 - 4 || sd.fz - sd.fr > z0 + CS + 4) continue;
+        int nb = 3 + (int)(sd.fr / 3);
+        for (int j = 0; j < nb; j++) {  // boulders tumbled into the fan
+            uint32_t hh = ghash((int)sd.x + j * 7, (int)sd.z, seed + 1475);
+            float a = (hh & 1023) / 1023.0f * 6.2832f, rd = std::sqrt(((hh >> 10) & 1023) / 1023.0f) * sd.fr * 0.85f;
+            int ox = (int)(sd.fx + std::cos(a) * rd), oz = (int)(sd.fz + std::sin(a) * rd);
+            if (ox < x0 - 4 || ox >= x0 + CS + 4 || oz < z0 - 4 || oz >= z0 + CS + 4) continue;
+            int lx = ox - x0, lz = oz - z0;
+            int gy = (lx >= -P && lz >= -P && lx < CS + P && lz < CS + P) ? hs[lz + P][lx + P] : surface(ox, oz);
+            uint8_t rock = rockAt(ox, gy - 4, oz);
+            float rx = 0.9f + 1.6f * (((hh >> 20) & 255) / 255.0f), ry = rx * 0.8f, rz = rx * (0.7f + 0.5f * rnd(j, (int)sd.x, seed + 1477));
+            int R = (int)std::ceil(std::max(rx, rz));
+            for (int dz = -R; dz <= R; dz++)
+                for (int dx = -R; dx <= R; dx++)
+                    for (int dy = 0; dy <= (int)std::ceil(ry * 1.6f); dy++) {
+                        float q = dx * dx / (rx * rx) + dz * dz / (rz * rz) + (dy - 0.3f) * (dy - 0.3f) / (ry * ry);
+                        if (q < 1 - 0.3f * rnd3(ox + dx, gy + dy, oz + dz, seed + 1479)) put(ox + dx, gy + dy, oz + dz, rock == B_STONE ? B_COBBLE : rock, true);
+                    }
+        }
+    }
     if (vcNear) {
         // obsidian boulders strewn over a volcano's flanks and foot (more on a dormant one, the rest buried in ash)
         for (int bz = fdiv(z0 - 4, 11); bz <= fdiv(z0 + CS + 4, 11); bz++)
@@ -2484,6 +2698,19 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
     static thread_local CaveField cf;
     if (caves) cf.build(*this, x0, y0, z0);
+    // caves dug in by erosion (mountainsides, sea caves and crevices) reaching this section
+    EroSite eb[12]; int neb = 0;
+    {
+        EroSite tmp[12];
+        int n = eroNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), tmp, 12);
+        for (int i = 0; i < n; i++) {
+            const Bore& b = tmp[i].b;
+            if (!tmp[i].bore || b.y - 4 > y1 || b.y + b.rh + b.len * 0.06f + 4 < y0) continue;
+            float ex = b.x + b.ux * b.len, ez = b.z + b.uz * b.len, m = b.rw * 2.5f + 8;
+            if (std::max(b.x, ex) + m < x0 || std::min(b.x, ex) - m > x0 + CS || std::max(b.z, ez) + m < z0 || std::min(b.z, ez) - m > z0 + CS) continue;
+            eb[neb++] = tmp[i];
+        }
+    }
     // a volcano here: its cone is built of lava and ash beds, with obsidian masses in and under it
     Cone vc{}; float vcd = 0;
     bool vcNear = coneNear(*this, x0 + CS * 0.5f, z0 + CS * 0.5f, vc, vcd) && vcd < vc.r * 1.2f + CS;
@@ -2548,6 +2775,8 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         if (y < lavaY && floorWet) b = B_LAVA;
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
                     }
+                    for (int i = 0; i < neb; i++)
+                        if (int bo = boreAt(*this, eb[i].b, wx, y, wz)) b = bo == 2 ? B_WATER : B_AIR;
                     for (int i = 0; i < nm; i++) {
                         const Magma& m = mg[i];
                         float dx = wx + 0.5f - m.x, dz = wz + 0.5f - m.z, dy = (float)(y - m.cy);
@@ -2566,7 +2795,10 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     }
                     floorWet = b != B_AIR;
                 } else if (y <= k.water) b = k.liq;
-                else if (y == h + 1) b = k.cover;
+                else if (y == h + 1) {
+                    b = k.cover;
+                    for (int i = 0; i < neb && b != B_AIR; i++) if (boreAt(*this, eb[i].b, wx, h, wz)) b = B_AIR;  // (no grass left hanging over a cave mouth)
+                }
                 else b = B_AIR;
                 if (k.ice && y >= k.iceLo && y <= k.iceHi && y > h) b = k.ice;
                 out.b[(ly * CS + z) * CS + x] = b;

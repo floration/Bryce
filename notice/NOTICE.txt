@@ -1,6 +1,5 @@
-v27 (underground shows at the surface)
-- Springs: where an underground water table meets a hillside, a small pool with a lip, peat, lush grass and reeds around it.
-- Tar pits: rare black tar seeps over old oil-bearing strata, with a tarry ring and dead grass.
-- Rusty soil (gossan): orange-brown patches over shallow iron and copper ore bodies, so prospectors can read the ground. Dig a few blocks down under one.
-- Also new since v25: live and dormant volcanoes, magma pockets with hot springs and geysers, the soil texture layer.
-Please playtest: on seed 1 a spring is about 50 blocks from spawn at -39193, -752 and a tar pit at -39626, -216.
+v28 (erosion at work)
+- Where erosion is strong: potholes scoured into gentle ground (bare rock and gravel; the bigger ones hold a pond), rockslides on steep slopes (a bare scar down the slope and a fan of rubble and boulders where it levels out), and caves dug straight into mountainsides.
+- Where the sea meets steep land: sea caves and narrow crevices cut in at the waterline.
+- Also since v25: springs, tar pits and rusty soil over shallow ore; live and dormant volcanoes; magma pockets with hot springs and geysers; the soil texture layer.
+Please playtest on seed 1: a rockslide at -39015, -410 (fan at -39019, -378), a mountainside cave at -39160, 90 (Y 89), a sea cave at -38477, -2035.
