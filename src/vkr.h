@@ -11,6 +11,7 @@
 #include <windows.h>
 #include <vulkan/vulkan.h>
 #include <vector>
+#include <map>
 #include <string>
 #include <cstdint>
 #include "bmath.h"
@@ -68,6 +69,7 @@ struct FrameUBO {
     v4 lightPos[32];  // point lights: xyz position, w radius
     v4 lightCol[32];  // rgb colour * intensity
     v4 lightInfo;     // x count
+    m4 vpFar;         // projection for the distant terrain (its own depth range, drawn first)
 };
 
 enum MeshId { MESH_SPHERE, MESH_CUBE, MESH_CYL, MESH_CONE, MESH_OCTA, MESH_TORUS, MESH_ROCK, MESH_QUAD, MESH_COUNT };
@@ -113,7 +115,7 @@ struct Renderer {
     // Terrain chunk meshes: quads (4 vertices each), one buffer per chunk; freeing is deferred until the GPU is done.
     int uploadTerrain(const TVertex* v, uint32_t vertCount);
     void releaseTerrain(int id);
-    void render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& cutSlots, const std::vector<int>& shadowSlots, DrawLists& dl);
+    void render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& cutSlots, const std::vector<int>& lodSlots, const std::vector<int>& shadowSlots, DrawLists& dl);
 
     // internals
     HWND hwnd{};
@@ -140,7 +142,7 @@ struct Renderer {
     VkRenderPass renderPass{};
     VkDescriptorSetLayout dsl{};
     VkPipelineLayout layout{};
-    VkPipeline pTerrainCut{}, pTerrain{}, pObj{}, pBlend{}, pSky{}, pHud{};
+    VkPipeline pLod{}, pSkyFirst{}, pTerrainCut{}, pTerrain{}, pObj{}, pBlend{}, pSky{}, pHud{};
     // shadow map
     VkImage shadowImg{};
     VkDeviceMemory shadowMem{};
@@ -175,7 +177,13 @@ struct Renderer {
     VkDeviceMemory fontMem{};
     VkImageView fontView{};
     GpuBuf quadIB, meshVB, meshIB;
-    struct TMesh { GpuBuf vb; uint32_t quads = 0; bool live = false; };
+    // Terrain meshes live in a few big buffers (arenas) rather than one GPU allocation each: drivers cap the
+    // number of allocations (often 4096), and thousands of chunks plus distant terrain would pass it.
+    struct Arena { GpuBuf vb; std::map<uint32_t, uint32_t> freeQ; };  // free ranges: first quad -> quad count
+    static constexpr uint32_t ARENA_QUADS = 1u << 20;  // 64 MB of 16-byte vertices
+    std::vector<Arena> arenas;
+    struct TMesh { int arena = -1; uint32_t first = 0, quads = 0; bool live = false; };
+    void freeTerrainRange(TMesh& t);
     std::vector<TMesh> tmeshes;
     std::vector<int> tfree;
     std::vector<std::pair<int, uint64_t>> tdead;

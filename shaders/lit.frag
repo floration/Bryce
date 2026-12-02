@@ -30,6 +30,10 @@ vec4 tileTex(float tile, vec2 uv) {
 // Light for everything but terrain: mat.y = sky * 16 + block, of the cell the object is in.
 void main() {
     int type = int(mat.w + 0.5);
+    if (type == 3) {  // distant terrain: plain colour, lit per vertex (lod.vert)
+        o = vec4(tonemap(applyFog(wc, wp)), 1.0);
+        return;
+    }
     if (type == 2) {  // terrain: light already worked out per vertex (terrain.vert)
         vec4 t = tileTex(tuv.z - 1.0, tuv.xy);
         if (CUTOUT != 0 && t.a < 0.5) discard;  // cut-out plants

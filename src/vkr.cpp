@@ -254,6 +254,8 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     if (!skyPass) { createSkyTarget(); destroySkyTarget(); }  // window may start minimised: make sure the pass exists
     pSkyHalf = makePipeline("sky.vert.spv", "sky.frag.spv", 2, false, false, false, skyPass);
     pTerrain = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true, VK_NULL_HANDLE, true, 0);  // solid: early depth
+    pLod = makePipeline("lod.vert.spv", "lit.frag.spv", 0, false, true, true, VK_NULL_HANDLE, true, 0);  // distant terrain
+    pSkyFirst = makePipeline("sky.vert.spv", "sky_composite.frag.spv", 2, false, false, false);       // whole screen, first
     pTerrainCut = makePipeline("terrain.vert.spv", "lit.frag.spv", 0, false, true, true, VK_NULL_HANDLE, true, 1);  // plants (cut-out)
     pObj = makePipeline("object.vert.spv", "lit.frag.spv", 1, false, true, true);
     pBlend = makePipeline("object.vert.spv", "lit.frag.spv", 1, true, true, false);
@@ -867,7 +869,7 @@ void Renderer::createMeshes() {
     memcpy(meshIB.map, mb.i.data(), mb.i.size() * 4);
 }
 
-void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& cutSlots, const std::vector<int>& shadowSlots, DrawLists& dl) {
+void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const std::vector<int>& cutSlots, const std::vector<int>& lodSlots, const std::vector<int>& shadowSlots, DrawLists& dl) {
     if (needResize || !swapchain) {
         needResize = false;
         recreateSwapchain();
@@ -892,9 +894,7 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     // Free terrain meshes the GPU can no longer be using.
     for (size_t i = 0; i < tdead.size();) {
         if (frameNo > tdead[i].second + FRAMES + 1) {
-            TMesh& t = tmeshes[tdead[i].first];
-            freeBuf(device, t.vb);
-            t = TMesh{};
+            freeTerrainRange(tmeshes[tdead[i].first]);
             tfree.push_back(tdead[i].first);
             tdead[i] = tdead.back();
             tdead.pop_back();
@@ -996,6 +996,19 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &F.ds, 0, nullptr);
 
     VkDeviceSize zero = 0;
+    // Sky over the whole screen, then the distant terrain with its own far projection, then a fresh depth
+    // buffer for everything near (the distant rings have a hole wherever near terrain is drawn).
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pSkyFirst);
+    vkCmdDraw(cmd, 3, 1, 0, 0);
+    if (!lodSlots.empty()) {
+        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pLod);
+        drawTerrain(cmd, lodSlots);
+        VkClearAttachment dca{};
+        dca.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+        dca.clearValue.depthStencil = {1.0f, 0};
+        VkClearRect dcr{sc, 0, 1};
+        vkCmdClearAttachments(cmd, 1, &dca, 1, &dcr);
+    }
     stamp(2);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pTerrain);
     drawTerrain(cmd, slots);
@@ -1014,9 +1027,6 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<int>& slots, const 
     vkCmdBindIndexBuffer(cmd, meshIB.buf, 0, VK_INDEX_TYPE_UINT32);
     drawLists(ro);
     stamp(4);
-    // Sky after opaque geometry: depth test keeps the expensive shader to visible sky pixels.
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pSky);
-    vkCmdDraw(cmd, 3, 1, 0, 0);
     stamp(5);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pBlend);
     drawLists(rb);
@@ -1134,7 +1144,8 @@ void Renderer::shutdown() {
     vkDestroyImageView(device, shadowView, nullptr);
     vkDestroyImage(device, shadowImg, nullptr);
     vkFreeMemory(device, shadowMem, nullptr);
-    for (auto& t : tmeshes) if (t.vb.buf) freeBuf(device, t.vb);
+    for (auto& a : arenas) freeBuf(device, a.vb);
+    arenas.clear();
     freeBuf(device, quadIB);
     freeBuf(device, meshVB);
     freeBuf(device, meshIB);
@@ -1148,7 +1159,7 @@ void Renderer::shutdown() {
     vkFreeMemory(device, fontMem, nullptr);
     vkDestroyDescriptorPool(device, dpool, nullptr);
     vkDestroyCommandPool(device, pool, nullptr);
-    for (VkPipeline p : {pTerrain, pTerrainCut, pObj, pBlend, pSky, pHud}) vkDestroyPipeline(device, p, nullptr);
+    for (VkPipeline p : {pTerrain, pTerrainCut, pLod, pSkyFirst, pObj, pBlend, pSky, pHud}) vkDestroyPipeline(device, p, nullptr);
     vkDestroyPipelineLayout(device, layout, nullptr);
     vkDestroyDescriptorSetLayout(device, dsl, nullptr);
     destroySwapchain();
@@ -1405,13 +1416,31 @@ void Renderer::bindSkyDescriptor() {
 int Renderer::uploadTerrain(const TVertex* v, uint32_t vertCount) {
     uint32_t quads = std::min(vertCount / 4, MAX_TERRAIN_QUADS);
     if (!quads) return -1;
+    // first fit in an arena with room; a new arena when none has
+    int ai = -1;
+    uint32_t first = 0;
+    for (int a = 0; a < (int)arenas.size() && ai < 0; a++)
+        for (auto it = arenas[a].freeQ.begin(); it != arenas[a].freeQ.end(); ++it)
+            if (it->second >= quads) {
+                ai = a; first = it->first;
+                uint32_t rest = it->second - quads;
+                arenas[a].freeQ.erase(it);
+                if (rest) arenas[a].freeQ[first + quads] = rest;
+                break;
+            }
+    if (ai < 0) {
+        Arena A;
+        A.vb = makeBuffer((VkDeviceSize)ARENA_QUADS * 4 * sizeof(TVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true);
+        A.freeQ[quads] = ARENA_QUADS - quads;
+        arenas.push_back(std::move(A));
+        ai = (int)arenas.size() - 1; first = 0;
+    }
     int id;
     if (!tfree.empty()) { id = tfree.back(); tfree.pop_back(); }
     else { id = (int)tmeshes.size(); tmeshes.push_back({}); }
     TMesh& t = tmeshes[id];
-    t.vb = makeBuffer((VkDeviceSize)quads * 4 * sizeof(TVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true);
-    memcpy(t.vb.map, v, (size_t)quads * 4 * sizeof(TVertex));
-    t.quads = quads;
+    memcpy((TVertex*)arenas[ai].vb.map + (size_t)first * 4, v, (size_t)quads * 4 * sizeof(TVertex));
+    t.arena = ai; t.first = first; t.quads = quads;
     t.live = true;
     return id;
 }
@@ -1420,15 +1449,29 @@ void Renderer::releaseTerrain(int id) {
     tmeshes[id].live = false;
     tdead.push_back({id, frameNo});
 }
+void Renderer::freeTerrainRange(TMesh& t) {
+    if (t.arena < 0) return;
+    auto& F = arenas[t.arena].freeQ;
+    uint32_t a = t.first, n = t.quads;
+    auto nx = F.lower_bound(a);
+    if (nx != F.end() && nx->first == a + n) { n += nx->second; nx = F.erase(nx); }  // merge with the next range
+    if (nx != F.begin()) {
+        auto pv = std::prev(nx);
+        if (pv->first + pv->second == a) { pv->second += n; t = TMesh{}; return; }  // and the previous
+    }
+    F[a] = n;
+    t = TMesh{};
+}
 void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<int>& ids) {
     vkCmdBindIndexBuffer(cmd, quadIB.buf, 0, VK_INDEX_TYPE_UINT32);
     VkDeviceSize zero = 0;
+    int bound = -1;
     for (int id : ids) {
         if (id < 0 || id >= (int)tmeshes.size()) continue;
         TMesh& t = tmeshes[id];
-        if (!t.vb.buf) continue;
-        vkCmdBindVertexBuffers(cmd, 0, 1, &t.vb.buf, &zero);
-        vkCmdDrawIndexed(cmd, t.quads * 6, 1, 0, 0, 0);
+        if (t.arena < 0) continue;
+        if (t.arena != bound) { vkCmdBindVertexBuffers(cmd, 0, 1, &arenas[t.arena].vb.buf, &zero); bound = t.arena; }
+        vkCmdDrawIndexed(cmd, t.quads * 6, 1, 0, (int32_t)(t.first * 4), 0);
     }
 }
 

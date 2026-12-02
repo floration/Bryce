@@ -73,6 +73,7 @@ struct Gen {
 struct VoxelWorld {
     Gen gen;
     std::unordered_map<int64_t, std::unique_ptr<Chunk>> chunks;
+    uint64_t edits = 0;  // counts block changes (the mesher skips its scan while nothing changed)
 
     void reset(uint32_t seed) { chunks.clear(); gen.seed = seed; }
     Chunk* chunk(int cx, int cz, bool create = true);

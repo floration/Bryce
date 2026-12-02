@@ -494,14 +494,20 @@ void drawUI(float dt) {
     if (g_screen == SCR_PAUSE) {
         rect(0, 0, W_, H_, {0, 0, 0, 0.5f});
         float w = 340 * U, x = (W_ - w) / 2, y = H_ * 0.3f;
-        panel(x, y, w, 330 * U);
+        panel(x, y, w, 380 * U);
         textC(W_ / 2, y + 16 * U, 24 * U, "Bryce", C_BRASS);
         extern bool g_wantResume, g_wantNew, g_wantQuit;
         if (button(x + 20 * U, y + 60 * U, w - 40 * U, 40 * U, "Resume")) g_wantResume = true;
         if (slider(x + 20 * U, y + 110 * U, w - 40 * U, 40 * U, "Field of view", g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
         if (slider(x + 20 * U, y + 160 * U, w - 40 * U, 40 * U, "Sensitivity", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
-        if (button(x + 20 * U, y + 210 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
-        if (button(x + 20 * U, y + 260 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
+        extern int g_viewChunks;
+        float vc = (float)g_viewChunks;
+        if (slider(x + 20 * U, y + 210 * U, w - 40 * U, 40 * U, "Full-detail chunks", vc, 4, 32, "%.0f")) {
+            g_viewChunks = (int)(vc + 0.5f);
+            g_settingsDirty = true;
+        }
+        if (button(x + 20 * U, y + 260 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
+        if (button(x + 20 * U, y + 310 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
     }
     g_click = g_rclick = false;
     g_wheelMenu = 0;

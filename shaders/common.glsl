@@ -21,6 +21,7 @@ layout(set = 0, binding = 0) uniform FrameU {
     vec4 lightPos[32]; // point lights: xyz, radius
     vec4 lightCol[32]; // colour * intensity
     vec4 lightInfo;    // x count, y camera sky visibility (0 underground)
+    mat4 vpFar;        // projection for the distant terrain
 } u;
 
 const float PI_ = 3.14159265;

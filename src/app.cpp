@@ -15,7 +15,7 @@ v3 g_eye, g_fwd{0, 0, -1};
 m4 g_VP;
 bool g_smoke = false;
 std::string g_dir;
-int g_viewChunks = 12;
+int g_viewChunks = 32;  // full-detail chunks; distant terrain beyond (lod.cpp)
 float g_fps = 60;
 bool g_wantResume = false, g_wantNew = false, g_wantQuit = false;
 
@@ -123,14 +123,13 @@ static void loadSettings() {
     char line[128];
     while (fgets(line, sizeof line, f)) {
         int v;
-        if (sscanf(line, "view_chunks = %d", &v) == 1) g_viewChunks = std::max(4, std::min(24, v));
+        if (sscanf(line, "view_chunks = %d", &v) == 1) g_viewChunks = std::max(4, std::min(32, v));
         if (sscanf(line, "vsync = %d", &v) == 1) R.vsync = v != 0;
         float fv;
         if (sscanf(line, "fov = %f", &fv) == 1) g_fov = clampf(fv, 50, 130);
         if (sscanf(line, "sensitivity = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
         // keys from the earlier Bryce settings file
         if (sscanf(line, "sens = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
-        if (sscanf(line, "viewDist = %d", &v) == 1) g_viewChunks = std::max(4, std::min(24, v));
     }
     fclose(f);
 }
@@ -209,12 +208,14 @@ static void frame(float dt) {
     g_fwd = {std::sin(PL.yaw) * std::cos(PL.pitch), std::sin(PL.pitch), -std::cos(PL.yaw) * std::cos(PL.pitch)};
     float aspect = R.height ? (float)R.width / R.height : 1.0f;
     float vfov = 2.0f * std::atan(std::tan(g_fov * PI / 180.0f * 0.5f) / aspect);  // g_fov is horizontal
-    m4 proj = perspective(vfov, aspect, 0.05f, 1000.0f);
-    g_VP = proj * lookDir(g_eye, g_fwd, {0, 1, 0});
+    m4 view = lookDir(g_eye, g_fwd, {0, 1, 0});
+    m4 proj = perspective(vfov, aspect, 0.05f, 2000.0f);
+    g_VP = proj * view;
     FrameUBO U{};
     U.vp = g_VP;
+    U.vpFar = perspective(vfov, aspect, 32.0f, lodReach() * 1.5f) * view;  // distant terrain: its own depth range
     U.ivp = inverse(g_VP);
-    float viewDist = g_viewChunks * (float)CS - 6;
+    float viewDist = lodReach();  // haze ends at the far edge of the distant terrain
     U.cam = V4(g_eye, viewDist);
     // sun and moon
     float ph = (g_tod - 0.25f) * 2 * PI;  // 0 at sunrise, PI/2 at noon
@@ -230,19 +231,21 @@ static void frame(float dt) {
     float daylight = (0.2f + 0.8f * (1.0f - night)) * (1.0f - 0.25f * g_overcast);
     U.lightInfo = {0, 1, daylight, 0};
     U.shadow = {0, 1, 1, 0};
-    U.params = {(float)g_time, under ? 0.08f : 0.0011f * (1.0f + 2.0f * g_rain), (float)R.width, (float)R.height};
+    U.params = {(float)g_time, under ? 0.08f : 0.00009f * (1.0f + 12.0f * g_rain), (float)R.width, (float)R.height};
     // scene
     DL.clear();
-    static std::vector<int> slots, cutSlots;
-    slots.clear(); cutSlots.clear();
+    static std::vector<int> slots, cutSlots, lods;
+    slots.clear(); cutSlots.clear(); lods.clear();
     collectChunkSlots(slots, cutSlots);
+    lodUpdate(fdiv((int)std::floor(PL.pos.x), CS), fdiv((int)std::floor(PL.pos.z), CS), g_viewChunks);
+    lodSlots(lods);
     drawModels();
     drawUI(dt);
     static std::vector<int> none;
     g_slotsDrawn = slots.size();
     LARGE_INTEGER a, b, f;
     QueryPerformanceCounter(&a);
-    R.render(U, slots, cutSlots, none, DL);
+    R.render(U, slots, cutSlots, lods, none, DL);
     QueryPerformanceCounter(&b);
     QueryPerformanceFrequency(&f);
     g_profRender = (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart;
@@ -364,7 +367,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         mouseRPrev = mouseR;
         if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }
         QueryPerformanceCounter(&p1);
-        meshChunks(frameNo < 3 ? 400 : 4);
+        meshChunks(frameNo < 3 ? 400.0f : 2.5f);
         QueryPerformanceCounter(&p2);
         frame(dt);
         QueryPerformanceCounter(&p3);
@@ -397,6 +400,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
     }
     if (!g_smoke) saveGame();
+    lodShutdown();
     freeAllMeshes();
     R.shutdown();
     return 0;

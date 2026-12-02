@@ -27,6 +27,8 @@ Try the start from nothing:
 Settings: Esc opens the pause menu, with Field of view and Sensitivity sliders (saved in build\settings.ini;
 your old fov=120 and sens values were picked up).
 Faster: about 3,700 fps in the test run, double the last build.
+View: 32 full-detail chunks by default (pause menu slider, 4..32), loaded as a sphere around you. Beyond that,
+distant terrain drawn straight from the world generator reaches 4096 chunks (65,536 blocks), fading into haze.
 
 Controls: WASD, Space, Shift sprint, C crouch, left button hold = break, right button = use/place/read,
 1-9 hotbar, E pack, Q drop, Esc pause, F11 fullscreen.

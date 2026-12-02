@@ -54,6 +54,7 @@ void VoxelWorld::set(int x, int y, int z, uint8_t b) {
     sc->b[(ly * CS + lz) * CS + lx] = b;
     sc->edited = true;
     c->edited = true;
+    edits++;
     int oldTop = c->skyTop[lz * CS + lx];
     lightBlockerChanged(*this, *c, lx, y, lz, b);
     int newTop = c->skyTop[lz * CS + lx];

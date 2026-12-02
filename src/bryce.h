@@ -87,7 +87,11 @@ void copyIntoNotebook();
 void pinboardTake();
 
 // ---------------- mesh.cpp ----------------
-void meshChunks(int budget);        // build meshes for dirty chunks near the player
+void lodUpdate(int pcx, int pcz, int r);  // distant terrain rings (lod.cpp)
+void lodSlots(std::vector<int>& out);
+void lodShutdown();
+float lodReach();                          // blocks
+void meshChunks(float budgetMs);    // build meshes for dirty chunks near the player, up to budgetMs of work
 void freeAllMeshes();
 void collectChunkSlots(std::vector<int>& out, std::vector<int>& cut);  // chunk meshes in view, nearest first
 void drawModels();                  // stations, drops, held item, break overlay, water

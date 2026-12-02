@@ -4,6 +4,8 @@
 #include "bryce.h"
 #include "lightmap.h"
 #include <algorithm>
+#include <chrono>
+#include <climits>
 #include <cstring>
 
 // Per-chunk data kept for drawing: water surfaces and the model blocks (stations) in it, and the light of each
@@ -16,6 +18,7 @@ struct ChunkDraw {
     std::vector<int> models;  // packed local x, z, world y (see drawModels)
     std::unordered_map<int, std::vector<uint8_t>> light;  // section -> (sky << 4 | block) per padded cell
     int minY = 0, maxY = 0;
+    Chunk* c = nullptr;  // its chunk (entries are dropped before their chunk is)
 };
 static std::unordered_map<int64_t, ChunkDraw> g_draw;
 
@@ -136,6 +139,7 @@ static bool sectionHidden(Chunk& c, int s, Chunk* side[4]) {
     return true;
 }
 
+static bool g_keepLight = true;
 static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     int ox = c.cx * CS, oz = c.cz * CS, oy = secY0(s) - 1;
     // blocks: this section and a one-block border from the neighbours (above, below and around)
@@ -169,9 +173,11 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
             top[(z + 1) * PW + (x + 1)] = std::max(-1, std::min(PH, st - oy));
         }
     computeLightSeeded(PW, PH, PW, OPQ.data(), EMIT.data(), top, SKY.data(), BLK.data());
-    std::vector<uint8_t>& L = d.light[s];
-    L.resize(n);
-    for (size_t i = 0; i < n; i++) L[i] = (uint8_t)((SKY[i] << 4) | std::min<uint8_t>(BLK[i], 15));
+    if (g_keepLight) {  // kept near the player only (objects read it); farther away lightAt falls back to the sky top
+        std::vector<uint8_t>& L = d.light[s];
+        L.resize(n);
+        for (size_t i = 0; i < n; i++) L[i] = (uint8_t)((SKY[i] << 4) | std::min<uint8_t>(BLK[i], 15));
+    }
     d.minY = std::min(d.minY, oy + 1);
     d.maxY = std::max(d.maxY, oy + SH);
     greedy(ox, oy, oz);
@@ -233,12 +239,17 @@ static void buildChunk(Chunk& c) {
     bool cand[NSEC] = {};
     int lo = std::max(0, secOf(std::max(YMIN, c.minGround - 9))), hi = std::min(NSEC - 1, secOf(std::min(YMAX, c.maxTop + 1)));
     for (int s = lo; s <= hi; s++) cand[s] = true;
+    // Away from the surface (mines, caves, anything dug or built) only sections within the view sphere count.
+    extern int g_viewChunks;
+    int py = (int)std::floor(PL.pos.y), reachY = g_viewChunks * CS;
     for (int s = 0; s < NSEC; s++) {
+        if (std::abs(secY0(s) + SH / 2 - py) > reachY + SH / 2) continue;
         bool changed = (c.sec[s] && c.sec[s]->edited);
         for (int k = 0; k < 4 && !changed; k++) changed = side[k]->sec[s] && side[k]->sec[s]->edited;
         if (changed) for (int q = std::max(0, s - 1); q <= std::min(NSEC - 1, s + 1); q++) cand[q] = true;
     }
     ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
+    d.c = &c;
     d.light.clear();
     d.water.clear();
     d.models.clear();
@@ -255,21 +266,40 @@ static void buildChunk(Chunk& c) {
     c.meshDirty = false;
 }
 
-void meshChunks(int budget) {
+static int lastX = INT32_MIN, lastZ = INT32_MIN, lastR = -1;
+static uint64_t lastEdits = ~0ull;
+// Builds meshes nearest first (square rings, to match the distant terrain's hole) for up to budgetMs of
+// work a frame. When nothing moved or changed since a pass that found everything built, it does nothing.
+void meshChunks(float budgetMs) {
     int pcx = fdiv((int)std::floor(PL.pos.x), CS), pcz = fdiv((int)std::floor(PL.pos.z), CS);
     extern int g_viewChunks;
     int r = g_viewChunks;
-    // nearest first: rings outward
-    for (int ring = 0; ring <= r && budget > 0; ring++)
-        for (int dz = -ring; dz <= ring && budget > 0; dz++)
-            for (int dx = -ring; dx <= ring && budget > 0; dx++) {
-                if (std::max(std::abs(dx), std::abs(dz)) != ring) continue;
-                if (dx * dx + dz * dz > r * r) continue;
-                Chunk* c = W.chunk(pcx + dx, pcz + dz);
-                if (!c->meshDirty) continue;
-                buildChunk(*c);
-                budget--;
-            }
+    // moving a whole section up or down changes which dug sections are in the view sphere
+    static int lastSecY = INT32_MIN;
+    int psy = secOf(std::max(YMIN, std::min(YMAX, (int)std::floor(PL.pos.y))));
+    if (psy != lastSecY) {
+        if (lastSecY != INT32_MIN)
+            for (auto& kv : W.chunks) if (kv.second->edited) kv.second->meshDirty = true;
+        lastSecY = psy;
+        lastX = INT32_MIN;
+    }
+    bool settled = pcx == lastX && pcz == lastZ && r == lastR && W.edits == lastEdits;
+    if (!settled) {
+        auto t0 = std::chrono::steady_clock::now();
+        bool done = true;
+        for (int ring = 0; ring <= r && done; ring++)
+            for (int dz = -ring; dz <= ring && done; dz++)
+                for (int dx = -ring; dx <= ring && done; dx++) {
+                    if (std::max(std::abs(dx), std::abs(dz)) != ring) continue;
+                    if (dx * dx + dz * dz > r * r) continue;  // round: the full-detail area is a sphere
+                    Chunk* c = W.chunk(pcx + dx, pcz + dz);
+                    if (!c->meshDirty) continue;
+                    g_keepLight = ring <= 6;
+                    buildChunk(*c);
+                    if (std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count() > budgetMs) done = false;
+                }
+        if (done) { lastX = pcx; lastZ = pcz; lastR = r; lastEdits = W.edits; }
+    }
     // forget chunks well outside the view (edited ones stay in memory for saving)
     static int tick = 0;
     if (++tick % 60 == 0) {
@@ -285,6 +315,7 @@ void meshChunks(int budget) {
 }
 
 void freeAllMeshes() {
+    lastX = INT32_MIN;
     for (auto& kv : W.chunks) {
         if (kv.second->mesh >= 0) { R.releaseTerrain(kv.second->mesh); kv.second->mesh = -1; kv.second->meshDirty = true; }
         if (kv.second->meshCut >= 0) { R.releaseTerrain(kv.second->meshCut); kv.second->meshCut = -1; kv.second->meshDirty = true; }
@@ -301,7 +332,7 @@ void collectChunkSlots(std::vector<int>& out, std::vector<int>& cut) {
     vis.clear();
     for (auto& kv : g_draw) {
         int cx = (int)(kv.first >> 32), cz = (int)(int32_t)(kv.first & 0xFFFFFFFF);
-        Chunk* c = W.chunk(cx, cz, false);
+        Chunk* c = kv.second.c;
         if (!c || (c->mesh < 0 && c->meshCut < 0)) continue;
         v3 mn{(float)cx * CS, (float)kv.second.minY, (float)cz * CS}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
         bool in = true;
