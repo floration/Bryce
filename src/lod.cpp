@@ -54,28 +54,10 @@ struct LevelCache {  // owned by the worker
 };
 LevelCache g_cache[NLEV];
 
-uint32_t texColour(int tile) {
-    if (R.blockPx.empty()) return 0x808080;
-    int tx = tile % 16, ty = tile / 16;
-    int r = 0, g = 0, b = 0, n = 0;
-    for (int y = 0; y < 16; y++)
-        for (int x = 0; x < 16; x++) {
-            const uint8_t* p = &R.blockPx[(size_t)((ty * 16 + y) * 256 + tx * 16 + x) * 4];
-            if (p[3] < 128) continue;
-            r += p[0]; g += p[1]; b += p[2]; n++;
-        }
-    if (!n) return 0x808080;
-    auto c = [&](int v) { return (uint32_t)std::min(255, v * 2 / n); };  // the CPU atlas is halved
-    return c(r) | c(g) << 8 | c(b) << 16;
-}
-uint32_t C_WATER, C_BLOCK[256];  // colours: water, and each block's top texture
-uint32_t mixc(uint32_t a, uint32_t b, float t) {
-    uint32_t o = 0;
-    for (int i = 0; i < 3; i++) {
-        float x = ((a >> (i * 8)) & 255) * (1 - t) + ((b >> (i * 8)) & 255) * t;
-        o |= (uint32_t)std::min(255.0f, x + 0.5f) << (i * 8);
-    }
-    return o;
+static float rnd01(int x, int z) {
+    uint32_t h = (uint32_t)x * 0x85EBCA77u ^ (uint32_t)z * 0xC2B2AE3Du ^ 0x9E3779B1u;
+    h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15;
+    return (h & 0xFFFFFF) / 16777216.0f;
 }
 
 void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
@@ -104,8 +86,9 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
             float dx = (ground[(size_t)iz * NS + std::min(NS - 1, ix + 1)] - ground[(size_t)iz * NS + std::max(0, ix - 1)]) / (2.0f * c);
             float dz = (ground[(size_t)std::min(NS - 1, iz + 1) * NS + ix] - ground[(size_t)std::max(0, iz - 1) * NS + ix]) / (2.0f * c);
             float slope = std::sqrt(dx * dx + dz * dz);
+            // per column: top tile | side tile << 8 | variety << 16 (3: water)
             uint32_t col;
-            if (wet[i]) col = C_WATER;
+            if (wet[i]) col = TX_WATER | TX_WATER << 8 | 3u << 16;
             else {
                 // the generator's own surface block (biome, cliffs, snow), under the forest's canopy
                 float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
@@ -113,18 +96,18 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
                 uint8_t top, sub, leaf;
                 int soil;
                 gen.surfaceBlocks(xi, zi, g, slope > 1.1f ? 3 : 0, g - 1, top, sub, soil);
-                col = C_BLOCK[top];
+                int tt = BLOCKS[top].top, ts = BLOCKS[top].side;
+                // under forest, the canopy's leaves on top, dithered by how thick the forest is
                 float trees = gen.treeChance(x, z, h, leaf);
-                if (trees > 0) col = mixc(col, C_BLOCK[leaf], std::min(0.85f, trees * 1.3f));
+                if (trees > 0 && rnd01(x0 + ix * c, z0 + iz * c) < std::min(0.9f, trees * 1.4f)) tt = ts = BLOCKS[leaf].top;
+                col = (uint32_t)tt | (uint32_t)ts << 8;
             }
             // a little variety column to column, like the speckle of block textures (three steps, so
             // neighbouring tops still merge often)
             uint32_t hsh = (uint32_t)(x0 + ix * c) * 73856093u ^ (uint32_t)(z0 + iz * c) * 19349663u;
             hsh ^= hsh >> 13; hsh *= 0x5bd1e995u; hsh ^= hsh >> 15;
-            float jit = 0.94f + 0.05f * (float)(hsh % 3);
-            uint32_t o = 0;
-            for (int ch = 0; ch < 3; ch++) o |= (uint32_t)std::min(255.0f, ((col >> (ch * 8)) & 255) * jit) << (ch * 8);
-            L.col[i] = o;
+            if (!wet[i]) col |= (hsh % 3) << 16;
+            L.col[i] = col;
         }
 }
 
@@ -151,13 +134,14 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
         }
     auto H = [&](int ix, int iz) { return ix < 0 || iz < 0 || ix >= G || iz >= G || hole[(size_t)iz * G + ix]; };
     float skirt = 2.0f * c;
-    const uint32_t SX = 153, SZ = 204;  // block side shading: 0.6 for x faces, 0.8 for z faces
+    const uint32_t SX = 2, SZ = 1;  // face: 0 top, 1 a z wall, 2 an x wall (the shader shades and textures by it)
     for (int t = 0; t < TT * TT; t++) {
         TileOut& out = tiles[t];
         out.v.clear();
         int tx = t % TT, tz = t / TT;
         int mnY = 1 << 30, mxY = -(1 << 30);
-        auto put = [&](float x, float y, float z, uint32_t rgb, uint32_t shade) { out.v.push_back({x, y, z, rgb | shade << 24}); };
+        // packed: tiles and variety (from the column) | face << 18 | level << 20
+        auto put = [&](float x, float y, float z, uint32_t tiles, uint32_t face) { out.v.push_back({x, y, z, tiles | face << 18 | (uint32_t)k << 20}); };
         for (int iz = tz * TC; iz < (tz + 1) * TC; iz++) {
             float Z0 = (float)(z0 + iz * c), Z1 = Z0 + c;
             for (int ix = tx * TC; ix < (tx + 1) * TC;) {
@@ -169,7 +153,7 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
                 while (ix + run < (tx + 1) * TC && !H(ix + run, iz) && T(ix + run, iz) == y && C(ix + run, iz) == col) run++;
                 float X0 = (float)(x0 + ix * c), X1 = (float)(x0 + (ix + run) * c);
                 // counter-clockwise seen from above
-                put(X0, y, Z0, col, 255); put(X0, y, Z1, col, 255); put(X1, y, Z1, col, 255); put(X1, y, Z0, col, 255);
+                put(X0, y, Z0, col, 0); put(X0, y, Z1, col, 0); put(X1, y, Z1, col, 0); put(X1, y, Z0, col, 0);
                 mxY = std::max(mxY, (int)std::ceil(y));
                 // steps down to lower neighbours; walls down past the edge of the level or the hole
                 auto bottom = [&](int nx, int nz) { return H(nx, nz) ? y - skirt : std::min(y, T(nx, nz)); };
@@ -296,8 +280,6 @@ void lodUpdate(int pcx, int pcz, int r) {
     if (!g_thread) {
         InitializeCriticalSection(&g_cs);
         g_wake = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-        for (int b = 0; b < B_COUNT; b++) C_BLOCK[b] = texColour(BLOCKS[b].top);
-        C_WATER = 0x8a5a2c;  // a deep blue (0xBBGGRR)
         g_thread = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr);
     }
     if (W.gen.seed != g_lodSeed) {  // a new world: drop what's drawn (the worker's caches are keyed by seed)

@@ -8,6 +8,8 @@ NEWEST (after your reference pictures):
   the old comb of evenly spaced spikes is gone.
 - Snow lies in patches and streaks down the rock faces instead of a solid cap.
 - Spire clusters: rare groups of 3-5 tall rock needles (try X 4440 Z -6000, or X -4104 Z -5592).
+- Distant terrain now uses the block textures (grass, rock, snow, sand, leaves over forest, water), one texture
+  per coarse block, so far land reads as big blocks of real material instead of flat colour.
 - Trees: occasional big trees (tall spruces up to ~20 high, broad oaks), and birch patches turning orange and gold.
 
 NEWEST: rougher, more dramatic terrain (away from the start valley, which stays gentle).

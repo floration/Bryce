@@ -1,6 +1,8 @@
 #version 450
 #include "common.glsl"
-// Distant terrain (lod.cpp): position plus an sRGB colour and a face shade packed in one word.
+// Distant terrain (lod.cpp): position plus one packed word: top tile, side tile, a little variety, the face
+// (0 top, 1 z wall, 2 x wall) and the level. Textured like block faces, one texture per coarse block, so a
+// level's 2x2x2 (4x4x4, ...) blocks read as big blocks of the same material; the mips keep it from shimmering.
 layout(location = 0) in vec3 pos;
 layout(location = 1) in uint pk;
 layout(location = 0) out vec3 wp;
@@ -11,17 +13,21 @@ layout(location = 4) out float alpha;
 layout(location = 5) out vec3 tuv;
 layout(location = 6) out vec3 lnrm;
 void main() {
-    vec3 c = vec3(float(pk & 255u), float((pk >> 8) & 255u), float((pk >> 16) & 255u)) / 255.0;
-    float shade = float((pk >> 24) & 255u) / 255.0;
+    uint face = (pk >> 18) & 3u, var = (pk >> 16) & 3u;
+    float tile = float(face == 0u ? (pk & 255u) : ((pk >> 8) & 255u));
+    float cell = float(2u << ((pk >> 20) & 7u));
+    vec2 uv = face == 0u ? pos.xz : face == 1u ? vec2(pos.x, -pos.y) : vec2(pos.z, -pos.y);
+    float shade = face == 0u ? 1.0 : face == 1u ? 0.8 : 0.6;
     float day = u.lightInfo.z;
     float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - 15.0 * day), 1.6);
     vec3 tint = mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
-    wc = pow(c, vec3(2.2)) * tint * (bright * pow(shade, 1.5) * 1.2);  // as terrain.vert lights block faces
+    float v = var == 3u ? 0.7 : 0.94 + 0.05 * float(var);  // (3: water, a little deeper)
+    wc = tint * (bright * pow(shade, 1.5) * 1.2 * v);  // as terrain.vert lights block faces
     wp = pos;
     wn = vec3(0.0, 1.0, 0.0);
-    tuv = vec3(0.0);
+    tuv = vec3(uv / cell, tile + 1.0);
     lnrm = vec3(0.0);
-    mat = vec4(0.0, 0.0, 0.0, 3.0);
+    mat = vec4(0.0, 0.0, 0.0, 2.0);  // drawn as terrain
     alpha = 1.0;
     gl_Position = u.vpFar * vec4(pos, 1.0);
 }
