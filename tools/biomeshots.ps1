@@ -12,24 +12,30 @@ if (-not $spots) {
     $list = & build\biome_spots.exe 1 | Where-Object { $_ -notmatch 'none' } | ForEach-Object {
         $p = $_.Split(' '); "$($p[1]) $($p[2]) $($p[3]) $([int]$p[4] + 50)" }
 } else { $list = Get-Content $spots | Where-Object { $_.Trim() } }
-$rows = @()
+# All 30 shots in one run of the game (-shotlist): the camera moves from spot to spot in the same world
+$specs = @(); $spotRows = @()
 foreach ($line in $list) {
     $p = $line.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
     $name = $p[0]; $x = [int]$p[1]; $z = [int]$p[2]; $y = [int]$p[3]
-    $shots = @(
-        # (fixed frame counts: -near/-view cut off the edges of these views, so they are not used here)
-        @{ k = 'down'; a = "-at $x $z -y $y -pitch -1.5707 -yaw 0 -frames 2500" },
-        @{ k = 'angle'; a = "-at $x $($z + 300) -y $($y + 150) -pitch -0.6109 -yaw 0 -frames 6000" }
-    )
-    $imgs = @()
-    foreach ($s in $shots) {
-        $raw = "$env:TEMP\bryce_biome_$($name)_$($s.k).bmp"  # (one file each: the loaded image keeps it locked)
+    $raws = @()
+    foreach ($s in @(@('down', $x, $z, $y, -1.5707), @('angle', $x, ($z + 300), ($y + 150), -0.6109))) {
+        $raw = "$env:TEMP\bryce_biome_$($name)_$($s[0]).bmp"  # (one file each: the loaded image keeps it locked)
         if (Test-Path $raw) { Remove-Item $raw }
-        Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw $($s.a) -tod 0.35" -Wait
-        if (Test-Path $raw) { $imgs += [System.Drawing.Image]::FromFile($raw) } else { $imgs += $null }
+        $specs += "$raw $($s[1]) $($s[2]) $($s[3]) 0 $($s[4])"
+        $raws += $raw
     }
-    $rows += , @($name, $x, $z, $y, $imgs)
-    Write-Host "$name ok"
+    $spotRows += , @($name, $x, $z, $y, $raws)
+}
+$listFile = "$env:TEMP\bryce_biome_shots.txt"
+Set-Content -Path $listFile -Value $specs -Encoding ascii
+$t0 = [Diagnostics.Stopwatch]::StartNew()
+Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shotlist $listFile -tod 0.35 -near -frames 3000" -Wait
+Write-Host ("{0} shots in {1:N0} s" -f $specs.Count, $t0.Elapsed.TotalSeconds)
+$rows = @()
+foreach ($r in $spotRows) {
+    $imgs = @()
+    foreach ($raw in $r[4]) { if (Test-Path $raw) { $imgs += [System.Drawing.Image]::FromFile($raw) } else { $imgs += $null } }
+    $rows += , @($r[0], $r[1], $r[2], $r[3], $imgs)
 }
 # sheet: one row per biome, label strip on the left, two 640x360 shots
 $cw = 640; $ch = 360; $lw = 230

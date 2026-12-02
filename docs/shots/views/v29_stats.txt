@@ -1,0 +1,3 @@
+﻿seed 1, spawn -39231 68 -725; 16384x16384 blocks around -39231,-725, every 16 blocks (1050625 samples)
+ocean/sea 22.2%  lakes/rivers 1.4%  flat 13.4%  hilly 28.5%  mountainous 34.4%
+biomes (share of land): meadow 5.0% forest 16.5% taiga 8.1% heath 10.8% marsh 5.2% savanna 11.2% desert 7.2% tundra 2.3% warm forest 10.7% mushroom 2.7% foothills 5.5% highland 11.7% alpine meadow 2.3% rocky peaks 0.4% snowy peaks 0.5%

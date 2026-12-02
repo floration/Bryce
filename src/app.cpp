@@ -290,6 +290,31 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (const char* t = strstr(cmdLine, "-yaw ")) shotYaw = (float)atof(t + 5);
         if (const char* t = strstr(cmdLine, "-frames ")) smokeFrames = std::max(70, atoi(t + 8));
     }
+    // A list of shots in one run (-shotlist file): lines "out.bmp x z eyeY yaw pitch"; the camera moves from spot to
+    // spot in the same world instead of starting the game again for each picture.
+    struct ShotSpec { std::string path; double x, z, y; float yaw, pitch; };
+    std::vector<ShotSpec> shotList;
+    size_t shotIdx = 0;
+    if (const char* s = strstr(cmdLine, "-shotlist ")) {
+        char buf[260] = {};
+        sscanf(s + 10, "%259s", buf);
+        if (FILE* f = fopen(buf, "r")) {
+            char line[512], out[300];
+            double x, z, y;
+            float yaw, pitch;
+            while (fgets(line, sizeof line, f))
+                if (sscanf(line, "%299s %lf %lf %lf %f %f", out, &x, &z, &y, &yaw, &pitch) == 6) shotList.push_back({out, x, z, y, yaw, pitch});
+            fclose(f);
+        }
+        if (!shotList.empty()) {
+            shotPath = shotList[0].path;
+            g_smoke = true;
+            if (!smokeFrames) smokeFrames = 4000;
+            if (const char* t = strstr(cmdLine, "-tod ")) shotTod = (float)atof(t + 5);
+            if (const char* t = strstr(cmdLine, "-frames ")) smokeFrames = std::max(70, atoi(t + 8));
+            shotYaw = shotList[0].yaw; shotPitch = shotList[0].pitch;
+        }
+    }
     // -cave: start in a small room dug 24 blocks under the spawn (tests what's drawn when shut in)
     bool startInCave = strstr(cmdLine, "-cave") != nullptr;
     bool fixture = strstr(cmdLine, "-pottery") != nullptr;
@@ -352,6 +377,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     }
     if (const char* t = strstr(cmdLine, "-up ")) shotPos.y += (float)atof(t + 4);  // a shot from higher up
     if (const char* t = strstr(cmdLine, "-y ")) shotPos.y = (float)atof(t + 3) - P_EYE;  // a shot with the eye at this height
+    auto shotSpot = [&](const ShotSpec& s) {
+        dv3 p{s.x + 0.5, 0, s.z + 0.5};
+        p.y = s.y > 0 ? s.y - P_EYE : std::max(W.topSolid((int)std::floor(s.x), (int)std::floor(s.z)), 0) + 1.6;
+        return p;
+    };
+    if (!shotList.empty()) shotPos = shotSpot(shotList[0]);
+    int shotStart = 0;  // frame the current shot of a list began on
     bool loaded = false;
     int loadedAt = 0;
     if (!g_smoke) setCapture(true);
@@ -470,7 +502,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         QueryPerformanceCounter(&p2);
         frame(dt);
         QueryPerformanceCounter(&p3);
-        if (g_smoke && !loaded && meshed && (lodReady() || shotNear) && frameNo > 60) {
+        if (g_smoke && !loaded && meshed && (lodReady() || shotNear) && frameNo > 60 && frameNo - shotStart > 30) {
             // timings are taken from here on: the world around has been meshed (walking on meshes the new edge)
             loaded = true; loadedAt = frameNo;
             if (shotMode && shotTod >= 0) g_tod = shotTod;  // (shots: the same light however long the world took to load)
@@ -493,10 +525,20 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (loaded && frameNo > loadedAt) { fpsAcc += dtd; fpsN++; }
             // a smoke run measures smokeFrames frames once loaded; a shot waits 30 frames after loading
             int measure = shotMode ? 30 : smokeFrames;
-            bool end = (loaded && fpsN >= measure) || frameNo >= (shotMode ? smokeFrames : smokeFrames + 20000);
+            bool end = (loaded && fpsN >= measure) || frameNo - shotStart >= (shotMode ? smokeFrames : smokeFrames + 20000);
             if (shotMode) {
                 if (end && !shotTaken) { R.capturePath = shotPath; shotTaken = true; if (shotTod >= 0) g_tod = shotTod; }  // (daylight even if the frame limit came first)
                 end = shotTaken && ++shotWait > 2;  // the capture happens in the next render
+                if (end && shotIdx + 1 < shotList.size()) {  // the next shot of the list: move the camera, same world
+                    logf("shot %zu of %zu saved after %d frames\n", shotIdx + 1, shotList.size(), frameNo - shotStart);
+                    const ShotSpec& s = shotList[++shotIdx];
+                    shotPath = s.path;
+                    shotPos = shotSpot(s);
+                    PL.pos = shotPos; PL.yaw = s.yaw; PL.pitch = s.pitch;
+                    loaded = false; shotTaken = false; shotWait = 0; fpsN = 0; fpsAcc = 0;
+                    shotStart = frameNo;
+                    end = false;
+                }
             }
             if (end) {
                 if (!loaded) logf("world not fully meshed by frame %d\n", frameNo);
