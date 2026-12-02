@@ -1105,6 +1105,7 @@ static float soilAt(const Gen& g, float x, float z, float h) {
             + (fbm(x / 600.0f, z / 600.0f, g.seed + 394, 2) - 0.5f) * 3;
     return clampf(v, 1, 9);
 }
+static float fungiAt(const Gen& g, float x, float z, float h);
 // Vegetation (0..1): how much grows here, from moisture, warmth, height and a slow district noise of its own (so
 // one biome has dense woods, open woodland, glades and barrens). Bands: bare rock/gravel < 0.18 < grass < 0.4 <
 // scattered trees < 0.6 < forest < 0.8 < dense old forest.
@@ -1623,6 +1624,8 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : 2;  // oak, birch, pine
     t.leaf = leaf;
     // (autumn colours come with the seasons later, not from generation)
+    // (now and then a giant mushroom among the trees where the fungi are richest, not only in mushroom woods)
+    if (leaf != B_MUSH_CAP_RED && rnd(t.x, t.z, g.seed + 86) < 0.04f && fungiAt(g, (float)t.x, (float)t.z, (float)s) > 0.6f) leaf = B_MUSH_CAP_RED;
     if (leaf == B_MUSH_CAP_RED) { t.kind = 3; t.leaf = tv < 0.55f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN; }
     // big trees: a tall spruce or a broad oak, more of them the lusher it is; in the lushest warm, wet land
     // (rainforest) giants stand over the canopy
@@ -1744,7 +1747,10 @@ void Gen::column(Chunk& c) const {
                 float grassy = biomeDef(bi).grass;
                 // floor mushrooms: now and then in woods, everywhere in mushroom woods
                 float mush = biomeDef(bi).mushrooms;
-                if (top == B_GRASS && rnd(wx, wz, seed + 24) < mush) k.cover = B_MUSHROOMS;
+                float mr = rnd(wx, wz, seed + 24);
+                if (mr < 0.07f && mush < 0.07f && top == B_GRASS)  // (the fungi layer: rich in damp old woods, none in the dry)
+                    mush = std::max(mush * 0.3f, 0.07f * fungiAt(*this, (float)wx, (float)wz, (float)h));
+                if (top == B_GRASS && mr < mush) k.cover = B_MUSHROOMS;
                 else if (top == B_GRASS || top == B_DRY_GRASS) {
                     if ((d < hw + 6 || bi == BI_MARSH) && r < 0.3f) k.cover = B_REEDS;
                     else if (r < grassy) k.cover = B_TALLGRASS;
@@ -1856,7 +1862,7 @@ void Gen::column(Chunk& c) const {
             }
             for (int y = base; y < top; y++) put(t.x, y, t.z, log, true);
             // now and then a shelf of bracket fungus low on the trunk
-            if (t.kind != 2 && rnd(t.x, t.z, seed + 93) < 0.1f) {
+            if (t.kind != 2 && rnd(t.x, t.z, seed + 93) < 0.03f + 0.3f * fungiAt(*this, (float)t.x, (float)t.z, (float)t.base)) {
                 static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                 const int* sd = SD[(int)(rnd(t.x, t.z, seed + 94) * 4) & 3];
                 put(t.x + sd[0], base + 1 + (int)(rnd(t.x, t.z, seed + 95) * 2), t.z + sd[1], B_SHELF_FUNGUS, false);
@@ -2080,6 +2086,20 @@ bool GenKnobs::operator==(const GenKnobs& o) const {
     return true;
 }
 
+// Fungi (0..1, the mycological layer): mushrooms follow damp shade, dead wood and sour, deep soil; old forest
+// on wet ground is richest; with a patchy noise of its own (fairy rings and mushroom glades, bare stretches).
+static float fungiAt(const Gen& g, float x, float z, float h) {
+    float T, M;
+    climateAt(g, x, z, h, T, M);
+    float veg = vegAt(g, x, z, h);
+    float v = 0.55f * smoothstepf(0.35f, 0.8f, M) + 0.45f * smoothstepf(0.5f, 0.9f, veg)
+            + 0.25f * smoothstepf(0.5f, 0.25f, phAt(g, x, z, h)) + 0.1f * smoothstepf(0.4f, 0.9f, ageAt(g, x, z))
+            - 0.4f * smoothstepf(0.25f, 0.05f, T)                                    // (frozen ground: little)
+            + (fbm(x / 700.0f, z / 700.0f, g.seed + 398, 3) - 0.5f) * 0.6f;
+    return clampf(v - 0.25f, 0, 1);
+}
+float Gen::fungi(float x, float z) const { return fungiAt(*this, x, z, height(x, z)); }
+
 // Rain (0..1, yearly rainfall): the climate's moisture, more on slopes facing the wind (air rising over high
 // ground), and fed back by the forests themselves (trees breathe out water, so lush land rains more: the
 // rainforests make their own rain). Wind (0..1): exposed coasts and open sea, high ground, and the gusty storms
@@ -2126,6 +2146,7 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.ph = phAt(*this, x, z, f.height);
     f.soil = soilAt(*this, x, z, f.height);
     f.rain = rainfall(x, z);
+    f.fungi = fungiAt(*this, x, z, f.height);
     f.wind = windiness(x, z);
     return f;
 }
