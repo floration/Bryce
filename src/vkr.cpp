@@ -1,5 +1,6 @@
 // Vulkan renderer: swapchain, pipelines, procedural meshes, font atlas, per-frame drawing.
 #include "vkr.h"
+#include <cmath>
 #include <cstdio>
 #include <cstdarg>
 #include <cstring>
@@ -157,7 +158,10 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     qci.queueCount = 1;
     qci.pQueuePriorities = &prio;
     const char* dext[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
-    VkPhysicalDeviceFeatures feats{};
+    VkPhysicalDeviceFeatures have{}, feats{};
+    vkGetPhysicalDeviceFeatures(phys, &have);
+    aniso = have.samplerAnisotropy == VK_TRUE;
+    feats.samplerAnisotropy = have.samplerAnisotropy;
     VkDeviceCreateInfo dci{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
     dci.queueCreateInfoCount = 1;
     dci.pQueueCreateInfos = &qci;
@@ -1478,22 +1482,70 @@ void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<TDraw>& draws)
 }
 
 // ---------------- block texture atlas: painted on the CPU (textures.cpp), uploaded once ----------------
+// The block textures go to the GPU as an array of 256 layers of 16x16 texels with a full mip chain, so each
+// texture repeats on its own (merged faces span several blocks) and distant faces sample smaller copies
+// instead of shimmering, with no bleeding between neighbouring textures.
+static float srgbToLin(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); }
+static float linToSrgb(float c) { return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1 / 2.4f) - 0.055f; }
 void Renderer::createAtlas() {
-    const int A = 256;  // 16x16 tiles of 16x16 texels
+    const int A = 256, T = 16, LAYERS = 256, MIPS = 5;  // 16x16 tiles of 16x16 texels; mips 16, 8, 4, 2, 1
     std::vector<uint8_t> px(A * A * 4, 128);
     paintBlockAtlas(px);  // textures.cpp
     blockPx = px;
     // The GPU copy holds the true sRGB colours (the painted atlas is halved) in an sRGB image, so sampling
     // returns linear colour for free.
     for (size_t i = 0; i < px.size(); i++) if ((i & 3) != 3) px[i] = (uint8_t)std::min(255, px[i] * 2);
-    GpuBuf staging = makeBuffer(px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
-    memcpy(staging.map, px.data(), px.size());
+    // layer-major texels for every mip level, built by averaging in linear light (colour weighted by alpha)
+    std::vector<uint8_t> all;
+    std::vector<VkBufferImageCopy> regs;
+    std::vector<float> lin((size_t)LAYERS * T * T * 4), next;
+    for (int l = 0; l < LAYERS; l++)
+        for (int y = 0; y < T; y++)
+            for (int x = 0; x < T; x++) {
+                const uint8_t* p = &px[(size_t)(((l / 16) * T + y) * A + (l % 16) * T + x) * 4];
+                float* q = &lin[(((size_t)l * T + y) * T + x) * 4];
+                for (int c = 0; c < 3; c++) q[c] = srgbToLin(p[c] / 255.0f);
+                q[3] = p[3] / 255.0f;
+            }
+    int sz = T;
+    for (int m = 0; m < MIPS; m++) {
+        if (m > 0) {
+            int ns = sz / 2;
+            next.assign((size_t)LAYERS * ns * ns * 4, 0);
+            for (int l = 0; l < LAYERS; l++)
+                for (int y = 0; y < ns; y++)
+                    for (int x = 0; x < ns; x++) {
+                        float acc[4] = {}, w = 0;
+                        for (int k = 0; k < 4; k++) {
+                            const float* q = &lin[(((size_t)l * sz + y * 2 + k / 2) * sz + x * 2 + k % 2) * 4];
+                            for (int c = 0; c < 3; c++) acc[c] += q[c] * q[3];
+                            acc[3] += q[3]; w += q[3];
+                        }
+                        float* o = &next[(((size_t)l * ns + y) * ns + x) * 4];
+                        for (int c = 0; c < 3; c++) o[c] = w > 0 ? acc[c] / w : 0;
+                        o[3] = std::min(1.0f, acc[3] / 4 * 1.25f);  // keeps cut-out plants from thinning away at a distance
+                    }
+            lin.swap(next);
+            sz = ns;
+        }
+        VkBufferImageCopy reg{};
+        reg.bufferOffset = all.size();
+        reg.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, (uint32_t)m, 0, (uint32_t)LAYERS};
+        reg.imageExtent = {(uint32_t)sz, (uint32_t)sz, 1};
+        regs.push_back(reg);
+        for (size_t i = 0; i < lin.size(); i++) {
+            float v = (i & 3) == 3 ? lin[i] : linToSrgb(lin[i]);
+            all.push_back((uint8_t)std::min(255.0f, std::max(0.0f, v * 255.0f + 0.5f)));
+        }
+    }
+    GpuBuf staging = makeBuffer(all.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
+    memcpy(staging.map, all.data(), all.size());
     VkImageCreateInfo ici{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
     ici.imageType = VK_IMAGE_TYPE_2D;
     ici.format = VK_FORMAT_R8G8B8A8_SRGB;
-    ici.extent = {(uint32_t)A, (uint32_t)A, 1};
-    ici.mipLevels = 1;
-    ici.arrayLayers = 1;
+    ici.extent = {(uint32_t)T, (uint32_t)T, 1};
+    ici.mipLevels = MIPS;
+    ici.arrayLayers = LAYERS;
     ici.samples = VK_SAMPLE_COUNT_1_BIT;
     ici.tiling = VK_IMAGE_TILING_OPTIMAL;
     ici.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
@@ -1519,13 +1571,10 @@ void Renderer::createAtlas() {
     bar.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     bar.srcQueueFamilyIndex = bar.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     bar.image = atlasImg;
-    bar.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    bar.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, (uint32_t)MIPS, 0, (uint32_t)LAYERS};
     bar.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &bar);
-    VkBufferImageCopy reg{};
-    reg.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    reg.imageExtent = {(uint32_t)A, (uint32_t)A, 1};
-    vkCmdCopyBufferToImage(cmd, staging.buf, atlasImg, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &reg);
+    vkCmdCopyBufferToImage(cmd, staging.buf, atlasImg, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, (uint32_t)regs.size(), regs.data());
     bar.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     bar.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     bar.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
@@ -1541,12 +1590,17 @@ void Renderer::createAtlas() {
     freeBuf(device, staging);
     VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
     vci.image = atlasImg;
-    vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
+    vci.viewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
     vci.format = VK_FORMAT_R8G8B8A8_SRGB;
-    vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, (uint32_t)MIPS, 0, (uint32_t)LAYERS};
     VK(vkCreateImageView(device, &vci, nullptr, &atlasView));
     VkSamplerCreateInfo sci{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
-    sci.magFilter = sci.minFilter = VK_FILTER_NEAREST;  // crisp pixels
-    sci.addressModeU = sci.addressModeV = sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    sci.magFilter = VK_FILTER_NEAREST;  // crisp pixels up close
+    sci.minFilter = VK_FILTER_LINEAR;   // smoothly smaller copies far away
+    sci.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+    sci.maxLod = (float)(MIPS - 1);
+    sci.anisotropyEnable = aniso ? VK_TRUE : VK_FALSE;
+    sci.maxAnisotropy = aniso ? 8.0f : 1.0f;
+    sci.addressModeU = sci.addressModeV = sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     VK(vkCreateSampler(device, &sci, nullptr, &atlasSampler));
 }

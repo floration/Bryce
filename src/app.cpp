@@ -125,6 +125,7 @@ static void loadSettings() {
         int v;
         if (sscanf(line, "view_chunks = %d", &v) == 1) g_viewChunks = std::max(4, std::min(32, v));
         if (sscanf(line, "vsync = %d", &v) == 1) R.vsync = v != 0;
+        if (sscanf(line, "spectator = %d", &v) == 1) g_spectator = v != 0;
         float fv;
         if (sscanf(line, "fov = %f", &fv) == 1) g_fov = clampf(fv, 50, 130);
         if (sscanf(line, "sensitivity = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
@@ -136,7 +137,7 @@ static void loadSettings() {
 static void saveSettings() {
     FILE* f = fopen((g_dir + "settings.ini").c_str(), "w");
     if (!f) return;
-    fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens);
+    fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nspectator = %d\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_spectator ? 1 : 0);
     fclose(f);
 }
 
@@ -291,7 +292,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     RAWINPUTDEVICE rid{0x01, 0x02, 0, g_hwnd};
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
     loadSettings();
-    if (g_smoke) R.vsync = false;
+    if (g_smoke) { R.vsync = false; g_spectator = false; }
     if (!R.init(g_hwnd, hi, validate)) return 1;
     pot::loadTuning((g_dir + "pottery.cfg").c_str());
 
@@ -320,6 +321,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     double fpsAcc = 0, smokeStart = 0;
     int fpsN = 0, shotWait = 0;
     bool shotTaken = false;
+    float flyHintT = g_spectator ? 4.0f : 0.0f;
     float saveT = 0;
     while (g_running) {
         MSG m;
@@ -356,7 +358,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         mdx = mdy = 0;
         if (!menu) {
             for (int i = 0; i < HOTBAR; i++) if (pressed('1' + i)) PL.sel = i;
+            if (wheel && g_spectator) {  // the wheel sets flying speed
+                g_flySpeed = clampf(g_flySpeed * std::pow(1.3f, (float)wheel), 1.0f, 2000.0f);
+                flyHintT = 2.0f;
+                wheel = 0;
+            }
             if (wheel) { PL.sel = ((PL.sel - wheel) % HOTBAR + HOTBAR) % HOTBAR; wheel = 0; }
+            if (pressed(VK_F6)) { g_spectator = !g_spectator; flyHintT = 2.0f; g_settingsDirty = true; PL.vel = {0, 0, 0}; }
             if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you
                 int it = heldItem();
                 takeHeld(1);
@@ -372,6 +380,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             g_time += dt;
             g_tod = std::fmod(g_tod + dt / DAY_LEN, 1.0f);
             g_hint.clear();
+            if (flyHintT > 0) {
+                flyHintT -= dt;
+                char hb[96];
+                if (g_spectator) snprintf(hb, sizeof hb, "Spectator: %.0f blocks/s (scroll to change, F6 to walk)", g_flySpeed);
+                else snprintf(hb, sizeof hb, "Walking (F6 to fly)");
+                g_hint = hb;
+            }
             if (shotMode || (g_smoke && !loaded)) {  // held still (a smoke run waits for the world to load)
                 PL.pos = shotPos; PL.vel = {0, 0, 0}; PL.air = 10;
             } else if (g_smoke) {

@@ -35,7 +35,28 @@ static bool boxAt(v3 p) {
     return W.boxHits({p.x - P_W / 2, p.y, p.z - P_W / 2}, {p.x + P_W / 2, p.y + P_H, p.z + P_W / 2});
 }
 
+bool g_spectator = true;
+float g_flySpeed = 12.0f;
 void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch) {
+    if (g_spectator) {  // fly where you look; Space up, Shift or C down; through anything
+        v3 f{std::sin(PL.yaw) * std::cos(PL.pitch), std::sin(PL.pitch), -std::cos(PL.yaw) * std::cos(PL.pitch)};
+        v3 r{std::cos(PL.yaw), 0, std::sin(PL.yaw)};
+        v3 want{0, 0, 0};
+        if (fwd) want += f;
+        if (back) want -= f;
+        if (right) want += r;
+        if (left) want -= r;
+        if (jump) want += v3{0, 1, 0};
+        if (sprint || crouch) want -= v3{0, 1, 0};
+        if (dot(want, want) > 0) want = norm(want);
+        v3 dv = want * g_flySpeed - PL.vel;
+        PL.vel += dv * std::min(1.0f, 10.0f * dt);
+        PL.pos += PL.vel * dt;
+        PL.pos.y = clampf(PL.pos.y, (float)YMIN, (float)YMAX + 400);
+        PL.onGround = PL.inWater = PL.headInWater = false;
+        PL.air = 10; PL.hp = std::max(PL.hp, 1.0f); PL.fallFrom = PL.pos.y;
+        return;
+    }
     if (PL.hp <= 0) return;
     v3 f{std::sin(PL.yaw), 0, -std::cos(PL.yaw)}, r{std::cos(PL.yaw), 0, std::sin(PL.yaw)};
     v3 want{0, 0, 0};

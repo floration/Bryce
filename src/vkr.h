@@ -23,9 +23,9 @@ std::string exeDir();
 struct Vertex { float px, py, pz, nx, ny, nz, r, g, b, u = 0, v = 0, tile = 0; };
 // Terrain vertex, 16 bytes: position and one packed word: u 0-4, v 5-10, tile 11-18, sky light 19-22,
 // block light 23-26, face shade index 27-29 (terrain.vert unpacks it).
-struct TVertex { float x, y, z; uint32_t p; };
+struct TVertex { float x, y, z; uint32_t p; };  // tile: atlas index + 1 (0 = untextured)
 // One terrain draw: quads [first, first + quads) of a terrain mesh (quads ~0u: to its end).
-struct TDraw { int mesh; uint32_t first, quads; };  // tile: atlas index + 1 (0 = untextured)
+struct TDraw { int mesh; uint32_t first, quads; };
 // 16x16 block textures in a 16x16-tile atlas.
 enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL_SNOW_SIDE, TL_PLANKS, TL_BRICKS, TL_LOG_SIDE,
             TL_LOG_TOP, TL_LEAVES, TL_CACTUS, TL_CHEST_SIDE, TL_CHEST_FRONT, TL_CHEST_TOP, TL_BIRCH_SIDE, TL_NEEDLES,
@@ -173,6 +173,7 @@ struct Renderer {
     VkDeviceMemory atlasMem{};
     VkImageView atlasView{};
     VkSampler atlasSampler{};
+    bool aniso = false;  // anisotropic filtering available (and enabled)
     std::vector<uint8_t> blockPx;  // CPU copy of the block atlas (256x256 RGBA, 16x16 tiles, 128 = 1.0) for HUD icons
     void createAtlas();
     VkImage fontImg{};

@@ -107,7 +107,13 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                         int n[3] = {x, y, z};
                         n[axis] += sgn;
                         int ni = pidx(n[0] + 1, n[1], n[2] + 1);
-                        if (drawFace(b, T[ni])) key = (uint32_t)(faceTile(b, dir) + 1) | ((uint32_t)SKY[ni] << 8) | ((uint32_t)BLK[ni] << 12);
+                        if (drawFace(b, T[ni])) {
+                            int tile = faceTile(b, dir);
+                            // Connected grass: a grass side above more grass one step down (a slope) is
+                            // grassed all over, so slopes read as continuous turf.
+                            if (b == B_GRASS && axis != 1 && T[pidx(n[0] + 1, n[1] - 1, n[2] + 1)] == B_GRASS) tile = BLOCKS[b].top;
+                            key = (uint32_t)(tile + 1) | ((uint32_t)SKY[ni] << 8) | ((uint32_t)BLK[ni] << 12);
+                        }
                     }
                     mask[v * nu + u] = key;
                 }

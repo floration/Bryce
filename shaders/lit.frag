@@ -8,17 +8,15 @@ layout(location = 3) in vec4 mat;
 layout(location = 4) in float alpha;
 layout(location = 5) in vec3 tuv;
 layout(location = 6) in vec3 lnrm;
-layout(set = 0, binding = 4) uniform sampler2D atlas;
+layout(set = 0, binding = 4) uniform sampler2DArray atlas;
 layout(location = 0) out vec4 o;
 // 0 for solid terrain: no discard anywhere in the shader, so the GPU can reject hidden pixels before shading them.
 layout(constant_id = 0) const int CUTOUT = 1;
 
-// 16x16 texel tiles in a 16x16-tile atlas; uv repeats every block (merged faces span several).
+// One 16x16 texture per array layer, each with its own mip chain; uv repeats every block (merged faces span
+// several), and distant faces read the smaller mips instead of shimmering.
 vec4 tileTex(float tile, vec2 uv) {
-    float t = floor(tile + 0.5);
-    vec2 cell = vec2(mod(t, 16.0), floor(t / 16.0));
-    vec2 f = clamp(fract(uv), 0.001, 0.999);
-    return texture(atlas, (cell + f) / 16.0);
+    return texture(atlas, vec3(uv, floor(tile + 0.5)));
 }
 
 // The atlas is an sRGB image (full colours on the GPU), so samples come back linear; the swapchain encodes to sRGB.
@@ -53,7 +51,7 @@ void main() {
             vec2 uv = an.x > 0.5 ? vec2(q.z, 1.0 - q.y) : an.y > 0.5 ? q.xz : vec2(q.x, 1.0 - q.y);
             float tile = float(type - 100);
             if (an.y > 0.5 && mat.x > 0.5) tile = mat.x - 1.0;
-            vec4 t = tileTex(tile, uv);
+            vec4 t = tileTex(tile, clamp(uv, 0.001, 0.999));
             if (CUTOUT != 0 && t.a < 0.5) discard;
             base *= t.rgb;
         }

@@ -104,6 +104,8 @@ extern bool g_mouseHeld;        // left button down (menus: dragging sliders)
 extern float g_fov, g_sens;     // settings: horizontal field of view (degrees), mouse sensitivity (1 = default)
 extern bool g_settingsDirty;    // a setting changed: save settings.ini
 extern int g_wheelMenu;
+extern bool g_spectator;        // free flight through blocks, no gravity or harm (F6 toggles)
+extern float g_flySpeed;        // spectator speed, blocks a second (scroll wheel)
 
 // ---------------- save.cpp ----------------
 bool saveGame();
