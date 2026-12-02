@@ -14,4 +14,11 @@ farming and ecology, and the day-by-day estimate). It replaces the separate desi
   Never for digging of any kind: no obsidian picks, shovels, hoes or other digging tools.
 - Pacing: the ~270-hour typical first clear from the day-by-day estimate.
 
+## World-gen notes for later
+
+- Biome edges from the air (owner, 2026-12-02): on flat land, biomes read as hard coloured discs from above (the
+  white tundra/snow ovals are the worst). Acceptable for now, but add more blending between biomes later:
+  wider ragged transition zones (dithered/noisy borders over tens of blocks instead of ~8), surface-block and
+  grass/leaf tint gradients across the border, and mixed trees in the overlap.
+
 Screenshots from builds are in docs/shots/.
