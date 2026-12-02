@@ -72,7 +72,13 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
         for (int ix = 0; ix < NS; ix++) {
             size_t i = (size_t)iz * NS + ix;
             float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
+            // the average over the cell, not one point: a single sample can land on a narrow crest and stand a
+            // whole coarse column up as a thin spike (a far range reads as a picket fence)
             float h = gen.height(x, z);
+            if (c >= 4) {
+                float q = c * 0.3f;
+                h = (h * 2 + gen.height(x - q, z - q) + gen.height(x + q, z - q) + gen.height(x - q, z + q) + gen.height(x + q, z + q)) / 6.0f;
+            }
             int g = (int)std::floor(h);
             int wt = gen.waterTop((int)std::floor(x), (int)std::floor(z), g);
             ground[i] = h;
