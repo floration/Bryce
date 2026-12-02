@@ -1136,6 +1136,7 @@ static float vegAt(const Gen& g, float x, float z, float h) {
 // Bare ground (0..1): the lowest vegetation, where the soil is thin and the bedrock, scree or gravel shows
 static float bareAt(const Gen& g, float x, float z, float h) {
     // (broken into smaller patches: outcrops, scree fields and pavements rather than one grey sheet)
+    // (about 3-5% of dry land away from cliffs: the owner wants 2-5%; tools/surface_stats measures it)
     return smoothstepf(0.10f, 0.04f, vegAt(g, x, z, h) + (fbm(x / 260.0f, z / 260.0f, g.seed + 395, 2) - 0.5f) * 0.22f);
 }
 float Gen::height(float x, float z) const {
