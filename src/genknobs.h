@@ -68,6 +68,7 @@
     K(temp_amp, 1.7f, 1.0f, 3.5f)                                                                      \
     K(moist_scale, 15200.0f, 6000.0f, 32000.0f)                                                          \
     K(moist_amp, 2.4f, 1.0f, 3.5f)                                                                     \
+    K(clim_size_var, 1.0f, 0.0f, 1.0f)        /* 0 = climate zones all one size, 1 = some regions fine-grained */\
     K(temp_lapse, 900.0f, 500.0f, 1500.0f)     /* blocks of climb per unit of cooling */
 
 struct GenKnobs {

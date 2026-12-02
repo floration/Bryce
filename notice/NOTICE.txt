@@ -1,2 +1,2 @@
-LATEST: moisture zones 2x bigger (wet/dry regions now match the big temperature zones).
-Play: start a new world and fly up; check the M map moisture page at 128 km.
+LATEST: climate zones vary in size by region (some huge, some fine-grained); ocean trenches now slope gently instead of glass-wall drops.
+Play: new world, fly over the coast and check the M map temperature/moisture pages.

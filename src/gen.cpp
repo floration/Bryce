@@ -124,12 +124,12 @@ Gen::Tect Gen::tect(float x, float z) const {
             t.uplift = push * std::exp(-q * q);  // the coastal range over a subducting ocean
             t.volcanic = push * std::exp(-q * q);
         } else if (!cA && cB) {
-            t.trench = push * smoothstepf(0, 350, d) * (1 - smoothstepf(500, 1400, d));  // the trench, just offshore
+            t.trench = push * smoothstepf(0, 1100, d) * (1 - smoothstepf(1300, 3200, d));  // the trench offshore, on a gentle slope
         } else {
             // island arc on one side only (the plate with the lower cell id rides over)
             bool over = c1i * 7919 + c1j < c2i * 7919 + c2j;
             if (over) { float q = (d - 700) / 450; t.uplift = push * 0.55f * std::exp(-q * q); t.volcanic = t.uplift; }
-            else t.trench = push * smoothstepf(0, 300, d) * (1 - smoothstepf(400, 1100, d));
+            else t.trench = push * smoothstepf(0, 900, d) * (1 - smoothstepf(1100, 2600, d));
         }
     }
     if (pull > 0) t.rift = pull * (1 - smoothstepf(0, k.rift_width, d));
@@ -601,8 +601,17 @@ int Gen::waterTop(int x, int z, int ground) const {
 static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M) {
     const GenKnobs& K = g.k;
     x /= K.world_scale; z /= K.world_scale;
-    T = 0.58f + (fbm(x / K.temp_scale + 3.3f, z / K.temp_scale - 1.1f, g.seed + 201, 3) - 0.5f) * K.temp_amp;
-    M = 0.5f + (fbm(x / K.moist_scale - 7.0f, z / K.moist_scale + 2.0f, g.seed + 211, 3) - 0.5f) * K.moist_amp;
+    // zone size varies by region, like the plates: in some regions the climate changes over a few kilometres,
+    // in others one climate runs on and on (a slow noise blends a fine-grained and a broad version)
+    auto zoned = [&](float s, float ox, float oz, uint32_t sd) {
+        float big = fbm(x / s + ox, z / s + oz, sd, 3);
+        if (K.clim_size_var <= 0) return big;
+        float small = fbm(x / (s * 0.3f) - oz, z / (s * 0.3f) + ox, sd + 5, 3);
+        float r = smoothstepf(0.38f, 0.62f, fbm(x / (s * 2.2f) + 9.1f, z / (s * 2.2f) - 4.4f, sd + 7, 2));
+        return lerpf(big, small, r * std::min(1.0f, K.clim_size_var));
+    };
+    T = 0.58f + (zoned(K.temp_scale, 3.3f, -1.1f, g.seed + 201) - 0.5f) * K.temp_amp;
+    M = 0.5f + (zoned(K.moist_scale, -7.0f, 2.0f, g.seed + 211) - 0.5f) * K.moist_amp;
     T -= std::max(0.0f, h - 80) / K.temp_lapse;
 }
 int Gen::biome(float x, float z, float h) const {
