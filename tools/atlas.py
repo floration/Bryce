@@ -266,6 +266,11 @@ def build_blocks():
     t['MUSH_CAP_BROWN'] = recolor(load('sand'), [(104, 80, 58), (114, 88, 64), (124, 96, 70), (134, 104, 76)])
     t['MUSHROOMS'] = MUSHROOMS
     t['SHELF_FUNGUS'] = SHELF
+    # volcanic ground: glowing lava, glassy obsidian, black sand
+    t['LAVA'] = flecks(recolor(stone, [(196, 70, 18), (220, 104, 24), (238, 140, 34), (250, 180, 60)]),
+                       [(255, 222, 120), (150, 40, 14)], 71, 14)
+    t['OBSIDIAN'] = flecks(recolor(stone, [(22, 16, 30), (30, 22, 40), (38, 28, 52)]), [(70, 56, 96)], 73, 8)
+    t['BLACK_SAND'] = recolor(load('sand'), [(46, 44, 44), (54, 52, 52), (62, 60, 60), (70, 68, 68), (78, 76, 76), (86, 84, 84)])
     t['MUD'] = recolor(load('dirt'), [(62, 50, 40), (68, 55, 44), (74, 60, 48), (80, 65, 52), (86, 70, 57), (92, 76, 62), (98, 82, 67)])
     t['DRY_GRASS_TOP'] = dry(load('grass_top'))
     t['DRY_GRASS_SIDE'] = dry(load('grass_side'))
@@ -276,7 +281,7 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
-             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS']
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}

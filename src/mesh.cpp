@@ -254,7 +254,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     }
     size_t n = T.size();
     OPQ.resize(n); EMIT.assign(n, 0); SKY.resize(n); BLK.resize(n);
-    for (size_t i = 0; i < n; i++) OPQ[i] = opaqueBlock(T[i]) ? 1 : 0;
+    for (size_t i = 0; i < n; i++) { OPQ[i] = opaqueBlock(T[i]) ? 1 : 0; EMIT[i] = (uint8_t)blockEmit(T[i]); }
     int top[PW * PW];
     for (int z = -1; z <= CS; z++)
         for (int x = -1; x <= CS; x++) {

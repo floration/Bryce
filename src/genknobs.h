@@ -36,6 +36,10 @@
     K(erosion_amount, 1.0f, 0.0f, 2.0f)        /* 0 = all alike, 2 = strong contrast */               \
     K(weird_scale, 6000.0f, 2500.0f, 12000.0f) /* size of strange districts */                        \
     K(weird_lo, 0.64f, 0.5f, 0.8f)             /* higher = fewer strange districts */                 \
+    /* volcanism */                                                                                    \
+    K(volcano_amount, 1.0f, 0.0f, 2.0f)        /* 0 none, 1 normal, 2 a fiery world */                \
+    K(hotspot_lo, 0.68f, 0.55f, 0.85f)         /* higher = fewer volcanic hotspots */                 \
+    K(volcano_cones, 1.0f, 0.0f, 1.0f)         /* 0 = no true volcanoes, only lava fields and lakes */\
     /* hills and plains */                                                                             \
     K(hill_scale, 300.0f, 150.0f, 600.0f)                                                              \
     K(hill_thresh, 0.47f, 0.40f, 0.55f)        /* higher = fewer hills */                             \

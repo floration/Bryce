@@ -1,9 +1,10 @@
-LATEST: tectonic plates, erosion, weirdness
+LATEST: tectonic plates, erosion, weirdness, volcanism
 
 Play: C:\Users\user\Desktop\Bryce\build\Bryce.exe (start a new world)
 
-- The world is drifting plates of random sizes. Continents collide: great ranges. Ocean under continent:
-  trench offshore and a coastal range. Plates part: rift valleys. Slide past: fault ravines. Interiors: plains.
-- Erosion: some ranges are young (sharp, deep gullies, crags), others old (lower, rounded, smooth).
-- Weirdness: rare strange districts of mesas, hoodoo spire fields, or karst towers (in shallow sea: islets).
-- M map has pages for tectonics, erosion and weirdness; their knobs are in build\worldgen.ini.
+- Drifting plates of random sizes: collisions raise the great ranges, subduction makes trenches and coastal
+  ranges, rifts and faults cut the land; plate interiors are plains.
+- Erosion: young sharp ranges vs old worn ones. Weirdness: rare districts of mesas, hoodoos or karst towers.
+- Volcanism: lava lies deep underground in quiet country and rises nearer the surface in hot regions; there,
+  basalt fields, black sand, lava lakes and flows (obsidian where they meet the sea), and rare true volcanoes.
+- M map pages for each field; knobs in build\worldgen.ini (volcano_amount, volcano_cones, ...).

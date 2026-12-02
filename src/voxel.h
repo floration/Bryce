@@ -43,7 +43,7 @@ struct Section {
 struct Chunk {
     int cx = 0, cz = 0;
     std::unique_ptr<Section> sec[NSEC];  // null: not generated yet
-    struct Col { int16_t ground, water, lowN; uint8_t top, sub, soil, clay, cover; };  // lowN: lowest ground within 3
+    struct Col { int16_t ground, water, lowN; uint8_t top, sub, soil, clay, cover, liq = B_WATER; };  // lowN: lowest ground within 3
     Col col[CS * CS];      // generated ground top, water top (< ground: none), surface blocks and ground cover
     struct Deco { uint8_t lx, lz, b, over; int16_t y; };
     std::vector<Deco> deco;  // trees and anything else laid over the ground, in placement order
@@ -99,7 +99,7 @@ struct Gen {
     void clayBank(int& x, int& y, int& z) const;   // the guaranteed starter clay patch near spawn
     // The world-gen fields at a point, for maps: continentalness (lowland base height), uplift 0..1, plains 0..1,
     // temperature, moisture, biome, ground height and water surface (< ground: dry).
-    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; float erosion, weird; };
+    struct Fields { float cont, uplift, plains, temp, moist; int biome; float height; int water; Tect t; float erosion, weird, volcanism; };
     Fields fields(float x, float z) const;
 };
 

@@ -249,6 +249,74 @@ static float weirdLand(const Gen& g, float x, float z, float base, float r, floa
     return r * lerpf(1, 0.2f, w) + add * w;
 }
 
+// Volcanism (0..1), graded: low, lava only deep underground; medium, more of it nearer the surface, basalt
+// ground and black sand; high, lava lakes and flows on the surface; very high (hotspot centres), a true cone
+// with a lava crater. It comes from hotspots and from the arcs over subducting plates.
+static float volcAt(const Gen& g, float x, float z) {
+    if (g.k.volcano_amount <= 0) return 0;
+    float hs = smoothstepf(g.k.hotspot_lo, g.k.hotspot_lo + 0.12f, fbm(x / 8000.0f + 2.2f, z / 8000.0f - 1.3f, g.seed + 621, 3));
+    float arc = g.tect(x, z).volcanic * 0.65f;
+    float bg = 0.15f * fbm(x / 3000.0f, z / 3000.0f, g.seed + 622, 2);
+    return clampf((std::max(hs, arc) + bg) * g.k.volcano_amount, 0, 1);
+}
+// A volcano's cone near a point: one candidate per 4000-block cell, raised where volcanism is very high.
+struct Cone { bool ok; float x, z, h, r; };
+static Cone coneIn(const Gen& g, int cx, int cz) {
+    struct Slot { int cx, cz; uint32_t key; Cone c; bool used; };
+    static thread_local Slot cache[64];
+    Slot& s = cache[(uint32_t)(cx * 13 + cz * 7) & 63];
+    if (s.used && s.cx == cx && s.cz == cz && s.key == g.key()) return s.c;
+    Cone c{};
+    c.x = cx * 4000 + 800 + rnd(cx, cz, g.seed + 631) * 2400;
+    c.z = cz * 4000 + 800 + rnd(cx, cz, g.seed + 632) * 2400;
+    c.ok = g.k.volcano_cones > 0 && volcAt(g, c.x, c.z) > 0.85f && g.landBase(c.x, c.z) > -40;
+    c.h = 320 + rnd(cx, cz, g.seed + 633) * 260;
+    c.r = c.h * 2.6f;
+    s = {cx, cz, g.key(), c, true};
+    return c;
+}
+// Height the cone adds at a point, and whether the point is in its lava crater.
+static float coneAt(const Gen& g, float x, float z, bool* crater = nullptr) {
+    if (crater) *crater = false;
+    if (g.k.volcano_cones <= 0 || g.k.volcano_amount <= 0) return 0;
+    int cx = (int)std::floor(x / 4000.0f), cz = (int)std::floor(z / 4000.0f);
+    Cone c = coneIn(g, cx, cz);
+    if (!c.ok) return 0;
+    float dx = x - c.x, dz = z - c.z;
+    float d = std::sqrt(dx * dx + dz * dz) + (fbm(x / 60.0f, z / 60.0f, g.seed + 634, 2) - 0.5f) * 40;
+    if (d >= c.r) return 0;
+    float rc = c.r * 0.09f;
+    float rim = c.h * std::pow(1 - rc / c.r, 1.4f);
+    if (d < rc) {  // the crater: a bowl to a flat lava floor
+        if (crater) *crater = d < rc * 0.8f;
+        return std::max(rim - 45, rim - 45 * (1 - d / rc) * 3);
+    }
+    // the flanks, with lava-carved ribs
+    float rib = 1 - std::fabs(2 * fbm(std::atan2(dz, dx) * 6.0f, d / 120.0f, g.seed + 635, 2) - 1);
+    return c.h * std::pow(1 - d / c.r, 1.4f) * (0.92f + 0.12f * rib);
+}
+// The volcanic surface at a column: 0 ordinary, else the block (lava flow, basalt field, obsidian, black sand).
+static uint8_t volcSurface(const Gen& g, int x, int z, int h, bool wet, bool shore) {
+    float v = volcAt(g, (float)x, (float)z);
+    if (v < 0.4f) return 0;
+    bool crater;
+    coneAt(g, (float)x, (float)z, &crater);
+    if (crater) return B_LAVA;
+    if (shore || (wet && h > SEA - 4)) return v > 0.45f ? B_BLACK_SAND : 0;
+    if (wet) return 0;
+    // lava flows: winding tongues along noise contours, where volcanism is high
+    if (v > 0.6f) {
+        float wx = x + (fbm(x / 120.0f, z / 120.0f, g.seed + 641, 2) - 0.5f) * 80;
+        float f = std::fabs(fbm(wx / 420.0f, z / 420.0f, g.seed + 642, 3) - 0.5f);
+        float w = 0.004f + 0.012f * smoothstepf(0.6f, 1.0f, v);
+        if (f < w) return h <= SEA + 2 ? B_OBSIDIAN : B_LAVA;
+        if (f < w * 1.6f) return B_BASALT;  // the cooled crust along its sides
+    }
+    // basalt fields: bare black rock in patches, more of it the hotter the ground
+    if (vnoise(x / 26.0f, z / 26.0f, g.seed + 643) * 0.7f + vnoise(x / 7.0f, z / 7.0f, g.seed + 644) * 0.3f < (v - 0.42f) * 1.3f) return B_BASALT;
+    return 0;
+}
+
 static float reliefAt(const Gen& g, float x, float z, float base) {
     // ordinary uplands: rolling hills, up to ~100 over the lowland
     const GenKnobs& K = g.k;
@@ -334,6 +402,8 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     r = (r - mountAdd) * (1 - K.plains_flatten * plainsAt(g, x, z)) + mountAdd;  // plains: the hills fade to gentle swells (ranges stay)
     float w = weirdAt(g, x, z);
     if (w > 0 && u < 0.5f) r = weirdLand(g, x, z, base, r, w * (1 - 2 * u));  // (strange districts, not on the high ranges)
+    float cone = coneAt(g, x, z);
+    if (cone > 0) r = std::max(r * 0.4f, cone + r * 0.15f);  // a volcano's cone
     return r;
 }
 
@@ -406,7 +476,7 @@ static float landAt(const Gen& g, float x, float z, float* reliefOut = nullptr) 
 
 // Lakes above the sea: one per 700-block cell where it fits (lowland and plains mostly), an irregular basin
 // 45-150 across whose level is just under the lowest point of its rim, so the shore is level and holds.
-struct Lake { bool ok; float x, z, r, level, depth; };
+struct Lake { bool ok; float x, z, r, level, depth; bool lava; };
 static Lake lakeIn(const Gen& g, int cx, int cz) {
     struct Slot { int cx, cz; uint32_t seed; Lake l; bool used; };
     static thread_local Slot cache[256];
@@ -431,6 +501,8 @@ static Lake lakeIn(const Gen& g, int cx, int cz) {
         l.level = std::floor(rim) - 1;
         // only where it makes a basin: lowish ground, not a mountainside, above the sea
         l.ok = l.level > SEA + 3 && l.level < 420 && relief < 160 && c < rim + 40;
+        float v = volcAt(g, l.x, l.z);
+        l.lava = v > 0.55f && rnd(cx, cz, g.seed + 167) < (v - 0.5f) * 1.6f;
     }
     s = {cx, cz, g.key(), l, true};
     return l;
@@ -660,7 +732,7 @@ static SpawnSite spawnSite(const Gen& g) {
             }
             float bx = r.cx + r.nx * (r.hw + 6), bz = r.cz + r.nz * (r.hw + 6);
             float h = g.height(bx, bz);
-            if (h < 10 || h > 100 || h < r.level + 1) continue;
+            if (h < 10 || h > 100 || h < r.level + 1 || volcAt(g, bx, bz) > 0.35f) continue;
             int bi = g.biome(bx, bz, h);
             if (bi != BI_MEADOW && bi != BI_FOREST && bi != BI_HEATH) continue;
             float mx = h, mn = h;
@@ -766,13 +838,20 @@ void Gen::column(Chunk& c) const {
             uint8_t top, sub;
             int soil;
             surfaceBlocks(wx, wz, h, slope, wt, top, sub, soil);
+            uint8_t vs = volcSurface(*this, wx, wz, h, under, shore);
+            if (vs) { top = vs; sub = vs == B_LAVA ? B_BASALT : vs; soil = vs == B_BLACK_SAND ? 3 : 2; }
             int bi = biome((float)wx, (float)wz, (float)h);
             k.ground = (int16_t)h; k.water = (int16_t)wt; k.top = top; k.sub = sub;
+            k.liq = B_WATER;
+            if (under && wt > SEA) {  // a lake above the sea in hot country is lava
+                Lake lk;
+                if (lakeReach(*this, (float)wx, (float)wz, lk) < 1.2f && lk.lava) { k.liq = B_LAVA; k.top = B_BASALT; k.sub = B_BASALT; }
+            }
             k.soil = (uint8_t)soil;
             k.lowN = (int16_t)lowN;
             k.clay = (uint8_t)clayDepthAt(*this, wx, wz, h, ckx, ckz);
             k.cover = B_AIR;
-            if (!under) {
+            if (!under && !vs) {
                 float r = rnd(wx, wz, seed + 23);
                 // how much grass grows, by biome
                 float grassy = bi == BI_MEADOW ? 0.45f : bi == BI_SAVANNA ? 0.32f : bi == BI_TAIGA ? 0.1f : bi == BI_HEATH ? 0.14f :
@@ -979,6 +1058,11 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             bool cliff = h - k.lowN >= 4 && !wet;  // a steep side: undercuts and overhangs
             float wtOff = (fbm(wx / 500.0f, wz / 500.0f, seed + 701, 2) - 0.5f) * 80;
             bool floorWet = true;  // (the block under this one holds water up: rock or water)
+            // underground lava: cave floors below this level hold lava; it lies deep in quiet country and
+            // rises toward the surface where volcanism is high
+            float vv = volcAt(*this, (float)wx, (float)wz);
+            int lavaY = YFLOOR + 60 + (int)(vv * 1400) / 8 * 8;
+            if (vv > 0.7f) lavaY = std::max(lavaY, h - CAVE_DEPTH + (int)((vv - 0.7f) / 0.3f * 110));
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
                 uint8_t b;
@@ -1005,9 +1089,12 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         float fade = smoothstepf(120, 220, (float)depth) * smoothstepf((float)YFLOOR + 16, (float)YFLOOR + 70, (float)y);
                         if (fade > 0 && df.open(x, ly, z, fade)) cave = true;
                     }
-                    if (cave) b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
+                    if (cave) {
+                        if (y < lavaY && floorWet) b = B_LAVA;
+                        else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
+                    }
                     floorWet = b != B_AIR;
-                } else if (y <= k.water) b = B_WATER;
+                } else if (y <= k.water) b = k.liq;
                 else if (y == h + 1) b = k.cover;
                 else b = B_AIR;
                 out.b[(ly * CS + z) * CS + x] = b;
@@ -1085,6 +1172,7 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.plains = plainsAt(*this, x, z);
     f.t = tect(x, z);
     f.erosion = erosionAt(*this, x, z);
+    f.volcanism = volcAt(*this, x, z);
     f.weird = weirdAt(*this, x, z) * (1 + weirdKind(*this, x, z));  // (0 none; up to 1 mesas, 2 hoodoos, 3 karst)
     f.height = height(x, z);
     climateAt(*this, x, z, f.height, f.temp, f.moist);

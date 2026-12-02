@@ -13,7 +13,7 @@ enum Tex : uint8_t {
     TX_GRANITE, TX_LIMESTONE, TX_SANDSTONE, TX_SLATE, TX_BASALT, TX_COAL_ORE, TX_COPPER_ORE, TX_TIN_ORE,
     TX_IRON_ORE, TX_MUD, TX_DRY_GRASS_TOP, TX_DRY_GRASS_SIDE,
     TX_XRAY_COAL, TX_XRAY_COPPER, TX_XRAY_TIN, TX_XRAY_IRON, TX_XRAY_CAVE, TX_XRAY_WATER,
-    TX_AUTUMN_LEAVES, TX_GOLD_LEAVES, TX_MUSH_STEM, TX_MUSH_CAP_RED, TX_MUSH_CAP_BROWN, TX_MUSHROOMS, TX_SHELF_FUNGUS,  // the ore view's bright ore tiles
+    TX_AUTUMN_LEAVES, TX_GOLD_LEAVES, TX_MUSH_STEM, TX_MUSH_CAP_RED, TX_MUSH_CAP_BROWN, TX_MUSHROOMS, TX_SHELF_FUNGUS, TX_LAVA, TX_OBSIDIAN, TX_BLACK_SAND,  // the ore view's bright ore tiles
     TX_COUNT
 };
 
@@ -33,6 +33,7 @@ enum Block : uint8_t {
     B_AUTUMN_LEAVES, B_GOLD_LEAVES,  // turning leaves (for the seasons; not generated)
     B_MUSH_STEM, B_MUSH_CAP_RED, B_MUSH_CAP_BROWN,  // giant mushrooms (mushroom woods)
     B_MUSHROOMS, B_SHELF_FUNGUS,  // small mushrooms on the forest floor; bracket fungus on trunks
+    B_LAVA, B_OBSIDIAN, B_BLACK_SAND,  // volcanic ground (lava glows)
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -56,6 +57,7 @@ inline bool isLeavesId(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES 
 inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
 inline bool isLeaves(uint8_t b) { return isLeavesId(b); }
 inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG; }
+inline int blockEmit(uint8_t b) { return b == B_LAVA ? 15 : 0; }
 inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
 inline bool isOre(uint8_t b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
