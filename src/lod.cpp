@@ -41,7 +41,6 @@ struct Want {
 };
 struct Result {
     Want w;
-    bool last = true;  // the job's farthest changed level is in (levels come in one at a time, nearest first)
     bool changed[NLEV] = {};
     TileOut tiles[NLEV][TT * TT];
 };
@@ -63,7 +62,7 @@ static float rnd01(int x, int z) {
 }
 
 // Runs fn(row) for rows 0..n-1 on several threads (each sets the generator's coarse-cell hint, which is per
-// thread). The far levels sample a million columns each: every CPU thread takes a share of the rows.
+// thread). The far levels sample a million columns each; split four ways they finish about four times sooner.
 struct RowJob { int c, r0, r1; const std::function<void(int)>* fn; };
 DWORD WINAPI rowThread(void* p) {
     RowJob& j = *(RowJob*)p;
@@ -73,9 +72,9 @@ DWORD WINAPI rowThread(void* p) {
     return 0;
 }
 void parallelRows(int n, int c, const std::function<void(int)>& fn) {
-    static int T = [] { SYSTEM_INFO si; GetSystemInfo(&si); return std::max(1, std::min(64, (int)si.dwNumberOfProcessors)); }();
-    RowJob jobs[64];
-    HANDLE th[64];
+    constexpr int T = 4;
+    RowJob jobs[T];
+    HANDLE th[T];
     int m = 0;
     for (int t = 0; t < T; t++) {
         jobs[t] = {c, n * t / T, n * (t + 1) / T, &fn};
@@ -261,47 +260,29 @@ DWORD WINAPI worker(void*) {
         g_jobPending = false;
         LeaveCriticalSection(&g_cs);
         if (!go || g_quit) continue;
-        // one level at a time, nearest first, each on every CPU thread (see parallelRows), handed over as soon as
-        // it is done: the land close by fills in first and the horizon follows
-        int lastK = -1;
-        int64_t keys[NLEV][3];
+        Result* res = new Result;
+        res->w = w;
+        LevelJob jobs[NLEV];
+        HANDLE th[NLEV];
+        int n = 0;
         for (int k = 0; k < NLEV; k++) {
-            int64_t* key = keys[k];
-            key[0] = (int64_t)w.cx[k] << 32 ^ (uint32_t)w.cz[k];
-            key[1] = k == 0 ? (int64_t)w.holeR : ((int64_t)w.cx[k - 1] << 32 ^ (uint32_t)w.cz[k - 1]);
-            key[2] = (int64_t)w.seed;
-            const LevelCache& L = g_cache[k];
-            if (!(L.builtKey[0] == key[0] && L.builtKey[1] == key[1] && L.builtKey[2] == key[2])) lastK = k;
-        }
-        if (lastK < 0) {  // nothing changed: say so, so the main side stops waiting
-            Result* res = new Result;
-            res->w = w;
-            EnterCriticalSection(&g_cs);
-            if (!g_done) g_done = res; else { g_done->last = true; delete res; }
-            LeaveCriticalSection(&g_cs);
-            continue;
-        }
-        for (int k = 0; k <= lastK && !g_quit; k++) {
             LevelCache& L = g_cache[k];
-            if (L.builtKey[0] == keys[k][0] && L.builtKey[1] == keys[k][1] && L.builtKey[2] == keys[k][2]) continue;
-            for (int q = 0; q < 3; q++) L.builtKey[q] = keys[k][q];
-            Result* res = new Result;
-            res->w = w;
+            int64_t key[3] = {(int64_t)w.cx[k] << 32 ^ (uint32_t)w.cz[k],
+                              k == 0 ? (int64_t)w.holeR : ((int64_t)w.cx[k - 1] << 32 ^ (uint32_t)w.cz[k - 1]), (int64_t)w.seed};
+            if (L.builtKey[0] == key[0] && L.builtKey[1] == key[1] && L.builtKey[2] == key[2]) continue;
+            for (int q = 0; q < 3; q++) L.builtKey[q] = key[q];
             res->changed[k] = true;
-            res->last = k == lastK;
-            LevelJob job{k, &res->w, &gen, res};
-            levelThread(&job);
-            EnterCriticalSection(&g_cs);
-            if (!g_done) g_done = res;
-            else {  // (the last level not yet taken: add this one to it)
-                g_done->changed[k] = true;
-                for (int t = 0; t < TT * TT; t++) g_done->tiles[k][t] = std::move(res->tiles[k][t]);
-                g_done->w.cx[k] = w.cx[k]; g_done->w.cz[k] = w.cz[k];
-                g_done->last = res->last;
-                delete res;
-            }
-            LeaveCriticalSection(&g_cs);
+            jobs[n] = {k, &res->w, &gen, res};
+            th[n] = CreateThread(nullptr, 0, levelThread, &jobs[n], 0, nullptr);
+            n++;
         }
+        if (n) WaitForMultipleObjects(n, th, TRUE, INFINITE);
+        for (int i = 0; i < n; i++) CloseHandle(th[i]);
+        if (g_quit) { delete res; break; }
+        EnterCriticalSection(&g_cs);
+        delete g_done;
+        g_done = res;
+        LeaveCriticalSection(&g_cs);
     }
     return 0;
 }
@@ -370,7 +351,7 @@ void lodUpdate(int pcx, int pcz, int r) {
         g_done = nullptr;
         LeaveCriticalSection(&g_cs);
         if (res) {
-            g_inFlight = !res->last;  // (more levels of this set still to come)
+            g_inFlight = false;
             if (res->w.seed == g_lodSeed) { g_up = res; g_upNext = 0; }
             else delete res;
         }
