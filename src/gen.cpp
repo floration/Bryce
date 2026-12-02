@@ -1365,7 +1365,8 @@ float Gen::height(float x, float z) const {
         float amp = (0.5f + 1.6f * patch) * (1 - 0.9f * fl);
         if (amp > 0.05f) {
             float hx = x * 0.83f + z * 0.56f, hz = -x * 0.56f + z * 0.83f;
-            base += (fbm(hx / 8.0f, hz / 10.0f, seed + 1603, 2) - 0.5f) * 2 * amp + (vnoise(x / 3.0f, z / 3.0f, seed + 1605) - 0.5f) * 0.5f * amp;
+            base += (fbm(hx / 8.0f, hz / 10.0f, seed + 1603, 2) - 0.5f) * 2 * amp + (vnoise(x / 3.0f, z / 3.0f, seed + 1605) - 0.5f) * 0.5f * amp
+                  + (fbm(hx / 45.0f, hz / 60.0f, seed + 1606, 2) - 0.5f) * 5 * amp;  // (and broader swells and dips)
         }
     }
     if (q < 1.2f) {
@@ -2093,7 +2094,7 @@ static OreShow oreShowIn(const Gen& g, int cx, int cy, int cz) {
     if (depth < 4 || depth > 12) return o;
     uint8_t host = g.rockAt((int)ox, (int)oy, (int)oz);
     if (kind == 3 && (host == B_GRANITE || host == B_BASALT)) return o;
-    if (rnd(cx, cz, g.seed + 1411 + cy) > 0.07f) return o;  // (only now and then does one show)
+    if (rnd(cx, cz, g.seed + 1411 + cy) > 0.006f) return o;  // (only now and then does one show)
     o.ok = true; o.x = ox; o.z = oz; o.r = 2.5f + (12 - depth) * 0.35f;
     return o;
 }
@@ -2402,7 +2403,8 @@ void Gen::column(Chunk& c) const {
                     // bare earth showing through here and there (worn spots, animal scrapes)
                     float pu = 0.6f * wx - 0.8f * wz + (vnoise(wx / 5.0f, wz / 5.0f, seed + 1609) - 0.5f) * 6;
                     float pv = 0.8f * wx + 0.6f * wz;
-                    if (vnoise(pu / 6.0f, pv / 4.5f, seed + 1611) > 0.86f - 0.04f * (1 - vegAt(*this, (float)wx, (float)wz, (float)h))) { top = B_DIRT; k.top = B_DIRT; }
+                    float ep = vnoise(pu / 6.0f, pv / 4.5f, seed + 1611) * 0.8f + vnoise(pu / 23.0f, pv / 17.0f, seed + 1617) * 0.2f + (rnd(wx, wz, seed + 1619) - 0.5f) * 0.1f;
+                    if (ep > 0.79f - 0.03f * (1 - vegAt(*this, (float)wx, (float)wz, (float)h))) { top = ep > 0.82f ? B_DIRT : B_DRY_GRASS; k.top = top; }  // (ragged: dry grass at the edge)
                 }
                 // floor mushrooms: now and then in woods, everywhere in mushroom woods
                 float mush = biomeDef(bi).mushrooms;
@@ -2718,7 +2720,7 @@ void Gen::column(Chunk& c) const {
         for (int cx = fdiv(x0 - 4, 5); cx <= fdiv(x0 + CS + 4, 5); cx++) {
             uint32_t hh = ghash(cx, cz, seed + 1621);
             float roll = ((hh >> 16) & 4095) / 4096.0f;
-            if (roll > 0.09f) continue;  // (most cells hold nothing: cheap)
+            if (roll > 0.2f) continue;  // (most cells hold nothing: cheap)
             int tx = cx * 5 + (int)(hh % 5), tz = cz * 5 + (int)((hh >> 8) % 5);
             if (std::fabs(tx - spawnX) < 6 && std::fabs(tz - spawnZ) < 6) continue;  // (the start spot stays clear)
             int lx = tx - x0, lz = tz - z0;
@@ -2728,8 +2730,8 @@ void Gen::column(Chunk& c) const {
             if (rv.d < rv.hw + 2) continue;
             float veg = vegAt(*this, (float)tx, (float)tz, (float)h);
             float cl = vnoise(tx / 90.0f, tz / 90.0f, seed + 1623);  // (clusters: some stretches strewn, others clear)
-            float rocky = 0.004f + 0.03f * smoothstepf(0.45f, 0.9f, cl) * (0.5f + erosionAt(*this, (float)tx, (float)tz)) + 0.03f * bareAt(*this, (float)tx, (float)tz, (float)h);
-            float bush = 0.05f * smoothstepf(0.28f, 0.45f, veg) * smoothstepf(0.85f, 0.6f, veg) * (0.4f + 1.2f * cl);
+            float rocky = 0.008f + 0.03f * smoothstepf(0.45f, 0.9f, cl) * (0.5f + erosionAt(*this, (float)tx, (float)tz)) + 0.03f * bareAt(*this, (float)tx, (float)tz, (float)h);
+            float bush = 0.11f * smoothstepf(0.22f, 0.4f, veg) * smoothstepf(0.92f, 0.65f, veg) * (0.3f + 1.4f * vnoise(tx / 40.0f, tz / 40.0f, seed + 1647));
             float logp = 0.012f * smoothstepf(0.6f, 0.8f, veg);
             if (roll < rocky) {
                 uint8_t rock = rockAt(tx, h - 3, tz);
