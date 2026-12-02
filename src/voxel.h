@@ -87,6 +87,7 @@ struct Gen {
         float uplift;     // 0..1 mountain range strength (crest along the edge or the coastal range)
         float trench, rift, fault, volcanic, interior;  // 0..1 each
         bool continental;
+        float crust;      // 0 ocean floor .. 1 continental crust, on this plate here
     };
     Tect tect(float x, float z) const;
     float landBase(float x, float z) const;        // broad lowland level (below 0: ocean)

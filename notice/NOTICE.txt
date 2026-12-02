@@ -1,2 +1,2 @@
-LATEST: mountain and hill biomes (foothills, highland, alpine meadow, rocky peaks, snowy peaks) from a new biome table.
-Play: fly up into a big range and check the M map biome page.
+LATEST: plates reworked: a few great plates, continents ride inside plates (calm coasts with shelves), mountains/trenches/volcanoes only where a plate edge meets a coast or continents collide. Moisture now follows geography (wet coasts, dry interiors, rain shadows).
+Play: new world, fly high and look at the coastlines; M map tectonics page.

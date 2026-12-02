@@ -7,7 +7,7 @@
 
 #define GEN_KNOBS(K)                                                                                   \
     /* continents */                                                                                   \
-    K(cont_amp, 300.0f, 150.0f, 500.0f)        /* height swing of the coast noise */                  \
+    K(cont_amp, 220.0f, 150.0f, 500.0f)        /* height swing of the coast noise */                  \
     K(cont_bias, 0.47f, 0.40f, 0.60f)           /* higher = more sea */                                \
     K(cont_scale, 5000.0f, 2500.0f, 10000.0f)  /* coast/inland-sea noise size */                           \
     K(cont_warp, 4000.0f, 0.0f, 8000.0f)       /* how much coasts are bent out of round */            \
@@ -19,9 +19,12 @@
     /* tectonic plates */                                                                              \
     K(plate_scale, 11000.0f, 6000.0f, 20000.0f) /* plate size, blocks */                              \
     K(plate_size_var, 1.4f, 0.0f, 2.0f)        /* 0 = plates all alike, higher = some huge, some tiny */\
+    K(plate_great, 4.0f, 0.0f, 6.0f)          /* how far the rare great plates reach (in plate sizes) */\
+    K(plate_great_share, 0.05f, 0.0f, 0.2f)  /* share of plate seeds that are great plates */\
+    K(crust_scale, 3.0f, 1.0f, 6.0f)          /* continental crust patches, in continent-noise sizes */\
     K(plate_warp, 5000.0f, 0.0f, 9000.0f)      /* how much plate edges wander */                      \
-    K(plate_land, 0.56f, 0.3f, 0.7f)            /* share of plates that are continental */             \
-    K(plate_lift, 90.0f, 30.0f, 160.0f)        /* continental plates stand this far above oceanic */  \
+    K(plate_land, 0.72f, 0.3f, 0.9f)            /* share of plates that are continental */             \
+    K(plate_lift, 150.0f, 30.0f, 250.0f)        /* continental plates stand this far above oceanic */  \
     K(range_width, 2000.0f, 1000.0f, 4000.0f)  /* half width of a collision range */                  \
     K(coast_range, 1100.0f, 500.0f, 2000.0f)   /* coastal range distance inland over a subduction */  \
     K(trench_depth, 140.0f, 0.0f, 300.0f)      /* ocean trench off a subducting coast */              \
@@ -68,6 +71,7 @@
     K(temp_amp, 1.7f, 1.0f, 3.5f)                                                                      \
     K(moist_scale, 15200.0f, 6000.0f, 32000.0f)                                                          \
     K(moist_amp, 2.4f, 1.0f, 3.5f)                                                                     \
+    K(rain_geo, 1.0f, 0.0f, 1.5f)              /* 0 = moisture is pure noise, 1 = wet coasts, dry interiors, rain shadows */\
     K(clim_size_var, 1.0f, 0.0f, 1.0f)        /* 0 = climate zones all one size, 1 = some regions fine-grained */\
     K(temp_lapse, 900.0f, 500.0f, 1500.0f)     /* blocks of climb per unit of cooling */
 
