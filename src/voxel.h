@@ -54,6 +54,8 @@ struct Chunk {
     int mesh = -1;               // renderer mesh id (owned by mesh.cpp), -1 none: solid faces
     int meshOre = -1;            // ore faces only, for the spectator's ore view
     uint32_t oreQuads = 0;
+    int meshCave = -1;           // underground space as blocks, for the spectator's caves view
+    uint32_t caveQuads = 0;
     int meshCut = -1;            // plants and other cut-out sprites (drawn with a slower shader)
     void markDirty(int) { meshDirty = true; }  // (per section, should meshing ever go per section)
 };

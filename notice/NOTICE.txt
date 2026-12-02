@@ -14,7 +14,12 @@ NEW IN THIS BUILD: the world generation's next layers.
 - Ores in their proper rocks: coal seams in sandstone and slate, tin in granite, copper anywhere, iron outside
   granite and basalt. New blocks: granite, limestone, sandstone, slate, basalt, mud, dry grass, 4 ores.
 - Ore view: in spectator, F7 shows only the ores, each in a bright colour of its own against the night sky
-  (coal black, copper orange, tin silver-white, iron red). F7 again to leave.
+  (coal violet, copper orange, tin silver-white, iron red). F7 again to leave.
+- Caves view: in spectator, F8 shows only the space below sea level: open air underground as pale blocks and
+  water below the sea as blue blocks; everything else invisible. Caves show within 12 chunks of you. F8 to leave.
+- Your position (X Y Z) is shown under the clock, top right.
+- Biome borders blend over about 8 blocks (the two interleave) instead of a hard line.
+- Less land: about 54% of the map is now land (was about 65%), with lower lowlands and more sea.
 - Distant terrain is now coloured by biome (sand, snow, dry grass, forest canopy).
 
 Nothing from the old game is in this one. No old items, recipes, creatures, bosses, crystals or infinite water.

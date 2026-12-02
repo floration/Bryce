@@ -54,7 +54,7 @@ static const int PW = CS + 2, PH = SH + 2;  // padded grid: one cell all round
 static inline int pidx(int x, int y, int z) { return (y * PW + z) * PW + x; }
 
 static std::vector<uint8_t> T, OPQ, EMIT, SKY, BLK;
-static std::vector<TVertex> VS, VC, VO;  // solid faces, cut-out sprites, ore faces (the ore view)
+static std::vector<TVertex> VS, VC, VO, VK;  // solid faces, cut-out sprites, ore faces (ore view), cave faces (caves view)
 static std::vector<TVertex>* V = &VS;
 
 // One quad, packed 16 bytes a vertex (see TVertex). sky / blk: light 0..1; shade: face brightness.
@@ -208,6 +208,22 @@ static bool sectionHidden(Chunk& c, int s, Chunk* side[4]) {
     return true;
 }
 
+// The six faces of the block at grid (x, y, z), each where the neighbour isn't the same kind (for the caves
+// view, the same kind is the same block and also below the sea), at full light.
+static void cubeFaces(int x, int y, int z, int ox, int oy, int oz, uint8_t b, int tile) {
+    auto same = [&](int gx, int gy, int gz) {
+        if (T[pidx(gx, gy, gz)] != b) return false;
+        return isOre(b) || oy + gy < SEA;
+    };
+    float X = (float)(ox + x), Y = (float)(oy + y), Z = (float)(oz + z);
+    if (!same(x + 2, y, z + 1)) quad({X + 1, Y, Z}, {X + 1, Y + 1, Z}, {X + 1, Y + 1, Z + 1}, {X + 1, Y, Z + 1}, 1, 0, 0.6f, tile, 1, 1);
+    if (!same(x, y, z + 1)) quad({X, Y, Z + 1}, {X, Y + 1, Z + 1}, {X, Y + 1, Z}, {X, Y, Z}, 1, 0, 0.6f, tile, 1, 1);
+    if (!same(x + 1, y + 1, z + 1)) quad({X, Y + 1, Z}, {X, Y + 1, Z + 1}, {X + 1, Y + 1, Z + 1}, {X + 1, Y + 1, Z}, 1, 0, 1.0f, tile, 1, 1);
+    if (!same(x + 1, y - 1, z + 1)) quad({X, Y, Z + 1}, {X, Y, Z}, {X + 1, Y, Z}, {X + 1, Y, Z + 1}, 1, 0, 0.5f, tile, 1, 1);
+    if (!same(x + 1, y, z + 2)) quad({X + 1, Y, Z + 1}, {X + 1, Y + 1, Z + 1}, {X, Y + 1, Z + 1}, {X, Y, Z + 1}, 1, 0, 0.8f, tile, 1, 1);
+    if (!same(x + 1, y, z)) quad({X, Y, Z}, {X, Y + 1, Z}, {X + 1, Y + 1, Z}, {X + 1, Y, Z}, 1, 0, 0.8f, tile, 1, 1);
+}
+
 static bool g_keepLight = true;
 static bool g_deep = false;  // mesh the caves under this chunk too
 constexpr int DEEP_RING = 12;
@@ -261,21 +277,18 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     ChunkDraw::Sec rec;
     rec.s = s;
     greedy(ox, oy, oz, rec.at);
-    // ore faces for the ore view: every ore face that isn't against more ore, at full light
-    V = &VO;
+    // The ore view: every ore face that isn't against the same ore. The caves view: underground space as
+    // blocks, every face of open air (or water) below the sea that isn't against more of the same.
+    bool below = oy + 1 < SEA;
     for (int y = 1; y <= SH; y++)
         for (int z = 0; z < CS; z++)
             for (int x = 0; x < CS; x++) {
                 uint8_t b = T[pidx(x + 1, y, z + 1)];
-                if (!isOre(b)) continue;
-                float X = (float)(ox + x), Y = (float)(oy + y), Z = (float)(oz + z);
-                int tile = TX_XRAY_COAL + (b - B_COAL_ORE);
-                if (!isOre(T[pidx(x + 2, y, z + 1)])) quad({X + 1, Y, Z}, {X + 1, Y + 1, Z}, {X + 1, Y + 1, Z + 1}, {X + 1, Y, Z + 1}, 1, 0, 0.6f, tile, 1, 1);
-                if (!isOre(T[pidx(x, y, z + 1)])) quad({X, Y, Z + 1}, {X, Y + 1, Z + 1}, {X, Y + 1, Z}, {X, Y, Z}, 1, 0, 0.6f, tile, 1, 1);
-                if (!isOre(T[pidx(x + 1, y + 1, z + 1)])) quad({X, Y + 1, Z}, {X, Y + 1, Z + 1}, {X + 1, Y + 1, Z + 1}, {X + 1, Y + 1, Z}, 1, 0, 1.0f, tile, 1, 1);
-                if (!isOre(T[pidx(x + 1, y - 1, z + 1)])) quad({X, Y, Z + 1}, {X, Y, Z}, {X + 1, Y, Z}, {X + 1, Y, Z + 1}, 1, 0, 0.5f, tile, 1, 1);
-                if (!isOre(T[pidx(x + 1, y, z + 2)])) quad({X + 1, Y, Z + 1}, {X + 1, Y + 1, Z + 1}, {X, Y + 1, Z + 1}, {X, Y, Z + 1}, 1, 0, 0.8f, tile, 1, 1);
-                if (!isOre(T[pidx(x + 1, y, z)])) quad({X, Y, Z}, {X, Y + 1, Z}, {X + 1, Y + 1, Z}, {X + 1, Y, Z}, 1, 0, 0.8f, tile, 1, 1);
+                if (isOre(b)) { V = &VO; cubeFaces(x, y, z, ox, oy, oz, b, TX_XRAY_COAL + (b - B_COAL_ORE)); }
+                if (below && oy + y < SEA && (b == B_AIR || b == B_WATER)) {
+                    V = &VK;
+                    cubeFaces(x, y, z, ox, oy, oz, b, b == B_WATER ? TX_XRAY_WATER : TX_XRAY_CAVE);
+                }
             }
     V = &VS;
     rec.cut0 = (uint32_t)(VC.size() / 4);
@@ -365,7 +378,7 @@ static void buildChunk(Chunk& c) {
     d.water.clear();
     d.models.clear();
     d.minY = YMAX + 1; d.maxY = YMIN;
-    VS.clear(); VC.clear(); VO.clear(); V = &VS;
+    VS.clear(); VC.clear(); VO.clear(); VK.clear(); V = &VS;
     for (int s = 0; s < NSEC; s++) {
         // sections that aren't meshed: open air above the ground, solid below it, or one block throughout
         if (cand[s] && !sectionHidden(c, s, side)) { buildSection(c, s, nb, d); continue; }
@@ -382,6 +395,9 @@ static void buildChunk(Chunk& c) {
     if (c.meshOre >= 0) R.releaseTerrain(c.meshOre);
     c.meshOre = VO.empty() ? -1 : R.uploadTerrain(VO.data(), (uint32_t)VO.size());
     c.oreQuads = (uint32_t)(VO.size() / 4);
+    if (c.meshCave >= 0) R.releaseTerrain(c.meshCave);
+    c.meshCave = VK.empty() ? -1 : R.uploadTerrain(VK.data(), (uint32_t)VK.size());
+    c.caveQuads = (uint32_t)(VK.size() / 4);
     c.meshDirty = false;
 }
 
@@ -444,6 +460,7 @@ void freeAllMeshes() {
         if (kv.second->mesh >= 0) { R.releaseTerrain(kv.second->mesh); kv.second->mesh = -1; kv.second->meshDirty = true; }
         if (kv.second->meshCut >= 0) { R.releaseTerrain(kv.second->meshCut); kv.second->meshCut = -1; kv.second->meshDirty = true; }
         if (kv.second->meshOre >= 0) { R.releaseTerrain(kv.second->meshOre); kv.second->meshOre = -1; kv.second->meshDirty = true; }
+        if (kv.second->meshCave >= 0) { R.releaseTerrain(kv.second->meshCave); kv.second->meshCave = -1; kv.second->meshDirty = true; }
     }
     g_draw.clear();
 }
@@ -619,15 +636,16 @@ void collectChunkSlots(std::vector<TDraw>& out, std::vector<TDraw>& cut) {
     }
 }
 
-// The ore view: only ore faces, of every chunk in view (nothing hides them).
-void collectOreSlots(std::vector<TDraw>& out) {
+// The ore view (only ore faces) or the caves view (only underground space), of every chunk in view.
+void collectOreSlots(std::vector<TDraw>& out, bool caves) {
     Frustum F;
     F.fromVP(g_VP);
     for (auto& kv : g_draw) {
         Chunk* c = kv.second.c;
-        if (!c || c->meshOre < 0) continue;
+        int mesh = c ? (caves ? c->meshCave : c->meshOre) : -1;
+        if (mesh < 0) continue;
         v3 mn{(float)c->cx * CS, (float)kv.second.minY, (float)c->cz * CS}, mx{mn.x + CS, (float)kv.second.maxY + 2, mn.z + CS};
-        if (boxInFrustum(F, mn, mx)) out.push_back({c->meshOre, 0, c->oreQuads});
+        if (boxInFrustum(F, mn, mx)) out.push_back({mesh, 0, caves ? c->caveQuads : c->oreQuads});
     }
 }
 

@@ -54,8 +54,8 @@ static float riverHalfWidth(float z, uint32_t seed) { return 4.0f + 2.5f * vnois
 
 float Gen::landBase(float x, float z) const {
     // Continentalness: broad swells a few kilometres across; where they sink below 0 the sea comes in.
-    // Tuned for roughly 65-70% land over the starter region (terrain proposal).
-    float b = -6 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
+    // Tuned for a bit over half land (lowered from 65-70%: more sea, lower lowlands).
+    float b = -40 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
     if (b > 40) b = 40 + (b - 40) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     float d = std::sqrt(x * x + z * z);
     return lerpf(std::max(b, 34.0f), b, smoothstepf(600, 1600, d));  // the start is always well inland
@@ -133,6 +133,11 @@ static void climateAt(const Gen& g, float x, float z, float h, float& T, float& 
     T -= std::max(0.0f, h - 80) / 900.0f;
 }
 int Gen::biome(float x, float z, float h) const {
+    // Borders blend over about 8 blocks: each block reads the climate up to 4 blocks away in a random
+    // direction, so near a border the two biomes interleave instead of meeting on a hard line.
+    int xi = (int)std::floor(x), zi = (int)std::floor(z);
+    x += (rnd(xi, zi, seed + 221) - 0.5f) * 8.0f;
+    z += (rnd(xi, zi, seed + 223) - 0.5f) * 8.0f;
     float T, M;
     climateAt(*this, x, z, h, T, M);
     if (T < 0.13f) return BI_TUNDRA;

@@ -450,6 +450,11 @@ static void hud(float W_, float H_, float dt) {
     float tw = textW(tb, 15 * U);
     rect(W_ - tw - 22 * U, 9 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});  // readable over bright cloud
     text(W_ - tw - 14 * U, 14 * U, 15 * U, tb, A(C_PARCH, 0.95f));
+    // position (the block the feet are in)
+    snprintf(tb, sizeof tb, "X %d  Y %d  Z %d", (int)std::floor(PL.pos.x), (int)std::floor(PL.pos.y), (int)std::floor(PL.pos.z));
+    tw = textW(tb, 15 * U);
+    rect(W_ - tw - 22 * U, 38 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});
+    text(W_ - tw - 14 * U, 43 * U, 15 * U, tb, A(C_PARCH, 0.95f));
 }
 
 void drawUI(float dt) {
