@@ -35,7 +35,7 @@ static float riverHalfWidth(float z, uint32_t seed) { return 4.0f + 2.5f * vnois
 float Gen::landBase(float x, float z) const {
     // Continentalness: broad swells a few kilometres across; where they sink below 0 the sea comes in.
     // Tuned for roughly 65-70% land over the starter region (terrain proposal).
-    float b = 2 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
+    float b = -6 + (fbm(x / 1900.0f, z / 1900.0f, seed + 51, 3) - 0.5f) * 330;
     if (b > 40) b = 40 + (b - 40) * 0.25f;  // interiors are broad plains; relief comes from hills and ranges
     float d = std::sqrt(x * x + z * z);
     return lerpf(std::max(b, 34.0f), b, smoothstepf(600, 1600, d));  // the start is always well inland
@@ -57,7 +57,7 @@ static float upliftAt(const Gen& g, float x, float z) {
 static float reliefAt(const Gen& g, float x, float z, float base) {
     // ordinary uplands: rolling hills, up to ~100 over the lowland
     float hills = fbm(x / 300.0f, z / 300.0f, g.seed + 3, 3);
-    float r = std::max(0.0f, hills - 0.42f) * 220;
+    float r = std::max(0.0f, hills - 0.42f) * 480;  // uplands and foothills, +75..300
     // mountain belts: ridged noise (sharp crests, saddles for passes) where uplift is high
     float u = smoothstepf(0.54f, 0.7f, upliftAt(g, x, z));
     if (u > 0) {
@@ -66,9 +66,10 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         float wz = z + (fbm(x / 900.0f + 5.3f, z / 900.0f, g.seed + 72, 2) - 0.5f) * 800;
         float rid = 1 - std::fabs(2 * fbm(wx / 650.0f, wz / 650.0f, g.seed + 81, 4) - 1);
         rid = rid * rid;
-        float mount = u * rid * 330;                                                  // typical ranges +300..450
-        mount += smoothstepf(0.74f, 0.84f, upliftAt(g, x, z)) * rid * rid * 200;     // rare great summits
+        float mount = u * rid * 640;                                                  // ranges +300..550, large ones to +750
+        mount += smoothstepf(0.74f, 0.84f, upliftAt(g, x, z)) * rid * rid * 330;     // rare great summits, +800..930
         r += mount;
+        if (r > 860) r = 860 + (r - 860) * 0.35f;  // keep summits under about +930, with room to build above
     }
     // terrain variation: occasional rocky knobs
     float knob = vnoise(x / 70.0f, z / 70.0f, g.seed + 91);
@@ -140,7 +141,7 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     int s = g.surface(t.x, t.z);
     t.base = s + 1;
     if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
-    if (s > 230 + (int)((h & 15) * 2)) t.ok = false;                       // treeline
+    if (s > 380 + (int)((h & 15) * 2)) t.ok = false;                       // treeline
     float d = std::fabs(t.x - g.riverX((float)t.z));
     if (d < riverHalfWidth((float)t.z, g.seed) + 3) t.ok = false;
     return t;
@@ -171,7 +172,7 @@ void Gen::column(Chunk& c) const {
                 top = sub = vnoise(wx / 8.0f, wz / 8.0f, seed + 17) < 0.35f ? B_GRAVEL : B_SAND;
             } else if (slope >= 3) {
                 top = sub = B_STONE;
-            } else if (h > 260 + (int)(rnd(wx, wz, seed + 29) * 16)) {
+            } else if (h > 430 + (int)(rnd(wx, wz, seed + 29) * 24)) {
                 top = B_SNOW; sub = B_STONE;  // high tops
             } else {
                 top = B_GRASS; sub = B_DIRT;

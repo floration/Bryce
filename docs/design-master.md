@@ -1,10 +1,1140 @@
-# Bryce · Bottom-up day-by-day completion estimate
+# Bryce · Master design and implementation handoff
 
-**Typical first clear in this model is day 680, or about 272 running hours on a 24-minute world clock.** The last required player input is on **day 552**, about **220 hours** in. After that, the factory takes about **51 running hours** to establish itself and demonstrate repeatable independent replication. The earlier 150-day outline used a fixed end date. This estimate starts with game actions and takes the date the schedule produces.
+Build Bryce from a clean repository as a first-person industrial survival game. Start with a desktop clay-to-pot loop, then work through the greenfield milestones in this document. The [interactive clay-to-pot reference](https://chatgpt.com/library?file_id=libfile_2d04ebf6ee9481919e929afec6cf036a&account_id=personal) is the companion for the first playable build.
+
+| Decision | Current design |
+|---|---|
+| Clock and opening | 24 unpaused minutes per world day. Provide reachable first-night cover. Target first protected sleep on night 2 or 3. |
+| World | Y −3071 to +1024 inclusive, with Y 0 as the top ocean block. Build sparse sections, coherent continental geology, layered caves, and navigable freight corridors. |
+| Technology | Fifteen stages. Notebook experiments and observable production qualify new recipes. Advanced AI, the quantum lab, specialty refining, and experimental physics support the final mission. |
+| Stage 14 | The player places and starts one factory seed. It supplies itself from the land and bootstraps an independent descendant. The descendant deploys the next seed. Stage 14 passes when that seed starts commissioning with zero player interventions across the full proof. |
+| Stage 15 | Deliver a seed by FTL to a planet in another star system. Award victory when the seed uses local power to make the first verified usable batch from a locally extracted feedstock. |
+| Estimated duration | The bottom-up baseline puts Stage 14 at day 680, about 272 running hours. Stage 15 has yet to be timed. The historical 150-day outline is retained for reference. |
+| Visual direction | Provisional 16×16 textures and reusable UI for the native prototype. The final visual style is open. |
+
+## Contents
+
+1. [Game design and implementation handoff](#implementation-handoff)
+2. [World generation, materials, and winter](#world-generation-and-winter)
+3. [Ore generation, wells, and the deep world](#ore-and-fluid-extraction)
+4. [Terrain, volcanoes, glass, and transport](#terrain-and-transport)
+5. [Raw materials by stage](#raw-materials)
+6. [Worldgen resource catalog](#worldgen-resource-catalog)
+7. [Farming and ecology](#farming-and-ecology)
+8. [Bottom-up pacing model through Stage 14](#stage-14-pacing)
+9. [Historical 150-day playthrough](#historical-150-day-outline)
+
+[First playable](#first-native-increment) · [Technology tree](#campaign-progression) · [Survival and wildlife](#survival-and-wildlife) · [Replication proof](#stage-14-proof) · [FTL finale](#stage-15-victory) · [Build order](#greenfield-build-order) · [Voxel performance](#voxel-performance) · [Validation](#playable-build-validation)
+
+Use the implementation handoff for campaign gates and build order. The specialist sections define world and content systems. Treat numerical bands, rates, and rosters marked as proposals as playtest inputs. The last two sections preserve task costs and earlier scheduling assumptions for pacing work.
+
+<a id="implementation-handoff"></a>
+
+## Game design and implementation handoff
+
+### Start here
+
+Build Bryce as a new desktop game from a clean repository. Implement the industrial survival campaign and the playable pottery loop described here. Bryce starts with a first-person walk along a riverbank. The campaign ends when the player sends a factory seed aboard a faster-than-light ship to another star system and the seed starts productive work from the resources of a new planet. The autonomous factory makes it possible to industrialize a world from one shipload of equipment. Over that span the player builds physical tools, learns which materials work, establishes a homestead, and turns workshops into factories. Familiar voxel controls are a good starting point. The world, materials, art, and progression should have their own identity.
+
+**Your first playable deliverable is a desktop clay-to-pot loop.** Open the companion [Bryce-Clay-to-Pot.html](https://chatgpt.com/library?file_id=libfile_2d04ebf6ee9481919e929afec6cf036a&account_id=personal) in a browser to play the reference and intentionally run a failed trial. Use it to judge the number of actions, parallel jobs, feedback, and the move from one piece to a batch. The web UI, durations, starting inventory, and abstract “Gather wood” and “Dig clay” buttons are prototype choices. Translate those actions into Bryce's real terrain, world props, inventory, and controls. The browser reference provides the interaction and feedback to reproduce in the desktop game.
+
+Start with the greenfield bootstrap and increment A below. Use provisional 16×16 block textures and reusable UI while the art direction is open. Verify the desktop executable on Windows when available. Keep the pottery state and inventory-transfer tests runnable without a window or GPU.
+
+### Decisions to carry into implementation
+
+- Single-player procedural voxel survival and industry is the primary campaign. There are 15 capability stages. The 150-hour sketch is an archived pacing exercise. The later 124-package model estimates completion of Stage 14 at about 272 running hours, with the first seed deployment around 220 hours. It uses the 24-minute world day and a real-time upkeep assumption. Stage 15 adds advanced research, shipbuilding, and interstellar deployment and has yet to be estimated. Winter, travel and freight, inventory limits, and detailed endgame recipes still need calibration.
+- Technology uses physical materials and mechanisms. The setting stays grounded through terrestrial industry and autonomous construction. Late speculative technology includes industrial fusion and an explicitly fictional FTL drive. The destination is another planet in the same physical setting. Wildlife can be heightened, including unusually large spiders.
+- Players learn by putting a field notebook and samples on a table, testing a plausible use, and recording what works. Early ruins can show elementary construction or techniques. Later structures hold landmarks, shelter, site clues, or visible geology. Never grant advanced recipes or finished machines as exploration loot.
+- Death drops every carried and equipped item, including bags and any papers the player is carrying. Respawn at the active spawnpoint or at world spawn if unset. The items stay together in a persistent, recoverable pile. Home copies of research survive because they are physical items at home.
+- Hunger is replenished by food. Water, thermal exposure, salt, vitamins, and air quality matter. Aim for first sleep on night two or three after a dry bedroll, cover, and a working hearth are possible.
+- Break multiblocks into their actual parts and rebuild at the new location. Nearby machines use full simulation. Distant working networks can use rate-based production with the same stock, capacities, orders, and failure conditions.
+- The player assembles, places, and starts one portable factory seed kit. From that point it surveys, chooses sites, sources inputs, makes its own construction equipment and controllers, installs power and communications, and expands without player intervention. Optional pause, boundaries, and diagnostics are available after startup. The world stays playable after the win.
+
+### Design packet
+
+Start with the handoff and the pottery reference. Use the detailed documents when implementing their corresponding systems. The current world rules and victory condition are in this handoff. Numeric height bands, spawn ranges and production times remain tuning values where the referenced documents say so.
+
+| Reference | When to use it |
+|---|---|
+| [Bryce-Clay-to-Pot.html](https://chatgpt.com/library?file_id=libfile_2d04ebf6ee9481919e929afec6cf036a&account_id=personal) | First playable loop and expected inventory, testing, and recipe behavior. |
+| [Bryce-World-Generation-and-Winter.md](#world-generation-and-winter) | Terrain, climate, soil, caves, elevated waters, winter, and starter-region validation. |
+| [Bryce-Ore-Generation-and-Fluid-Extraction.md](#ore-and-fluid-extraction) | Detailed deposit shapes, depths, rarity, wells, injection and return streams, and local volcanic systems. |
+| [Bryce-Terrain-Volcanoes-and-Transport-Proposal.md](#terrain-and-transport) | Continental terrain and travel options, glass tiers, volcanic materials, and vehicle progression. These are design proposals for playtesting. |
+| [Bryce-Bottom-Up-Day-by-Day.md](#stage-14-pacing) | Bottom-up estimate through the Stage 14 proof using the 24-minute day. Includes the full task ledger and upkeep sensitivity. |
+| [Bryce-Raw-Materials-Ledger.md](#raw-materials) | Required and optional feedstocks for all 15 stages. |
+| [Bryce-Worldgen-Resource-Catalog.md](#worldgen-resource-catalog) | What each resource is, where to look, and what processes it supports. |
+| [Bryce-Farming-and-Ecology.md](#farming-and-ecology) | Crops, soil, animals, fish, insects, trees, and agricultural automation. |
+| [Bryce-150-Day-Playthrough.md](#historical-150-day-outline) | Archived pacing exercise with earlier day and endpoint assumptions. |
+
+The linked sections provide the materials, resource catalog, and farming specifications. The world and ore specifications give the detailed depth, climate, and extraction rules.
+
+### Greenfield foundation
+
+Build a new first-person desktop executable. Treat the prior prototype as a behavioral reference. Choose a small toolchain before starting. A practical default is C++20 and CMake, a cross-platform window/input library, and a Vulkan renderer. Use a separate simulation library with a headless executable exercising the same code as the game. The selected rendering backend, sound integration, and asset packaging are implementation choices.
+
+Start with a reproducible build, one desktop application target, one headless test target, a local launch command, and a versioned save directory. Set up automated builds and a smoke path that opens a world, ticks it, then exits. Keep saves for tests and manual development separate. Develop against a small deterministic scene and an independently generated starter valley.
+
+**Agree on the first contracts before parallel implementation.**
+- Define coordinate and section keys, block and item IDs, terrain query and edit operations, and save version and seed identity. Use inclusive Y −3071 to +1024, with Y 0 as the top ocean block. Allocate sparse sections.
+- Define a fixed simulation tick with an explicit day clock. The simulation owns inventory, player actions, recipe jobs, world edits and job completion. The renderer and UI show state and submit commands.
+- Define a block and material registry, item stacks, inventory transfer rules, and the first station and notebook data formats. Start with the handful of items and recipes needed for pottery.
+- Agree on generated-region inputs, editable voxel outputs, and stable IDs. Use that same contract with a deterministic hand-built test scene and a generated valley. Include a debug overlay or export to inspect regions, sections, and job state.
+
+<a id="first-native-increment"></a>
+
+### First native increment · one pot and a repeatable batch
+
+1. Seed a reachable bank with mineable clay for the test world. Collect wood and clay through normal play. Make a study surface, bench, drying rack, and rough stone-and-clay kiln placeable from starter materials. The kiln must work before the player has fired bricks, metal tools, or charcoal. Provide the starter notebook and enough blank paper for a wall copy and a book, whether through starting supplies or an early craft. A separate quick-start fixture can supply the stations for shorter test runs.
+2. Put a field notebook and a clay sample on the table. **Study** quickly adds a unique clay page and returns the items. If inventory is full, leave the items safely in the table. The page records visible properties and suggests pots, bricks, and kiln lining. Studying again can reopen the entry. It costs no sample and never grants a finished recipe.
+3. Shape one pot from one unit of clay. Put it on a rack to dry. Make dryness visible in the world and at the station, and keep the elapsed state when you leave or reload. Load a pot, add fuel, select steady or hard firing, and open the kiln after the cycle. The player can do other work while it runs.
+4. Permit bad experiments. A damp pot or excessive early firing gives a crack or uneven-heat cue and yields shards with a reason. A fully dried pot with steady heat produces an intact vessel. These are simplified game states. The first build needs readable feedback more than a simulated heat curve.
+5. An intact pot must hold water to confirm it. Record the sample, drying condition, firing choice, and result when the player makes that observation. Allow an experienced player to carry out the physical process before studying clay. A player can make and use a working pot without a notebook. Preserve enough information with the result to let them record the method later, including after a reload.
+6. Copy the verified note onto a page, pin it beside the kiln, and open it in-world. Bind a book with the clay observation and confirmed recipe, generate a table of contents, and place the book in the workshop. Keep the copied information fixed as of writing. In the full version, loose pages can copy any entry and books can select multiple entries.
+7. Make a simple former and use it to shape three pots at once after working out a repeatable method. The repeat action requires a verified entry in the notebook or a verified copy at the station. Reading a copy gives access to the repeat action there. Copying it into the notebook makes it portable. Existing gear, fuel, capacity, and drying conditions still apply to the batch.
+
+**Completion check.** From a fresh test save, harvest clay, study it with no net sample loss, intentionally crack one pot, successfully fire and water-test a second, copy and pin the verified method, bind a book, and make a batch. Reload between drying and firing and again before unloading. Count clay, wood, surviving pots, shards, and paper to verify every input and output, including when inventory is full or the kiln is dismantled. Return after traveling outside loaded range. The job can mature while away, and the output appears exactly once. Confirm that a knowledgeable player can craft pottery without opening the study UI. Verify that an on-site written copy enables the repeat action after a death drops the notebook. Report the native hands-on check and the smoke result independently.
+
+**Prototype values.** One clay per pot, one wood per firing, three pots in a batch, 12 real seconds to dry, and 12 seconds for steady firing in the browser. These make it fast to test the experience. Choose native durations using overlapping work and the length of a game day. Bricks and kiln lining are observations in the reference. Pottery is the only complete craft route in it.
+
+### Research, notebooks, and knowledge ownership
+
+Represent an observation, hypothesis, trial result, and verified method as distinct entries, with stable keys and clear player-readable text. Observation keys identify a material family or a meaningful variant. Trial records include input, station, method parameters, result, and any measured properties that help the player act. Repeated identical results can increment a count. A book or wall page carries an ordered copy or an immutable reference to the exact recorded revisions, independent of later edits or death.
+
+Study materials once for practical uses. Additional studies matter for unknown ores, unfamiliar species, unusual samples, or new instruments. Basic tools expose basic traits. A hand lens helps inspect grain, a streak plate and assay distinguish ores, a meter lets you study electrical behavior, and computers help compare and test models. Show plausible next experiments in the notebook. Physical equipment and usable inputs are what constrain manual experimentation. A tested and recorded process enables a shorthand for repetition and later machine programming. This approach avoids forcing a returning player to rediscover the order of familiar crafting inputs by clicking every material.
+
+Study can cover plants, mushrooms and wildlife clues at a game-design level, in addition to stone, clays, metals, coatings, fuels, and electrical components. Outputs can suggest fiber, food, fuel, dye, mulch, ore recovery, or a processing test. Support a penciled local map and player annotations. Early maps and ruins can point toward useful starter sites, and the player can find later surveys or physical traces without obtaining technology from them. Build one notebook platform shared by research, cartography, construction notes, and later instrumentation.
+
+#### Canvas walls
+
+Build a wall-sized surface from joined framed paper or canvas panels. Treat a joined run as one canvas so strokes, maps, and text can span panel seams. A small slate or paper panel can establish the interaction early. Larger surfaces give a workshop space for a regional map, its current work, and several recipes side by side.
+
+- **Draw and write by hand.** Let players step close and scribble with charcoal or ink, type a label, draw lines and arrows, erase, and undo. Freehand marks can go directly on top of a map or printed finding. Keep annotation strokes and text separate from the object they annotate so a map can be refreshed without losing the marks.
+- **Print from the journal.** At the notebook, map, or worktable, select a known finding, map extent, biome entry, tested recipe, or sketch and choose **Print to canvas**. Drop it at a position and choose its size. For the early game this is transferring a written or traced copy onto the wall. A mechanical or powered printer can automate the same action later if it has a useful production role.
+- **Show the evidence.** An ore guide sheet can describe likely host rock, typical depth, and prospecting clues already recorded. A survey map can mark actual sampled or confirmed sites, give a date or revision, and show unconfirmed prospects differently. The map can print a local district or the discovered portion of the world. Unmapped areas stay blank. Verified recipes can show inputs, outputs, tools, and the method version. Biome sheets can include recorded species and resources.
+- **Keep the result in the world.** At a distance the wall is a visible workshop object. Up close, an inspect view makes small text and details readable. Save the contents with the wall. Printed findings are deliberate snapshots. Refresh one section when you return with new information. Retain freehand annotations linked to world coordinates when an updated map changes scale or bounds, and let the player move or erase their own notes.
+- **First implementation.** Start with a flat multi-panel canvas, freehand strokes and labels, one verified recipe print, and one explored map excerpt. The initial pottery loop can still post a single paper recipe. Store readable strokes, labels, and placed entries as canvas data. Only repaint dirty sections for display. Verify that a stroke crosses a seam, a map refresh keeps player marks, and the wall's contents survive a save and reload.
+
+#### Wall screens
+
+Computing introduces a small readout. Mature electronics add powered display panels that join into one wall screen. Use the same canvas layout and annotation tools so a wall map, handwritten labels, and verified recipes can carry forward into the digital version. The player chooses which parts show reference copies and which show live information.
+
+Use displays for explored maps, survey findings, train positions, power, stockpiles, machinery faults, and autonomous expansion. Each live view reads from connected instruments or telemetry the player has access to. Show the last update and mark a feed stale when its link drops. Power loss blanks the screen and preserves the saved layout and annotations. On restart, the display reconnects and refreshes available feeds. Reading a display is optional for factory operation.
+
+Start with one wall screen that opens a saved canvas layout beside one working power or freight feed. Verify that the panels join without seams, separate signals update independently, and a disconnect preserves the layout and labels.
+
+<a id="campaign-progression"></a>
+
+### Campaign progression
+
+Stage order describes the normal capability path. Optional branches and successful alternative implementations can overlap. Validate capabilities through working equipment or observable results. Ship no manual item turn-in ladder. There should be something useful to make or improve during each stage. Before implementing a stage, trace each mandatory input to at least one source and processing route reachable with the previous capabilities. Pay special attention to the first refractory lining, first steel tooling, first dynamo, and first tube vacuum pump.
+
+| Stage | What the player builds | Demonstration that the stage works |
+|---|---|---|
+| **1. Stone Age** | Flint or chert tools, hafting, tinder, hand gathering, quick shelter, small fire, field notebook, sample table. | Make a durable hand tool and establish a fire near water. |
+| **2. Homestead** | Dry bedroll, roof and hearth, canteen or basic carrier, storage, simple workbench, handcart, seed plot or another early food source. | First sleep around night two or three. Can safely eat, drink, store materials, and restart the fire. Avoid a required wait for the first crop or hatch. |
+| **3. Pottery and Fuel** | Drying rack, camp kiln, charcoal mound or retort, clay vessels, simple molds, mortar and refractory parts. | Make useful fired pottery and a fuel supply strong enough to support early metal work. |
+| **4. Copper and Bronze** | Prospecting tools, small smelter, crucible, casting, copper stock, a workable tin source and bronze bushings or fittings. | Source metal, cast a useful part, and fit a durable bushing or bearing. |
+| **5. Mechanical Power** | Wind or water prime mover, shafts, gear ratios, belts, clutch, sawmill or gristmill, powered crusher, pump or hoist; cart handling. | Drive a machine under load and switch or distribute mechanical power. |
+| **6. Ironworks** | Iron prospect, bloomery and bellows, hammer, forge and simple steel route, minecart, rail and drainage as needed. | Sustain iron and common steel output and use it to improve production equipment. |
+| **7. Precision Machining** | Lathe, tooling, gauges, durable bearings, pumps, valves, shaft seals and repeatable plate or tubing work. | Make repeatable interchangeable parts that let a machine assemble or run reliably. |
+| **8. Steam** | Boiler, treated feedwater, valves, piston engine, fuel supply, pressure and stop controls, condensate as scale justifies. | Run a steam-driven machine and stop or restart it safely using game controls. |
+| **9. Local DC** | Wire drawing, windings, insulation, dynamo, short DC distribution, motor drives, brush or switchgear parts, local conveyors. | Retrofit a mechanical machine to a motor and operate it from a working local circuit. |
+| **10. AC and Electrical Control** | Alternator, transformer, distribution, protection, relays, remote pump/line, optional stationary storage and fuel generation. | Feed and protect a separate site and have it run unattended within set limits. |
+| **11. Electronics** | Vacuum pump, tube bench, tube materials and passives, sensor circuits, test rack, small logic units. | A working circuit makes a control decision using a measured signal. |
+| **12. Computing** | Tube computer, paper tape, storage and human-readable output, telemetry, simulation, first fixed gantry, dispatch. | Run a measured process or test scenario automatically, and use readings to improve it. |
+| **13. Chips and Automated Construction** | Silicon and chemicals supply, wafer and fab steps, packaging, compact controllers, construction gantry or mobile rig, rail dispatch. | Manufacture controller stock and use a construction system to commission a site the player selects. |
+| **14. Self-Replicating Industry** | Data center, training and field trials, bootstrap kit, autonomous prospecting, extraction, refining, electronics, construction, maintenance, and freight. | Place one kit and start it. The seed builds a complete industrial network from local resources, manufactures and deploys a replacement seed from its own output, and that descendant independently repeats the cycle. |
+| **15. Interstellar Seed Mission** | Physics institute and test stand, quantum laboratory, advanced AI training and validation, rare-earth refinery, cryogenic infrastructure, shipyard, FTL drive, and seed delivery hardware. | Qualify the drive and interstellar controller. Build and launch a ship carrying a factory-made seed. Deliver it to a different star system and verify that it produces its first independent batch from local materials. |
+
+Support mechanical or electrified wind and hydro, small steam through utility turbines, diesel, pipeline gas, optional LNG terminals, combined-cycle plants, biomass, biogas, biodiesel, PV, storage, and late optional fission or speculative fusion. A modest required route can use conventional grid and fuel options. Abstract specialized plant internals into game resources and operating states. Treat waterworks, ventilation, ash and tailings, depots, scheduled freight, and maintenance spares as real supporting infrastructure. Make distant bulk sources cheaper per unit but more work to connect.
+
+<a id="survival-and-wildlife"></a>
+
+### World, ecology, and survival
+
+Use the [world generation and winter specification](#world-generation-and-winter) for starting-valley validation, the Y −3071 to +1024 vertical bounds, underground cave environments, elevated lake basins, material families, and detailed winter behavior. Y 0 is the top ocean block. Use sparse sections and a 12-bit biased Y value where compact storage is appropriate. The deep mining path starts with survey cores and uses powered borers, material hoists, and rideable lifts. Keep each first required ore reachable with the equipment available before the next tier.
+
+Guarantee reachable starting water, food, wood and fiber, knappable rock, and a starter clay site. Avoid seed-dependent shortcuts or traps in required early ores. Make veins and grade vary by geology. Generate outcrops and clues with each body and use stable IDs. Survey hand samples and surface signs first. Add cores, maps of grade, historical measurements, instrumented surveys, and telemetry as the tools support them. Starter pockets are worth hand work. Later bulk deposits justify crushers, wash plants, yards, rail, and tailings. Flooding, cold, bad air, mountain passes, and resource distance should alter viable plans.
+
+Use a 24-minute world day and begin with enough growing time to establish a homestead. Winter affects crop growth and frost damage, hardens frozen dirt, cools the exposed player, and accelerates wear and breakdown risk when exposed machinery operates cold and unwarmed. Use local conditions to tell an outdoor site, an unheated shelter, and a warmed enclosure apart. Apply the same cold wear to autonomous sites and advance it during distant simulation. Use local environmental conditions for individual survival needs. Spawn with ordinary starter materials in reach so the player can recover after a setback.
+
+Forestry begins with logs and branches from ordinary felling. Let players deliberately collect deadfall sticks, bark, leaf litter, resin, sap, nuts, seeds, fruit, cuttings, or flexible rods. Match the extra harvest to the species and action. Pine resin, maple sap, and optional rubber latex have separate uses. Rare honeybee colonies live in old hollow trees. Managed forestry can use replanting, coppice, and selected old trees for habitat. Late sawmills and forestry rigs should still depend on local regrowth. The ecology appendix supplies tree, animal, fish, insect, and crop coverage. Use wheat, chickens, berry shrubs, oak, and pine as the starting ecology set. Add carp and an apiary as the related systems become playable. Make wildlife cues readable: spiders defend a site, social insects defend nests, cats stalk, birds raid crops, and wolves or bears can pressure exposed homesteads. Keep the survival route viable with building design and land-use choices.
+
+**Inventory proposals.** Begin with eight hotbar and 16 pack slots, then offer 32 and 40 total carried slots through better bags, with equipment positions separate. Stack small seeds and fasteners to 64, planks, bricks, stone, charcoal, ingots and common parts to 32, large logs, loose ore and grain sacks to 16, fresh food to eight, filled jars to four, and tools, buckets, equipment and machines to one. Consider local workstation storage, crates and carts before a personal weight meter. Replacement heads and handles keep tool wear distinct without requiring full replacement. Preserve surplus when adapting old saves with a bigger hotbar.
+
+#### Wildlife populations and encounters
+
+Generate wildlife from habitat at the region scale. Store a persistent population or group record with a home range, age or count, seasonal movement, recent disturbance, and links to feeding, water, nesting, and cover. Biome and temperature set candidate species. Local water, vegetation, prey, and shelter determine whether a population can establish. Reproduction and movement from a connected habitat replenish hunted areas with a delay. Keep separate budgets for ambient creatures, resident wildlife, and managed stock.
+
+- **Instantiate animals from their existing group.** Simulate nearby animals individually. At distance, update group activities, births, losses, migration, and domestic needs in coarse steps. Allocate individuals once from the recorded group. Unloading, death, or reload preserves those counts and state. Hunting, trapping, or taming transfers an animal out of the wild population into a harvest or managed pen. Fish use a connected-water stock. Ambient insects can remain lightweight unless they represent a colony or another interacting resource.
+- **Give animals reasons to move.** Herds forage and seek water. Wolves may patrol connected forest or ridge territory. Bears can investigate exposed food or waste if their range reaches a homestead. Large spiders occupy suitable caves or nest sites. Birds raid exposed crops and social insects defend their nests. Set activity windows by species. Dusk or darkness can increase activity for some predators while keeping encounters tied to their territories.
+- **Create encounters through movement.** When loading nearby wildlife, use habitat points away from immediate player reach and obvious sightlines. Animals that approach the player, livestock, or a base do so through movement. Assign dens, nests and herds to real world positions. Avoid instant respawns at kill sites, inside closed structures, or next to the player when a threat becomes active. Give readable warning where appropriate with tracks, noises, disturbance, or a visible animal.
+- **Validate the starter watershed.** Guarantee at least one reachable early food source and suitable early passive habitat. One small chicken group near a meadow or woodland edge is sufficient for the starter ecology route. A starter valley may border one wolf territory. Keep the shortest route between spawn, water, cover, and the first raw materials outside the den or most active hunting corridor. Place first-night cover within reach at the 24-minute clock. Doors, fencing, stored food, and covered waste can limit approaches naturally.
+- **Respect die-and-recover and progression.** A predator may stay in its territory while the player's items remain recoverable. Keep the basic water and replacement-tool loop viable from spawn. Manufactured lighting and late monitors should help observe wildlife without becoming universal spawn controls. The day-night cycle changes where and when animals meet the player. The player can plan around tracks, season, terrain, and shelter.
+
+**Candidate wildlife after the starter slice.** Foxes and rats can test coop and food-store defenses. Wild boar and migrating herds can use existing animal behaviors. Beavers, bats, warm-water crocodiles, crabs, and other regional options can add habitat and travel encounters. For deep caves, try a vibration-sensitive centipede or a flooded-cavern salamander only where the cave can support it. A ridge eagle or solitary snow leopard can give exposed alpine routes a distinct encounter. These are roster options. Select and test one behavior at a time.
+
+#### Survival balance on a 24-minute day
+
+These are first-pass gameplay values to measure. Use unpaused simulation time. Keep ordinary walking, crafting, eating, and travel viable with food and water carried from an established base.
+
+| Need | First-pass timing | Recovery and consequences |
+|---|---|---|
+| Hunger | 0–100. Use about **2 points per real minute** of normal activity and test more drain during heavy work or sustained cold. A normal meal restores about **50 points**, enough to cover roughly 24 minutes of normal hunger drain. Expect roughly one substantial meal per day plus occasional snacks or a second meal on harder days. | At low hunger, reduce stamina recovery first. At empty, allow a short grace window before attrition. Reward better meals and carryable rations with longer productive shifts. |
+| Thirst | 0–100. Use about **4 points per real minute** in normal active conditions. A normal drink restores about **50 points**, so two drinks cover roughly a normal day. Aim for roughly **two drinks per normal day**, with higher demand during sustained digging, heat or sprinting. A refillable carrier can hold more than one drink. | Show thirst early, then reduced stamina or work pace, then attrition if empty persists. Early sources and stored drink should be distinguishable in the UI. A reliable home supply and packed water should reduce time spent on refills. |
+| Air | A local hazard from smoke, poor mine ventilation, or process fumes. A working hearth and normal shallow cut can have good air if they have a usable opening. Use room, shaft, and ventilation connections so doors, shafts and fans affect the correct places. | Show smoke, coughing, dust or hazard cues before damage. Brief exposure should allow retreat. As a tuning trial, clearly warn within seconds, and give roughly **30–90 seconds** in a genuinely hazardous pocket before severe effects depending on grade. Leaving restores the breathing state. Underwater breath can use its own fast contextual indicator. |
+| Temperature | Track personal exposure over the span of a trip. Combine local air, wind, wet clothing, insulation, exertion, and available radiant or room heat. Tune so fast weather transitions show a warning before significant loss. | Warm clothing and sheltered routes extend safe work. A heated shelter restores warmth. Cold or heat first slows work or raises food and water needs. Severe exposure takes sustained neglect. Use the same local weather inputs that affect crops and machines while keeping player exposure separate from machinery wear. |
+| Vitamins and diet | Use a **rolling 5–7 world-day** diet score across staples, protein-rich foods, and produce or forage. Preserve calories and food variety as distinct benefits. Aggregate it into a readable nutrition state. | A narrow diet slowly reduces recovery or work endurance. A diverse diet built from early forage and later farm foods restores it. Ordinary healthy living should cover it through food choices without a pill or daily checklist. |
+| Salt | Track salt as a slower diet or exposure condition. Target **several days** of hard hot work or consistently poor diet before deficiency matters. At moderate activity, ordinary meals cover the requirement. | Salted provisions or varied meals restore the condition. Show a specific hint when it affects work. Preserve thirst as its own need. |
+
+Show hunger and thirst in the regular HUD. Surface **air and temperature in context** during exposure. Put vitamins and salt in the nutrition details and show a warning when a trend matters. Present food, water and environmental warnings in stages. Avoid stacking several simultaneous penalties so sharply that the player loses the means to recover. Later storage, irrigation, water distribution and ventilation reduce chores. They preserve the usefulness of preparation and well-planned sites.
+
+Test the first three nights on several seeds, including a late search for cover. Check an ordinary home day, a long hot mine shift, a winter trip, a smoky shelter, a ventilated and unventilated shaft, and a week on a narrow diet. Record how much real time the player spends on needs and what warning they see before serious consequences. Revisit the campaign pacing assumptions once these hazards and upkeep loops can be measured.
+
+#### Terrain-to-industry connections
+
+Generate continental shape, uplifts and ridges, erosion, watersheds, climate and host geology together so a pass, river crossing, mine and harbor make sense on the same map. Give the starting continent enough viable resources to complete the campaign. Generate elevated freshwater and saline basins, mushroom and ice caves, large geodes, and localized lava lakes and underground pools. Depth broadens resource options after boring, hoists and rideable lifts. First required ores remain accessible with the earlier technology.
+
+Use four fluid-extraction jobs with shared reservoir stock. Drain mines, pump native oil or brine, flood compatible oil fields with water, and use solution wells on compatible deposits. A downstream chemical works handles chemical production. Basalt and other volcanic rock can serve as local stone and aggregate, while obsidian is a brittle tool or decoration option. The glass line progresses from panes and vessels through heat-resistant and tube glass to optics and fiber.
+
+A starting transport sequence is footpaths, handcarts and small boats, optional horses and draft wagons, minecarts and hoists, then powered rail, trucks and lifts. Gliders give high ground a scouting and light-cargo use. Cargo ships serve distant coasts. Mature dispatch moves bulk goods across routes and reports positions and failures to wall displays. Use the terrain proposal to choose which modes each location actually needs.
+
+### Multiblocks, network simulation, and recovery
+
+Use oriented footprints and clear ports for inputs, outputs, mechanical power, electrical, gases or liquids, and control as needed. Preview assembly validity and missing parts. Make backward compatibility a design goal: the hand-fed crusher can take a chute and a power retrofit. Runtime data belongs to the machine identity at its anchor. Component blocks always stay physical. On teardown, stop work, reconcile reserved inputs and outputs once, return parts and contents to the relevant blocks or world drops, and require drainage to preserve fluids. Keep this safe under repeated inputs and chunk-border changes.
+
+Local detailed ticks and distant production advance the same authoritative state in disjoint time ranges. Distant simulation should advance to relevant events such as a fuel shortage, storage limit, shipment arrival, fault, or repair as needed to preserve throughput and inventories. Use average rates only within valid operating intervals. Start with bounded buffers and one delivery route before larger grids. Persist inventories, reservations, fractional carry for rate rounding, shipment ownership and ETAs, timestamps or simulation ticks, run state, and stop causes. Weather or a broken connection only affects the times and sites where it actually applies. For the first native implementation, advance jobs only while world time runs. A loaded save resumes from its saved simulation tick. Jobs outside loaded range still advance while the world runs. The browser prototype uses wall-clock time so its short demo is easy to replay.
+
+Show local throughput and the immediate cause of idling. Make causes traceable upstream to the actual fault, and add trend history and remote alarms with instruments and computers. Test a black start after a stalled steam plant, recovery from a flooded mine, return to distant machinery with a full output bin, competing claims on one shipment, and fuel arriving after a shutdown. Preserve common workshop gear and allow seed and fuel reserves to help the player recover.
+
+<a id="stage-14-proof"></a>
+
+### Stage 14 milestone · self-replicating factory
+
+**Start the home-world replication proof.** Place and activate one seed kit on suitable undeveloped land. The kit may carry an initial controller and local copy of the plans, startup energy, one bootstrap machine or construction rig, and finite starter parts. It starts disconnected from the player’s freight, power, fluids, and communications. The player supplies zero items, builds zero utility links, and approves zero further jobs after activation. The original data center can train and provision the first kit. The deployed lineage runs and reproduces independently of that data center.
+
+**Close every required production loop.** The kit must automatically prospect, extract, process and transport real world inputs, assemble machines and tooling, build fuel or generation capacity, run power and communications links, and repair or replace the tools that do this work. Record an explicit bill of materials for the complete kit and a dependency graph for making its parts. For every consumed item and every required machine or tool, verify that a descendant can produce its own replacement, including controllers and chips, chemical inputs, lubricants, spares, generation and storage hardware, and construction equipment. A factory can spread across several sites and use the network it built. To count as a complete descendant, its new seed must bootstrap separately from its parent’s ongoing support. Compiled plans and controller software are copied to the newly manufactured hardware locally. Any compute hardware or training capacity required for ongoing operation must also be within the reproducible supply chain.
+
+**Stage 14 proof.** The original player seed builds a functioning factory from the land. That factory manufactures all components of Seed 1 from world inputs, transports and deploys it at a separate viable site, and commissions it. Seed 1, isolated from external supplies and its parent’s stock and utilities, grows its own factory, manufactures Seed 2, and deploys it automatically. Stage 14 passes when Seed 2 starts commissioning using its prescribed finite bootstrap load. This qualifies the design for the interstellar mission. Record zero player interventions after the original start. Later generations use the same rules without a generation cap. Local depletion, terrain, and throughput can slow or redirect expansion. Generate viable regions beyond the current frontier and allow automatic prospecting and relocation. Validate generations through material provenance and save/reload tests, including a recoverable fault and unloaded chunks.
+
+For implementation, use explicit survey, plan, reserve, supply, build, commission, operate, repair, and report states. Choose sites by resource access, terrain, and mass and energy budgets. Reserve stock and land to avoid double commitments. Allow optional pause, exclusion zones and priority changes. The data center uses surveyed terrain and telemetry to simulate candidate plans and train the controller. Keep training deterministic and inspectable so the game can replay a trial from a save. Use the same sensors, spares and dispatch that a player would use for recovery.
+
+<a id="stage-15-victory"></a>
+
+### Stage 15 finale · interstellar seed mission
+
+The campaign builds toward sending a complete, self-sufficient industrial system in one ship's cargo. Stage 14 proves the seed can replicate on the home world. Stage 15 proves that the ship can deliver it and the seed can work in a different environment. The player chooses the destination and launches the mission. The shipped seed handles the factory startup.
+
+#### Required projects that can run in parallel
+
+| Project | Build and supply | Output that advances the mission |
+|---|---|---|
+| Rare-earth supply and specialty materials | Prospect light and heavy rare-earth sources. Build an assay bench and a separation line for concentrates. Source niobium, high-purity silica, and a helium-rich gas supply. Make neodymium–praseodymium magnets with a dysprosium or terbium additive and yttrium-bearing optical stock. | Accept production lots for flight actuators, lab instruments, and the drive test stand. |
+| Experimental physics | Build a precision vacuum stand, electromagnetic test fixtures, interferometry or equivalent measurement equipment, and calibrated sensors. Research materials, field control, and the fictional drive effect by running distinct experiments. | Produce reproducible measurements and a tested field model. Measurements constrain the drive design. The final gate is a measured, bounded prototype effect. |
+| Quantum computing | Adapt the chip fab for superconducting qubit dies and niobium-bearing device and control components. Add a cryostat, recovered-helium refrigeration loop, room-temperature control electronics, signal harness, and instrument calibration. Demonstrate a repeatable logical operation before assigning research jobs. | Provide a quantum materials-simulation result used to qualify a candidate drive material. The player compares the prediction to a physical coupon test. |
+| Advanced AI | Expand the classical data center and train the mission controller on surveyed terrain and simulated changes in gravity, weather, power, resource availability, and equipment faults. Test offline operation on a held-out destination scenario. | Issue a controller package that can choose a viable site, adapt the seed's startup order, recover from a missing input, and complete an independent commissioning run. The deployed seed can carry and execute the qualified package on local classical hardware. |
+
+The physics and AI teams can begin with existing instruments and data while the refinery, quantum lab, and shipyard are built. The physics stand supplies measurements to the drive model. The quantum lab and materials test supply one qualified component. A later integrated drive test uses the model and component together. Planetary operating tests qualify the seed software in parallel. Hull construction and navigation preparation can proceed before the drive passes.
+
+Classical computers run the ship and the seed. The quantum lab is one home-world research facility with a defined simulation job. The FTL effect and the importance of that simulated material to it are fictional rules of Bryce. Quantum computing, AI, or a generic research currency does not bypass the requirement to build and test working equipment.
+
+#### From launch preparation to victory
+
+1. **Qualify the payload.** Complete the home-world replication proof, then have the autonomous network manufacture a fresh copy of the proven seed. Install the qualified mission controller and plans. Package its tools, startup power, and finite stock. Check the manifest and deployment hardware.
+2. **Survey a destination.** Identify a planet in a different star system and choose a workable landing region. Check terrain, temperature, accessible raw materials, energy and water against the seed's requirements. Give the first mission a validated destination.
+3. **Build and test the ship.** Make the hull, avionics, qualified FTL drive, electrical and thermal systems, cargo mount, and landing or release equipment. Run a bounded drive test and verify that the ship can navigate and carry the seed. Fusion stays an optional power route.
+4. **Launch and jump.** Verify power, navigation, cargo, and the destination. The player can accompany the payload. For the first implementation, connect a launch and jump sequence to a separately seeded destination world. Persist mission and cargo state through the transition.
+5. **Deploy and verify.** Deliver the seed intact. It surveys the landing region, starts local power, and uses that power to process an extracted local input into the first verified usable batch. Store the destination, seed identity, input provenance, output, and power source on the production event. That event grants victory once. A delivery, unpacking event, or batch from carried stock does not satisfy it. The seed can continue toward reproduction with the same operating rules used at home. The player can keep playing after victory.
+
+The minimum campaign needs one playable extrasolar destination, one bounded voyage and one successful independent startup using actual local inventory. Simulate home and destination as separate persistent world identities under the same save. Preserve launch, in-flight, landing, delivery, and commissioning states. Verify these transitions across save and reload, including a blocked landing site and a mission retry.
+
+The superconducting lab and magnet supply families use current technology as inspiration. [NIST on superconducting quantum processors](https://www.nist.gov/ctl/quantum-communications-division/scalable-quantum-computing-group) · [DOE on critical materials for magnets](https://www.energy.gov/sites/default/files/2023-07/doe-critical-material-assessment_07312023.pdf) · [USGS on helium and rare-earth commodities](https://pubs.usgs.gov/periodicals/mcs2026/mcs2026.pdf)
+
+<a id="greenfield-build-order"></a>
+
+### Greenfield build order
+
+Build in playable increments. The stage table above is the player's progression. This section orders development work. Each milestone has an integration gate that exercises the real app or the shared headless simulation.
+
+| Order | Critical path | Parallel work after contracts exist | Finish when |
+|---|---|---|---|
+| **0 · Bootstrap** | Create the project, build targets, input and application skeleton, and versioned content and save contracts. Agree on world coordinates, stable IDs, simulation clock and commands. | Set up build checks and smoke runner. Create provisional textures, UI sketches, a pottery fixture and first validation seeds. | A fresh checkout builds the app and headless runner, opens a test scene, and reports its build and seed. |
+| **1 · A small editable world** | Render voxel sections from a tiny fixture. Add streaming and remeshing, first-person movement, collision, block targeting, mining, placing, and pickup. Persist edited sections and player state. | Build the inventory and station UI against sample state. Produce an offline preview of deterministic terrain, rivers, and starter resource placement. Implement item transfers and save round-trip tests headlessly. | Walk the scene, mine a block, see the inventory change, place a block, leave the section, reload and see the same state. |
+| **2 · A · Pottery slice** | Hook up the real inventory and generated valley. Implement the study table, one timed job framework, rack, kiln, water testing, journal entry, page copy, and a batch. | Worldgen tunes the spawn and bare resources. UI builds journal, inventory and station views. Simulation runs failure cases, conservation and chunk boundary tests. Art and audio provide cues for clay, heat and drying. | Start a fresh seed and complete the clay loop using normal controls. Fail one firing, test a successful pot, reuse a written method, and pass the save and inventory checks. |
+| **3 · B · Survival and world** | Build a deterministic reachable start through the first nights. Add time, water, food, shelter, death and recovery, first crops and hens. Integrate one cold-weather scenario. | Expand terrain atlas, biomes, elevation, lakes, caves and deposit placement. Iterate on UI and canvas tools away from the main integration. Tune wildlife signs and starter travel independently. | Multiple seeds provide water, cover, food, fire, clay and ore clues. The player can establish a homestead, recover dropped items, and resume a job after loading. |
+| **4 · C · Metallurgy and logistics** | Deliver bronze, rotary power, iron, steel, and precision parts. Connect machines to physical freight, supports and local water. Add one validated deep access path. | Build optional transport, regional surveys, powered drilling and logistics fixtures. Expand the distant simulation model and exercise it against recorded local events. | A mine and workshop produce useful parts through normal play. Freight and plant stock reconcile when the sites unload and reload. |
+| **5 · D · Steam and electrical networks** | Build the boiler, engine, dynamo, motor and protected AC feeder. Integrate pipes, power, control signals, limits and failures across a real remote mine or pump station. | Develop power and freight inspectors, short and long route tests, and optional generation routes. Prototype a wall readout using instrument data. | Commission a remote site. Unload it, interrupt supply, recover, and reconcile the exact stocks, reservations and deliveries. |
+| **6 · E · Electronics and construction** | Build sensors, a tube control circuit, computing, the chip chain, and a construction rig. Connect the controller to real machine commands, reservations, layouts and communications. | UI adds powered wall screens and overlays. Worldgen builds late survey and bore scenarios. Simulation runs a minimal closed-loop factory test on real simulated production rules. | A controller drives measured work and a chip-equipped rig builds a useful outpost with freight, utilities and materials accounted for. |
+| **7 · F · Autonomous replication** | Add site selection, survey, reservation, supply, deployment, repair and reporting. Close the bill of materials for every seed component and required input. | Generate contrasting acceptance regions, test distant simulation and restarts, audit stock, and tune throughput and diagnostic displays. | Deploy one disconnected seed. It produces and deploys a complete daughter, which bootstraps by itself and produces and deploys the next seed. Verify zero required interventions, including across save and reload. |
+| **8 · G · Interstellar delivery** | Build and qualify physics and quantum labs, specialty material production, the mission controller, and the FTL ship. Persist transit and seed delivery to a distinct world. | Develop the research stand, cryogenic and rare-earth production, and planetary simulation as separate workstreams. In parallel, worldgen prepares a viable destination and UI and art build navigation and a jump sequence. | Qualify the material, drive and controller through distinct tests. Launch with a factory-made seed, save and reload during transit, and win when the landed seed produces its first local batch autonomously. |
+| **9 · Whole-game verification** | Run fresh campaigns, test opening nights and winter, time labor and freight, balance recipes, and profile surface and deep terrain with multiple sites active. | Final art and sound, accessibility, optional branches, and scenario tests for bad weather, broken links, failed deliveries and exhaustion of local resources. | Representative seeds complete the route with valid saves, readable failure states, and the unassisted home-world replication proof and the interstellar campaign victory. |
+
+#### Integration boundaries
+
+- **Engine and world generation can run in parallel.** The engine can render a fixture through the agreed section interface while worldgen validates offline previews. Join them in milestone 2 for the first generated playable valley. Keep broad regional plans independent of the camera's draw distance.
+- **UI and simulation can run in parallel.** Prototype with sample inventory, journal and station records. Replace sample data with real state at integration. Mouse and controller actions use the same commands as tests. UI never owns inventory or completes a job.
+- **Art and audio can run in parallel with gameplay.** Use provisional content and stable asset keys. Set performance budgets for terrain meshing, lighting, sky and clouds when profiling representative scenes.
+- **Autonomy can be explored early in a small headless scenario.** Once state, inventory and jobs are stable, try a complete minimal reproduce-and-restart loop with tiny fixtures. The full feature joins after network, machine, survey and construction interfaces are available.
+- **Integrate through the main game path at every gate.** Keep few distinct contracts, test inventory conservation and saves at the point they become real, and let workers integrate vertically before building many alternate content paths. After milestone 2, give every major system a playable example before scaling its catalog.
+
+<a id="voxel-performance"></a>
+
+### Voxel engine performance plan
+
+Bryce has 4,096 addressable Y layers, deep excavations, long views, and machines that can operate far away. Budget **rendering, terrain residency, and simulation separately**. Looking away, going underground, or reducing draw distance must preserve the simulation rules for a working mine, factory, or train.
+
+#### Build these into the first playable world
+
+| Technique | How to apply it in Bryce |
+|---|---|
+| Sparse section storage | Index the world by sections. Start with 32-block vertical sections and choose horizontal bounds after benchmarking edits and streaming. Encode uniform air or solid sections cheaply. Materialize detailed blocks when generation, queries, collision, or edits need them. Save edited sections and persistent site state separately from regenerable terrain and derived meshes. |
+| Hidden-face removal and greedy meshing | Emit faces where the neighbor permits a visible interface. Merge adjacent faces with compatible material, texture repetition, direction, lighting and ambient occlusion. Use a simple face-culling mesher first so correctness can be tested against it. Keep opaque, cutout, and translucent geometry in appropriate render passes. |
+| Section culling and batching | Frustum-cull section bounds before submission and skip empty meshes. Cull entities and repeated objects by suitable bounds. Batch terrain by material pass and share textures and buffers where useful. Apply stricter budgets to shadow passes and transparent water. |
+| Worker-built meshes and streaming | Generate and mesh immutable section snapshots off the render thread. Take the needed border data from neighboring sections. When neighbors appear or a border changes, rebuild affected meshes. Coalesce edits and reject job results with stale revisions. Prioritize nearby collision and visible sections, and cap upload work and in-flight jobs. |
+| Local invalidation | Change one block or machine and dirty its section and only affected neighbors. Rebuild the affected mesh, lighting cells, or collision region. Keep the old valid render mesh until its replacement is ready where possible. Avoid rebuilding an entire vertical column for a local mining edit. |
+
+The simple path needs a predictable frame cost before adding GPU-driven rendering. Add camera-relative render coordinates as needed for long distances while keeping authoritative world coordinates and save keys stable.
+
+#### Add only after the basic path is measured
+
+| Technique | Use and failure case |
+|---|---|
+| Long-distance terrain LOD | Keep full voxel meshes close to the player. Use coarser terrain meshes farther out, with a very distant heightfield or simplified landform mesh if appropriate. Preserve major ridge silhouettes, Y 0 coastlines, high lakes, and landmark volcanoes. Keep full voxel cave mouths and editable foreground terrain where players can see or interact with them. A far mesh is a visual cache derived from authoritative terrain and relevant edits. |
+| LOD transitions and updates | Use a shared border profile, explicit stitching or visually acceptable skirts to close cracks. Use hysteresis when crossing a distance threshold so sections do not oscillate. Update affected far tiles asynchronously after large quarries, dam changes, or major construction. Keep the horizon stable when the player changes speed, enters a lift, or changes elevation. |
+| Conservative occlusion | Start with cheap section frustum culling. If profiles show many sections behind ridges or rock walls, add conservative cave visibility through known open faces or a GPU depth-pyramid pass after identifying useful occluders. Treat unknown or changed visibility as visible. Invalidate cached results after fast camera moves, digging a new opening, or world transitions. Test entrances, thin walls, and elevators. |
+| GPU-driven submission | Group terrain draws and reusable objects. When render-thread submission dominates in measured scenes, try GPU visibility, indirect draws, or indirect-count buffers for the opaque or cutout path. Keep the simple submission path as a correctness reference while testing. |
+| Adaptive surface detail | Instance repeated props and use simpler distant vegetation and machine geometry. Put animation, cosmetics, shadows and particles on distance or screen-size budgets. Use fog or atmosphere to soften the far transition. Track high-water or underwater passes independently from the rest of the scene. |
+| Local lighting and fluids | Give lighting and fluid updates explicit work queues. Refresh the neighborhood changed by a new opening, torch, or fluid move. Activate fine fluid steps where the rules need them. Large lakes and deep reservoirs should keep persistent aggregate stock and structural connectivity independently of the rendered surface. |
+| Resident data and distant simulation | Configure collision, block detail, mesh detail and distant work separately. Store distant jobs as exact state with scheduled events and bounded catch-up. Compare results against loaded runs for fuel shortages, queue limits, water changes, shipments, wear and machine faults. Base rendering and simulation residency on their own needs. |
+
+#### Measure at each milestone
+
+- **Milestones 0–2.** Add timings and queue counts before the first editable valley. Test mining and placing at section boundaries and time camera movement through newly streamed terrain. Compare the simple and merged meshes for exposed faces, texture repetition, transparent boundaries, and light seams.
+- **Milestones 3–4.** Profile a broad summit view, a descent into a deep mine, and repeated edits in a busy quarry. Choose section size, worker budgets, culling scope and far-terrain detail from those traces. Test elevated lakes and draw-distance changes for seams.
+- **Milestones 5–9.** Profile a working multi-site industrial save while traveling by rail and lift, and load and unload a remote factory repeatedly. Track simulation cost and frame cost independently. Test the ship transition and factory commissioning with caches cold.
+- **Report tail latency and resource use.** Record CPU and GPU frame times including p95 and p99, peak resident memory, queue depth, generated and remeshed sections, uploaded bytes and draw counts. Add before-and-after scenes and settings to each optimization result. Establish target hardware, render distance and iteration budgets from a playable baseline.
+
+[0 FPS on voxel meshing](https://0fps.net/2012/06/30/meshing-in-a-minecraft-game/) · [Voxel Tools performance documentation](https://voxel-tools.readthedocs.io/en/latest/performance/) · [Distant Horizons terrain LOD](https://gitlab.com/distant-horizons-team/distant-horizons) · [Khronos Vulkan indirect rendering sample](https://docs.vulkan.org/samples/latest/samples/performance/multi_draw_indirect/README.html)
+
+<a id="playable-build-validation"></a>
+
+### Decisions to validate in playable builds
+
+The handoff is ready to start milestone 0 and the pottery slice. Resolve detailed content and balance as the matching increments become playable. The items below identify open engineering and design work and the evidence that should settle it.
+
+| When | Main risk | Check that resolves it |
+|---|---|---|
+| First playable build | Greenfield stack and controls. The browser prototype covers pottery interactions, and the desktop engine, input feel, rendering, and save path still need verification. | A fresh checkout builds and launches. A player completes the real pottery loop without debug commands. A failed firing, full inventory, unload, and reload preserve the actual ingredients and products. |
+| First homestead and winter | The older pacing model placed the first built shelter on day 2 and the first bedroll rest on day 10. That opening misses the first-night cover and second- or third-night sleep targets. | Play through the first nights across several starter seeds. Time water, first cover and first protected sleep. Tune the starting distance, useful natural cover, and starter craft effort. Track normal survival actions and winter work alongside industrial progress. |
+| First end-to-end industry chain | The appendices list resources and capabilities. Exact recipe quantities, rates, tools, consumables, and dependencies are still design work for many machines. That can hide circular requirements or untenable freight. | For each stage, build one complete route from a reachable raw source to a useful output. Record the required tools, parts, inputs, power, rates, and salvage. Keep the recipe data checked for a viable bootstrap and test interruptions with finite stock. |
+| Remote networks and autonomous seed | The proposed simulation must preserve finite stocks and work across multiple sites. A fast forward simulation with averaged rates can accidentally create stock or skip job failures. | Run the same measured site both locally and unloaded. Check consumed raw material, delivered stock, energy, state and failure events. Prove the two home-world generations in a small reproducible acceptance world before scaling the content or region count. |
+| Interstellar finale | The exact ship bill of materials, final lab challenges and playable destination behavior need a prototype. The earlier duration estimate ends after terrestrial replication. | Make one small drive research fixture and one landing region that exercises actual geology and utilities. Run the payload through launch, jump, reload and landing. Award victory only on the independently produced local batch and then observe that the seed can continue advancing. |
+| Before release | Target hardware, graphics budgets, broader wildlife behavior, vehicle feel and the campaign duration all need iteration. | Profile a starter valley and mature multi-site save on named hardware. Run longer campaigns on several seeds and update the estimate from measured play rather than locking the old allowance. |
+
+### Art direction
+
+Bryce uses low-resolution pixel graphics. Start with simple in-engine 16×16 terrain textures and readable inventory icons. The first native increment can reuse the existing procedural texture and UI paths with provisional graphics. Keep texture choices separate from block IDs and keep visual sampling appropriate for pixel art. The style exploration packs are drafts. The owner has yet to choose a final palette, tile set, or interface treatment.
+
+---
+
+<a id="world-generation-and-winter"></a>
+
+## World generation, materials, and winter
+
+Bryce generates terrain, drainage, climate, habitats, and geology as overlapping layers. A forest tells you something about trees, food, and weather. A visible bed of limestone tells you where to look for chert or a suitable quarry. A river ties the two together by carrying gravel and mineral clues, exposing clay in its banks, and giving the player a route and power site.
+
+This is a proposed generation specification. The depths, distances, material counts, and winter multipliers are starting points for playtests. Use the detailed resource catalog to define individual deposits and the ecology plan for species and harvests.
+
+The campaign uses a 24-minute world day. Target first-night cover within walking distance and first protected sleep on night 2 or 3. Detailed wildlife and survival rules are in the [game design and implementation handoff](#implementation-handoff).
+
+### Winter
+
+| System | Proposed rule |
+|---|---|
+| Crops | Use crop-specific temperature tolerance and the temperature of the growing space. Frost-sensitive crops stop growing in cold soil and may die after sustained frost. Hardy crops can persist in dormancy or ripen more slowly where conditions allow. Protected, warm growing spaces can continue production. |
+| Dirt | Frozen dirt costs more digging time and tool wear. Apply the effect to the soil or sediment cell using its local temperature and moisture. Wet loam and clay feel much harder once frozen. Dry sand gets a smaller penalty. Below the local frost zone, or under an enclosure that stays warm, use the normal material properties. |
+| Exposed machinery | Machines exposed to sustained cold wear faster while operating and are easier to break, especially under high load or when already worn. Use the temperature at the machine. An indoor machine in a completely cold shed can still be cold, while an insulated and warmed machine can operate normally. |
+| Player | Outside cold lowers body temperature. Shelter and clothing change exposure. A fire or other warm interior restores warmth. A cold morning gives a reason to prioritize the hearth, indoor work, and warm gear. |
+
+**Starting balance.** Try about 1.5–2× digging time in frozen moist soil and 1.25–1.75× operating wear in persistently cold machines. These are gameplay multipliers. Let the existing wear system make cold failures more common as condition falls. Show *cold*, *warming*, and *warm* on the machine status and display the wear effect. A machine sitting idle in a cold yard does no operating work. Keep seasonal rules to the four effects above for the first pass.
+
+**Temperature propagation.** Store a coarse regional temperature for distant sites, modified by season and elevation. A loaded site's enclosure, installed heat, and machine conditions modify that temperature. Track cold exposure over time so a brief dusk dip does not toggle failure risk every few seconds. Treat broken heat supply and the return of heat as events during distant simulation. Apply the same wear conditions to player-built and autonomous sites when simulated nearby or far away. Autonomous sites can maintain their enclosures or heat systems and schedule lower-risk work.
+
+### The starting valley
+
+Build each starter valley around a **small watershed**, with a river terrace, woodland edge, meadow, marsh fringe, and one reachable rocky cut. The shape, compass directions, side stream, and forest mix vary by seed.
+
+| From spawn | What to guarantee |
+|---|---|
+| Within roughly 2–5 minutes on foot | A drinkable spring or river access, roughly 6 easy-to-find flint or chert pieces with a larger local supply, deadfall for a starter fire, fiber and tinder, forage, and a bank, overhang, or similar place usable as first-night cover. Make at least one viable shelter option obvious before the first night in a 24-minute day. |
+| Within roughly 5–10 minutes | An above-flood terrace large enough for camp and the first shop, decent loam, wild wheat or another early seed source, timber, reeds, sand and gravel, a common-clay cut, coherent building stone, and some suitable early food habitat. A chicken group can live at the meadow or woodland edge. |
+| Within a short prospecting trip | One findable copper exposure, river placer tin or accessible hard-rock tin, a reachable refractory-clay exposure, limestone, and at least one viable mechanical-power site. Spread these among connected directions, with surface clues pointing toward each source. |
+| First industrial district | Shallow starter iron above standing water, a bulk extension, an abrasive source, and space for a haul road or rail connection. Larger bodies and more demanding extraction methods arrive after the player has relevant tools. |
+
+These are route times to test in-game. A flat valley can have resources farther away in blocks than a broken valley at the same travel time. Validate the actual route over terrain, water, and crossings. Spawn during the growing part of the year, with sufficient time for the first hardy crop and early preparations before regular frost.
+
+### Surface biomes
+
+Treat **climate biomes**, **landforms**, and **habitat overlays** as different data. Mountains, rivers, and coasts are landforms. A mountain can be forested below treeline and alpine above it. A river can cross forest, grassland, marsh, and desert. Rainforest and temperate woodland are climate and vegetation zones.
+
+| Surface biome | Terrain and natural resources | Plants, animals, or habitat |
+|---|---|---|
+| Temperate meadow and prairie | Open build sites, loam, ribs of bare rock, alluvial soils in low spots | Wild wheat, flax, clover, meadow flowers, rabbits, deer, grazing habitats |
+| Temperate mixed forest | Timber stands, duff and forest soil, stream cuts, deadfall | Oak, maple, birch, hazel, berries, bees and deer where habitat fits |
+| Dry pine woodland and sandy heath | Sandy loam, exposed ridges, dry streams, recoverable timber | Pine resin, straight poles, berries in favorable patches, rabbits along edges |
+| Cool conifer forest and taiga | Forest floor, cool streams, rocky cuts, frost-prone workplaces | Spruce, pine, birch or cedar by region, berries, deer and cold-water fish |
+| Warm wet forest and rainforest | Dense vegetation, wet channels, thick weathered profiles where geology supports them | Rubber trees where supported, resins, fiber and dense timber. Warm valleys support some cultivated crops. |
+| Dry grassland and savanna | Open freight routes, seasonal water, productive soil at the right sites | Tough grasses, oilseed, grazing stock by habitat, sheltered warm crops near water |
+| Desert and scrub | Exposed rock and gravel, dunes, dry washes, occasional springs | Sparse forage and fiber plants. Flooded washes can concentrate gravel. Rocky exposures improve visibility for prospecting. |
+| Salt flat and playa | Salt crust, dry mud, brine, gypsum or borate bodies where present | Salt-tolerant fringe plants and sparse animal use. Water for industrial plants may need its own supply. |
+| Freshwater marsh, bog and swamp | Peat or organic mud, common clay, some shallow bog iron, drainage and flood constraints | Reeds, willow, aquatic forage, ducks, carp or catfish where appropriate |
+| River floodplain and terraces | Fertile surfaces, clay cutbanks, sand, gravel, pebbles and connected placers | Grain and pasture sites above floods, reeds near the water, perch or carp in suitable slow reaches |
+| Rocky upland and alpine slope | Cliffs and scree, exposed bedding or veins, fast headwaters and wind sites | Upland goats where habitat fits, cooler conifers below treeline, trout in suitable streams |
+| Tundra and snowfields | Thin soils, frost, scree, snow cover, occasional exposed outcrops | Low biomass and seasonal forage. More useful as a transit or resource district than as the default spawn. |
+| Coast, dunes and estuary | Sand, gravels, tidal mud, brackish water, heavy-mineral layers in selected shorelines | Coastal fishing, reed beds, herring schools where appropriate |
+| Open ocean and offshore shelf | Saltwater, submerged shelves and transit between coasts | Marine harvesting in suitable water. Offshore extraction can wait until equipped freight and marine gameplay call for it. |
+
+Assign species to habitat conditions, including food, water, temperature, and cover. Bee nests belong in suitable old trees, wheat in the right open ground, and fish to connected water with the right conditions. Animals can roam across boundaries. Generate the few species needed to start within reliable reach. Other populations and plants can be regional.
+
+### Landforms, water, and underground districts
+
+Generate region-scale ridges and basins before rivers. Derive larger rivers from connected catchments. Let regional river paths establish valleys, terrace benches, springs, wetland margins, terraces, gravel bars, and lake or coastal outlets before fine terrain carving. A player should be able to follow a gravel clue upstream to a parent district on a sensible map.
+
+| Geologic district | Main resource jobs | What the player sees |
+|---|---|---|
+| Carbonate hills and karst | Limestone, dolostone, chert, and selected lead-zinc, silver, indium or fluorite | Bedded walls, springs and swallow holes, limestone bluffs, chert float, selective vein exposures |
+| Iron ridge and adjacent basin | Hematite and magnetite, possible shallow bog iron nearby, plus sedimentary coal, fireclay, and other regional beds | Colored ironstone, ridges, iron-stained seeps, coal or clay bands in cutbanks |
+| Granite upland and pegmatites | Tin, tungsten, mica, feldspar, ordinary quartz, selected high-purity quartz and optional spodumene | Coarse veins, contact zones, and heavy gravel traces farther downstream |
+| Copper intrusive district | Native or oxidized starter copper, bulk chalcopyrite, possible molybdenum, gold or silver | An oxidized cap, stained fractures, or a small workable exposure over a deeper source |
+| Mafic and ultramafic belt | Nickel-copper, cobalt credits, chromite, magnesite, and some nickel laterites where climate and rock agree | Mafic outcrops, bands, mapped contacts, weathered caps over the right rock |
+| Metamorphic belt | Graphite, garnet or emery, slate, schist, gneiss, marble, and hard aggregate | Foliated or banded stone, folded beds, and particular abrasive or graphitic seams |
+| Sedimentary petroleum and coal basin | Coal, oil, gas, gas or oil byproducts, and selected sandstone-hosted uranium | Seams in cuttings, seeps, surface samples, and surveyed reservoir prospects |
+| Closed evaporite basin and sedimentary belt | Halite, salt or lithium brines, gypsum, borates, trona, potash, and separate phosphate targets | Salt crusts, springs, pale strata, brine wells, and chemically distinct beds |
+| Weathered plateau and bauxite fields | Bauxite, kaolin in suitable parent materials, and selected warm-weather nickel deposits on different host rock | Distinct weathered caps and assay targets |
+| Ancient or active heavy-mineral coast | Ilmenite and rutile, suitable silica sand, and selected co-product minerals | Dark heavy bands or unusually clean isolated sand bodies |
+| Rare intrusive district | Optional rare earths, niobium, and industrial diamond in suitable distinct bodies | Regional geologic clues and late survey targets. Give these their own formation rules. |
+
+A wet climate can help form a weathered cap over appropriate rock. It does not make every warm wet biome a bauxite zone. A gravel bar may carry placer material if the upstream catchment actually drains a suitable source. Use one deterministic deposit body to generate the mineable blocks, surface float, samples, and nearby clues. Thick coherent layers supply bulk building material. Dikes, veins, placer lenses, caps, and reservoirs use varied geometry.
+
+### Depth and underground structure
+
+**World bounds are Y −3071 through +1024 inclusive**, for **4,096 addressable Y coordinates**. The top ocean water block is **Y 0**. There are 3,071 layers below it, 1,024 above it, and the Y 0 layer itself. The bottom eight layers, **Y −3071 through −3064**, are unmineable basal rock. **Y −3063** is the deepest mineable voxel. Use local overburden and host geology for ore placement. Lava follows local volcanic systems and can vent at the surface.
+
+The [ore generation and fluid extraction specification](#ore-and-fluid-extraction) lists the host, depth, shape, and rarity of each ore, raw mineral and reservoir. It also defines the well and injection systems.
+
+| Layer or elevation | Gameplay |
+|---|---|
+| Ordinary valley and lowland surfaces, roughly Y +15 to +80 | Fishable water, starter clay, gravel, agriculture and easy freight routes |
+| Uplands and foothills, roughly Y +75 to +300 | Cross-sections, quarries, passes, and small watersheds. |
+| Ordinary to major ranges, Y +300 to +750 | Headwaters, glider launch sites, tunnel opportunities, and larger height changes. |
+| Exceptional alpine peaks or volcanoes, Y +800 to +930 | Rare landmarks with build space above them below +1024. |
+| 0–4 blocks below local ground | Grass or litter cover, topsoil, shallow clay or organic sediment depending on position |
+| About 2–18 below ground where present | Subsoil, alluvium, sand and gravel lenses, weathered rock, and small surface-connected deposits |
+| Roughly 8–60 below ground | Early adits, quarries, weathered ore, reachable coal or iron and the first wet workings |
+| Roughly 40–150 below ground | Bulk veins and beds, larger mining levels, varied water access, and reasons to invest in lifts or longer haul routes |
+| Roughly 150–450 below ground | Selected mechanized deposits, with powered drainage, lifts, and freight. |
+| Roughly 350–950 below ground | Large bulk extensions, industrial wells, and multi-level automated mines. |
+| Roughly 800–1,800 below ground | Deep mining districts reached through surveyed shafts or long drill runs. More heat in many regions and larger underground rooms at selected sites. |
+| Roughly 1,650–2,700 below ground | Exceptional industrial targets, rare deep pipes, and some major thermal fields. |
+| Roughly 2,600–3,000 below ground where the absolute floor permits | Rare outer-tier projects tied to a viable deposit, connected cave or reservoir. The player can operate these from a surface station or use an express lift for visits. |
+| Near the lower generation bound | Mostly competent host rock with a clear excavation limit |
+
+Depth bands are priorities, and overlap deliberately. Exposed strata may outcrop because a valley or mountain cuts through them. Use access difficulty, geology and grade to distinguish starter ores and late bulk projects. Deeper ores can pay for larger infrastructure through quantity. Every mandatory feedstock needs at least one path reachable before the upgrade it makes. A player should never need their first pump to drain the only iron needed for that pump.
+
+A player can prospect at depth with core samples, then commission a powered borer and ride a lift to the new working. Let construction and bulk excavation proceed unattended after setup. Mandatory starter sources stay within reach of early tools and transport.
+
+Use **sparse vertical subchunks** so the full height is not allocated in every surface column. For compact bounded voxel Y values, use **Y + 3071** to map the world to unsigned values **0–4095**. The inverse subtracts 3071. A 32-voxel vertical section gives **128 addressable sections** when indexed from this biased floor. Keep the occupied sections sparse and version the encoding in saves. Undisturbed solid rock should be resolved from the regional generator on demand. Distant mines can track extracted volumes and section changes without loading the full shaft. Resolve base geology lazily, mesh exposed or modified sections, and save excavation and factory changes separately. Larger seams cross chunk boundaries deterministically. Industry and distant mining should track actual stock and work even when the visual chunks are unloaded.
+
+### Cave environments and underground temperature
+
+Apply a rising geothermal baseline with **local overburden**. Add volcanic and hot-water anomalies, ventilation through surface-connected openings, and season or ice effects where applicable. A deep ordinary mine gets warmer with depth. A shallow cave can be colder than its surface entrance. Choose cave profiles with host rock, relief, moisture, and thermal conditions, and let their boundaries follow caverns and passages.
+
+| Cave environment | Placement and content | Gameplay |
+|---|---|---|
+| Ordinary fractured rock and karst | Main caves, with varied cracks, shafts, stream passages, rock shelters, and occasional large rooms. Limestone zones can have distinct formations. | Familiar exploration, early shelter or passage, water clues, and access to deeper workings. |
+| Mushroom cave | Moist passages connected to groundwater and sources of organic matter. Usually shallow to middle depth, with isolated deeper pockets where there is a source of nutrients. | Fungi, soft organic patches, and water clues. Flavor and food-related exploration can use the existing biological resource systems. |
+| Ice cave | Rare high-country cavities or shallow cold traps with ventilation and a persistent cold environment. Generate with cold surface climate and local cave shape. | Ice, slick surfaces, cold exposure, and interesting seasonal access. |
+| Geode chamber | Rare mineralized cavities inside appropriate mineral districts, from small pockets to large rooms. Can occur at several depths. | Exposed quartz, calcite, or amethyst zones. Distinct mineral faces and banding signal the local geology. |
+| Flooded aquifer cavern | Water-bearing fractures and cavities connected to regional groundwater. | Geological clue, water source, or an obstacle that can justify route changes or pumping. |
+| Hot and volcanic caverns | Local thermal fields with hot rock or water. Some volcanic districts have lava tubes and large connected molten pools. | Heat for machinery where useful, alternate routes around hot areas, and optional high-grade or bulk resource projects nearby. |
+
+Rooms and corridors receive these profiles independently of global elevation bands. The same mountain can have a shallow ice cavity and deeper hot workings. A volcanic lake can exist at the surface, and a deep bedrock site can contain dry rock throughout.
+
+### High lakes and inland seas
+
+Ocean water tops out at **Y 0**. Rivers can connect higher water bodies to the sea through channels and drops. A separate freshwater or saline basin can keep a water surface above sea level. Set the water level from its catchment, outlet or spill point, and water balance. Keep its shoreline horizontal, including across chunks. A basin can have a seasonally variable surface within its tested capacity.
+
+- **Valley lakes, about Y +25 to +120.** River or spring-fed bodies with connected outlets, starter fisheries, and lowland settlements.
+- **Plateau lakes and endorheic inland seas, about Y +120 to +500.** Wide basins that can support ports and major internal freight routes. Give a closed saline basin an outlet-free water balance. A freshwater lake with a rim outlet can feed major rivers.
+- **Alpine tarns and crater lakes, about Y +350 to +800 on suitable terrain.** Smaller high basins, seasonal ice, springs, and interesting routes. A lake with a high spill point can produce a waterfall or a viable source of falling water for industry.
+
+A lake owns its stored water and inflow. Changes from dams, pumps, underground breaches, and overtopping should use the same water stock rather than recreating a full lake when a chunk loads. Bottom geography determines the basin, with layer and climate rules providing fish habitat and geological markers.
+
+### Natural blocks, harvests, and manufactured variants
+
+Yes to soil texture, named stone, and multiple aggregate sizes. Give the variants gameplay or construction distinctions and let multiple materials satisfy a general recipe. A workshop foundation can take appropriate local stone. A clay body or a purification step cares much more about the specific input.
+
+| Group | Initial roster and distinctions |
+|---|---|
+| Soil | Dirt or generic fill for earthworks, loam as good starter agricultural soil, sandy loam for fast drainage, silt loam on richer floodplains, clay-rich soil for slow drainage, and organic soil or peat in marshes. Add barren subsoil or weathered regolith for fills and exposed sites. |
+| Soil state | Grassy, tilled, moist, waterlogged, or frozen are states on the underlying material. Fertility and moisture change independently. Turf sits on soil and can be replaced or regrown. |
+| Natural clay | Common pottery clay, refractory fireclay, and cleaner kaolin. A clay-rich garden soil can exist separately from a diggable clay seam. Grades can share a few visual clues and be differentiated by sample tests. |
+| Loose sediment | Fine silt and mud, ordinary sand, clean silica sand, gravel beds, individual pebbles, hard cobbles, and scree. Gravel is a deposit and bulk aggregate. Pebbles are small loose harvests, with a knapping edge only if the actual stone is suitable. Cobbles make better early hammerstones and building material. |
+| Sedimentary bedrock | Sandstone, siltstone or shale, limestone, dolostone, and conglomerate. Sandstone can be a wall block and selected clean bodies can feed silica processing. Limestone can be architecture, lime feedstock, or flux where suitable. |
+| Igneous bedrock | Granite, basalt, and one coarse mafic rock such as gabbro. Use a few distinct textures, strengths, and aggregate grades. Preserve their role as host rocks for deposit rules. |
+| Metamorphic bedrock | Slate, schist, gneiss, quartzite, and marble. Slate can give slabs, quartzite can be hard aggregate or suitable abrasive stock, and marble can be finished decor or carbonate feedstock where appropriate. |
+| Surface and fluids | Weathered stone, snow/ice cover, freshwater, brackish and seawater, brines, seeps, and a few shallow and deep water sources. Snow cover and frozen soil have separate states. |
+| Factories and roads | Packed earth, compacted gravel, cobble pavement, cut stone, brick, mortar, concrete, and asphalt. Concrete and asphalt are built products. A natural bitumen seep may be an optional resource clue. The playable early road sequence can be earth, graded gravel, and then engineered pavement. |
+
+For the first implementation, target **6–7 soil families, 5–7 sediment and loose-rock classes, 10–13 named common rock types, and the 3 distinct clay feedstocks**, with shared material tags for basic purposes. Ore bodies, organisms, and harvestable items add breadth. An oak is one generatable organism with wood, leaf litter, possible acorns, and other useful outputs. A chicken is one population asset with eggs, feathers, manure, and meat. A copper body is one source whose ore forms and co-products depend on composition and processing. This supports hundreds of meaningful resources and products without requiring a separate terrain ID for each item or grade.
+
+Keep a **source ledger** with source ID, region/environment constraints, observable clues, material/quality distribution, first usable method, outputs, and replenishment or depletion rules. Give biological resources a similar record for habitat, reproduction, harvest yield, and substitutes. Surface clues go in the player notebook. Later surveys refine body geometry and inventory estimates.
+
+### Generation order and progression validation
+
+1. Generate regional elevation, climate, bedrock provinces, and drainage.
+2. Resolve geological district templates and deposit bodies from the world seed.
+3. Resolve soils, loose sediment, water, caves, outcrops, and downstream clues against the regional ground.
+4. Populate vegetation and animals by habitat. Place workable camp sites and openings in the starter watershed.
+5. Pick a spawn that satisfies the route constraints. Validate every mandatory early material before accepting the valley.
+6. Validate progressively larger reachable resource envelopes. Check the early hand-carried route, the cart/rail industrial route, and the late multi-district supply route. Verify both resources and the access method needed at each step.
+7. For the final autonomous lineage, test regions for the full seed bill of materials, water and power access, space, and feasible routes. A seed can connect several districts to source its inputs, but the new factory must build those links and supply itself. Generate viable candidate regions beyond the existing frontier. Keep specialized optional inputs from becoming single points of failure for the required replication route.
+8. Validate home-world Stage 15 specialty supplies across reachable industry corridors. The light and heavy rare-earth streams, qualifying helium field, and niobium must be workable with home-world tools and freight. Validate the separate destination region against the shipped seed’s requirements for safe placement, power, water as applicable, and an extractable feedstock for its first verified production batch.
+
+**Pacing.** The Stage 14 duration estimate assumes a viable seed and ordinary upkeep. Winter adds explicit downtime, alternate work, or preparation depending on where the player builds. The 24-minute day also makes the first-night shelter route important. Before revising the overall timeline, test time-to-cover and time-to-copper over several seeds, the first winter on a modest farm, a warm versus exposed shop with identical machines, and a factory seed placed in two contrasting regions. Use those results to time, rather than assume, the new delays.
+
+### Related design files
+
+- [Bryce-Worldgen-Resource-Catalog.md](#worldgen-resource-catalog)
+- [Bryce-Farming-and-Ecology.md](#farming-and-ecology)
+- [Bryce-Raw-Materials-Ledger.md](#raw-materials)
+- [Bryce-Bottom-Up-Day-by-Day.md](#stage-14-pacing)
+
+---
+
+<a id="ore-and-fluid-extraction"></a>
+
+## Ore generation, wells, and the deep world
+
+This specification gives every ore and underground mineral in the resource catalog a host, depth, geometry, rarity, and player-facing way to find and extract it. Dimensions and spawn chances are gameplay proposals. Real deposit families provide the shapes and associations. A single world seed gets coherent geological regions, with some deposits exposed and others concealed. Home-world mission materials are gated by regional survey, production and freight. The shipped factory seed starts its destination economy from the accessible power and raw materials at the landing site.
+
+### Coordinates and the world floor
+
+- **Y 0** is the top ocean water block. The world spans **Y −3071 through +1024 inclusive**, with **4,096 coordinate layers**. Ordinary tall ranges reach **+300 to +550**, major ranges reach **+550 to +750**, and exceptional peaks or cones target **+800 to +930**.
+- Use **Y −3071 through −3064** as a solid, unmineable basal rock boundary. **Y −3063** is the deepest mineable elevation. Visually the mined rock above the boundary remains crustal host rock. Geothermal fields can warm the deep workings. The world floor represents the edge of the playable crust model. Actual mantle rock is mostly solid, so a universal molten layer would also be misleading. [USGS on the mantle](https://www.usgs.gov/faqs/are-tectonic-plates-floating-magma)
+- **D** means blocks below the local undisturbed ground surface, or below the seabed in offshore terrain. As a first approximation, a deposit at **D 160** is at **Y −125 under a valley at Y +35** and **Y +40 under a peak at Y +200**. Height above sea level mainly helps a player navigate. Host geology and overburden determine discovery difficulty.
+- Minimum depths describe typical examples. Erosion can cut across a deep bed and expose one end. Store a deposit in world space and intersect it with terrain to determine actual overburden. Do not populate every column independently with the same depth table. Change the placement or select a new candidate if a deep body would intersect the floor. Keep a recoverable mass and a readable shape after boundaries and erosion are applied.
+- Early pockets stay at **D 0–45**, first industrial deposits often at **D 35–200**, and machine-assisted mining at **D 150–450**. Bulk industrial roots can extend through **D 350–950**. Deep projects often target **D 800–1,800** and some exceptional outer-tier projects extend to **D 1,650–2,700** or **D 2,600–3,000**. Depth is overburden. Clip candidate ranges using the absolute floor before choosing coherent bodies.
+
+**How deep should rare ore be?** Rare by geography can be shallow. Heavy-mineral beaches and bauxite caps are examples. Keep the per-resource tables below as the standard occurrence rules, then apply the deep-deposit variants in the next table. A primary diamond pipe, nickel-copper root, or niobium intrusion can justify a deep industrial shaft. Guarantee usable sources for required metals and fab feedstocks at the tool and transport tier where the player first needs them.
+
+### Deep occurrences and access
+
+Deep variants only spawn in regions where the host and deposit geometry support the depth. These are separate placement ranges or extensions to the existing bodies. The per-ore table still applies to ordinary prospects. Test both the local overburden and the absolute floor before choosing a center or cutting access levels.
+
+| Late prospect | Depth below ground | Placement and payoff |
+|---|---:|---|
+| Ironstone, copper stockwork and selected graphite extensions | 170–950 | Connected bulk beds and intrusive shells justify automated haulage and multiple levels. Rare host-supported roots can persist to around D 1,400. |
+| Nickel-copper and cobalt-bearing roots | 250–1,650 | Larger lenses along the lower contacts of a suitable body, with a lower-grade halo around some richer zones. |
+| Tungsten and tin veins | 170–780 | Selected vein extensions. Core readings help the player choose a lateral level instead of following every little vein downward. |
+| Rare-earth and niobium intrusions | 450–2,200 | Selected deeper cores under suitable provinces. High-tonnage bodies reward a purpose-built mine after a surveyed shallow route already exists for core progression. |
+| Primary diamond | 350–2,700 | Deep pipe roots in the right province. Core sampling identifies promising pockets and helps place the stops on the shaft. Gravel placer diamonds can still occur near the surface. |
+| Petroleum and major brines | 200–1,800 | Rare deep compatible reservoirs identified by a surface drill. Use the same well and finite stock mechanics. |
+| High-output geothermal reservoirs and exceptional deep fluid targets | 800–3,000 | Limited to suitable connected thermal or sedimentary systems. The deepest cap rock, pressure, and water return requirements reward a specialized surface well network. |
+
+**How you mine it.** Begin with hand workings and carts. Precision machinery and reliable power enable a pilot core rig, then a powered shaft borer or tunnel borer. The player picks a surveyed target and supplies power, cutters, supports, and a way to clear spoil. As the cut extends, the equipment can install lining or supports, access ladders, and lift guides. A hoist can move a freight cage and a rideable elevator can take the player to a chosen working level. Use powered links and loading stations for automated haulage. Pumps and long-distance signals can serve multiple working levels from headquarters. Some late fields only need a wellhead and pipeline at the surface.
+
+**Player time.** Require one station setup per access project and occasional meaningful interventions such as changing a target or cutting head. Let boring and construction advance while the player works aboveground. Give a player direct access to deep workings through the completed lift. Use 30–60 seconds as a provisional one-way travel target for an upgraded lift on a clear run of roughly 1,000 blocks. A deepest vein can be optional for the first clear, and an autonomous factory can choose a shallower eligible source or operate the same equipment itself. Depth should buy useful tonnage, production alternatives, or a distinctive engineering challenge.
+
+### Lava and underground heat
+
+The world gets **local volcanic systems**, with most terrain outside a volcanic province free of active molten rock. In generator terms, lava is molten rock at an open surface or exposed in a playable fissure or chamber. Buried feeder bodies can be solid dikes, cooled intrusions, or rare active magma inside a declared system.
+
+| Variant | Where it appears in Bryce | Gameplay |
+|---|---|---|
+| Basaltic | Open vents and fissures in active mafic districts. Rare surface lava lakes at supported volcanic vents. Exposed underground pools from shallow conduits to deep chambers where the system supports them. | The main flowing lava type. It takes low routes and can form a cooling crust. Old flow fields leave basalt. |
+| Andesitic | Local stratovolcanic districts. Short flow lobes, plugs, and occasional exposed hot fractures from the surface to around D 130. | Shorter, slower flows. These can launch as a visual and material variant of the same solver. |
+| Rhyolitic and obsidian-bearing | Selected silicic volcanic sites. Dome-like extrusions, glassy flow margins and old glass deposits. Mainly near the surface, with shallow feeder features. | Short blocky flows and useful obsidian at some cooled margins. It can be a small set of authored shapes rather than another expensive fluid simulation. |
+| Geothermal hot rock and water | Fractured rock and sealed reservoirs. Smaller supplies can be accessible around D 90–350, with high-output deep systems in the ranges above. | Heat or hot-water production. Useful below ground even when there is no exposed melt. |
+
+Give active provinces a rare chance of a surface lava lake roughly 12–55 blocks across. A deep volcanic district can have an exceptional 40–180 block pool or lake occupying part of a large chamber, with basalt shelves and cooler sections around it. Use one feature-owning cell for these events, with outlets, overflow paths, and stock attached to the local volcanic system. Lava composition follows the host volcanic system, so crossing a depth cutoff never changes every lava block. Implement basaltic flow first. Increase heat around thermal districts and deep active conduits. Lava movement can use the same blocked and exposed flow rules across depth, with composition adjusting movement and cooling. This takes inspiration from real differences in lava flow behavior and uses compressed game geography. [NPS on basaltic lava](https://www.nps.gov/subjects/volcanoes/basaltic-lava-flows.htm) · [NPS on lava domes](https://www.nps.gov/subjects/volcanoes/volcanic-eruptions.htm)
+
+### Rarity, shape, and sampling
+
+A **prospective sector** is a horizontal **1,024 × 1,024 block** geology sampling area with the appropriate host. Chance figures are initial tuning values per *suitable* sector after terrain, host, and boundary checks. A candidate body has one origin sector, even when later blocks cross a border. Surface mineral float and co-products are derived from that parent body.
+
+| Tag | Initial baseline | How to use it |
+|---|---|---|
+| G · guaranteed access | Regional validation | Put a reachable source on each viable start or designated progression corridor. An alternate mineral route can satisfy the same requirement. |
+| C · common in host | 65–90% of prospective sectors | Found regularly while prospecting the right host. Some hosts remain geographically limited. |
+| U · uncommon | 30–60% | Usually takes a few readable prospects. Core uses need a separate reachable-source guarantee. |
+| R · rare | 10–25% | Deposit worth locating from regional clues or instruments. |
+| V · very rare | 2–8% | Usually supports an optional specialty project. |
+| B · byproduct | Row-specific share of qualifying parent bodies | Roll with the parent metal or reservoir. Recovery appears in samples and assay results. |
+
+Body sizes below are approximate **length × width × thickness** in blocks or the listed shape dimensions, before terrain clips them. Veins give lengths and true widths. Ore grade is a separate property of the host material in the body. A broad disseminated body includes lots of lower-grade rock and barren bands. A tiny high-grade pocket can be valuable even if its total stock is small. Use flood-fill or a connected body field to keep seams traceable. Record actual stock, grade and accessibility so shafts, quarries, wells and automated rigs act on the same finite source.
+
+### Metallic ores and specialty minerals
+
+| Ore or feedstock | Host and spawn geometry | Typical depth D | Rarity and discovery | Gameplay extraction |
+|---|---|---:|---|---|
+| Native copper | Vesicles and joints in old basalt flows. Discontinuous **4–18 long × 1–3 thick** pockets and stringers. | 0–45 | U, or G copper alternative. Loose metallic float below exposed rock. | Hand mine the rich pieces. |
+| Malachite and azurite | Weathered cap over a copper body. Irregular **8–35 × 4–16 × 1–5** paired oxide lenses along a fracture or slope. | 0–30 | U, or G copper alternative. Green and blue stains point toward the cap. | Shallow hand or small quarry operation, then starter processing. |
+| Chalcopyrite | Disseminated copper stockwork around an intrusion. **55–180 × 35–100 × 25–100** zone with graded shell and many little veinlets. | 25–175 | U in copper district. An oxide cap or altered rocks can guide a core drill. | Bulk crushing and concentration. A suitable permeable oxide sub-zone can use the late abstract injection route. |
+| Cassiterite placer | Gravel bars, terraces, or bedrock traps in streams downstream of tin veins. **10–45 × 2–10 × 1–3** streaks. | 0–8 | C downstream of a productive lode, or G tin alternative. Pan successive gravel samples. | Pan early, wash mechanically later. |
+| Cassiterite lode | Quartz veins in or near granite. Branching **15–75 long × 1–5 thick** lode. | 10–115 | U in tin-bearing uplands, or G tin alternative. Trace placer or vein float upstream. | Drive an adit along the veins and screen or concentrate ore. |
+| Bog iron | Seep-fed marsh margins. Patchy **4–24 × 3–16 × 1–3** nodular accumulations. | 0–8 | U in favorable wetland, or G iron alternative. Orange-brown seep and visible nodules. | Shallow digging. Good early supply with limited tonnage. |
+| Hematite ironstone | Bedded iron ridge. **55–210 × 25–100 × 3–15** folded or tilted beds with enriched exposures. | 0–150 | C in iron belt, or G iron alternative. Reddish streak and colored bands. | Hand-mine an outcrop, then develop a bulk bench or adit. |
+| Magnetite ironstone | Dark lenses and layers in selected iron formations. **35–135 × 18–70 × 3–16**. | 12–175 | U in iron belt. Magnet response and dark veins or bands. | Bulk mine and magnetically separate with the right machinery. |
+| Sphalerite | Carbonate replacement or other suitable host. **18–75 × 10–45 × 2–12** lenses or clusters near bedding and faults. | 25–170 | U in lead-zinc district. Color plus an assay. | Mine, crush and concentrate zinc ore. |
+| Galena | Shared lead-zinc body or crosscutting vein. **12–55 long × 1–8 thick** internal zones. | 18–160 | U in lead-zinc district. Dense fragments and assay. | Ore sorting and lead recovery. Some bodies have silver credit. |
+| Silver-bearing galena | Enriched bands within a galena body. Irregular **3–14** block pockets or ribbons. | Parent depth | B in roughly **20%** of galena bodies. Assay reveals enriched concentrate. | Recover at a compatible lead refinery. |
+| Standalone silver veins | Selected crosscutting veins in favorable intrusive or carbonate districts. **12–60 long × 1–3 thick**. | 25–170 | R in suitable host. Vein samples matter more than surface appearance. | Narrow adit and selective mining. |
+| Native gold placer | Heavy channel concentrates downstream from a lode. **8–40 × 2–8 × 1–2** streaks. | 0–7 | R in suitable drainage. Confirm by panning. | Pan or wash gravel. |
+| Gold lode | Quartz vein, or co-product in bulk copper. Standalone lodes **15–75 long × 1–5 thick** with small rich shoots. | 20–185 | R standalone. B in roughly **15%** of copper stockworks. Follow float or assay concentrate. | Selective vein mining or downstream recovery. |
+| Nickel-copper sulfide | Pentlandite-bearing body at a mafic or ultramafic contact. **25–110 × 12–55 × 3–22** elongated lenses. | 35–190 | U in favorable belt, G nickel alternative. Rusty weathering is a clue. Confirm with a sample. | Drill, bulk mine and concentrate. |
+| Nickel laterite | Weathering cap over appropriate ultramafic rock in a warm region. **40–155 × 25–95 × 3–18** shallow cap. | 0–30 | U where climate and host agree, G nickel alternative. Layered soil profile and assays. | Strip and selectively grade shallow layers. |
+| Cobalt-bearing concentrate | Credit in selected nickel-copper sulfide or nickel laterite zones. No separate cube needed. | Parent depth | B in roughly **25%** of nickel bodies. Found by assaying ore or concentrate. | Separate refinery output from qualifying material. |
+| Scheelite | Pods or lenses along granite–carbonate contacts. **10–55 × 6–25 × 2–10**. | 15–155 | U in suitable contact zones, G tungsten alternative. Contact geology and optional late detector. | Mine and concentrate tungsten ore. |
+| Wolframite | Narrow veins tied to granite. **16–70 long × 1–5 thick**. | 18–160 | U in tungsten-bearing uplands, G tungsten alternative. Core samples and vein float. | Follow veins and concentrate. |
+| Bauxite | Weathered cap over favorable parent ground or pockets on karst. Caps **35–140 × 20–80 × 2–12**, pockets smaller. | 0–30 | U in favorable weathered regions. G aluminum access within regional reach. Claylike pellets and an assay. | Strip-mine or quarry at low depth. |
+| Magnesite | Carbonate seams or alteration near ultramafic rock. **12–60 × 8–32 × 2–10**. | 15–130 | U in qualifying host. Compare carbonate samples. | Quarry and refine. See magnesium-rich brine for the liquid alternative. |
+| Chromite | Banded or pod-shaped segregations in ultramafic rock. **12–85 × 5–30 × 1–10**. | 30–180 | U in the right belt. Heavy dark grains and an assay. | Selective ore mining. |
+| Manganese oxides | Weathered nodules or sedimentary beds. **18–85 × 10–55 × 1–7** discrete bands. | 5–105 | U in favorable host. Dark staining and sample checks. | Shallow quarrying or selective underground mining. |
+| Molybdenite | Selected part of a copper stockwork or intrusion. **8–45** block enrichment zones. | 25–175 | B in roughly **20%** of suitable copper bodies. Distinct sample and assay. | Recover from a bulk plant stream. |
+| Spodumene | Coarse granite pegmatite dikes. **16–85 long × 2–10 thick**, with lithium concentrated in selected inner zones. | 15–145 | R in pegmatite districts. Look for coarse textures and test samples. | Hard-rock lithium route. |
+| Bastnäsite-bearing rare earths | Carbonatite or related intrusive bodies. **22–95 × 12–55 × 6–35**, sometimes concentric zones. | 45–190 | R in suitable intrusive rock. Survey and confirm by assay. | Quarry or mine and refine a light rare-earth stream, principally neodymium and praseodymium for Stage 15. |
+| Monazite concentrate | Heavy-mineral sand layers or a suitable hard-rock accessory mineral. **12–75 × 4–25 × 1–5** for placer geometry. | 0–35 for placers | R in favorable districts. A dark heavy concentrate needs an assay. | Alternative light rare-earth supply. Ore handling and refining are represented as enclosed industrial processes. |
+| Xenotime and selected rare-earth-rich weathered clays | Xenotime-rich heavy-mineral sand pockets or a suitable weathered clay profile. **8–55 × 3–22 × 1–6** placers or **20–100 × 15–65 × 2–12** clay lenses. | 0–60 | R with a reachable heavy-stream option on the campaign route. Assay for yttrium and useful heavy rare earths. | Separate a heavy stream for yttrium and either dysprosium or terbium. Selected lots also yield optional erbium. |
+| Ilmenite | Active or fossil shoreline heavy-mineral placer. **22–115 × 5–24 × 1–5** layered streaks. | 0–30 | U in a heavy-mineral district. Persistent dark heavy sand. | Wash and separate suitable sand. |
+| Rutile | Selected high-titanium bands in heavy-mineral sands or smaller distinct lenses. **10–60 × 3–15 × 1–4**. | 0–35 | R independently or B in roughly **25%** of titanium-sand bodies. Test concentrate. | Separate a titanium-rich stream. |
+| Indium-bearing sphalerite | Trace credit in qualifying zinc concentrate. Enrichment follows the parent ore geometry. | Parent depth | B in roughly **12%** of suitable zinc bodies. Assay only. | Recover at the zinc refinery. |
+| Niobium-bearing pyrochlore | Selected carbonatite intrusions, sometimes beside a rare-earth zone. **18–75 × 10–45 × 6–30** lenses or core zones. | 60–215 | R in favorable carbonatite. Survey and core. | Precision mining and concentration. |
+| Uranium-bearing sandstone | Permeable sandstone basin, with curved mineralization fronts in bedding. **24–120 × 12–50 × 1–7** crescent or ribbon. | 45–190 | R in a qualifying sandstone basin. Survey and core; no depth-only indicator. | Abstract specialized ore or licensed-field gameplay. Compatible flow bodies can use sealed reagent modules and monitored injection and return wells. |
+
+The uranium placement uses a sedimentary front as the visual reference. Ore associations and dimensions are game designs informed by broad models for copper stockworks, nickel sulfides, sedimentary ores, and placers. [USGS mineral deposit models](https://pubs.usgs.gov/publication/sir20105070) · [USGS porphyry copper](https://www.usgs.gov/publications/porphyry-copper-deposit-model) · [USGS sandstone uranium](https://pubs.usgs.gov/bul/b1693/html/bull1ghh.htm)
+
+### Nonmetallic deposits, raw minerals, and fuel seams
+
+| Resource | Host and shape | Typical depth D | Rarity and clue | Gameplay extraction |
+|---|---|---:|---|---|
+| Flint and chert | Nodules in carbonate bedding, plus eroded surface float. **8–55 long × 1–4 thick** nodule-bearing bands. | 0–35 | C in suitable carbonate, G starter surface pieces. | Gather loose pieces, later dig a band. |
+| Building stone and hard cobbles | Continuous coherent beds or intrusions and rounded clasts on gravel bars. | 0–160+ | C and G. Rock face or bar. | Hand collect loose cobbles and quarry coherent rock. |
+| Common clay | Floodplain, lake-margin, and backwater lenses. **12–65 × 8–45 × 1–6**. | 0–16 | C in suitable water margins, G starter. Read a cutbank. | Dig by hand or strip at scale. |
+| Fireclay | Favorable refractory clay beds, including some basin seams. **15–90 × 7–50 × 1–6**. | 3–65 | U within suitable host, G early refractory source. Sample a surface-connected seam. | Dig and sort. |
+| Kaolin | Weathered felsic rock or redeposited beds. **18–75 × 10–40 × 2–10**. | 2–60 | U. Pale profile and test firing. G kaolin or mica insulation route. | Shallow excavation and processing. |
+| Muscovite mica | Large mica plates in coarse pegmatite or mica-rich rock. **12–62 long × 2–10 thick**. | 6–120 | U, G when the intended electronics route first needs it. Test coarse samples. | Selective mining and splitting. |
+| Limestone | Extensive carbonate beds. **80–300+ × 40–150+ × 6–45**. | 0–150 | C, G early lime source. Read bedding and bluffs. | Quarry or adit. |
+| Dolostone | Separate carbonate beds, sometimes continuous across sectors. **50–220 × 25–120 × 4–25**. | 8–150 | C in appropriate basin. Assay distinguishes it from other carbonate. | Quarry. |
+| Sand and gravel | Active bars, old terraces, and buried lenses. **18–120 × 6–44 × 1–10**. | 0–26 | C and G early access. Visible sorting and loose clasts. | Dig, grade, or wash. |
+| Clean silica sand and sandstone | Selected well-sorted sand bodies or quartz-rich rock bands. **20–130 × 8–60 × 2–16**. | 0–75 | U suitable purity, G for the relevant glass route. Check sample quality. | Dig or quarry and process. |
+| Ordinary quartz | Veins and pegmatite cores. **10–85 long × 1–12 thick**. | 0–150 | C in vein districts. White outcrops or float. | Mine, sort and use as general silica stock where appropriate. |
+| High-purity quartz | Selected clean bodies or zones inside larger veins. **12–80 long × 2–12 thick**. | 10–145 | U within the selected uplands, G for chip feedstock. Verify by assay. | Selectively mine and keep separate from common quartz. |
+| Feldspar | Coarse grains and masses in granite and pegmatite. **10–65 long × 2–14 thick**. | 4–115 | C in qualifying host. Coarse sample. | Mine and separate. |
+| Garnet or emery | Garnet-bearing metamorphic beds, selected placers, or emery lenses. **12–65 × 6–30 × 1–7**. | 0–115 | U, G for one workable abrasive route. Compare concentrated grains or chips. | Quarry or wash gravel. |
+| Flake graphite | Graphitic schist layers. **22–110 × 8–45 × 2–12**. | 14–150 | U, G when brushes become required. Sample a dark streak or cut. | Mine and concentrate. |
+| Halite | Evaporite bed. **45–210 × 25–120 × 3–30** with occasional pinching. | 15–165 | C in evaporite basins. Briny spring or exposed salt. | Dry-mine accessible salt or inject water into a suitable deep bed and recover brine. |
+| Borates | Playa beds or altered basin sediments. **15–85 × 8–45 × 1–8**. | 0–65 | U, G for regional fab access. Light crust or test samples. | Mine beds or process qualifying brine. |
+| Phosphorite | Bedded nodules and seams in suitable sedimentary districts. **25–100 × 12–60 × 1–8**. | 12–120 | U, G for regional fab access. Inspect sample and stratigraphy. | Strip or mine a bed. |
+| Fluorite | Narrow veins or replacement zones in suitable carbonate and granite-related districts. **14–70 long × 1–6 thick**. | 14–140 | U with G access to an acceptable fluoride source. Assay crystalline vein samples. | Selective mining and concentration. |
+| Native sulfur | Small bodies in volcanic, sedimentary or geothermal districts. **6–32 × 4–20 × 1–8**. | 0–80 | R as native sulfur, G through a reachable source or processing route. | Shallow mining, late optional abstract hot-fluid field, or byproduct recovery from suitable gas and sulfide streams. |
+| Gypsum | Pale layered evaporite. **25–145 × 12–75 × 2–12**. | 4–100 | C in basin. Inspect soft pale beds. | Quarry or mine. |
+| Trona or other soda-ash feedstock | Alkaline lake sediments or buried beds. **20–110 × 10–60 × 2–10**. | 5–105 | U in favorable alkaline basin. Test bed or crust. | Mine a bed. Plant ash can cover some early alkali recipes. |
+| Potash salts | Deeper evaporite layers, or a selected brine resource. **25–145 × 15–85 × 2–14**. | 40–190 | U in appropriate basin. Sample and assay. | Mine or use a late water-to-brine loop where compatible. |
+| Primary industrial diamond | Rare tapering kimberlite pipe with heterogeneous grade. **10–34 top diameter × 55–140 deep** body. | 60–235 for most useful pockets | V even in candidate geologic provinces. Prospect with regional clues and cores. | Bulk mine and sort host material. |
+| Secondary industrial diamond | Derived heavy gravel downstream of an appropriate parent. **6–30 × 2–9 × 1–2**. | 0–8 | V in general, conditional downstream of a suitable source. | Wash selected gravel. |
+| Coal | Sedimentary seam in a basin, folded or cut by erosion. **55–260 × 25–145 × 2–14**. | 8–175 | C in coal-bearing basin. Thin exposed tail may lead into a much broader seam. | Mine by bench or drive. Some seams are better for coking. |
+
+### Pumping, liquid resources, and gas
+
+Use four mechanically distinct jobs. **Dewatering** pumps unwanted water out of a mine. **Production wells** lift fluids that already exist underground. **Water injection for oil** boosts recovery in a field with compatible reservoir properties. **Solution mining** dissolves selected resources and returns the result as a fluid. In the game, early solid mining and simple production wells lead to these later pipelines. Real waterfloods and solution mining use different injection networks. [DOE on oil waterflooding](https://www.energy.gov/documents/2-18oilproductiontechnpaperpdf#page=8) · [EPA on solution mining](https://www.epa.gov/uic/class-iii-injection-wells-solution-mining)
+
+| Resource body | Host and shape | Typical depth D and rarity | How the gameplay loop works |
+|---|---|---|---|
+| Freshwater aquifer | Connected porous bed or fractured rock; **40–200 × 20–100 × 2–18**. | 8–145, C under suitable terrains. Springs may reveal it. | Drill and pump water. Track finite usable draw rate and recharge independent of storage. |
+| Mine inflow | An opening connects a working to a water-bearing layer or void. Individual channels derive from the same source. | Most noticeable D 15–150 in wet geology. | Sump and drain early, pump later. Pipe water to a usable destination or treatment where needed. |
+| Crude oil | Porous sealed sandstone or carbonate trap. **45–170 × 25–100 × 5–24** lens, with subzones and possible gas cap. | 55–200, U in basins with suitable trap. Seep, survey and drill core clues. | Drill one production well first. Natural productivity decreases with extraction. An optional water injector sweeps more oil toward a producer, trading pumped water and power for more oil plus a growing water return to separate. |
+| Natural gas | Sealed porous trap or cap in a mixed field, **35–155 × 18–85 × 3–20**. | 65–215, U in qualifying basin. | Drill and connect a captured gas stream to conditioning and storage or the grid. Independent gas reservoirs need their own production plans. |
+| Helium-bearing gas | A trace credit in selected sealed gas reservoirs, using the parent reservoir geometry and stock. | Parent depth. B, with one qualifying reservoir reachable before the quantum lab. | Assay a gas sample, then recover a helium product in a gas separation plant. Supply the quantum laboratory and recover the working fluid during normal operation. |
+| Salt and saline brine | Saline aquifer or evaporite-associated body, **30–140 × 18–80 × 2–20**. | 10–165, C in saline basin. Salt springs can expose it. | Pump natural brine, or use water with a compatible salt bed and pump the concentrated return. The chemical plant processes the salt or brine. |
+| Lithium brine | Selected flat-bottom basin strata connected to a closed basin. **45–170 × 24–100 × 3–24**. | 30–180, R in appropriate dry basins. Assay verifies enrichment. | Pump natural brine. Return depleted fluid where supported by the game's water rules. Keep this distinct from the spodumene mining chain. |
+| Magnesium-rich brine | Selected evaporite-associated or alkaline aquifers. **25–125 × 16–70 × 3–18**. | 20–155, U in suitable basins. | Pump and assay. Process as an alternative to mining magnesite. |
+| Geothermal hot water | Fault-fed permeable reservoir or pocket. **30–130 × 12–55 × 4–20**. | 90–235, R in mapped thermal fields. Hot springs or warm rock are clues. | Extract heat and return cooled fluid when the reservoir supports it. Use useful heat for winterized equipment or an optional generation line. |
+
+**What to inject.** Use **water** for an oil waterflood, salt solution mining, and suitable potash beds. For selected permeable copper or uranium deposits, model an abstract **ore-compatible leach fluid** from a sealed process module, and keep the mineral-bearing return in its own line. If the sulfur branch needs a distinct mining mechanic, use a hot-fluid module. **Chlorine belongs at the chemical works**, where salt or brine is a relevant feedstock. Give it a role as a contained downstream chemical for selected refinery recipes if needed. Keep the injection puzzle focused on selecting the right fluid class for a particular body, available water and power, return capacity, and detecting a bad flow path. [USGS salt commodity summary](https://pubs.usgs.gov/periodicals/mcs2025/mcs2025-salt.pdf) · [EPA on solution mining](https://www.epa.gov/uic/class-iii-injection-wells-solution-mining)
+
+#### One well system for all of the above
+
+- Each reservoir is a **single stock-owning body**, with a few connected zones. Store volume, grade or concentration, pressure class, connectivity, productivity, and competing claims. Wells attach to those zones. Multiple wells never create independent copies of the same stock.
+- Model **water or reagent in**, **oil/brine/loaded solution out**, pump power, and a return or treatment line. Keep ordinary refinery leaching of mined material separate from injection into a deposit. Keep liquid reservoirs separate from voxel lava.
+- Starting player loop is **surface clue → survey → pilot well → production → optional injector or return well → separation or treatment**. Make a blocked return, loss of power, low output, or unsuitable connection visible. Use the same state for player-owned and autonomous industry.
+- A core route can prefer a dry mine or ordinary production well until it has fluid machinery. Late fluid extraction can improve recovery, create a new supply option, or open a higher-throughput field. If a seed recipe ever requires a field, the generation validator checks a reachable field, the correct water supply, and a route that gets the factory through bootstrap.
+- During unloaded simulation, step at depletion, shutdown, capacity, power, or restart events. Record which reservoir created dumped or delivered output. This preserves extraction mass and progression when the player leaves.
+
+**Stage 15 validation.** Guarantee a viable light rare-earth route, a heavy rare-earth route that supplies yttrium and either dysprosium or terbium, an assayed helium-bearing field, and a niobium source on the accessible home-world network. These can share freight corridors. Reserve the deepest bodies for alternate supply and scale. [USGS rare-earth and yttrium commodity summaries](https://pubs.usgs.gov/periodicals/mcs2025/mcs2025.pdf) · [USGS helium commodity summary](https://pubs.usgs.gov/periodicals/mcs2026/mcs2026.pdf#page=100)
+
+### Tests
+
+1. Generate a valley scene at Y +35 and a mountain scene rising to +900. Draw a cross-section and check coherent bodies across terrain and section seams. Bore one deep working, ride a lift, dispatch a freight cage, and exercise the −3071 boundary and +1024 ceiling.
+2. Check deposit spawning conditioned on the correct host. Validate required sources on several viable seeds and verify that guaranteed opportunities do not overwrite optional rarity everywhere.
+3. Follow animal or plant habitats on the surface as designed separately. For mineral prospecting, follow one real placer trail to the lode and one copper oxide cap to the deeper stockwork.
+4. Test an ordinary dry metal mine, a dewatered mine, a natural brine well, a paired salt injection field, and an oil production field with and without a waterflood. Compare output, return volume, and depletion before and after unloading.
+5. Verify that natural volcanic systems can vent at any appropriate elevation and the floor remains solid outside and below them. Count fluids and ore generated and mined across chunk borders.
+6. Verify that a viable home-world route supplies each Stage 15 specialty material using the pre-mission equipment chain. On the destination, trace the first victory-qualifying batch to a locally extracted source and locally supplied power.
+
+### Related design
+
+- [Bryce-World-Generation-and-Winter.md](#world-generation-and-winter)
+- [Bryce-Worldgen-Resource-Catalog.md](#worldgen-resource-catalog)
+- [Bryce-Raw-Materials-Ledger.md](#raw-materials)
+
+---
+
+<a id="terrain-and-transport"></a>
+
+## Terrain, volcanoes, glass, and transport
+
+These terrain and transport options accompany the 4,096-layer world-generation baseline. The highest ocean water block is Y 0, the generation floor is −3071, and the ceiling is +1024. Surface elevation bands and the vehicle ladder are playtest proposals. The campaign baseline includes viable surface freight routes, deep-mine hoists and lifts, and one Stage 15 interstellar seed delivery.
+
+### Continental geography
+
+Start on a **large continent with coherent rivers, mountain ranges, and coastlines**. The starter valley should support the early game, and the home continent should have viable routes to all mandatory industry. Use inland seas, real oceans, peninsulas, and island chains to create worthwhile marine routes. Try **60–70% land over the broad starter-region map**, including the surrounding coasts. Individual continental interiors can be almost entirely land. A map intended for seafaring can use a different preset.
+
+Give every transport era a reason to exist. Footpaths cross rough terrain, horses range across the countryside, a short rail spur solves an ore-haul problem, roads connect several destinations, and coastal ports exchange bulk goods. Put passes and river corridors between most starting and industrial regions. Save terrain that requires a major tunnel or long sea crossing for rewarding alternate routes and late expansion.
+
+### Height targets
+
+Use **local relief**, the rise from a neighboring valley, as the scale that makes a pass, waterfall, or launch ledge matter. The vertical budget above sea level serves those jobs. The budget below sea level serves geological bodies and long-lived industrial sites.
+
+| Terrain | Proposed natural elevation | Intended role |
+|---|---:|---|
+| Beaches and coastal flats | Y 0–25 | Port sites, tidal margins, and gentle grades. |
+| Starter valley floors and terraces | Y +20–75 | An accessible camp, farmland, and room for an early workshop and rail yard. |
+| Rolling hills and ordinary uplands | Y +75–300 | Short climbs, quarries, streams, and small watershed divides. |
+| Ordinary mountain ridges | Y +300–550 | Visible ranges with passes, winter exposure, and distinct high-country resources. |
+| Large ranges | Y +550–750 | Major regional terrain, long slopes, tunnel choices, and room for useful glider descents. |
+| Rare alpine summits or major volcanoes | Y +800–930 | Occasional landmarks. A +450 ridge can still look enormous when it rises directly from a low valley. |
+
+Prototype starter ranges with a usable pass, then test high ranges and rare summits within the **Y +1024 ceiling**. A summit at +930 leaves 94 layers for structures and flight. Keep most daily travel low and use height for major divides, waterfall valleys, and glider routes. Where catchments and spill elevations support it, add elevated valley, plateau, alpine and crater lakes as defined in the world-generation specification.
+
+### Terrain generation
+
+Use several coherent fields, with some calculated from others. Keep generation deterministic across chunks, and work at a scale larger than a visible chunk before adding local detail.
+
+| Field or pass | Function |
+|---|---|
+| Continentalness | Broad landmass, shelf, coast, continental interior, and ocean. Generate the form at low frequency. |
+| Uplift and ridge direction | Coherent mountain belts, low ridges, broad plateaus, and shallower border hills. Keep passes possible. |
+| Erosion and local relief | Smooth lowlands, cut valleys through uplift, create terrace benches and cliffs, and vary slopes along freight corridors. |
+| Terrain variation | A low-weight mask for badlands, isolated spires, rocky knobs, and unusual local terrain that should remain uncommon. |
+| Drainage | Derive main rivers, lakes, and outlets from the regional elevations and catchments. Carve connecting channels before chunk-scale rocks and habitat. |
+| Temperature | Use broad climate zones, then modify by elevation, season, and local conditions. |
+| Moisture | Use regional rainfall, prevailing winds or a simple rain-shadow proxy, and wetness near drainage. Select forest, grassland, or desert against temperature. |
+| Geology | Overlay bedrock provinces, sedimentary basins, intrusions, and localized volcanic systems. Erosion exposes their strata. Ore generation uses the host rock. |
+| Surface detail and validation | Add gravel, soil, caves, habitat, plants, and small shapes. Validate starting water, cover, early ores, routes, and a viable freight and resource envelope. |
+
+### Volcanoes and volcanic materials
+
+Generate extinct and dormant volcanic districts more often than active ones. An extinct district can give players a basalt plateau, caldera lake, eroded lava tubes, and old glass flows to explore. An active district can add localized vents, visible lava, geothermal water, and hot rock. Rare surface lava lakes and exceptional large underground lava pools can use the same volcanic district and fluid rules. Surface volcanoes connect to the geological system described in the ore specification. A full eruption system is a possible later feature. It can use local warnings and predictable affected areas if developed.
+
+Use the same local thermal systems already planned for underground workings and winter. A workshop near geothermal heat can use that heat to keep equipment warm, while freight routes still need room around stable hot areas and vents.
+
+| Material | Where it fits in Bryce |
+|---|---|
+| Basalt | Old and new flow fields. Bulk building stone, crusher aggregate, pavers, and some native copper host rock. |
+| Andesite | Slopes, plugs, and older flows around certain volcanic ranges. General quarry stone, with its own texture and material grade. |
+| Rhyolite | Silicic flow and dome districts. Decorative or usable quarry stock, and a prospecting clue for natural glass nearby. |
+| Obsidian | Volcanic glass in specific cooled flows. Early sharp but brittle cutting edges, precision scraping, and decoration. Flint works for the same early progression; steel handles picks, impact tools, and machine loads. |
+| Pumice | Light porous volcanic material. An optional lightweight aggregate or mild abrasive. |
+| Scoria | Vesicular material in cinder fields. An optional drainage fill or lightweight road and construction aggregate. |
+| Tuff | Consolidated ash beds useful as quarry stone where suitable. Some characterized volcanic material can become an optional binder additive. |
+
+Start with basalt flows, cooled volcanic terrain, and obsidian. Andesitic and rhyolitic sites can use authored flow forms and a shared fluid model before any wider eruption simulation. [USGS on obsidian](https://volcanoes.usgs.gov/vsc/glossary/obsidian.html) · [National Park Service on igneous rocks](https://www.nps.gov/subjects/geology/igneous.htm) · [National Park Service on volcanic eruptions](https://www.nps.gov/subjects/volcanoes/volcanic-eruptions.htm)
+
+### Manufactured glass
+
+| Family | Player-facing uses and progression |
+|---|---|
+| Ordinary clear glass | Early kiln-derived glassworks produce windows, jars, light covers, and eventually greenhouse panes. Cast and shape it before making higher-grade equipment. |
+| Heat-resistant glass | A later borate-compatible line produces rugged lab vessels, selected instrument covers, and other thermal-cycling parts. |
+| Tube and electrical glass | Electronics recipes specify test-passed glass for sound seals and suitable electrical behavior. This can be a recipe and grade within the specialty glass item family. Use separate matched metal feedthroughs and ceramics where the device requires them. |
+| Optical blanks and polished optics | Use selected clear stock and grinding to make survey lenses, measuring instruments, and later fab optics. A useful early lens can make prospecting and inspection more informative. |
+| High-purity silica glass | Late material for optical fiber and suitable UV or clean-process equipment. Requires a verified silica stream and controlled fabrication. Reserve fab quartz and fiber feedstocks for the grades that actually need them. |
+| Decorative variants | Clear, colored, patterned, and frosted finishes. Share basic glass recipes and add optional finishing steps when different appearance is the purpose. |
+
+The automation seed only needs to reproduce the glass recipes used by its own equipment. Treat high-volume panes, heat-resistant parts, and optical grades as separate orders so a shortage can be diagnosed.
+
+### Transportation ladder
+
+| Unlock window | Mode | Job it solves |
+|---|---|---|
+| Start | Walking and footpaths | Scouting, foraging, short trips, and marked safe paths back to shelter. |
+| Homestead | Handcart, raft or simple boat | Move clay, fuel, or cobbles along prepared paths. Use rivers and lakes as early crossings or local routes. |
+| Developed homestead | Horse or other draft animal, pack gear and wagon | Fast overland scouting and moderate freight on roads. Add husbandry, tack, a pen, water, and feed. A horse for riding is a proposed addition to the current roster. Existing planned draft cattle can pull a wagon. |
+| Ironworks | Short rail, minecarts, rope or mechanical hoist | Haul high volumes reliably along a fixed route. A mine spur, siding, ramp, or shaft gives rail a clear first job. |
+| Steam and early electrical industry | Powered rail and a road vehicle | Rail carries consistent bulk output along good grades. A powered truck can branch among several mines, carry repair parts, or open a site while track is still being built. Start with one viable drivetrain before adding vehicle variants. |
+| Precision era onward | Glider | Scout from high ground, descend into remote valleys, or return quickly from a summit. Carry the pilot and light cargo. Use clear launch and landing constraints and a separate return or lift plan. |
+| Mature industry | Trains, cargo vessels, powered lifts and more capable vehicles | Long-distance bulk freight, intercoastal or island trade, deep mines, and regular movement between production sites. |
+| Computing and autonomy | Remote dispatch and automated logistics | Trains, vehicles, ore lifts and material pipelines run scheduled routes, reserve capacity, and react to failures. Late aircraft for survey or urgent deliveries can be an optional extension. |
+| Stage 15 interstellar mission | FTL seed ship | Deliver the factory seed to a validated landing site on a separately seeded extrasolar planet. Persist the payload and mission state through the trip. |
+
+Horses, carts, gliders, roads, rails, and ships handle different travel patterns. Preserve a useful job for each. In the first terrain playtest, compare walking, horse, cart, and rail on the same loop. Then compare a direct mountain route with a gentler pass, a tunnel, and one glider descent. Test whether the mountain and coastline are far enough apart to justify changing transport and close enough to route freight without tedium.
+
+### Existing design references
+
+- [Bryce-World-Generation-and-Winter.md](#world-generation-and-winter)
+- [Bryce-Ore-Generation-and-Fluid-Extraction.md](#ore-and-fluid-extraction)
+- [Bryce-Farming-and-Ecology.md](#farming-and-ecology)
+- [Bryce-Claude-Handoff.md](#implementation-handoff)
+
+---
+
+<a id="raw-materials"></a>
+
+## Raw materials by stage
+
+This is the material roster for the 15-stage industrial campaign, from the first shelter to interstellar seed deployment. Production uses real materials and identifiable industrial processes. Grid-scale fusion, autonomous industrial expansion, and a fictional FTL drive are the late speculative projects. The tables show when players first **need** a source. Players can discover and map a deposit earlier. Previously introduced resources remain available at later stages.
+
+A **raw source** is something harvested, quarried, mined, pumped, or drawn from the environment. Each stage also lists processed forms that explain why the raw inputs are there. Steel, charcoal, wafers, diesel, and LNG enter the game through production. The **main route** supports a modest workshop that ultimately makes a factory able to reproduce its own power, logistics, tooling, parts, electronics, and seed equipment. Optional branches need their own inputs when selected.
+
+### 1–8 · From a campsite to steam
+
+| Stage | New raw sources on the main route | What earlier sources still do | New raw sources for branches |
+|---|---|---|---|
+| **1. Stone Age** | Loose flint or chert, hard cobbles, branches and deadwood, wild plant fiber, dry tinder, fresh water, and edible forage. | Knapping uses the hard cobble and flint. Wood and fiber become handles, lashing, shelter, and fuel. | Fish or small game for food. Clay can be spotted and marked ahead of the pottery stage. |
+| **2. Homestead** | Standing timber, reeds or long grass for roofing and bedding, and ordinary clay or building stone for a permanent hearth. | Hand-cut timber, cordage, and firewood keep a dry bedroll and hearth working. Aim for first sleep on night two or three. | Seed grain, productive soil, fish, hides, wool, and animal fat. Seed grain covers farming. A player living off fishing or foraging can still establish a home. |
+| **3. Pottery and Fuel** | Fireclay, sand for temper, and limestone. | Wood becomes charcoal. Clay becomes vessels and casting molds. Crushed fired pottery becomes grog. Limestone becomes lime for mortar. | A high-grade clay deposit supports a larger ceramic works. Burned wood and ash can feed later alkali production. |
+| **4. Copper and Bronze** | Copper-bearing ore or native copper, and tin ore such as cassiterite. | Charcoal, fireclay, sand, and water feed the smelting and casting shop. Tin bronze gives the first mill durable bushings. | Zinc ore for brass begins a side branch for valves and fittings. |
+| **5. Mechanical Power** | Oilseed or another reliable plant-oil source, and a candidate stream or exposed wind site. | Timber and bronze become wheels, shafts, and bushings. Fiber becomes rope and sailcloth. Oil lubricates the first machine. | Leather belts or rendered fat. A river mill can use a diversion channel and stone spillway. |
+| **6. Ironworks** | Iron ore, such as hematite, magnetite, or accessible bog iron. | Charcoal, fireclay, water, and the existing mechanical drive support a bloomery, bellows, and hammer. Forge the bloom into usable iron stock. | Magnesite for a later high-temperature magnesia lining. Choose a lining suited to the furnace. Coal opens a bulk-fuel branch. |
+| **7. Precision Machining** | Hard abrasive minerals, with garnet or emery as starter sources. | Iron and carbon become hardenable tool steel. Oil, copper, and bronze supply cutting fluid, gauges, bearings, and tooling. The first lathe starts with hand-forged cutters. | Graphite for industrial carbon products, plus manganese, chromium, or molybdenum ores for tougher or more corrosion-resistant alloys. A later alumina-abrasive line can draw from bauxite. |
+| **8. Steam** | No new mandatory deposit. Choose a site with a workable water source. | Plate, tubing, valves, refractory brick, lubricants, treated feedwater, and fiber or graphite packing feed the boiler and piston engine. Start with charcoal. | Coal for sustained firing and coke production. Clay, limestone, and aggregate supply heavier foundations. Gypsum joins the binder branch if Bryce models Portland-style cement. |
+
+### 9–15 · From a local circuit to interstellar industry
+
+| Stage | New raw sources on the main route | What earlier sources still do | New raw sources for branches |
+|---|---|---|---|
+| **9. Local DC** | Graphite ore and a suitable electrical clay or mica source. The starter circuit can use **kaolin porcelain or mica** for terminal and support insulation. | Draw copper wire through steel dies, wind it around iron cores, and use carbon brushes. Fiber and plant-derived varnish insulate windings. The steam engine drives the first dynamo. | Lead ore and sulfur support lead-acid batteries. Water and wind sites can drive separate generators. Zinc can supply protective coatings. |
+| **10. AC and Electrical Control** | No new mandatory metal. | Soft iron or laminated electrical steel and copper make the alternator and transformers. Ceramic or mica supports insulate buswork. Paper and varnish insulate windings. Copper-alloy contacts, tin-based solder, and resin flux support the first relays. | Silver ore for high-cycle contacts. Crude petroleum for diesel and refinery feedstocks. Natural gas for gas turbines. Farm waste and oilseed support biogas and biodiesel. |
+| **11. Electronics** | Nickel-bearing ore, tungsten ore, and clean silica for seal-compatible tube glass. Make mica obtainable by this stage if players used porcelain at stage 9. | Nickel–iron feedthroughs, tungsten filaments, copper wire, mica supports, carbon resistors, foil capacitors, and clean glass feed the tube bench. A precision-built vacuum pump precedes the first tube. | Borate minerals for specialty glass. Barium mineral feedstock for an improved cathode branch if modeled. Gold ore for plated connectors. Petroleum or plant-derived resin supports molded electrical parts. |
+| **12. Computing** | No new mandatory deposit. | Tube racks use the existing metals, glass, and insulation. Refined iron oxide supplies magnetic coating for drum memory. Copper coils, steel, and iron magnets support a flip-dot display. Plant fiber becomes program tape. | A CRT variant adds display glass, phosphor materials, and more vacuum work. Ferrite core memory can draw from iron oxide and the zinc or manganese branches. |
+| **13. Chips and Automated Construction** | High-purity quartz, borate minerals, phosphate rock, bauxite, a fluoride feedstock such as fluorspar or a cryolite source, and salt or brine plus sulfur for the shared chemical works. Secure a source of water for purification. | Quartz and carbon feed silicon production. Borates and phosphates feed dopant production. Bauxite and the aluminum electrolyte chain supply metallization for Bryce’s first planar chips. Existing copper, tin, ceramics, carbon, resins, and abrasives make packages, boards, masks, optics, and finishing supplies. Steel and cables build the gantry. | Gold bonding wire, petroleum-derived package resins, stronger tooling, and silicon photovoltaic cells. PV shares the silicon works and uses its own cell and module assembly branch. |
+| **14. Self-Replicating Industry** | No universal new deposit. Each seed must reach a set of deposits and renewable or replaceable energy sources sufficient to recreate its bill of materials. Its own network must source any required water and cooling. | The initial data center consumes chips, memory, copper, steel, glass, circuit boards, cooling equipment, and power. The deployed factory makes its own bulk construction stock, precision parts, electronics, chemicals, tools, and spares from world resources. Survey logs and field trials support the initial training. | Lithium brine or ore, rare-earth ore for neodymium, titanium ore, indium-bearing concentrate, cobalt-bearing ore, uranium ore, magnesium minerals or brine, and industrial diamond feed distinct branches below. |
+| **15. Interstellar Seed Mission** | A light rare-earth concentrate for neodymium and praseodymium, a heavy rare-earth or yttrium-bearing concentrate for yttrium and a high-temperature magnet additive, helium-bearing gas, and niobium feedstock. Scale existing silica, aluminum, copper, steel, ceramics, chemicals, and chip supply. | Separate rare-earth streams, make qualified magnets and optical stock, recover working helium, fabricate qubit and control hardware, and produce instrumentation, the drive test stand, ship systems, and a complete seed. Use dysprosium or terbium for the selected magnet grade. | Erbium for enhanced fiber links, lanthanum and cerium for specialty glass or polishing, titanium for optional ship designs, and fusion as an alternative power source. |
+
+The Stage 14 bill of materials will be authored and checked against the full extraction-to-replacement chain. For Stage 15, assay and qualify each specialty feedstock before committing to a lab or ship design. Refer to the [resource catalog](#worldgen-resource-catalog) and [ore and wells specification](#ore-and-fluid-extraction) for source locations and extraction.
+
+### Power and supporting industries
+
+| Branch | Raw sources to account for | What the plant or equipment needs |
+|---|---|---|
+| **Small steam to turbine station** | Wood or coal, water, iron ore, refractory clay, sand, and limestone. Graphite or plant fiber for packing. | Boiler and piston engine first. At scale, add a fuel yard, staged boilers, turbine, condenser, and a water-treatment or return loop. |
+| **Wind and hydro** | Wind or flowing water, plus timber, iron ore, copper ore, clay, limestone, and aggregate. | Fabric, gearing, and shafts at first. Add generator windings, insulation, concrete, and a transmission feeder as output grows. |
+| **Diesel** | Crude oil, with water and sulfur-handling capacity for the refinery branch. | Pumped crude becomes diesel at the refinery. The genset needs steel, copper, lubricant, a fuel tank, and cooling. |
+| **Natural gas and LNG** | Gas field, with water and common construction inputs. | Processing supplies pipeline gas. Optional liquefaction adds electricity, insulation, and cold-rated tanks. A remote terminal regasifies LNG for the same gas turbines. Combined cycle adds a heat-recovery boiler and steam turbine. |
+| **Biomass, biogas, and biodiesel** | Timber offcuts, crop residues, farm waste, or oilseed. A biodiesel branch can share alcohol or chemical feedstocks with the chemical works. | Burn dry residues in a boiler, digest suitable wet waste for biogas, or process crop oil into fuel for compatible engines. |
+| **Solar PV** | High-purity quartz, borates and phosphates, common glass sand, copper ore, and resin or polymer feedstock. Bauxite for aluminum frames and optional silver for contacts. | Silicon cells, glass, sealed backing, wiring, frames, and an inverter or charge controller. |
+| **Fission** | Uranium ore, water, common metals and construction materials, and borate feedstock if used for shielding or absorption components. | A specialized fuel service supplies sealed fuel assemblies as game items. The playable site includes the reactor building, cooling works, turbine hall, grid connection, and spent-fuel storage. |
+| **Fusion** | Water as the source of deuterium and lithium feedstock for a proposed D–T blanket. The high-field magnet branch can use niobium with titanium. | A speculative endgame plant with external startup power, a dedicated cooling loop, magnet systems, and a game-level fuel supply. |
+| **Lead-acid and lithium storage** | Lead ore and sulfur for stationary storage. Lithium, iron, phosphate, graphite, copper, bauxite, and electrolyte and separator feedstock for the proposed lithium iron phosphate branch. | Form plates or electrodes, install separators and electrolyte, and enclose the cells. The lead bank can stay at the substation. The light pack is useful on mobile equipment. |
+| **Corrosion protection, light frames, and tooling** | Magnesite or magnesium-bearing brine, bauxite, zinc ore, chromium ore, manganese ore, molybdenum ore, titanium ore, tungsten ore, and cobalt-bearing ore. | Magnesium supports sacrificial anodes and aluminum alloys. Zinc supports coatings, chromium supports stainless steel, manganese and molybdenum support specialty steels, and tungsten carbide with a cobalt binder supports long-service tooling. Titanium pays off where conditions justify corrosion-resistant parts. |
+| **Compact drives and terminals** | Rare-earth ore, borates, iron ore, and indium-bearing concentrate. | Neodymium–iron–boron magnets support lightweight drives. Indium recovered from zinc-processing streams can support transparent conductive coatings for flat displays. |
+| **Surveying and communications** | Copper and iron ores, high-purity silica, and optional industrial diamond from natural deposits or a later synthetic route. | Resistivity and seismic surveys narrow down drilling targets. Core samples verify the material and grade. Optional diamond-tipped bits improve drilling in hard rock. Buried fiber links carry sensor logs and model updates between outposts. |
+
+### Placement and reuse
+
+- **Near the starting map:** Put knappable stone, wood, fiber, food, water, clay, and at least one workable site for a sheltered camp within reach. The worn book and first ruins can point toward clay and copper.
+- **The first mining region:** Make copper, tin, and iron deliberately findable. Tin can send the player on a trip without trapping bronze behind a single rare deposit. Lime, fireclay, and abrasives are worth mapping early because they recur across the campaign.
+- **The industrial region:** Nickel, tungsten, bauxite, high-purity quartz, borates, phosphate rock, and fluoride feedstock should have prospecting clues or survey leads. The first powered pump or lift can open a new resource site. Crude oil, gas, uranium, and optional diamond deposits can support distinct outpost routes.
+- **The seed and its descendants.** A factory can organize extraction and processing across several regions linked by freight and utilities it builds itself. Every required material stream, including packaged controllers and specialty chemicals, must come from its own raw-resource supply chain. Generate reachable alternatives or multiple prospects for materials needed to repeat the cycle. A descendant must be able to start on its finite kit and reproduce without its parent’s ongoing supply.
+- **Track the common utilities as resources.** Boiler feedwater, fab rinse water, and cooling water have different jobs. Wind, sunlight, and moving water are site conditions. Construction drawings, blueprints, and training data are information the player can recover or produce. Give each its own kind of inventory or map entry.
+
+### Technical references
+
+The ledger uses real material relationships and compresses their production into game systems.
+
+- [The Aluminum Association on primary aluminum production](https://www.aluminum.org/primary-production-101)
+- [USGS on industrial minerals and metals](https://www.usgs.gov/programs/mineral-resources-program/science/about-2025-list-critical-minerals)
+- [ASML on wafer processing and lithography](https://www.asml.com/en/technology/all-about-microchips/how-microchips-are-made)
+- [Computer History Museum on early planar chips](https://www.computerhistory.org/siliconengine/first-planar-integrated-circuit-is-fabricated/) and [magnetic and other memory technologies](https://www.computerhistory.org/timeline/memory-storage/)
+- [U.S. Department of Energy on silicon PV manufacturing](https://www.energy.gov/cmei/systems/solar-photovoltaic-manufacturing-basics) and [biomass energy routes](https://www.energy.gov/cmei/fuels/biopower-energy-heat-and-electricity)
+- [U.S. Energy Information Administration on LNG](https://www.eia.gov/energyexplained/natural-gas/liquefied-natural-gas.php) and [combined cycle](https://www.eia.gov/tools/glossary/index.php?id=Combined+Cycle)
+- [IAEA on the proposed fuel and heat roles of a fusion blanket](https://nucleus.iaea.org/sites/connect/FUSEpublic/SitePages/Tritium-Breeding.aspx)
+- [University of Texas Bureau of Economic Geology on near-surface surveying](https://www.beg.utexas.edu/research/programs/near-surface-observatory/geophysics)
+- [USGS on industrial diamond](https://www.usgs.gov/centers/national-minerals-information-center/industrial-diamond-statistics-and-information)
+- [Corning on glass optical fiber](https://www.corning.com/worldwide/en/innovation/the-glass-age/science-of-glass/creating-optical-fiber.html)
+
+---
+
+<a id="worldgen-resource-catalog"></a>
+
+## Worldgen resource catalog
+
+Generate named deposits, not generic pockets of metal. The first copper can be a few pieces of native copper in an exposed outcrop. An industrial copper mine can be a broad chalcopyrite body with a crusher, concentrator, and freight yard. Both produce copper, and they play differently.
+
+Stages refer to the earliest proposed practical use. **Core** means a source for a required capability. Rows marked **either** provide alternative sources for that capability. **Branch** supports an optional technology. **Byproduct** is recovered from an existing stream. The deposit placements are proposals for Bryce grounded in real mineral associations. The stage timing, visual signs, and availability rules are game design. Resource generation uses real materials. Speculative endgame technology builds on identifiable physical processes.
+
+### 1. Metal deposits
+
+| Deposit to generate | Where it belongs | What the player can notice or test | Output and first use | Role |
+|---|---|---|---|---|
+| **Native copper** | Shallow pockets and seams in exposed basalt, with loose fragments below weathered faces. | A reddish metallic fragment in scree. A sample shows hammer marks and a metal-colored interior. | Small copper batches for first tools and fittings, stage 4. | Core starter route, either this or oxidized copper. |
+| **Malachite and azurite** | Weathered cap above a copper body, often exposed in ravines or old workings. | Green or blue stains and vein fragments. A worn prospecting note can lead here. | Small-batch copper for stage 4. | Core starter route, either this or native copper. |
+| **Chalcopyrite** | Broad disseminated copper body in an intrusive district, with occasional richer seams. | A stockwork of small veins, brassy samples, and an oxidized surface cap. Assay confirms grade. | Bulk copper after crushing and concentration. An industrial smelter handles the sulfide route. Copper supply for stage 9 onward. | Branch and major scale route. |
+| **Cassiterite placer** | Heavy sand and gravel caught in the bedrock cracks and gravel bars of streams draining tin-bearing granite. | Panning leaves dark heavy grains. Following stronger samples leads upstream. | Starter tin for bronze in stage 4, then solder. | Core, either placer or lode. |
+| **Cassiterite lode** | Quartz veins and altered granite near the source of tin-bearing streams. | Quartz-vein float and the upstream trail of heavy grains. | Bulk tin concentrate and solder stock. Can share a district with tungsten and mica. | Core alternative and bulk source. |
+| **Bog iron** | Small iron-rich patches in marsh margins and seeps. | Orange-brown sediment and earthy nodules. Verify by sample. | A small first bloomery charge, stage 6. | Core starter alternative. |
+| **Hematite and magnetite ironstone** | Layered iron-rich beds in ridges and escarpments, with shallow outcrops and deeper extensions. | Red streak for hematite, simple magnet test for magnetite. Survey estimates thickness. | Bulk iron for rails, steel, and motors. Magnetic separation can upgrade suitable magnetite ores. | Core, with starter exposures and industrial bodies. |
+| **Sphalerite and galena** | A shared lead-zinc district in fractured carbonate beds or polymetallic veins. | Dark resinous sphalerite, dense galena with blocky cleavage, and assay tags from an old mine. | Zinc for brass or protective coatings, lead for batteries. Some bodies also supply silver or indium streams. | Branch, stages 4–10. |
+| **Silver-bearing galena or silver-rich veins** | Selected lead-zinc bodies and separate pockets in a polymetallic district. | Richness comes from an assay or old workings, with visual clues guiding where to sample. | Silver concentrate or smelter byproduct for relay contacts and PV contacts. | Branch, stages 10 and 13. |
+| **Native gold and gold-bearing lodes** | Sparse heavy grains in river gravels and rare rich seams in the upstream bedrock. Copper concentrate can carry some gold. | Panning reveals a few persistent bright grains. Old adits indicate a lode. | Plated connectors and optional bonding wire. | Branch, stages 11–13. |
+| **Pentlandite-bearing nickel–copper sulfide** | Mafic or ultramafic intrusive district, with small rich samples around a deeper body. | Rusty weathered rock and a mineralized outcrop. A sample test distinguishes nickel-bearing ore from ordinary iron sulfide. | Nickel for tube electrodes and glass-to-metal feedthroughs. Some bodies yield cobalt. | Core nickel route, stage 11. |
+| **Nickel–cobalt laterite** | Deep weathering profile in a warm district over suitable host rock. | A layered iron-rich profile. The surface color alone gives little information about grade. | Alternative bulk nickel and cobalt through a separate refinery route. | Branch and nickel redundancy. |
+| **Scheelite and wolframite** | Scheelite in a granite–carbonate contact zone or vein. Wolframite in granite-related quartz veins. | A mapped contact or documented vein. A later UV prospecting tool can identify fluorescent scheelite samples. | Tungsten for tube filaments, then carbide tooling. | Core tungsten route, stage 11. Either mineral works. |
+| **Bauxite** | Residual weathering caps on suitable uplands, or pockets over karst limestone. | Claylike red or pale material with rounded pellets in some exposures. Assay distinguishes usable bauxite. | Alumina for ceramics and aluminum for early chip metallization and light structures. | Core small batch by stage 13. Bulk aluminum is a branch. |
+| **Magnesite and magnesium-rich brine** | Magnesite bodies in carbonate or altered ultramafic districts. Brine beneath a separate evaporite basin. | Pale heavy carbonate seams or a brine well sample. | Magnesite to magnesia refractories. A later refinery route produces magnesium metal for anodes and light alloys. | Branch, furnace lining from stage 6 onward as kiln capacity permits. |
+| **Chromite** | Dark bands or pods in an ultramafic district. | Heavy dark grains and a mapped mineralized layer. Assay confirms chromium grade. | Chromium for stainless and corrosion-resistant alloys. | Branch, stages 7–10. |
+| **Manganese oxides** | Bedded or weathered manganese deposits. | Black coatings and nodules. Mineral assay distinguishes useful ore from dark waste rock. | Manganese for wear-resistant steel and optional battery or ferrite recipes. | Branch, stage 7 onward. |
+| **Molybdenite** | Selected intrusive deposits, sometimes associated with bulk copper. | Gray flakes in veins or a copper district assay. | Molybdenum for high-duty steel. | Branch, stage 7 onward. |
+| **Cobalt-bearing concentrates** | Some nickel–copper sulfide or nickel laterite bodies. | Assay sheet lists a cobalt credit. The refinery exposes the recovery option. | Cobalt binder for long-life tungsten carbide cutters. | Byproduct, stage 13. |
+| **Spodumene and lithium brine** | Spodumene in coarse granite pegmatites. Lithium-rich brine in suitable closed basins. | Pegmatite dikes or a sampled brine well. Many similar-looking bodies contain little lithium. | Lithium compounds for compact batteries and the speculative fusion branch. | Branch, stages 13–14. |
+| **Bastnäsite-bearing rare-earth ore** | A distinct carbonate-rich intrusive district. | Unusual mapped bedrock and a survey assay. | Neodymium and praseodymium for compact drives and the later flight and research line. | Stage 13–14 branch, Stage 15 core supply with a monazite alternative. |
+| **Monazite concentrate** | Suitable heavy-mineral sands or selected hard-rock sources. | Test an isolated heavy concentrate. | Alternative light rare-earth feed. | Stage 15 core alternative. |
+| **Xenotime or rare-earth-rich weathered clay** | Selected heavy-mineral sand or strongly weathered deposits. | Assay for yttrium and heavy rare-earth content. | Yttrium and a dysprosium or terbium stream, with optional erbium recovery. | Stage 15 core feed. |
+| **Ilmenite and rutile** | Heavy mineral placers on coastal or ancient shorelines, with a bedrock alternative. | Dark heavy sand layers in exposed banks. A concentrate test identifies titanium minerals. | Titanium feedstock for specialized parts. | Branch, stage 14. |
+| **Indium-bearing sphalerite** | Selected zinc deposits. | Listed on an assay as a secondary recovery credit. | Indium for transparent coatings on thin displays. | Byproduct, stage 14. |
+| **Niobium-bearing pyrochlore** | Some carbonatite districts, potentially near the rare-earth option. | An assay identifies a niobium-rich zone. | High-field magnet materials for optional fusion, and components for the Stage 15 quantum equipment. | Stage 14 branch, Stage 15 core supply. |
+| **Uranium-bearing sandstone** | A distinct sedimentary district with buried mineralized fronts and old prospecting works. | A recovered survey or late-game detector marks prospects. | Supports the optional fission site through the specialized fuel service in the materials plan. | Branch, stage 14. |
+
+### 2. Clays, ceramics, aggregates, and chemical minerals
+
+| Raw source | Where it belongs | What it supplies | First use |
+|---|---|---|---|
+| **Flint or chert** | Nodules in suitable limestone or chalk, plus gravel and surface float weathered out below the source. | Knapping blanks, cutting edges, early fire-starting components. | Core, stage 1. |
+| **Hard cobbles and building stone** | Stream bars, scree, and ordinary cliffs. Quarry stone from coherent beds rather than loose gravel. | Hammerstones, foundations, retaining walls, and durable construction blocks. | Core, stages 1–2. |
+| **Common clay** | River cutbanks, floodplain pockets, and lake-margin sediments. | Hearth work, pots, and structural brick. | Core, stages 2–3. |
+| **Fireclay** | Local clay-rich beds, including suitable seams near coal-bearing strata, or a mapped secondary deposit. Give it a reachable starter exposure. | Crucibles, ceramic air nozzles, and refractory linings. Distinguish it from building clay in sample tests. | Core, stage 3. |
+| **Kaolin** | Pale residual pockets over deeply altered rock or clean redeposited clay beds. | Porcelain insulators and later ceramic components. | Stage 9 insulation route or branch. |
+| **Muscovite mica** | Coarse pegmatites and mica-rich rock within suitable districts. | Sheet insulation and tube supports. Muscovite can share uplands with quartz and tin even when the deposit bodies are separate. | Stage 9 insulation route, core by stage 11 with the proposed tube design. |
+| **Limestone** | Extensive carbonate beds, bluff exposures, and hills around older quarry ruins. | Lime mortar, water treatment, and some glass and chemical processes. | Core, stage 3. |
+| **Dolostone** | Carbonate beds set apart from the common limestone layers. | An optional feedstock for lime or magnesia products and a useful flux where a process calls for it. | Branch, stages 6–8. |
+| **Sand and gravel** | Active and old river bars, terraces, and suitable coastal deposits. | Temper, molds, aggregate, filtration beds, and bulk building material. | Core sand from stage 3, bulk aggregate as building grows. |
+| **Clean silica sand or sandstone** | Pale, well-sorted sand bodies or quartz-rich sandstone. The glassworks can reject iron-stained batches. | Glass for windows and suitable feeds for specialty glassworks. | Core glass feed by stage 11. |
+| **High-purity quartz** | Selected clean vein or pegmatite bodies. Verify with a late assay. Most white quartz should still be ordinary. | Silicon works for wafers and PV cells. | Core, stage 13. |
+| **Feldspar** | Coarse granite pegmatites, with recovery during quartz or mica mining where appropriate. | Porcelain and glass formulations in expanded ceramic recipes. | Supporting, stages 9–13. |
+| **Garnet or emery** | Garnet-bearing metamorphic rock and selected heavy sands, or a separate emery body. | Grinding wheels and abrasive powder. Choose one dependable early source. | Core, stage 7. |
+| **Flake graphite** | Graphitic schist and other mapped metamorphic deposits. | Brushes, electrodes, crucible mixes, carbon materials, and battery anodes. | Optional packing earlier, core by stage 9. |
+| **Halite and salt brine** | Bedded salt in a sedimentary basin, salt springs, or saline wells. | Food preservation if modeled, then shared industrial chemistry. | Optional for the homestead, core by stage 13. |
+| **Borates** | Playas, closed dry lake basins, and associated sedimentary beds. Use borax or another borate as the named item. | Specialty glass and boron feedstock for semiconductor doping. Also feeds optional magnets. | Optional glass branch at stage 11, core by stage 13. |
+| **Phosphorite** | Sedimentary phosphate beds with an identifiable outcrop or old prospect. | Fertilizer, phosphorus feedstock for dopants, and optional iron-phosphate batteries. | Optional farming branch, core by stage 13. |
+| **Fluorite** | Veins in carbonate or granite districts. Can be part of the same regional freight loop as tin, tungsten, or lead-zinc. | Industrial fluoride feedstock for the aluminum electrolyte chain and relevant industrial chemistry. | Core feedstock for the proposed chip supply chain, stage 13. |
+| **Native sulfur and sulfur-rich processing streams** | Rare visible native sulfur in a suitable district, plus industrial recovery from gas treatment or sulfide processing where selected. | Shared chemical works, batteries, and refining. Give players a findable starter source they can use before operating a full refinery. | Optional earlier, core by stage 13. |
+| **Gypsum** | Evaporite beds associated with sedimentary basins. | Plaster and cement set control if the expanded cement recipe is enabled. | Branch, stage 8 onward. |
+| **Trona or other soda-ash feedstock** | Selected alkaline lake basins. Plant ash-based alkali supplies a simpler early alternative for appropriate recipes. | Glass and the chemical works. | Branch, stages 9–13. |
+| **Potash salts** | Deep evaporite beds or selected brine fields. | Optional fertilizer for a large food or biofuel operation. | Branch, whenever the farming system can use it. |
+| **Natural diamond** | Rare kimberlite pipes and some downstream gravel placers. | Industrial-grade abrasives and hard-rock core bits. Later, an industrial diamond press can supply consistent tooling from carbon feedstock. | Branch, stages 13–14. |
+
+### 3. Fuels, fluids, and living resources
+
+| Raw source or occurrence | Generation | Job |
+|---|---|---|
+| **Coal** | Generate continuous sedimentary seams, shallow exposed starts, and deeper bulk seams. If coke quality matters, mark coking-grade regions separately. | Steam fuel and an optional coke supply. The first boiler remains viable on charcoal. |
+| **Crude oil** | Give each field a reservoir footprint and finite recoverable stock. One seep or old well can provide a lead. | Diesel, industrial lubricants, and polymer feedstocks. |
+| **Natural gas** | Separate gas fields and associated gas in some oil districts. | Local turbines, pipeline supply, or a later LNG freight branch. |
+| **Helium-bearing gas** | A trace credit in selected sealed gas fields. | Assay a gas sample and separate its useful streams. | Helium for the Stage 15 cryogenic loop. |
+| **Freshwater and saline water** | Rivers, springs, lakes, shallow aquifers, coastal or basin brines. Track salinity separately from the amount of usable water. | Farming, washing, boiler feedwater, fab water treatment, and cooling have different quality or volume requirements. |
+| **Deadwood and standing timber** | Deadwood close to spawn. Distinguish mixed forest, coppice opportunities, and sites with large structural timber. | Tinder, shelter, charcoal, shafts, lumber, and renewable process heat. |
+| **Reeds and wild fiber plants** | Wet margins and open ground, with a few guaranteed starter patches. | Thatch, cordage, insulation, woven belts, and paper tape. |
+| **Wild grain and oilseed** | Meadows and disturbed soil near the starting district, plus regional alternatives. | Seeds, food, feed, plant oil, early lubrication, and later biodiesel. |
+| **Forage and fish** | Seasonal patches and suitable water. Place enough local food for the first few days. | Alternative homestead supply before gardens or a flock mature. |
+| **Passive breeding stock** | A reliable local species such as ground fowl, plus regional grazing animals and suitable forage. | Eggs and manure early. Later hides, wool, fat, and digester feed if those branches are built. |
+| **Resin, latex, and animal oils** | Resin-producing trees, optional latex-bearing vegetation in suitable regions, and animal-fat sources. | Varnish, flux, flexible seals, and alternate lubrication. Petroleum supports the larger synthetic-materials route. |
+
+
+### 4. Deposit families to generate together
+
+| District family | Likely packages | Placement job |
+|---|---|---|
+| **Starter valley** | Flint-bearing gravel, flint or chert float, ordinary clay, sand, timber, fiber, food, water, and a suitable animal habitat. Copper float or an exposure lies in a nearby prospecting area. | Several viable camps. The player can find first-night supplies without committing to one spawn point. |
+| **Granite upland and drainages** | Cassiterite lodes and downstream placer tin, tungsten-bearing zones, mica, feldspar, ordinary quartz, and selected high-purity quartz. Lithium pegmatites can be an optional find in a separate suitable body. | One region worth surveying repeatedly from bronze through computing. |
+| **Iron ridge and basin** | Ironstone, limestone, graphite in suitable nearby metamorphic rock, and coal or fireclay in adjacent sedimentary layers where appropriate. | A shallow starter iron source plus a bulk mine with a haulage or drainage problem. |
+| **Copper intrusive district** | A visible oxidized cap over bulk chalcopyrite. Some bodies carry molybdenum, gold, or silver. | An early prospect can later justify a concentrator and sustained freight. |
+| **Lead-zinc carbonate district** | Sphalerite and galena, selected silver or indium credits, limestone, and occasional fluorite veins. | One processing region supplies alloys, stationary storage, contact materials, and chemical feedstock. |
+| **Mafic and ultramafic district** | Nickel–copper sulfides with cobalt credits, separate chromite bodies, and local magnesite where suitable. Weathered regions can offer nickel laterite. | A reason to establish a refinery-side outpost before mass electronics and alloy tooling. |
+| **Dry basin and sedimentary belt** | Salt or brine, gypsum, borates, selected potash or lithium brines, and separate phosphorite beds within the wider belt. | A chemical freight district where a player can source several fab inputs in one expedition. |
+| **Weathered plateau and heavy mineral coast** | Bauxite caps or pockets inland. Ilmenite and rutile in suitable heavy sands on another site. | Reliable aluminum access by the chip stage and a separate titanium branch. |
+| **Fuel basin and rare-mineral district** | Regional oil, gas, or coal options. Rare-earth, uranium, and diamond prospects each have their own placement family. | Optional industrial destinations. A viable local or regional power route exists even when a particular optional fuel is scarce. |
+
+Shared districts mean shared transport. Individual bodies can occur at different elevations and along different routes.
+
+### 5. How each deposit behaves
+
+- Give each body a stable ID, source mineral or mixture, three-dimensional bounds, grade zones, and an estimated recoverable quantity. Samples narrow the grade and boundary uncertainty.
+- Generate the **body and its clues together**. Place float downslope, placer samples downstream of a source, outcrops where erosion reaches the body, and ruin annotations only where there is something to find. Late resistivity and seismic surveys add indirect evidence. Drill cores confirm mineral and grade. Outposts can send measurements over wired links or glass optical fiber.
+- Use **three economic shapes** for the first prototype. A rich starter pocket suits hand work. A medium prospect can justify a cart or small shaft. A much larger lower-grade body makes concentration, stockpiles, tailings space, and scheduled freight pay off.
+- Make surface float finite. Show the player that a surveyed deposit has remaining stock. Let a quarry meet barren rock, ore, or mixed material according to the actual body geometry.
+- Keep byproducts tied to the source lots that contain them. Copper with molybdenum, zinc with indium, and nickel with cobalt can use shared mines. Recovery becomes possible when the player has matching equipment.
+- Water and mineral surfaces should be readable at distance. Use shape and local clues alongside color. Make player assays and journal notes carry information needed for later exploration.
+- Track first-processing availability in world validation. Starter copper must work in the early furnace. At least one starter iron prospect must be accessible before the player has a powered drainage pump. Tin needs a findable placer or vein before the first bronze bearing.
+- Guarantee a plausible route to the required late inputs across the reachable region, with multiple clues or alternate prospects for essential metals. A player can transport concentrate and chemicals between districts. An optional stretch route can depend on a rarer input.
+- Generate the district plan and deposit positions deterministically from the world seed so chunk load order leaves the map and physical veins consistent.
+
+### Home-world validation for Stage 15
+
+Use the accessible home freight network to guarantee a light rare-earth route that supplies neodymium and praseodymium, a heavy route that supplies yttrium and either dysprosium or terbium, one qualifying helium-bearing gas field, and niobium. The districts can share routes. Check viable extraction and processing with pre-mission equipment, including an assayed helium field and a usable grade of each rare-earth ore. Keep these routes regional so surveying and freight remain meaningful. See the [deposit and well specification](#ore-and-fluid-extraction) for depths, shapes, rarity, extraction methods, and tests.
+
+### References
+
+- [USGS mineral-deposit models](https://pubs.usgs.gov/publication/sir20105070)
+- [USGS table of mineral systems and associated commodities](https://pubs.usgs.gov/of/2020/1042/ofr20201042_table1.pdf)
+- [USGS mineral models for lithium pegmatites](https://www.usgs.gov/publications/mineral-deposit-model-lithium-cesium-tantalum-pegmatites)
+- [USGS mineral systems for magnesium, fluorspar, uranium, and other commodities](https://pubs.usgs.gov/publication/ofr20191023D/full)
+- [USGS bauxite and alumina](https://www.usgs.gov/centers/national-minerals-information-center/bauxite-and-alumina-statistics-and-information)
+- [University of Texas Bureau of Economic Geology on near-surface surveying](https://www.beg.utexas.edu/research/programs/near-surface-observatory/geophysics)
+- [USGS on industrial diamond](https://www.usgs.gov/centers/national-minerals-information-center/industrial-diamond-statistics-and-information)
+- [Corning on glass optical fiber](https://www.corning.com/worldwide/en/innovation/the-glass-age/science-of-glass/creating-optical-fiber.html)
+
+---
+
+<a id="farming-and-ecology"></a>
+
+## Farming and ecology
+
+Start with a garden, a coop, and a manual fishing spot. By the endgame the player can operate a mill farm, greenhouse, fish hatchery, orchard, and managed forest using the same pumps, conveyors, relays, sensors, and programmable controllers they built for industry.
+
+This is a proposed roster. It has **6 farmable land animals, 2 wildlife-only land animals, 5 fish, 3 functional insect groups, 11 field or greenhouse crops, 9 trees, and 6 wild plant groups**. Start this roster in increment B after the native clay-to-pot slice. The counts describe the farming and harvest roster. Predators and nuisance species use the shared wildlife rules.
+
+Use the [handoff’s world, ecology, and survival section](#implementation-handoff) for population spawning, territory, encounter behavior, survival cues, and candidate deep or alpine wildlife. The [world and winter specification](#world-generation-and-winter) covers frost, exposed machinery, and habitat. Early farms help with hunger and food variety. Water, salt, air quality, and thermal exposure have their own recovery loops.
+
+### 1. Land animals
+
+| Animal | Wild habitat and acquisition | What you build | What it produces |
+|---|---|---|---|
+| **Chicken** | Edge habitat and scrub near the starting valley. Lure with seed grain. | Coop, nests, run, feeder, trough. | Eggs, feathers, meat, and manure. Eggs give the first return before a new generation matures. |
+| **Rabbit** | Meadow edges and scrub. Trap or lure with greens. | Hutch or enclosed run. | Meat and small hides. A lower-footprint option for an early homestead. |
+| **Goat** | Rocky uplands. Lure with browse or grain. | Secure pen and a milking stand. | Milk after kidding, hides, meat, and manure. Makes upland settlement attractive. |
+| **Sheep** | Open hills or grasslands. Lead with grain. | Pasture, shelter, and a shearing station when the flock grows. | Wool, meat, and manure. Wool goes into bedding, textiles, and insulation. |
+| **Pig** | Woodland edges and wet scrub. Lure using roots or grain. | Sturdy pen, shelter, and a feed trough. | Meat, rendered fat, and manure. Lets a mixed farm use suitable crop surplus. |
+| **Cattle** | Open fertile plains. Lead with fodder. | Large pasture, hay storage, trough, barn, and yoke or milking stand. | Milk after calving, leather, meat, manure, and optional draft work. Cattle can pull an early wagon before engines. |
+| **Deer** | Woodland and meadow edges. Observe or hunt. | No domestication workflow in this roster. | A reason to explore and read animal signs. Optional game and hides. |
+| **Duck** | Reed beds, ponds, and marshes. Observe or hunt. | No domestication workflow in this roster. | Wetland wildlife and optional game. |
+
+Use one husbandry loop across species. **Acquire a small breeding group, provide suitable feed, water, shelter, and space, then let it reproduce on a species-specific timer.** Reproduction stops at the pen's healthy capacity. Crowding and short feed interruptions reduce output and pause reproduction. The player can read the cause on the trough or pen panel. Prolonged neglect can have consequences with clear warning.
+
+Store the count, age cohorts, and time to reproduction for distant managed pens. Spawn individual animals for rendering and interaction when the player is nearby. Keep individual identities for named or actively handled animals. Treat capture, escapes, births, and slaughter as transfers against the same population so unloading a chunk cannot duplicate animals or reset production.
+
+### 2. Fishing and fish farming
+
+| Fish | Where it generates | What it offers |
+|---|---|---|
+| **Perch** | Lakes and slow river stretches. | Common early catch and simple pond stock. |
+| **Trout** | Cool, flowing upland streams. | A distinct catch for players based near faster rivers. An upgraded raceway is the farming route. |
+| **Carp** | Warm ponds, lake margins, and broad lowland rivers. | The introductory pond-farming fish. |
+| **Catfish** | Deep, slow pools and warm lowland waterways. | A fish for larger warm-water ponds and tank production. |
+| **Herring** | Coastal schools. | Batch catches for coastal settlements, smoking, and optional fish oil. |
+
+Fishing progresses from a line or spear to a **placed trap, then a fishery**. Track one stock per connected fishery or managed tank. A trap shares the local stock with hand fishing. Show catch trends or dwindling schools before an area is depleted. A farm starts with transferred live stock or fingerlings, then adds controlled spawning, feed, and scheduled harvest. Treat a hand-caught food fish and live breeding stock as distinct inventory states.
+
+At mechanical power, allow simple gravity-fed ponds or a raceway at the right site. Electricity brings circulation, powered aeration, feeders, and tank farms. A late hatchery sorts stock by life stage so automated harvest leaves a breeding population.
+
+### 3. Insects
+
+| Group | What you see | What the system does |
+|---|---|---|
+| **Managed honeybees** | Wild nests in tree cavities and placed apiaries with visible activity. | Provide honey and wax. Nearby flowering habitat supports colony output and pollination. Manage the hive as a colony. |
+| **Wild pollinators** | Bumblebees, solitary bees, and butterflies around suitable flowers. | A local pollination score helps orchards and suitable fruiting crops. Flowers, hedges, and open greenhouse vents can support it. |
+| **Crop pests** | Aphids or caterpillars as occasional visible signs on leaves. | A regional pressure value can reduce yield. Crop diversity, rotation, and protected growing spaces give players responses. |
+
+Make most insect visuals ambient. Track colony and local pressure values per growing area. Wheat and other staple crops stay productive without an apiary. Put the strongest pollination mechanics on apples and squash. For a greenhouse, let the player open vents, provide managed pollination, or pollinate a small number of plants by hand. [Utah State University Extension on vegetable pollination](https://extension.usu.edu/vegetableguide/production/pollination)
+
+### 4. Crops
+
+| Crop | Where it starts | What it does |
+|---|---|---|
+| **Wheat** | Wild stands in open ground around the starter region. | Grain, flour, bread, and straw. Reserve part of a harvest for seed. The gristmill turns the same plot into a larger food supply. |
+| **Corn (maize)** | Seed from a warmer valley or an old farm plot. Grow grain corn in outdoor blocks of rows. | Meal, livestock feed, silage, starch, corn oil, ethanol, and fermentation feedstock. Its bulk makes it a good crop for mechanized harvest, silos, and freight. |
+| **Barley** | A regional alternative on drier ground. | Grain and animal feed, with malting and fermentation available as branches. |
+| **Potato** | Seed tubers in a regional patch or starter settlement garden. | Bulk food, cellar storage, and replanting from tubers. |
+| **Carrot** | Wild or abandoned garden seed. | Root vegetables, stored food, and feed for suitable animals. |
+| **Pea** | Sheltered meadows or settlement gardens. | A pulse crop and a rotation option when paired with suitable soil conditions. |
+| **Squash** | Warmer valleys. | A long-keeping fruiting crop that makes pollination matter. |
+| **Lettuce** | Garden seed from a sheltered region. | A quick fresh crop and the first good demonstration crop for hydroponics. |
+| **Tomato** | Warm regional sites or recovered seed. | Greenhouse and hydroponic crops with a reason to manage temperature and trellising. |
+| **Flax** | Open grassland and old field margins. | Fiber, cloth, and seed oil. It gives agriculture an industrial customer. |
+| **Rapeseed** | A separate regional seed source. | Bulk oil for lubrication and the optional biodiesel industry. |
+
+Give a field moisture, fertility, temperature suitability, and a growth stage. Let the journal describe broad conditions such as dry, depleted, or too cold. Early farming is planting, watering when necessary, harvest, seed saving, and storage. Use irrigation and crop rotation to support expansion. Treat greenhouse space and winter production as engineering opportunities.
+
+#### Corn as an industrial crop
+
+- **Homestead and mechanical stages.** Save kernels for seed, grind dried grain into meal, and use cracked grain in animal feed. Chopped whole-plant corn can become silage for a larger cattle operation. A gristmill and bin reduce handwork.
+- **Electric and steam-powered processing.** Route dried grain to either a dry mill and distillery for ethanol and distillers grains, or a wet mill for starch, germ, and feed fractions. Reuse the boiler, waterworks, screens, tanks, and conveyors from the industrial tree. Press or extract oil from the germ as an optional branch.
+- **Chemicals and polymers.** Use starch directly for paper and textile sizing and for simple adhesives. Convert starch into fermentable sugars for ethanol or lactic acid. An optional polymer line upgrades lactic acid into PLA for suitable packaging or printed parts.
+- **Fuel and farm residues.** Ethanol has a job as a solvent or fuel for compatible engines. Corn oil can be routed to a compatible biodiesel process. Stalks and cobs from grain harvest can go to bedding or a biomass boiler. Reserve some residue in the field if soil cover is modeled.
+
+Give corn its own harvest tradeoff. Harvest the plant early for silage, or let the ears mature for dry grain, seed, and mill feedstock. Reuse existing fermentation and chemical equipment with other suitable starch or sugar crops. Corn is one way to supply that equipment.
+
+[U.S. EPA on corn wet milling](https://www.epa.gov/sites/default/files/2020-10/documents/c9s09-7.pdf) · [U.S. DOE on ethanol and mill coproducts](https://www.energy.gov/eere/bioenergy/articles/current-state-us-ethanol-industry) · [U.S. DOE workshop on agriculturally derived polymers](https://www.energy.gov/documents/beto-02-plastics-wkshp-dec-2019-ortspdf)
+
+### 5. Trees, timber, and wild plants
+
+| Tree | Worldgen habitat | Wood or non-timber use |
+|---|---|---|
+| **Oak** | Temperate woodland | Dense hardwood for joinery, pegs, durable fittings, and decorative beams. |
+| **Birch** | Cool, disturbed ground and forest edges | Pale hardwood for furniture and panels. Bark can be a tinder resource. |
+| **Pine** | Dry slopes and sandy soils | General softwood lumber. Resin supplies varnish or flux. |
+| **Spruce** | Cool uplands and moist high country | Straight softwood for beams and long structural stock. |
+| **Willow** | Streambanks and wetlands | Flexible rods for baskets and fencing. Managed stands can supply small wood repeatedly. |
+| **Cedar** | Suitable forest stands | Outdoor cladding, shingles, and visibly distinct exterior work. |
+| **Maple** | Temperate mixed forest | Pale, hard-wearing interior wood and decorative furniture. |
+| **Apple** | Volunteer trees around old farms and deliberate orchards | Seasonal fruit, graft stock, and orchard pruning. Use a small decorative wood yield if felled. |
+| **Rubber tree** | Optional warm humid district | Latex for a natural rubber branch. A synthetic polymer route supports worlds built away from that region. |
+
+Use four shared material classes internally: **structural softwood, dense hardwood, flexible rods, and general wood**. Each species has its own color, bark, crown, and products. Generic planks work for generic building. Use a material class only when it matters to the recipe. Manage forests through saplings, regrowth, and optional coppicing. Tree rings, fallen logs, and young growth should tell the player whether the site is being harvested faster than it recovers.
+
+| Wild plant group | Example use |
+|---|---|
+| **Berry shrubs** | Blackberries or blueberries, seasonal forage, and transplantable hedges. |
+| **Hazel shrubs** | Nuts, flexible rods, and coppice growth. |
+| **Reeds and cattails** | Thatch, fiber, mats, and wetland edges. |
+| **Nettles and other fiber herbs** | Cordage and paper feedstock from an early wild source. |
+| **Meadow flowers and clover** | Pollinator habitat. Clover also provides a rotation and fodder option. |
+| **Tall grasses and sedges** | Bedding, fodder, tinder when dry, and clues to site moisture. |
+
+### 6. Automation through the existing stages
+
+| Stage | A useful agricultural project |
+|---|---|
+| **1–2 · Stone Age and Homestead** | Hand-tended grain plot, coop, fishing line, and harvest storage. Aim for sleep on night 2 or 3. The first harvest or hatch can happen after that milestone. |
+| **3–6 · Kilns, casting, mechanical power, ironworks** | Pots and storage vessels, irrigation ditch, handcart, gravity-fed trough, mechanical gristmill, sawmill, and improved hand tools. |
+| **7–8 · Precision and steam** | Adjustable seed drill, better pump, hauled grain, barn handling equipment, or a heated soil greenhouse. |
+| **9–10 · Electricity and controls** | Electric irrigation, harvest and reseeding tools, egg collection, feeders, cold storage, and hydroponic circulation. Relays automate water levels, dosing, fans, or lights. |
+| **11–12 · Electronics and computing** | Instrumented greenhouses and fish tanks. Schedule batches and alarms. Use records to compare crops or improve water and energy costs. |
+| **13–14 · Chips and autonomous industry** | Mobile planters, harvesters, orchard and forestry rigs, coordinated freight, automatic greenhouse and fishery control, and a controller that can commission another production site. |
+
+**Hydroponics** starts as a tank, pump, growing channels or trays, nutrient concentrate, and drainage. Lettuce and tomatoes are the first candidates. Show water level, flow, nutrient concentration, and pH. A simple solar greenhouse already works where climate suits it. Supplemental lights and climate control should add throughput or winter capability. Outdoor soil fields remain an attractive way to grow bulk wheat, corn, feed, and oilseed.
+
+**Aquaponics** adds a fish tank, solids removal, a biological filter, aeration, and plant beds. The plants can use nutrients from the fish system after processing. Keep makeup water, supplemental nutrients when needed, and the fish's temperature and oxygen requirements in the loop. The in-game panel should make faults readable. A flow or aeration alarm is a real reason to build backup power. [University of Arizona Cooperative Extension on aquaponics](https://extension.arizona.edu/publication/aquaponics-basics-how-fish-plants-and-microbes-work-together)
+
+### Ecology implementation checks
+
+For increment B, establish the gathering and farming loop with a few local species such as wheat, chickens, berry shrubs, oak, and pine. Carp and apiaries can follow once their habitat and storage systems work. Later increments can test a powered irrigation pump, one automated feed or harvest task, and a fish farm through a power interruption. Scale the roster once stocking, regrowth, storage, and distant production work consistently.
+
+Test the increment B route from gathered grain through the first loaf and a managed flock. When carp are implemented, exercise stocking, feeding, loss of aeration, and recovery. Compare stock and harvest totals for the same farm near the player and outside loaded range.
+
+---
+
+<a id="stage-14-pacing"></a>
+
+## Bottom-up pacing model through Stage 14
+
+**The baseline reaches the Stage 14 home-world replication proof on day 680, about 272 running hours on a 24-minute world clock.** The player starts the proof on **day 552**, about **220 hours** in. The factory then takes about **51 running hours** to establish itself and begin commissioning its second descendant. The schedule builds up from task allowances.
+
+**Coverage.** Stage 15 research, specialty supply, shipbuilding, the voyage, and first production on the new planet are outside this model. The estimates below retain their original task durations and assumptions. The current design aims for first-night cover and a first bedroll rest on night 2 or 3. Re-estimate the opening, survival upkeep, winter, travel, and freight once those systems can be timed in play.
 
 This is a planning estimate for an average first-timer on a viable seed. There is no measured player distribution. The example player learns from the notebook, takes some wrong routes, rebuilds failed prototypes, farms wheat and keeps two hens, and uses bulk transport after it becomes available. It assumes no major death recovery, full camp loss, or extended optional side projects. Afternoon and evening work can happen at the worksite because the player packs supplies.
 
-## How this was estimated
+### How this was estimated
 
 - Price **124 work packages** independently using game-minute estimates for repeated trips, gathering runs, construction tasks and first attempts. The work package ledger at the end lists the actual operands used. The durations include time to interact with an unfamiliar game. The complete campaign is still a design, so treat the values as assumptions.
 - Schedule into thirds of each running day. One job can continue across multiple thirds or days. The player can switch to an available task when pottery dries, charcoal burns, metal cools, wafers process, or a training run finishes. The factory schedule uses dependency-driven parallel branches.
@@ -12,9 +1142,9 @@ This is a planning estimate for an average first-timer on a viable seed. There i
 - Use **24 unpaused real minutes per world day**. The baseline holds real-time work and upkeep constant against the previous estimate. Care and provisioning use the same hourly budget, and the crop calendar uses the matching elapsed-time cadence. The sensitivity case below charges the full old routine every world day. The autonomous portion has zero required player interactions.
 - For the favorable and slow scenarios, vary travel, gathering, building, and testing costs separately. Broader deposit spacing and tougher debugging hit the slow case hardest. These ranges compare assumptions across three modeled runs.
 
-## First-clear estimates
+### Stage 14 proof estimates
 
-| Scenario | Start the seed | Autonomous run to the win | Campaign clear |
+| Scenario | Start the seed | Autonomous proof duration | Stage 14 proof |
 |---|---:|---:|---:|
 | Favorable | Day 435 · 173.7h | 41.0h | Day 537 · 214.7h |
 | Typical | Day 552 · 220.4h | 51.2h | Day 680 · 271.7h |
@@ -22,14 +1152,14 @@ This is a planning estimate for an average first-timer on a viable seed. There i
 
 Typical running time through deployment includes **168.5h** of task work, **49.0h** of food, sleep preparation, crops and livestock, and **3.0h** of open time between tasks. Portions of the schedule spill into the next day. A stage ending on a listed day can share it with the next stage.
 
-| Upkeep cadence at 24 min/day | Typical deployment | Typical clear |
+| Upkeep cadence at 24 min/day | Typical deployment | Typical Stage 14 proof |
 |---|---:|---:|
 | Same work per real-time hour | Day 552 · 220.4h | Day 680 · 271.7h |
 | Full old upkeep every world day | Day 974 · 389.5h | Day 1102 · 440.7h |
 
 The daily-upkeep case keeps all duties, including any that spill past the morning slice. These two cases show the implications of different survival rules. Sleep skips and offline simulation are outside both models.
 
-## Where each milestone lands
+### Where each milestone lands
 
 | Milestone completed | Day | Cumulative running hours |
 |---|---:|---:|
@@ -48,11 +1178,13 @@ The daily-upkeep case keeps all duties, including any that spill past the mornin
 | Chips and construction | 448 | 178.9 |
 | Replication preparation | 552 | 220.4 |
 | Daughter seed deploys independently | 614 | 245.4 |
-| Second descendant starts commissioning and campaign clears | 680 | 271.7 |
+| Second descendant starts commissioning and Stage 14 passes | 680 | 271.7 |
 
 The first scheduled bedroll rest lands on **day 10**. The starter wheat plot first comes up for harvest on **day 23**, assuming the original real-time growth period. The two-hen run is operating by **day 65**. Food comes from forage and reserves until the plot and hens contribute. The opening script budgets about 47 minutes for water, materials, tools, and the starter shelter. That puts the first shelter on day 2, after the first night. A first-night shelter would need a faster route or an earlier place to take cover.
 
-## What the estimate is most sensitive to
+### What the estimate is most sensitive to
+
+The model has no priced Stage 15 tasks. To extend it, measure the four parallel projects in the handoff, then time the integrated drive test, payload integration, survey and transit, and autonomous startup. Keep player work and autonomous elapsed time separate. Begin qualification tasks during the home-world proof where their dependencies allow.
 
 - **Trips and material handling.** Regional materials can consume multiple shifts if the nearest deposits lie beyond a usable haul route. The estimate budgets exploration and hand-moving early, followed by bulk trips and dispatch.
 - **Resetting experiments.** Precision machining, tube seals, the fab and field trials reserve hands-on debugging. Larger failure loops or expensive clean-room recovery would move the end date by days.
@@ -60,11 +1192,11 @@ The first scheduled bedroll rest lands on **day 10**. The starter wheat plot fir
 - **Autonomous progress.** The baseline gives the two manufacturing chains their own normal-speed job clocks. Allow about the baseline deployment time plus another 51 running hours at those rates. A 4× world-speed mode after activation would reduce the observation portion to about 13 wall-clock hours, if the engine and design support it.
 - **Big unknowns.** Deposit distributions, buildable footprints, inventory capacities, actual recipe durations, and batch rates are unvalidated. The time estimates budget main-route actions for a viable seed. A revision to those rules changes both the day count and the active hours.
 
-## Every day in the typical run
+### Every day in the typical run
 
 Morning, afternoon, and evening are the three clock slices. The minute count is the time spent on an action during that slice. A repeated entry is one multi-slice action in progress. Once the seed is deployed, those slices report factory activity. Player work from then on is optional and does not affect the proof run.
 
-### Days 1–15
+#### Days 1–15
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -84,7 +1216,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 14 | Refill food stocks and pick 14 more surface flint for a total of about 20 (8m, continues) | Refill food stocks and pick 14 more surface flint for a total of about 20 (2m, finishes) · Dig 48–64 clay across two loads and compare a clay sample with sand (6m, continues) | Dig 48–64 clay across two loads and compare a clay sample with sand (8m, continues) |
 | 15 | Dig 48–64 clay across two loads and compare a clay sample with sand (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Dig 48–64 clay across two loads and compare a clay sample with sand (7m, continues) | Dig 48–64 clay across two loads and compare a clay sample with sand (8m, continues) |
 
-### Days 16–30
+#### Days 16–30
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -104,7 +1236,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 29 | Sample three copper exposures, choose a shallow cut and open a cart approach (8m, continues) | Sample three copper exposures, choose a shallow cut and open a cart approach (8m, continues) | Sample three copper exposures, choose a shallow cut and open a cart approach (8m, continues) |
 | 30 | Sample three copper exposures, choose a shallow cut and open a cart approach (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Sample three copper exposures, choose a shallow cut and open a cart approach (7m, continues) | Sample three copper exposures, choose a shallow cut and open a cart approach (5m, finishes) · Mine and cart 80–120 copper ore across four bulk runs (3m, continues) |
 
-### Days 31–45
+#### Days 31–45
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -124,7 +1256,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 44 | Tidy or provision while the current batch finishes (7m) · Cast four bushings and a bronze pick head. Fit one to a test shaft (1m, continues) | Cast four bushings and a bronze pick head. Fit one to a test shaft (8m, continues) | Cast four bushings and a bronze pick head. Fit one to a test shaft (8m, continues) |
 | 45 | Cast four bushings and a bronze pick head. Fit one to a test shaft (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Cast four bushings and a bronze pick head. Fit one to a test shaft (7m, continues) | Cast four bushings and a bronze pick head. Fit one to a test shaft (8m, finishes) |
 
-### Days 46–60
+#### Days 46–60
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -144,7 +1276,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 59 | Water, eat, check tools and fuel and harvest and resow wheat (1m) · Install shaft sections, gears, clutch and bearings. Press plant oil for lubricant (7m, continues) | Install shaft sections, gears, clutch and bearings. Press plant oil for lubricant (8m, continues) | Install shaft sections, gears, clutch and bearings. Press plant oil for lubricant (8m, continues) |
 | 60 | Install shaft sections, gears, clutch and bearings. Press plant oil for lubricant (3m, finishes) · Attach and align the first powered mill. Correct gearing or bearing friction (1m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Attach and align the first powered mill. Correct gearing or bearing friction (7m, continues) | Attach and align the first powered mill. Correct gearing or bearing friction (8m, continues) |
 
-### Days 61–75
+#### Days 61–75
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -164,7 +1296,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 74 | Cut an approach and a shallow adit. Install supports and gravity drainage (8m, continues) | Cut an approach and a shallow adit. Install supports and gravity drainage (8m, continues) | Cut an approach and a shallow adit. Install supports and gravity drainage (8m, continues) |
 | 75 | Cut an approach and a shallow adit. Install supports and gravity drainage (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Cut an approach and a shallow adit. Install supports and gravity drainage (7m, continues) | Cut an approach and a shallow adit. Install supports and gravity drainage (8m, continues) |
 
-### Days 76–90
+#### Days 76–90
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -184,7 +1316,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 89 | Smelt and work three charges, correcting an unworkable first bloom (8m, continues) | Smelt and work three charges, correcting an unworkable first bloom (8m, continues) | Smelt and work three charges, correcting an unworkable first bloom (8m, continues) |
 | 90 | Smelt and work three charges, correcting an unworkable first bloom (3m, finishes) · Tidy or provision while the current batch finishes (1m) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Tidy or provision while the current batch finishes (7m) | Tidy or provision while the current batch finishes (8m) |
 
-### Days 91–105
+#### Days 91–105
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -204,7 +1336,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 104 | Open a second face and move four bulk iron loads through sorting and crushing (8m, finishes) | Clear silt after one wet spell and shore up the busiest haul section (8m, continues) | Clear silt after one wet spell and shore up the busiest haul section (8m, continues) |
 | 105 | Clear silt after one wet spell and shore up the busiest haul section (4m, finishes) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Trial carbon and iron charges, then make usable basic steel and a cutting blank (7m, continues) | Trial carbon and iron charges, then make usable basic steel and a cutting blank (8m, continues) |
 
-### Days 106–120
+#### Days 106–120
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -224,7 +1356,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 119 | Build a lathe bed, first spindle, drive and tool rest. Shim the initial runout (8m, continues) | Build a lathe bed, first spindle, drive and tool rest. Shim the initial runout (8m, continues) | Build a lathe bed, first spindle, drive and tool rest. Shim the initial runout (8m, continues) |
 | 120 | Build a lathe bed, first spindle, drive and tool rest. Shim the initial runout (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Build a lathe bed, first spindle, drive and tool rest. Shim the initial runout (7m, continues) | Build a lathe bed, first spindle, drive and tool rest. Shim the initial runout (8m, continues) |
 
-### Days 121–135
+#### Days 121–135
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -244,7 +1376,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 134 | Set up a forming fixture, produce pilot plate and tube and rework failed joints (8m, continues) | Set up a forming fixture, produce pilot plate and tube and rework failed joints (8m, continues) | Set up a forming fixture, produce pilot plate and tube and rework failed joints (8m, continues) |
 | 135 | Set up a forming fixture, produce pilot plate and tube and rework failed joints (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Set up a forming fixture, produce pilot plate and tube and rework failed joints (7m, continues) | Set up a forming fixture, produce pilot plate and tube and rework failed joints (2m, finishes) · Make twelve valves, eight seals and fiber packing. Revise one leaky fit (6m, continues) |
 
-### Days 136–150
+#### Days 136–150
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -264,7 +1396,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 149 | Extend rail, add a siding and move remaining iron. Aim for 320–480 ore total (8m, continues) | Extend rail, add a siding and move remaining iron. Aim for 320–480 ore total (8m, continues) | Extend rail, add a siding and move remaining iron. Aim for 320–480 ore total (8m, continues) |
 | 150 | Extend rail, add a siding and move remaining iron. Aim for 320–480 ore total (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Extend rail, add a siding and move remaining iron. Aim for 320–480 ore total (7m, continues) | Extend rail, add a siding and move remaining iron. Aim for 320–480 ore total (4m, finishes) · Expand charcoal output and reserve tooling and machined spares for steam (4m, continues) |
 
-### Days 151–165
+#### Days 151–165
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -284,7 +1416,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 164 | Water, eat, check tools and fuel and tend hens and harvest and resow wheat (3m) · Build screened intake, settling or treatment equipment, feed tank and pipe (5m, continues) | Build screened intake, settling or treatment equipment, feed tank and pipe (8m, finishes) | Line the firebox, set up the fuel bay and stock startup charcoal (8m, continues) |
 | 165 | Line the firebox, set up the fuel bay and stock startup charcoal (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Line the firebox, set up the fuel bay and stock startup charcoal (7m, continues) | Line the firebox, set up the fuel bay and stock startup charcoal (8m, continues) |
 
-### Days 166–180
+#### Days 166–180
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -304,7 +1436,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 179 | Machine and assemble piston engine components and align the load coupling (8m, continues) | Machine and assemble piston engine components and align the load coupling (3m, finishes) · Connect the plant, run a low-load trial and replace one suspect seal (5m, continues) | Connect the plant, run a low-load trial and replace one suspect seal (8m, continues) |
 | 180 | Connect the plant, run a low-load trial and replace one suspect seal (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Connect the plant, run a low-load trial and replace one suspect seal (7m, continues) | Connect the plant, run a low-load trial and replace one suspect seal (8m, continues) |
 
-### Days 181–195
+#### Days 181–195
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -324,7 +1456,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 194 | Make drawing dies and pull early copper lengths, then run 64–96 wire units (8m, continues) | Make drawing dies and pull early copper lengths, then run 64–96 wire units (8m, continues) | Make drawing dies and pull early copper lengths, then run 64–96 wire units (8m, continues) |
 | 195 | Make drawing dies and pull early copper lengths, then run 64–96 wire units (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Make drawing dies and pull early copper lengths, then run 64–96 wire units (7m, continues) | Make drawing dies and pull early copper lengths, then run 64–96 wire units (8m, continues) |
 
-### Days 196–210
+#### Days 196–210
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -344,7 +1476,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 209 | Wind and assemble the dynamo and couple it to the steam engine (8m, continues) | Wind and assemble the dynamo and couple it to the steam engine (8m, continues) | Wind and assemble the dynamo and couple it to the steam engine (8m, continues) |
 | 210 | Wind and assemble the dynamo and couple it to the steam engine (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Wind and assemble the dynamo and couple it to the steam engine (5m, finishes) · Build one motor and retrofit it to the powered crusher or mill (2m, continues) | Build one motor and retrofit it to the powered crusher or mill (8m, continues) |
 
-### Days 211–225
+#### Days 211–225
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -364,7 +1496,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 224 | Run the crusher electrically, correct feed, and install conveyor stock buffers (8m, continues) | Run the crusher electrically, correct feed, and install conveyor stock buffers (8m, continues) | Run the crusher electrically, correct feed, and install conveyor stock buffers (6m, finishes) · Wire an irrigation pump, install a farm tank and enlarge the grain plot (2m, continues) |
 | 225 | Wire an irrigation pump, install a farm tank and enlarge the grain plot (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Wire an irrigation pump, install a farm tank and enlarge the grain plot (7m, continues) | Wire an irrigation pump, install a farm tank and enlarge the grain plot (8m, continues) |
 
-### Days 226–240
+#### Days 226–240
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -384,7 +1516,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 239 | Build two transformers, housings and disconnects, then test locally (8m, continues) | Build two transformers, housings and disconnects, then test locally (8m, continues) | Build two transformers, housings and disconnects, then test locally (8m, continues) |
 | 240 | Build two transformers, housings and disconnects, then test locally (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Build two transformers, housings and disconnects, then test locally (7m, continues) | Build two transformers, housings and disconnects, then test locally (8m, continues) |
 
-### Days 241–255
+#### Days 241–255
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -404,7 +1536,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 254 | Test unattended pumping, induce a stoppage, correct and verify restart (8m, continues) | Test unattended pumping, induce a stoppage, correct and verify restart (8m, continues) | Test unattended pumping, induce a stoppage, correct and verify restart (8m, continues) |
 | 255 | Test unattended pumping, induce a stoppage, correct and verify restart (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Test unattended pumping, induce a stoppage, correct and verify restart (7m, continues) | Test unattended pumping, induce a stoppage, correct and verify restart (8m, continues) |
 
-### Days 256–270
+#### Days 256–270
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -424,7 +1556,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 269 | Water, eat, check tools and fuel and tend hens and harvest and resow wheat (1m) · Prospect and haul tungsten, clean silica and a top-up of mica (7m, continues) | Prospect and haul tungsten, clean silica and a top-up of mica (8m, continues) | Prospect and haul tungsten, clean silica and a top-up of mica (8m, continues) |
 | 270 | Prospect and haul tungsten, clean silica and a top-up of mica (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Prospect and haul tungsten, clean silica and a top-up of mica (7m, continues) | Prospect and haul tungsten, clean silica and a top-up of mica (8m, continues) |
 
-### Days 271–285
+#### Days 271–285
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -444,7 +1576,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 284 | Build the bench, seal envelope trials and prepare pilot tube runs (8m, continues) | Build the bench, seal envelope trials and prepare pilot tube runs (8m, continues) | Build the bench, seal envelope trials and prepare pilot tube runs (8m, continues) |
 | 285 | Build the bench, seal envelope trials and prepare pilot tube runs (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Build the bench, seal envelope trials and prepare pilot tube runs (7m, continues) | Build the bench, seal envelope trials and prepare pilot tube runs (8m, continues) |
 
-### Days 286–300
+#### Days 286–300
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -464,7 +1596,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 299 | Wire and test sensor-driven control; fix a bad threshold and test loss of signal (8m, continues) | Wire and test sensor-driven control; fix a bad threshold and test loss of signal (8m, continues) | Wire and test sensor-driven control; fix a bad threshold and test loss of signal (8m, continues) |
 | 300 | Wire and test sensor-driven control; fix a bad threshold and test loss of signal (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Wire and test sensor-driven control; fix a bad threshold and test loss of signal (7m, continues) | Wire and test sensor-driven control; fix a bad threshold and test loss of signal (8m, continues) |
 
-### Days 301–315
+#### Days 301–315
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -484,7 +1616,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 314 | Assemble logic sets and debug time, reset and sequencing circuits (8m, continues) | Assemble logic sets and debug time, reset and sequencing circuits (8m, continues) | Assemble logic sets and debug time, reset and sequencing circuits (8m, continues) |
 | 315 | Assemble logic sets and debug time, reset and sequencing circuits (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Assemble logic sets and debug time, reset and sequencing circuits (7m, continues) | Assemble logic sets and debug time, reset and sequencing circuits (8m, continues) |
 
-### Days 316–330
+#### Days 316–330
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -504,7 +1636,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 329 | Make tape input and a readable display. Run the first full program (8m, continues) | Make tape input and a readable display. Run the first full program (8m, continues) | Make tape input and a readable display. Run the first full program (7m, finishes) · Lay a wired data link and calibrate mine and steam readings against local gauges (1m, continues) |
 | 330 | Lay a wired data link and calibrate mine and steam readings against local gauges (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Lay a wired data link and calibrate mine and steam readings against local gauges (7m, continues) | Lay a wired data link and calibrate mine and steam readings against local gauges (8m, continues) |
 
-### Days 331–345
+#### Days 331–345
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -524,7 +1656,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 344 | Build and control a gantry. Correct travel limits and try one useful job (8m, continues) | Build and control a gantry. Correct travel limits and try one useful job (8m, continues) | Build and control a gantry. Correct travel limits and try one useful job (8m, continues) |
 | 345 | Build and control a gantry. Correct travel limits and try one useful job (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Build and control a gantry. Correct travel limits and try one useful job (7m, continues) | Build and control a gantry. Correct travel limits and try one useful job (8m, continues) |
 
-### Days 346–360
+#### Days 346–360
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -544,7 +1676,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 359 | Survey high-purity quartz, open a working and schedule bulk freight (8m, continues) | Survey high-purity quartz, open a working and schedule bulk freight (8m, continues) | Survey high-purity quartz, open a working and schedule bulk freight (8m, continues) |
 | 360 | Survey high-purity quartz, open a working and schedule bulk freight (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Survey high-purity quartz, open a working and schedule bulk freight (4m, finishes) · Open a bauxite working and establish delivery for 128–192 ore (3m, continues) | Open a bauxite working and establish delivery for 128–192 ore (8m, continues) |
 
-### Days 361–375
+#### Days 361–375
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -564,7 +1696,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 374 | Water, eat, check tools and fuel and tend hens and harvest and resow wheat (1m) · Locate borates, phosphate, fluoride, salt or brine, and sulfur; establish supply (7m, continues) | Locate borates, phosphate, fluoride, salt or brine, and sulfur; establish supply (8m, continues) | Locate borates, phosphate, fluoride, salt or brine, and sulfur; establish supply (8m, continues) |
 | 375 | Locate borates, phosphate, fluoride, salt or brine, and sulfur; establish supply (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Locate borates, phosphate, fluoride, salt or brine, and sulfur; establish supply (7m, continues) | Locate borates, phosphate, fluoride, salt or brine, and sulfur; establish supply (8m, continues) |
 
-### Days 376–390
+#### Days 376–390
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -584,7 +1716,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 389 | Build and test shared chemical processing with separated intake and product storage (8m, continues) | Build and test shared chemical processing with separated intake and product storage (8m, continues) | Build and test shared chemical processing with separated intake and product storage (5m, finishes) · Build the refining and aluminum line and make the first suitable stock (3m, continues) |
 | 390 | Build the refining and aluminum line and make the first suitable stock (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Build the refining and aluminum line and make the first suitable stock (7m, continues) | Build the refining and aluminum line and make the first suitable stock (8m, continues) |
 
-### Days 391–405
+#### Days 391–405
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -604,7 +1736,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 404 | Build process stations, clean workspace, handling and fab utilities (8m, continues) | Build process stations, clean workspace, handling and fab utilities (8m, continues) | Build process stations, clean workspace, handling and fab utilities (8m, continues) |
 | 405 | Build process stations, clean workspace, handling and fab utilities (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Build process stations, clean workspace, handling and fab utilities (7m, continues) | Build process stations, clean workspace, handling and fab utilities (8m, continues) |
 
-### Days 406–420
+#### Days 406–420
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -624,7 +1756,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 419 | Tidy or provision while the current batch finishes (8m) | Tidy or provision while the current batch finishes (8m) | Tidy or provision while the current batch finishes (8m) |
 | 420 | Tidy or provision while the current batch finishes (4m) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Package and test enough lots to reach 64–96 working chips total (7m, continues) | Package and test enough lots to reach 64–96 working chips total (8m, continues) |
 
-### Days 421–435
+#### Days 421–435
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -644,7 +1776,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 434 | Assemble a mobile construction rig and test motion, part loading and placement (8m, continues) | Assemble a mobile construction rig and test motion, part loading and placement (8m, continues) | Assemble a mobile construction rig and test motion, part loading and placement (8m, continues) |
 | 435 | Assemble a mobile construction rig and test motion, part loading and placement (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Assemble a mobile construction rig and test motion, part loading and placement (7m, continues) | Assemble a mobile construction rig and test motion, part loading and placement (8m, continues) |
 
-### Days 436–450
+#### Days 436–450
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -664,7 +1796,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 449 | Trace all imported parts to world inputs, including spares, communications and hardware (8m, continues) | Trace all imported parts to world inputs, including spares, communications and hardware (8m, continues) | Trace all imported parts to world inputs, including spares, communications and hardware (8m, continues) |
 | 450 | Trace all imported parts to world inputs, including spares, communications and hardware (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Trace all imported parts to world inputs, including spares, communications and hardware (7m, continues) | Trace all imported parts to world inputs, including spares, communications and hardware (8m, continues) |
 
-### Days 451–465
+#### Days 451–465
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -684,7 +1816,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 464 | Build and cool the data center, install control racks and connect logs (8m, continues) | Build and cool the data center, install control racks and connect logs (8m, continues) | Build and cool the data center, install control racks and connect logs (8m, continues) |
 | 465 | Build and cool the data center, install control racks and connect logs (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Build and cool the data center, install control racks and connect logs (7m, continues) | Build and cool the data center, install control racks and connect logs (8m, continues) |
 
-### Days 466–480
+#### Days 466–480
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -704,7 +1836,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 479 | Water, eat, check tools and fuel and tend hens and harvest and resow wheat (1m) · Run 12–20 scenarios across terrain, finite startup stock and routing faults (7m, continues) | Run 12–20 scenarios across terrain, finite startup stock and routing faults (8m, continues) | Run 12–20 scenarios across terrain, finite startup stock and routing faults (8m, continues) |
 | 480 | Run 12–20 scenarios across terrain, finite startup stock and routing faults (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Run 12–20 scenarios across terrain, finite startup stock and routing faults (7m, continues) | Run 12–20 scenarios across terrain, finite startup stock and routing faults (8m, continues) |
 
-### Days 481–495
+#### Days 481–495
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -724,7 +1856,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 494 | Field trial 2. Replace a depleted source, watching surveys and freight reroute (8m, continues) | Field trial 2. Replace a depleted source, watching surveys and freight reroute (8m, continues) | Field trial 2. Replace a depleted source, watching surveys and freight reroute (8m, continues) |
 | 495 | Field trial 2. Replace a depleted source, watching surveys and freight reroute (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Field trial 2. Replace a depleted source, watching surveys and freight reroute (7m, continues) | Field trial 2. Replace a depleted source, watching surveys and freight reroute (8m, continues) |
 
-### Days 496–510
+#### Days 496–510
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -744,7 +1876,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 509 | Close autonomous exploration, extraction and refining, including grade and waste variation (8m, continues) | Close autonomous exploration, extraction and refining, including grade and waste variation (8m, finishes) | Close the generation, energy storage and fuel loop with restart from local stock (8m, continues) |
 | 510 | Close the generation, energy storage and fuel loop with restart from local stock (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Close the generation, energy storage and fuel loop with restart from local stock (7m, continues) | Close the generation, energy storage and fuel loop with restart from local stock (8m, continues) |
 
-### Days 511–525
+#### Days 511–525
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -764,7 +1896,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 524 | Close the communications loop by having the rig make, lay and restore a data link (8m, continues) | Close the communications loop by having the rig make, lay and restore a data link (8m, continues) | Close the communications loop by having the rig make, lay and restore a data link (8m, continues) |
 | 525 | Close the communications loop by having the rig make, lay and restore a data link (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Close the communications loop by having the rig make, lay and restore a data link (7m, continues) | Close the communications loop by having the rig make, lay and restore a data link (8m, continues) |
 
-### Days 526–540
+#### Days 526–540
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -784,7 +1916,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 539 | Close tooling and repair with manufactured cutters, bearings and a construction head (8m, continues) | Close tooling and repair with manufactured cutters, bearings and a construction head (8m, continues) | Close tooling and repair with manufactured cutters, bearings and a construction head (8m, continues) |
 | 540 | Close tooling and repair with manufactured cutters, bearings and a construction head (4m, continues) · Eat, refill supplies, stow tools and settle at camp or worksite (4m, continues) | Eat, refill supplies, stow tools and settle at camp or worksite (1m) · Close tooling and repair with manufactured cutters, bearings and a construction head (7m, continues) | Close tooling and repair with manufactured cutters, bearings and a construction head (8m, continues) |
 
-### Days 541–555
+#### Days 541–555
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -804,7 +1936,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 554 | Factory · Original seed · Scout terrain, sample a viable prospect and establish the first extraction face | Factory · Original seed · Scout terrain, sample a viable prospect and establish the first extraction face | Factory · Original seed · Scout terrain, sample a viable prospect and establish the first extraction face |
 | 555 | Factory · Original seed · Scout terrain, sample a viable prospect and establish the first extraction face | Factory · Original seed · Scout terrain, sample a viable prospect and establish the first extraction face | Factory · Original seed · Scout terrain, sample a viable prospect and establish the first extraction face |
 
-### Days 556–570
+#### Days 556–570
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -824,7 +1956,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 569 | Factory · Original seed · Machine parts, replace worn tools and commission freight | Factory · Original seed · Machine parts, replace worn tools and commission freight | Factory · Original seed · Machine parts, replace worn tools and commission freight |
 | 570 | Factory · Original seed · Machine parts, replace worn tools and commission freight | Factory · Original seed · Machine parts, replace worn tools and commission freight | Factory · Original seed · Machine parts, replace worn tools and commission freight |
 
-### Days 571–585
+#### Days 571–585
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -844,7 +1976,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 584 | Factory · Original seed · Find remaining feedstocks and commission chemical treatment and clean water / Original seed · Produce a replacement rig, processing module, energy and finite startup cache | Factory · Original seed · Find remaining feedstocks and commission chemical treatment and clean water / Original seed · Produce a replacement rig, processing module, energy and finite startup cache | Factory · Original seed · Find remaining feedstocks and commission chemical treatment and clean water / Original seed · Produce a replacement rig, processing module, energy and finite startup cache |
 | 585 | Factory · Original seed · Find remaining feedstocks and commission chemical treatment and clean water / Original seed · Produce a replacement rig, processing module, energy and finite startup cache | Factory · Original seed · Find remaining feedstocks and commission chemical treatment and clean water / Original seed · Produce a replacement rig, processing module, energy and finite startup cache | Factory · Original seed · Find remaining feedstocks and commission chemical treatment and clean water / Original seed · Produce a replacement rig, processing module, energy and finite startup cache |
 
-### Days 586–600
+#### Days 586–600
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -864,7 +1996,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 599 | Factory · Original seed · Fabricate and package working chips and duplicate plans on fresh hardware | Factory · Original seed · Fabricate and package working chips and duplicate plans on fresh hardware | Factory · Original seed · Fabricate and package working chips and duplicate plans on fresh hardware |
 | 600 | Factory · Original seed · Fabricate and package working chips and duplicate plans on fresh hardware | Factory · Original seed · Fabricate and package working chips and duplicate plans on fresh hardware | Factory · Original seed · Fabricate and package working chips and duplicate plans on fresh hardware |
 
-### Days 601–615
+#### Days 601–615
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -884,7 +2016,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 614 | Factory · Original seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Original seed · Assemble and validate the new kit, then haul and deploy it at an independent site / Daughter seed · Scout terrain, sample a viable prospect and establish the first extraction face · Seed 1 deploys and begins an independent cycle. | Factory · Daughter seed · Scout terrain, sample a viable prospect and establish the first extraction face |
 | 615 | Factory · Daughter seed · Scout terrain, sample a viable prospect and establish the first extraction face | Factory · Daughter seed · Scout terrain, sample a viable prospect and establish the first extraction face | Factory · Daughter seed · Scout terrain, sample a viable prospect and establish the first extraction face |
 
-### Days 616–630
+#### Days 616–630
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -904,7 +2036,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 629 | Factory · Daughter seed · Start bulk extraction, ore separation and the first locally sourced machine stock / Daughter seed · Build permanent generation, water intake and its own power distribution | Factory · Daughter seed · Start bulk extraction, ore separation and the first locally sourced machine stock / Daughter seed · Build permanent generation, water intake and its own power distribution | Factory · Daughter seed · Start bulk extraction, ore separation and the first locally sourced machine stock / Daughter seed · Build permanent generation, water intake and its own power distribution |
 | 630 | Factory · Daughter seed · Start bulk extraction, ore separation and the first locally sourced machine stock / Daughter seed · Build permanent generation, water intake and its own power distribution | Factory · Daughter seed · Start bulk extraction, ore separation and the first locally sourced machine stock / Daughter seed · Build permanent generation, water intake and its own power distribution | Factory · Daughter seed · Build permanent generation, water intake and its own power distribution |
 
-### Days 631–645
+#### Days 631–645
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -924,7 +2056,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 644 | Factory · Daughter seed · Manufacture and lay communications hardware and verify local work orders / Daughter seed · Find remaining feedstocks and commission chemical treatment and clean water | Factory · Daughter seed · Manufacture and lay communications hardware and verify local work orders / Daughter seed · Find remaining feedstocks and commission chemical treatment and clean water | Factory · Daughter seed · Manufacture and lay communications hardware and verify local work orders / Daughter seed · Find remaining feedstocks and commission chemical treatment and clean water |
 | 645 | Factory · Daughter seed · Manufacture and lay communications hardware and verify local work orders / Daughter seed · Find remaining feedstocks and commission chemical treatment and clean water | Factory · Daughter seed · Manufacture and lay communications hardware and verify local work orders / Daughter seed · Find remaining feedstocks and commission chemical treatment and clean water | Factory · Daughter seed · Manufacture and lay communications hardware and verify local work orders / Daughter seed · Find remaining feedstocks and commission chemical treatment and clean water |
 
-### Days 646–660
+#### Days 646–660
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -944,7 +2076,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 659 | Factory · Daughter seed · Refine silicon, make wafers and commission the chip line | Factory · Daughter seed · Refine silicon, make wafers and commission the chip line | Factory · Daughter seed · Refine silicon, make wafers and commission the chip line |
 | 660 | Factory · Daughter seed · Refine silicon, make wafers and commission the chip line | Factory · Daughter seed · Refine silicon, make wafers and commission the chip line | Factory · Daughter seed · Refine silicon, make wafers and commission the chip line |
 
-### Days 661–675
+#### Days 661–675
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -964,7 +2096,7 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 674 | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site |
 | 675 | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site |
 
-### Days 676–680
+#### Days 676–680
 
 | Day | Morning | Afternoon | Evening |
 |---:|---|---|---|
@@ -972,13 +2104,13 @@ Morning, afternoon, and evening are the three clock slices. The minute count is 
 | 677 | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site |
 | 678 | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site |
 | 679 | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site |
-| 680 | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site · Seed 2 begins commissioning. Campaign clears. | — | — |
+| 680 | Factory · Daughter seed · Assemble and validate the new kit, then haul and deploy it at an independent site · Seed 2 begins commissioning. Stage 14 passes. | — | — |
 
-## Work package ledger
+### Work package ledger
 
 Each expression is repetitions × minutes. T = prospecting or travel, G = gathering or hauling, B = building or production, and X = learning, testing, or rework. A travel allowance is separate when a bulk load requires both loading and a round trip.
 
-### Stone and first night
+#### Stone and first night
 
 | Work package | Minutes assumed |
 |---|---|
@@ -988,7 +2120,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Throw up a dirt windbreak with a low roof and blocked entrance | 1 × 12 B |
 | Light a small fire, eat forage and keep the first wolf encounter outside | 1 × 8 B + 1 × 5 X |
 
-### Homestead
+#### Homestead
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1001,7 +2133,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Build a workbench, sample table and first handcart | 3 × 10 B |
 | Refill food stocks and pick 14 more surface flint for a total of about 20 | 2 × 9 G + 1 × 6 T |
 
-### Pottery and charcoal
+#### Pottery and charcoal
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1015,7 +2147,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Gather sand, fireclay and limestone. Prepare molds and make about 24 refractory pieces | 2 × 11 T + 2 × 10 G + 2 × 11 B |
 | Unload and sort the first charcoal and finish a batch of crucibles and molds | 2 × 12 B |
 
-### Copper and bronze
+#### Copper and bronze
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1026,7 +2158,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Run several copper and tin charges, recast a poor trial and produce 24–32 bronze stock | 3 × 11 B + 1 × 14 X |
 | Cast four bushings and a bronze pick head. Fit one to a test shaft | 2 × 13 B + 1 × 10 X |
 
-### Mechanical power
+#### Mechanical power
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1038,7 +2170,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Fence a small run, fit a trough and nest, and lure two chickens at a field edge | 2 × 12 B + 2 × 9 T + 1 × 10 G |
 | Fit crusher jaws, hopper and drive. Run three test loads and change feed or gearing | 3 × 16 B + 2 × 13 X |
 
-### Iron and steel
+#### Iron and steel
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1053,7 +2185,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Clear silt after one wet spell and shore up the busiest haul section | 1 × 12 B + 1 × 8 T |
 | Trial carbon and iron charges, then make usable basic steel and a cutting blank | 4 × 14 B + 2 × 16 X |
 
-### Precision machining
+#### Precision machining
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1068,7 +2200,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Extend rail, add a siding and move remaining iron. Aim for 320–480 ore total | 3 × 16 B + 4 × 10 G + 3 × 9 T |
 | Expand charcoal output and reserve tooling and machined spares for steam | 3 × 14 G + 2 × 12 B |
 
-### Steam
+#### Steam
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1081,7 +2213,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Lay a fuel and ore spur, build unloading and mark storage bays | 3 × 17 B + 2 × 12 T |
 | Run a loaded test, shut down, service and cold restart under load | 2 × 22 B + 2 × 18 X |
 
-### DC power
+#### DC power
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1094,7 +2226,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Run the crusher electrically, correct feed, and install conveyor stock buffers | 3 × 17 B + 2 × 17 X |
 | Wire an irrigation pump, install a farm tank and enlarge the grain plot | 3 × 15 B + 1 × 10 X |
 
-### AC and remote control
+#### AC and remote control
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1106,7 +2238,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Test unattended pumping, induce a stoppage, correct and verify restart | 2 × 19 B + 3 × 16 X |
 | Build a remote parts box, service path and supply rhythm for seals and contacts | 3 × 16 B + 1 × 15 T |
 
-### Electronics
+#### Electronics
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1119,7 +2251,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Assemble passive parts, test rack, and a measured level or temperature input | 4 × 16 B + 2 × 14 X |
 | Wire and test sensor-driven control; fix a bad threshold and test loss of signal | 3 × 15 B + 3 × 16 X |
 
-### Computing and dispatch
+#### Computing and dispatch
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1133,7 +2265,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Build and control a gantry. Correct travel limits and try one useful job | 4 × 17 B + 3 × 15 X |
 | Run three to five program revisions on dispatch and inventory data | 2 × 16 B + 4 × 16 X |
 
-### Chips and construction
+#### Chips and construction
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1151,7 +2283,7 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Assemble a mobile construction rig and test motion, part loading and placement | 5 × 17 B + 3 × 15 X |
 | Select and survey a site, stage freight and have the rig commission a useful outpost | 4 × 17 B + 3 × 14 T + 3 × 15 X |
 
-### Replication preparation
+#### Replication preparation
 
 | Work package | Minutes assumed |
 |---|---|
@@ -1172,12 +2304,12 @@ Each expression is repetitions × minutes. T = prospecting or travel, G = gather
 | Check the full bill of materials and assemble one finite seed kit | 4 × 17 B + 3 × 18 X |
 | Haul to undeveloped land, check isolation and activate the seed once | 2 × 19 T + 1 × 13 B + 1 × 13 X |
 
-### Scheduling inputs
+#### Scheduling inputs
 
 The favorable run multiplies T/G/B/X by 0.75/0.83/0.89/0.72. The slow run uses 1.45/1.20/1.18/1.55. Processing and automated jobs use 0.80× and 1.35× respectively. The reference uses 1.0× in each category. The typical 60-minute upkeep cycle charges 6 minutes at its start, 8 with hens, or 6 after irrigation, plus 5 minutes later in the cycle. The opening cycle uses its separate survival tasks. Wheat is watered every other upkeep cycle without irrigation, at a 3-minute cost. First harvest comes six cycles after sowing, and each harvest and replanting adds 7 minutes at seven-cycle intervals. Irrigation checks take 3 minutes every fifth cycle after commissioning. The fixed daily sensitivity case runs all of those duties on 24-minute cycles.
 The dependency waits, in minutes after the preceding action, are 27 for first pottery drying, 48 for the first charcoal burn, 20 for the first metal stock, 24 for first iron heat, 30 for the steam trial, 28 for insulators, 30 for tube testing, 55 for the wafer lot, and 84 for training. A player who has another eligible task can work during these windows.
 
-### Autonomous phase inputs
+#### Autonomous phase inputs
 
 Two generations each run the same dependency graph. The daughter has a 5% longer baseline because its region differs. Separate branches can run continuously on their resources after the prerequisites finish.
 
@@ -1195,6 +2327,260 @@ Two generations each run the same dependency graph. The daughter has a 5% longer
 | 10. Recover a routine freight or tool fault that interrupts kit production | 75 min | 8 |
 | 11. Assemble and validate the new kit, then haul and deploy it at an independent site | 190 min | 8, 9, 10 |
 
-## Design baseline
+### Design baseline
 
-[Bryce-Claude-Handoff.md](https://chatgpt.com/library?file_id=libfile_52987dfabcc48191a3e36793de5518f3&account_id=personal)
+[Bryce-Claude-Handoff.md](#implementation-handoff)
+
+---
+
+<a id="historical-150-day-outline"></a>
+
+## Historical 150-day playthrough
+
+**Archive.** This early pacing exercise imposed a **150 active-hour target** and mapped it to **150 numbered planning days**. Most early planning days allowed roughly an hour of active play. The current game uses a 24-minute world day. The endpoint of this outline corresponds to Stage 14 terrestrial replication. The current Stage 15 interstellar mission extends beyond it. Treat all timings and counts below as examples from the earlier design. For the task-based estimate and its scope, see the [bottom-up model](#stage-14-pacing).
+
+The route uses an exposed starter valley, charcoal and hydropower, a rail corridor, wired signals and fiber, and a final seed that starts with finite power and parts. Counts are incremental unless marked total. Early quantities are hand-gathered units. Larger ore, fuel, and chip quantities are factory throughput. Multiple jobs can run concurrently. Animal growth, farming, and food storage run alongside the industrial path. The example maintains wheat and chickens, expands into corn, and shows an optional small carp setup.
+
+| Campaign days | Main objective |
+|---|---|
+| 1–5 | First shelter, food, fire, and useful pottery |
+| 6–14 | Bronze tools, freight by cart, and water-powered machinery |
+| 15–34 | Developed iron mine, steel tools, machine shop, and precision parts |
+| 35–55 | Steam prime mover, local DC, and the first electric production cell |
+| 56–76 | Remote AC power, signal wires, and sensor electronics |
+| 77–108 | Computing, telemetry, rail dispatch, chips, fiber, and mobile construction |
+| 109–128 | Close the production loops, train the controller, and assemble one seed |
+| 129–150 | Deploy once and observe two independent replication cycles |
+
+### Days 1–5 · Stone, shelter, and pottery
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 1 | Follow a stream to water. Pick up roughly 6 surface flint, 12 deadfall sticks, a hard cobble, and tinder. | Knapp a knife and lash an axe or digging edge. Gather grass for fiber and stack dirt against a low bank to make a cramped shed. | Block most of the entrance, light a small fire close to fresh air, and eat forage. Hear a wolf pass; stay inside and wait for light. |
+| 2 | Refill water, gather another 8 flint, and cut the first 12 logs. Mark the clay bank in your field notebook. | Enlarge the shed with timber and a reed roof. Build a hearth with a smoke exit, a work surface, and a dry bedroll. | Make a covered fuel pile and dry out. Sleep if the shelter and bedding are ready; otherwise finish them on day 3. |
+| 3 | Gather the last 6 flint of the initial 20 and harvest about 12 wild wheat seeds. Collect 12 more logs. | Fence and sow 1 small plot near the stream. Make a basic water carrier from starter materials and 2 wooden or woven storage containers. | Build a handcart and a study table. Make a digging-tool spare and take the first safe sleep if it slipped a night. |
+| 4 | Dig about 24 clay and take 1 sample to the study table. Gather sand and collect firewood while the first forms dry. | Build a clay-and-stone kiln, a drying rack, and shape 4 pots. Try firing a damp one and inspect the crack. | Guard the drying pieces from rain, refill water, and check the wheat plot. Leave a note beside the kiln about the failed firing. |
+| 5 | Dig another 24–40 clay and give the dry pots a steady firing. Water-test 1 and record the working method. | Make a former and load a first batch. Gather fireclay, sand, and limestone for molds and refractory pieces. | Build a charcoal mound, load the first burn, and set aside a dry wood reserve. Plan the copper trip while the pottery cools. |
+
+### Days 6–14 · Copper, bronze, and the waterwheel
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 6 | Follow surface staining and exposed rock to 3 copper prospects. Break a few samples using your stone tools. | Choose the shallow exposure, clear a loading spot, and bring back the first cart of ore. | Build the small smelter base while the charcoal burn finishes. Dry 2 crucibles and prepare molds. |
+| 7 | Follow heavy gravel upstream to a workable tin source. Bring back 16–24 tin ore and mark the route. | Open a shallow copper cut and collect 2–3 cart loads. Run a first copper batch and check the yield. | Repair your digging edge, bag seed separately from food, and sort copper ore from waste rock. |
+| 8 | Finish the remaining copper loads, aiming for 80–120 ore total. Process the tin. | Cast roughly 24–32 bronze stock. Make a bronze pick head, a fine chisel, and the first 2 of 4 bushings. | Fit a bushing to a test shaft. Reserve the other bronze for mill bearings and make a spare pick handle. |
+| 9 | Use the bronze pick to widen your copper cut and prepare 2 weatherproof ore bins. | Compare 2–3 stream sites for head, access, and flood clearance. Mark a route from the best site to the workshop. | Bring back timber and stone for the wheel. Feed the campfire from the dry pile after a rain shower. |
+| 10 | Cut and cart the first structural timbers. Collect flat stone for the headrace and overflow. | Build the intake and wheel supports, with a bypass for maintenance. | Assemble the wheel on shore. Sharpen the bronze chisel and set aside bedding stock from the grass cut. |
+| 11 | Set the wheel in place and open the intake gradually. Inspect the frame and bearings under free spin. | Install the first shaft runs and a clutch. Press an initial batch of plant oil for lubrication. | Start a small hen run using wood and reeds. Look for wild chickens at the edge of the starter valley. |
+| 12 | Install reduction gears and mount a powered gristmill or sawmill on the shared shaft. | Lure 2 chickens with spare grain and set up a feeder and water trough. Check the wheat and harvest it if mature. | Mill the first grain or cut the first straight timbers. Separate seed, feed, and flour reserves. |
+| 13 | Build the crusher frame and cast the remaining bushings. | Fit the jaws, feed hopper, drive, and a stop gate. Run 1 trial load of waste rock. | Check for loose joints and change the gear ratio if the crusher stalls. Look for the first eggs when the hens settle. |
+| 14 | Run 2 more crusher loads. Adjust the feed and watch the wheel recover under load. | Add a covered fuel bay and clear a cart turnaround at the copper mine. | Set aside feed and dry grain. Pack the bronze pick, sample bags, a light, and 2 days of food for iron prospecting. |
+
+### Days 15–23 · Develop a mine and make iron
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 15 | Check 2–3 iron prospects using outcrops and streaks. Pick an exposed face above the wet valley floor. | Strip loose rubble, open the first bench, and haul home 24–32 iron ore. | Label samples by face so you can compare the next load. Reserve bloomery stone and charcoal. |
+| 16 | Lay out the iron access track and drainage ditch. Install timbers where the first adit needs support. | Work the starter face with the bronze pick and haul another 24–32 ore. | Build the lower bloomery shell and dry refractory parts. Feed hens and turn coop waste into a compost reserve. |
+| 17 | Fit the bloomery lining, nozzle, and bellows. Prepare sized ore and dry fuel. | Fire the first bloom and work it down at a simple forge and hammer. | Inspect the result, check fuel use, and identify what has to change in the next charge. |
+| 18 | Smelt 1–2 improved charges and consolidate the iron. | Make an iron pick head and hammer face. Use the pick to deepen the adit and leave an exit route clear. | Adjust the blacksmithing bench and put bronze tools on the spare rack. Replant the wheat plot from stored seed. |
+| 19 | Lay 16–24 short rail pieces and assemble 1 minecart. | Build a dump pocket and siding at the mine mouth, then haul the first bulk ore load. | Compare cart and minecart turnaround. Shift the handcart toward seed, timber, and supply runs. |
+| 20 | Work a second bench while the nearest face is serviced. Extend the drain away from the waste pile. | Crush and sort the larger ore flow. Add a second kiln or retort charge to keep fuel ahead of demand. | Seal the root cellar against pests and put away the first surplus eggs and grain according to their storage limits. |
+| 21 | Add a mechanical drive to the bellows or hammer where the layout permits. | Run another bloomery batch and start a trial steel heat from clean iron stock. | Test the steel on a small tool blank and record whether it holds an edge better than the iron. |
+| 22 | Extend the mine track toward the second face and mark a reserve direction. | Make an iron shovel, a wedge set, and a stronger cart fitting. Run 2 freight loads without hand carrying. | Clean the drain after a storm and log how much work the standing water cost. |
+| 23 | Complete a repeatable iron-and-basic-steel run. Set aside inventory for spares and the machine shop. | Lay out the lathe corner with a stiff base and a line from the waterwheel. | Count stockpiles of iron, charcoal, and ore. Send the next shipment to machining stock rather than more hand tools. |
+
+### Days 24–34 · Precision machining
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 24 | Prospect an abrasive source and bring back 16–24 usable abrasive units. | Sort the grains or blocks and make a coarse grinding surface. | Hand-forge 2 starter cutter blanks and compare how they grind. |
+| 25 | Run a hardenable steel heat and make 4–6 cutters. | Build a grinder mount and test edge retention against a known iron blank. | Sort good cutters into a rack and reserve the rejects for rework. |
+| 26 | Cast or forge lathe frame fittings and turn shaft stock with the simplest available method. | Align the bed, mount the first spindle and tail support, and connect the drive. | Check runout and mark the supports that need shimming. |
+| 27 | Build a measuring gauge set and fit the first bearing pair. | Cut identical test blanks until both fit the same collar. | Write down a passing setup and set aside 2 spare cutters. |
+| 28 | Turn about 6 shafts and 8 bearing parts. | Produce spare bushings and a brake or clutch part for the mine haulage line. | Try a routine tool-edge replacement using the spare rack and log downtime. |
+| 29 | Cut the first plate blanks and set up a press or rolling fixture. | Make a pilot batch of roughly 16 plate and tube pieces. | Size the tube joints and recycle the misshapen pieces into stock. |
+| 30 | Lay more mine track and bring the working total toward 32–64 rail pieces. | Put another 2 bulk loads into crushing and iron production. | Top up chicken feed and turn a straw and manure pile for the next field. |
+| 31 | Machine about 6 valves and test their fit in a simple water fixture. | Make fiber packing and first shaft seals. Check leakage and note where a better surface finish helps. | Apply the result to a workshop water line and cut replacement seals. |
+| 32 | Build 1 higher-throughput pump using the working valves and seals. | Fit the pump to the wet mine section or the factory water intake and run a timed trial. | Record the flow and inspect the bearings after shutdown. |
+| 33 | Complete about 12 shafts, 16 bearings, 12 valves, and 8 seals across the two production runs. | Finish the remaining plates and tubes, aiming at 32–48 combined. | Count machined inventory and put startup spares in a dedicated box. |
+| 34 | Validate a replacement bearing using stock off the shelf. | Bring iron ore processed or on hand to roughly 320–480 cumulative units and secure another fuel shipment. | Mark the steam building, feedwater route, fuel yard, and fresh-air openings. |
+
+### Days 35–45 · Steam and sustained throughput
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 35 | Survey a boiler site close to water and freight. | Lay the foundation and move the first two loads of stone and plate. | Cut a drain away from workshop storage and mark inspection access. |
+| 36 | Build the water intake and fit a coarse screen. | Run the feedwater pipe and set a buffer tank at the boiler site. | Pass water through the line and clear the screen after the first sediment load. |
+| 37 | Build the feedwater treatment unit and route its discharge. | Test filling, overflow, and delivery while the shop pump is running. | Set apart drinking water, livestock water, and process water. |
+| 38 | Install the refractory firebox and fuel feed. | Finish the boiler shell and connect its water side. | Inspect the assembly indicator and stock the first charcoal delivery. |
+| 39 | Assemble the piston, cylinder, crank, and flywheel from machined parts. | Set the engine on its base and align its output to a test load. | Prepare spares for the packing and check access to the stop controls. |
+| 40 | Fit the steam connections and in-game pressure protection. | Run a cold movement test and correct one misaligned joint or clutch. | Move spare water and fuel into startup storage. |
+| 41 | Steam the plant for the first time and run the engine lightly. | Watch the water draw and fuel burn. Stop to repair a leaking connection or worn seal. | Improve the feedwater buffer and record the clean startup sequence. |
+| 42 | Connect the engine to the crusher or shop drive. | Run 1 full loaded batch and compare throughput against the waterwheel. | Direct offcuts and other usable residues to the fuel yard. |
+| 43 | Lay a short industrial rail spur from the iron yard to the boiler shop. | Stage fuel and ore separately. Add a shed for the freight handoff. | Bring in a 64–96 charcoal commissioning reserve and set reorder quantities. |
+| 44 | Give the crop plot gravity irrigation from the earlier waterworks where the layout allows. | Run a controlled steam shutdown with the load still connected. | Inspect fittings and water level, then prepare for a cold restart. |
+| 45 | Restart steam and resume a measured production run. | Establish a routine fuel, water, and ash circuit. Keep the waterwheel available for startup helpers. | Close the steam milestone by measuring a steady load and reserve the next shift for copper wire tooling. |
+
+### Days 46–55 · Local DC
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 46 | Bring in a fresh bulk copper load and check the smelter's delivery rate. | Cut copper rods and make steel dies for a drawbench. | Pull a short test length and keep the better wire for windings. |
+| 47 | Draw the first 24–32 units of copper wire. | Haul 16–24 graphite and a load of kaolin for insulating supports. | Coat the first windings with fiber and varnish, check the coop trough, and stage one charcoal load for the steam engine. |
+| 48 | Press and fire ceramic supports while more wire is drawn. | Shape carbon brushes and machine soft iron cores for the dynamo and motor. | Inspect the firing and set aside spare brushes and sound insulators. |
+| 49 | Wind the dynamo and make its mounts and coupling. | Bolt it to the steam drivetrain with a clutch. | Run it lightly and observe whether it can sustain a small test load. |
+| 50 | Wind and assemble the first DC motor. | Fit its output coupling to the crusher while keeping the original shaft drive usable. | Check fit, direction, and free rotation against the old drive. |
+| 51 | Install a switch, isolation point, and 12–20 short cable sections. | Test the circuit on light load, then stop and check loose contacts. | Place a local meter or test indicator next to the machine. |
+| 52 | Run the crusher from the new motor at modest feed. | Put a full production batch through it and compare it with shaft power. | Correct the feed rate or brushes and record the stable settings. |
+| 53 | Add a short electric conveyor between ore bins and the crusher. | Install a buffer at the outlet and test what happens when the bin fills. | Clean up the old manual loading point and keep the bypass available. |
+| 54 | Expand the grain plot and fit an electric irrigation pump. | Use the pump to fill a small farm tank on a separate switched branch. Mark a gravity-fed side pond as an optional future carp setup. | Record power use and repair tool heads or feed the hens. |
+| 55 | Run the steam, dynamo, motor, and crusher chain for a full production shift. | Confirm that both shaft and electric shops can be maintained without tearing either down. | Stock steel, wire, insulation, and contacts for the alternating-current build. |
+
+### Days 56–64 · AC distribution and the first remote signals
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 56 | Survey a route to the remote pump site along the freight corridor. | Mark a crossing, a transformer location, and places the line can be serviced. | Estimate 48–80 feeder sections and prepare a freight requisition. |
+| 57 | Stamp or assemble the alternator cores and make winding sets. | Fit the alternator to the prime mover and connect a controlled test load. | Check that the generator runs steadily before connecting the feeder. |
+| 58 | Make 2 transformers, with supports, enclosures, and accessible disconnects. | Mount one near generation and one at the remote site. | Test the pair on a short workshop circuit. |
+| 59 | Produce or collect line supports and feed cable from the wire shop. | Lay the first half of the feeder and stage supplies at the crossing. | Inspect route clearances and move tomorrow's cable out by cart or rail. |
+| 60 | Finish the run to the remote site and install protection. | Route a branch to the mine pump and separate it from maintenance outlets. | Connect local indicators and confirm that the remote disconnect isolates the load. |
+| 61 | Make 3–4 relays and wire the pump level controls. | Add a dedicated pilot wire for run and trip indications at the workshop. | Observe the two signals from home and label their meanings on the panel. |
+| 62 | Run the pump unattended and return to a lower water level. | Seed an approachable interruption by opening a test disconnect. | Restore feed and check restart behavior and the returned run signal. |
+| 63 | Install a weatherproof supply box and repair access at the remote pump. | Enlarge the grain store and stock 1 small carp pond with a starter group if you chose that farm branch. | Set minimum inventories for filters, contacts, pump seals, feed, and fuel. |
+| 64 | Run the mine and shop together for another shift and inspect the trip history. | Log the remote line as a working site and survey the electronics mineral route. | Repair a worn contact and set enough grain and fuel aside for the longer trip. |
+
+### Days 65–76 · Vacuum tubes and measured control
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 65 | Visit a nickel prospect and inspect 2 exposed faces. | Sample, mark the access track, and load the first nickel ore consignment. | Camp near the route or return to the mine siding. |
+| 66 | Locate tungsten ore and a source of clean silica. | Secure the first batch and arrange a way to haul it back on the existing corridor. | Check whether the mica already on hand is enough for the tube line. |
+| 67 | Top up mica and bring total electronics stock toward 24–40 nickel ore, 16–24 tungsten ore, 48–64 silica, and 16–24 mica. | Split and label input lots at the receiving shed. | Inspect one sample of each for the first test batch. |
+| 68 | Prepare nickel-bearing metal stock and tungsten filament blanks. | Produce small lots of tube-compatible glass and insulator supports. | Reject cracked or contaminated pieces and set good parts aside. |
+| 69 | Machine the precision vacuum pump, seals, and test fittings. | Attach it to a sealed test vessel and check whether the seal holds. | Identify a slow leak and assign a replacement part from the shop. |
+| 70 | Build and organize the tube bench and improve the leaking seal. | Make envelope and feedthrough trials using the bench. | Repeat the vacuum hold test and record the fitting that passes. |
+| 71 | Assemble the first 3–4 tubes and test them one at a time. | Compare failed tubes and adjust the bench procedure. | Record the best seal and filament combination. |
+| 72 | Complete a pilot run of 6–8 working tubes and build basic passive components. | Assemble a tube test rack and simple logic unit. | Label known-good spares and record a repeatable parts list. |
+| 73 | Fit a level, pressure, or temperature sensor to an existing process. | Wire its output into a simple tube circuit and relay. | Observe a response on a bench signal and adjust the threshold. |
+| 74 | Connect the circuit to a process-water pump. | Vary the input and check that the pump responds at the chosen point. | Record the first measured control decision. On the farm, run a separate basic aeration check if you stocked the carp pond. |
+| 75 | Replace the coop's temporary feeder or trough with a larger version. | Start a warm-season corn patch for feed and possible future stock. | Add switching status for the pump to the workshop panel and restock the tube bench. |
+| 76 | Run the measured control circuit for an unattended shift. | Verify a predictable response to a bad reading or a failed sensor. | Save a set of readings and order the extra tubes, glass, and wire needed for the computer. |
+
+### Days 77–90 · Computing, telemetry, and dispatch
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 77 | Make the computer rack layout, power supply, and service access. | Batch tube housings using the verified forming and sealing setup. | Sort tube base, conductor, and insulator inventories. |
+| 78 | Expand tube production in repeatable batches. | Test batches with the tube rack and keep a rejected-parts bin. | Put the first matched sets into labeled logic racks. |
+| 79 | Build a power regulator, fuse panels, and cooling or ventilation for the computer. | Mount logic racks and route a common signal harness. | Confirm that stable power reaches the far rack. |
+| 80 | Assemble logic modules and verify a simple sequence on a bench. | Fit a timing and reset assembly. | Replace a weak tube and rerun the sequence from cold. |
+| 81 | Produce magnetic coating and construct a drum or comparable memory assembly. | Fit read and write heads or the chosen game's memory interface. | Store and retrieve a small test pattern. |
+| 82 | Build a paper-tape punch and reader. | Punch the first short program and test the reader against a known tape. | Archive the working input format in the workshop book. |
+| 83 | Build a readable status display and connect it to the rack. | Drive the first program through input, memory, computation, and output. | Verify displayed values and label the independent reset circuits. |
+| 84 | Bring tested tube inventory to 48–72 total, including spares. | Run the full computer for one shift on a known program. | Inspect ventilation, heat, and backup provisions. |
+| 85 | Add measurement channels for the steam plant and mine pump. | Install a wired data link over the established corridor and gather the first time series. | Compare remote measurements with local gauges. Adjust the sender that reads poorly. |
+| 86 | Write a program to schedule ore feed or pumping. | Run it, observe a storage or level problem, and revise it. | Preserve two program versions so their measured performance can be compared. |
+| 87 | Fit waypoints, loading controls, and sensors to one freight route. | Use the computer to dispatch one ore shipment and verify arrival. | Inspect reservations and the destination buffer after a missed loading window. |
+| 88 | Assemble a fixed gantry with travel stops and a tool mount. | Connect it to the program output and instruct it to move a test load. | Confirm the placement using stop or position readings. |
+| 89 | Run simulation and program pass 3–5 against recorded faults or congestion. | Let the gantry do a short useful job and the freight route run a second shift. | Check the corn and feed store. Use the eased freight load to replenish seed and household goods. |
+| 90 | Let telemetry, dispatch, and one controlled process run together. | Check throughput and state after leaving the loaded area. | Mark the survey targets and utilities for the silicon and chemical complex. |
+
+### Days 91–108 · Chips, fiber, and mobile construction
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 91 | Survey high-purity quartz prospects and compare samples. | Open the selected working, make a loading bin, and schedule initial quartz freight. | Label ordinary glass sand separately from fab-grade stock. |
+| 92 | Locate a bauxite source and open a cart or rail loading point. | Assess whether nearby bulk waste can be separated before shipment. | Reserve freight slots for the first 128–192 bauxite. |
+| 93 | Locate borates and phosphate rock on a common supply run if the map allows. | Bring back 32–64 units of each or establish a scheduled delivery. | Map the remaining fluoride, salt or brine, and sulfur sources. |
+| 94 | Secure those remaining chemical supplies in the same rough quantity range. | Connect bulk sources to freight and add separate receiving bins. | Compare delivered grades against the first fab batch requirements. |
+| 95 | Lay out the fab, utilities, chemical plant, aluminum line, and waste handling. | Build a clean-water intake and purifying equipment. | Fill the first reserve tank and test that it meets the game's purity check. |
+| 96 | Build the shared chemical line and segregate input and product tanks. | Commission its first batch and verify usable supply for the fab. | Stage spare seals and record likely bottlenecks in water and power. |
+| 97 | Build the bauxite refining and aluminum line. | Run the first batch for metallization and useful electrical hardware. | Check how much generation remains available for the silicon equipment. |
+| 98 | Commission silicon refining and prepare the carbon feed. | Process the first quartz consignment into a usable silicon batch. | Verify purity, note scrap, and increase receiving stock toward 256–384 quartz total. |
+| 99 | Build wafer cutting and finishing equipment. | Make the first wafer lot and inspect the usable pieces. | Adjust handling at the wafer exit to reduce breakage. |
+| 100 | Assemble the fab process stations and cleaner work enclosure. | Bring up masks, alignment, and the first wafer trial. | Record failed stages and change the condition that caused the most waste. |
+| 101 | Run the second and third wafer lots while stocking process utilities. | Package and test a small pilot batch of chips. | Reserve working dies for test controllers and identify the main yield loss. |
+| 102 | Run additional lots if required to reach 64–96 working packaged chips. | Assemble the first compact controllers and test them one by one. | Update the wiring plans for short controller-driven buses. |
+| 103 | Make the first fiber or upgraded data-link components, including endpoints. | Run a link between the fab and dispatch center and send a test job status. | Use the link to compare material balances across sites. Keep the prior wired signals as a fallback where useful. |
+| 104 | Assemble the mobile construction rig and fit its controller, sensors, and tool mount. | Fit a way to load parts from a freight depot. | Run a dry move and placement test within the factory yard. |
+| 105 | Select an outpost site with road or rail access and clear construction ground. | Stage 6–10 loads of foundations, assemblies, wiring, utilities, and stock. | Upload the layout, send a survey pass, and check missing items on the plan. |
+| 106 | Send the rig and the first freight loads to the chosen site. | Let it place foundations and install the first production machine. | Inspect rejected placements and update the plan for local terrain. |
+| 107 | Let the rig run power and a communications link at the outpost and connect freight unloading. | Test receipt of stock and complete the machine commissioning. | Send operating data back to the main site. |
+| 108 | Run one useful outpost production cycle, report a shipment, and verify recovery from a delayed input. | Use the new dispatch capacity to top up farm, metal, and electronics reserves. | Review which of the outpost's dependencies still come from the player's manually built network. |
+
+### Days 109–128 · Build and validate an independent seed
+
+| Day | Morning | Afternoon | Evening |
+|---:|---|---|---|
+| 109 | Inventory what the player-selected outpost still imports. | Map all inputs for a mining, refining, power, transport, and construction loop. | Mark every item that currently has a player-only recipe or a manual loading step. |
+| 110 | Write the seed bill of materials, including drills, cutters, tooling, cables, endpoints, and chip packaging. | Work backward through their recipes to identify chemicals, lubricants, water, and replacement parts. | Mark the least available raw inputs and identify alternative deposits or routes in existing surveys. |
+| 111 | Expand the dispatch yard and stockpile enough rails, fuel, and repair parts to support another industrial district. | Add priority rules for power repairs and essential freight. | Reconcile arrival and consumption for one full shift. |
+| 112 | Lay foundations for the data center and bring a feed from local generation. | Install cooling, distribution, and a small backup supply. | Reject a test rack whose load would leave too little spare capacity. |
+| 113 | Install compute racks, memory, control hardware, and network switches. | Connect logs from the mine, shop, and constructed outpost. | Verify time stamps and make a local copy of the seed's plans. |
+| 114 | Scout 2 candidate regions and obtain new terrain and deposit measurements. | Follow resource gaps to 2–4 more candidates using the rig's instruments. | Import the maps and flag steep grades, flood paths, and likely power sites. |
+| 115 | Run the first 4–6 training cases on early surveying and site selection. | Compare plans that move ore with plans that move refined product. | Add a transport or construction cost where the first schemes ignore a real bottleneck. |
+| 116 | Run another 4–6 cases with limited startup energy and parts. | Test the plan's order for extraction, first power, storage, and the basic shop. | Cut dependencies that require components the seed cannot make until after startup. |
+| 117 | Run the remaining cases, targeting 12–20 total, with missing inputs or unavailable routes. | Select the controller that completes the broadest useful set without exceeding its budget. | Export that version with plans and diagnostic descriptions for a field rig. |
+| 118 | Perform field trial 1 on unfamiliar terrain. | Let the rig choose a pad and install a local generation unit and wired control link. | Compare its actual loads and travel time against the forecast. |
+| 119 | Perform field trial 2 with an exhausted prospect or a missing grade of ore. | Observe the search for a replacement source and the freight reroute. | Update geology and route rules using the results. |
+| 120 | Perform field trial 3 with a recoverable line trip, blocked connection, or worn tool. | Observe local isolation, spare dispatch, and restart. | Save a stable controller version and note the failure mode it can recover from. |
+| 121 | Prove the autonomous extraction and refining loop using a complete load from mined ore to usable stock. | Have the line account for grades, waste, stockpiles, and drill wear. | Set reorder rules so the rig gathers the next load before depletion. |
+| 122 | Prove the generation and fuel loop. Build and connect one source from locally produced parts. | Use its output to power fuel handling or start another industrial load. | Confirm reserves and a restart path after a short interruption. |
+| 123 | Prove construction and freight. Send a complete set of locally made machine parts to a program-selected site. | Assemble and commission a production machine there. | Confirm the goods reservation closes once and accounted-for scraps return to stock. |
+| 124 | Prove the communications loop. Manufacture wire or fiber plus endpoints and lay one link without manual placement. | Send job instructions and diagnostic data over the same link. | Check autonomous retry, local fallback, and repair of a short break. |
+| 125 | Prove the electronics and chemicals loop from raw intake through a working controller. | Package a chip and install it in manufactured hardware. | Copy plans from local storage and verify that the new controller can start offline. |
+| 126 | Prove the tooling and repair loop. Manufacture a replacement cutter, bearing, and construction tool head. | Let a unit identify wear, order a replacement, and return to production. | Audit spares, byproducts, waste storage, and restart capacity for the complete bill of materials. |
+| 127 | Assemble 1 seed kit with a controller, survey and construction rig, bootstrap power, basic processing, and a finite cache. | Check each cache item against the self-manufacturing inventory path. | Load the validated controller and plans. Record the starting energy, parts, and quantities. |
+| 128 | Pick 1 undeveloped deployment site within reach of geological opportunities. | Check that the kit can start there independently. Load the kit for transit and save the pre-activation state. | Park at the site with the kit sealed. Choose whether to observe from the ridge or return to your home factory after startup. |
+
+### Days 129–150 · The factory runs on its own
+
+From activation onward, the seed lineage needs zero player actions. The player column shows options. All monitoring is read-only with respect to the seed. Testing, maintenance, and improvements to the player's old factory are separate from the lineage.
+
+| Day | Morning · lineage | Afternoon · lineage | Evening · player options |
+|---:|---|---|---|
+| 129 | **Place and start the kit.** It powers its own controller and checks startup stock. | The rig maps accessible terrain, stakes the first pad, and identifies candidate ore and energy sites. | Read the startup report or head back toward the original homestead. |
+| 130 | The rig samples initial deposits and compares power sites. | It opens the first extraction face and lays a short supply route to the pad. | Resupply the original coop and grain stores or inspect the first seed survey from afar. |
+| 131 | The seed processes its first extracted stock. | It builds local water access, generation, and its first independent power link. | Take a round trip on the old freight line or watch the generation graph. |
+| 132 | The new power source brings the machine shop and storage online. | It makes first spares, cable, and endpoints. It lays its control link between the mine and pad. | Compare the route with your own early factory layout. |
+| 133 | It builds crushing, refining, and bulk stock handling. | The first ore load travels on freight built by the seed. Waste goes to a designated destination. | Harvest the original field or check the lineage's material ledger. |
+| 134 | Tools and manufactured frames let it open additional workings. | It routes water and chemical feedstock to new processing equipment. | Expand your own rail siding or follow the growing freight map. |
+| 135 | It commissions purified water and the chemical systems needed for electronics. | A local scout revisits the lowest-grade input source and opens an alternate face if justified. | Review provenance to see where the lowest-volume but essential materials came from. |
+| 136 | Factory A processes wafer stock and brings chip fabrication online. | It packages a usable chip and runs a small controller test. | Watch the first chip reach final assembly or run a separate machine project. |
+| 137 | A routine blockage or wear event interrupts one route. | Factory A isolates the fault, produces or pulls a spare, and resumes production. | Read the fault and restart log, or leave the area and let simulation continue. |
+| 138 | Factory A builds the daughter rig, power equipment, and processing module. | It fills the cache with manufactured parts and startup energy and copies plans onto the new controller. | Inspect the daughter kit's bill of materials without moving any items. |
+| 139 | Factory A selects a viable second site based on its surveys. | It transports and deploys **Seed 1**. The daughter starts on its own cache and startup power. | Watch deployment or check independent power, stock, and communications in the lineage log. |
+| 140 | Seed 1 surveys local land and tests its initial prospects. | It chooses a layout suited to this site and opens the first local extraction face. | Compare the two site plans or work on your own farm irrigation. |
+| 141 | The daughter processes startup materials and builds a local generator. | It lays a separate feeder and service connection for its machine shop. | Check the balance of its finite starter power and new generation. |
+| 142 | Factory B builds basic transport and the first stockpile. | Its freight route takes ore to a crusher and refinery it constructed. | See what changed because of the second site's terrain. |
+| 143 | It manufactures construction stock, tooling, and spares. | It makes and lays the data link that coordinates freight and work orders. | Read its first local dispatch logs or return to your original machine shop. |
+| 144 | It opens the additional prospects needed for electronics and chemicals. | Its plant commissions water purification and begins the first chemical runs. | Inspect the new gathering radius or manage your own corn harvest and feed reserve. |
+| 145 | Factory B commissions a silicon and wafer line using its own supplies. | The first refined stock reaches the fab and the rig replaces a worn part. | Compare the second fab's output and downtime with Factory A's. |
+| 146 | It brings fabrication, packaging, and testing online. | It produces the new seed's controller entirely through its own supply chain. | Check the controller's parts trail or improve a separate player-owned outpost. |
+| 147 | It makes a bootstrap power module, rig, and basic processing equipment. | It packages its granddaughter cache and copies the verified plans. | Inspect the assembly report and map available frontier land. |
+| 148 | It compares 2–3 candidate deployment sites. | It reserves a site and moves the assembled kit toward the chosen pad. | Observe the journey or use the intervening time for any player project. |
+| 149 | The rig places **Seed 2** on undeveloped land. | Seed 2 validates its own hardware and finite startup load. Factory B records the deployment. | Check the replication summary for zero player interventions. |
+| 150 | **Seed 2 starts commissioning. The outline reaches its terrestrial endpoint.** | Its first surveys begin the next cycle, while existing factories continue using the same rules. | View the lineage and continue playing. Expansion can keep going as long as viable land and inputs remain reachable. |
+
+### What the calendar reveals
+
+| Test | Finding from laying it out | Playtest implication |
+|---|---|---|
+| First two nights | A player can fit stone tools, forage, a dirt refuge, a basic fire, and a second-night bedroll into three distinct days. The earliest bottleneck is finding fiber, fuel, and a safe site before dark. | Test several spawn layouts. Track time to water, first tool, protected shelter, and first sleep. |
+| Pottery through bronze | Days 4–8 are crowded. Clay trials, drying, charcoal, finding two ores, and casting all have to overlap. The first metal trip competes with food and shelter work. | Test this as a single opening slice. If ore search or fuel burns dominate, budget 1–3 extra days or bring the smallest guaranteed prospects closer. |
+| Days 15–45 | Mine setup, haulage, interchangeable parts, and steam utilities easily fill this span. The route has distinct jobs once work shifts from individual swings to running batches and moving heavy parts. | Measure active trips, batch sizes, and bottlenecks. The 320–480 iron target assumes working mine freight and bulk processing. |
+| Days 46–90 | Power becomes useful in stages. Local DC first moves ore, then AC feeds another site with simple run/trip signals. Tubes add measured control. Computing adds actual data, logs, and dispatch. | Keep those as separate play opportunities. Instrumentation needs to feed a visible decision or report. |
+| Chips and field deployment | Days 91–108 allow for a supply network and one practical chip process. Poor deposit geography, clean-water or power constraints, and unsuccessful wafer lots can add days quickly. | Test resource routing and simultaneous work before tuning batch duration. Offer several viable supply routes for mandatory materials. |
+| Hens, crops, and downtime | Camps, feed, irrigation, and transport all change as time advances. The proposed wheat and egg dates depend on picking a growing-season spawn and a forgiving first growth cycle. | Tune seasons, crop days, and animal maintenance against world time independently of industrial stage timing. Keep fishing or foraging as viable substitutes. |
+| Hands-off finish | Around **128 days** involve direct player objectives. Day 129 is the final required input. The remaining time is an observable test that the factory can repeat on its own. | As a design option, allow accelerated observation after activation. With roughly a one-hour active-day baseline through deployment and about 3–6 hours of observation, the smooth route could land near **130–135 active hours**, even if completion occurs around campaign day 150. Keep **150 active hours** as the original target while testing, since failures, geography, and optional building can fill the gap. |
+
+Day labels are historical planning windows. Use the current handoff for campaign requirements and the bottom-up model for approximate task costs.
+
+### Design references
+
+- [Bryce-Claude-Handoff.md](#implementation-handoff)
+- [Bryce-Farming-and-Ecology.md](#farming-and-ecology)
+- [Bryce-Worldgen-Resource-Catalog.md](#worldgen-resource-catalog)
+- [Bryce-Raw-Materials-Ledger.md](#raw-materials)

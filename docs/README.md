@@ -1,14 +1,17 @@
 # Design reference
 
-The owner's design documents, kept here as reference for implementation (newest handoff wins).
+**docs/design-master.md is the single design reference** (the owner's combined document: handoff, world generation
+and winter, ore and fluids, terrain/volcanoes/glass/transport, raw materials by stage, worldgen resource catalog,
+farming and ecology, and the day-by-day estimate). It replaces the separate design files that used to live here.
 
-| File | Use it for |
-|---|---|
-| design-handoff.md | Goals, the 15 stages, increment A, wildlife, survival balance, canvas walls, contracts. Updated 2026-12-02. |
-| design-world-generation-and-winter.md | Terrain, climate, starter valley guarantees, Y -3071..+1024 world, sections, caves, lakes, materials, winter. |
-| design-ore-generation-and-fluids.md | Deposit hosts, depths, shapes, rarity, lava, wells and fluid extraction. |
-| design-terrain-volcanoes-and-transport.md | Proposal: continental geography, height targets, terrain fields, volcanic materials, glass, transport ladder. Its -1024 floor and +383/+767 ceiling are not used (the world doc's -3071..+1024 stands); its heights are tuning targets. |
-| design-day-by-day-estimate.md | Pacing: 124 work packages, ~272 h typical first clear (the chosen target), 24-minute world day. |
+## Owner decisions on top of the master doc (2026-12-02)
 
-Not in the repo yet (referenced by the docs): Bryce-Clay-to-Pot.html,
-the resource catalog, the farming and ecology plan and the raw materials ledger.
+- World height: 4,096 layers, Y -3071 to +1024, sea at Y 0 (as in the master doc). Terrain heights follow its
+  height-target table: valleys +20..75, uplands +75..300, ridges +300..550, large ranges +550..750, rare summits +800..930.
+- Riding horses: added to the animal roster (developed-homestead transport: riding, pack gear, wagons).
+- Glider: added (precision era onward; scouting and light cargo from high ground).
+- Obsidian: usable for sharp things only (cutting and stabbing: knives, blades, spear and arrow points, scrapers).
+  Never for digging of any kind: no obsidian picks, shovels, hoes or other digging tools.
+- Pacing: the ~270-hour typical first clear from the day-by-day estimate.
+
+Screenshots from builds are in docs/shots/.

@@ -7,8 +7,9 @@ Nothing from the old game is in this one. No old items, recipes, creatures, boss
 You start on a riverbank with empty hands. Your 16x16 textures are on the blocks.
 
 New in this build: the world is now 4096 blocks tall, as in the world-generation doc. The ocean surface is Y 0,
-the valley you start in sits around Y +30 with hills to about +130 in view; further out, mountain belts with
-ridges and passes rise to +300..450 (rare summits about +550, snow above ~+260, no trees above ~+230), and
+the valley you start in sits around Y +30 with hills to about +200 in view; further out, mountain belts with
+ridges and passes rise to +300..550, large ranges to +750 and rare summits to about +930 (snow above ~+430,
+no trees above ~+380), and
 there are 3000 blocks of stone below you down to bedrock at Y -3064. The river now drops in small steps towards
 the sea, and about two thirds of the map is land, with coasts and open ocean a kilometre or two out.
 Colours are fixed: textures were being shown pale and washed out; they now show their real colours. Old saves don't load (new format).
