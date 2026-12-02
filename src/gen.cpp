@@ -1895,9 +1895,9 @@ static OreCol oreCol(const Gen& g, int x, int z, const CuBody* bodies, int nbod)
         o.coal = m > t;
         o.coalTh = (2 + 4 * smoothstepf(0.5f, 0.85f, m) + 8 * std::pow(vnoise(wx / 400.0f, wz / 400.0f, g.seed + 1839), 3.0f)) * smoothstepf(t, t + 0.1f, m);  // (seams pinch out at their ends)
     }
-    if (o.d.fe > 0) {
+    {
         float m = vnoise(wx / 150.0f, wz / 110.0f, g.seed + 1841) * 0.75f + vnoise(wx / 35.0f, wz / 35.0f, g.seed + 1843) * 0.25f;
-        float t = 0.66f - 0.2f * o.d.fe;
+        float t = 0.74f - 0.28f * o.d.fe;  // (a few beds outside the iron belts too)
         o.fe = m > t;
         o.feTh = (3 + 4 * smoothstepf(0.55f, 0.85f, m) + 6 * std::pow(vnoise(wx / 300.0f, wz / 300.0f, g.seed + 1845), 2.0f)) * smoothstepf(t, t + 0.1f, m);
     }
@@ -1917,7 +1917,50 @@ static OreCol oreCol(const Gen& g, int x, int z, const CuBody* bodies, int nbod)
     return o;
 }
 
+// Common pockets: bodies of the everyday ores scattered all through the rock. Near the top they are many and
+// small; the deeper, the rarer but bigger (three tiers: small pockets in the top ~250, larger bodies down to ~1000,
+// a few big masses below). Richer in their districts.
+static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int depth, uint8_t host, int tier) {
+    static const float CELL[3] = {9, 26, 70}, P[3] = {0.55f, 0.22f, 0.14f}, R0[3] = {1.2f, 3.0f, 7.0f}, RS[3] = {0.45f, 1.0f, 2.6f};
+    static const int D0[3] = {3, 150, 800}, D1[3] = {300, 1100, 3060};
+    if (depth < D0[tier] || depth > D1[tier]) return host;
+    int C = (int)CELL[tier];
+    int cx = fdiv(x, C), cy = fdiv(y, C), cz = fdiv(z, C);
+    uint32_t h = ghash3(cx, cy, cz, g.seed + 1901 + tier * 7);
+    float r = (h & 1023) / 1023.0f;
+    int kind = (h >> 10) % 6;  // 0 coal, 1 iron, 2 copper, 3 tin, 4 lead-zinc, 5 iron
+    float dist = kind == 0 ? oc.d.coal : kind == 2 ? oc.d.cu : kind == 3 ? oc.d.tin : kind == 4 ? oc.d.pbzn : oc.d.fe;
+    float fade = tier == 0 ? smoothstepf(300, 60, (float)depth) : smoothstepf((float)D0[tier], D0[tier] + 120.0f, (float)depth) * smoothstepf((float)D1[tier], D1[tier] - 200.0f, (float)depth);
+    if (r > P[tier] * (0.55f + 0.9f * dist) * fade) return host;
+    bool strata = host == B_SANDSTONE || host == B_SLATE || host == B_LIMESTONE || host == B_DOLOSTONE;
+    uint8_t ore;
+    switch (kind) {
+    case 0: if (!strata && host != B_STONE) return host; ore = B_COAL_ORE; break;
+    case 2: ore = depth < 14 ? B_MALACHITE : (h >> 30) ? B_COPPER_ORE : B_NATIVE_COPPER; break;
+    case 3: if (host != B_GRANITE && host != B_STONE) return host; ore = B_TIN_ORE; break;
+    case 4: if (host != B_LIMESTONE && host != B_DOLOSTONE) return host; ore = (h >> 29) & 1 ? B_GALENA : B_SPHALERITE; break;
+    default: if (host == B_GRANITE) return host; ore = (h >> 28) % 4 == 0 ? B_MAGNETITE : B_IRON_ORE; break;
+    }
+    float room = CELL[tier] * 0.5f;
+    float rx = R0[tier] + ((h >> 21) & 3) * RS[tier];
+    rx = std::min(rx, room - 0.5f);
+    float ox = cx * C + room + ((((h >> 12) & 7) / 7.0f) - 0.5f) * (C - 2 * rx), oy = cy * C + room + ((((h >> 15) & 7) / 7.0f) - 0.5f) * (C - 2 * rx), oz = cz * C + room + ((((h >> 18) & 7) / 7.0f) - 0.5f) * (C - 2 * rx);
+    float ry = kind == 0 ? std::max(0.9f, rx * 0.35f) : rx * 0.8f, rz = rx * 1.1f;
+    if (kind == 0) { rx *= 1.8f; rz *= 1.6f; rx = std::min(rx, room); rz = std::min(rz, room); }  // (coal: flat lenses)
+    float dx = (x + 0.5f - ox) / rx, dy = (y + 0.5f - oy) / ry, dz = (z + 0.5f - oz) / rz;
+    float rag = tier == 0 ? (rnd3(x, y, z, g.seed + 1903) - 0.5f) * 0.6f : (vnoise3(x / 4.0f, y / 4.0f, z / 4.0f, g.seed + 1905) - 0.5f) * 0.9f;
+    return dx * dx + dy * dy + dz * dz + rag < 1.0f ? ore : host;
+}
+static uint8_t podAt(const Gen& g, const OreCol& oc, int x, int y, int z, int depth, uint8_t host) {
+    for (int t = 0; t < 3; t++) { uint8_t b = podTier(g, oc, x, y, z, depth, host, t); if (b != host) return b; }
+    return host;
+}
+static uint8_t oreAt0(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, uint8_t host);
 static uint8_t oreAt(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, uint8_t host) {
+    uint8_t b = oreAt0(g, rc, oc, x, y, z, depth, host);
+    return b == host ? podAt(g, oc, x, y, z, depth, host) : b;
+}
+static uint8_t oreAt0(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, uint8_t host) {
     // copper stockworks (any host) and the malachite cap over them
     for (int i = 0; i < oc.nb; i++) {
         const CuBody& b = oc.b[i];
@@ -1999,7 +2042,7 @@ enum DepKind : uint8_t {
     DK_MAGNESITE, DK_MANGANESE, DK_PEGMATITE, DK_CARBONATITE, DK_URANIUM, DK_KAOLIN, DK_SILICA, DK_GARNET, DK_GRAPHITE,
     DK_EVAPORITE, DK_PLAYA, DK_PHOSPHORITE, DK_FLUORITE, DK_SULFUR, DK_KIMBERLITE, DK_OIL, DK_GAS, DK_BRINE, DK_HOTROCK,
     DK_DOLOSTONE, DK_REE_CLAY, DK_DEEP_IRON, DK_DEEP_CU, DK_DEEP_NICKEL, DK_DEEP_REE, DK_DEEP_TIN, DK_FIRECLAY,
-    DK_GAS_COAL, DK_GAS_DEEP, DK_GAS_CO2, DK_GAS_SOUR, DK_COUNT
+    DK_GAS_COAL, DK_GAS_DEEP, DK_GAS_CO2, DK_GAS_SOUR, DK_IRON_LENS, DK_CU_POCKET, DK_KIMB_POD, DK_COUNT
 };
 struct DepDef { uint8_t shape, host, dist; float cell, chance, dLo, dHi, L0, L1, W0, W1, T0, T1; };
 // (sizes: L length, W width or down-dip extent, T thickness; for a pipe L is the top diameter and W the depth
@@ -2008,10 +2051,10 @@ static const DepDef DEP[DK_COUNT] = {
     /* gold lode     */ {DS_VEIN, DH_ANY, DD_GOLD, 768, 0.12f, 20, 185, 15, 75, 20, 60, 1, 5},
     /* silver vein   */ {DS_VEIN, DH_ANY, DD_PBZN, 768, 0.15f, 25, 170, 12, 60, 20, 50, 1, 3},
     /* ultramafic    */ {DS_LENS, DH_ANY, DD_MAFIC, 1024, 0.7f, 30, 260, 120, 320, 60, 160, 30, 90},
-    /* nickel sulf.  */ {DS_LENS, DH_ANY, DD_MAFIC, 768, 0.45f, 35, 190, 25, 110, 12, 55, 3, 22},
+    /* nickel sulf.  */ {DS_LENS, DH_ANY, DD_MAFIC, 768, 0.3f, 35, 190, 25, 110, 12, 55, 3, 22},
     /* ni laterite   */ {DS_CAP, DH_ANY, DD_MAFIC, 640, 0.6f, 0, 30, 40, 155, 25, 95, 3, 18},
-    /* scheelite     */ {DS_LENS, DH_CONTACT, DD_TIN, 512, 0.5f, 15, 155, 10, 55, 6, 25, 2, 10},
-    /* wolframite    */ {DS_VEIN, DH_GRANITE, DD_TIN, 640, 0.45f, 18, 160, 16, 70, 20, 50, 1, 5},
+    /* scheelite     */ {DS_LENS, DH_CONTACT, DD_TIN, 512, 0.25f, 15, 155, 10, 55, 6, 25, 2, 10},
+    /* wolframite    */ {DS_VEIN, DH_GRANITE, DD_TIN, 640, 0.25f, 18, 160, 16, 70, 20, 50, 1, 5},
     /* bauxite cap   */ {DS_CAP, DH_ANY, DD_WEATHER, 768, 0.55f, 0, 30, 35, 140, 20, 80, 2, 12},
     /* bauxite karst */ {DS_LENS, DH_STRATA, DD_WEATHER, 512, 0.35f, 2, 30, 10, 40, 8, 25, 3, 8},
     /* magnesite     */ {DS_LENS, DH_ANY, DD_MAFIC, 640, 0.45f, 15, 130, 12, 60, 8, 32, 2, 10},
@@ -2028,7 +2071,7 @@ static const DepDef DEP[DK_COUNT] = {
     /* phosphorite   */ {DS_LENS, DH_STRATA, DD_ALL, 1024, 0.35f, 12, 120, 25, 100, 12, 60, 1, 8},
     /* fluorite vein */ {DS_VEIN, DH_ANY, DD_PBZN, 640, 0.4f, 14, 140, 14, 70, 20, 50, 1, 6},
     /* native sulfur */ {DS_LENS, DH_ANY, DD_VOLC, 768, 0.35f, 0, 80, 6, 32, 4, 20, 1, 8},
-    /* kimberlite    */ {DS_PIPE, DH_ANY, DD_KIMB, 1024, 0.12f, 10, 60, 10, 34, 300, 2600, 0, 0},  // (roots reach far down)
+    /* kimberlite    */ {DS_PIPE, DH_ANY, DD_KIMB, 1024, 0.5f, 10, 60, 10, 34, 300, 2600, 0, 0},  // (roots reach far down)
     /* oil reservoir */ {DS_LENS, DH_ANY, DD_FUEL, 1024, 0.55f, 200, 1800, 120, 380, 80, 240, 10, 40},
     /* gas reservoir */ {DS_LENS, DH_ANY, DD_FUEL, 1024, 0.35f, 250, 1800, 120, 400, 80, 260, 10, 45},
     /* brine         */ {DS_LENS, DH_ANY, DD_EVAP, 1024, 0.5f, 200, 1800, 120, 400, 80, 260, 10, 40},
@@ -2046,6 +2089,18 @@ static const DepDef DEP[DK_COUNT] = {
     /* methane, deep */ {DS_LENS, DH_ANY, DD_FUEL, 256, 0.6f, 60, 1800, 6, 30, 5, 22, 3, 10},
     /* carbon dioxide*/ {DS_LENS, DH_ANY, DD_VOLC, 256, 0.6f, 15, 1500, 5, 26, 4, 20, 3, 10},
     /* sour gas      */ {DS_LENS, DH_ANY, DD_FUEL, 384, 0.35f, 150, 1800, 5, 22, 4, 16, 3, 8},
+    // mid-game supply everywhere in medium amounts (not only in the districts): ironstone lenses, copper pockets
+    /* iron lens     */ {DS_LENS, DH_ANY, DD_ALL, 640, 0.45f, 8, 150, 35, 135, 18, 70, 3, 14},
+    /* copper pocket */ {DS_LENS, DH_ANY, DD_ALL, 448, 0.4f, 2, 45, 6, 22, 3, 10, 2, 5},
+    /* kimberlite pod*/ {DS_LENS, DH_ANY, DD_ALL, 160, 0.35f, 350, 2700, 3, 9, 3, 8, 2, 5},  // (small diamond-bearing pods deep down, everywhere)
+};
+// The campaign stage (1-15, design doc "Raw materials by stage") each kind is first needed at. Abundance follows
+// it: early needs common and close by, mid-game medium bodies at medium spacing, late-game the big rich rare ones
+// far apart. (For the census tools; the rarities in DEP are set to match.)
+static const uint8_t DEP_STAGE[DK_COUNT] = {
+    11, 10, 7, 11, 11, 11, 11, 13, 13, 6, 7, 9, 13, 14, 9, 11, 7, 9,   // gold .. graphite
+    8, 11, 13, 13, 13, 13, 14, 14, 13, 14, 6, 15, 9, 9, 11, 15, 11, 3,  // evaporite .. fireclay
+    8, 8, 8, 8, 6, 4, 13,                                                    // gas pockets (hazards from steam-era mining), iron lens, copper pocket
 };
 static float depDist(const OreDist& d, uint8_t dd) {
     switch (dd) {
@@ -2220,6 +2275,9 @@ static uint8_t depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     case DK_FIRECLAY: return B_FIRECLAY;
     case DK_GAS_COAL: case DK_GAS_DEEP: return B_METHANE;
     case DK_GAS_CO2: return B_CO2;
+    case DK_IRON_LENS: return vnoise3(x / 20.0f, y / 8.0f, z / 20.0f, g.seed + 2169) > 0.65f ? B_MAGNETITE : (n < 0.85f ? B_IRON_ORE : 0);
+    case DK_KIMB_POD: return B_KIMBERLITE;
+    case DK_CU_POCKET: return t < 0.5f && (b.var & 1) ? B_NATIVE_COPPER : n < 0.75f ? B_MALACHITE : 0;
     case DK_GAS_SOUR: return B_SOUR_GAS;
     }
     return 0;

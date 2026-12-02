@@ -1,11 +1,7 @@
-v34 (ores phase 2: the whole resource catalog)
-- Every ore and raw resource in the design doc's catalog now generates, as a deposit body in its own host rock and district:
-  - Metals: gold (quartz lodes with rich shoots, gold gravel in streams), silver veins, nickel (pentlandite at the base of green serpentinite bodies, red laterite caps), chromite bands and magnesite veins in serpentinite, tungsten (scheelite at granite contacts, wolframite veins), bauxite (caps and pockets in limestone), manganese beds, molybdenite in some copper bodies, lithium (spodumene in pegmatite dikes), rare earths and niobium (carbonatite pipes), rare-earth clay, ilmenite/monazite/rutile sands on some beaches, uranium sandstone.
-  - Minerals: pegmatite dikes (feldspar, mica, quartz or clear quartz core), kaolin, silica sand, dolostone, garnet schist, graphite, salt beds with gypsum on top and potash under some, borax and trona playas, phosphorite, fluorite veins, native sulfur, kimberlite pipes and diamond gravel downstream, fireclay seams.
-  - Fuels and fluids: oil reservoirs (some with a gas cap), gas, brine, geothermal hot rock, deep down (200-3000 under the ground).
-  - Deep bodies: big iron, copper, nickel, tin/tungsten and rare-earth bodies from 170 down to 2200, so the deep world has something to find.
-- Deposits near the ground crop out on the surface (laterite and bauxite redden the ground, salt and gypsum show on hillsides).
-- Lava underground now only under volcanic country (it was 1.2% of all deep rock).
-- 43 new blocks.
-- Gas pockets: sealed cavities of methane (by coal seams and in gas country), carbon dioxide (volcanic ground) and sour gas, at least 6 blocks under the ground; invisible and walk-through for now (what they do when opened comes with the gameplay). Over the shallow ones, gas seeping up has left a patch of dead, bare ground (sulfur crust at sour-gas vents).
-Please playtest: the ore view (if switched to the new tiles) or dig into hillsides; deposit_census_16km.txt lists the nearest of each kind.
+v35 (more ore near the top; deeper = rarer but bigger)
+- Everyday ores (coal, iron, copper, tin, lead-zinc) now also come as pockets scattered all through the rock, on top of the named deposits: many small ones in the top ~250 blocks under the ground, larger and rarer ones down to ~1,000, and a few big masses below that. Richer in their districts. The nearest coal and iron to the start are now a few blocks away instead of km.
+- Mid-game supply everywhere in medium amounts: ironstone/magnetite lenses (about one per km2) and small malachite/native copper pockets near the surface (about two per km2).
+- Diamonds: kimberlite pipes about 4x more common, plus small kimberlite pods scattered deep down (350-2,700 under the ground).
+- Late-game metals (nickel, tungsten) a bit rarer; gold, silver, uranium rarer than in v34.
+- Gas pockets (methane, carbon dioxide, sour gas) with dead ground over the shallow ones (from v34).
+Please playtest: dig straight down from the start and see how often you hit ore in the first 100 blocks.
