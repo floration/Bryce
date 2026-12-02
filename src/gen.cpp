@@ -1065,6 +1065,46 @@ static float canyonLift(const Gen& g, float x, float z, float base, float q) {
     return pm > 0 ? (55 + 110 * fbm(x / 2500.0f, z / 2500.0f, g.seed + 361, 2)) * pm : 0;
 }
 static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M);
+static float wetAt(const Gen& g, float x, float z, float* seaOut);
+// Salt in the ground (0..1): sea spray and salt marsh along coasts, crusts in dry low basins where water
+// evaporates (salt flats), a little over old raised seabed; washed out of wet uplands. Loosely, with a noise
+// of its own, so it doesn't just copy the climate.
+static float saltAt(const Gen& g, float x, float z, float h) {
+    float T, M, sea;
+    climateAt(g, x, z, h, T, M);
+    wetAt(g, x, z, &sea);
+    float basin = smoothstepf(160, 30, h) * plainsAt(g, x, z);
+    float v = 0.55f * smoothstepf(0.15f, 0.7f, sea) * smoothstepf(SEA + 40, SEA + 2, h)  // coasts
+            + 0.95f * smoothstepf(0.34f, 0.12f, M) * smoothstepf(0.2f, 0.6f, T) * basin      // dry basins
+            + 0.15f * smoothstepf(0.6f, 0.9f, ageAt(g, x, z)) * smoothstepf(200, 60, h)  // old seabed
+            - 0.3f * smoothstepf(0.5f, 0.8f, M)                                            // rain washes it out
+            + (fbm(x / 2200.0f, z / 2200.0f, g.seed + 392, 3) - 0.5f) * 0.45f;
+    return clampf(v, 0, 1);
+}
+// Soil pH (0..1 for pH 4..9): set by the rock (limestone and basalt sweeten it, granite sours it), soured by
+// rain leaching and by conifer and rainforest litter, sweetened in dry and salty ground; a noise of its own.
+static float phAt(const Gen& g, float x, float z, float h) {
+    float T, M;
+    climateAt(g, x, z, h, T, M);
+    // (the rock provinces blended smoothly at their borders, not stepped: see rockColumn)
+    float p = fbm(x / 2400.0f + 11.0f, z / 2400.0f - 5.0f, g.seed + 301, 2), q = fbm(x / 1800.0f - 3.0f, z / 1800.0f + 9.0f, g.seed + 307, 2);
+    float basalt = smoothstepf(0.66f, 0.74f, q), granite = smoothstepf(0.44f, 0.36f, p) * (1 - basalt);
+    float strata = smoothstepf(0.52f, 0.6f, p) * (1 - basalt);
+    float ph = 6.5f + 0.8f * strata + 0.4f * basalt - 0.8f * granite
+             - 1.6f * smoothstepf(0.45f, 0.9f, M) + 1.1f * smoothstepf(0.35f, 0.12f, M)
+             - 0.5f * smoothstepf(0.35f, 0.22f, T) * smoothstepf(0.4f, 0.7f, M)  // (cold, wet: conifers and peat)
+             + 1.2f * saltAt(g, x, z, h)
+             + (fbm(x / 1800.0f, z / 1800.0f, g.seed + 393, 3) - 0.5f) * 1.4f;
+    return clampf((ph - 4) / 5, 0, 1);
+}
+// Soil depth in blocks: deep in valleys and plains and under lush growth, thin on high ground, on old worn land
+// and in salty or very sour or alkaline ground.
+static float vegAt(const Gen& g, float x, float z, float h);
+static float soilAt(const Gen& g, float x, float z, float h) {
+    float v = 2.5f + 3 * plainsAt(g, x, z) + 3 * vegAt(g, x, z, h) - 2.5f * smoothstepf(150, 420, h)
+            + (fbm(x / 600.0f, z / 600.0f, g.seed + 394, 2) - 0.5f) * 3;
+    return clampf(v, 1, 9);
+}
 // Vegetation (0..1): how much grows here, from moisture, warmth, height and a slow district noise of its own (so
 // one biome has dense woods, open woodland, glades and barrens). Bands: bare rock/gravel < 0.18 < grass < 0.4 <
 // scattered trees < 0.6 < forest < 0.8 < dense old forest.
@@ -1074,11 +1114,15 @@ static float vegAt(const Gen& g, float x, float z, float h) {
     float v = 0.2f + 0.55f * M + (fbm(x / 1400.0f, z / 1400.0f, g.seed + 380, 3) - 0.5f) * 1.3f
             - 0.3f * smoothstepf(0.1f, -0.15f, T)            // cold: tundra, little grows
             - 0.25f * smoothstepf(150, 360, h)                 // high: thin soil
-            - 0.06f * (ageAt(g, x, z) - 0.5f);                 // (old, worn land a little barer)
+            - 0.06f * (ageAt(g, x, z) - 0.5f)                  // (old, worn land a little barer)
+            - 0.4f * smoothstepf(0.5f, 0.9f, saltAt(g, x, z, h));  // salty ground: little grows
     return clampf(v + (vnoise(x / 9.0f, z / 9.0f, g.seed + 381) - 0.5f) * 0.06f, 0, 1);  // (dithered band edges)
 }
 // Bare ground (0..1): the lowest vegetation, where the soil is thin and the bedrock, scree or gravel shows
-static float bareAt(const Gen& g, float x, float z, float h) { return smoothstepf(0.22f, 0.12f, vegAt(g, x, z, h)); }
+static float bareAt(const Gen& g, float x, float z, float h) {
+    // (broken into smaller patches: outcrops, scree fields and pavements rather than one grey sheet)
+    return smoothstepf(0.22f, 0.12f, vegAt(g, x, z, h) + (fbm(x / 260.0f, z / 260.0f, g.seed + 395, 2) - 0.5f) * 0.22f);
+}
 float Gen::height(float x, float z) const {
     float relief;
     float base = landAt(*this, x, z, &relief);
@@ -1297,6 +1341,12 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
     } else if (slope >= 3) {
         top = sub = rockAt(x, h, z);  // cliffs show the bedrock
         soil = 0;
+    } else if (slope <= 1 && h > SEA + 2 && [&] {
+                   // salt flats: a white crust on the flattest, driest, saltiest ground (patchy at the edges)
+                   float sl = saltAt(*this, (float)x, (float)z, (float)h);
+                   return sl > 0.6f && rnd(x, z, seed + 386) < smoothstepf(0.6f, 0.75f, sl) * 1.2f;
+               }()) {
+        top = B_SALT; sub = B_SAND; soil = 2;
     } else if ([&] {
                    // deep in a canyon: bare rock, the soil thinning out on the way down
                    if (k.canyons <= 0) return false;
@@ -1322,6 +1372,7 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
         else {
             top = d.top; sub = d.sub;
             if (d.soil >= 0) soil = d.soil + (bi == BI_DESERT ? (int)(rnd(x, z, seed + 27) * 3) - 1 : 0);
+            else soil = (int)(soilAt(*this, (float)x, (float)z, (float)h) + rnd(x, z, seed + 387));  // (the soil layer)
             if (bi == BI_MARSH && vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) top = B_MUD;
             if (bi == BI_ROCKY_PEAKS || (bi == BI_HIGHLAND && vnoise(x / 11.0f, z / 11.0f, seed + 35) < 0.2f)) top = B_GRAVEL;
         }
@@ -1565,8 +1616,9 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     float veg = vegAt(g, (float)t.x, (float)t.z, (float)s), T, M;
     climateAt(g, (float)t.x, (float)t.z, (float)s, T, M);
     if (leaf != B_MUSH_CAP_RED && rnd(t.x, t.z, g.seed + 84) < 0.45f * smoothstepf(0.55f, 0.9f, veg)) {
-        float k = rnd(t.x, t.z, g.seed + 85);
-        leaf = k < 0.45f ? B_LEAVES : k < 0.75f || T > 0.55f ? B_BIRCH_LEAVES : B_NEEDLES;
+        // (sour ground leans to birch and pine, sweet ground to broadleaf oak)
+        float k = rnd(t.x, t.z, g.seed + 85) + (phAt(g, (float)t.x, (float)t.z, (float)s) - 0.5f) * 0.6f;
+        leaf = k > 0.55f ? B_LEAVES : k > 0.25f || T > 0.55f ? B_BIRCH_LEAVES : B_NEEDLES;
     }
     t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : 2;  // oak, birch, pine
     t.leaf = leaf;
@@ -2044,5 +2096,9 @@ Gen::Fields Gen::fields(float x, float z) const {
     int g = (int)std::floor(f.height);
     f.water = waterTop((int)std::floor(x), (int)std::floor(z), g);
     f.biome = biome(x, z, f.height);
+    f.veg = vegAt(*this, x, z, f.height);
+    f.salt = saltAt(*this, x, z, f.height);
+    f.ph = phAt(*this, x, z, f.height);
+    f.soil = soilAt(*this, x, z, f.height);
     return f;
 }

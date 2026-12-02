@@ -277,6 +277,8 @@ def build_blocks():
     # ice: pale blue-white sea ice with faint cracks; deeper blue glacier (packed) ice
     t['ICE'] = flecks(recolor(load('snow'), [(170, 204, 232), (182, 214, 238), (194, 222, 242), (206, 230, 246)]), [(232, 244, 252), (150, 186, 220)], 75, 6)
     t['PACKED_ICE'] = flecks(recolor(stone, [(92, 138, 196), (106, 152, 206), (120, 166, 216)]), [(170, 204, 236)], 77, 6)
+    # salt crust: bright white-grey with cracks of pale tan (dry salt flats)
+    t['SALT'] = flecks(recolor(load('sand'), [(214, 212, 204), (224, 222, 214), (232, 230, 224), (240, 238, 232), (246, 244, 240), (250, 249, 246)]), [(196, 184, 160), (255, 255, 255)], 79, 7)
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -284,7 +286,7 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
-             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE']
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON', 'XRAY_CAVE', 'XRAY_WATER', 'AUTUMN_LEAVES', 'GOLD_LEAVES', 'MUSH_STEM', 'MUSH_CAP_RED', 'MUSH_CAP_BROWN', 'MUSHROOMS', 'SHELF_FUNGUS', 'LAVA', 'OBSIDIAN', 'BLACK_SAND', 'ICE', 'PACKED_ICE', 'SALT']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}
