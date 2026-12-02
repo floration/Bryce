@@ -1470,11 +1470,36 @@ uint8_t Gen::rockAt(int x, int y, int z) const { return rockIn(rockColumn(*this,
 // ---------------- ores ----------------
 // One possible body per 12x12x12 cell, its kind, size and place from the cell's hash; it only replaces the
 // rock it belongs in, within its depth range (depth = blocks below the ground).
+// How rich the ground is in each ore here (x1 ordinary), from the layers: coal in old sedimentary ground (old
+// swamps buried long ago), copper near volcanic ground (arcs and hotspots), iron where the soil is sweet over
+// layered rock, tin with granite and sour ground; and ore provinces of their own, some rich, some poor.
+// Cached per 12-block column of cells.
+static float volcAt(const Gen& g, float x, float z);
+struct OreMult { float m[4]; };
+static OreMult oreMult(const Gen& g, int cx, int cz) {
+    struct Slot { int cx = INT32_MIN, cz = 0; uint32_t key = 0; OreMult v; };
+    static thread_local Slot cache[512];
+    Slot& s = cache[((uint32_t)cx * 0x9E3779B1u ^ (uint32_t)cz * 0x85EBCA77u) >> 23];
+    if (s.cx == cx && s.cz == cz && s.key == g.key()) return s.v;
+    float x = cx * 12 + 6.0f, z = cz * 12 + 6.0f;
+    float age = ageAt(g, x, z), volc = volcAt(g, x, z), ph = phAt(g, x, z, g.landBase(x, z) + 20);
+    float prov = fbm(x / 6000.0f, z / 6000.0f, g.seed + 402, 3);  // (ore provinces)
+    OreMult o;
+    o.m[0] = lerpf(0.4f, 1.8f, smoothstepf(0.3f, 0.85f, age));                           // coal
+    o.m[1] = lerpf(0.6f, 1.5f, smoothstepf(0.55f, 0.3f, ph));                             // tin
+    o.m[2] = 0.7f + 1.6f * smoothstepf(0.2f, 0.6f, volc);                                 // copper
+    o.m[3] = lerpf(0.6f, 1.5f, smoothstepf(0.4f, 0.7f, ph));                              // iron
+    float pm = lerpf(0.5f, 1.7f, smoothstepf(0.3f, 0.7f, prov));
+    for (float& m : o.m) m *= pm;
+    s = {cx, cz, g.key(), o};
+    return o;
+}
 static uint8_t oreAt(const Gen& g, int x, int y, int z, int depth, uint8_t host) {
     int cx = fdiv(x, 12), cy = fdiv(y, 12), cz = fdiv(z, 12);
     uint32_t h = ghash3(cx, cy, cz, g.seed + 401);
     float r = (h & 1023) / 1023.0f;
     int kind = (h >> 10) % 4;  // 0 coal, 1 tin, 2 copper, 3 iron
+    r /= oreMult(g, cx, cz).m[kind];  // (the layers: richer and poorer ground)
     float ox = cx * 12 + 2.0f + ((h >> 12) & 7), oy = cy * 12 + 2.0f + ((h >> 15) & 7), oz = cz * 12 + 2.0f + ((h >> 18) & 7);
     float rx, ry, rz;
     uint8_t ore;
