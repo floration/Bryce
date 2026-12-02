@@ -10,7 +10,7 @@
 // about the same few pixels across. A column is a flat top at a whole number of its own block size, with
 // steps down to lower neighbours, lit like block faces (tops full, sides darker). Each level leaves a hole
 // where the next finer level is drawn; level 0's hole is a circle a little inside the full-detail chunks
-// (they draw over the overlap). Centres move in steps of 256 of a level's blocks, so a level is rebuilt
+// (they draw over the overlap). Centres move in steps of 128 of a level's blocks, so a level is rebuilt
 // rarely.
 //
 // Building runs on worker threads (one per level that changed); the main thread only copies finished tiles
@@ -25,7 +25,7 @@ namespace {
 constexpr int NLEV = 7, G = 1024, NS = G + 2;  // columns per side; samples per side (one extra ring)
 constexpr int TT = 8, TC = G / TT;            // tiles per side, columns per tile side
 inline int cellSize(int k) { return 2 << k; }
-inline int snapSize(int k) { return 256 << k; }  // centres are multiples of this (and of the next level's cell)
+inline int snapSize(int k) { return 128 << k; }  // centres are multiples of this (and of the next level's cell)
 
 struct TileOut { std::vector<TVertex> v; int minY = 0, maxY = 0; };
 struct Want {

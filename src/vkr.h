@@ -197,12 +197,19 @@ struct Renderer {
         VkSemaphore imgAvail;
         VkFence fence;
         GpuBuf ubo, inst, hud;
+        GpuBuf stage;  // this frame's terrain uploads on their way to video memory
+        VkDeviceSize stageSize = 0;
         VkDescriptorSet ds;
     } frames[FRAMES]{};
     int cur = 0;
 
     uint32_t memType(uint32_t bits, VkMemoryPropertyFlags want, VkMemoryPropertyFlags fallback);
     GpuBuf makeBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool preferDevice);
+    GpuBuf makeDeviceBuffer(VkDeviceSize size, VkBufferUsageFlags usage);  // video memory only, not mapped
+    // Terrain uploads wait here (CPU side) and are copied to video memory at the start of the next frame.
+    struct PendingCopy { int arena; VkDeviceSize src, dst, size; };
+    std::vector<uint8_t> pendData;
+    std::vector<PendingCopy> pendCopies;
     void createSwapchain();
     void destroySwapchain();
     void recreateSwapchain();

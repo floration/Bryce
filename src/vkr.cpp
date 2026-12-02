@@ -78,6 +78,22 @@ GpuBuf Renderer::makeBuffer(VkDeviceSize size, VkBufferUsageFlags usage, bool pr
     return b;
 }
 
+GpuBuf Renderer::makeDeviceBuffer(VkDeviceSize size, VkBufferUsageFlags usage) {
+    GpuBuf b;
+    VkBufferCreateInfo ci{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
+    ci.size = size;
+    ci.usage = usage;
+    VK(vkCreateBuffer(device, &ci, nullptr, &b.buf));
+    VkMemoryRequirements req;
+    vkGetBufferMemoryRequirements(device, b.buf, &req);
+    VkMemoryAllocateInfo ai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
+    ai.allocationSize = req.size;
+    ai.memoryTypeIndex = memType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0);
+    VK(vkAllocateMemory(device, &ai, nullptr, &b.mem));
+    VK(vkBindBufferMemory(device, b.buf, b.mem, 0));
+    return b;
+}
+
 static void freeBuf(VkDevice d, GpuBuf& b) {
     if (b.buf) vkDestroyBuffer(d, b.buf, nullptr);
     if (b.mem) vkFreeMemory(d, b.mem, nullptr);
@@ -931,6 +947,29 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<TDraw>& slots, cons
     auto stamp = [&](int i) { if (tsPool) vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, tsPool, cur * TS + i); };
     if (tsPool) { vkCmdResetQueryPool(cmd, tsPool, cur * TS, TS); tsUsed[cur] = true; }
     stamp(0);
+    // terrain uploads since the last frame: through this frame's staging buffer into video memory
+    if (!pendCopies.empty()) {
+        if (!F.stage.buf || F.stageSize < pendData.size()) {
+            freeBuf(device, F.stage);
+            F.stageSize = std::max<VkDeviceSize>(pendData.size(), (VkDeviceSize)16 << 20);
+            F.stage = makeBuffer(F.stageSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
+        }
+        memcpy(F.stage.map, pendData.data(), pendData.size());
+        std::vector<VkBufferCopy> regs;
+        for (size_t i = 0; i < pendCopies.size();) {
+            int a = pendCopies[i].arena;
+            regs.clear();
+            for (; i < pendCopies.size() && pendCopies[i].arena == a; i++) regs.push_back({pendCopies[i].src, pendCopies[i].dst, pendCopies[i].size});
+            vkCmdCopyBuffer(cmd, F.stage.buf, arenas[a].vb.buf, (uint32_t)regs.size(), regs.data());
+        }
+        VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER};
+        mb.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        mb.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
+        pendCopies.clear();
+        pendData.clear();
+        if (pendData.capacity() > (64u << 20)) std::vector<uint8_t>().swap(pendData);
+    }
     // ---- half-resolution sky pass ----
     {
         VkRenderPassBeginInfo kbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
@@ -1150,6 +1189,7 @@ void Renderer::shutdown() {
     vkFreeMemory(device, shadowMem, nullptr);
     for (auto& a : arenas) freeBuf(device, a.vb);
     arenas.clear();
+    for (auto& F : frames) freeBuf(device, F.stage);
     freeBuf(device, quadIB);
     freeBuf(device, meshVB);
     freeBuf(device, meshIB);
@@ -1434,7 +1474,8 @@ int Renderer::uploadTerrain(const TVertex* v, uint32_t vertCount) {
             }
     if (ai < 0) {
         Arena A;
-        A.vb = makeBuffer((VkDeviceSize)ARENA_QUADS * 4 * sizeof(TVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true);
+        // in video memory: the GPU reads terrain every frame, far faster than over the bus from system memory
+        A.vb = makeDeviceBuffer((VkDeviceSize)ARENA_QUADS * 4 * sizeof(TVertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
         A.freeQ[quads] = ARENA_QUADS - quads;
         arenas.push_back(std::move(A));
         logf("terrain arena %d (%d MB total)\n", (int)arenas.size(), (int)(arenas.size() * ARENA_QUADS * 4 * sizeof(TVertex) >> 20));
@@ -1444,7 +1485,9 @@ int Renderer::uploadTerrain(const TVertex* v, uint32_t vertCount) {
     if (!tfree.empty()) { id = tfree.back(); tfree.pop_back(); }
     else { id = (int)tmeshes.size(); tmeshes.push_back({}); }
     TMesh& t = tmeshes[id];
-    memcpy((TVertex*)arenas[ai].vb.map + (size_t)first * 4, v, (size_t)quads * 4 * sizeof(TVertex));
+    VkDeviceSize bytes = (VkDeviceSize)quads * 4 * sizeof(TVertex);
+    pendCopies.push_back({ai, (VkDeviceSize)pendData.size(), (VkDeviceSize)first * 4 * sizeof(TVertex), bytes});
+    pendData.insert(pendData.end(), (const uint8_t*)v, (const uint8_t*)v + bytes);
     t.arena = ai; t.first = first; t.quads = quads;
     t.live = true;
     return id;
