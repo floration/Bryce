@@ -1,0 +1,73 @@
+# Build Bryce: shaders with glslc, the game with MinGW g++, every file compiled at once on all CPU threads,
+# and only what changed since the last build (a changed header rebuilds everything).
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$sdk = if ($env:VULKAN_SDK) { $env:VULKAN_SDK } else { 'C:\VulkanSDK\1.4.363.1' }
+New-Item -ItemType Directory -Force build, build\shaders, build\obj | Out-Null
+$sw = [Diagnostics.Stopwatch]::StartNew()
+
+function Newer($a, $b) { (-not (Test-Path $b)) -or ((Get-Item $a).LastWriteTimeUtc -gt (Get-Item $b).LastWriteTimeUtc) }
+
+# Runs the jobs (each @{ exe; args; out; label }) in parallel, a CPU thread each; stops on the first failure.
+function RunAll($jobs) {
+    $max = [Environment]::ProcessorCount
+    $running = @()
+    $failed = $false
+    $queue = [Collections.Queue]::new()
+    foreach ($j in $jobs) { $queue.Enqueue($j) }
+    while ($queue.Count -gt 0 -or $running.Count -gt 0) {
+        while ($queue.Count -gt 0 -and $running.Count -lt $max) {
+            $j = $queue.Dequeue()
+            $err = [IO.Path]::GetTempFileName()
+            $p = Start-Process -FilePath $j.exe -ArgumentList $j.args -NoNewWindow -PassThru -RedirectStandardError $err
+            $running += [pscustomobject]@{ p = $p; err = $err; job = $j }
+        }
+        Start-Sleep -Milliseconds 20
+        $still = @()
+        foreach ($r in $running) {
+            if ($r.p.HasExited) {
+                $r.p.WaitForExit()
+                $msg = Get-Content $r.err -Raw
+                Remove-Item $r.err
+                if ($msg) { Write-Host $msg }
+                if ($r.p.ExitCode -ne 0) { Write-Host "FAILED: $($r.job.label)"; $failed = $true; if ($r.job.out -and (Test-Path $r.job.out)) { Remove-Item $r.job.out } }
+            } else { $still += $r }
+        }
+        $running = $still
+        if ($failed) { $queue.Clear() }
+    }
+    if ($failed) { exit 1 }
+}
+
+# shaders (common.glsl is included by all of them)
+$shaders = 'sky.vert','sky.frag','terrain.vert','object.vert','lit.frag','hud.vert','hud.frag','shadow_terrain.vert','shadow_object.vert','sky_composite.frag','lod.vert'
+$jobs = @()
+foreach ($s in $shaders) {
+    $out = "build\shaders\$s.spv"
+    if ((Newer "shaders\$s" $out) -or (Newer 'shaders\common.glsl' $out)) {
+        $jobs += @{ exe = "$sdk\Bin\glslc.exe"; args = @('-O', "shaders\$s", '-o', $out); out = $out; label = $s }
+    }
+}
+RunAll $jobs
+
+# game sources: one object file each
+$srcs = 'app','play','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','voxel','gen','blocks','pack','recipes','pottery_core'
+$headerTime = (Get-ChildItem src\*.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
+$flags = @('-std=c++17', '-O2', '-march=x86-64-v2', '-Wall', '-Wno-missing-field-initializers', "-I`"$sdk\Include`"")
+$jobs = @()
+foreach ($s in $srcs) {
+    $o = "build\obj\$s.o"
+    if ((Newer "src\$s.cpp" $o) -or ((Test-Path $o) -and $headerTime -gt (Get-Item $o).LastWriteTimeUtc)) {
+        $jobs += @{ exe = 'g++'; args = $flags + @('-c', "src\$s.cpp", '-o', $o); out = $o; label = "$s.cpp" }
+    }
+}
+RunAll $jobs
+
+# link (only when something changed)
+$exe = 'build\Bryce.exe'
+$objs = $srcs | ForEach-Object { "build\obj\$_.o" }
+if ($jobs.Count -gt 0 -or -not (Test-Path $exe)) {
+    & g++ @objs -o $exe -mwindows -static "-L$sdk\Lib" -lvulkan-1 -lgdi32 -luser32 -lwinmm
+    if ($LASTEXITCODE -ne 0) { Write-Host 'FAILED: link'; exit 1 }
+}
+Write-Host ("Build OK: build\Bryce.exe ({0:N1} s)" -f $sw.Elapsed.TotalSeconds)
