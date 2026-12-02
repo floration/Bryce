@@ -94,6 +94,25 @@ static bool button(float x, float y, float w, float h, const std::string& label,
     return enabled && o && g_click;
 }
 
+// A horizontal slider: drag (or click) anywhere on it. Returns true while the value changes.
+static bool slider(float x, float y, float w, float h, const char* label, float& v, float lo, float hi, const char* fmt) {
+    static float* active = nullptr;
+    if (!g_mouseHeld) active = nullptr;
+    if (g_click && over(x, y, w, h)) active = &v;
+    float old = v;
+    if (active == &v) v = clampf(lo + (g_mouseX - x) / w * (hi - lo), lo, hi);
+    rect(x, y, w, h, {0.25f, 0.19f, 0.13f, 0.97f});
+    float f = (v - lo) / (hi - lo);
+    rect(x, y, w * f, h, {0.45f, 0.33f, 0.18f, 0.97f});
+    frame(x, y, w, h, A(C_BRASS, 0.8f), 1.2f);
+    char b[64];
+    snprintf(b, sizeof b, fmt, v);
+    std::string s = std::string(label) + ": " + b;
+    float ts = std::min(h * 0.55f, 16 * U);
+    textC(x + w / 2, y + (h - ts) / 2, ts, s, C_PARCH);
+    return v != old;
+}
+
 // ---------------- item icons ----------------
 static int iconOf(int item) {
     switch (item) {
@@ -475,12 +494,14 @@ void drawUI(float dt) {
     if (g_screen == SCR_PAUSE) {
         rect(0, 0, W_, H_, {0, 0, 0, 0.5f});
         float w = 340 * U, x = (W_ - w) / 2, y = H_ * 0.3f;
-        panel(x, y, w, 230 * U);
+        panel(x, y, w, 330 * U);
         textC(W_ / 2, y + 16 * U, 24 * U, "Bryce", C_BRASS);
         extern bool g_wantResume, g_wantNew, g_wantQuit;
         if (button(x + 20 * U, y + 60 * U, w - 40 * U, 40 * U, "Resume")) g_wantResume = true;
-        if (button(x + 20 * U, y + 110 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
-        if (button(x + 20 * U, y + 160 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
+        if (slider(x + 20 * U, y + 110 * U, w - 40 * U, 40 * U, "Field of view", g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
+        if (slider(x + 20 * U, y + 160 * U, w - 40 * U, 40 * U, "Sensitivity", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
+        if (button(x + 20 * U, y + 210 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
+        if (button(x + 20 * U, y + 260 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
     }
     g_click = g_rclick = false;
     g_wheelMenu = 0;

@@ -95,6 +95,9 @@ void drawModels();                  // stations, drops, held item, break overlay
 void drawUI(float dt);
 extern float g_mouseX, g_mouseY;
 extern bool g_click, g_rclick, g_shift;
+extern bool g_mouseHeld;        // left button down (menus: dragging sliders)
+extern float g_fov, g_sens;     // settings: horizontal field of view (degrees), mouse sensitivity (1 = default)
+extern bool g_settingsDirty;    // a setting changed: save settings.ini
 extern int g_wheelMenu;
 
 // ---------------- save.cpp ----------------

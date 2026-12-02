@@ -23,6 +23,8 @@ static HWND g_hwnd;
 static bool g_running = true, g_captured = false, g_fullscreen = false;
 static bool keys[256], keysPrev[256];
 static bool mouseL = false, mouseR = false, mouseRPrev = false;
+bool g_mouseHeld = false, g_settingsDirty = false;
+float g_fov = 90, g_sens = 1;
 static float mdx = 0, mdy = 0;
 static int wheel = 0;
 static WINDOWPLACEMENT g_wpPrev{sizeof(WINDOWPLACEMENT)};
@@ -87,11 +89,12 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT m, WPARAM wp, LPARAM lp) {
         g_mouseY = (float)(short)HIWORD(lp);
         return 0;
     case WM_LBUTTONDOWN:
+        g_mouseHeld = true;
         if (g_screen != SCR_NONE) g_click = true;
         else if (!g_captured) setCapture(true);
         else mouseL = true;
         return 0;
-    case WM_LBUTTONUP: mouseL = false; return 0;
+    case WM_LBUTTONUP: mouseL = false; g_mouseHeld = false; return 0;
     case WM_RBUTTONDOWN:
         if (g_screen != SCR_NONE) g_rclick = true;
         else if (g_captured) mouseR = true;
@@ -122,7 +125,19 @@ static void loadSettings() {
         int v;
         if (sscanf(line, "view_chunks = %d", &v) == 1) g_viewChunks = std::max(4, std::min(24, v));
         if (sscanf(line, "vsync = %d", &v) == 1) R.vsync = v != 0;
+        float fv;
+        if (sscanf(line, "fov = %f", &fv) == 1) g_fov = clampf(fv, 50, 130);
+        if (sscanf(line, "sensitivity = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
+        // keys from the earlier Bryce settings file
+        if (sscanf(line, "sens = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
+        if (sscanf(line, "viewDist = %d", &v) == 1) g_viewChunks = std::max(4, std::min(24, v));
     }
+    fclose(f);
+}
+static void saveSettings() {
+    FILE* f = fopen((g_dir + "settings.ini").c_str(), "w");
+    if (!f) return;
+    fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens);
     fclose(f);
 }
 
@@ -193,7 +208,7 @@ static void frame(float dt) {
     g_eye = PL.pos + v3{0, eyeH, 0};
     g_fwd = {std::sin(PL.yaw) * std::cos(PL.pitch), std::sin(PL.pitch), -std::cos(PL.yaw) * std::cos(PL.pitch)};
     float aspect = R.height ? (float)R.width / R.height : 1.0f;
-    float vfov = 2.0f * std::atan(std::tan(90.0f * PI / 180.0f * 0.5f) / aspect);
+    float vfov = 2.0f * std::atan(std::tan(g_fov * PI / 180.0f * 0.5f) / aspect);  // g_fov is horizontal
     m4 proj = perspective(vfov, aspect, 0.05f, 1000.0f);
     g_VP = proj * lookDir(g_eye, g_fwd, {0, 1, 0});
     FrameUBO U{};
@@ -314,8 +329,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (!g_smoke) setCapture(!menu && GetForegroundWindow() == g_hwnd);
         // look
         if (g_captured && !menu) {
-            PL.yaw += mdx * 0.0022f;
-            PL.pitch = clampf(PL.pitch - mdy * 0.0022f, -1.55f, 1.55f);
+            PL.yaw += mdx * 0.0022f * g_sens;
+            PL.pitch = clampf(PL.pitch - mdy * 0.0022f * g_sens, -1.55f, 1.55f);
         }
         mdx = mdy = 0;
         if (!menu) {
@@ -347,6 +362,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateStations(dt);
         }
         mouseRPrev = mouseR;
+        if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }
         QueryPerformanceCounter(&p1);
         meshChunks(frameNo < 3 ? 400 : 4);
         QueryPerformanceCounter(&p2);
