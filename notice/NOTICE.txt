@@ -1,2 +1,4 @@
-Age layer and plains/hills now mostly follow their own random patchwork instead of the mountain ranges and plate edges.
-Plains about 45% of land. Please walk around spawn and say if the hill country feels less clustered by the ranges.
+Temperature: coasts milder, deep interiors hotter and colder, with rare very hot or very cold seas. New ice: ice shelves and floes
+on very cold seas, icebergs, ice spike fields on frozen flats, glaciers on cold high ground. Edges of temperature and
+moisture are feathered, and several terrain walls are gone (lake shores, stream ends, plate edges, fjords, faults, ravines).
+Please look for any remaining straight walls, and visit a cold coast.

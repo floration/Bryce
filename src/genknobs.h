@@ -77,7 +77,7 @@
     K(spire_chance, 0.13f, 0.0f, 0.3f)                                                                 \
     K(crag_lo, 0.87f, 0.80f, 0.97f)            /* higher = fewer crags */                             \
     K(sinkhole_chance, 0.07f, 0.0f, 0.4f)                                                               \
-    K(ravine_lo, 0.55f, 0.40f, 0.80f)          /* higher = fewer ravines */                           \
+    K(ravine_lo, 0.68f, 0.40f, 0.80f)          /* higher = fewer ravines */                           \
     K(fjords, 1.0f, 0.0f, 1.0f)                                                                        \
     /* climate */                                                                                      \
     K(temp_scale, 20800.0f, 8000.0f, 40000.0f)                                                          \
@@ -86,6 +86,7 @@
     K(moist_amp, 2.4f, 1.0f, 3.5f)                                                                     \
     K(rain_geo, 1.0f, 0.0f, 1.5f)              /* 0 = moisture is pure noise, 1 = wet coasts, dry interiors, rain shadows */\
     K(clim_size_var, 1.0f, 0.0f, 1.0f)        /* 0 = climate zones all one size, 1 = some regions fine-grained */\
+    K(ocean_temper, 1.0f, 0.0f, 1.0f)         /* the sea evens temperature: mild coasts, extreme interiors */ \
     K(temp_lapse, 900.0f, 500.0f, 1500.0f)     /* blocks of climb per unit of cooling */
 
 struct GenKnobs {

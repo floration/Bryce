@@ -14,6 +14,7 @@ enum Tex : uint8_t {
     TX_IRON_ORE, TX_MUD, TX_DRY_GRASS_TOP, TX_DRY_GRASS_SIDE,
     TX_XRAY_COAL, TX_XRAY_COPPER, TX_XRAY_TIN, TX_XRAY_IRON, TX_XRAY_CAVE, TX_XRAY_WATER,
     TX_AUTUMN_LEAVES, TX_GOLD_LEAVES, TX_MUSH_STEM, TX_MUSH_CAP_RED, TX_MUSH_CAP_BROWN, TX_MUSHROOMS, TX_SHELF_FUNGUS, TX_LAVA, TX_OBSIDIAN, TX_BLACK_SAND,  // the ore view's bright ore tiles
+    TX_ICE, TX_PACKED_ICE,
     TX_COUNT
 };
 
@@ -34,6 +35,7 @@ enum Block : uint8_t {
     B_MUSH_STEM, B_MUSH_CAP_RED, B_MUSH_CAP_BROWN,  // giant mushrooms (mushroom woods)
     B_MUSHROOMS, B_SHELF_FUNGUS,  // small mushrooms on the forest floor; bracket fungus on trunks
     B_LAVA, B_OBSIDIAN, B_BLACK_SAND,  // volcanic ground (lava glows)
+    B_ICE, B_PACKED_ICE,  // sea ice, ice shelves and bergs; glacier ice and ice spikes
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };

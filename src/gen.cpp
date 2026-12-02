@@ -157,26 +157,30 @@ Gen::Tect Gen::tect(float x, float z) const {
     float pull = smoothstepf(0.15f, 0.9f, -conv) * along;
     float slide = smoothstepf(0.5f, 1.2f, shear) * (1 - smoothstepf(0.2f, 0.6f, std::fabs(conv)));
     if (push > 0) {
-        if (cA && cB) {
-            t.uplift = push * (1 - smoothstepf(0, k.range_width, d));  // the great ranges, on both sides of the seam
-            // the giant peaks: only along the heart of a collision between continents, on continental crust, and
-            // only inside rare 'mountainness' districts (so a few great ranges in the world, not every seam)
-            float mtn = fbm(x / 26000.0f, z / 26000.0f, seed + 571, 2);
-            float lo = 0.66f - 0.06f * k.great_ranges;
-            t.great = push * (1 - smoothstepf(0, k.range_width * 0.75f, d)) * std::min(crA, crB) * smoothstepf(lo, lo + 0.08f, mtn) *
-                      (k.great_ranges > 0 ? 1.0f : 0.0f);
-        } else if (cA && !cB) {
-            float q = (d - k.coast_range) / (k.coast_range * 0.75f);
-            t.uplift = push * std::exp(-q * q);  // the coastal range over a subducting ocean
-            t.volcanic = push * std::exp(-q * q);
-        } else if (!cA && cB) {
-            t.trench = push * smoothstepf(0, 1100, d) * (1 - smoothstepf(1300, 3200, d));  // the trench offshore, on a gentle slope
-        } else {
-            // island arc on one side only (the plate with the lower cell id rides over)
-            bool over = c1i * 7919 + c1j < c2i * 7919 + c2j;
-            if (over) { float q = (d - 700) / 450; t.uplift = push * 0.55f * std::exp(-q * q); t.volcanic = t.uplift; }
-            else t.trench = push * smoothstepf(0, 900, d) * (1 - smoothstepf(1100, 2600, d));
-        }
+        // what meets what, blended by how continental each side is here (a hard switch at crust 0.5 flipped a
+        // coastal range into a trench in one block: a wall)
+        float wA = smoothstepf(0.25f, 0.75f, crA), wB = smoothstepf(0.25f, 0.75f, crB);
+        float cc = wA * wB, co = wA * (1 - wB), oc = (1 - wA) * wB, oo = (1 - wA) * (1 - wB);
+        // continents collide: the great ranges, on both sides of the seam
+        float coll = 1 - smoothstepf(0, k.range_width, d);
+        // the giant peaks: only along the heart of a collision between continents, on continental crust, and
+        // only inside rare 'mountainness' districts (so a few great ranges in the world, not every seam)
+        float mtn = fbm(x / 26000.0f, z / 26000.0f, seed + 571, 2);
+        float lo = 0.66f - 0.06f * k.great_ranges;
+        t.great = push * cc * (1 - smoothstepf(0, k.range_width * 0.75f, d)) * std::min(crA, crB) * smoothstepf(lo, lo + 0.08f, mtn) *
+                  (k.great_ranges > 0 ? 1.0f : 0.0f);
+        // a continent over a subducting ocean: the coastal range inland; the ocean side: the trench offshore
+        float q = (d - k.coast_range) / (k.coast_range * 0.75f);
+        float coastal = std::exp(-q * q);
+        float trench = smoothstepf(0, 1100, d) * (1 - smoothstepf(1300, 3200, d));
+        // two ocean plates: an island arc on the side that rides over (the lower cell id), a trench on the other
+        bool over = c1i * 7919 + c1j < c2i * 7919 + c2j;
+        float qa = (d - 700) / 450;
+        float arc = over ? 0.55f * std::exp(-qa * qa) : 0.0f;
+        float arcTrench = over ? 0.0f : smoothstepf(0, 900, d) * (1 - smoothstepf(1100, 2600, d));
+        t.uplift = push * (cc * coll + co * coastal + oo * arc);
+        t.volcanic = push * (co * coastal + oo * arc);
+        t.trench = push * (oc * trench + oo * arcTrench);
     }
     // old ranges: worn-down chains along ancient seams inside the continents, far from any active edge
     // (so a continent with no plate edge still has a spine of hills and mountains)
@@ -196,7 +200,7 @@ Gen::Tect Gen::tect(float x, float z) const {
         t.uplift = std::max(t.uplift, old * std::min(1.0f, k.old_ranges));
     }
     if (pull > 0) t.rift = pull * (1 - smoothstepf(0, k.rift_width, d));
-    if (slide > 0) t.fault = slide * along * (1 - smoothstepf(0, 40, d));
+    if (slide > 0) t.fault = slide * along * (1 - smoothstepf(0, 140, d));  // (a broad trough with sloping sides, not a sheer slot)
     t.interior = smoothstepf(k.interior_lo, k.interior_hi, d);
     t.edge *= k.world_scale;  // (reported in blocks)
     slot.x = ox; slot.z = oz; slot.key = key(); slot.t = t;
@@ -338,7 +342,10 @@ Gen::River Gen::river(float x, float z) const {
         float scale = (k ? this->k.river_stream_scale : this->k.river_main_scale) * this->k.world_scale;
         uint32_t s = seed + (k ? 311 : 301);
         float f = riverField(x, z, s, scale);
-        if (std::fabs(f) > 0.03f) continue;  // (quick reject: far from this field's line)
+        // (quick reject: far from this field's line. It has to reach past the widest valley the caller cuts
+        // (hw + 40 + relief * 0.8, a few hundred blocks in hill country): a tighter cut left the valley side
+        // ending in a sheer wall where the field's slope was gentle)
+        if (std::fabs(f) > 0.12f) continue;
         if (strength < 0) strength = (1 - smoothstepf(0.12f, 0.4f, upliftAt(*this, x, z))) * (1 - smoothstepf(10, 80, coneAt(*this, x, z)));
         if (strength <= 0) return best;
         float gx = (riverField(x + 2, z, s, scale) - riverField(x - 2, z, s, scale)) / 4;
@@ -346,6 +353,7 @@ Gen::River Gen::river(float x, float z) const {
         float G = std::sqrt(gx * gx + gz * gz);
         if (G < 1e-7f) continue;
         float sd = f / G;  // signed distance to the line, in blocks
+        if (std::fabs(sd) > 420) continue;
         float hw = k ? (2.5f + 1.5f * vnoise(x / 80.0f, z / 80.0f, seed + 313)) *
                            smoothstepf(0.45f, 0.6f, vnoise(x / 1500.0f, z / 1500.0f, seed + 315))
                      : this->k.river_width + 3.5f * vnoise(x / 90.0f, z / 90.0f, seed + 303);
@@ -659,7 +667,7 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
         float wz = z + (fbm(x / 500.0f + 7.1f, z / 500.0f, g.seed + 114, 2) - 0.5f) * 400;
         float dist = std::fabs(fbm(wx / (1100.0f * g.k.world_scale), wz / (1100.0f * g.k.world_scale), g.seed + 111, 3) - 0.5f);
         float w = 0.012f + 0.012f * vnoise(x / 600.0f, z / 600.0f, g.seed + 112);
-        float in = smoothstepf(w, w * 0.55f, dist) * fjm;
+        float in = smoothstepf(w * 2.2f, w * 0.5f, dist) * fjm;  // (steep U-shaped sides, not sheer walls)
         if (in > 0) base = lerpf(base, std::min(base, -14.0f - 16.0f * vnoise(x / 80.0f, z / 80.0f, g.seed + 115)), in);
     }
     // plate edges: rift valleys (a flat floor sunk below the land where plates part; at sea a ridge) and fault
@@ -684,9 +692,10 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
         float wx = x + (fbm(x / 200.0f, z / 200.0f, g.seed + 98, 2) - 0.5f) * 120;
         float dist = std::fabs(fbm(wx / 420.0f, z / 420.0f, g.seed + 99, 2) - 0.5f);
         const float w = 0.011f;
-        float cut = 0.85f * smoothstepf(w, w * 0.7f, dist) + 0.15f * smoothstepf(w * 2.2f, w, dist);
+        // (a steep V with a short floor, not sheer walls: walls read as a cliff line from afar)
+        float cut = 0.7f * smoothstepf(w * 1.5f, w * 0.45f, dist) + 0.3f * smoothstepf(w * 3.0f, w * 1.2f, dist);
         if (cut > 0) {
-            float depth = 24 + 50 * vnoise(x / 260.0f, z / 260.0f, g.seed + 100);
+            float depth = 18 + 40 * vnoise(x / 260.0f, z / 260.0f, g.seed + 100);
             float floorY = std::max((float)SEA + 2, base - depth);
             base = lerpf(base, floorY, cut * rv);
         }
@@ -770,6 +779,8 @@ float Gen::height(float x, float z) const {
     float q = lakeReach(*this, x, z, lk);
     if (q < 1.2f) {
         // the bowl under the water, a lip of ground at the level around it so the water stays put
+        // (ground above the shore slopes down to it over the lip, rather than dropping in a wall at the waterline)
+        base = lerpf(base, std::min(base, lk.level + 1.0f), smoothstepf(1.2f, 0.88f, q));
         if (q < 0.85f) base = std::min(base, lk.level - 1 - lk.depth * smoothstepf(0.85f, 0.15f, q));
         else base = std::max(base, lk.level + 1.0f);
     }
@@ -779,11 +790,12 @@ float Gen::height(float x, float z) const {
     // out at sea a river only deepens (its bank would otherwise lift the sea floor into shallow streaks)
     if (base < SEA - 10) return base;  // (no river channels running on across the sea floor)
     if (base < SEA) return d < hw ? std::min(base, lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength)) : base;
-    if (d < hw) return lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength);
+    if (d < hw) return lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength * smoothstepf(0.5f, 3.0f, hw));
     float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 0.8f;
     // erosion: the valley widens where the river cuts through high ground (benches, not walls); toward its
     // source in the hills it fades out
     float t = std::max(smoothstepf(hw, hw + 30 + relief * 0.8f, d), 1 - r.strength);
+    t = std::max(t, 1 - smoothstepf(0.5f, 3.0f, hw));  // (a stream fading in or out takes its valley with it, not a wall)
     return lerpf(bank, base, t);  // lower land beside the river floods to its level (see waterTop)
 }
 
@@ -802,7 +814,8 @@ int Gen::waterTop(int x, int z, int ground) const {
 // Where the rain comes from: wet near the sea, drier deep inside a continent, and dry in the shadow behind a
 // mountain range (the prevailing wind blows from the west, swinging a little by region). Worked out on a
 // 256-block grid and blended between nodes (it changes over kilometres, and each node looks a long way round).
-static float wetNode(const Gen& g, int ix, int iz) {
+struct WetNode { float wet, sea; };
+static WetNode wetNode(const Gen& g, int ix, int iz) {
     const float G = 256.0f;
     float x = ix * G, z = iz * G, ws = g.k.world_scale * 2;  // (radii tuned at half scale)
     static const float R[3] = {700, 1800, 4000}, W[3] = {1.0f, 0.7f, 0.45f};
@@ -826,24 +839,26 @@ static float wetNode(const Gen& g, int ix, int iz) {
         float up = relief(x + wx * D[i] * ws, z + wz * D[i] * ws);
         shadow = std::max(shadow, smoothstepf(80, 380, up - here) * (1 - i * 0.15f));
     }
-    return sea * 0.9f - shadow * 0.55f;
+    return {sea * 0.9f - shadow * 0.55f, sea};
 }
-static float wetAt(const Gen& g, float x, float z) {
-    struct Slot { int ix = INT32_MIN, iz = 0; uint32_t key = 0; float v = 0; };
+// (also gives how much sea lies around, 0 deep inland .. 1 open sea, in *seaOut)
+static float wetAt(const Gen& g, float x, float z, float* seaOut = nullptr) {
+    struct Slot { int ix = INT32_MIN, iz = 0; uint32_t key = 0; WetNode v{}; };
     static thread_local Slot cache[1024];
     const float G = 256.0f;
     float fx = x / G, fz = z / G;
     int ix = (int)std::floor(fx), iz = (int)std::floor(fz);
     fx -= ix; fz -= iz;
-    float v[4];
+    WetNode v[4];
     for (int c = 0; c < 4; c++) {
         int nx = ix + (c & 1), nz = iz + (c >> 1);
         Slot& s = cache[((uint32_t)nx * 0x9E3779B1u ^ (uint32_t)nz * 0x85EBCA77u) >> 22];
         if (s.ix != nx || s.iz != nz || s.key != g.key()) { s.ix = nx; s.iz = nz; s.key = g.key(); s.v = wetNode(g, nx, nz); }
         v[c] = s.v;
     }
-    fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
-    return lerpf(lerpf(v[0], v[1], fx), lerpf(v[2], v[3], fx), fz);
+    // (plain bilinear: the smoothstep blend left the 256-block grid showing as soft squares)
+    if (seaOut) *seaOut = lerpf(lerpf(v[0].sea, v[1].sea, fx), lerpf(v[2].sea, v[3].sea, fx), fz);
+    return lerpf(lerpf(v[0].wet, v[1].wet, fx), lerpf(v[2].wet, v[3].wet, fx), fz);
 }
 static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M) {
     const GenKnobs& K = g.k;
@@ -859,8 +874,28 @@ static void climateAt(const Gen& g, float x, float z, float h, float& T, float& 
     };
     T = 0.58f + (zoned(K.temp_scale, 3.3f, -1.1f, g.seed + 201) - 0.5f) * K.temp_amp;
     M = 0.5f + (zoned(K.moist_scale, -7.0f, 2.0f, g.seed + 211) - 0.5f) * K.moist_amp * (1 - 0.5f * K.rain_geo);
-    if (K.rain_geo > 0) M += (wetAt(g, x * K.world_scale, z * K.world_scale) - 0.12f) * K.rain_geo;  // (x, z were unscaled above)
+    float sea = 0.5f;
+    float wet = wetAt(g, x * K.world_scale, z * K.world_scale, &sea);  // (x, z were unscaled above)
+    if (K.rain_geo > 0) M += (wet - 0.12f) * K.rain_geo;
+    // the sea evens temperature out: coasts and islands mild, deep continental interiors hotter and colder
+    // (the swing from the mean is squeezed near the sea and stretched far inland)
+    if (K.ocean_temper > 0) {
+        float inland = 1 - smoothstepf(0.05f, 0.55f, sea);
+        float f = lerpf(0.62f, 1.3f, inland);
+        // rare stretches of sea (a cold current, a hot shallow sea) do the opposite: coast and open water run to
+        // extremes there
+        float odd = smoothstepf(0.74f, 0.8f, vnoise(x / 30000.0f + 7.7f, z / 30000.0f - 2.4f, g.seed + 261));
+        f = lerpf(f, 1.9f, odd * (1 - inland));
+        T = 0.58f + (T - 0.58f) * lerpf(1.0f, f, std::min(1.0f, K.ocean_temper));
+    }
     T -= std::max(0.0f, h - 80) / K.temp_lapse;
+    // feathering: a wobble at a few scales so no threshold (biome, snow line, sea ice, desert edge) runs as a
+    // clean wall; borders fray into tongues, outliers and interleaved patches instead
+    {
+        float rx = x * K.world_scale, rz = z * K.world_scale;
+        T += (fbm(rx / 650.0f, rz / 650.0f, g.seed + 271, 3) - 0.5f) * 0.11f + (vnoise(rx / 38.0f, rz / 38.0f, g.seed + 272) - 0.5f) * 0.045f;
+        M += (fbm(rx / 700.0f, rz / 700.0f, g.seed + 273, 3) - 0.5f) * 0.13f + (vnoise(rx / 42.0f, rz / 42.0f, g.seed + 274) - 0.5f) * 0.05f;
+    }
 }
 int Gen::biome(float x, float z, float h) const {
     // Borders blend over about 8 blocks: each block reads the climate up to 4 blocks away in a random
@@ -1145,6 +1180,55 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     return t;
 }
 
+// Ice in the coldest places: on a very cold sea, floes and then a solid shelf standing out of the water; icebergs
+// drifting in cold seas; on cold flat land, clusters of ice spikes; on cold high ground, glaciers (see column).
+// Sets the column's ice run (lo..hi, inclusive) or leaves it empty.
+static void iceAt(const Gen& g, int x, int z, int h, int wt, float T, Chunk::Col& k) {
+    if (T > 0.17f) return;
+    bool sea = wt == SEA && h < SEA;
+    if (sea) {
+        // the shelf: a broad plain of ice a few blocks above the water, ragged at its seaward edge
+        float edge = smoothstepf(0.04f, -0.05f, T) + (vnoise(x / 60.0f, z / 60.0f, g.seed + 801) - 0.5f) * 0.35f;
+        if (edge > 0.5f) {
+            int top = SEA + 2 + (int)(5 * vnoise(x / 220.0f, z / 220.0f, g.seed + 802) * smoothstepf(0.5f, 0.8f, edge));
+            k.ice = B_ICE; k.iceLo = (int16_t)std::max(h + 1, SEA - 8); k.iceHi = (int16_t)top;
+            return;
+        }
+        // icebergs: one candidate per 140-block cell, more often the colder the sea
+        int cx = (int)std::floor(x / 140.0f), cz = (int)std::floor(z / 140.0f);
+        for (int j = cz - 1; j <= cz + 1; j++)
+            for (int i = cx - 1; i <= cx + 1; i++) {
+                if (rnd(i, j, g.seed + 803) > 0.45f * smoothstepf(0.17f, 0.02f, T)) continue;
+                float bx = (i + 0.2f + 0.6f * rnd(i, j, g.seed + 804)) * 140, bz = (j + 0.2f + 0.6f * rnd(i, j, g.seed + 805)) * 140;
+                float r = 6 + 14 * rnd(i, j, g.seed + 806), up = 5 + 22 * rnd(i, j, g.seed + 807);
+                float d = std::sqrt((x - bx) * (x - bx) + (z - bz) * (z - bz)) / r + (vnoise(x / 5.0f, z / 5.0f, g.seed + 808) - 0.5f) * 0.35f;
+                if (d >= 1) continue;
+                int hi = SEA + (int)(up * std::pow(1 - d * d, 0.8f)), lo = std::max(h + 1, SEA - (int)(up * 2.5f * (1 - d * d)));
+                if (hi <= SEA) hi = SEA;
+                k.ice = B_PACKED_ICE; k.iceLo = (int16_t)lo; k.iceHi = (int16_t)hi;
+                return;
+            }
+        // floes: broken sea ice on the surface
+        if (T < 0.1f && vnoise(x / 18.0f, z / 18.0f, g.seed + 809) > 0.45f + 2.5f * T) { k.ice = B_ICE; k.iceLo = k.iceHi = SEA; }
+        return;
+    }
+    // ice spikes: on very cold, lowish, fairly flat land, clusters of tall needles of packed ice
+    if (wt <= h && T < -0.06f && h < 260) {
+        if (vnoise(x / 400.0f, z / 400.0f, g.seed + 811) < 0.45f) return;  // (in fields, not everywhere)
+        int cx = (int)std::floor(x / 13.0f), cz = (int)std::floor(z / 13.0f);
+        float best = 0;
+        for (int j = cz - 1; j <= cz + 1; j++)
+            for (int i = cx - 1; i <= cx + 1; i++) {
+                if (rnd(i, j, g.seed + 812) > 0.45f) continue;
+                float sx = (i + rnd(i, j, g.seed + 813)) * 13, sz = (j + rnd(i, j, g.seed + 814)) * 13;
+                float r = 1.2f + 2.3f * rnd(i, j, g.seed + 815), hgt = 6 + 34 * std::pow(rnd(i, j, g.seed + 816), 1.6f);
+                float d = std::sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz)) / r;
+                if (d < 1) best = std::max(best, hgt * std::pow(1 - d, 1.3f));
+            }
+        if (best >= 1) { k.ice = B_PACKED_ICE; k.iceLo = (int16_t)(h + 1); k.iceHi = (int16_t)(h + (int)best); }
+    }
+}
+
 void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
     constexpr int P = 3;  // heights around the chunk too (slopes, and how far down the open side of a cliff goes)
@@ -1209,9 +1293,24 @@ void Gen::column(Chunk& c) const {
                     k.cover = B_LOOSE_STONES;
                 }
             }
+            {
+                float T, M;
+                climateAt(*this, (float)wx, (float)wz, (float)std::max(h, (int)SEA), T, M);
+                // glaciers: on cold high ground the snow has packed to ice, a few blocks deep (snow on the flats)
+                if (!under && !vs && T < -0.04f && h > 200 && slope < 6) {
+                    k.top = slope <= 1 ? B_SNOW : B_PACKED_ICE; k.sub = B_PACKED_ICE;
+                    k.soil = (uint8_t)(3 + (int)(6 * smoothstepf(-0.04f, -0.25f, T)));
+                    k.cover = B_AIR;
+                }
+                iceAt(*this, wx, wz, h, wt, T, k);
+                if (k.ice) {
+                    if (k.iceLo <= h + 1 && k.iceHi > h) k.cover = B_AIR;
+                    c.maxTop = std::max(c.maxTop, (int)k.iceHi);
+                }
+            }
             c.minGround = std::min(c.minGround, h);
             c.maxTop = std::max(c.maxTop, std::max(wt, h + 1));
-            c.skyTop[z * CS + x] = h;
+            c.skyTop[z * CS + x] = k.ice ? std::max(h, (int)k.iceHi) : h;
         }
     // Trees from this chunk's and its neighbours' cells (canopies cross chunk borders).
     c.deco.clear();
@@ -1429,6 +1528,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 } else if (y <= k.water) b = k.liq;
                 else if (y == h + 1) b = k.cover;
                 else b = B_AIR;
+                if (k.ice && y >= k.iceLo && y <= k.iceHi && y > h) b = k.ice;
                 out.b[(ly * CS + z) * CS + x] = b;
             }
         }

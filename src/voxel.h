@@ -51,7 +51,7 @@ struct Section {
 struct Chunk {
     int cx = 0, cz = 0;
     std::unique_ptr<Section> sec[NSEC];  // null: not generated yet
-    struct Col { int16_t ground, water, lowN; uint8_t top, sub, soil, clay, cover, liq = B_WATER; };  // lowN: lowest ground within 3
+    struct Col { int16_t ground, water, lowN; uint8_t top, sub, soil, clay, cover, liq = B_WATER; int16_t iceLo = 1, iceHi = 0; uint8_t ice = 0; };  // lowN: lowest ground within 3; ice: a run of ice blocks (sea ice, shelves, bergs, spikes)
     Col col[CS * CS];      // generated ground top, water top (< ground: none), surface blocks and ground cover
     struct Deco { uint8_t lx, lz, b, over; int16_t y; };
     std::vector<Deco> deco;  // trees and anything else laid over the ground, in placement order
