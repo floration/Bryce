@@ -219,7 +219,7 @@ static void frame(float dt) {
     float viewDist = lodReach();  // haze ends at the far edge of the distant terrain
     U.cam = V4(g_eye, viewDist);
     // sun and moon
-    float ph = (g_tod - 0.25f) * 2 * PI;  // 0 at sunrise, PI/2 at noon
+    float ph = ((g_xray ? 0.0f : g_tod) - 0.25f) * 2 * PI;  // (the ore view is shown against the night sky)  // 0 at sunrise, PI/2 at noon
     v3 sunDir = norm({std::cos(ph) * 0.85f, std::sin(ph), -0.35f});
     v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
     float night = 1.0f - smoothstepf(-0.12f, 0.12f, sunDir.y);

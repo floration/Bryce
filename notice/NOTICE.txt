@@ -13,7 +13,8 @@ NEW IN THIS BUILD: the world generation's next layers.
   12 chunks of you. Spectator mode now sees in the dark.
 - Ores in their proper rocks: coal seams in sandstone and slate, tin in granite, copper anywhere, iron outside
   granite and basalt. New blocks: granite, limestone, sandstone, slate, basalt, mud, dry grass, 4 ores.
-- Ore view: in spectator, F7 shows only the ores (everything else invisible). F7 again to leave.
+- Ore view: in spectator, F7 shows only the ores, each in a bright colour of its own against the night sky
+  (coal black, copper orange, tin silver-white, iron red). F7 again to leave.
 - Distant terrain is now coloured by biome (sand, snow, dry grass, forest canopy).
 
 Nothing from the old game is in this one. No old items, recipes, creatures, bosses, crystals or infinite water.

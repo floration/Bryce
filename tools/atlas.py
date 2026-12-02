@@ -213,6 +213,11 @@ def build_blocks():
     t['COPPER_ORE'] = flecks(stone, [(98, 124, 110), (112, 136, 120), (146, 110, 86)], 43, 11)
     t['TIN_ORE'] = flecks(stone, [(162, 160, 152), (176, 174, 166)], 47, 11)
     t['IRON_ORE'] = flecks(stone, [(138, 100, 86), (152, 112, 94)], 53, 12)
+    # the ore view's tiles: each ore in a bright colour of its own, so they're told apart at a glance
+    t['XRAY_COAL'] = recolor(stone, [(30, 30, 34), (44, 44, 48), (60, 60, 66)])
+    t['XRAY_COPPER'] = recolor(stone, [(200, 104, 46), (222, 128, 60), (240, 152, 80)])
+    t['XRAY_TIN'] = recolor(stone, [(196, 204, 216), (218, 224, 236), (238, 242, 250)])
+    t['XRAY_IRON'] = recolor(stone, [(150, 56, 42), (172, 72, 54), (194, 92, 68)])
     t['MUD'] = recolor(load('dirt'), [(62, 50, 40), (68, 55, 44), (74, 60, 48), (80, 65, 52), (86, 70, 57), (92, 76, 62), (98, 82, 67)])
     t['DRY_GRASS_TOP'] = dry(load('grass_top'))
     t['DRY_GRASS_SIDE'] = dry(load('grass_side'))
@@ -223,7 +228,7 @@ TEX_ORDER = ['GRASS_TOP', 'GRASS_SIDE', 'DIRT', 'STONE', 'SAND', 'GRAVEL', 'CLAY
              'LOG_SIDE', 'LOG_TOP', 'BIRCH_SIDE', 'PINE_SIDE', 'LEAVES', 'BIRCH_LEAVES', 'NEEDLES', 'PLANKS',
              'BEDROCK', 'WATER', 'TALLGRASS', 'REEDS', 'LOOSE_STONES', 'FLINT_PEBBLES', 'STICKS', 'SNOW',
              'GRANITE', 'LIMESTONE', 'SANDSTONE', 'SLATE', 'BASALT', 'COAL_ORE', 'COPPER_ORE', 'TIN_ORE',
-             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE']
+             'IRON_ORE', 'MUD', 'DRY_GRASS_TOP', 'DRY_GRASS_SIDE', 'XRAY_COAL', 'XRAY_COPPER', 'XRAY_TIN', 'XRAY_IRON']
 
 # ---------------- item icons ----------------
 CLAY = {'o': (70, 66, 64), '1': (104, 100, 98), '2': (130, 126, 124), '3': (156, 152, 150)}

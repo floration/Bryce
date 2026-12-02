@@ -269,7 +269,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 uint8_t b = T[pidx(x + 1, y, z + 1)];
                 if (!isOre(b)) continue;
                 float X = (float)(ox + x), Y = (float)(oy + y), Z = (float)(oz + z);
-                int tile = BLOCKS[b].side;
+                int tile = TX_XRAY_COAL + (b - B_COAL_ORE);
                 if (!isOre(T[pidx(x + 2, y, z + 1)])) quad({X + 1, Y, Z}, {X + 1, Y + 1, Z}, {X + 1, Y + 1, Z + 1}, {X + 1, Y, Z + 1}, 1, 0, 0.6f, tile, 1, 1);
                 if (!isOre(T[pidx(x, y, z + 1)])) quad({X, Y, Z + 1}, {X, Y + 1, Z + 1}, {X, Y + 1, Z}, {X, Y, Z}, 1, 0, 0.6f, tile, 1, 1);
                 if (!isOre(T[pidx(x + 1, y + 1, z + 1)])) quad({X, Y + 1, Z}, {X, Y + 1, Z + 1}, {X + 1, Y + 1, Z + 1}, {X + 1, Y + 1, Z}, 1, 0, 1.0f, tile, 1, 1);
@@ -406,15 +406,17 @@ bool meshChunks(float budgetMs) {
     if (!settled) {
         auto t0 = std::chrono::steady_clock::now();
         bool done = true;
-        for (int ring = 0; ring <= r && done; ring++)
+        // two passes: what's changed first (the surface loads quickly), then the caves under the near chunks
+        for (int pass = 0; pass < 2; pass++)
+        for (int ring = 0; ring <= (pass ? std::min(r, DEEP_RING) : r) && done; ring++)
             for (int dz = -ring; dz <= ring && done; dz++)
                 for (int dx = -ring; dx <= ring && done; dx++) {
                     if (std::max(std::abs(dx), std::abs(dz)) != ring) continue;
                     if (dx * dx + dz * dz > r * r) continue;  // round: the full-detail area is a sphere
                     Chunk* c = W.chunk(pcx + dx, pcz + dz);
-                    if (!c->meshDirty && (ring > DEEP_RING || c->meshDeep)) continue;
+                    if (!c->meshDirty && (pass == 0 || ring > DEEP_RING || c->meshDeep)) continue;
                     g_keepLight = ring <= 6;
-                    g_deep = ring <= DEEP_RING;
+                    g_deep = ring <= DEEP_RING && (pass == 1 || c->meshDeep);  // (an edit keeps the caves)
                     buildChunk(*c);
                     if (std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count() > budgetMs) done = false;
                 }

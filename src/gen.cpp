@@ -290,11 +290,11 @@ struct TreeSpot { int x, z, kind, trunk, base; bool ok; };
 static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX) {
     TreeSpot t{};
     uint32_t h = ghash(cellX, cellZ, g.seed + 77);
-    t.x = cellX * 7 + 1 + (int)(h % 5);
-    t.z = cellZ * 7 + 1 + (int)((h >> 8) % 5);
+    t.x = cellX * 7 + (int)(h % 7);  // anywhere in the cell, so dense forest isn't a planted grid
+    t.z = cellZ * 7 + (int)((h >> 8) % 7);
     int s = g.surface(t.x, t.z);
     uint8_t leaf;
-    float p = g.treeChance((float)t.x, (float)t.z, (float)s, leaf);
+    float p = std::min(0.8f, g.treeChance((float)t.x, (float)t.z, (float)s, leaf));  // (gaps even in thick forest)
     float sx = t.x - spawnX, sz = (float)t.z;
     if (sx * sx + sz * sz < 40 * 40) p = std::max(p, 0.53f);  // wood within reach of the start
     t.ok = ((h >> 16) & 255) / 255.0f < p;
