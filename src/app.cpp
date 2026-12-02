@@ -321,6 +321,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         shotPos = {x + 0.5f, (float)std::max(W.topSolid((int)std::floor(x), (int)std::floor(z)), 0) + 1.6f, z + 0.5f};
     }
     if (const char* t = strstr(cmdLine, "-up ")) shotPos.y += (float)atof(t + 4);  // a shot from higher up
+    if (const char* t = strstr(cmdLine, "-y ")) shotPos.y = (float)atof(t + 3) - P_EYE;  // a shot with the eye at this height
     bool loaded = false;
     int loadedAt = 0;
     if (!g_smoke) setCapture(true);
