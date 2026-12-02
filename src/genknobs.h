@@ -77,7 +77,7 @@
     K(river_width, 4.5f, 2.5f, 8.0f)           /* main river half width */                            \
     K(lake_chance, 0.45f, 0.0f, 0.8f)                                                                  \
     /* features */                                                                                     \
-    K(terrace_lo, 0.68f, 0.55f, 0.9f)          /* higher = fewer terraced districts */                \
+    K(terrace_lo, 0.8f, 0.55f, 0.9f)          /* higher = fewer terraced districts */                \
     K(spire_chance, 0.13f, 0.0f, 0.3f)                                                                 \
     K(crag_lo, 0.87f, 0.80f, 0.97f)            /* higher = fewer crags */                             \
     K(sinkhole_chance, 0.07f, 0.0f, 0.4f)                                                               \

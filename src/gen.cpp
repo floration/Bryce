@@ -532,9 +532,9 @@ Gen::River Gen::river(float x, float z) const {
     float age = drainCell(*this, (int)std::floor(x / RC), (int)std::floor(z / RC)).age;
     float mw = lerpf(70.0f, 160.0f, age);
     float qx = x + (fbm(x / 230.0f, z / 230.0f, seed + 345, 2) - 0.5f) * mw + (fbm(x / 95.0f, z / 95.0f, seed + 358, 2) - 0.5f) * mw * 0.45f + (vnoise(x / 60.0f, z / 60.0f, seed + 347) - 0.5f) * (8 + 18 * age)
-                 + (vnoise(x / 14.0f, z / 14.0f, seed + 349) - 0.5f) * 5;  // (ragged banks up close)
+                 + (vnoise(x / 14.0f, z / 14.0f, seed + 349) - 0.5f) * 5 + (fbm(x / 38.0f, z / 38.0f, seed + 357, 2) - 0.5f) * 16;  // (ragged banks up close; creeks wiggle)
     float qz = z + (fbm(x / 230.0f + 3.7f, z / 230.0f, seed + 346, 2) - 0.5f) * mw + (fbm(x / 95.0f + 2.2f, z / 95.0f, seed + 359, 2) - 0.5f) * mw * 0.45f + (vnoise(x / 60.0f + 1.3f, z / 60.0f, seed + 348) - 0.5f) * (8 + 18 * age)
-                 + (vnoise(x / 14.0f + 5.1f, z / 14.0f, seed + 350) - 0.5f) * 5;
+                 + (vnoise(x / 14.0f + 5.1f, z / 14.0f, seed + 350) - 0.5f) * 5 + (fbm(x / 38.0f + 2.9f, z / 38.0f, seed + 361, 2) - 0.5f) * 16;
     int ci = (int)std::floor(qx / RC), cj = (int)std::floor(qz / RC);
     // old ground: more creeks (they show with less land behind them) and narrower, deeper rivers; young ground:
     // fewer creeks, rivers wide and shallow
@@ -815,7 +815,14 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     const float far = 1;  // (no special start area: the spawn is searched for instead)
     // rough uplands: ridged detail on the hills, so they aren't all smooth swells
     float up = smoothstepf(0.36f, 0.52f, hills);
-    if (up > 0) r += (1 - std::fabs(2 * fbm(x / 60.0f, z / 60.0f, g.seed + 93, 2) - 1)) * 14 * up * (1 - 0.7f * ero);
+    if (up > 0) {
+        // (warped and turned off the noise grid, and the crest rounded a little, so the ridgelets wander rather
+        // than run in straight creases and square corners)
+        float wx = x + (fbm(x / 90.0f, z / 90.0f, g.seed + 88, 2) - 0.5f) * 50, wz = z + (fbm(x / 90.0f + 3.3f, z / 90.0f, g.seed + 89, 2) - 0.5f) * 50;
+        float rx = wx * 0.866f + wz * 0.5f, rz = -wx * 0.5f + wz * 0.866f;
+        float e = 2 * fbm(rx / 60.0f, rz / 60.0f, g.seed + 93, 3) - 1;
+        r += (1 - std::sqrt(e * e + 0.012f)) * 14 * up * (1 - 0.7f * ero);
+    }
     // terraces: in some districts the slopes step into benches and sheer risers (cliffs that show the strata)
     // (uncommon: a district here and there, not the whole country)
     // (uplands only: on mountains the risers stacked into rows of sheer slabs, a sawtooth crest from afar)
@@ -852,8 +859,11 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
         }
     }
     // crags: occasional steep-sided rock towers with jagged tops (rare spires in rough country)
-    float knob = vnoise(x / 70.0f, z / 70.0f, g.seed + 91);
-    float crag = smoothstepf(K.crag_lo, K.crag_lo + 0.03f, knob) * (1 - ero);
+    // (warped, turned off the noise grid and tapered, so they're rough knobs, not flat-topped lenses and
+    // rounded boxes)
+    float kx = x + (fbm(x / 40.0f, z / 40.0f, g.seed + 87, 2) - 0.5f) * 40, kz = z + (fbm(x / 40.0f + 6.1f, z / 40.0f, g.seed + 85, 2) - 0.5f) * 40;
+    float knob = vnoise((kx * 0.77f + kz * 0.64f) / 70.0f, (-kx * 0.64f + kz * 0.77f) / 70.0f, g.seed + 91);
+    float crag = std::pow(smoothstepf(K.crag_lo, K.crag_lo + 0.09f, knob), 1.6f) * (1 - ero);
     if (crag > 0) r += crag * (14 + 22 * fbm(x / 16.0f, z / 16.0f, g.seed + 92, 2)) * smoothstepf(0.3f, 0.55f, hills + 0.15f * u);
     // the sea floor stays gentle: no peaks under water except islands where uplift is strong
     if (base < 0) r *= std::min(1.0f, smoothstepf(-60, 0, base) + u);
@@ -901,8 +911,12 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     // ravines: rare districts, narrow cuts along a noise contour, sheer below a short sloping lip
     float rv = smoothstepf(g.k.ravine_lo, g.k.ravine_lo + 0.11f, vnoise(x / (1400.0f * g.k.world_scale), z / (1400.0f * g.k.world_scale), g.seed + 97)) * smoothstepf(500, 900, d);
     if (rv > 0 && base > SEA + 6) {
+        // (warped both ways and turned off the noise grid, so the cuts don't run in straight runs and square
+        // corners along it)
         float wx = x + (fbm(x / 200.0f, z / 200.0f, g.seed + 98, 2) - 0.5f) * 120;
-        float dist = std::fabs(fbm(wx / 420.0f, z / 420.0f, g.seed + 99, 2) - 0.5f);
+        float wz = z + (fbm(x / 200.0f + 5.3f, z / 200.0f, g.seed + 102, 2) - 0.5f) * 120;
+        float rx = wx * 0.799f + wz * 0.602f, rz = -wx * 0.602f + wz * 0.799f;
+        float dist = std::fabs(fbm(rx / 420.0f, rz / 420.0f, g.seed + 99, 3) - 0.5f);
         const float w = 0.011f;
         // (a steep V with a short floor, not sheer walls: walls read as a cliff line from afar)
         float cut = 0.7f * smoothstepf(w * 1.5f, w * 0.45f, dist) + 0.3f * smoothstepf(w * 3.0f, w * 1.2f, dist);
@@ -1122,7 +1136,7 @@ static float vegAt(const Gen& g, float x, float z, float h) {
 // Bare ground (0..1): the lowest vegetation, where the soil is thin and the bedrock, scree or gravel shows
 static float bareAt(const Gen& g, float x, float z, float h) {
     // (broken into smaller patches: outcrops, scree fields and pavements rather than one grey sheet)
-    return smoothstepf(0.22f, 0.12f, vegAt(g, x, z, h) + (fbm(x / 260.0f, z / 260.0f, g.seed + 395, 2) - 0.5f) * 0.22f);
+    return smoothstepf(0.10f, 0.04f, vegAt(g, x, z, h) + (fbm(x / 260.0f, z / 260.0f, g.seed + 395, 2) - 0.5f) * 0.22f);
 }
 float Gen::height(float x, float z) const {
     float relief;
@@ -1151,6 +1165,9 @@ float Gen::height(float x, float z) const {
     float cW = plateau > 1 ? (20 + plateau * 1.1f) * smoothstepf(0.5f, 2.0f, r.hw) : 0;
     if (r.d > r.hw + std::max(vw + 10, cW)) return base;
     float lvl = r.level, d = r.d, hw = r.hw;
+    // a creek in the hills runs in a shallow swale near the surface, not a deep slot cut down to the level of the
+    // big rivers (it drops to them where it joins); its water shows where the ground dips to its level
+    if (hw < 1.5f && base > lvl) lvl = std::max(lvl, base - (2.5f + 4.0f * hw) * (0.7f + 0.6f * fbm(x / 60.0f, z / 60.0f, seed + 359, 2)));
     // out at sea a river only deepens (its bank would otherwise lift the sea floor into shallow streaks)
     if (base < SEA - 10) return base;  // (no river channels running on across the sea floor)
     if (base < SEA) return d < hw ? std::min(base, lerpf(base, lvl - 1.5f - (1 - d / hw) * 2.0f, r.strength)) : base;
