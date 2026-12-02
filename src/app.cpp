@@ -406,7 +406,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         QueryPerformanceCounter(&p2);
         frame(dt);
         QueryPerformanceCounter(&p3);
-        if (g_smoke && !loaded && meshed && frameNo > 60) {
+        if (g_smoke && !loaded && meshed && lodReady() && frameNo > 60) {
             // timings are taken from here on: the world around has been meshed (walking on meshes the new edge)
             loaded = true; loadedAt = frameNo;
             logf("world meshed after %d frames (%.2f s), %zu chunks\n", frameNo, (double)now.QuadPart / freq.QuadPart - smokeStart0, W.chunks.size());

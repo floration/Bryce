@@ -392,4 +392,9 @@ void lodSlots(std::vector<TDraw>& out, const m4& vpFar) {
     }
 }
 
+bool lodReady() {
+    for (auto& d : g_drawn) if (!d.valid) return false;
+    return !g_up && !g_inFlight;
+}
+
 float lodReach() { return (float)(G / 2 * cellSize(NLEV - 1)); }
