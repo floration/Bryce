@@ -1173,7 +1173,8 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.t = tect(x, z);
     f.erosion = erosionAt(*this, x, z);
     f.volcanism = volcAt(*this, x, z);
-    f.weird = weirdAt(*this, x, z) * (1 + weirdKind(*this, x, z));  // (0 none; up to 1 mesas, 2 hoodoos, 3 karst)
+    f.weirdKind = weirdKind(*this, x, z);
+    f.weird = weirdAt(*this, x, z) * (1 + f.weirdKind);  // (0 none; up to 1 mesas, 2 hoodoos, 3 karst)
     f.height = height(x, z);
     climateAt(*this, x, z, f.height, f.temp, f.moist);
     int g = (int)std::floor(f.height);

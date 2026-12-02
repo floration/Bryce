@@ -1,7 +1,7 @@
 // Live world-generation tuning: build\worldgen.ini holds the knobs (genknobs.h); saving it while the game runs
 // regenerates the world around the player. Keys: F9 reload now, Shift+F9 a random variation (saved to the file
 // and to build\worldgen_vars\), Ctrl+F9 back to defaults, F10 next seed with the same knobs, M the map overlay
-// (cycles continentalness, uplift, plains, temperature, moisture, biome, height + water, then off).
+// (cycles continentalness, uplift, plains, temperature, moisture, biome, height + water, tectonics, erosion, weirdness, volcanism, then off).
 // The map is sampled on a worker thread (256x256 at 32 blocks a pixel) and drawn by the HUD (ui.cpp).
 #include "bryce.h"
 #include <sys/stat.h>
@@ -19,8 +19,9 @@ static long long fileTime(const std::string& p) {
 }
 
 // ---------------- the map ----------------
-static const char* MAP_NAMES[7] = {"continentalness", "uplift (mountain belts)", "plains", "temperature", "moisture", "biome",
-                                   "height + water"};
+static const char* MAP_NAMES[11] = {"continentalness", "uplift (mountain belts)", "plains", "temperature", "moisture", "biome",
+                                   "height + water", "tectonics (plates and edges)", "erosion (young sharp .. old worn)",
+                                    "weirdness (orange mesas, red hoodoos, teal karst)", "volcanism"};
 static const int MAP_N = 256;
 static const float MAP_BPP = 32;  // blocks per pixel
 struct MapJob {
@@ -85,6 +86,31 @@ static void colourMap() {
             case 3: c = ramp(f.temp); break;
             case 4: c = lerp3(v3{0.55f, 0.35f, 0.15f}, v3{0.15f, 0.35f, 0.9f}, clampf(f.moist, 0, 1)); break;
             case 5: c = wet ? SEA_COL : biomeCol(f.biome); break;
+            case 7: {
+                const Gen::Tect& p = f.t;
+                c = p.continental ? v3{0.30f, 0.30f, 0.32f} : v3{0.03f, 0.03f, 0.04f};
+                c = lerp3(c, v3{0.92f, 0.15f, 0.10f}, clampf(p.uplift, 0, 1));
+                c = lerp3(c, v3{0.15f, 0.35f, 0.95f}, clampf(p.trench, 0, 1));
+                c = lerp3(c, v3{0.10f, 0.55f, 0.15f}, clampf(p.rift, 0, 1));
+                c = lerp3(c, v3{0.35f, 1.0f, 0.25f}, clampf(p.fault, 0, 1));
+                if (p.edge < 60) c = {1, 1, 1};
+                break;
+            }
+            case 8: c = ramp(f.erosion); break;
+            case 9: {
+                float w = f.weird;
+                if (w <= 0) { c = {0, 0, 0}; break; }
+                int kind = std::max(0, std::min(2, f.weirdKind));
+                float s = clampf(w / (1 + kind), 0, 1);
+                static const v3 K[3] = {{1.0f, 0.55f, 0.1f}, {0.95f, 0.12f, 0.1f}, {0.1f, 0.8f, 0.75f}};
+                c = K[kind] * (0.25f + 0.75f * s);
+                break;
+            }
+            case 10: {  // black -> red -> yellow-white
+                float v = clampf(f.volcanism, 0, 1);
+                c = v < 0.5f ? lerp3(v3{0, 0, 0}, v3{0.9f, 0.1f, 0.05f}, v * 2) : lerp3(v3{0.9f, 0.1f, 0.05f}, v3{1, 0.97f, 0.75f}, v * 2 - 1);
+                break;
+            }
             default: {
                 if (wet) {
                     float depth = f.water - f.height;
@@ -159,7 +185,7 @@ static void regenerate(const char* why) {
 
 void genLiveInit(const char* cmdLine) {
     g_knobPath = g_dir + "worldgen.ini";
-    if (const char* t = strstr(cmdLine, "-map ")) g_mapMode = std::max(-1, std::min(6, atoi(t + 5)));  // (shots: map overlay on)
+    if (const char* t = strstr(cmdLine, "-map ")) g_mapMode = std::max(-1, std::min(10, atoi(t + 5)));  // (shots: map overlay on)
     // shots and smoke runs use the built-in defaults unless given a knob file (-gen path)
     if (const char* t = strstr(cmdLine, "-gen ")) {
         char buf[260] = {};
@@ -184,7 +210,7 @@ void genLiveInit(const char* cmdLine) {
 void genLiveUpdate(float dt, bool f9, bool f10, bool mapKey, bool shift, bool ctrl) {
     if (mapKey) {
         if (shift) g_mapMode = -1;
-        else g_mapMode = g_mapMode >= 6 ? -1 : g_mapMode + 1;
+        else g_mapMode = g_mapMode >= 10 ? -1 : g_mapMode + 1;
         colourMap();
     }
     if (f10) {
