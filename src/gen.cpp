@@ -2351,6 +2351,10 @@ int Gen::biome(float x, float z, float h) const {
     // ---- the coast
     if (h <= SEA + 10 && f.sea > 0.4f && v < 0.75f) {
         if (Ts < 0.12f) return done(BI_POLAR_COAST);
+        if (T >= 0.31f && M >= 0.3f) {  // a big river's mouth: estuary mud flats (mangroves in the tropics)
+            River rv = river(x, z);
+            if (rv.hw >= 2 && rv.d < rv.hw + 45) return done(Ts >= 0.8f && M > 0.5f ? BI_MANGROVE_DELTA : BI_ESTUARY_FLATS);
+        }
         if (T < 0.31f) return done(pick(v, {{BI_COLD_KELP_COAST, 1}, {BI_COLD_COAST_HEATH, 1}, {BI_FJORDLAND, on(f.upl > 0.3f, 1.5f)}, {BI_SEA_STACK_COAST, 0.6f}}));
         if (M < 0.36f) return done(pick(v, {{BI_FOG_DESERT, 1.5f}, {BI_SKELETON_COAST, on(T > 0.45f, 1.5f)}, {BI_COASTAL_DUNES, 1}, {BI_BLACK_SANDS, on(f.volc > 0.3f, 1)}}));
         if (Ts >= 0.8f) return done(pick(v, {{BI_TROPICAL_COAST, 2}, {BI_PALM_GROVE, 1}, {BI_MANGROVE_DELTA, on(M > 0.5f, 1)}, {BI_TROPICAL_LAGOON, 0.8f}, {BI_CORAL_ATOLL, f.sea > 0.75f ? 1.5f : 0.6f}, {BI_ESTUARY_FLATS, 0.4f}}));
