@@ -42,6 +42,7 @@ bool saveGame() {
     pot::save(f, g_pot);
     W.save(f);
     mobsSave(f);
+    firesSave(f);
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -85,6 +86,7 @@ bool loadGame() {
         }
         ok = ok && pot::load(f, g_pot) && W.load(f, ver);
         if (ok && ver >= 5 && !mobsLoad(f)) { mobsClear(); logf("world.sav: the creatures could not be read (the world is fine)\n"); }
+        else if (ok && !firesLoad(f)) { g_fires.clear(); logf("world.sav: no campfires saved (older v78 save)\n"); }
         PL.fallFrom = PL.pos.y;
         PL.sel = std::max(0, std::min(HOTBAR - 1, PL.sel));
         if (PL.hp <= 0) PL.hp = 100;

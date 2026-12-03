@@ -189,6 +189,13 @@ static int iconOf(int item) {
     case IT_BERRIES: return ICON_BERRIES; case IT_COMPASS: return ICON_COMPASS; case IT_MAP: return ICON_MAP;
     case IT_GRUB: return ICON_GRUB; case IT_RED_DYE: return ICON_RED_DYE; case IT_SHELLAC: return ICON_SHELLAC;
     case IT_WHITE_MEAT: return ICON_WHITE_MEAT; case IT_DARK_MEAT: return ICON_DARK_MEAT; case IT_ORGAN_MEAT: return ICON_ORGAN_MEAT;
+    case IT_COOKED_MEAT: return ICON_COOKED_MEAT; case IT_COOKED_FOWL: return ICON_COOKED_FOWL; case IT_COOKED_ORGAN: return ICON_COOKED_ORGAN;
+    case IT_COOKED_FISH: return ICON_COOKED_FISH; case IT_ROAST_GRUBS: return ICON_ROAST_GRUBS; case IT_ROAST_ROOTS: return ICON_ROAST_ROOTS;
+    case IT_COOKED_BEANS: return ICON_COOKED_BEANS; case IT_PARCHED_GRAIN: return ICON_PARCHED_GRAIN; case IT_COOKED_MUSHROOMS: return ICON_COOKED_MUSHROOMS;
+    case IT_STEW: return ICON_STEW; case IT_POT_BOILED: return ICON_POT_BOILED;
+    case IT_SKIN_EMPTY: return ICON_SKIN_EMPTY; case IT_SKIN_1: return ICON_SKIN_1; case IT_SKIN_2: return ICON_SKIN_2;
+    case IT_SKIN_3: return ICON_SKIN_3; case IT_SKIN_FULL: return ICON_SKIN_FULL;
+    case blockItem(B_CAMPFIRE): return ICON_CAMPFIRE;
     }
     if (isDocItem(item)) {
         pot::Doc* d = docOfItem(item);
@@ -397,6 +404,55 @@ static void kilnPanel(float x, float y, float w, float s) {
         for (int i = 0; i < pot::KILN_SLOTS; i++)
             if (k.outcome[i]) ty += wrapText(x + 16 * U, ty, w - 32 * U, 13 * U, pot::outcomeText(k.outcome[i]), k.outcome[i] == pot::O_INTACT ? C_MOSS : C_PARCH) + 4 * U;
     }
+}
+
+static void firePanel(float x, float y, float w, float s) {
+    Fire& f = g_fires[g_openKey];
+    int x0, y0, z0;
+    unpackKey(g_openKey, x0, y0, z0);
+    bool lit = W.get(x0, y0, z0) == B_CAMPFIRE_LIT;
+    text(x + 12 * U, y + 10 * U, 19 * U, lit ? "Campfire (burning)" : "Campfire (cold)", lit ? C_EMBER : C_BRASS);
+    // three cooking lanes: raw in, cooked out
+    for (int i = 0; i < FIRE_LANES; i++) {
+        float sy = y + 44 * U + i * (s + 12 * U), ix = x + 16 * U, ox = x + w - 16 * U - s;
+        bool io = over(ix, sy, s, s), oo = over(ox, sy, s, s);
+        slotBox(ix, sy, s, f.lane[i], io);
+        slotBox(ox, sy, s, f.out[i], oo);
+        if (io && g_click) {
+            if (PK.cursor.item < 0 || cookedOf(PK.cursor.item) >= 0) slotClick(f.lane[i], PK.cursor, false);
+            else say("That won't cook.", false);
+        }
+        if (oo && g_click && f.out[i].item >= 0) {
+            if (PK.cursor.item < 0) std::swap(PK.cursor, f.out[i]);
+            else if (PK.cursor.item == f.out[i].item) { PK.cursor.count = (int16_t)(PK.cursor.count + f.out[i].count); f.out[i] = Slot{}; }
+        }
+        float bx = ix + s + 10 * U, bw = ox - bx - 10 * U;
+        rect(bx, sy + s * 0.45f, bw, 8 * U, {0.1f, 0.08f, 0.06f, 1});
+        rect(bx, sy + s * 0.45f, bw * f.prog[i], 8 * U, C_EMBER);
+        if (io && f.lane[i].item >= 0) g_tip = itemLabel(f.lane[i].item) + " -> " + itemLabel(cookedOf(f.lane[i].item));
+    }
+    float fy = y + 44 * U + FIRE_LANES * (s + 12 * U) + 8 * U;
+    text(x + 16 * U, fy + s * 0.3f, 15 * U, "Fuel", C_PARCH);
+    float fx = x + 70 * U;
+    bool fo = over(fx, fy, s, s);
+    slotBox(fx, fy, s, f.fuel, fo);
+    if (fo && g_click) {
+        if (PK.cursor.item < 0 || fireFuel(PK.cursor.item) > 0) slotClick(f.fuel, PK.cursor, false);
+        else say("That won't burn well.", false);
+    }
+    float bx = fx + s + 12 * U, bw = w - (bx - x) - 16 * U;
+    rect(bx, fy + s * 0.45f, bw, 8 * U, {0.1f, 0.08f, 0.06f, 1});
+    rect(bx, fy + s * 0.45f, bw * clampf(f.burn / 240.0f, 0, 1), 8 * U, C_BRASS);
+    float by = fy + s + 14 * U;
+    if (!lit) {
+        bool flint = PK.count(IT_FLINT) > 0;
+        if (button(x + 16 * U, by, w - 32 * U, 34 * U, flint ? "Strike flint to light it" : "Needs flint to light", flint)) fireLight(g_openKey);
+    } else text(x + 16 * U, by + 8 * U, 15 * U, std::to_string((int)f.burn) + " s on this fuel", C_DIM);
+    const char* why = stewBlocked(g_openKey);
+    if (button(x + 16 * U, by + 44 * U, w - 32 * U, 34 * U, why ? why : "Make stew (pot of water + meat + veg)", !why)) makeStew(g_openKey);
+    wrapText(x + 16 * U, by + 90 * U, w - 32 * U, 13 * U,
+             "Raw food goes on the left; it comes off cooked on the right. A pot of water boils clean here. "
+             "Sticks burn 40 s, logs 4 min. Heavy rain puts an open fire out; inside a closed room the smoke chokes you, so leave a gap to the sky.", C_DIM);
 }
 
 static void benchPanel(float x, float y, float w) {
@@ -943,6 +999,7 @@ void drawUI(float dt) {
             case B_POTBENCH: benchPanel(px, y0, pw); break;
             case B_STUDY: studyPanel(px, y0, pw, ph, s); break;
             case B_PILE: pilePanel(px, y0, pw, s); break;
+            case B_CAMPFIRE: firePanel(px, y0, pw, s); break;
             default: break;
             }
         }

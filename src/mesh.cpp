@@ -890,6 +890,32 @@ static void stationModel(int x, int y, int z, BlockId b) {
         }
         break;
     }
+    case B_CAMPFIRE: case B_CAMPFIRE_LIT: {
+        bool lit = b == B_CAMPFIRE_LIT;
+        for (int i = 0; i < 8; i++) {  // a ring of stones
+            float a = i * 0.785f, sx = 0.5f + 0.36f * std::cos(a), sz = 0.5f + 0.36f * std::sin(a);
+            B(sx - 0.08f, 0, sz - 0.08f, sx + 0.08f, 0.12f, sz + 0.08f, W1, TX_COBBLE);
+        }
+        B(0.25f, 0.04f, 0.44f, 0.75f, 0.14f, 0.56f, W1, TX_LOG_SIDE);  // crossed logs
+        B(0.44f, 0.1f, 0.25f, 0.56f, 0.2f, 0.75f, W1, TX_LOG_SIDE);
+        if (lit) {
+            float t = (float)std::fmod(g_time, 1000.0);
+            float h1 = 0.42f + 0.08f * std::sin(t * 9.0f + x), h2 = 0.32f + 0.07f * std::sin(t * 11.0f + z);
+            B(0.38f, 0.18f, 0.38f, 0.62f, 0.18f + h1, 0.62f, {1.0f, 0.55f, 0.15f}, -1, 1.6f);
+            B(0.44f, 0.18f, 0.44f, 0.56f, 0.24f + h1 + 0.1f, 0.56f, {1.0f, 0.85f, 0.4f}, -1, 2.0f);
+            B(0.3f, 0.18f, 0.48f, 0.42f, 0.18f + h2, 0.6f, {1.0f, 0.45f, 0.1f}, -1, 1.4f);
+            B(0.58f, 0.18f, 0.4f, 0.7f, 0.18f + h2 * 0.8f, 0.52f, {1.0f, 0.5f, 0.12f}, -1, 1.4f);
+        } else B(0.36f, 0.14f, 0.36f, 0.64f, 0.17f, 0.64f, {0.12f, 0.1f, 0.09f}, -1);  // ash
+        auto it = g_fires.find(k);
+        if (it != g_fires.end())
+            for (int i = 0; i < FIRE_LANES; i++)
+                if (it->second.lane[i].item >= 0 || it->second.out[i].item >= 0) {  // food on the stones
+                    float px = 0.2f + i * 0.25f;
+                    bool done = it->second.lane[i].item < 0;
+                    B(px, 0.2f, 0.7f, px + 0.14f, 0.27f, 0.82f, done ? v3{0.45f, 0.28f, 0.15f} : v3{0.75f, 0.35f, 0.32f}, -1);
+                }
+        break;
+    }
     case B_PILE:
         B(0.15f, 0, 0.2f, 0.75f, 0.3f, 0.8f, {0.45f, 0.33f, 0.2f}, -1);
         B(0.3f, 0.3f, 0.3f, 0.7f, 0.5f, 0.65f, {0.55f, 0.42f, 0.26f}, -1);

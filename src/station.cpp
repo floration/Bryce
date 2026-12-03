@@ -58,6 +58,7 @@ const char* methodSourceAt(dv3 at) {
 void stationGone(int x, int y, int z, BlockId b) {
     int64_t k = blockKey(x, y, z);
     dv3 c = blockCentre(x, y, z);
+    if (isCampfire(b)) fireGone(k, c);
     if (b == B_RACK) {
         auto it = g_pot.racks.find(k);
         if (it != g_pot.racks.end()) { giveOrDrop(pot::rackDismantle(it->second), c); g_pot.racks.erase(it); }
@@ -87,6 +88,7 @@ bool stationUse(int x, int y, int z) {
     if (!isStation(b)) return false;
     int64_t k = blockKey(x, y, z);
     int held = heldItem();
+    if (isCampfire(b)) { if (!fireUse(x, y, z)) { g_fires[k]; open(k, B_CAMPFIRE); } return true; }
     if (b == B_RACK && pot::isGreenware(held)) {
         if (pot::rackPut(g_pot.racks[k], held)) takeHeld(1);
         else say("The rack is full.", false);
@@ -132,7 +134,8 @@ void pinboardTake() {
 
 void stationShiftClick(Slot& sl) {
     if (g_openKey < 0 || sl.item < 0) return;
-    if (g_openBlock == B_RACK) {
+    if (g_openBlock == B_CAMPFIRE) fireShiftClick(sl);
+    else if (g_openBlock == B_RACK) {
         auto& r = g_pot.racks[g_openKey];
         while (sl.count > 0 && pot::rackPut(r, sl.item)) sl.count--;
     } else if (g_openBlock == B_KILN) {
@@ -278,6 +281,13 @@ void stationHint(int x, int y, int z, BlockId b) {
         } else {
             snprintf(s, sizeof s, "Rough kiln: cooled, ready to unload (right-click)");
         }
+    } else if (isCampfire(b)) {
+        auto it = g_fires.find(k);
+        int fuel = it == g_fires.end() || it->second.fuel.item < 0 ? 0 : it->second.fuel.count;
+        int cooking = 0;
+        if (it != g_fires.end()) for (auto& l : it->second.lane) cooking += l.item >= 0 ? l.count : 0;
+        if (b == B_CAMPFIRE_LIT) snprintf(s, sizeof s, "Campfire: burning, %d fuel left, %d cooking (right-click)", fuel, cooking);
+        else snprintf(s, sizeof s, "Campfire: cold, %d fuel (right-click with flint to light; with sticks to feed)", fuel);
     } else if (b == B_POTBENCH) snprintf(s, sizeof s, "Potter's bench (right-click to shape pots)");
     else if (b == B_STUDY) snprintf(s, sizeof s, "Study table (right-click)");
     else if (b == B_PILE) snprintf(s, sizeof s, "Your dropped belongings (right-click)");

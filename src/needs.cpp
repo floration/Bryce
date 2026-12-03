@@ -77,6 +77,7 @@ static void samplePlace(float dt) {
     // heat around: lava, a firing kiln, hot rock and vents (scanned in a box around you)
     int px = (int)std::floor(PL.pos.x), py = (int)std::floor(PL.pos.y), pz = (int)std::floor(PL.pos.z);
     float heat = 0, fumes = 0;
+    int roofFires = 0;
     for (int dy = -2; dy <= 3; dy++)
         for (int dz = -5; dz <= 5; dz++)
             for (int dx = -5; dx <= 5; dx++) {
@@ -86,10 +87,15 @@ static void samplePlace(float dt) {
                 else if (b == B_KILN && d <= 5) {
                     auto it = g_pot.kilns.find(blockKey(px + dx, py + dy, pz + dz));
                     if (it != g_pot.kilns.end() && it->second.phase == pot::FIRING) { heat = std::max(heat, 15.0f); P.nearFire = true; if (P.closed) fumes = std::max(fumes, 1.5f); }
+                } else if (b == B_CAMPFIRE_LIT && d <= 5.5f) {
+                    heat = std::max(heat, 25.0f * clampf(1.15f - d / 6.0f, 0.3f, 1.0f));  // up to +25, more the closer
+                    P.nearFire = true;
+                    if (W.skyTop(px + dx, pz + dz) > py + dy) roofFires++;  // no open sky over it: its smoke stays in
                 } else if ((b == B_HOT_ROCK || b == B_GEYSER) && d <= 2.5f) heat = std::max(heat, 10.0f);
                 else if (b == B_SULFUR && d <= 2.5f && roofed) fumes = std::max(fumes, 0.5f);
             }
     f += heat;
+    if (roofFires > 0 && P.closed) fumes = std::max(fumes, std::min(3.0f, 1.0f + roofFires));  // smoke from a fire in a closed room
     if (heat >= 15) P.nearFire = true;
     if (g_actSprint || g_actWork) f += 5;  // effort warms
     BlockId body = W.get(px, (int)std::floor(PL.pos.y + 0.4f), pz);
@@ -135,7 +141,7 @@ static int waterKind(BlockId b, int y) {
 }
 
 // ---------------- eating, drinking (hold the right button) ----------------
-enum Use { U_NONE, U_EAT, U_SIP, U_POT };
+enum Use { U_NONE, U_EAT, U_SIP, U_POT, U_SKIN };
 static int g_use = U_NONE, g_useItem = -1, g_useSlot = -1;
 static float g_useT = 0;
 static void flush(std::vector<std::string>& m, bool good) { for (auto& s : m) say(s, good); m.clear(); }
@@ -144,7 +150,21 @@ static void flush(std::vector<std::string>& m, bool good) { for (auto& s : m) sa
 bool needsUse(bool hit, int x, int y, int z, bool crouch) {
     int held = heldItem();
     if (held >= 0 && surv::foodOf(held)) { g_use = U_EAT; g_useItem = held; g_useSlot = PL.sel; g_useT = 0; return true; }
-    if (held == IT_POT_WATER && !crouch) { g_use = U_POT; g_useItem = held; g_useSlot = PL.sel; g_useT = 0; return true; }
+    if ((held == IT_POT_WATER || held == IT_POT_BOILED) && !crouch) { g_use = U_POT; g_useItem = held; g_useSlot = PL.sel; g_useT = 0; return true; }
+    if (held >= IT_SKIN_EMPTY && held <= IT_SKIN_FULL) {
+        int wy;
+        BlockId w = aimedWater(wy);
+        if (w != B_AIR && held != IT_SKIN_FULL) {  // fill it
+            if (w == B_SALT_WATER || w == B_BRINE) { say("That's salt water: not worth carrying.", false); return true; }
+            PK.s[PL.sel] = Slot{(int16_t)IT_SKIN_FULL, 1};
+            sndPlay(SND_SPLASH, 0.4f, 1.2f);
+            say("You fill the waterskin: four drinks.");
+            return true;
+        }
+        if (held != IT_SKIN_EMPTY) { g_use = U_SKIN; g_useItem = held; g_useSlot = PL.sel; g_useT = 0; return true; }
+        say("The waterskin is empty: right-click water with it to fill it.", false);
+        return true;
+    }
     if (held < 0) {
         if (crouch && hit && y <= (int)std::floor(PL.pos.y) && std::fabs(x + 0.5 - PL.pos.x) < 2.5 && std::fabs(z + 0.5 - PL.pos.z) < 2.5) {
             extern bool trySleep(bool forced);
@@ -168,11 +188,15 @@ static void updateUse(float dt, bool held) {
     if (g_use == U_EAT) {
         if (surv::eat(g_surv, g_useItem, m, nrand())) {
             takeHeld(1);
+            if (g_useItem == IT_STEW) giveOrDrop(IT_POT, 1, PL.pos);
             sndPlay(SND_STEP_GRASS, 0.5f, 0.6f);
             if (heldItem() != g_useItem) g_use = U_NONE;
         } else g_use = U_NONE;
     } else if (g_use == U_POT) {
-        if (surv::drink(g_surv, surv::W_POT, 50, m, nrand())) { takeHeld(1); giveOrDrop(IT_POT, 1, PL.pos); sndPlay(SND_SPLASH, 0.3f, 1.4f); }
+        if (surv::drink(g_surv, g_useItem == IT_POT_BOILED ? surv::W_FRESH : surv::W_POT, 50, m, nrand())) { takeHeld(1); giveOrDrop(IT_POT, 1, PL.pos); sndPlay(SND_SPLASH, 0.3f, 1.4f); }
+        g_use = U_NONE;
+    } else if (g_use == U_SKIN) {
+        if (surv::drink(g_surv, surv::W_POT, 25, m, nrand())) { PK.s[PL.sel] = Slot{(int16_t)(g_useItem - 1), 1}; sndPlay(SND_SPLASH, 0.25f, 1.5f); }
         g_use = U_NONE;
     } else if (g_use == U_SIP) {
         int wy;
@@ -209,7 +233,7 @@ bool trySleep(bool forced) {
     } else skip = surv::DAY_LEN / 6;  // a nap: 4 world hours
     surv::sleep(g_surv, skip, 40, PL.hp, surv::maxHealth(g_surv), m);  // (the bare ground: rest to 40)
     if ((g_surv.wet > 0 || g_surv.temp < 35) && nrand() < surv::sickChance(g_surv, 0.3f)) surv::addSick(g_surv, surv::S_FEVER, m);
-    for (float t = 0; t < skip; t += 5) updateStations(std::min(5.0f, skip - t));  // (kilns and racks keep working)
+    for (float t = 0; t < skip; t += 5) { updateStations(std::min(5.0f, skip - t)); updateFires(std::min(5.0f, skip - t)); }  // (kilns, racks and fires keep working)
     g_time += skip;
     g_tod = std::fmod(g_tod + skip / surv::DAY_LEN, 1.0f);
     g_sleepFade = 3.0f;

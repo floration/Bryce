@@ -69,6 +69,22 @@ bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz);
 extern float g_breakProg;
 extern int g_breakX, g_breakY, g_breakZ;
 void killPlayer(const char* why);
+// ---------------- campfire.cpp ----------------
+constexpr int FIRE_LANES = 3;
+struct Fire { float burn = 0, rainT = 0; Slot fuel; Slot lane[FIRE_LANES], out[FIRE_LANES]; float prog[FIRE_LANES] = {}; };
+extern std::unordered_map<int64_t, Fire> g_fires;
+float fireFuel(int item);
+int cookedOf(int item);
+float cookTime(int item);
+bool fireLight(int64_t k);
+bool fireUse(int x, int y, int z);   // RMB with flint, fuel or food on it (false: open its screen)
+void fireGone(int64_t k, dv3 c);
+void fireShiftClick(Slot& sl);
+void updateFires(float dt);
+const char* stewBlocked(int64_t k);
+void makeStew(int64_t k);
+void firesSave(FILE* f);
+bool firesLoad(FILE* f);
 // ---------------- needs.cpp (the survival needs in the world; rules in survival.cpp) ----------------
 extern surv::State g_surv;
 extern surv::Effects g_fx;       // this frame: slower walking/work, the view's wobble, health's cap

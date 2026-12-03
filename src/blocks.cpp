@@ -520,6 +520,8 @@ BlockDef BLOCKS[BLOCK_MAX] = {
     {"Date palm sprout", SH_CROSS, TX_DATE_PALM_SAPLING, TX_DATE_PALM_SAPLING, TX_DATE_PALM_SAPLING, 0.1f, TOOL_NONE, TOOL_NONE, blockItem(B_DATE_PALM_SAPLING), 1, true},
     {"Bristlecone sapling", SH_CROSS, TX_BRISTLECONE_SAPLING, TX_BRISTLECONE_SAPLING, TX_BRISTLECONE_SAPLING, 0.1f, TOOL_NONE, TOOL_NONE, blockItem(B_BRISTLECONE_SAPLING), 1, true},
     {"Ebony sapling", SH_CROSS, TX_EBONY_SAPLING, TX_EBONY_SAPLING, TX_EBONY_SAPLING, 0.1f, TOOL_NONE, TOOL_NONE, blockItem(B_EBONY_SAPLING), 1, true},
+    {"Campfire", SH_MODEL, TX_COBBLE, TX_COBBLE, TX_COBBLE, 1.0f, TOOL_NONE, TOOL_NONE, blockItem(B_CAMPFIRE), 1, false},
+    {"Burning campfire", SH_MODEL, TX_COBBLE, TX_COBBLE, TX_COBBLE, 1.0f, TOOL_NONE, TOOL_NONE, blockItem(B_CAMPFIRE), 1, false},
 };
 // The built blocks past B_COUNT (build.h): filled before anything else runs.
 static const bool s_builtFilled = (buildFillBlocks(), true);
@@ -531,7 +533,9 @@ static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "C
                                   "Large bone", "Scales", "Guts", "Fat", "Sinew",
                                   "White meat", "Dark meat", "Organ meat",
                                   "Horn", "Antler", "Wool", "Whale oil", "Mandible", "Stinger", "Insect wing", "Formic acid", "Grubs", "Red dye", "Shellac"};
-static const char* MAT2_NAMES[] = {"Fur pelt", "Blubber", "Turtle shell", "Fish oil", "Berries", "Lodestone compass", "Map"};
+static const char* MAT2_NAMES[] = {"Fur pelt", "Blubber", "Turtle shell", "Fish oil", "Berries", "Lodestone compass", "Map",
+                                   "Cooked red meat", "Cooked fowl", "Cooked organ meat", "Cooked fish", "Roast grubs", "Roast vegetables", "Cooked beans", "Parched grain", "Cooked mushrooms",
+                                   "Pot of stew", "Pot of boiled water", "Waterskin (empty)", "Waterskin (1/4)", "Waterskin (2/4)", "Waterskin (3/4)", "Waterskin (full)"};
 static_assert(IT_LAST_MATERIAL <= IT_KNIFE, "materials run into the tools");
 static_assert(sizeof(MAT_NAMES) / sizeof(*MAT_NAMES) == IT_LAST_MATERIAL - IT_STICK && sizeof(MAT2_NAMES) / sizeof(*MAT2_NAMES) == IT_LAST_MATERIAL2 - IT_MAT2, "item names");
 static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick"};
@@ -561,7 +565,9 @@ const char* itemName(int id) {
 
 int stackMax(int id) {
     if (id == IT_WORKBENCH || id == IT_DOOR) return 16;
-    if (isDocItem(id) || isToolItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP) return 1;
+    if (isDocItem(id) || isToolItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
+    if (id == IT_STEW || id == IT_POT_BOILED) return 4;
+    if (id == blockItem(B_CAMPFIRE)) return 4;
     if (id == IT_POT_WET || id == IT_POT_LEATHER || id == IT_POT_DRY || id == IT_POT) return 8;
     if (id == IT_POT_WATER) return 4;
     if (id >= B_STUDY && id <= B_PINBOARD) return 4;
@@ -581,7 +587,7 @@ BlockId itemBlock(int id) {
     case B_GOLD_GRAVEL: case B_GOLD_ORE: case B_SILVER_ORE: case B_PENTLANDITE: case B_LATERITE: case B_SCHEELITE: case B_WOLFRAMITE: case B_BAUXITE: case B_MAGNESITE: case B_CHROMITE: case B_MANGANESE: case B_MOLYBDENITE: case B_SPODUMENE: case B_BASTNASITE: case B_PYROCHLORE: case B_MONAZITE_SAND: case B_REE_CLAY: case B_ILMENITE_SAND: case B_RUTILE: case B_URANINITE: case B_KAOLIN: case B_MICA: case B_DOLOSTONE: case B_SILICA_SAND: case B_FELDSPAR: case B_GARNET: case B_GRAPHITE: case B_HALITE: case B_BORAX: case B_PHOSPHORITE: case B_FLUORITE: case B_GYPSUM: case B_TRONA: case B_POTASH: case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: case B_CLEAR_QUARTZ: case B_SERPENTINITE: case B_CARBONATITE: case B_SCHIST: case B_GNEISS: case B_MARBLE: case B_GABBRO: case B_MOSS: case B_MYCELIUM: case B_GLOW_MOSS: case B_LICHEN: case B_BLUE_ICE: case B_PERMAFROST: case B_AMETHYST: case B_CALCITE: case B_CRYSTAL_SHARD: case B_DRIPSTONE: case B_FOSSIL: case B_RESIN: case B_BLIGHT: case B_CACTUS: case B_SEAGRASS_BED: case B_CORAL_RED: case B_CORAL_YELLOW:
     case B_PAHOEHOE: case B_AA: case B_COLUMN_BASALT: case B_PILLOW_BASALT: case B_PUMICE: case B_PETRIFIED_WOOD: case B_FULGURITE: case B_IMPACT_GLASS: case B_SELENITE: case B_NODULES: case B_HORNFELS: case B_SAPROLITE: case B_RED_SANDSTONE: case B_SEPTARIAN: case B_REACTOR_ORE:
     case B_LOAM: case B_SILT: case B_CLAY_SOIL: case B_SHALE: case B_CONGLOMERATE: case B_QUARTZITE: case B_SCREE: case B_REGOLITH: case B_SHELLS:
-    case B_FOSSIL_BONE: case B_IVORY: case B_AMMONITE: case B_AMBER: case B_METEORITE: case B_GLOW_JAR: case B_CANDLE:
+    case B_FOSSIL_BONE: case B_IVORY: case B_AMMONITE: case B_AMBER: case B_METEORITE: case B_GLOW_JAR: case B_CANDLE: case B_CAMPFIRE:
     case B_TRAVERTINE: case B_TUFF:  // (building stones, v79)
         return (BlockId)itemBlockId(id);
     default: return B_AIR;

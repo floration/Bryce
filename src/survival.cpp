@@ -360,9 +360,30 @@ static const Food F_DEATH_CAP    { 4,   0,     0,   0,  0,   0,  S_MUSH_SEVERE, 
 static const Food F_EGG          {15,   0,     0,  15,  0,   2,  S_FOOD_POISON, 0.10f, false};
 static const Food F_SEAFOOD      {12,   0,     0,  12,  0,   5,  S_FOOD_POISON, 0.15f, false};
 static const Food F_DROP_FOOD    {15,   0,     0,  12,  0,   2,  S_FOOD_POISON, 0.10f, false};
+// cooked on the campfire (the design's food table)
+static const Food F_RED_COOKED   {35,   0,     0,  20,  0,   3,  0, 0, false};
+static const Food F_FOWL_COOKED  {30,   0,     0,  20,  0,   3,  0, 0, false};
+static const Food F_ORGAN_COOKED {20,   0,     0,  15, 10,   3,  0, 0, false};
+static const Food F_FISH_COOKED  {25,   0,     0,  20,  0,   4,  0, 0, false};
+static const Food F_GRUB_ROAST   {10,   0,     0,  10,  0,   1,  0, 0, false};
+static const Food F_ROAST_VEG    {20,   0,    20,   0,  0,   0,  0, 0, false};
+static const Food F_BEANS_COOKED {15,   0,    10,  10,  0,   0,  0, 0, false};
+static const Food F_GRAIN_PARCH  {12,  -2,    15,   0,  0,   0,  0, 0, false};
+static const Food F_MUSH_COOKED  {10,   0,     0,   0, 15,   0,  0, 0, false};
+static const Food F_STEW         {50,  30,    15,  15, 15,   4,  0, 0, false};
 
 const Food* foodOf(int item) {
     switch (item) {
+    case IT_COOKED_MEAT: return &F_RED_COOKED;
+    case IT_COOKED_FOWL: return &F_FOWL_COOKED;
+    case IT_COOKED_ORGAN: return &F_ORGAN_COOKED;
+    case IT_COOKED_FISH: return &F_FISH_COOKED;
+    case IT_ROAST_GRUBS: return &F_GRUB_ROAST;
+    case IT_ROAST_ROOTS: return &F_ROAST_VEG;
+    case IT_COOKED_BEANS: return &F_BEANS_COOKED;
+    case IT_PARCHED_GRAIN: return &F_GRAIN_PARCH;
+    case IT_COOKED_MUSHROOMS: return &F_MUSH_COOKED;
+    case IT_STEW: return &F_STEW;
     case IT_RAW_MEAT: return &F_RED_RAW;
     case IT_WHITE_MEAT: case IT_DARK_MEAT: return &F_WHITE_RAW;
     case IT_ORGAN_MEAT: return &F_ORGAN_RAW;
