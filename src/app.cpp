@@ -127,11 +127,10 @@ static void loadSettings() {
         int v;
         if (sscanf(line, "view_chunks = %d", &v) == 1) g_viewChunks = std::max(4, std::min(32, v));
         if (sscanf(line, "vsync = %d", &v) == 1) R.vsync = v != 0;
-        // (spectator is not kept: every start and every new world is on foot; F6 flies)
+        if (sscanf(line, "spectator = %d", &v) == 1) g_spectator = v != 0;
         float fv;
         if (sscanf(line, "fov = %f", &fv) == 1) g_fov = clampf(fv, 50, 130);
         if (sscanf(line, "sensitivity = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
-        if (sscanf(line, "volume = %f", &fv) == 1) g_volume = clampf(fv, 0, 1);
         // keys from the earlier Bryce settings file
         if (sscanf(line, "sens = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
     }
@@ -140,7 +139,7 @@ static void loadSettings() {
 static void saveSettings() {
     FILE* f = fopen((g_dir + "settings.ini").c_str(), "w");
     if (!f) return;
-    fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nvolume = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_volume);
+    fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nspectator = %d\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_spectator ? 1 : 0);
     fclose(f);
 }
 
@@ -204,6 +203,26 @@ static void smokeSelfTest() {
 
 // ---------------- the frame ----------------
 static double g_prof[7], g_profRender, g_gpu[7];
+struct FrameSample { float total, sim, mesh, scene, render, fence; };
+static std::vector<FrameSample> g_frameLog;  // (smoke runs: every measured frame, for percentiles and hitches)
+static void logFrameStats() {
+    if (g_frameLog.empty()) return;
+    std::vector<float> t;
+    for (auto& f : g_frameLog) t.push_back(f.total);
+    std::sort(t.begin(), t.end());
+    auto pct = [&](double p) { return t[std::min(t.size() - 1, (size_t)(p * (t.size() - 1) + 0.5))]; };
+    double sum = 0; for (float v : t) sum += v;
+    float med = pct(0.5);
+    int h33 = 0, h50 = 0, h2x = 0;
+    for (float v : t) { h33 += v > 33.3f; h50 += v > 50.0f; h2x += v > 2 * med; }
+    logf("frame time ms: avg %.2f  p50 %.2f  p90 %.2f  p99 %.2f  p99.9 %.2f  max %.2f   1%% low fps %.1f\n",
+         sum / t.size(), med, pct(0.9), pct(0.99), pct(0.999), t.back(), 1000.0 / pct(0.99));
+    logf("hitches: %d frames > 2x median, %d > 33 ms, %d > 50 ms (of %zu)\n", h2x, h33, h50, t.size());
+    std::vector<FrameSample> w = g_frameLog;
+    std::sort(w.begin(), w.end(), [](const FrameSample& a, const FrameSample& b) { return a.total > b.total; });
+    for (size_t i = 0; i < std::min<size_t>(8, w.size()); i++)
+        logf("  worst %zu: %.1f ms = sim %.1f  mesh %.1f  scene %.1f  render %.1f (fence %.1f)\n", i + 1, w[i].total, w[i].sim, w[i].mesh, w[i].scene, w[i].render, w[i].fence);
+}
 static size_t g_slotsDrawn;
 static void frame(float dt) {
     // camera
@@ -256,11 +275,9 @@ static void frame(float dt) {
         U.fogCol = fc;
     }
     float daylight = (0.2f + 0.8f * (1.0f - night)) * (1.0f - 0.25f * g_overcast);
-    float fogD = under ? (eyeB == B_WATER || isWaterLike(eyeB) ? 0.08f : 0.6f) : 0.00009f * (1.0f + 12.0f * g_rain);
-    if (!under && !g_xray && !g_caveView) weatherFrame(U, fogD, daylight);  // fog, dust, blizzards, lightning (weather.cpp)
     U.lightInfo = {0, 1, daylight, g_xray || g_caveView ? 1.0f : g_spectator ? 0.55f : 0.0f};  // w: the spectator sees in the dark
     U.shadow = {0, 1, 1, 0};
-    U.params = {(float)g_time, fogD, (float)R.width, (float)R.height};
+    U.params = {(float)g_time, under ? (eyeB == B_WATER || isWaterLike(eyeB) ? 0.08f : 0.6f) : 0.00009f * (1.0f + 12.0f * g_rain), (float)R.width, (float)R.height};
     // scene
     DL.clear();
     static std::vector<TDraw> slots, cutSlots, lods;
@@ -271,7 +288,6 @@ static void frame(float dt) {
         collectChunkSlots(slots, cutSlots);
         if (distantVisible()) lodSlots(lods, U.vpFar);
         drawModels();
-        drawWeather();
     }
     drawUI(dt);
     static std::vector<TDraw> none;
@@ -354,12 +370,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 80; g_weatherForce = 0; }  // shots compare across builds: standard view, FOV 80 (120 bends the edges), clear weather
     if (const char* t = strstr(cmdLine, "-view ")) g_viewChunks = std::max(4, std::min(32, atoi(t + 6)));  // (shots: a nearer view to load faster)
     if (g_smoke) { R.vsync = false; g_spectator = false; }
+    float benchFly = 0;  // -fly N (with -smoke): fly straight at N blocks a second over the land (streaming benchmark)
+    if (const char* t = strstr(cmdLine, "-fly ")) benchFly = (float)atof(t + 5);
     if (strstr(cmdLine, "-xray")) g_spectator = g_xray = true;      // start in the ore view
     if (strstr(cmdLine, "-caveview")) g_spectator = g_caveView = true;  // start in the caves view
     if (strstr(cmdLine, "-nightvision")) g_spectator = true;        // (shots: spectator's sight in the dark)
     if (!R.init(g_hwnd, hi, validate)) return 1;
     pot::loadTuning((g_dir + "pottery.cfg").c_str());
-    if (!g_smoke) sndInit();
 
     genLiveInit(cmdLine);  // world-gen knobs (build\worldgen.ini) before the world is made
     if (g_smoke || fixture || !loadGame()) newWorld(g_smoke ? 1 : (uint32_t)GetTickCount(), fixture);
@@ -450,7 +467,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (pressed('J') && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
         if (pressed(VK_F11)) toggleFullscreen();
         if (g_wantResume) { g_wantResume = false; g_screen = SCR_NONE; }
-        if (g_wantNew) { g_wantNew = false; newWorld((uint32_t)GetTickCount(), false); g_screen = SCR_NONE; g_spectator = g_xray = g_caveView = false; }
+        if (g_wantNew) { g_wantNew = false; newWorld((uint32_t)GetTickCount(), false); g_screen = SCR_NONE; }
         if (g_wantQuit) { g_running = false; break; }
         bool menu = g_screen != SCR_NONE;
         genLiveUpdate(dt, !menu && pressed(VK_F9), !menu && pressed(VK_F10), !menu && pressed('M'), keys[VK_SHIFT], keys[VK_CONTROL]);
@@ -516,6 +533,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (shotMode) g_screen = SCR_NONE;  // (nothing may open a screen over a shot)
             if (shotMode || (g_smoke && !loaded)) {  // held still (a smoke run waits for the world to load)
                 PL.pos = shotPos; PL.vel = {0, 0, 0}; PL.air = 10;
+            } else if (g_smoke && benchFly > 0) {  // straight across the land, 24 blocks over the ground
+                PL.pitch = -0.12f;
+                PL.pos.x += std::sin(PL.yaw) * benchFly * dt; PL.pos.z -= std::cos(PL.yaw) * benchFly * dt;
+                Chunk* fc = W.chunk(fdiv((int)std::floor(PL.pos.x), CS), fdiv((int)std::floor(PL.pos.z), CS));
+                double gy = std::max(0, fc->maxTop) + 24.0;
+                PL.pos.y += (gy - PL.pos.y) * std::min(1.0f, dt * 2.0f);
+                PL.vel = {0, 0, 0}; PL.air = 10;
             } else if (g_smoke) {
                 PL.yaw += dt * 0.4f;
                 updatePlayer(dt, true, false, false, false, frameNo % 90 < 10, false, false);
@@ -527,7 +551,6 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateStations(dt);
             if (!shotMode) codexUpdate(dt);
             if (!shotMode || g_mobsInShots) updateMobs(dt);
-            if (!shotMode) updateWeather(dt);
         }
         mouseRPrev = mouseR;
         if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }
@@ -547,6 +570,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             g_prof[0] += ms(p0, p1); g_prof[1] += ms(p1, p2); g_prof[2] += ms(p2, p3) - g_profRender;
             g_prof[3] += g_profRender; g_prof[4] += R.lastFenceMs; g_prof[5] += R.lastAcquireMs; g_prof[6] += g_slotsDrawn;
             for (int i = 0; i < 7; i++) g_gpu[i] += R.gpuMs[i];
+            g_frameLog.push_back({(float)(dtd * 1000.0), (float)ms(p0, p1), (float)ms(p1, p2), (float)(ms(p2, p3) - g_profRender), (float)g_profRender, (float)R.lastFenceMs});
         }
         memcpy(keysPrev, keys, sizeof keys);
         frameNo++;
@@ -600,13 +624,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                      g_prof[0] / n, g_prof[1] / n, g_prof[2] / n, g_prof[3] / n, g_prof[4] / n, g_prof[5] / n, g_prof[6] / n);
                 logf("gpu ms: sky %.3f  sky+distant %.3f  terrain %.3f  objects %.3f  sky composite %.3f  transparent %.3f  hud %.3f\n",
                      g_gpu[0] / n, g_gpu[1] / n, g_gpu[2] / n, g_gpu[3] / n, g_gpu[4] / n, g_gpu[5] / n, g_gpu[6] / n);
+                logFrameStats();
                 (void)smokeStart;
                 break;
             }
         }
     }
     if (!g_smoke) saveGame();
-    sndShutdown();
     codexShutdown();
     lodShutdown();
     freeAllMeshes();
