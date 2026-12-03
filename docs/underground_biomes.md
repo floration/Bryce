@@ -88,3 +88,52 @@ within the 128 km square around the spawn.
 - The surface still drives the shallow layers (moss under forest, ice under glaciers). Rock and lava drive the deep
   ones.
 - Mob spawning (roadmap step 7) reads these through the cave habitat query, with danger rising by layer.
+
+## More cave types (29 now, aiming for about 58)
+
+These are cave shapes and themes, alongside the depth biomes above. They are about the cave itself: its shape,
+what lines it and how it feels.
+
+**Shapes**
+1. Cathedral cave: one huge tall chamber with a high dome
+2. Maze cave: tight, flat, endlessly branching passages (rock joints)
+3. Spiral shaft: a corkscrew pit going down
+4. Pit cave: sheer vertical shafts, ledges
+5. Fissure cave: a tall thin crack, kilometres long
+6. Sea cave: wave-cut, tidal water, at coasts
+7. Talus cave: spaces between giant fallen boulders
+8. Tube network: many small tubes like a sponge
+9. Natural bridge cave: arches over a chasm
+10. Collapse chamber: a room with a rubble mountain in the middle
+11. Skylight cave: open holes to the surface, light shafts, plants under them
+12. Stepped cave: terraces of rimstone pools going down
+
+**Linings and themes**
+13. Ice-ribbon cave: frozen waterfalls (cold, shallow)
+14. Gypsum flower cave: curling white crystal "flowers"
+15. Pearl cave: cave pearls in shallow pools
+16. Helictite cave: twisting dripstone growing sideways
+17. Bioluminescent worm cave: glowing threads hanging from the roof
+18. Mineral rainbow cave: walls banded in copper green, iron red, sulfur yellow
+19. Echo cave: huge, empty and resonant
+20. Wind cave: strong air flow, howling passages, dust
+21. Mud cave: floors of deep mud, mud stalagmites
+22. Guano cave: bat colony, deep guano (fertiliser)
+23. Ochre cave: red and yellow earth-pigment walls
+24. Hot-spring cave: steaming pools, travertine
+
+**Weird ones (rare)**
+25. Upside-down cave: stalagmites on the roof, "floor" plants hanging down
+26. Hollow-tree cave: a giant petrified trunk you walk inside
+27. Ribcage cave: a cave inside the bones of a giant fossil skeleton
+28. Mirror cave: a perfectly still lake doubling the room
+29. Floating-boulder cave: rocks hang in mid-air, as if held up by crystals
+30. Singing crystal cave: crystals that hum (a sound theme)
+31. Clockwork joints: perfectly square cubic chambers from rock joints, looks man-made
+32. Bubble cave: perfectly round spheres stacked like foam (gas bubbles in old lava)
+33. Glass cave: walls of natural glass, see-through in places
+34. Rainbow pool cave: hot pools in every colour (thermophile mats)
+35. Silent cave: sound-dampening soft rock, utterly quiet and dark
+36. Fallen-star cave: meteorite fragments glowing in a crater-shaped chamber underground
+
+That's 36 new, for about 65 cave types in all. Like everything else, each must exist within the 128 km square.
