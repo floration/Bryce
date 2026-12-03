@@ -27,7 +27,29 @@ void giveOrDrop(int item, int n, dv3 at) {
     }
 }
 void giveOrDrop(const std::vector<Slot>& items, dv3 at) {
-    for (auto& s : items) giveOrDrop(s.item, s.count, at);
+    for (auto& s : items) giveSlot(s, at);
+}
+// A slot with its wear (a used tool): into an empty pack slot, or on the ground as it is.
+void giveSlot(const Slot& s, dv3 at) {
+    if (s.item < 0 || s.count <= 0) return;
+    if (!s.wear) { giveOrDrop(s.item, s.count, at); return; }
+    for (auto& p : PK.s) if (p.item < 0) { p = s; return; }
+    Drop d{at, s.item, s.count, 0};
+    d.wear = s.wear;
+    g_drops.push_back(d);
+    say(std::string("Your pack is full: ") + itemLabel(s.item) + " left on the ground.", false);
+}
+// Wear the held tool by one use; it breaks at the end of its life.
+void wearHeld(int n) {
+    Slot& s = PK.s[PL.sel];
+    if (!isToolItem(s.item) || g_spectator) return;
+    s.wear = (uint16_t)(s.wear + n);
+    int life = toolLife(s.item);
+    if (s.wear >= life) {
+        say(std::string("Your ") + itemName(s.item) + " breaks.", false);
+        sndPlay(SND_PLACE, 0.8f, 0.5f);
+        s = Slot{};
+    } else if (s.wear == life - life / 10) say(std::string("Your ") + itemName(s.item) + " is nearly worn out.", false);
 }
 
 // ---------------- movement ----------------
@@ -251,7 +273,9 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
                 if (lmb && atkCd <= 0 && !g_spectator) {
                     int t = toolKind(heldItem());
                     float dmg = t == TOOL_AXE ? 9 : t == TOOL_HAMMER ? 8 : t == TOOL_KNIFE ? 7 : t == TOOL_DIGGER ? 5 : 3;
+                    if (t != TOOL_NONE) dmg += 3 * (toolTier(heldItem()) - 1);  // (metal strikes harder)
                     hitMob(mi, dmg, g_fwd);
+                    wearHeld(1);
                     atkCd = 0.45f / std::max(0.3f, g_fx.workMul);  // (very hungry, cramping or tired: slower swings)
                 }
                 g_breakProg = 0;
@@ -268,8 +292,23 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
         if (hard >= 0) {
             hard += depthHardness(b, x, y, z);  // (deep rock is harder)
             g_actWork = true;
-            g_breakProg += dt * toolSpeed(heldItem(), b) * g_fx.workMul / std::max(0.05f, hard);
-            if (g_breakProg >= 1) { codexFoundBlock(b); if (isHostRock(b) || isRock(b)) rockDust(); breakBlock(x, y, z); g_breakProg = 0; g_breakY = -999; }
+            int need = tierNeeded(b, x, y, z);
+            int have = toolKind(heldItem()) == TOOL_HAMMER ? toolTier(heldItem()) : 0;
+            if (need > 1 && have < need && !g_spectator) {  // too hard for what you hold: it won't break
+                g_breakProg = 0;
+                static float tooHardT = 0;
+                if ((tooHardT -= dt) <= 0) { tooHardT = 2.5f; say(std::string(BLOCKS[b].name) + " is too hard: it needs a " + tierName(need) + " pick or better.", false); }
+            } else {
+                g_breakProg += dt * toolSpeed(heldItem(), b) * g_fx.workMul / std::max(0.05f, hard);
+                if (g_breakProg >= 1) {
+                    codexFoundBlock(b);
+                    if (isHostRock(b) || isRock(b)) rockDust();
+                    bool used = toolSpeed(heldItem(), b) > 1 || BLOCKS[b].needs != TOOL_NONE;
+                    breakBlock(x, y, z);
+                    if (used) wearHeld(1);
+                    g_breakProg = 0; g_breakY = -999;
+                }
+            }
         }
     } else {
         g_breakProg = 0;
@@ -304,6 +343,11 @@ void updateDrops(float dt) {
         if (d.age < 1.0f || PL.hp <= 0) continue;
         dv3 c = PL.pos + v3{0, 0.9f, 0};
         if (len(d.p - c) < 1.6f) {
+            if (d.wear) {  // a used tool: it keeps its wear
+                for (auto& s : PK.s) if (s.item < 0) { s = Slot{(int16_t)d.item, (int16_t)d.count, (uint16_t)d.wear}; d.count = 0; break; }
+                if (!d.count) { g_drops.erase(g_drops.begin() + i); i--; }
+                continue;
+            }
             int left = PK.add(d.item, d.count);
             if (left < d.count) {
                 d.count = left;

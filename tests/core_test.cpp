@@ -289,6 +289,24 @@ static void testRareSights() {
 
 
 // The survival needs (survival.cpp): a normal day's cost, the sun's hours by season, difficulty, food, death.
+// v83: tool tiers, wear and the gated blocks
+static void testTools() {
+    CHECK(toolKind(IT_HAMMER) == TOOL_HAMMER && toolTier(IT_HAMMER) == 1 && toolLife(IT_HAMMER) == 120);
+    CHECK(toolKind(IT_COPPER_PICK) == TOOL_HAMMER && toolTier(IT_COPPER_PICK) == 2 && toolLife(IT_COPPER_PICK) == 250);
+    CHECK(toolKind(IT_IRON_AXE) == TOOL_AXE && toolTier(IT_IRON_AXE) == 4 && toolLife(IT_IRON_AXE) == 800);
+    CHECK(toolKind(IT_BRONZE_SHOVEL) == TOOL_DIGGER && toolKind(IT_BRONZE_KNIFE) == TOOL_KNIFE);
+    CHECK(toolTier(IT_STICK) == 0 && stackMax(IT_IRON_PICK) == 1);
+    CHECK(toolSpeed(IT_IRON_PICK, B_STONE) > toolSpeed(IT_HAMMER, B_STONE));
+    CHECK(tierNeeded(B_NATIVE_COPPER, 0, 0, 0) == 0 && tierNeeded(B_IRON_ORE, 0, 0, 0) == 2 && tierNeeded(B_RUBY, 0, 0, 0) == 3 && tierNeeded(B_PLATINUM, 0, 0, 0) == 4);
+    CHECK(tierNeeded(B_MAGNETITE, 0, 0, 0) == 0);  // (the compass needs it from the start)
+    Slot sl[3];
+    Slot worn{(int16_t)IT_AXE, 1, 40};
+    CHECK(addSlot(sl, 3, worn) == 0 && sl[0].item == IT_AXE && sl[0].wear == 40);
+    Slot cur;
+    slotClick(sl[0], cur, false);
+    CHECK(cur.item == IT_AXE && cur.wear == 40);
+}
+
 static void testSurvival() {
     using namespace surv;
     // the day: 4 minutes of sun at midwinter, 20 at midsummer; noon is clock noon; sunrise is sun time 0.25
@@ -407,6 +425,7 @@ int main() {
     testSeasonsSpawns();
     testRareSights();
     testSurvival();
+    testTools();
     testBuilding();
     printf("core tests: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;

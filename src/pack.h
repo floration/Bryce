@@ -24,3 +24,4 @@ struct Pack : pot::Inv {
 // Moving a stack into or out of another container (a station's slots).
 void slotClick(Slot& s, Slot& cursor, bool right);
 int addTo(Slot* slots, int n, int item, int count);  // returns what did not fit
+int addSlot(Slot* slots, int n, const Slot& m);      // the same for a whole slot, keeping a used tool's wear

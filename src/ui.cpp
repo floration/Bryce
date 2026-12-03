@@ -175,6 +175,9 @@ static int iconOf(int item) {
     case IT_POT_DRY: return ICON_POT_DRY; case IT_POT: return ICON_POT; case IT_POT_WATER: return ICON_POT_WATER;
     case IT_SHARDS: return ICON_SHARDS; case IT_FORMER: return ICON_FORMER; case IT_KNIFE: return ICON_KNIFE;
     case IT_AXE: return ICON_AXE; case IT_HAMMER: return ICON_HAMMER; case IT_DIGGER: return ICON_DIGGER;
+    case IT_COPPER_KNIFE: return ICON_COPPER_KNIFE; case IT_COPPER_AXE: return ICON_COPPER_AXE; case IT_COPPER_PICK: return ICON_COPPER_PICK; case IT_COPPER_SHOVEL: return ICON_COPPER_SHOVEL;
+    case IT_BRONZE_KNIFE: return ICON_BRONZE_KNIFE; case IT_BRONZE_AXE: return ICON_BRONZE_AXE; case IT_BRONZE_PICK: return ICON_BRONZE_PICK; case IT_BRONZE_SHOVEL: return ICON_BRONZE_SHOVEL;
+    case IT_IRON_KNIFE: return ICON_IRON_KNIFE; case IT_IRON_AXE: return ICON_IRON_AXE; case IT_IRON_PICK: return ICON_IRON_PICK; case IT_IRON_SHOVEL: return ICON_IRON_SHOVEL;
     case IT_STUDY: return ICON_STUDY; case IT_POTBENCH: return ICON_POTBENCH; case IT_RACK: return ICON_RACK;
     case IT_KILN: return ICON_KILN; case IT_PINBOARD: return ICON_PINBOARD;
     case IT_RAW_MEAT: return ICON_RAW_MEAT; case IT_HIDE: return ICON_HIDE; case IT_FEATHER: return ICON_FEATHER;
@@ -252,6 +255,11 @@ static void slotBox(float x, float y, float s, const Slot& sl, bool hi = false) 
     rect(x, y + 2, 2, s - 2, {0.04f, 0.03f, 0.02f, 0.55f});
     if (sl.item < 0) return;
     drawIcon(sl.item, x + s * 0.12f, y + s * 0.12f, s * 0.76f);
+    if (sl.wear > 0 && isToolItem(sl.item)) {  // what's left of a tool's life
+        float f = 1.0f - (float)sl.wear / std::max(1, toolLife(sl.item));
+        rect(x + s * 0.12f, y + s - s * 0.14f, s * 0.76f, s * 0.07f, {0.05f, 0.04f, 0.03f, 0.9f});
+        rect(x + s * 0.12f, y + s - s * 0.14f, s * 0.76f * f, s * 0.07f, f > 0.5f ? C_MOSS : f > 0.2f ? C_BRASS : C_EMBER);
+    }
     if (sl.count > 1) {
         std::string n = std::to_string(sl.count);
         float ts = s * 0.34f;
@@ -263,7 +271,10 @@ static std::string g_tip;
 static bool slotUI(float x, float y, float s, Slot& sl, bool canPut = true) {
     bool o = over(x, y, s, s);
     slotBox(x, y, s, sl, o);
-    if (o && sl.item >= 0) g_tip = itemLabel(sl.item);
+    if (o && sl.item >= 0) {
+        g_tip = itemLabel(sl.item);
+        if (isToolItem(sl.item)) g_tip += "  (" + std::to_string(toolLife(sl.item) - sl.wear) + " of " + std::to_string(toolLife(sl.item)) + " uses left)";
+    }
     if (o && (g_click || g_rclick)) {
         if (!canPut && PK.cursor.item >= 0) {
             if (sl.item >= 0 && sl.item == PK.cursor.item) {}  // can't stack into an output
@@ -520,7 +531,7 @@ static void pilePanel(float x, float y, float w, float s) {
         slotUI(x + 16 * U + (i % per) * (s + 6 * U), y + 44 * U + (i / per) * (s + 6 * U), s, st[i]);
     float by = y + 44 * U + ((st.size() + per - 1) / per) * (s + 6 * U) + 10 * U;
     if (button(x + 16 * U, by, w - 32 * U, 34 * U, "Take everything", true)) {
-        for (auto& sl : st) if (sl.item >= 0) { int left = PK.add(sl.item, sl.count); sl.count = (int16_t)left; if (!left) sl = Slot{}; }
+        for (auto& sl : st) if (sl.item >= 0) { int left = addSlot(PK.s, PACK, sl); sl.count = (int16_t)left; if (!left) sl = Slot{}; }
     }
 }
 

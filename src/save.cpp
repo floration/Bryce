@@ -31,7 +31,7 @@ bool saveGame() {
     for (auto& s : PK.s) put(f, s);
     put(f, PK.cursor);
     put(f, (uint32_t)g_drops.size());
-    for (auto& d : g_drops) { put(f, d.p); put(f, d.item); put(f, d.count); }
+    for (auto& d : g_drops) { put(f, d.p); put(f, d.item); put(f, d.count); put(f, d.wear); }
     put(f, (uint32_t)g_store.size());
     for (auto& kv : g_store) {
         put(f, kv.first); put(f, (uint32_t)kv.second.size());
@@ -68,7 +68,7 @@ bool loadGame() {
         ok = ok && get(f, n) && n < 100000;
         for (uint32_t i = 0; ok && i < n; i++) {
             Drop d{};
-            ok = getPos(f, d.p, ver) && get(f, d.item) && get(f, d.count);
+            ok = getPos(f, d.p, ver) && get(f, d.item) && get(f, d.count) && get(f, d.wear);
             g_drops.push_back(d);
         }
         ok = ok && get(f, n) && n < 1000000;

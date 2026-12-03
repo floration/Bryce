@@ -540,7 +540,11 @@ static const char* MAT2_NAMES[] = {"Fur pelt", "Blubber", "Turtle shell", "Fish 
                                    "Pot of stew", "Pot of boiled water", "Waterskin (empty)", "Waterskin (1/4)", "Waterskin (2/4)", "Waterskin (3/4)", "Waterskin (full)"};
 static_assert(IT_LAST_MATERIAL <= IT_KNIFE, "materials run into the tools");
 static_assert(sizeof(MAT_NAMES) / sizeof(*MAT_NAMES) == IT_LAST_MATERIAL - IT_STICK && sizeof(MAT2_NAMES) / sizeof(*MAT2_NAMES) == IT_LAST_MATERIAL2 - IT_MAT2, "item names");
-static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick"};
+static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick",
+                                   "Copper knife", "Copper axe", "Copper pick", "Copper shovel",
+                                   "Bronze knife", "Bronze axe", "Bronze pick", "Bronze shovel",
+                                   "Iron knife", "Iron axe", "Iron pick", "Iron shovel"};
+static_assert(sizeof(TOOL_NAMES) / sizeof(*TOOL_NAMES) == IT_LAST_TOOL - IT_KNIFE, "tool names");
 
 bool isUniqueItem(int id) { return id >= ID_UNIQUE && id < ID_UNIQUE + UNIQUE_N; }
 
@@ -598,19 +602,41 @@ BlockId itemBlock(int id) {
 }
 
 int toolKind(int id) {
-    switch (id) {
-    case IT_KNIFE: return TOOL_KNIFE;
-    case IT_AXE: return TOOL_AXE;
-    case IT_HAMMER: return TOOL_HAMMER;
-    case IT_DIGGER: return TOOL_DIGGER;
-    default: return TOOL_NONE;
+    if (!isToolItem(id)) return TOOL_NONE;
+    static const uint8_t K[4] = {TOOL_KNIFE, TOOL_AXE, TOOL_HAMMER, TOOL_DIGGER};  // (each tier: knife, axe, pick, shovel)
+    return K[(id - IT_KNIFE) % 4];
+}
+int toolTier(int id) { return isToolItem(id) ? 1 + (id - IT_KNIFE) / 4 : 0; }
+int toolLife(int id) {
+    static const int L[5] = {0, 120, 250, 450, 800};
+    return L[toolTier(id)];
+}
+const char* tierName(int t) {
+    static const char* N[5] = {"bare hands", "stone", "copper", "bronze", "iron"};
+    return N[t < 0 ? 0 : t > 4 ? 4 : t];
+}
+int tierNeeded(BlockId b, int x, int y, int z) {
+    if (b >= BLOCK_MAX) return 0;
+    if (isHostRock(b)) { static const int L[5] = {0, 2, 3, 4, 4}; return L[hardnessLayer(x, y, z)]; }
+    switch (b) {
+    case B_IRON_ORE: case B_LATERITE: case B_GOLD_ORE: case B_GOLD_GRAVEL: case B_SILVER_ORE: case B_PENTLANDITE:
+    case B_CHROMITE: case B_MANGANESE: case B_ILMENITE_SAND: case B_RUTILE: case B_BAUXITE: case B_COBALTITE: case B_CINNABAR: case B_STIBNITE: return 2;
+    case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_GARNET: case B_CLEAR_QUARTZ: return 3;
+    case B_SCHEELITE: case B_WOLFRAMITE: case B_PLATINUM: case B_URANINITE: case B_REACTOR_ORE: case B_BASTNASITE: case B_PYROCHLORE:
+    case B_MONAZITE_SAND: case B_REE_CLAY: case B_MOLYBDENITE: case B_SPODUMENE: return 4;
+    default: break;
     }
+    if (b >= B_GEMS_FIRST && b <= B_GEMS_LAST && b != B_GEM_GRAVEL && b != B_AGATE && b != B_JASPER) return 3;
+    return 0;
 }
 
 float toolSpeed(int id, BlockId b) {
     if (b >= BLOCK_MAX) return 1;
     int k = toolKind(id);
-    if (k != TOOL_NONE && k == BLOCKS[b].tool) return k == TOOL_AXE ? 4.5f : k == TOOL_HAMMER ? 3.0f : 3.0f;
+    if (k != TOOL_NONE && k == BLOCKS[b].tool) {
+        static const float TIER[5] = {1, 1, 1.35f, 1.7f, 2.1f};  // (higher tiers break faster)
+        return (k == TOOL_AXE ? 4.5f : 3.0f) * TIER[toolTier(id)];
+    }
     return 1;
 }
 

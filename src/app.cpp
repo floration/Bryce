@@ -518,8 +518,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
             if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you
                 int it = heldItem();
+                int wr = PK.s[PL.sel].wear;
                 takeHeld(1);
-                g_drops.push_back({g_eye + g_fwd * 1.2f, it, 1, -0.5f});
+                Drop d{g_eye + g_fwd * 1.2f, it, 1, -0.5f};
+                d.wear = wr;
+                g_drops.push_back(d);
             }
         }
         wheel = 0;

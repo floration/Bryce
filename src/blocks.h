@@ -238,7 +238,12 @@ enum Item : int {
     IT_WHITE_MEAT, IT_DARK_MEAT, IT_ORGAN_MEAT,
     IT_HORN, IT_ANTLER, IT_WOOL, IT_WHALE_OIL, IT_MANDIBLE, IT_STINGER, IT_WING, IT_FORMIC_ACID, IT_GRUB, IT_RED_DYE, IT_SHELLAC,
     IT_LAST_MATERIAL,  // (= 300: the tools start here, so further materials go in the second run below)
-    IT_KNIFE = 300, IT_AXE, IT_HAMMER, IT_DIGGER, IT_LAST_TOOL,
+    IT_KNIFE = 300, IT_AXE, IT_HAMMER, IT_DIGGER,
+    // (v83: metal tools; the stone hammer is the stone-tier pick, the digging stick the first shovel)
+    IT_COPPER_KNIFE, IT_COPPER_AXE, IT_COPPER_PICK, IT_COPPER_SHOVEL,
+    IT_BRONZE_KNIFE, IT_BRONZE_AXE, IT_BRONZE_PICK, IT_BRONZE_SHOVEL,
+    IT_IRON_KNIFE, IT_IRON_AXE, IT_IRON_PICK, IT_IRON_SHOVEL,
+    IT_LAST_TOOL,
     IT_MAT2 = 320, IT_FUR_PELT = IT_MAT2, IT_BLUBBER, IT_TURTLE_SHELL, IT_FISH_OIL,
     IT_BERRIES, IT_COMPASS, IT_MAP,  // (v78: wild berries to eat; the compass and map fill the HUD band's middle)
     // (v80: cooked on the campfire, carried water)
@@ -261,5 +266,12 @@ const char* itemName(int id);  // documents: "Written document" (the game names 
 int stackMax(int id);
 BlockId itemBlock(int id);     // block placed by this item, B_AIR if none
 int toolKind(int id);          // ToolKind of a tool item
+// Tool tiers (v83): 0 the bare hand, 1 stone, 2 copper, 3 bronze, 4 iron. Each use wears a tool; at toolLife it breaks.
+int toolTier(int id);
+int toolLife(int id);
+const char* tierName(int tier);
+// The pick tier a block needs before it will break at all (0: anything breaks it). Deep rock layers and the
+// harder ores are gated: copper for iron ores, gold and the second rock layer, bronze for gems, iron for the deep rare ores.
+int tierNeeded(BlockId b, int x, int y, int z);
 float toolSpeed(int id, BlockId block);  // break speed multiplier with this item in hand (1 = bare hand)
 bool canHarvest(int id, BlockId block);  // whether breaking it with this in hand gives its drop

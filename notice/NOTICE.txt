@@ -525,3 +525,15 @@ v82: bedrolls, beds and your respawn point
 - A full night in a bed or bedroll makes it your respawn point. When you die, you wake there, not at the riverbank. If the bed is broken, you're back to the riverbank until you sleep a night in another.
 - You can't sleep in a bed under the open sky while it rains. With a map, your bed shows as a pin on the compass strip.
 Playtest: make a bedroll on the first day, put it in a hut by a campfire, sleep a night, then die on purpose and check that you wake in it. Break it and die again to check you're back at the riverbank.
+
+v83: tool tiers and wear
+- Tools wear out. Every block a tool is meant for, and every strike on a creature, uses it once. Stone tools last 120 uses, copper 250, bronze 450, iron 800. A bar under the icon shows what's left, and the tooltip in the pack gives the count. You get a warning when it's nearly worn out. When it breaks, it's gone, so make a spare.
+- Tiers: stone, copper, bronze, iron. Higher tiers break their blocks faster and strike harder. The stone hammer is the stone pick, and the digging stick is the first shovel.
+- Some blocks now need a better pick before they break at all:
+  - Copper pick: iron ore, laterite, gold, silver and the like, plus the second deep rock layer (about 680 blocks down).
+  - Bronze pick: gems, kimberlite and the third layer.
+  - Iron pick: the deep rare ores (tungsten, platinum, uranium, rare earths) and the deepest layers.
+- Native copper, malachite, tin, coal, galena, bog iron and magnetite all still break with stone.
+- The copper, bronze and iron tools already exist as items, but there's no way to make them yet. They come with the smelter and anvil in the next build.
+- Dropping a worn tool (Q) or leaving it in a pile keeps its wear.
+Playtest: chop and mine with stone tools until one breaks, watch the bar go down, then try to mine iron ore with the stone hammer.

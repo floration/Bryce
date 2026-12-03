@@ -19,6 +19,13 @@ int addTo(Slot* sl, int n, int item, int count) {
     return count;
 }
 
+int addSlot(Slot* sl, int n, const Slot& m) {
+    if (m.item < 0 || m.count <= 0) return 0;
+    if (!m.wear) return addTo(sl, n, m.item, m.count);
+    for (int i = 0; i < n; i++) if (sl[i].item < 0) { sl[i] = m; return 0; }
+    return m.count;
+}
+
 int Pack::count(int item) {
     int c = 0;
     for (auto& x : s) if (x.item == item) c += x.count;
@@ -57,14 +64,14 @@ void slotClick(Slot& s, Slot& c, bool right) {
     if (c.item < 0) {
         if (s.item < 0) return;
         int k = right ? (s.count + 1) / 2 : s.count;
-        c = Slot{s.item, (int16_t)k};
+        c = Slot{s.item, (int16_t)k, s.wear};
         s.count -= k;
         if (!s.count) s = Slot{};
         return;
     }
     if (s.item < 0) {
         int k = right ? 1 : c.count;
-        s = Slot{c.item, (int16_t)k};
+        s = Slot{c.item, (int16_t)k, c.wear};
         c.count -= k;
         if (!c.count) c = Slot{};
         return;
@@ -87,9 +94,9 @@ void Pack::quickMove(int i) {
     if (i < 0 || i >= PACK || s[i].item < 0) return;
     Slot m = s[i];
     s[i] = Slot{};
-    int left = i < HOTBAR ? addTo(s + HOTBAR, PACK - HOTBAR, m.item, m.count) : addTo(s, HOTBAR, m.item, m.count);
+    int left = i < HOTBAR ? addSlot(s + HOTBAR, PACK - HOTBAR, m) : addSlot(s, HOTBAR, m);
     if (left) {  // whatever didn't fit goes back where it was
-        if (s[i].item < 0) s[i] = Slot{m.item, (int16_t)left};
+        if (s[i].item < 0) s[i] = Slot{m.item, (int16_t)left, m.wear};
         else addTo(s, PACK, m.item, left);
     }
 }

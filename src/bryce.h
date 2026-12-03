@@ -24,7 +24,7 @@ struct Player {
 };
 
 // Items lying in the world (a full pack spills here; picked up by walking over them).
-struct Drop { dv3 p; int item, count; float age; };
+struct Drop { dv3 p; int item, count; float age; int wear = 0; };
 
 // ---------------- globals ----------------
 extern Renderer R;
@@ -84,6 +84,9 @@ void updateFires(float dt);
 const char* stewBlocked(int64_t k);
 void makeStew(int64_t k);
 void firesSave(FILE* f);
+// play.cpp: used tools
+void giveSlot(const Slot& s, dv3 at);
+void wearHeld(int n);
 // needs.cpp: beds and your respawn point
 extern bool g_hasBed;
 extern int g_bedPos[3];

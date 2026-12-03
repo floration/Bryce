@@ -150,7 +150,7 @@ void stationShiftClick(Slot& sl) {
         }
     } else if (g_openBlock == B_STUDY || g_openBlock == B_PILE) {
         auto& st = g_store[g_openKey];
-        int left = addTo(st.data(), (int)st.size(), sl.item, sl.count);
+        int left = addSlot(st.data(), (int)st.size(), sl);
         sl.count = (int16_t)left;
     }
     if (sl.count <= 0) sl = Slot{};
