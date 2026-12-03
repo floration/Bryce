@@ -517,3 +517,11 @@ v81: stations are made at the workbench
 - The pack (E) now only makes simple things by hand: cordage, stone tools, planks and sticks, paper, the notebook, torches, thatch, candles, the campfire, the waterskin, compass and map, and the workbench itself.
 - The study table, potter's bench, drying rack, rough kiln, pot former, pin board, wattle and daub, glow jar and rendering blubber now need a workbench. Right click the workbench: the "Make" tab has these plus doors and ladders; "Cut and dress" has the slabs, stairs, walls, fences and stone bricks from v79.
 Playtest: start a new world, check the pack only shows hand recipes, then make a workbench and build the kiln from it.
+
+v82: bedrolls, beds and your respawn point
+- Bedroll (pack recipe: 2 hides + 4 plant fibre, or 1 fur pelt + 4 fibre). Place it and right click it to sleep: until morning at night, or a 4-hour nap by day once you're tired (rest below 30).
+- Bed (workbench: 4 planks, 4 sticks and a bedroll, with an axe). It works the same way and rests you a little better when it's cold or in the open.
+- How rested you wake depends on where you sleep. Under a roof and warm (a campfire nearby or a closed room) you wake fully rested (100). Under a roof but cold gives 85 (90 in a bed). In the open you get 60 (65 in a bed). The bare ground still gives 40. Sleeping in a bed under a roof also keeps the chill off when you go to bed wet or cold.
+- A full night in a bed or bedroll makes it your respawn point. When you die, you wake there, not at the riverbank. If the bed is broken, you're back to the riverbank until you sleep a night in another.
+- You can't sleep in a bed under the open sky while it rains. With a map, your bed shows as a pin on the compass strip.
+Playtest: make a bedroll on the first day, put it in a hut by a campfire, sleep a night, then die on purpose and check that you wake in it. Break it and die again to check you're back at the riverbank.

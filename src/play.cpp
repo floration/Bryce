@@ -321,13 +321,19 @@ void killPlayer(const char* why) {
     g_deathPos = PL.pos;
     g_hasDeathPos = true;
     g_screen = SCR_NONE;
-    PL.pos = W.gen.spawnPoint();
+    bool bed = g_hasBed, hadBed = g_hasBed;
+    if (bed) {  // your bed, if it still stands (its chunk may need loading first)
+        W.chunk(fdiv(g_bedPos[0], CS), fdiv(g_bedPos[2], CS), true);
+        bed = isBed(W.get(g_bedPos[0], g_bedPos[1], g_bedPos[2]));
+        if (!bed) g_hasBed = false;
+    }
+    PL.pos = bed ? dv3{g_bedPos[0] + 0.5, g_bedPos[1] + 1.0, g_bedPos[2] + 0.5} : W.gen.spawnPoint();
     PL.vel = {0, 0, 0};
     PL.fallFrom = PL.pos.y;
     surv::died(g_surv);  // needs carry over; weakened for a day (survival.cpp)
     PL.hp = surv::maxHealth(g_surv);
     PL.air = 10;
-    say("You wake on the riverbank where you started.");
+    say(bed ? "You wake in your bed." : hadBed ? "Your bed is gone. You wake on the riverbank where you started." : "You wake on the riverbank where you started.");
     if (g_surv.weakT > 0) say(g_surv.weak > 1 ? "You are weaker still. Rest, eat and drink well." : "You are weakened for a day: less health, and it won't come back on its own.", false);
 }
 
@@ -345,6 +351,7 @@ void newWorld(uint32_t seed, bool fixture) {
         g_surv = surv::State{};
         g_surv.diff = d;
         g_hasDeathPos = false;
+        g_hasBed = false;
     }
     PL = Player{};
     PL.pos = W.gen.spawnPoint();

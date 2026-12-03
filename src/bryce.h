@@ -84,6 +84,11 @@ void updateFires(float dt);
 const char* stewBlocked(int64_t k);
 void makeStew(int64_t k);
 void firesSave(FILE* f);
+// needs.cpp: beds and your respawn point
+extern bool g_hasBed;
+extern int g_bedPos[3];
+bool sleepInBed(int x, int y, int z);
+void bedGone(int x, int y, int z);
 bool firesLoad(FILE* f);
 // ---------------- needs.cpp (the survival needs in the world; rules in survival.cpp) ----------------
 extern surv::State g_surv;

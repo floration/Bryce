@@ -890,6 +890,19 @@ static void stationModel(int x, int y, int z, BlockId b) {
         }
         break;
     }
+    case B_BEDROLL:  // a hide mat rolled out, a pillow roll at the head (towards -z)
+        B(0.1f, 0, 0.05f, 0.9f, 0.08f, 0.95f, {0.55f, 0.4f, 0.27f}, -1);
+        B(0.12f, 0.08f, 0.3f, 0.88f, 0.14f, 0.93f, {0.45f, 0.32f, 0.2f}, -1);  // the top flap
+        B(0.15f, 0.08f, 0.07f, 0.85f, 0.2f, 0.25f, {0.72f, 0.62f, 0.45f}, -1);  // the rolled pillow
+        break;
+    case B_BED:  // a wooden frame on four legs, a stuffed mattress and a blanket
+        for (float lx : {0.05f, 0.85f}) for (float lz : {0.02f, 0.88f}) B(lx, 0, lz, lx + 0.1f, 0.3f, lz + 0.1f, W1, TX_LOG_SIDE);
+        B(0.04f, 0.22f, 0.0f, 0.96f, 0.32f, 1.0f, W1, TX_PLANKS);
+        B(0.04f, 0.32f, 0.0f, 0.96f, 0.6f, 0.08f, W1, TX_PLANKS);  // headboard
+        B(0.07f, 0.32f, 0.08f, 0.93f, 0.44f, 0.98f, {0.82f, 0.76f, 0.6f}, -1);  // mattress
+        B(0.06f, 0.44f, 0.36f, 0.94f, 0.47f, 0.99f, {0.55f, 0.22f, 0.18f}, -1);  // blanket
+        B(0.2f, 0.44f, 0.1f, 0.8f, 0.52f, 0.3f, {0.92f, 0.9f, 0.84f}, -1);  // pillow
+        break;
     case B_CAMPFIRE: case B_CAMPFIRE_LIT: {
         bool lit = b == B_CAMPFIRE_LIT;
         for (int i = 0; i < 8; i++) {  // a ring of stones

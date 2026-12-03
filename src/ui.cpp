@@ -196,6 +196,7 @@ static int iconOf(int item) {
     case IT_SKIN_EMPTY: return ICON_SKIN_EMPTY; case IT_SKIN_1: return ICON_SKIN_1; case IT_SKIN_2: return ICON_SKIN_2;
     case IT_SKIN_3: return ICON_SKIN_3; case IT_SKIN_FULL: return ICON_SKIN_FULL;
     case blockItem(B_CAMPFIRE): return ICON_CAMPFIRE;
+    case blockItem(B_BEDROLL): return ICON_BEDROLL; case blockItem(B_BED): return ICON_BED;
     }
     if (isDocItem(item)) {
         pot::Doc* d = docOfItem(item);
@@ -750,7 +751,8 @@ static float statusBand(float W_, float H_, float dt) {
         if (map) {
             struct Pin { const char* name; dv3 p; v4 c; bool on; };
             dv3 sp = W.gen.spawnPoint();
-            Pin pins[2] = {{"start", sp, {0.62f, 0.75f, 0.47f, 1}, true}, {"your things", g_deathPos, C_HEALTH, g_hasDeathPos}};
+            dv3 bp{g_bedPos[0] + 0.5, (double)g_bedPos[1], g_bedPos[2] + 0.5};
+            Pin pins[3] = {{"start", sp, {0.62f, 0.75f, 0.47f, 1}, true}, {"your things", g_deathPos, C_HEALTH, g_hasDeathPos}, {"bed", bp, {0.85f, 0.7f, 0.45f, 1}, g_hasBed}};
             for (auto& pn : pins) {
                 if (!pn.on) continue;
                 double dx = pn.p.x - PL.pos.x, dz = pn.p.z - PL.pos.z;

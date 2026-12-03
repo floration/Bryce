@@ -59,6 +59,7 @@ void stationGone(int x, int y, int z, BlockId b) {
     int64_t k = blockKey(x, y, z);
     dv3 c = blockCentre(x, y, z);
     if (isCampfire(b)) fireGone(k, c);
+    if (isBed(b)) bedGone(x, y, z);
     if (b == B_RACK) {
         auto it = g_pot.racks.find(k);
         if (it != g_pot.racks.end()) { giveOrDrop(pot::rackDismantle(it->second), c); g_pot.racks.erase(it); }
@@ -89,6 +90,7 @@ bool stationUse(int x, int y, int z) {
     int64_t k = blockKey(x, y, z);
     int held = heldItem();
     if (isCampfire(b)) { if (!fireUse(x, y, z)) { g_fires[k]; open(k, B_CAMPFIRE); } return true; }
+    if (isBed(b)) { sleepInBed(x, y, z); return true; }
     if (b == B_RACK && pot::isGreenware(held)) {
         if (pot::rackPut(g_pot.racks[k], held)) takeHeld(1);
         else say("The rack is full.", false);
@@ -281,6 +283,9 @@ void stationHint(int x, int y, int z, BlockId b) {
         } else {
             snprintf(s, sizeof s, "Rough kiln: cooled, ready to unload (right-click)");
         }
+    } else if (isBed(b)) {
+        bool mine = g_hasBed && g_bedPos[0] == x && g_bedPos[1] == y && g_bedPos[2] == z;
+        snprintf(s, sizeof s, "%s: right-click to sleep%s", b == B_BED ? "Bed" : "Bedroll", mine ? " (you wake here)" : "");
     } else if (isCampfire(b)) {
         auto it = g_fires.find(k);
         int fuel = it == g_fires.end() || it->second.fuel.item < 0 ? 0 : it->second.fuel.count;

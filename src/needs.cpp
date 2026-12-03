@@ -215,11 +215,36 @@ static void updateUse(float dt, bool held) {
 }
 
 // ---------------- sleep ----------------
+// Where you sleep (doc: Sleep): a bed or bedroll under a roof and warm gives 100, a bedroll under a roof 85,
+// a bedroll in the open 60, the bare ground 40. A bed (frame and mattress) does a little better cold or in the open.
+bool g_hasBed = false;
+int g_bedPos[3] = {0, 0, 0};
+static int g_sleepBed = -1;  // (the bed block slept in, -1 the ground)
+static int g_bedX, g_bedY, g_bedZ;
+bool trySleep(bool forced);
+bool sleepInBed(int x, int y, int z) {
+    BlockId b = W.get(x, y, z);
+    extern float g_rain;
+    bool roof = W.skyTop(x, z) > y;
+    if (!roof && g_rain > 0.3f && !wxSnowing()) { say(b == B_BED ? "The bed is soaked: put a roof over it." : "Rain soaks the bedroll: you can't sleep in it under the open sky.", false); return false; }
+    g_sleepBed = b; g_bedX = x; g_bedY = y; g_bedZ = z;
+    bool ok = trySleep(false);
+    g_sleepBed = -1;
+    return ok;
+}
+void bedGone(int x, int y, int z) {
+    if (g_hasBed && g_bedPos[0] == x && g_bedPos[1] == y && g_bedPos[2] == z) {
+        g_hasBed = false;
+        say("That was your bed: you'll wake at the riverbank now, until you sleep a night in another.", false);
+    }
+}
 bool trySleep(bool forced) {
     bool night = g_sunT < 0.25f || g_sunT > 0.75f;
     std::vector<std::string> m;
+    bool inBed = !forced && g_sleepBed >= 0;
+    bool warm = g_place.closed || g_place.nearFire;
+    bool roof = inBed && W.skyTop(g_bedX, g_bedZ) > g_bedY;
     if (!forced) {
-        bool warm = g_place.closed || g_place.nearFire;
         if (const char* why = surv::cantSleep(g_surv, hostileNear(16), PL.inWater, warm)) { say(why, false); return false; }
         if (!night && g_surv.rest >= 30) { say("You're not tired enough to nap: sleep at night, or nap once you're tired (rest below 30).", false); return false; }
     }
@@ -231,14 +256,32 @@ bool trySleep(bool forced) {
         d -= std::floor(d);
         skip = d * surv::DAY_LEN + 8;
     } else skip = surv::DAY_LEN / 6;  // a nap: 4 world hours
-    surv::sleep(g_surv, skip, 40, PL.hp, surv::maxHealth(g_surv), m);  // (the bare ground: rest to 40)
-    if ((g_surv.wet > 0 || g_surv.temp < 35) && nrand() < surv::sickChance(g_surv, 0.3f)) surv::addSick(g_surv, surv::S_FEVER, m);
+    float restTo = 40;  // the bare ground
+    if (inBed) {
+        bool bed = g_sleepBed == B_BED;
+        restTo = roof && warm ? 100 : roof ? (bed ? 90 : 85) : (bed ? 65 : 60);
+    }
+    surv::sleep(g_surv, skip, restTo, PL.hp, surv::maxHealth(g_surv), m);
+    // a chill: sleeping wet or cold (warm bedding under a roof keeps it off; a fire or a closed room halves it)
+    if (!(inBed && roof) && (g_surv.wet > 0 || g_surv.temp < 35) && nrand() < surv::sickChance(g_surv, warm ? 0.15f : 0.3f)) surv::addSick(g_surv, surv::S_FEVER, m);
+    bool newSpawn = false;
+    if (inBed && night) {  // a full night in a bed makes it your respawn point
+        newSpawn = !(g_hasBed && g_bedPos[0] == g_bedX && g_bedPos[1] == g_bedY && g_bedPos[2] == g_bedZ);
+        g_hasBed = true;
+        g_bedPos[0] = g_bedX; g_bedPos[1] = g_bedY; g_bedPos[2] = g_bedZ;
+    }
     for (float t = 0; t < skip; t += 5) { updateStations(std::min(5.0f, skip - t)); updateFires(std::min(5.0f, skip - t)); }  // (kilns, racks and fires keep working)
     g_time += skip;
     g_tod = std::fmod(g_tod + skip / surv::DAY_LEN, 1.0f);
     g_sleepFade = 3.0f;
-    g_sleepLine = forced ? "You collapse from exhaustion and sleep where you stand." : night ? "You sleep on the bare ground until morning." : "You nap for a few hours.";
+    if (forced) g_sleepLine = "You collapse from exhaustion and sleep where you stand.";
+    else if (!night) g_sleepLine = inBed ? "You nap for a few hours in your bed." : "You nap for a few hours.";
+    else if (!inBed) g_sleepLine = "You sleep on the bare ground until morning. You wake stiff.";
+    else if (restTo >= 100) g_sleepLine = "You sleep warm and dry until morning, and wake fully rested.";
+    else if (roof) g_sleepLine = "You sleep under the roof, but the cold keeps waking you. A fire or a closed room would help.";
+    else g_sleepLine = "You sleep under the open sky until morning. A roof over the bed would rest you better.";
     say(g_sleepLine);
+    if (newSpawn) say("This is your bed now: if you die, you'll wake here.");
     flush(m, false);
     g_use = U_NONE;
     return true;
