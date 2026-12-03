@@ -8703,8 +8703,13 @@ int Gen::spawnSpecies(int x, int y, int z, float yt, float tod, SpawnOption* out
     }
     int n = 0;
     while (n < cap) {
+        // drawn by weight, not just the heaviest few, so the rarer kinds of a crowded biome still turn up
+        float tot = 0;
+        for (int i = 0; i < SPECIES_N; i++) if (w[i] > 0.005f) tot += w[i];
+        if (tot <= 0) break;
+        float r = (float)(ghash3(x + n * 7919, y, z, seed + 3911) & 0xffffff) / 16777216.0f * tot;
         int best = -1;
-        for (int i = 0; i < SPECIES_N; i++) if (w[i] > 0.02f && (best < 0 || w[i] > w[best])) best = i;
+        for (int i = 0; i < SPECIES_N; i++) if (w[i] > 0.005f) { best = i; if ((r -= w[i]) < 0) break; }
         if (best < 0) break;
         const Species& s = SPECIES[best];
         int g = s.groupLo + (int)((hs >> ((n * 5) & 31)) % (uint32_t)(s.groupHi - s.groupLo + 1));
@@ -8747,8 +8752,12 @@ int Gen::spawnCave(int x, int y, int z, float yt, float tod, SpawnOption* out, i
     }
     int n = 0;
     while (n < cap) {
+        float tot = 0;
+        for (int i = 0; i < CAVE_MOBS_N; i++) if (w[i] > 0.005f) tot += w[i];
+        if (tot <= 0) break;
+        float r = (float)(ghash3(x + n * 7919, y, z, seed + 3913) & 0xffffff) / 16777216.0f * tot;
         int best = -1;
-        for (int i = 0; i < CAVE_MOBS_N; i++) if (w[i] > 0.02f && (best < 0 || w[i] > w[best])) best = i;
+        for (int i = 0; i < CAVE_MOBS_N; i++) if (w[i] > 0.005f) { best = i; if ((r -= w[i]) < 0) break; }
         if (best < 0) break;
         const Species& s = SPECIES[CAVE_MOBS[best].species];
         int g = s.groupLo + (int)((hs >> ((n * 5) & 31)) % (uint32_t)(s.groupHi - s.groupLo + 1));

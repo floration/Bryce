@@ -375,3 +375,7 @@ v66: second pass on the hard-to-tell creatures
 - Birds: woodpecker clinging to a trunk, turkey with a blue head, wattle and big fan, chicken now white with a tall red comb and sickle tail, lyrebird lyre tail, bird of paradise plumes, hoatzin long tail.
 - Fish and cave: piranha red belly and teeth, arapaima red tail, sea cucumber tube feet, rock worm round toothed mouth, ember wyrm clawed and open-jawed, magma eel fanged with a flame fin, cave stalker bone spikes and glowing eye pits.
 Playtest: find a chicken, a bat cave and a spider and see if they read on sight.
+
+v67: rare creatures in crowded biomes now spawn
+- Each spawn used to choose only from a spot's six most common kinds. In busy places like warm seas, the rarer kinds never got a turn. It now draws by weight, so tiger sharks, makos, whale sharks, Portuguese man o' war, gila monsters and giant centipedes turn up (rarely), and the same goes for rare cave creatures.
+Playtest: swim in a warm ocean for a while and look for the bigger sharks and the purple man o' war.
