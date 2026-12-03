@@ -153,6 +153,12 @@ void codexUpdate(float dt) {
     } else s_lines.push_back("Looking at: nothing in reach");
     snprintf(t, sizeof t, "Here: Y %d, %d blocks %s the ground", py, std::abs(ground - py), py <= ground ? "under" : "over");
     s_lines.push_back(t);
+    {  // the region (named from its geology and biome), re-read every 32 blocks moved
+        static char region[96] = "";
+        static int rx = 1 << 30, rz = 1 << 30;
+        if (std::abs(px - rx) > 32 || std::abs(pz - rz) > 32) { rx = px; rz = pz; W.gen.regionName((float)px, (float)pz, region, sizeof region); }
+        s_lines.push_back(std::string("Region: ") + region);
+    }
     snprintf(t, sizeof t, "Biome above: %s", biomeDef(F.biome).name);
     s_lines.push_back(t);
     if (under) {
