@@ -3779,6 +3779,417 @@ static bool inWaterTable(const Gen& g, int x, int y, int z, float off) {
     return vnoise(x / 300.0f, z / 300.0f, g.seed + 703 + layer * 7) > 0.38f;
 }
 
+// ---------------- cave types ----------------
+// Every cave, old and new, sits in a themed region about 96x64x96 blocks (edges warped and dithered). The theme
+// is drawn by weight from what is around the region's middle: the climate and life above (shallow caves only),
+// depth, the rock, volcanism and salt. Plain caves stay the most common; infested ones are rare near the top and
+// grow more common with depth.
+static const char* const CAVE_THEME_NAMES[Gen::CT_N] = {
+    "plain", "moss grotto", "root cave", "vine cave", "glow-plant cave", "lichen cave",
+    "giant mushroom forest", "mycelium cave", "glowing fungus cave", "spore cave", "rot cave",
+    "glacier cave", "frost cave", "frozen lake cave", "sulfur cave", "dripstone cave", "salt cave", "fossil cave",
+    "shard cave", "rich cave", "barren cave", "nest", "lair", "blight", "geode", "lava tube", "water tube", "oil tube", "gas tube"};
+const char* Gen::caveThemeName(int t) { return t >= 0 && t < CT_N ? CAVE_THEME_NAMES[t] : "?"; }
+static constexpr int CTH_X = 96, CTH_Y = 64;
+static int caveThemeCell(const Gen& g, int cx, int cy, int cz) {
+    struct Slot { int x, y, z; uint32_t key; int t; bool used; };
+    static thread_local Slot cache[512];
+    Slot& sl = cache[ghash3(cx, cy, cz, 77) & 511];
+    if (sl.used && sl.x == cx && sl.y == cy && sl.z == cz && sl.key == g.key()) return sl.t;
+    float px = (cx + 0.5f) * CTH_X, py = (cy + 0.5f) * CTH_Y, pz = (cz + 0.5f) * CTH_X;
+    float h = g.height(px, pz), depth = std::max(0.0f, h - py);
+    float T, M;
+    climateAt(g, px, pz, std::max(h, (float)SEA), T, M);
+    float veg = vegAt(g, px, pz, h), fun = fungiAt(g, px, pz, h), volc = volcAt(g, px, pz), salt = saltAt(g, px, pz, h);
+    uint8_t rock = g.rockAt((int)px, (int)py, (int)pz);
+    bool carb = rock == B_LIMESTONE || rock == B_DOLOSTONE || rock == B_MARBLE, sed = carb || rock == B_SANDSTONE || rock == B_SLATE;
+    bool crys = rock == B_GRANITE || rock == B_GNEISS || rock == B_SCHIST;
+    float wet = smoothstepf(0.4f, 0.75f, M), dry = smoothstepf(0.4f, 0.2f, M), mild = smoothstepf(0.15f, 0.3f, T);
+    float shallow = smoothstepf(420, 150, depth), deepish = smoothstepf(300, 1500, depth);
+    float cold = smoothstepf(0.3f, 0.12f, T) * smoothstepf(380, 120, depth);  // (permafrost reaches a few hundred down)
+    float inf = 0.035f + 0.22f * smoothstepf(150, 2600, depth);
+    float w[Gen::CT_GEODE] = {};
+    w[Gen::CT_PLAIN] = 1.5f;
+    w[Gen::CT_MOSS] = 0.9f * wet * shallow * mild;
+    w[Gen::CT_ROOT] = 1.2f * smoothstepf(0.5f, 0.85f, veg) * smoothstepf(150, 60, depth) * mild;
+    w[Gen::CT_VINE] = 1.1f * smoothstepf(0.62f, 0.8f, T) * wet * shallow;
+    w[Gen::CT_GLOWPLANT] = 0.7f * smoothstepf(0.35f, 0.7f, M) * smoothstepf(150, 400, depth) * smoothstepf(1400, 900, depth);
+    w[Gen::CT_LICHEN] = 0.6f * std::min(1.0f, dry + smoothstepf(0.35f, 0.2f, T)) * smoothstepf(650, 250, depth);
+    w[Gen::CT_GIANT_MUSH] = 1.0f * fun * smoothstepf(200, 500, depth) * smoothstepf(2300, 1500, depth);
+    w[Gen::CT_MYCELIUM] = 0.8f * fun * smoothstepf(1300, 600, depth) + 0.08f;
+    w[Gen::CT_GLOWFUNGUS] = 0.7f * smoothstepf(0.15f, 0.6f, fun) * smoothstepf(250, 700, depth) + 0.05f;
+    w[Gen::CT_SPORE] = 0.6f * fun * smoothstepf(0.55f, 0.3f, M) + 0.04f;
+    w[Gen::CT_ROT] = 0.8f * smoothstepf(0.55f, 0.9f, veg) * wet * smoothstepf(260, 100, depth);
+    w[Gen::CT_GLACIER] = 1.6f * smoothstepf(0.2f, 0.06f, T) * smoothstepf(260, 80, depth);
+    w[Gen::CT_FROST] = 1.2f * cold;
+    w[Gen::CT_FROZEN] = 1.0f * cold * smoothstepf(0.3f, 0.6f, M);
+    w[Gen::CT_SULFUR] = 1.2f * smoothstepf(0.35f, 0.75f, volc) + 0.25f * deepish;
+    w[Gen::CT_DRIP] = 1.3f * (carb ? 1.0f : 0.12f) * smoothstepf(1600, 800, depth);
+    w[Gen::CT_SALT] = 1.4f * smoothstepf(0.35f, 0.7f, salt) + 0.06f;
+    w[Gen::CT_FOSSIL] = 0.8f * (sed ? 1.0f : 0.1f) * smoothstepf(1300, 600, depth);
+    w[Gen::CT_SHARD] = 0.2f + 0.6f * deepish + (crys ? 0.35f : 0);
+    w[Gen::CT_RICH] = 0.2f + 0.35f * deepish;
+    w[Gen::CT_BARREN] = 0.3f + 0.9f * dry * smoothstepf(0.4f, 0.6f, T) + 0.3f * deepish;
+    w[Gen::CT_NEST] = inf * (1.0f + smoothstepf(0.5f, 0.8f, T));
+    w[Gen::CT_LAIR] = inf * 0.8f;
+    w[Gen::CT_BLIGHT] = inf * 0.7f * (1 + 0.6f * deepish);
+    float tot = 0;
+    for (float& v : w) tot += (v = std::max(0.0f, v));
+    float r = rnd3(cx, cy, cz, g.seed + 2101) * tot;
+    int t = 0;
+    for (; t < Gen::CT_GEODE - 1; t++) if ((r -= w[t]) < 0) break;
+    sl = {cx, cy, cz, g.key(), t, true};
+    return t;
+}
+static int caveThemeAt(const Gen& g, int x, int y, int z) {
+    float wx = (vnoise3(x / 150.0f, y / 90.0f, z / 150.0f, g.seed + 2111) - 0.5f) * 80 + (rnd3(x, y, z, g.seed + 2114) - 0.5f) * 8;
+    float wy = (vnoise3(x / 150.0f + 7.1f, y / 90.0f, z / 150.0f, g.seed + 2112) - 0.5f) * 50 + (rnd3(x, y, z, g.seed + 2115) - 0.5f) * 6;
+    float wz = (vnoise3(x / 150.0f, y / 90.0f, z / 150.0f - 3.7f, g.seed + 2113) - 0.5f) * 80 + (rnd3(x, y, z, g.seed + 2116) - 0.5f) * 8;
+    return caveThemeCell(g, (int)std::floor((x + wx) / CTH_X), (int)std::floor((y + wy) / CTH_Y), (int)std::floor((z + wz) / CTH_X));
+}
+
+// Tubes: long winding pipes 4-8 blocks across, in some regions of the deep, each stretch one kind: lava tubes
+// (volcanic country and the depths; empty with a lava river, or still full in stretches), water tubes (flooded),
+// oil tubes (full of tar) and gas tubes (firedamp, CO2 by volcanoes, sour gas deep).
+static constexpr float TUBE_W = 0.045f;
+static void tubeNoise(const Gen& g, float x, float y, float z, float& a, float& b, float& r) {
+    a = vnoise3(x / 120.0f, y / 80.0f, z / 120.0f, g.seed + 2201);
+    b = vnoise3(x / 120.0f + 5.7f, y / 80.0f, z / 120.0f - 2.9f, g.seed + 2203);
+    r = smoothstepf(0.5f, 0.6f, vnoise3(x / 420.0f, y / 260.0f, z / 420.0f, g.seed + 2205));
+}
+struct TubeField {
+    static constexpr int NX = CS / 4 + 1, NY = SH / 4 + 1;
+    float a[NX][NY][NX], b[NX][NY][NX], r[NX][NY][NX];
+    bool any;
+    void build(const Gen& g, int x0, int y0, int z0) {
+        any = false;
+        bool reg = false;
+        for (int i = 0; i < NX; i++)
+            for (int j = 0; j < NY; j++)
+                for (int k = 0; k < NX; k++) {
+                    tubeNoise(g, (float)(x0 + i * 4), (float)(y0 + j * 4), (float)(z0 + k * 4), a[i][j][k], b[i][j][k], r[i][j][k]);
+                    reg |= r[i][j][k] > 0;
+                }
+        if (!reg) return;
+        for (int i = 0; i + 1 < NX && !any; i++)
+            for (int j = 0; j + 1 < NY && !any; j++)
+                for (int k = 0; k + 1 < NX && !any; k++) {
+                    float ul = 1, uh = -1, vl = 1, vh = -1, rm = 0;
+                    for (int c = 0; c < 8; c++) {
+                        int I = i + (c & 1), J = j + ((c >> 1) & 1), K = k + (c >> 2);
+                        float u = a[I][J][K] - 0.5f, v = b[I][J][K] - 0.5f;
+                        ul = std::min(ul, u); uh = std::max(uh, u); vl = std::min(vl, v); vh = std::max(vh, v); rm = std::max(rm, r[I][J][K]);
+                    }
+                    float du = ul > 0 ? ul : uh < 0 ? -uh : 0, dv = vl > 0 ? vl : vh < 0 ? -vh : 0;
+                    if (du * du + dv * dv < TUBE_W * TUBE_W * rm * rm) any = true;
+                }
+    }
+    bool open(int lx, int ly, int lz) const {
+        float rr = CaveField::at(r, lx, ly, lz);
+        if (rr <= 0) return false;
+        float u = CaveField::at(a, lx, ly, lz) - 0.5f, v = CaveField::at(b, lx, ly, lz) - 0.5f, w = TUBE_W * rr;
+        return u * u + v * v < w * w;
+    }
+};
+// which kind of tube a stretch is (Gen::CT_LAVA_TUBE ..)
+static int tubeKind(const Gen& g, int x, int y, int z, float depth, float volc) {
+    float wx = (vnoise3(x / 200.0f, y / 120.0f, z / 200.0f, g.seed + 2211) - 0.5f) * 140;
+    int cx = (int)std::floor((x + wx) / 320.0f), cy = (int)std::floor(y / 200.0f), cz = (int)std::floor((z - wx) / 320.0f);
+    float wl = 0.1f + 0.7f * smoothstepf(0.4f, 0.8f, volc) + 0.6f * smoothstepf(1200, 2200, depth);
+    float ww = 0.15f + 0.6f * smoothstepf(1500, 500, depth), wo = 0.3f + 0.15f * smoothstepf(300, 1200, depth), wg = 0.3f;
+    float r = rnd3(cx, cy, cz, g.seed + 2213) * (wl + ww + wo + wg);
+    return r < wl ? Gen::CT_LAVA_TUBE : r < wl + ww ? Gen::CT_WATER_TUBE : r < wl + ww + wo ? Gen::CT_OIL_TUBE : Gen::CT_GAS_TUBE;
+}
+static uint8_t tubeFill(const Gen& g, int kind, int x, int y, int z, float depth, float volc) {
+    switch (kind) {
+        case Gen::CT_LAVA_TUBE:  // still full in stretches, elsewhere drained to a river along the floor
+            if (vnoise3(x / 60.0f, y / 50.0f, z / 60.0f, g.seed + 2215) > 0.6f) return lavaAt(g.seed, x, y, z);
+            return B_AIR;
+        case Gen::CT_WATER_TUBE: return B_WATER;
+        case Gen::CT_OIL_TUBE: return B_TAR;
+        default: return volc > 0.45f ? B_CO2 : depth > 1400 ? B_SOUR_GAS : B_METHANE;
+    }
+}
+
+// Geodes: hollow stones in cells of 48, more often and bigger the deeper (a few blocks across near the top, up to
+// ~24 across deep down): a calcite rind, an amethyst lining (with clear quartz), crystal points inside, air within.
+struct Geode { float x, y, z, r; bool on; };
+static constexpr int GEO_C = 48;
+static Geode geodeCell(const Gen& g, int i, int j, int k) {
+    struct Slot { int i, j, k; uint32_t key; Geode d; bool used; };
+    static thread_local Slot cache[128];
+    Slot& sl = cache[ghash3(i, j, k, 91) & 127];
+    if (sl.used && sl.i == i && sl.j == j && sl.k == k && sl.key == g.key()) return sl.d;
+    Geode d{};
+    float cx = (i + 0.5f) * GEO_C, cy = (j + 0.5f) * GEO_C, cz = (k + 0.5f) * GEO_C;
+    float depth = g.height(cx, cz) - cy;
+    float p = 0.03f + 0.12f * smoothstepf(0, 2500, depth);
+    if (depth > 40 && cy > YFLOOR + 30 && rnd3(i, j, k, g.seed + 2301) < p) {
+        d.r = 2.5f + 5 * smoothstepf(0, 3000, depth) + 4.5f * rnd3(i, j, k, g.seed + 2302);
+        float m = GEO_C * 0.5f - d.r * 1.25f - 1;
+        d.x = cx + (rnd3(i, j, k, g.seed + 2303) - 0.5f) * 2 * m;
+        d.y = cy + (rnd3(i, j, k, g.seed + 2304) - 0.5f) * 2 * m;
+        d.z = cz + (rnd3(i, j, k, g.seed + 2305) - 0.5f) * 2 * m;
+        d.on = true;
+    }
+    sl = {i, j, k, g.key(), d, true};
+    return d;
+}
+static uint8_t geodeAt(const Gen& g, int x, int y, int z) {
+    auto fl = [](int v) { return v >= 0 ? v / GEO_C : -((-v + GEO_C - 1) / GEO_C); };
+    Geode d = geodeCell(g, fl(x), fl(y), fl(z));
+    if (!d.on) return 0;
+    float dx = x + 0.5f - d.x, dy = y + 0.5f - d.y, dz = z + 0.5f - d.z;
+    float rr = d.r * 1.25f;
+    if (std::fabs(dx) > rr || std::fabs(dy) > rr || std::fabs(dz) > rr) return 0;
+    float q = std::sqrt(dx * dx + dy * dy * 1.3f + dz * dz) / d.r * (0.9f + 0.25f * vnoise3(x / 5.0f, y / 5.0f, z / 5.0f, g.seed + 2307));
+    if (q >= 1) return 0;
+    if (q >= 0.8f) return B_CALCITE;
+    if (q >= 0.62f) return rnd3(x, y, z, g.seed + 2308) < 0.15f ? B_CLEAR_QUARTZ : B_AMETHYST;
+    if (q >= 0.5f && rnd3(x, y, z, g.seed + 2309) < 0.3f) return B_CRYSTAL_SHARD;
+    return B_AIR;
+}
+static bool geodesIn(const Gen& g, int x0, int y0, int z0) {
+    auto fl = [](int v) { return v >= 0 ? v / GEO_C : -((-v + GEO_C - 1) / GEO_C); };
+    for (int i = fl(x0); i <= fl(x0 + CS - 1); i++)
+        for (int j = fl(y0); j <= fl(y0 + SH - 1); j++)
+            for (int k = fl(z0); k <= fl(z0 + CS - 1); k++) {
+                Geode d = geodeCell(g, i, j, k);
+                if (!d.on) continue;
+                float rr = d.r * 1.25f + 1;
+                if (d.x + rr >= x0 && d.x - rr <= x0 + CS && d.y + rr >= y0 && d.y - rr <= y0 + SH && d.z + rr >= z0 && d.z - rr <= z0 + CS) return true;
+            }
+    return false;
+}
+
+int Gen::caveTheme(int x, int y, int z) const { return caveThemeAt(*this, x, y, z); }
+
+Gen::CaveHab Gen::caveHabitat(int x, int y, int z) const {
+    static const float FIT[CT_N][CMOB_N] = {
+        //flyer aqua fungal cold heat crystal beast
+        {0.6f, 0.3f, 0.2f, 0.1f, 0.1f, 0.1f, 0.3f},   // plain
+        {0.8f, 0.5f, 0.3f, 0.1f, 0.1f, 0.0f, 0.3f},   // moss
+        {0.9f, 0.2f, 0.4f, 0.1f, 0.0f, 0.0f, 0.4f},   // root
+        {1.0f, 0.5f, 0.3f, 0.0f, 0.2f, 0.0f, 0.4f},   // vine
+        {0.9f, 0.4f, 0.4f, 0.0f, 0.1f, 0.2f, 0.2f},   // glow plant
+        {0.5f, 0.2f, 0.3f, 0.4f, 0.0f, 0.1f, 0.3f},   // lichen
+        {0.5f, 0.2f, 1.0f, 0.0f, 0.0f, 0.0f, 0.3f},   // giant mushroom
+        {0.4f, 0.2f, 1.0f, 0.0f, 0.0f, 0.0f, 0.2f},   // mycelium
+        {0.6f, 0.3f, 0.9f, 0.0f, 0.0f, 0.2f, 0.1f},   // glowing fungus
+        {0.3f, 0.1f, 0.9f, 0.0f, 0.1f, 0.0f, 0.1f},   // spore
+        {0.9f, 0.4f, 0.8f, 0.0f, 0.0f, 0.0f, 0.4f},   // rot
+        {0.1f, 0.5f, 0.0f, 1.0f, 0.0f, 0.3f, 0.3f},   // glacier
+        {0.2f, 0.1f, 0.0f, 1.0f, 0.0f, 0.4f, 0.3f},   // frost
+        {0.1f, 0.6f, 0.0f, 0.9f, 0.0f, 0.1f, 0.2f},   // frozen lake
+        {0.2f, 0.0f, 0.1f, 0.0f, 0.9f, 0.3f, 0.1f},   // sulfur
+        {0.8f, 0.5f, 0.2f, 0.1f, 0.1f, 0.3f, 0.2f},   // dripstone
+        {0.3f, 0.2f, 0.0f, 0.1f, 0.3f, 0.6f, 0.2f},   // salt
+        {0.5f, 0.1f, 0.1f, 0.1f, 0.1f, 0.2f, 0.6f},   // fossil
+        {0.2f, 0.0f, 0.0f, 0.2f, 0.2f, 1.0f, 0.1f},   // shard
+        {0.4f, 0.2f, 0.1f, 0.1f, 0.2f, 0.6f, 0.4f},   // rich
+        {0.05f, 0.0f, 0.0f, 0.0f, 0.05f, 0.05f, 0.05f},  // barren
+        {1.0f, 0.0f, 0.2f, 0.0f, 0.2f, 0.0f, 0.5f},   // nest
+        {0.3f, 0.0f, 0.0f, 0.1f, 0.1f, 0.0f, 1.0f},   // lair
+        {0.6f, 0.1f, 0.8f, 0.0f, 0.2f, 0.0f, 0.8f},   // blight
+        {0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},   // geode
+        {0.2f, 0.0f, 0.0f, 0.0f, 1.0f, 0.2f, 0.2f},   // lava tube
+        {0.0f, 1.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f},   // water tube
+        {0.0f, 0.1f, 0.0f, 0.0f, 0.2f, 0.0f, 0.0f},   // oil tube
+        {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}};  // gas tube
+    static const float SPAWN[CT_N] = {1, 1.5f, 1.5f, 1.6f, 1.5f, 1.2f, 1.3f, 1.3f, 1.3f, 1.1f, 1.4f, 0.8f, 0.8f, 0.8f, 0.6f, 1, 0.7f, 1,
+                                      0.8f, 1.2f, 0.08f, 6, 4, 7, 0.4f, 0.5f, 0.7f, 0.15f, 0.02f};
+    CaveHab o{};
+    float h = height((float)x, (float)z);
+    o.depth = std::max(0.0f, h - y);
+    int t = -1;
+    if (o.depth >= 30 && geodeAt(*this, x, y, z)) t = CT_GEODE;
+    if (t < 0 && o.depth >= 20 && y > YFLOOR + 16) {
+        float a, b, r;
+        tubeNoise(*this, (float)x, (float)y, (float)z, a, b, r);
+        float u = a - 0.5f, v = b - 0.5f, w = TUBE_W * r;
+        if (r > 0 && u * u + v * v < w * w) t = tubeKind(*this, x, y, z, o.depth, volcAt(*this, (float)x, (float)z));
+    }
+    if (t < 0) t = caveThemeAt(*this, x, y, z);
+    o.theme = (uint8_t)t;
+    bool inf = t == CT_NEST || t == CT_LAIR || t == CT_BLIGHT;
+    o.danger = clampf(0.1f + 0.8f * smoothstepf(0, 3000, o.depth) + (inf ? 0.5f : 0) + (t == CT_LAVA_TUBE || t == CT_SULFUR ? 0.15f : 0), 0, 1.5f);
+    o.spawn = SPAWN[t] * (inf ? 1 + smoothstepf(300, 2500, o.depth) : 1);  // (infested deep down: still more)
+    o.alpha = t == CT_LAIR ? 0.2f + 0.2f * smoothstepf(0, 2500, o.depth) : t == CT_NEST ? 0.08f : t == CT_BLIGHT ? 0.12f : 0.01f * o.danger;
+    for (int i = 0; i < CMOB_N; i++) o.fit[i] = FIT[t][i];
+    o.fit[CMOB_COLD] *= smoothstepf(900, 300, o.depth);  // (the deep is warm)
+    o.fit[CMOB_HEAT] = std::min(1.0f, o.fit[CMOB_HEAT] + 0.6f * smoothstepf(800, 2600, o.depth) * (t == CT_GAS_TUBE || t == CT_BARREN ? 0.1f : 1));
+    return o;
+}
+
+// The themed decoration of a section's caves, after the rock is cut: floors, walls and ceilings take the cave
+// type's blocks, and its plants, fungi, crystals and debris go in the open cells. mk: per cell, 0 not cave, else
+// 1 + theme (tubes and geodes already set; plain cave cells get their theme here).
+static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uint8_t* out, uint8_t* mk) {
+    auto I = [](int x, int ly, int z) { return (ly * CS + z) * CS + x; };
+    auto host = [](uint8_t b) { return isHostRock(b) || b == B_DIRT || b == B_GRAVEL || b == B_CLAY || b == B_SAND || b == B_COBBLE || b == B_MUD; };
+    const uint32_t S = g.seed;
+    for (int ly = 0; ly < SH; ly++)
+        for (int z = 0; z < CS; z++)
+            for (int x = 0; x < CS; x++) {
+                uint8_t& m = mk[I(x, ly, z)];
+                if (m == 1) m = (uint8_t)(1 + caveThemeAt(g, x0 + x, y0 + ly, z0 + z));
+            }
+    auto oreFor = [&](int depth, float r) -> uint8_t {
+        static const uint8_t T0[] = {B_COAL_ORE, B_COAL_ORE, B_IRON_ORE, B_COPPER_ORE}, T1[] = {B_IRON_ORE, B_COPPER_ORE, B_TIN_ORE, B_GALENA, B_SILVER_ORE},
+                             T2[] = {B_GOLD_ORE, B_SILVER_ORE, B_MAGNETITE, B_GALENA, B_GARNET}, T3[] = {B_GOLD_ORE, B_URANINITE, B_GARNET, B_MAGNETITE, B_GOLD_ORE};
+        if (depth < 300) return T0[(int)(r * 4) & 3];
+        const uint8_t* t = depth < 900 ? T1 : depth < 1800 ? T2 : T3;
+        return t[std::min(4, (int)(r * 5))];
+    };
+    for (int ly = 0; ly < SH; ly++)
+        for (int z = 0; z < CS; z++)
+            for (int x = 0; x < CS; x++) {
+                int i = I(x, ly, z);
+                if (!mk[i]) continue;
+                int t = mk[i] - 1, wx = x0 + x, y = y0 + ly, wz = z0 + z, depth = colH[z * CS + x] - y;
+                uint8_t& c = out[i];
+                auto R = [&](int px, int py, int pz, uint32_t k) { return rnd3(px, py, pz, S + k); };
+                // the cave's water first
+                if (c == B_WATER) {
+                    bool airUp = ly + 1 < SH && out[I(x, ly + 1, z)] == B_AIR;
+                    if (t == Gen::CT_FROZEN && airUp) c = B_ICE;
+                    else if (t == Gen::CT_GLACIER && airUp && vnoise3(wx / 14.0f, y / 10.0f, wz / 14.0f, S + 2401) > 0.35f) c = B_ICE;  // (meltwater runs open in channels)
+                    else if (t == Gen::CT_FROST && airUp && rnd3(wx, y, wz, S + 2402) < 0.7f) c = B_ICE;
+                    else if (t == Gen::CT_SULFUR) c = B_ACID;
+                    else if (t == Gen::CT_BARREN) c = B_AIR;
+                    if (c != B_AIR) continue;
+                }
+                if (c != B_AIR) continue;
+                // the shell: floor, ceiling and walls
+                auto shell = [&](int sx, int sly, int sz, int role) {  // role 0 floor, 1 ceiling, 2 wall
+                    if (sx < 0 || sx >= CS || sz < 0 || sz >= CS || sly < 0 || sly >= SH) return;
+                    uint8_t& b = out[I(sx, sly, sz)];
+                    if (!host(b)) return;
+                    int py = y0 + sly, px = x0 + sx, pz = z0 + sz;
+                    float r = R(px, py, pz, 2410 + role);
+                    switch (t) {
+                        case Gen::CT_MOSS: if (r < (role == 0 ? 0.92f : role == 2 ? 0.45f : 0.25f)) b = B_MOSS; break;
+                        case Gen::CT_ROOT: if (role == 0) b = r < 0.5f ? B_DIRT : r < 0.75f ? B_MOSS : b; else if (r < 0.25f) b = B_DIRT; break;
+                        case Gen::CT_VINE: if (r < (role == 0 ? 0.6f : 0.5f)) b = B_MOSS; else if (role == 0 && r < 0.85f) b = B_LUSH_GRASS; break;
+                        case Gen::CT_GLOWPLANT: if (r < (role == 1 ? 0.3f : 0.5f)) b = B_GLOW_MOSS; else if (r < 0.7f) b = B_MOSS; break;
+                        case Gen::CT_LICHEN: if (r < (role == 2 ? 0.6f : 0.3f)) b = B_LICHEN; else if (role == 0 && r < 0.45f) b = B_GRAVEL; break;
+                        case Gen::CT_GIANT_MUSH: case Gen::CT_MYCELIUM: if (r < (role == 0 ? 0.93f : role == 2 ? 0.3f : 0.1f)) b = B_MYCELIUM; break;
+                        case Gen::CT_GLOWFUNGUS: if (role == 0 && r < 0.65f) b = B_MYCELIUM; else if (r < 0.12f) b = B_GLOW_MOSS; break;
+                        case Gen::CT_SPORE: if (role == 0) b = r < 0.5f ? B_MYCELIUM : r < 0.7f ? B_DIRT : b; break;
+                        case Gen::CT_ROT: if (role == 0) b = r < 0.35f ? B_MUD : r < 0.6f ? B_PEAT : r < 0.85f ? B_MYCELIUM : r < 0.88f ? B_LOG : b;
+                                          else if (r < 0.2f) b = B_MUD; break;
+                        case Gen::CT_GLACIER: b = role == 0 ? (r < 0.6f ? B_PACKED_ICE : B_ICE) : r < 0.75f ? B_BLUE_ICE : B_PACKED_ICE; break;
+                        case Gen::CT_FROST: if (role == 0 && r < 0.4f) b = B_SNOW; else if (r < 0.25f) b = B_ICE; break;
+                        case Gen::CT_FROZEN: if (r < (role == 0 ? 0.8f : 0.5f)) b = B_PERMAFROST; break;
+                        case Gen::CT_SULFUR: if (r < 0.5f) b = B_SULFUR; break;
+                        case Gen::CT_DRIP: if (r < (role == 0 ? 0.45f : 0.25f)) b = B_DRIPSTONE; else if (r < 0.55f) b = B_CALCITE; break;
+                        case Gen::CT_SALT: if (r < 0.5f) b = B_HALITE; else if (r < 0.75f && role == 0) b = B_SALT; break;
+                        case Gen::CT_FOSSIL: if (r < (role == 2 ? 0.14f : 0.06f)) b = B_FOSSIL; break;
+                        case Gen::CT_SHARD: if (r < 0.14f) b = B_CLEAR_QUARTZ; else if (r < 0.19f) b = B_AMETHYST; break;
+                        case Gen::CT_RICH: if (r < (role == 2 ? 0.3f : 0.15f)) b = oreFor(colH[sz * CS + sx] - py, R(px, py, pz, 2420)); break;
+                        case Gen::CT_BARREN: if (role == 0 && r < 0.3f) b = B_GRAVEL; break;
+                        case Gen::CT_NEST: if (r < (role == 0 ? 0.2f : 0.3f)) b = B_RESIN; break;
+                        case Gen::CT_LAIR: if (role == 0 && r < 0.4f) b = r < 0.2f ? B_DIRT : B_GRAVEL; break;
+                        case Gen::CT_BLIGHT: if (r < 0.6f) b = B_BLIGHT; break;
+                        case Gen::CT_LAVA_TUBE: b = r < 0.8f ? B_BASALT : B_OBSIDIAN; break;
+                        case Gen::CT_OIL_TUBE: if (r < 0.6f) b = B_OIL_SAND; break;
+                        default: break;
+                    }
+                };
+                shell(x, ly - 1, z, 0);
+                shell(x, ly + 1, z, 1);
+                shell(x - 1, ly, z, 2); shell(x + 1, ly, z, 2); shell(x, ly, z - 1, 2); shell(x, ly, z + 1, 2);
+                (void)depth;
+            }
+    // what grows and lies in the open cells (after the shell, so it stands on the new floors)
+    for (int ly = 0; ly < SH; ly++)
+        for (int z = 0; z < CS; z++)
+            for (int x = 0; x < CS; x++) {
+                int i = I(x, ly, z);
+                if (!mk[i] || out[i] != B_AIR) continue;
+                int t = mk[i] - 1, wx = x0 + x, y = y0 + ly, wz = z0 + z;
+                uint8_t below = ly > 0 ? out[I(x, ly - 1, z)] : B_AIR, above = ly + 1 < SH ? out[I(x, ly + 1, z)] : B_AIR;
+                bool floor = solidBlock(below), ceil = solidBlock(above);
+                bool wall = false;
+                if (x > 0 && solidBlock(out[I(x - 1, ly, z)])) wall = true;
+                if (x + 1 < CS && solidBlock(out[I(x + 1, ly, z)])) wall = true;
+                if (z > 0 && solidBlock(out[I(x, ly, z - 1)])) wall = true;
+                if (z + 1 < CS && solidBlock(out[I(x, ly, z + 1)])) wall = true;
+                float r = rnd3(wx, y, wz, S + 2430);
+                uint8_t put = 0;
+                int hang = 0;  // (a hanging plant: how far down it trails)
+                switch (t) {
+                    case Gen::CT_MOSS: if (ceil && r < 0.04f) { put = B_CAVE_VINES; hang = 2; } break;
+                    case Gen::CT_ROOT: if (ceil && r < 0.3f) { put = B_HANGING_ROOTS; hang = 3; } else if (floor && r < 0.36f) put = B_FALLEN_STICKS; break;
+                    case Gen::CT_VINE: if (ceil && r < 0.32f) { put = B_CAVE_VINES; hang = 6; } else if (floor && r < 0.5f) put = B_TALLGRASS; break;
+                    case Gen::CT_GLOWPLANT: if (ceil && r < 0.14f) { put = B_CAVE_VINES; hang = 4; } else if (floor && r < 0.22f) put = B_GLOWCAP; break;
+                    case Gen::CT_LICHEN: if (floor && r < 0.05f) put = B_LOOSE_STONES; break;
+                    case Gen::CT_MYCELIUM: if (floor && r < 0.12f) put = B_MUSHROOMS; break;
+                    case Gen::CT_GIANT_MUSH: if (floor && r < 0.08f) put = B_MUSHROOMS; break;
+                    case Gen::CT_GLOWFUNGUS: if (floor && r < 0.2f) put = B_GLOWCAP; else if (ceil && r < 0.24f) put = B_GLOWCAP; break;
+                    case Gen::CT_SPORE: if (floor && r < 0.16f) put = B_PUFFBALL; else if (floor && r < 0.2f) put = B_MUSHROOMS; break;
+                    case Gen::CT_ROT: if (floor && r < 0.14f) put = B_MUSHROOMS; else if (wall && r < 0.2f) put = B_MUSHROOMS; break;
+                    case Gen::CT_GLACIER: if (ceil && r < 0.08f) put = B_ICICLE; break;
+                    case Gen::CT_FROST: if (ceil && r < 0.22f) put = B_ICICLE; else if ((floor || wall) && r < 0.3f) put = B_FROST_CRYSTAL; break;
+                    case Gen::CT_FROZEN: if (ceil && r < 0.05f) put = B_ICICLE; break;
+                    case Gen::CT_SULFUR: if (floor && r < 0.08f) put = B_SULFUR_CRYSTAL; break;
+                    case Gen::CT_DRIP: if ((ceil || floor) && r < 0.15f) put = B_STALACTITE; break;
+                    case Gen::CT_SALT: if (floor && r < 0.04f) put = B_CRYSTAL_SHARD; break;
+                    case Gen::CT_FOSSIL: if (floor && r < 0.02f) put = B_BONES; break;
+                    case Gen::CT_SHARD: if ((floor || ceil) && r < 0.14f) put = B_CRYSTAL_SHARD; break;
+                    case Gen::CT_NEST: if ((wall || ceil) && r < 0.18f) put = B_WEB; else if (floor && r < 0.26f) put = B_EGGS; break;
+                    case Gen::CT_LAIR: if (floor && r < 0.12f) put = B_BONES; else if (wall && r < 0.14f) put = B_WEB; break;
+                    case Gen::CT_BLIGHT: if (floor && r < 0.05f) put = B_BONES; else if ((wall || ceil) && r < 0.09f) put = B_WEB; else if (floor && r < 0.13f) put = B_GLOWCAP; break;
+                    case Gen::CT_LAVA_TUBE: if (floor && vnoise3(wx / 30.0f, y / 30.0f, wz / 30.0f, S + 2440) > 0.45f) put = lavaAt(S, wx, y, wz); break;  // (a lava river along the floor)
+                    default: break;
+                }
+                if (!put) continue;
+                out[i] = put;
+                for (int k = 1; k <= hang && ly - k >= 0; k++) {  // trailing down, uneven lengths
+                    if (rnd3(wx, y - k, wz, S + 2431) < 0.25f) break;
+                    uint8_t& d = out[I(x, ly - k, z)];
+                    if (d != B_AIR || !mk[I(x, ly - k, z)]) break;
+                    if (ly - k > 0 && solidBlock(out[I(x, ly - k - 1, z)])) break;  // (not to the floor)
+                    d = put;
+                }
+            }
+    // giant mushrooms: stems from the floor with a broad cap, where the cave is tall enough (inside the section)
+    for (int ly = 1; ly < SH - 8; ly++)
+        for (int z = 3; z < CS - 3; z++)
+            for (int x = 3; x < CS - 3; x++) {
+                int i = I(x, ly, z);
+                if (mk[i] != 1 + Gen::CT_GIANT_MUSH || (out[i] != B_AIR && out[i] != B_MUSHROOMS) || !solidBlock(out[I(x, ly - 1, z)])) continue;
+                int wx = x0 + x, y = y0 + ly, wz = z0 + z;
+                if (rnd3(wx, y, wz, S + 2450) > 0.035f) continue;
+                int H = 4 + (int)(rnd3(wx, y, wz, S + 2451) * 6);
+                if (ly + H + 1 >= SH) continue;
+                bool room = true;
+                for (int k = 0; k <= H + 1 && room; k++) { uint8_t b = out[I(x, ly + k, z)]; room = b == B_AIR || b == B_MUSHROOMS || b == B_GLOWCAP; }
+                if (!room) continue;
+                for (int k = 0; k < H; k++) out[I(x, ly + k, z)] = B_MUSH_STEM;
+                uint8_t cap = rnd3(wx, y, wz, S + 2452) < 0.5f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN;
+                int Rc = 2 + (rnd3(wx, y, wz, S + 2453) < 0.5f);
+                for (int dz = -Rc; dz <= Rc; dz++)
+                    for (int dx = -Rc; dx <= Rc; dx++) {
+                        int d2 = dx * dx + dz * dz;
+                        if (d2 > Rc * Rc + 1) continue;
+                        uint8_t& top = out[I(x + dx, ly + H, z + dz)];
+                        if (top == B_AIR || top == B_MUSHROOMS) top = cap;
+                        if (d2 >= Rc * Rc - 1) { uint8_t& rim = out[I(x + dx, ly + H - 1, z + dz)]; if (rim == B_AIR) rim = cap; }  // (the drooping rim)
+                    }
+            }
+    // sulfur caves: sour gas pooled under the ceiling
+    for (int ly = 0; ly < SH - 1; ly++)
+        for (int z = 0; z < CS; z++)
+            for (int x = 0; x < CS; x++) {
+                int i = I(x, ly, z);
+                if (mk[i] != 1 + Gen::CT_SULFUR || out[i] != B_AIR) continue;
+                bool near = false;  // (within three of the roof)
+                for (int k = 1; k <= 3 && ly + k < SH && !near; k++) near = solidBlock(out[I(x, ly + k, z)]);
+                if (near && rnd3(x0 + x, y0 + ly, z0 + z, S + 2460) < 0.85f) out[i] = B_SOUR_GAS;
+            }
+}
+
 void Gen::fill(const Chunk& c, int s, Section& out) const {
     int y0 = secY0(s), y1 = y0 + SH - 1;
     bool decoHere = false;
@@ -3828,11 +4239,21 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     // deposit bodies reaching this section
     DepBody dbs[32];
     int ndbs = depNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), y0, y1, dbs, 32);
-    if (!decoHere && !deep && !lava && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
+    // tubes and geodes reaching this section
+    static thread_local TubeField tf;
+    bool tubes = y0 <= maxG - 20 && y1 > YFLOOR + 16;
+    if (tubes) { tf.build(*this, x0, y0, z0); tubes = tf.any; }
+    bool geo = y0 <= maxG - 30 && geodesIn(*this, x0, y0, z0);
+    if (!decoHere && !deep && !lava && !tubes && !geo && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
         uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
         if (u) { out.uniform = u; return; }
     }
     out.b.resize(CS * SH * CS);
+    static thread_local uint8_t mk[CS * SH * CS];  // (cave cells, for the themed decoration)
+    std::memset(mk, 0, sizeof mk);
+    bool anyMark = false;
+    int colH[CS * CS];
+    for (int i = 0; i < CS * CS; i++) colH[i] = c.col[i].ground;
     // caves reach this section at all?
     bool caves = y1 >= c.minGround - CAVE_DEPTH && y0 <= maxG - 6;
     static thread_local CaveField cf;
@@ -3923,11 +4344,21 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         float fade = smoothstepf(120, 220, (float)depth) * smoothstepf((float)YFLOOR + 16, (float)YFLOOR + 70, (float)y);
                         if (fade > 0 && df.open(x, ly, z, fade, (float)depth)) cave = true;
                     }
-                    if (lava && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth))) { b = lavaAt(seed, wx, y, wz); cave = false; }
+                    uint8_t mark = cave ? 1 : 0;
+                    // tubes, then geodes, in the solid rock
+                    if (!cave && tubes && depth >= 20 && y > YFLOOR + 16 && tf.open(x, ly, z)) {
+                        int tk = tubeKind(*this, wx, y, wz, (float)depth, vv);
+                        b = tubeFill(*this, tk, wx, y, wz, (float)depth, vv);
+                        mark = (uint8_t)(1 + tk);
+                    }
+                    if (!mark && geo && depth >= 30)
+                        if (uint8_t gb = geodeAt(*this, wx, y, wz)) { b = gb; if (gb == B_AIR || gb == B_CRYSTAL_SHARD) mark = 1 + CT_GEODE; }
+                    if (lava && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth))) { b = lavaAt(seed, wx, y, wz); cave = false; mark = 0; }
                     if (cave) {
-                        if (y < lavaY && floorWet) b = lavaAt(seed, wx, y, wz);
+                        if (y < lavaY && floorWet) { b = lavaAt(seed, wx, y, wz); mark = 0; }
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
                     }
+                    const uint8_t markedB = b;
                     if (ncis && ciDist[z][x] < 5.0f && y >= ciBot[z][x]) {  // a cave-in shaft: wandering, widening like a bell on the way down
                         const CaveIn& q = cis[ciIdx[z][x]];
                         float t = smoothstepf((float)h, (float)ciBot[z][x], (float)y);
@@ -3956,6 +4387,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         else if (q < 1.5f && (y <= m.lava + 1 || b != B_AIR))
                             b = std::abs(y - m.lava) <= 2 || rnd3(wx, y, wz, seed + 1335) < 0.12f ? B_OBSIDIAN : B_BASALT;  // its chilled shell
                     }
+                    if (mark && b == markedB) { mk[(ly * CS + z) * CS + x] = mark; anyMark = true; }
                     floorWet = b != B_AIR;
                 } else if (y <= k.water) b = k.liq;
                 else if (y == h + 1) {
@@ -3967,6 +4399,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 out.b[(ly * CS + z) * CS + x] = b;
             }
         }
+    if (anyMark) caveDecor(*this, x0, y0, z0, colH, out.b.data(), mk);
     for (auto& d : c.deco) {
         if (d.y < y0 || d.y > y1) continue;
         uint8_t& cur = out.b[((d.y - y0) * CS + d.lz) * CS + d.lx];

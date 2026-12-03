@@ -25,6 +25,7 @@ enum Tex : uint8_t {
     TX_SCHIST, TX_GNEISS, TX_MARBLE, TX_GABBRO,
     // (block tiles past the first 128 go after the item icons, from tile 160)
     TX_LAVA2 = 160, TX_LAVA3, TX_LAVA4,
+    TX_MOSS, TX_MYCELIUM, TX_GLOWCAP, TX_HANGING_ROOTS, TX_CAVE_VINES, TX_GLOW_MOSS, TX_LICHEN, TX_ICICLE, TX_BLUE_ICE, TX_PERMAFROST, TX_FROST_CRYSTAL, TX_PUFFBALL, TX_AMETHYST, TX_CALCITE, TX_CRYSTAL_SHARD, TX_DRIPSTONE, TX_STALACTITE, TX_FOSSIL, TX_SULFUR_CRYSTAL, TX_ACID, TX_WEB, TX_RESIN, TX_EGGS, TX_BONES, TX_BLIGHT, 
     TX_COUNT
 };
 
@@ -63,6 +64,10 @@ enum Block : uint8_t {
     B_SCHIST, B_GNEISS, B_MARBLE, B_GABBRO,
     // deeper kinds of lava (a new kind every 900 blocks down from Y 0): each hotter and slower than the one above
     B_LAVA2, B_LAVA3, B_LAVA4,
+    // cave decor (the cave types: vegetated, ice, mushroom, geode, dripstone, fossil, sulfur caves)
+    B_MOSS, B_MYCELIUM, B_GLOWCAP, B_HANGING_ROOTS, B_CAVE_VINES, B_GLOW_MOSS, B_LICHEN, B_ICICLE, B_BLUE_ICE, B_PERMAFROST, B_FROST_CRYSTAL, B_PUFFBALL, B_AMETHYST, B_CALCITE, B_CRYSTAL_SHARD, B_DRIPSTONE, B_STALACTITE, B_FOSSIL, B_SULFUR_CRYSTAL, B_ACID, 
+    // infested caves
+    B_WEB, B_RESIN, B_EGGS, B_BONES, B_BLIGHT, 
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -94,7 +99,10 @@ inline int lavaKind(uint8_t b) { return b == B_LAVA ? 1 : b >= B_LAVA2 && b <= B
 // how slowly it flows (game ticks per step it spreads). Deeper is hotter and slower.
 inline float lavaHeat(uint8_t b) { static const float H[5] = {0, 1.0f, 1.6f, 2.4f, 3.5f}; return H[lavaKind(b)]; }
 inline int lavaFlowTicks(uint8_t b) { static const int T[5] = {0, 10, 16, 26, 40}; return T[lavaKind(b)]; }
-inline int blockEmit(uint8_t b) { return isLava(b) ? 15 : 0; }
+inline int blockEmit(uint8_t b) {
+    if (isLava(b)) return 15;
+    switch (b) { case B_GLOWCAP: return 10; case B_GLOW_MOSS: return 8; case B_FROST_CRYSTAL: return 3; case B_AMETHYST: return 4; case B_CRYSTAL_SHARD: return 6; case B_SULFUR_CRYSTAL: return 3; case B_ACID: return 2; case B_EGGS: return 1; case B_BLIGHT: return 2; default: return 0; }
+}
 inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
 inline bool isOre(uint8_t b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }

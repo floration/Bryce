@@ -1,23 +1,30 @@
-v37: deep world, part 2: harder rock, angled contacts, lumps, deeper caves
+v38: cave types
 
-- Harder deep rock: five hardness layers. Four are about 680 blocks each, then a thinner last one (~350) over the
-  bedrock floor, which is unchanged. Each layer down adds 4 to a rock's break time. Layer edges are tilted and dithered.
-  The deep rock types are harder in themselves too: schist/marble 13, gneiss 17, gabbro 20, serpentinite 22.
-- Angled contacts: where one rock meets another inside a band, the contact leans (steeper under mountains) and is
-  dithered. The whole band stack dips across the land.
-- Lumps: the bands aren't solid any more. Bodies of other rock, sand, gravel, dirt and clay come in three sizes
-  (20-40, 6-15, 2-5 across). The small and medium ones include sealed pockets: water, oil sand and methane up
-  high, lava and CO2/sour gas deep down.
-- Caves: the deeper, the rarer but bigger (three cave sizes that cross-fade with depth).
-- Lava everywhere underground: the share of blocks that are lava grows 5% per 500 blocks down (about 30% near the
-  floor), +-3% from chunk to chunk. Every shape: big chambers and lakes, tilted sheets, steep dikes, slanting and
-  wandering shafts, small floating blobs. Volcanic country still has lava pooling in caves much higher up.
-- Four kinds of lava, a new one every 900 blocks down from Y 0 (edges ragged): Lava, Hot lava (from -900),
-  White-hot lava (from -1800), Deep magma (from -2700). Each looks brighter/whiter. blocks.h has lavaHeat() and
-  lavaFlowTicks() per kind (hotter and slower deeper) for the fluid/damage code; lava doesn't flow or burn yet.
-- Fix: a hash overflow that could hang the generator in optimised builds.
-- Note: deep sections are now mostly full blocks, not one-rock sections, so deep areas use more memory and world
-  generation is ~50% slower than v35.
+Every cave (the old caves and the deep caverns, all kept) now sits in a themed region about 96x64x96 blocks with
+ragged, dithered edges. The theme depends on what's around it: climate and plants above (shallow), depth, the rock,
+volcanism and salt. Plain caves are still the most common (about a quarter).
 
-Playtest: dig deep and time breaking the same rock at different depths; look for lumps and the big deep caverns.
-Picture: bryce-shots/ores/rock_bands_4km.png (and rock_bands_zoom.png)
+- Vegetated (shallow, wet or wooded country): moss grotto, root cave (roots hanging from the roof), vine/jungle
+  cave (long vines, grass), glow-plant cave (glow moss, glowcaps), lichen cave (cold or dry).
+- Mushroom: giant mushroom forest (stems and caps on mycelium), mycelium mat, glowing fungus, spore/puffball,
+  rot cave (mud, peat, rotting wood, mushrooms).
+- Ice (cold country, top few hundred blocks): glacier cave (blue ice walls, open meltwater channels), icicle/frost
+  cave (icicles, frost crystals, snow), frozen lake/permafrost cave.
+- Sulfur (volcanic and deep): sulfur crust, sulfur crystals, acid pools, sour gas under the roof.
+- Dripstone (limestone/marble), salt, fossil (sedimentary rock), shard (quartz, crystal points), rich (ore in the
+  walls, better ore deeper), barren (dry and empty).
+- Infested, rare near the top and more common deep: nest (webs, hive resin, egg clusters), lair (bones), blight
+  (purple corrupted growth).
+- Tubes: long winding pipes 4-8 across in some regions. Lava tubes (basalt-lined, full in stretches, a lava river
+  elsewhere), water tubes (flooded), oil tubes (tar), gas tubes (methane, CO2 near volcanoes, sour gas deep).
+- Geodes: calcite rind, amethyst lining with some clear quartz, crystal points, hollow inside. More often and
+  bigger the deeper (up to ~24 across).
+- 25 new blocks with their own textures. Glowing ones give light (glowcap, glow moss, crystals, blight, acid).
+- Mob spawning: there are no mobs yet; Gen::caveHabitat(x,y,z) gives the cave type, danger (rises with depth),
+  a spawn multiplier (infested 4-7x and more deep; barren and gas tubes almost none), an alpha chance (lairs) and
+  fitness for 7 mob groups: bats/insects, aquatic, fungal, cold, heat, crystal, beasts.
+- Generation cost: about 4% slower than v37.
+
+Playtest: dig into caves in different places (a forest, cold north, volcanic country, deep down) and see which
+types show up; look for giant mushrooms, icicles, webs and geodes.
+Pictures: bryce-shots/caves/cave_types_lush.png, cave_types_deep.png, cave_types_cold.png, cave_types_map.png

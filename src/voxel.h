@@ -95,6 +95,27 @@ struct Gen {
     // 4 tropical giants, 5 desert, 6 cold; rich: how many kinds the place can hold (biodiversity).
     enum { WILD_GRAZE, WILD_FOREST, WILD_WET, WILD_MOUNTAIN, WILD_TROPIC, WILD_DESERT, WILD_COLD, WILD_N };
     void habitat(float x, float z, float out[WILD_N], float* rich = nullptr) const;
+    // Cave types: every cave (old and new) belongs to a themed region, ~96x64x96 blocks with ragged edges, picked
+    // from what lies around it (climate and life above, depth, rock, volcanism, salt). Tubes and geodes are their
+    // own features. caveTheme gives the type at a point (whether or not there is a cave there).
+    enum CaveTheme : uint8_t {
+        CT_PLAIN,
+        CT_MOSS, CT_ROOT, CT_VINE, CT_GLOWPLANT, CT_LICHEN,              // vegetated: moss grotto, root, vine/jungle, glow-plant, lichen
+        CT_GIANT_MUSH, CT_MYCELIUM, CT_GLOWFUNGUS, CT_SPORE, CT_ROT,     // mushroom: giant forest, mycelium mat, glowing, spore/puffball, rot
+        CT_GLACIER, CT_FROST, CT_FROZEN,                                 // ice: glacier (blue ice), icicle/frost, frozen lake/permafrost
+        CT_SULFUR, CT_DRIP, CT_SALT, CT_FOSSIL, CT_SHARD, CT_RICH, CT_BARREN,
+        CT_NEST, CT_LAIR, CT_BLIGHT,                                     // infested: nest/hive, lair (bones, an alpha), blight
+        CT_GEODE, CT_LAVA_TUBE, CT_WATER_TUBE, CT_OIL_TUBE, CT_GAS_TUBE,
+        CT_N
+    };
+    static const char* caveThemeName(int t);
+    int caveTheme(int x, int y, int z) const;
+    // Cave mob spawning: the type here, danger 0..1.5 (rises with depth; infested caves far more), a spawn-rate
+    // multiplier (infested 4-7x, barren and gas tubes near none), the chance a spawn is an alpha/queen, and how
+    // well each mob group fits 0..1.
+    enum { CMOB_FLYER, CMOB_AQUATIC, CMOB_FUNGAL, CMOB_COLD, CMOB_HEAT, CMOB_CRYSTAL, CMOB_BEAST, CMOB_N };  // bats and insects; blind fish and salamanders; fungal; cold; heat; crystal; beasts (lair predators)
+    struct CaveHab { uint8_t theme; float depth, danger, spawn, alpha; float fit[CMOB_N]; };
+    CaveHab caveHabitat(int x, int y, int z) const;
     float fungi(float x, float z) const;      // the mycological layer 0..1 (damp shade, dead wood, sour soil)  // how windy 0..1 (coasts, high ground, big forests' storms)
     static void lodCell(int cell);  // this thread samples for far terrain at this cell size (0: full detail); rivers drop out when coarse
     // Tectonics at a point: distance to the nearest plate edge, how the plates meet there, and what that makes.

@@ -419,6 +419,90 @@ def build_blocks():
     t['GNEISS'] = banded(rc(stone, [(128, 120, 116), (140, 132, 126), (152, 144, 138)]), (70, 68, 72), (196, 186, 176), 161, 6.0)
     t['MARBLE'] = banded(rc(stone, [(214, 214, 208), (224, 224, 218), (234, 234, 228)]), (168, 170, 172), (244, 244, 240), 162, 9.0)
     t['GABBRO'] = flecks(rc(stone, [(44, 52, 48), (52, 60, 56), (60, 68, 62)]), [(150, 156, 150), (120, 128, 122), (30, 36, 34)], 163, 18)
+    # cave decor
+    import math
+    def spikes(cols, seed, down, n=5):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(n):
+            x0 = r.randint(1, 13); L = r.randint(6, 15); w = r.choice([1, 2])
+            for i in range(L):
+                y = i if down else 15 - i
+                ww = max(0, round(w * (1 - i / L) + 0.4))
+                for dx in range(-ww, ww + 1):
+                    if 0 <= x0 + dx < 16: p[x0 + dx, y] = cols[min(len(cols) - 1, (i * len(cols)) // L)] + (255,)
+        return img
+    def strands(cols, seed, n=7):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(n):
+            x = r.randint(0, 15); L = r.randint(6, 16)
+            for y in range(L):
+                if r.random() < 0.25: x = max(0, min(15, x + r.choice([-1, 1])))
+                p[x, y] = r.choice(cols) + (255,)
+        return img
+    def caps(stem, cap, seed, n=3, top=False):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(n):
+            x0 = r.randint(2, 13); hgt = r.randint(3, 7); cw = r.randint(1, 3)
+            for y in range(15, 15 - hgt, -1): p[x0, y] = stem + (255,)
+            yc = 15 - hgt
+            for dx in range(-cw, cw + 1):
+                for dy in (0, -1) if cw > 1 else (0,):
+                    if 0 <= x0 + dx < 16 and 0 <= yc + dy < 16: p[x0 + dx, yc + dy] = cap + (255,)
+        return img
+    def balls(col, hi, seed, n=5):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(n):
+            x0 = r.randint(2, 13); y0 = r.randint(10, 13); rr = r.choice([1, 2])
+            for dx in range(-rr, rr + 1):
+                for dy in range(-rr, rr + 1):
+                    if dx * dx + dy * dy <= rr * rr + 1: p[x0 + dx, min(15, y0 + dy)] = (hi if dy < 0 else col) + (255,)
+        return img
+    t['MOSS'] = flecks(rc(stone, [(56, 96, 44), (70, 116, 52), (86, 136, 60), (100, 150, 70)]), [(120, 170, 80), (44, 70, 36)], 170, 14)
+    t['MYCELIUM'] = flecks(rc(dirt, [(108, 92, 112), (122, 106, 126), (136, 120, 140), (150, 136, 152), (162, 150, 164), (174, 162, 176), (186, 176, 188)]), [(210, 204, 214), (90, 76, 96)], 171, 14)
+    t['GLOWCAP'] = caps((210, 220, 200), (90, 240, 230), 172, 4)
+    t['HANGING_ROOTS'] = strands([(120, 86, 56), (98, 70, 46), (140, 104, 70)], 173, 8)
+    t['CAVE_VINES'] = strands([(52, 120, 44), (70, 150, 56), (40, 96, 36), (200, 170, 60)], 174, 7)
+    t['GLOW_MOSS'] = flecks(rc(stone, [(40, 110, 100), (50, 140, 124), (70, 180, 156), (100, 220, 190)]), [(170, 255, 230), (30, 80, 70)], 175, 16)
+    t['LICHEN'] = flecks(rc(stone, [(118, 126, 112), (130, 138, 122), (142, 150, 132)]), [(176, 186, 120), (200, 196, 150), (150, 170, 110)], 176, 22)
+    t['ICICLE'] = spikes([(200, 230, 250), (170, 210, 240), (140, 190, 230)], 177, True, 6)
+    t['BLUE_ICE'] = flecks(rc(stone, [(70, 130, 200), (86, 150, 216), (104, 170, 230), (130, 194, 242)]), [(200, 230, 255)], 178, 8)
+    t['PERMAFROST'] = flecks(rc(dirt, [(96, 90, 88), (108, 104, 104), (122, 120, 124), (136, 136, 142), (150, 152, 160), (166, 170, 180), (186, 192, 204)]), [(220, 236, 250), (240, 248, 255)], 179, 18)
+    t['FROST_CRYSTAL'] = spikes([(250, 252, 255), (210, 230, 250), (180, 210, 240)], 180, False, 6)
+    t['PUFFBALL'] = balls((220, 214, 190), (246, 242, 226), 181, 5)
+    t['AMETHYST'] = flecks(rc(stone, [(96, 60, 140), (116, 76, 166), (140, 98, 192), (168, 128, 220)]), [(214, 180, 250), (70, 40, 110)], 182, 14)
+    t['CALCITE'] = flecks(rc(stone, [(206, 204, 196), (216, 214, 206), (226, 224, 218)]), [(240, 238, 232), (180, 176, 168)], 183, 10)
+    t['CRYSTAL_SHARD'] = spikes([(230, 210, 255), (190, 150, 240), (150, 100, 210)], 184, False, 5)
+    t['DRIPSTONE'] = flecks(rc(stone, [(150, 120, 92), (166, 136, 104), (182, 152, 118), (196, 168, 132)]), [(214, 190, 150), (120, 96, 72)], 185, 10)
+    t['STALACTITE'] = spikes([(200, 176, 140), (176, 150, 116), (150, 124, 94)], 186, True, 4)
+    t['FOSSIL'] = flecks(rc(stone, [(120, 116, 108), (134, 130, 122), (148, 144, 136)]), [(232, 226, 204), (220, 212, 186), (240, 236, 220)], 187, 26)
+    t['SULFUR_CRYSTAL'] = spikes([(255, 250, 120), (240, 220, 60), (210, 180, 30)], 188, False, 6)
+    t['ACID'] = flecks(rc(stone, [(120, 190, 40), (140, 210, 50), (166, 230, 70), (190, 244, 100)]), [(220, 255, 150)], 189, 8)
+    def web(seed):
+        img = blank(); p = img.load(); r = random.Random(seed); c = (226, 226, 230)
+        for k in range(6):
+            a = k * math.pi / 3 + r.random() * 0.3
+            for i in range(9): x, y = int(8 + math.cos(a) * i), int(8 + math.sin(a) * i); p[max(0, min(15, x)), max(0, min(15, y))] = c + (255,)
+        for rad in (3, 6):
+            for k in range(36):
+                a = k * math.pi / 18; x, y = int(8 + math.cos(a) * rad), int(8 + math.sin(a) * rad)
+                if r.random() < 0.8: p[max(0, min(15, x)), max(0, min(15, y))] = (200, 200, 206, 255)
+        return img
+    t['WEB'] = web(190)
+    t['RESIN'] = flecks(rc(stone, [(140, 100, 40), (166, 120, 48), (190, 142, 60), (212, 166, 80)]), [(236, 196, 110), (110, 76, 30)], 191, 12)
+    t['EGGS'] = balls((214, 220, 190), (240, 244, 222), 192, 7)
+    t['BONES'] = strands([(232, 226, 206), (214, 206, 184)], 193, 0)
+    _bp = t['BONES'].load(); _r = random.Random(194)
+    for k in range(4):
+        x0, y0, L = _r.randint(1, 10), _r.randint(9, 14), _r.randint(4, 7)
+        for i in range(L): _bp[min(15, x0 + i), y0] = (232, 226, 206, 255)
+        _bp[x0, max(0, y0 - 1)] = (240, 236, 220, 255); _bp[min(15, x0 + L - 1), max(0, y0 - 1)] = (240, 236, 220, 255)
+    for k in range(2):
+        x0 = _r.randint(3, 11)
+        for dx in range(-2, 3):
+            for dy in range(-2, 2):
+                if dx * dx + dy * dy <= 4: _bp[x0 + dx, 11 + dy] = (236, 230, 212, 255)
+        _bp[x0 - 1, 11] = (40, 36, 30, 255); _bp[x0 + 1, 11] = (40, 36, 30, 255)
+    t['BLIGHT'] = flecks(rc(dirt, [(60, 40, 60), (76, 50, 76), (92, 60, 90), (108, 72, 104), (124, 86, 112), (140, 100, 120), (156, 116, 130)]), [(180, 220, 80), (130, 180, 50), (40, 26, 40)], 195, 18)
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -822,7 +906,7 @@ ICON_ORDER = ['STICK', 'FLINT', 'FIBER', 'CORDAGE', 'CLAY', 'REED', 'PAPER', 'PO
               'STUDY', 'POTBENCH', 'RACK', 'KILN', 'PINBOARD']
 ICON_BASE = 128  # atlas tile of the first icon (row 8)
 # Block tiles beyond the first 128 (must match the Tex enum values in src/blocks.h)
-EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162}
+EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187}
 
 def main():
     blocks = build_blocks()
