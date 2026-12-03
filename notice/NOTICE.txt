@@ -57,3 +57,11 @@ v43c: small world decorations
 - Granite country: tors on the hilltops, rounded granite blocks stacked two to four high.
 - Flat damp ground: small puddles.
 Playtest: walk a beach and a granite ridge; look for puddles in the meadows.
+
+v44: biomes (230 of them, from docs/biomes.md)
+- The world now has 230 biomes in place of 15. 89 are land climates (polar, boreal, cool, temperate, warm and tropical, each split from dry to wet), and 14 are on the sea floor (reefs, kelp, shelf, slope, abyssal plain, trench, ridge, seamounts, nodule fields, seeps). The rest are mountain zones, coasts, wetlands, volcanic ground and rare districts (rock spikes, petrified forest, crystal flats, tar pit plain, giant tree groves, floating-rock highlands and more).
+- Each biome has its own ground (for example: peat moorland, salt flats, white gypsum sand, black sand, pahoehoe lava fields, travertine geyser basins, packed ice sheets, lichen woodland) and its own trees. Some are single-kind stands: birch wood, larch taiga, pine barrens, cypress swamp, juniper and cork oak.
+- Each biome shares the old behaviour of its parent biome. Marsh kinds get reeds and muddy water, desert kinds get sand, and savanna kinds get acacias.
+- Biomes come in districts about a kilometre across, so a region stays one kind for a while. Their edges blend over a few blocks.
+- The codex lists all of them. World generation is no slower (bench 8.9 s, the same as before).
+Playtest: open the codex and walk through a few climates to see the new biome names; look for a salt marsh on a coast, a larch taiga, a mesa country and a volcanic field.

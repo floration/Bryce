@@ -2253,23 +2253,206 @@ static void climateAt(const Gen& g, float x, float z, float h, float& T, float& 
         M += (fbm(rx / 700.0f, rz / 700.0f, g.seed + 273, 3) - 0.5f) * 0.13f + (vnoise(rx / 42.0f, rz / 42.0f, g.seed + 274) - 0.5f) * 0.05f;
     }
 }
+static int disturbAt(const Gen& g, float x, float z);
+// The biome at a point: picked by code, not a table. The climate (temperature and moisture, cooled with height),
+// the height zone, then overlays in order: ocean floor by depth and warmth, the nival and alpine zones, the
+// mountain zone, volcanic ground, the coast, wetlands, the strange districts, and last the climate grid
+// (polar, boreal, cool, temperate, warm, tropical, each split by moisture). Within a group the kind comes from a
+// district: warped cells about a kilometre across, each with its own draw, so a region is one kind for a while.
+// Each biome has a base (one of the first 15) whose ways it shares in the generator; see biomes.h.
 int Gen::biome(float x, float z, float h) const {
     // Borders blend over about 8 blocks: each block reads the climate up to 4 blocks away in a random
     // direction, so near a border the two biomes interleave instead of meeting on a hard line.
-    int xi = (int)std::floor(x), zi = (int)std::floor(z);
+    int xi = (int)std::floor(x), zi = (int)std::floor(z), hi = (int)std::floor(h);
+    struct Slot { int x = INT32_MIN, z = 0, h = 0; uint32_t key = 0; int bi = 0; };
+    static thread_local Slot cache[1024];
+    Slot& sl = cache[(((uint32_t)xi * 0x9E3779B1u) ^ ((uint32_t)zi * 0x85EBCA77u) ^ ((uint32_t)hi * 0xC2B2AE3Du)) >> 22];
+    if (sl.x == xi && sl.z == zi && sl.h == hi && sl.key == key()) return sl.bi;
     x += (rnd(xi, zi, seed + 221) - 0.5f) * 8.0f;
     z += (rnd(xi, zi, seed + 223) - 0.5f) * 8.0f;
     float T, M;
     climateAt(*this, x, z, h, T, M);
-    // height band, jittered so the bands don't follow the contours exactly
+    const float Ts = T + std::max(0.0f, h - 80) / k.temp_lapse;  // the climate at the foot of the hills
+    // height zone, jittered so the zones don't follow the contours exactly
     float hb = h + (vnoise(x / 70.0f, z / 70.0f, seed + 243) - 0.5f) * 50.0f;
-    for (int i = 0; i < BIOME_RULE_COUNT; i++) {
-        const BiomeDef& d = BIOME_RULES[i];
-        if (T < d.tLo || T >= d.tHi || M < d.mLo || M >= d.mHi || hb < d.hLo || hb >= d.hHi) continue;
-        if (d.gate == GATE_RARE && vnoise(x / 900.0f, z / 900.0f, seed + 241) <= 0.62f) continue;
-        return d.id;
+    FormNode f = formAt(*this, x, z);
+    // districts: warped cells (big about 1.4 km, small about 500 blocks), each with a uniform draw
+    auto district = [&](float S, uint32_t sd) {
+        float wx = x + (fbm(x / (S * 0.8f), z / (S * 0.8f), seed + sd + 1, 2) - 0.5f) * S * 1.1f;
+        float wz = z + (fbm(x / (S * 0.8f) + 5.3f, z / (S * 0.8f), seed + sd + 2, 2) - 0.5f) * S * 1.1f;
+        return rnd((int)std::floor(wx / S), (int)std::floor(wz / S), seed + sd);
+    };
+    const float u = district(1400.0f, 4401), v = district(520.0f, 4411);
+    auto pick = [](float r, std::initializer_list<std::pair<int, float>> L) {
+        float s = 0;
+        for (auto& p : L) s += p.second;
+        float t = r * s;
+        for (auto& p : L) { if (t < p.second) return p.first; t -= p.second; }
+        return L.begin()->first;
+    };
+    auto done = [&](int b) { sl.x = xi; sl.z = zi; sl.h = hi; sl.key = key(); sl.bi = b; return b; };
+    auto on = [](bool c, float w) { return c ? w : 0.0f; };
+    // ---- the sea floor
+    if (h < SEA - 2) {
+        float dep = SEA - h;
+        if (Ts < 0.1f) return done(pick(u, {{BI_COLD_OCEAN, 1}, {BI_FROZEN_SEA, on(dep < 20, 1.5f)}, {BI_ICE_SHELF, on(Ts < 0.05f && dep < 40, 1)}, {BI_ICEBERG_SEA, 1}}));
+        if (dep < 10) {
+            if (Ts > 0.72f) return done(pick(v, {{BI_CORAL_REEF, 1.2f}, {BI_WARM_REEF, 1}, {BI_SEAGRASS_MEADOW, 1}, {BI_SANDBAR_SHOALS, 0.6f}, {BI_BLUE_HOLE_SEA, on(f.karst > 0.5f, 0.4f)}}));
+            if (Ts > 0.45f) return done(pick(v, {{BI_SEAGRASS_MEADOW, 1}, {BI_SANDBAR_SHOALS, 0.8f}, {BI_ROCKY_INTERTIDAL, 0.7f}, {BI_SHALLOW_SEA, 1.5f}}));
+            return done(pick(v, {{BI_KELP_FOREST, 1.2f}, {BI_ROCKY_INTERTIDAL, 0.8f}, {BI_SHALLOW_SEA, 1}}));
+        }
+        if (dep < 45) {
+            if (Ts > 0.66f) return done(pick(v, {{BI_CORAL_REEF, 0.8f}, {BI_WARM_OCEAN, 2}, {BI_CONTINENTAL_SHELF, 1}}));
+            if (Ts < 0.3f) return done(pick(v, {{BI_KELP_FOREST, 1}, {BI_COLD_OCEAN, 2}, {BI_CONTINENTAL_SHELF, 1}}));
+            return done(pick(v, {{BI_CONTINENTAL_SHELF, 3}, {BI_KELP_FOREST, on(Ts < 0.5f, 0.7f)}, {BI_SEAGRASS_MEADOW, 0.5f}}));
+        }
+        if (dep < 100) return done(pick(u, {{BI_CONTINENTAL_SLOPE, 3}, {BI_SUBMARINE_CANYON, 1}, {BI_COLD_SEEP, 0.25f}}));
+        if (f.volc > 0.55f) return done(pick(u, {{BI_MID_OCEAN_RIDGE, 2}, {BI_SEAMOUNT, 1}}));
+        return done(pick(u, {{BI_ABYSSAL_PLAIN, 4}, {BI_NODULE_FIELD, 0.8f}, {BI_OCEAN_TRENCH, on(dep > 160, 1)}, {BI_SEAMOUNT, 0.4f},
+                             {BI_COLD_SEEP, 0.25f}, {BI_WHALE_FALL_GROUNDS, 0.15f}}));
     }
-    return BI_WARM_FOREST;
+    // ---- the nival zone: snow, ice and bare summits
+    if (hb >= 470) {
+        if (T < 0.22f) return done(pick(v, {{BI_SNOWY_PEAKS, 3}, {BI_GLACIER, on(M > 0.35f, 1.5f)}, {BI_SNOWFIELD, 1.2f}, {BI_CRYOCONITE, 0.3f},
+                                            {BI_ICE_CAVE_VALLEY, on(M > 0.4f, 0.3f)}, {BI_NUNATAK, 0.5f}}));
+        return done(pick(v, {{BI_ROCKY_PEAKS, 3}, {BI_SHATTERED_SUMMIT, 1.2f}, {BI_ACTIVE_VOLCANO, on(f.volc > 0.75f && f.age < 0.3f, 3)}}));
+    }
+    // ---- the alpine zone: above the trees
+    if (hb >= 350) {
+        if (M < 0.35f) return done(pick(v, {{BI_ROCKY_PEAKS, 2}, {BI_SCREE_ALPINE, 1.2f}, {BI_ROCK_GLACIER, on(T < 0.3f, 0.8f)}, {BI_SHATTERED_SUMMIT, 0.5f}}));
+        if (Ts > 0.75f && M > 0.5f) return done(pick(v, {{BI_PARAMO, 3}, {BI_ALPINE, 1}}));
+        if (hb < 395) return done(pick(v, {{BI_ALPINE, 2}, {BI_KRUMMHOLZ, 1.4f}, {BI_SUBALPINE_MEADOW, 1.4f}, {BI_SCREE_ALPINE, 0.4f}}));
+        return done(pick(v, {{BI_ALPINE, 2.2f}, {BI_ALPINE_TUNDRA, on(T < 0.35f, 1.5f)}, {BI_SCREE_ALPINE, 0.7f}, {BI_ROCK_GLACIER, on(T < 0.25f, 0.4f)}}));
+    }
+    const float wd = weirdAt(*this, x, z);
+    // ---- the strange landforms' districts
+    if (wd > 0.5f) {
+        int wk = weirdKind(*this, x, z);
+        if (wk == 0) return done(M < 0.4f ? pick(v, {{BI_DESERT_MESAS, 1}, {BI_MESA_COUNTRY, 1.5f}, {BI_RAINBOW_HILLS, 0.3f}}) : BI_MESA_COUNTRY);
+        if (wk == 1) return done(BI_HOODOO_VALLEY);
+        return done(Ts > 0.72f && M > 0.5f ? BI_KARST_JUNGLE : BI_KARST_TOWERS);
+    }
+    // ---- the mountain zone
+    if (hb >= 220) {
+        if (f.volc > 0.62f) return done(pick(v, {{BI_VOLCANIC_HIGHLAND, 3}, {BI_ACTIVE_VOLCANO, on(f.volc > 0.8f && f.age < 0.3f, 1)}, {BI_FUMAROLE_FIELD, 0.4f}}));
+        if (T < 0.62f && M >= 0.3f) {
+            if (Ts > 0.72f) return done(pick(u, {{BI_TROPICAL_HIGHLAND, 2}, {BI_BAMBOO_HIGHLAND, 1}, {BI_CLOUD_FOREST, on(M > 0.55f, 1.5f)}, {BI_TEPUI, 0.4f}, {BI_FLOATING_ROCKS, 0.12f}}));
+            if (T < 0.3f) return done(pick(u, {{BI_HIGHLAND, 1.5f}, {BI_COLD_MOUNTAIN_FOREST, 1.5f}, {BI_KRUMMHOLZ, on(hb > 300, 0.6f)}}));
+            return done(pick(u, {{BI_HIGHLAND, 2}, {BI_TEMPERATE_HIGHLAND_FOREST, 1.4f}, {BI_OAK_PINE_HIGHLANDS, on(Ts > 0.55f, 1.2f)}, {BI_BONSAI_CLIFFS, 0.12f}, {BI_FLOATING_ROCKS, 0.08f}}));
+        }
+    }
+    // ---- volcanic ground
+    if (f.volc > 0.72f && v < 0.85f) {
+        bool trop = Ts > 0.72f && M > 0.5f;
+        return done(pick(v, {{BI_LAVA_FIELD, on(f.age < 0.25f, 1.5f)}, {BI_ASH_PLAINS, 1.2f}, {BI_CINDER_FIELD, 1}, {BI_BASALT_COLUMNS, 0.7f},
+                             {BI_OBSIDIAN_FIELDS, 0.4f}, {BI_GEYSER_BASIN, 0.5f}, {BI_FUMAROLE_FIELD, 0.4f}, {BI_MUD_POT_FLATS, on(M > 0.45f, 0.5f)},
+                             {BI_CALDERA_LAKE, 0.25f}, {BI_VOLCANIC_JUNGLE, on(trop, 3)}, {BI_VOLCANIC_ISLAND, on(f.sea > 0.6f && Ts > 0.6f, 2)}}));
+    }
+    // ---- the coast
+    if (h <= SEA + 10 && f.sea > 0.4f && v < 0.75f) {
+        if (Ts < 0.12f) return done(BI_POLAR_COAST);
+        if (T < 0.31f) return done(pick(v, {{BI_COLD_KELP_COAST, 1}, {BI_COLD_COAST_HEATH, 1}, {BI_FJORDLAND, on(f.upl > 0.3f, 1.5f)}}));
+        if (M < 0.3f) return done(pick(v, {{BI_FOG_DESERT, 1}, {BI_SKELETON_COAST, on(T > 0.55f, 1)}, {BI_COASTAL_DUNES, 1}}));
+        if (Ts >= 0.8f) return done(pick(v, {{BI_TROPICAL_COAST, 2}, {BI_PALM_GROVE, 1}, {BI_MANGROVE_DELTA, on(M > 0.5f, 1)}, {BI_TROPICAL_LAGOON, 0.8f}, {BI_CORAL_ATOLL, on(f.sea > 0.8f, 1)}}));
+        if (Ts >= 0.66f) return done(pick(v, {{BI_WARM_COAST, 2}, {BI_LAGOON_COAST, 1}, {BI_MANGROVE, on(M > 0.55f, 1)}, {BI_ESTUARY_FLATS, 0.6f}}));
+        return done(pick(v, {{BI_COASTAL_DUNES, 1.2f}, {BI_SALT_MARSH, on(M > 0.45f, 1)}, {BI_MACHAIR, on(T < 0.5f, 0.7f)}, {BI_TEMPERATE_CLIFFS, 0.8f},
+                             {BI_SEA_STACK_COAST, 0.6f}, {BI_ESTUARY_FLATS, 0.4f}}));
+    }
+    // ---- wetlands: low and very wet
+    if (M >= 0.68f && hb < 70) {
+        if (T < 0.13f) return done(pick(v, {{BI_WET_TUNDRA, 2}, {BI_THERMOKARST, 1}, {BI_FROZEN_BOG, 1}, {BI_PINGO_FIELD, 0.4f}}));
+        if (T < 0.31f) return done(pick(v, {{BI_MUSKEG, 2}, {BI_STRING_BOG, 1}, {BI_COOL_FEN, 1}, {BI_BOREAL_FLOODPLAIN, 1}}));
+        if (T < 0.66f) {
+            if (u > 0.9f && M > 0.8f && T > 0.38f) return done(BI_GLOW_MUSHROOM_MARSH);
+            if (T < 0.5f) return done(pick(v, {{BI_MARSH, 2.5f}, {BI_FEN, 1}, {BI_REED_BED, 1}, {BI_TEMPERATE_SWAMP, 1}, {BI_WET_MEADOW, 0.8f}}));
+            return done(pick(v, {{BI_MARSH, 2}, {BI_CYPRESS_SWAMP, 1.2f}, {BI_BAYOU, 1}, {BI_REED_BED, 0.7f}, {BI_TEMPERATE_SWAMP, 0.6f}}));
+        }
+        if (M >= 0.9f && hb < 40) return done(pick(v, {{BI_FLOODED_FOREST, 1.3f}, {BI_TROPICAL_SWAMP, 1}, {BI_FLOODED_GRASSLAND, 0.7f}}));
+    }
+    // ---- rare and strange districts
+    {
+        float q = 9;
+        Crater c = craterAt(*this, x, z, q);
+        if (c.on && q < 1.4f) return done(M < 0.35f && T > 0.5f ? BI_GLASS_DESERT : BI_CRATER_FIELD);
+        // the old mushroom districts
+        if (T >= 0.38f && T < 0.66f && M >= 0.62f && hb < 220 && vnoise(x / 900.0f, z / 900.0f, seed + 241) > 0.62f) return done(BI_MUSHROOM);
+        float rare = vnoise(x / 1300.0f, z / 1300.0f, seed + 4421);
+        if (rare > 0.8f) {
+            float r2 = district(2600.0f, 4431);
+            bool dry = M < 0.35f, warm = T > 0.5f;
+            int b = pick(r2, {{BI_ROCK_SPIKES, 0.2f}, {BI_PETRIFIED_FOREST, on(dry && warm, 1)}, {BI_CRYSTAL_FLATS, on(dry && warm, 0.6f)},
+                              {BI_SINKHOLE_FOREST, on(f.karst > 0.5f && M > 0.5f && warm, 1.5f)}, {BI_FOSSIL_BADLANDS, on(dry && f.age > 0.5f, 1)},
+                              {BI_TAR_PIT_PLAIN, on(f.age > 0.45f && M < 0.5f && warm, 1)}, {BI_REACTOR_VALLEY, on(f.age > 0.75f && dry, 0.6f)},
+                              {BI_RAINBOW_HILLS, on(dry, 0.6f)}, {BI_GIANT_TREE_GROVE, on(M > 0.6f && T > 0.3f && T < 0.6f, 1.2f)},
+                              {BI_BONSAI_CLIFFS, on(hb > 120, 0.5f)}, {BI_FLOATING_ROCKS, on(hb > 150 && M > 0.4f, 0.4f)}});
+            if (b != BI_ROCK_SPIKES || rare > 0.87f) return done(b);
+        }
+    }
+    // ---- the climate grid
+    const bool low = hb < 60, hilly = hb >= 120;
+    const float sandy = fbm(x / 1600.0f, z / 1600.0f, seed + 4441, 2);  // (a stand-in for sandy ground)
+    if (T < 0.13f) {  // polar
+        if (T < 0.04f && M > 0.3f && u < 0.35f) return done(BI_ICE_SHEET);
+        if (M < 0.3f) return done(pick(u, {{BI_POLAR_DESERT, 2}, {BI_COLD_DUNES, 0.8f}, {BI_TUNDRA, 1}, {BI_ICE_SPIKES, on(T < 0.08f, 0.3f)}}));
+        return done(pick(u, {{BI_TUNDRA, 3}, {BI_FROST_HEAVE, 1}, {BI_TUNDRA_STEPPE, on(M < 0.5f, 1)}, {BI_SHRUB_TUNDRA, on(T > 0.07f, 1.2f)},
+                             {BI_GLACIER_FOREFIELD, on(hilly, 1)}, {BI_PINGO_FIELD, on(M > 0.5f, 0.6f)}, {BI_WET_TUNDRA, on(M > 0.55f, 0.8f)},
+                             {BI_ICE_SPIKES, on(T < 0.08f, 0.25f)}}));
+    }
+    if (T < 0.31f) {  // boreal
+        int dist = disturbAt(*this, x, z);
+        if (dist == 1) return done(BI_BURNED_TAIGA);
+        if (M < 0.3f) return done(pick(u, {{BI_COLD_DESERT, 1}, {BI_COOL_STEPPE, 1.3f}, {BI_COLD_CANYONLANDS, on(hilly, 1.2f)}, {BI_FROST_HOLLOW, 0.3f}}));
+        if (dist == 5) return done(BI_OLD_TAIGA);
+        float glac = glacAt(*this, f, x, z);
+        return done(pick(u, {{BI_TAIGA, 3.5f}, {BI_SNOWY_TAIGA, on(T < 0.2f, 1.5f)}, {BI_LARCH_TAIGA, on(T < 0.24f, 1)}, {BI_LICHEN_WOODLAND, on(T < 0.19f && M < 0.5f, 0.9f)},
+                             {BI_PERMAFROST_FOREST, on(T < 0.18f, 0.6f)}, {BI_SPRUCE_FIR, on(M > 0.5f, 1)}, {BI_OLD_TAIGA, 0.5f}, {BI_BOREAL_LAKES, on(M > 0.5f && !hilly, 0.8f)},
+                             {BI_ESKER_FOREST, on(glac > 0.5f, 0.5f)}, {BI_BOREAL_KARST, on(f.karst > 0.5f, 1.5f)}, {BI_COOL_RAINFOREST, on(M > 0.72f && T > 0.22f && f.sea > 0.35f, 2)},
+                             {BI_BIRCH_FOREST, on(T > 0.22f, 0.6f)}, {BI_FJORDLAND, on(f.sea > 0.5f && f.upl > 0.35f && h < 150, 1.5f)}}));
+    }
+    if (T < 0.66f) {  // cool and temperate (the old meadow, forest and heath)
+        bool cool = T < 0.42f, mild = T > 0.55f;
+        float glac = glacAt(*this, f, x, z);
+        if (M < 0.33f) {
+            if (M < 0.26f && mild) return done(pick(u, {{BI_SAGEBRUSH, 1.2f}, {BI_SEMI_DESERT, 1}, {BI_LOESS_HILLS, on(hilly, 0.8f)}, {BI_BADLANDS, 0.6f}, {BI_DUST_BOWL, 0.4f}, {BI_HEATH, 0.6f}}));
+            if (M < 0.26f) return done(pick(u, {{BI_COOL_STEPPE, on(cool, 1.2f)}, {BI_STEPPE, 1.2f}, {BI_SHORTGRASS_PRAIRIE, 1}, {BI_HEATH, 1}, {BI_FROST_HOLLOW, on(cool, 0.3f)}, {BI_DUST_BOWL, 0.25f}}));
+            return done(pick(u, {{BI_HEATH, 2.5f}, {BI_COOL_HEATH, on(cool, 1.2f)}, {BI_MOORLAND, on(cool || hilly, 1)}, {BI_PINE_BARRENS, on(sandy > 0.55f, 1.2f)},
+                                 {BI_LIMESTONE_PAVEMENT, on(f.karst > 0.5f, 1.2f)}, {BI_SHORTGRASS_PRAIRIE, on(!cool, 0.6f)}}));
+        }
+        if (M < 0.46f) return done(pick(u, {{BI_MEADOW, 2.5f}, {BI_FLOWER_MEADOW, 1}, {BI_TALLGRASS_PRAIRIE, on(M > 0.4f && !hilly, 1.2f)}, {BI_HEDGEROW, on(!cool, 0.8f)},
+                                            {BI_OAK_SAVANNA, on(mild, 1)}, {BI_WILD_ORCHARD, on(!cool, 0.5f)}, {BI_SUNFLOWER_PLAINS, on(mild && !hilly, 0.6f)},
+                                            {BI_FAIRY_MEADOW, 0.25f}, {BI_CHALK_DOWNS, on(f.karst > 0.5f || hilly, 0.6f)}, {BI_ASPEN_PARKLAND, on(cool, 1.2f)},
+                                            {BI_DRUMLIN_FIELD, on(glac > 0.5f, 1)}, {BI_ERRATIC_PLAIN, on(glac > 0.5f, 0.6f)}, {BI_RIVER_FLOODPLAIN, on(low, 0.7f)},
+                                            {BI_FOOTHILLS, on(hilly, 2)}}));
+        int dist = disturbAt(*this, x, z);
+        if (dist == 5) return done(BI_OLD_FOREST);
+        if (M > 0.82f && T < 0.5f && f.sea > 0.3f) return done(pick(u, {{BI_TEMPERATE_RAINFOREST, 2}, {BI_FERN_GULLY, 0.6f}, {BI_FOREST, 0.5f}}));
+        if (mild && M > 0.6f && u > 0.75f) return done(pick(v, {{BI_LAUREL_FOREST, 1}, {BI_SUBTROPICAL_EVERGREEN, 1}}));
+        return done(pick(u, {{BI_FOREST, 3}, {BI_MIXED_FOREST, 1.5f}, {BI_BIRCH_FOREST, on(cool, 1.5f)}, {BI_BEECH_FOREST, on(!cool, 1)}, {BI_MAPLE_FOREST, 1},
+                             {BI_OLD_FOREST, 0.4f}, {BI_BLUEBELL_WOOD, on(!cool, 0.5f)}, {BI_COPPICE_WOOD, 0.4f}, {BI_RIPARIAN_WOODLAND, on(low, 0.8f)},
+                             {BI_FERN_GULLY, on(M > 0.65f && hilly, 0.6f)}, {BI_TEMPERATE_RAINFOREST, on(M > 0.75f, 0.5f)}}));
+    }
+    if (T < 0.8f) {  // warm
+        if (M < 0.3f) return done(pick(u, {{BI_DESERT, 3}, {BI_DUNE_SEA, 1}, {BI_HAMADA, 1}, {BI_REG, 0.8f}, {BI_CACTUS_DESERT, 1.2f}, {BI_JOSHUA_SCRUB, on(hilly, 1)},
+                                           {BI_SALT_FLAT, on(low, 0.6f)}, {BI_PLAYA, on(low, 0.5f)}, {BI_WADI, 0.5f}, {BI_RED_DESERT, 0.6f}, {BI_RED_ROCK, on(hilly, 0.8f)},
+                                           {BI_CANYONLANDS, on(hilly, 0.8f)}, {BI_DESERT_CANYONS, on(hilly, 0.5f)}, {BI_SEMI_DESERT, on(M > 0.24f, 1.2f)},
+                                           {BI_OASIS, on(v > 0.93f, 6)}}));
+        if (M < 0.48f) return done(pick(u, {{BI_SAVANNA, 2.5f}, {BI_MEDITERRANEAN, 1.2f}, {BI_CHAPARRAL, 1}, {BI_CORK_OAK, 0.6f}, {BI_OLIVE_HILLS, on(hilly, 1)},
+                                            {BI_LAVENDER_FIELDS, 0.5f}, {BI_WILD_VINES, on(hilly, 0.6f)}, {BI_JUNIPER_WOODLAND, on(hilly, 0.8f)},
+                                            {BI_PINE_SAVANNA, on(sandy > 0.5f, 0.8f)}, {BI_WARM_STEPPE, on(M < 0.38f, 1)}, {BI_SUBTROPICAL_GRASSLAND, on(M > 0.4f, 1)},
+                                            {BI_WARM_HEATH, on(sandy > 0.55f, 0.6f)}, {BI_THORNBUSH, on(M < 0.36f, 0.6f)}}));
+        return done(pick(u, {{BI_WARM_FOREST, 3}, {BI_SUBTROPICAL_EVERGREEN, 1.2f}, {BI_LAUREL_FOREST, on(M > 0.6f, 1)}, {BI_BAMBOO_FOREST, 0.8f},
+                             {BI_CLOUD_FOREST, on(hilly && M > 0.6f, 1.5f)}, {BI_WARM_FLOODPLAIN, on(low, 0.8f)}, {BI_TERRACED_HILLS, on(hilly, 0.5f)},
+                             {BI_CYPRESS_SWAMP, on(low && M > 0.62f, 0.4f)}}));
+    }
+    // tropical
+    if (M < 0.3f) return done(pick(u, {{BI_DUNE_SEA, 2}, {BI_DESERT, 2}, {BI_HAMADA, 1}, {BI_REG, 1}, {BI_YARDANG_FIELD, 0.5f}, {BI_DESERT_BADLANDS, on(hilly, 0.8f)},
+                                       {BI_WHITE_SANDS, 0.25f}, {BI_BLACK_SANDS, on(f.volc > 0.4f, 1)}, {BI_SALT_LAKE, on(low, 0.6f)}, {BI_THORNBUSH, on(M > 0.24f, 1)},
+                                       {BI_SEMI_DESERT, on(M > 0.22f, 1)}, {BI_DESERT_MESAS, on(hilly, 0.5f)}, {BI_OASIS, on(v > 0.93f, 6)}}));
+    if (M < 0.48f) return done(pick(u, {{BI_SAVANNA, 2}, {BI_TREE_SAVANNA, 1.2f}, {BI_BAOBAB_SAVANNA, 0.8f}, {BI_TERMITE_PLAINS, 0.7f}, {BI_TROPICAL_GRASSLAND, 1},
+                                        {BI_TROPICAL_DRY_FOREST, on(M > 0.4f, 1.2f)}, {BI_THORNBUSH, on(M < 0.38f, 0.8f)}}));
+    return done(pick(u, {{BI_WARM_FOREST, 1.5f}, {BI_TROPICAL_RAINFOREST, on(M > 0.66f, 3)}, {BI_LOWLAND_JUNGLE, 1.5f}, {BI_MONSOON_FOREST, on(M < 0.62f, 1.5f)},
+                         {BI_SPICE_FOREST, 0.5f}, {BI_KERANGAS, on(sandy > 0.58f, 0.8f)}, {BI_JUNGLE_RIVER, on(low, 0.8f)}, {BI_WATERFALL_GORGE, on(hilly, 0.6f)},
+                         {BI_CENOTE_JUNGLE, on(f.karst > 0.5f, 1.5f)}, {BI_KARST_JUNGLE, on(f.karst > 0.5f, 0.8f)}, {BI_BAMBOO_FOREST, 0.5f}}));
 }
 
 void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const {
@@ -2280,11 +2463,11 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
     int bi = biome((float)x, (float)z, (float)h);
     soil = 3 + (int)(rnd(x, z, seed + 19) * 2);
     if (under) {
-        top = sub = (bi == BI_DESERT || vnoise(x / 6.0f, z / 6.0f, seed + 13) >= 0.45f) ? B_SAND : B_GRAVEL;
-        if (bi == BI_MARSH && vnoise(x / 9.0f, z / 9.0f, seed + 15) < 0.5f) top = sub = B_MUD;
+        top = sub = (biomeBase(bi) == BI_DESERT || vnoise(x / 6.0f, z / 6.0f, seed + 13) >= 0.45f) ? B_SAND : B_GRAVEL;
+        if (biomeBase(bi) == BI_MARSH && vnoise(x / 9.0f, z / 9.0f, seed + 15) < 0.5f) top = sub = B_MUD;
     } else if (shore) {
-        top = sub = (bi == BI_DESERT || vnoise(x / 8.0f, z / 8.0f, seed + 17) >= 0.35f) ? B_SAND : B_GRAVEL;
-        if (bi == BI_MARSH) { top = B_MUD; sub = B_MUD; }
+        top = sub = (biomeBase(bi) == BI_DESERT || vnoise(x / 8.0f, z / 8.0f, seed + 17) >= 0.35f) ? B_SAND : B_GRAVEL;
+        if (biomeBase(bi) == BI_MARSH) { top = B_MUD; sub = B_MUD; }
     } else if (h > 330 && [&] {
                    // snow: patchy, lying on ledges and in streaks down the faces, more of it higher up
                    float line = 430 + (vnoise(x / 90.0f, z / 90.0f, seed + 29) - 0.5f) * 90;
@@ -2327,7 +2510,7 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
     } else if (float bare = bareAt(*this, (float)x, (float)z, (float)h); bare > 0
                // (even the barest ground is broken outcrops among turf, never one sheet: at most about 60% cover)
                && fbm(x / 21.0f, z / 21.0f, seed + 391, 2) + (rnd(x, z, seed + 383) - 0.5f) * 0.25f < 0.2f + 0.25f * bare
-               && biome((float)x, (float)z, (float)h) != BI_MARSH) {
+               && biomeBase(biome((float)x, (float)z, (float)h)) != BI_MARSH) {
         // thin soil: the local rock (limestone pavement, granite slabs, sandstone flats, slate), gravel and scree
         float kind = 0.6f * vnoise(x / 260.0f, z / 260.0f, seed + 384) + 0.4f * fbm(x / 55.0f, z / 55.0f, seed + 392, 2) + (vnoise(x / 13.0f, z / 13.0f, seed + 385) - 0.5f) * 0.2f;
         top = kind < 0.4f ? B_GRAVEL : kind < 0.47f ? B_COBBLE : kind < 0.6f ? B_LIMESTONE : rockAt(x, h, z);
@@ -2338,7 +2521,7 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
         if (d.top == 0) { top = sub = rockAt(x, h, z); soil = 0; }
         else {
             top = d.top; sub = d.sub;
-            if (d.soil >= 0) soil = d.soil + (bi == BI_DESERT ? (int)(rnd(x, z, seed + 27) * 3) - 1 : 0);
+            if (d.soil >= 0) soil = d.soil + (biomeBase(bi) == BI_DESERT ? (int)(rnd(x, z, seed + 27) * 3) - 1 : 0);
             else soil = (int)(soilAt(*this, (float)x, (float)z, (float)h) + rnd(x, z, seed + 387));  // (the soil layer)
             if (top == B_GRASS && sub == B_DIRT) {
                 // the soil texture: peat bogs, dark loam under lush grass, thin grass over sand, clay under the turf
@@ -2351,7 +2534,7 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
                 else if (st.org + jit > 0.68f && st.sand < 0.5f) top = B_LUSH_GRASS;
                 if (st.clay + jit > 0.58f && top != B_PEAT) sub = B_CLAY;
             }
-            if (top == B_GRASS && bi != BI_MARSH) {
+            if (top == B_GRASS && biomeBase(bi) != BI_MARSH) {
                 float jit = (rnd(x, z, seed + 388) - 0.5f) * 0.1f, T, M;
                 climateAt(*this, (float)x, (float)z, (float)h, T, M);
                 // meadow mosaic: broad irregular swathes of sun-dried grass and of deep green sward, so open
@@ -2361,10 +2544,10 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
                 mq = 0.5f + (mq - 0.5f) * 2.4f + jit;   // (smooth noise bunches at the middle: stretch it)
                 float dry = 0.86f + 0.12f * smoothstepf(0.3f, 0.75f, M);   // (drier climates: more of it)
                 if (mq > dry && slope <= 3) top = B_DRY_GRASS;
-                else if (mq < 0.22f - 0.08f * smoothstepf(0.6f, 0.3f, M)) top = bi == BI_HEATH ? B_SANDY_GRASS : B_LUSH_GRASS;  // (heath: thin sandy turf)
+                else if (mq < 0.22f - 0.08f * smoothstepf(0.6f, 0.3f, M)) top = biomeBase(bi) == BI_HEATH ? B_SANDY_GRASS : B_LUSH_GRASS;  // (heath: thin sandy turf)
             }
-            if (bi == BI_MARSH && vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) top = B_MUD;
-            if (bi == BI_ROCKY_PEAKS || (bi == BI_HIGHLAND && vnoise(x / 11.0f, z / 11.0f, seed + 35) < 0.2f)) top = B_GRAVEL;
+            if (biomeBase(bi) == BI_MARSH && vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) top = B_MUD;
+            if (biomeBase(bi) == BI_ROCKY_PEAKS || (biomeBase(bi) == BI_HIGHLAND && vnoise(x / 11.0f, z / 11.0f, seed + 35) < 0.2f)) top = B_GRAVEL;
         }
     }
     // glaciers: on cold high ground the snow has packed to ice, a few blocks deep (snow lies on the flats)
@@ -2405,12 +2588,12 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
     const BiomeDef& d = biomeDef(bi);
     mult = d.trees;
     if (d.leaf) leaf = d.leaf;
-    if (bi == BI_MUSHROOM) dens = std::max(dens, 0.5f);
+    if (biomeBase(bi) == BI_MUSHROOM) dens = std::max(dens, 0.5f);
     if (h > 380) mult = 0;  // treeline
     {   // the vegetation bands: none on bare ground or grassland, scattered, then forest, then dense old forest
         float v = vegAt(*this, x, z, h);
         mult *= smoothstepf(0.4f, 0.62f, v) * (0.7f + 0.8f * smoothstepf(0.62f, 0.85f, v));
-        if (bi == BI_SAVANNA) { mult = std::max(mult, 0.16f); dens = std::max(dens, 0.6f); }  // (savanna: lone acacias scattered over the grass)
+        if (biomeBase(bi) == BI_SAVANNA) { mult = std::max(mult, 0.16f); dens = std::max(dens, 0.6f); }  // (savanna: lone acacias scattered over the grass)
         dens = std::max(dens, 0.85f * smoothstepf(0.74f, 0.94f, v));
     }
     static const float STAGE[6] = {1, 0, 0.02f, 0.15f, 0.7f, 1.15f};
@@ -3975,19 +4158,21 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     // the lusher the land, the more mixed the woods: other kinds of tree among the main one (no pines in the warm)
     float veg = vegAt(g, (float)t.x, (float)t.z, (float)s), T, M;
     climateAt(g, (float)t.x, (float)t.z, (float)s, T, M);
-    if (leaf != B_MUSH_CAP_RED && rnd(t.x, t.z, g.seed + 84) < 0.45f * smoothstepf(0.55f, 0.9f, veg)) {
+    const int tbi = g.biome((float)t.x, (float)t.z, (float)s);
+    const bool pure = biomeDef(tbi).pure;  // (stands of one kind: birch wood, larch taiga, pine barrens...)
+    if (!pure && leaf != B_MUSH_CAP_RED && rnd(t.x, t.z, g.seed + 84) < 0.45f * smoothstepf(0.55f, 0.9f, veg)) {
         // (sour ground leans to birch and pine, sweet ground to broadleaf oak)
         float k = rnd(t.x, t.z, g.seed + 85) + (phAt(g, (float)t.x, (float)t.z, (float)s) - 0.5f) * 0.6f;
         leaf = k > 0.55f ? B_LEAVES : k > 0.25f || T > 0.55f ? B_BIRCH_LEAVES : B_NEEDLES;
     }
     // the warm and wet kinds: acacia on savanna, jungle trees in rainforest, willows in wetlands and by rivers
-    if (leaf != B_MUSH_CAP_RED && leaf != B_PALM_LEAVES) {
-        int bi = g.biome((float)t.x, (float)t.z, (float)s);
-        if (bi == BI_SAVANNA || (T > 0.62f && M < 0.4f && veg < 0.62f)) leaf = B_ACACIA_LEAVES;
+    if (!pure && leaf != B_MUSH_CAP_RED && leaf != B_PALM_LEAVES) {
+        int bi = tbi;
+        if (biomeBase(bi) == BI_SAVANNA || (T > 0.62f && M < 0.4f && veg < 0.62f)) leaf = B_ACACIA_LEAVES;
         else if (T > 0.7f && veg > 0.78f && leaf != B_BIRCH_LEAVES && rnd(t.x, t.z, g.seed + 88) < 0.75f) leaf = B_JUNGLE_LEAVES;
-        else if (T > 0.3f && (bi == BI_MARSH || wetAt(g, (float)t.x, (float)t.z) > 0.85f) && rnd(t.x, t.z, g.seed + 87) < 0.4f) leaf = B_WILLOW_LEAVES;
+        else if (T > 0.3f && (biomeBase(bi) == BI_MARSH || wetAt(g, (float)t.x, (float)t.z) > 0.85f) && rnd(t.x, t.z, g.seed + 87) < 0.4f) leaf = B_WILLOW_LEAVES;
     }
-    t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : leaf == B_ACACIA_LEAVES ? 4 : leaf == B_JUNGLE_LEAVES ? 5 : leaf == B_WILLOW_LEAVES ? 6 : leaf == B_PALM_LEAVES ? 7 : 2;  // oak, birch, pine, (3 mushroom), acacia, jungle, willow, palm
+    t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : leaf == B_ACACIA_LEAVES ? 4 : leaf == B_JUNGLE_LEAVES ? 5 : leaf == B_WILLOW_LEAVES ? 6 : leaf == B_PALM_LEAVES ? 7 : leaf == B_AUTUMN_LEAVES ? 0 : 2;  // (maple: an oak's shape; larch: a pine's)  oak, birch, pine, (3 mushroom), acacia, jungle, willow, palm
     t.leaf = leaf;
     // (autumn colours come with the seasons later, not from generation)
     // (now and then a giant mushroom among the trees where the fungi are richest, not only in mushroom woods)
@@ -4155,7 +4340,7 @@ static void plantCommunity(const Gen& g, int x, int z, int h, int wt, bool under
     float veg = vegAt(g, (float)x, (float)z, (float)h);
     float edge = g.biome((float)(x + 9), (float)(z + 7), (float)h) != bi ? 1.0f : 0.0f;  // (an ecotone: more kinds, more of them)
     if (T < 0.3f) {  // cold: heath and berries
-        if ((k.top == B_PEAT || k.top == B_DRY_GRASS || bi == BI_HEATH || bi == BI_TUNDRA) && r < 0.28f + 0.1f * edge) k.cover = B_HEATHER;
+        if ((k.top == B_PEAT || k.top == B_DRY_GRASS || biomeBase(bi) == BI_HEATH || biomeBase(bi) == BI_TUNDRA) && r < 0.28f + 0.1f * edge) k.cover = B_HEATHER;
         else if (r2 < 0.03f + 0.02f * edge) k.cover = B_BERRY_BUSH;
         return;
     }
@@ -4412,8 +4597,8 @@ void Gen::column(Chunk& c) const {
             // floodplains, clay-rich soil in the warm humid lands; scree on steep high slopes under the cliffs
             if (!under && sub == B_DIRT) {
                 if (rv.hw >= 1.5f && rv.d < rv.hw + 30 + 20 * rv.hw && h <= rv.level + 4) sub = B_SILT;
-                else if (bi == BI_MEADOW || bi == BI_FOREST) sub = B_LOAM;
-                else if (bi == BI_WARM_FOREST || bi == BI_SAVANNA) sub = B_CLAY_SOIL;
+                else if (biomeBase(bi) == BI_MEADOW || biomeBase(bi) == BI_FOREST) sub = B_LOAM;
+                else if (biomeBase(bi) == BI_WARM_FOREST || biomeBase(bi) == BI_SAVANNA) sub = B_CLAY_SOIL;
             }
             if (!under && slope >= 3 && h > SEA + 50 && (top == B_STONE || top == B_GRAVEL || isRock(top)) &&
                 vnoise(wx / 11.0f, wz / 11.0f, seed + 3621) > 0.45f) { top = B_SCREE; sub = B_SCREE; soil = std::max(soil, 2); }
@@ -4450,7 +4635,7 @@ void Gen::column(Chunk& c) const {
                 else if (grassTop || top == B_DRY_GRASS || top == B_PEAT) {
                     if (top == B_SANDY_GRASS) grassy *= 0.5f;   // (thin grass on sand)
                     if (top == B_LUSH_GRASS) grassy = std::min(0.9f, grassy * 1.4f);
-                    if ((d < hw + 6 || bi == BI_MARSH || top == B_PEAT) && r < 0.3f) k.cover = B_REEDS;
+                    if ((d < hw + 6 || biomeBase(bi) == BI_MARSH || top == B_PEAT) && r < 0.3f) k.cover = B_REEDS;
                     else if (r < grassy) k.cover = B_TALLGRASS;
                     else if (r < grassy + 0.02f) k.cover = (d < hw + 16 && rnd(wx, wz, seed + 1623) < 0.5f) ? B_FLINT_PEBBLES : B_LOOSE_STONES;  // (creek-washed flint by the banks)
                     else if (r < grassy + 0.03f && biomeDef(bi).sticks) k.cover = B_FALLEN_STICKS;
@@ -4480,7 +4665,7 @@ void Gen::column(Chunk& c) const {
                     bool riv = rv.hw >= 1 && rv.d < rv.hw + 3;
                     if (wt <= SEA) k.liq = rv.hw >= 2 && rv.d < rv.hw + 30 && rv.level <= SEA + 4 ? B_BRACKISH_WATER : B_SALT_WATER;
                     else if (riv && rv.hw >= 2.5f && wt < SEA + 60 && (M > 0.35f || rv.hw >= 5) && vnoise(wx / 1500.0f, wz / 1500.0f, seed + 3611) > 0.3f) k.liq = B_MUDDY_WATER;
-                    else if (bi == BI_MARSH) k.liq = wt - h <= 1 && vnoise(wx / 8.0f, wz / 8.0f, seed + 3612) > 0.6f ? B_MUD_POOL : B_MUDDY_WATER;
+                    else if (biomeBase(bi) == BI_MARSH) k.liq = wt - h <= 1 && vnoise(wx / 8.0f, wz / 8.0f, seed + 3612) > 0.6f ? B_MUD_POOL : B_MUDDY_WATER;
                     else if (!riv && M < 0.22f && T > 0.5f) k.liq = B_BRINE;
                 }
                 // quicksand: waterlogged sand in river bars, sandy shores and desert washes, in patches
@@ -4541,7 +4726,7 @@ void Gen::column(Chunk& c) const {
                     if (st > (fan ? 0.7f : 0.62f) - 0.14f * tf) { k.top = B_TIN_GRAVEL; k.sub = B_TIN_GRAVEL; k.soil = std::max<int>(k.soil, 2 + (int)(st * 3)); k.cover = B_AIR; }
                 }
                 // bog iron: nodular iron-rich patches in the soil of marsh margins, bogs and seeps
-                bool boggy = k.top == B_PEAT || k.top == B_MUD || seepKind[z][x] == 3 || seepKind[z][x] == 4 || bi == BI_MARSH;
+                bool boggy = k.top == B_PEAT || k.top == B_MUD || seepKind[z][x] == 3 || seepKind[z][x] == 4 || biomeBase(bi) == BI_MARSH;
                 if (boggy && !under) {
                     float bn = vnoise(wx / 13.0f, wz / 10.0f, seed + 1895) * 0.75f + rnd(wx, wz, seed + 1897) * 0.25f;
                     float lim = 0.62f - 0.08f * od.fe;
@@ -6329,8 +6514,8 @@ void Gen::regionName(float x, float z, char* buf, int len) const {
     else if (rc.province == 2 && age > 0.5f) feat = "Karst";
     else if (h > 600) feat = t.great > 0.3f ? "Spires" : "Peaks";
     else if (h > 250) feat = "Highlands";
-    else if (bi == BI_MARSH) feat = "Fens";
-    else if (bi == BI_DESERT) feat = "Waste";
+    else if (biomeBase(bi) == BI_MARSH) feat = "Fens";
+    else if (biomeBase(bi) == BI_DESERT) feat = "Waste";
     else if (veg > 0.7f) feat = T > 0.65f ? "Jungle" : "Weald";
     else if (age > 0.75f) feat = "Shield";
     else feat = "Plains";
