@@ -10,8 +10,11 @@ v37: deep world, part 2: harder rock, angled contacts, lumps, deeper caves
   high, lava and CO2/sour gas deep down.
 - Caves: the deeper, the rarer but bigger (three cave sizes that cross-fade with depth).
 - Lava everywhere underground: the share of blocks that are lava grows 5% per 500 blocks down (about 30% near the
-  floor), +-3% from chunk to chunk. Every shape: lakes and big bodies, tilted sheets, steep dikes, vertical shafts,
-  small floating blobs. Volcanic country still has lava pooling in caves much higher up.
+  floor), +-3% from chunk to chunk. Every shape: big chambers and lakes, tilted sheets, steep dikes, slanting and
+  wandering shafts, small floating blobs. Volcanic country still has lava pooling in caves much higher up.
+- Four kinds of lava, a new one every 900 blocks down from Y 0 (edges ragged): Lava, Hot lava (from -900),
+  White-hot lava (from -1800), Deep magma (from -2700). Each looks brighter/whiter. blocks.h has lavaHeat() and
+  lavaFlowTicks() per kind (hotter and slower deeper) for the fluid/damage code; lava doesn't flow or burn yet.
 - Fix: a hash overflow that could hang the generator in optimised builds.
 - Note: deep sections are now mostly full blocks, not one-rock sections, so deep areas use more memory and world
   generation is ~50% slower than v35.

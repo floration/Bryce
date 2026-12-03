@@ -37,6 +37,14 @@ static float fbm(float x, float y, uint32_t s, int oct = 4) {
 }
 static uint32_t ghash3(int x, int y, int z, uint32_t s) { return ghash(x, (int)((uint32_t)y * 0x632BE5ABu ^ (uint32_t)z * 0x1B873593u), s); }  // (unsigned: no overflow UB)
 static float rnd3(int x, int y, int z, uint32_t s) { return (ghash3(x, y, z, s) & 0xFFFFFF) / 16777216.0f; }
+// The kind of lava at a depth: a new kind every 900 blocks down from Y 0, each hotter and slower than the one
+// above (B_LAVA above Y -900, then B_LAVA2, B_LAVA3, and B_LAVA4 from Y -2700 to the floor); the changes are ragged.
+static float vnoise3(float x, float y, float z, uint32_t s);
+static uint8_t lavaAt(uint32_t seed, int x, int y, int z) {
+    if (y > -860) return B_LAVA;
+    float d = -y + (vnoise3(x / 23.0f, y / 11.0f, z / 23.0f, seed + 951) - 0.5f) * 30 + (rnd3(x, y, z, seed + 952) - 0.5f) * 8;
+    return d < 900 ? B_LAVA : d < 1800 ? B_LAVA2 : d < 2700 ? B_LAVA3 : B_LAVA4;
+}
 static float vnoise3(float x, float y, float z, uint32_t s) {
     int ix = (int)std::floor(x), iy = (int)std::floor(y), iz = (int)std::floor(z);
     float fx = x - ix, fy = y - iy, fz = z - iz;
@@ -1949,7 +1957,7 @@ static uint8_t lumpAt(const Gen& g, int x, int y, int z, int depth, int bj, uint
             return k == BAND_LAYERED ? B_SANDSTONE : k == host ? (host == B_STONE ? B_GRANITE : B_STONE) : k;
         };
         if (t == 0) {  // large: other rock mostly; sand, gravel and clay bodies in the upper layers; magma deep down
-            if (cd > 2200 && q < 0.12f + 0.2f * smoothstepf(2200, 2900, (float)cd)) return B_LAVA;
+            if (cd > 2200 && q < 0.12f + 0.2f * smoothstepf(2200, 2900, (float)cd)) return lavaAt(g.seed, x, y, z);
             if (shallow && q < 0.14f) return B_GRAVEL;
             if (shallow && q < 0.24f) return B_SAND;
             if (shallow && q < 0.3f) return B_CLAY;
@@ -1958,10 +1966,10 @@ static uint8_t lumpAt(const Gen& g, int x, int y, int z, int depth, int bj, uint
         float pocket = t == 1 ? 0.2f : 0.3f, loose = t == 1 ? 0.35f : 0.45f;
         if (q < pocket) {  // a sealed pocket
             float u = q / pocket;
-            if (deep) return u < 0.6f ? B_LAVA : u < 0.85f ? B_CO2 : B_SOUR_GAS;
+            if (deep) return u < 0.6f ? lavaAt(g.seed, x, y, z) : u < 0.85f ? B_CO2 : B_SOUR_GAS;
             if (shallow) return u < 0.5f ? B_WATER : u < 0.75f ? B_OIL_SAND : B_METHANE;
             if (mid) return u < 0.35f ? B_WATER : u < 0.55f ? B_OIL_SAND : u < 0.85f ? B_METHANE : B_CO2;
-            return u < 0.3f ? B_LAVA : u < 0.6f ? B_WATER : B_CO2;
+            return u < 0.3f ? lavaAt(g.seed, x, y, z) : u < 0.6f ? B_WATER : B_CO2;
         }
         if (q < loose && cd < 1400) {  // loose stuff, rarer with depth
             float u = (q - pocket) / (loose - pocket);
@@ -2508,7 +2516,7 @@ static uint8_t depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     return 0;
 }
 static uint8_t depositAt(const Gen& g, const DepBody* bs, int nb, int x, int y, int z, int depth, uint8_t b) {
-    if (b == B_AIR || b == B_WATER || b == B_BEDROCK || b == B_LAVA) return b;
+    if (b == B_AIR || b == B_WATER || b == B_BEDROCK || isLava(b)) return b;
     for (int i = 0; i < nb; i++) {
         const DepBody& d = bs[i];
         if (DEP[d.kind].shape != DS_CAP && depth < 1) continue;
@@ -3704,10 +3712,16 @@ static float lavaVal(const Gen& g, float x, float y, float z) {
     float lake = vnoise3(x / 38.0f, y / 20.0f, z / 38.0f, g.seed + 933);
     float sill = 1 - 2 * std::fabs(vnoise3((x + 0.3f * y) / 140.0f, y / 16.0f, (z - 0.2f * y) / 140.0f, g.seed + 934) - 0.5f);
     float dike = 1 - 2 * std::fabs(vnoise3((0.8f * x + 0.6f * z) / 11.0f + y / 90.0f, y / 160.0f, (-0.6f * x + 0.8f * z) / 120.0f, g.seed + 935) - 0.5f);
-    float shaft = vnoise(x / 26.0f, z / 26.0f, g.seed + 936) * (0.75f + 0.25f * vnoise3(x / 80.0f, y / 200.0f, z / 80.0f, g.seed + 937));
+    // shafts: slanting (by a regional lean), wandering and kinked as they go down
+    float sx = (vnoise(x / 700.0f, z / 700.0f, g.seed + 940) - 0.5f) * 1.6f, sz = (vnoise(x / 700.0f + 3.3f, z / 700.0f, g.seed + 941) - 0.5f) * 1.6f;
+    float wx = x + sx * y + (vnoise(y / 70.0f, x / 300.0f, g.seed + 942) - 0.5f) * 60 + (vnoise(y / 17.0f, z / 90.0f, g.seed + 944) - 0.5f) * 10;
+    float wz = z + sz * y + (vnoise(y / 70.0f, z / 300.0f, g.seed + 943) - 0.5f) * 60 + (vnoise(y / 17.0f, x / 90.0f, g.seed + 945) - 0.5f) * 10;
+    float shaft = vnoise(wx / 26.0f, wz / 26.0f, g.seed + 936) * (0.75f + 0.25f * vnoise3(x / 80.0f, y / 200.0f, z / 80.0f, g.seed + 937));
     float blob = vnoise3(x / 9.0f, y / 8.0f, z / 9.0f, g.seed + 938);
-    return std::max(std::max(lake * (0.98f + 0.1f * mx), sill * (0.74f + 0.12f * my)),
-                    std::max(std::max(dike * (0.76f + 0.12f * (1 - my)), shaft * (0.88f + 0.1f * (1 - mx))), blob * 0.93f));
+    // big lakes and bulbs: magma chambers a hundred blocks and more across
+    float big = vnoise3(x / 130.0f, y / 70.0f, z / 130.0f, g.seed + 946) * 0.7f + vnoise3(x / 40.0f, y / 30.0f, z / 40.0f, g.seed + 947) * 0.3f;
+    return std::max(std::max(std::max(lake * (0.95f + 0.1f * mx), big * (1.04f + 0.08f * my)), sill * (0.74f + 0.12f * my)),
+                    std::max(std::max(dike * (0.76f + 0.12f * (1 - my)), shaft * (0.86f + 0.1f * (1 - mx))), blob * 0.93f));
 }
 struct LavaField {  // (on the 4-block grid, like the caves)
     static constexpr int NX = CS / 4 + 1, NY = SH / 4 + 1;
@@ -3751,6 +3765,7 @@ static const LavaTable& lavaTable(const Gen& g) {
 static float lavaShare(const Gen& g, int x, int z, int depth) {
     if (depth < 24) return 0;
     float s = 0.05f * depth / 500.0f + 0.03f * (2 * vnoise(x / 40.0f, z / 40.0f, g.seed + 939) - 1);
+    s *= 1.3f;  // (measured: the field's cut lands about a quarter under; this brings the share to the rule)
     return clampf(s, 0, 0.6f);
 }
 
@@ -3785,7 +3800,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     const LavaTable& ltab = lavaTable(*this);
     if (lava) {
         lf.build(*this, x0, y0, z0);
-        float smax = 0.05f * std::max(0, maxG - y0) / 500.0f + 0.031f;  // (the most share anywhere in this section)
+        float smax = (0.05f * std::max(0, maxG - y0) / 500.0f + 0.031f) * 1.3f;  // (the most share anywhere in this section)
         lava = lf.maxv() > ltab.cut(std::min(0.6f, smax));
     }
     // magma pockets (and geyser pipes) reaching this section
@@ -3908,9 +3923,9 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         float fade = smoothstepf(120, 220, (float)depth) * smoothstepf((float)YFLOOR + 16, (float)YFLOOR + 70, (float)y);
                         if (fade > 0 && df.open(x, ly, z, fade, (float)depth)) cave = true;
                     }
-                    if (lava && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth))) { b = B_LAVA; cave = false; }
+                    if (lava && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth))) { b = lavaAt(seed, wx, y, wz); cave = false; }
                     if (cave) {
-                        if (y < lavaY && floorWet) b = B_LAVA;
+                        if (y < lavaY && floorWet) b = lavaAt(seed, wx, y, wz);
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
                     }
                     if (ncis && ciDist[z][x] < 5.0f && y >= ciBot[z][x]) {  // a cave-in shaft: wandering, widening like a bell on the way down
@@ -3937,7 +3952,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         if (std::fabs(dx) > rh || std::fabs(dz) > rh || std::fabs(dy) > rv) continue;
                         float w = 0.78f + 0.44f * vnoise3(wx / 16.0f, y / 10.0f, wz / 16.0f, seed + 1333);
                         float q = (dx * dx + dz * dz) / (m.r * m.r * w * w) + dy * dy / (m.ry * m.ry * w);
-                        if (q < 1) b = y <= m.lava ? B_LAVA : B_AIR;  // the chamber: a lava lake under a dome
+                        if (q < 1) b = y <= m.lava ? lavaAt(seed, wx, y, wz) : B_AIR;  // the chamber: a lava lake under a dome
                         else if (q < 1.5f && (y <= m.lava + 1 || b != B_AIR))
                             b = std::abs(y - m.lava) <= 2 || rnd3(wx, y, wz, seed + 1335) < 0.12f ? B_OBSIDIAN : B_BASALT;  // its chilled shell
                     }

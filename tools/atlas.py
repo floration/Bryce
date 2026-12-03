@@ -300,6 +300,10 @@ def build_blocks():
     # volcanic ground: glowing lava, glassy obsidian, black sand
     t['LAVA'] = flecks(recolor(stone, [(196, 70, 18), (220, 104, 24), (238, 140, 34), (250, 180, 60)]),
                        [(255, 222, 120), (150, 40, 14)], 71, 14)
+    # deeper lava: hotter (brighter, whiter) the deeper
+    t['LAVA2'] = flecks(recolor(stone, [(214, 96, 20), (236, 130, 30), (248, 166, 46), (255, 204, 84)]), [(255, 240, 160), (170, 60, 16)], 72, 14)
+    t['LAVA3'] = flecks(recolor(stone, [(240, 160, 40), (250, 196, 70), (255, 226, 120), (255, 244, 180)]), [(255, 255, 230), (200, 100, 24)], 73, 14)
+    t['LAVA4'] = flecks(recolor(stone, [(250, 220, 150), (255, 238, 196), (248, 248, 236), (230, 240, 255)]), [(255, 255, 255), (180, 200, 255)], 74, 16)
     t['OBSIDIAN'] = flecks(recolor(stone, [(22, 16, 30), (30, 22, 40), (38, 28, 52)]), [(70, 56, 96)], 73, 8)
     t['BLACK_SAND'] = recolor(load('sand'), [(46, 44, 44), (54, 52, 52), (62, 60, 60), (70, 68, 68), (78, 76, 76), (86, 84, 84)])
     t['MUD'] = recolor(load('dirt'), [(62, 50, 40), (68, 55, 44), (74, 60, 48), (80, 65, 52), (86, 70, 57), (92, 76, 62), (98, 82, 67)])
@@ -817,11 +821,15 @@ ICON_ORDER = ['STICK', 'FLINT', 'FIBER', 'CORDAGE', 'CLAY', 'REED', 'PAPER', 'PO
               'POT_WATER', 'SHARDS', 'FORMER', 'KNIFE', 'AXE', 'HAMMER', 'DIGGER', 'NOTEBOOK', 'PAGE', 'BOOK',
               'STUDY', 'POTBENCH', 'RACK', 'KILN', 'PINBOARD']
 ICON_BASE = 128  # atlas tile of the first icon (row 8)
+# Block tiles beyond the first 128 (must match the Tex enum values in src/blocks.h)
+EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162}
 
 def main():
     blocks = build_blocks()
     atlas = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
     for i, n in enumerate(TEX_ORDER):
+        atlas.paste(blocks[n], ((i % 16) * 16, (i // 16) * 16))
+    for n, i in EXTRA_TILES.items():  # (block tiles past 128, after the icons)
         atlas.paste(blocks[n], ((i % 16) * 16, (i // 16) * 16))
     for i, n in enumerate(ICON_ORDER):
         t = ICON_BASE + i

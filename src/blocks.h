@@ -23,6 +23,8 @@ enum Tex : uint8_t {
     TX_GALENA, TX_SPHALERITE, TX_XRAY_PBZN, TX_XRAY_MINERAL,
     TX_GOLD_GRAVEL, TX_GOLD_ORE, TX_SILVER_ORE, TX_PENTLANDITE, TX_LATERITE, TX_SCHEELITE, TX_WOLFRAMITE, TX_BAUXITE, TX_MAGNESITE, TX_CHROMITE, TX_MANGANESE, TX_MOLYBDENITE, TX_SPODUMENE, TX_BASTNASITE, TX_PYROCHLORE, TX_MONAZITE_SAND, TX_REE_CLAY, TX_ILMENITE_SAND, TX_RUTILE, TX_URANINITE, TX_KAOLIN, TX_MICA, TX_DOLOSTONE, TX_SILICA_SAND, TX_FELDSPAR, TX_GARNET, TX_GRAPHITE, TX_HALITE, TX_BORAX, TX_PHOSPHORITE, TX_FLUORITE, TX_GYPSUM, TX_TRONA, TX_POTASH, TX_KIMBERLITE, TX_DIAMOND_GRAVEL, TX_OIL_SAND, TX_GAS_ROCK, TX_BRINE_ROCK, TX_HOT_ROCK, TX_CLEAR_QUARTZ, TX_SERPENTINITE, TX_CARBONATITE, TX_XRAY_FUEL,
     TX_SCHIST, TX_GNEISS, TX_MARBLE, TX_GABBRO,
+    // (block tiles past the first 128 go after the item icons, from tile 160)
+    TX_LAVA2 = 160, TX_LAVA3, TX_LAVA4,
     TX_COUNT
 };
 
@@ -59,6 +61,8 @@ enum Block : uint8_t {
     B_METHANE, B_CO2, B_SOUR_GAS,
     // the deep rock bands (see rockBands in gen.cpp): mica schist, banded gneiss, marble, gabbro
     B_SCHIST, B_GNEISS, B_MARBLE, B_GABBRO,
+    // deeper kinds of lava (a new kind every 900 blocks down from Y 0): each hotter and slower than the one above
+    B_LAVA2, B_LAVA3, B_LAVA4,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -83,7 +87,14 @@ inline bool isLeavesId(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES 
 inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
 inline bool isLeaves(uint8_t b) { return isLeavesId(b); }
 inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG; }
-inline int blockEmit(uint8_t b) { return b == B_LAVA ? 15 : 0; }
+inline bool isLava(uint8_t b) { return b == B_LAVA || (b >= B_LAVA2 && b <= B_LAVA4); }
+// 1 (B_LAVA, the top 900 blocks) .. 4 (the deepest); 0 if not lava
+inline int lavaKind(uint8_t b) { return b == B_LAVA ? 1 : b >= B_LAVA2 && b <= B_LAVA4 ? 2 + (b - B_LAVA2) : 0; }
+// For the fluid and damage code: how hot each kind is (relative: damage, setting things alight, what it melts) and
+// how slowly it flows (game ticks per step it spreads). Deeper is hotter and slower.
+inline float lavaHeat(uint8_t b) { static const float H[5] = {0, 1.0f, 1.6f, 2.4f, 3.5f}; return H[lavaKind(b)]; }
+inline int lavaFlowTicks(uint8_t b) { static const int T[5] = {0, 10, 16, 26, 40}; return T[lavaKind(b)]; }
+inline int blockEmit(uint8_t b) { return isLava(b) ? 15 : 0; }
 inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
 inline bool isOre(uint8_t b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
