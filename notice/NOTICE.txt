@@ -412,3 +412,13 @@ v72: mesas you can see, and real autumns
 - Mesa country and desert mesas now have flat-topped tables and buttes in view almost everywhere, not just in a few spots on an open plain. The ground between them is broken up by low eroded mounds and gullies.
 - Seasons: temperate forests now get a real autumn and winter, even on mild coasts. Leaves turn as the days shorten, the trees stand bare through midwinter, and they bud again in early spring. Winters are a little colder too, and inland they are clearly colder. The tropics keep their wet and dry seasons.
 Playtest: fly over mesa country and look for tiered tables. Then skip the clock ahead through autumn into winter in an oak or maple forest and watch the leaves turn and fall.
+
+v73: clearer creature models
+- Hippo: a barrel body standing on short visible legs, and a huge wide muzzle. It no longer looks like a slab with a pink nose.
+- Water buffalo: big pale horns swept out to the sides and back in a crescent.
+- Pelican: squat and heavy on short legs, with a long bill and a big orange throat pouch.
+- Crow: built like the raven, with a heavier bill and an upright perch.
+- Pangolin: wider, and covered in rows of overlapping scale plates like a pine cone.
+- Koala's nose is broader and darker. The African wild dog has bigger round ears. The donkey has longer ears and a pale muzzle.
+- Lizards (iguana, monitor, gila monster, chameleon, gecko and the rest) now stand clear of the ground on longer, darker legs, so they no longer read as snakes.
+Playtest: compare a hippo, a water buffalo and an iguana with how they looked before.
