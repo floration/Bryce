@@ -455,14 +455,17 @@ void mobBoxes(std::vector<MobBox>& out) {
         case PN_QUAD: case PN_BIG: {
             float legH = H * (b.plan == PN_BIG ? 0.42f : 0.45f), bodyH = H - legH, lw = std::max(0.06f, Wd * 0.18f);
             if (!strcmp(b.name, "giraffe")) { legH = H * 0.45f; bodyH = H * 0.2f; }
+            v3 dark = c1 * 0.78f, headC = c1 * 0.92f;  // (the roster's second colour is the belly or markings)
             box(0, legH + bodyH * 0.5f, 0, Wd * 0.5f, bodyH * 0.5f, L * 0.4f, c1);
+            box(0, legH + bodyH * 0.08f, 0, Wd * 0.4f, bodyH * 0.1f, L * 0.32f, c2);  // belly
             float headS = std::max(0.12f, Wd * 0.38f), neckY = !strcmp(b.name, "giraffe") ? H - headS : legH + bodyH;
             if (!strcmp(b.name, "giraffe")) box(0, (legH + bodyH + neckY) * 0.5f, L * 0.38f, Wd * 0.15f, (neckY - legH - bodyH) * 0.5f, Wd * 0.15f, c1);
-            box(0, neckY, L * 0.45f + headS * 0.6f, headS, headS, headS * 1.2f, c2);
-            if (!strcmp(b.name, "elephant") || !strcmp(b.name, "mammoth")) box(0, neckY - headS * 1.4f, L * 0.45f + headS * 1.7f, headS * 0.25f, headS * 1.0f, headS * 0.25f, c2);
+            box(0, neckY, L * 0.45f + headS * 0.6f, headS, headS, headS * 1.2f, headC);
+            box(0, neckY - headS * 0.35f, L * 0.45f + headS * 1.75f, headS * 0.55f, headS * 0.45f, headS * 0.12f, c2);  // muzzle
+            if (!strcmp(b.name, "elephant") || !strcmp(b.name, "mammoth")) box(0, neckY - headS * 1.4f, L * 0.45f + headS * 1.7f, headS * 0.25f, headS * 1.0f, headS * 0.25f, headC);  // trunk
             for (int i = 0; i < 4; i++) {
                 float sx = (i & 1) ? 1.f : -1.f, sz = (i & 2) ? 1.f : -1.f, swing = (i == 0 || i == 3) ? sw : -sw;
-                box(sx * (Wd * 0.5f - lw), legH * 0.5f, sz * (L * 0.4f - lw), lw, legH * 0.5f, lw, c2, swing * 0.5f);
+                box(sx * (Wd * 0.5f - lw), legH * 0.5f, sz * (L * 0.4f - lw), lw, legH * 0.5f, lw, dark, swing * 0.5f);
             }
             box(0, legH + bodyH * 0.8f, -L * 0.45f, lw * 0.7f, lw * 0.7f, L * 0.08f, c1);  // tail
             break;
