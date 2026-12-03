@@ -3762,11 +3762,11 @@ static const LavaTable& lavaTable(const Gen& g) {
     if (!t || s != g.seed) { t.reset(new LavaTable(g.seed)); s = g.seed; }
     return *t;
 }
-static float lavaShare(const Gen& g, int x, int z, int depth) {
-    if (depth < 24) return 0;
-    float s = 0.05f * depth / 500.0f + 0.03f * (2 * vnoise(x / 40.0f, z / 40.0f, g.seed + 939) - 1);
-    s *= 1.3f;  // (measured: the field's cut lands about a quarter under; this brings the share to the rule)
-    return clampf(s, 0, 0.6f);
+static constexpr float LAVA_CAL = 1.0f;  // (calibration: the field's cut against what comes out, per Y)
+static float lavaShare(const Gen& g, int x, int z, int depth, int y) {  // (by blocks below Y 0, as the lava kinds)
+    if (depth < 24 || y >= 0) return 0;
+    float s = 0.05f * -y / 500.0f + 0.03f * (2 * vnoise(x / 40.0f, z / 40.0f, g.seed + 939) - 1);
+    return clampf(s * LAVA_CAL, 0, 0.6f);
 }
 
 // Underground water: caves flood up to water tables in bands 96 blocks apart (each about 9 deep, tilting
@@ -4211,7 +4211,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     const LavaTable& ltab = lavaTable(*this);
     if (lava) {
         lf.build(*this, x0, y0, z0);
-        float smax = (0.05f * std::max(0, maxG - y0) / 500.0f + 0.031f) * 1.3f;  // (the most share anywhere in this section)
+        float smax = (0.05f * std::max(0, -y0) / 500.0f + 0.031f) * LAVA_CAL;  // (the most share anywhere in this section)
         lava = lf.maxv() > ltab.cut(std::min(0.6f, smax));
     }
     // magma pockets (and geyser pipes) reaching this section
@@ -4353,7 +4353,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     }
                     if (!mark && geo && depth >= 30)
                         if (uint8_t gb = geodeAt(*this, wx, y, wz)) { b = gb; if (gb == B_AIR || gb == B_CRYSTAL_SHARD) mark = 1 + CT_GEODE; }
-                    if (lava && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth))) { b = lavaAt(seed, wx, y, wz); cave = false; mark = 0; }
+                    if (lava && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth, y))) { b = lavaAt(seed, wx, y, wz); cave = false; mark = 0; }
                     if (cave) {
                         if (y < lavaY && floorWet) { b = lavaAt(seed, wx, y, wz); mark = 0; }
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
