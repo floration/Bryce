@@ -346,6 +346,15 @@ void updateMobs(float dt) {
             float reach = 0.9f + b.len * 0.5f;
             if (distP < reach && std::fabs(toP.y) < 1.8f + b.hgt) { hurtPlayer(b.dmg, b.name); m.atkCd = 1.2f; }
         }
+        // stinging jellies: touching one stings, whatever its mood (box jellies worst)
+        if (m.kind >= 0 && m.kind < SPECIES_N && SPECIES[m.kind].plan == MP_JELLY && (SPECIES[m.kind].flags & MF_VENOM) && m.atkCd <= 0 && !g_spectator && PL.hp > 0
+            && distP < 0.7f + b.len * 0.5f && std::fabs(toP.y) < 1.5f + b.hgt) {
+            float d = strstr(b.name, "box") ? 18.0f : strstr(b.name, "war") ? 10.0f : 3.0f;
+            PL.hp -= d;
+            say(std::string("A ") + b.name + " stings you!", false);
+            if (PL.hp <= 0) { static char why[96]; snprintf(why, sizeof why, "You were stung to death by a %s.", b.name); killPlayer(why); }
+            m.atkCd = 2.0f;
+        }
     }
 }
 

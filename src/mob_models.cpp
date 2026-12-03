@@ -915,6 +915,13 @@ void buildSwimmer(Kit& k, const MobLook& b, const MobPose& m) {
     if (has("piranha")) for (int i = 0; i < 4; i++) k.pair(bw * 0.5f, -bh * 0.35f, bl * 1.1f + i * 0.01f, 0.006f, 0.012f, 0.006f, WHITE, 0, false);
     if (shark) { k.box(0, -bh * 0.1f, bl * 1.3f, bw * 0.6f, bh * 0.55f, bl * 0.2f, c1); for (int i = 0; i < 4; i++) k.pair(bw * 1.01f, 0, bl * (0.65f + i * 0.08f), 0.005f, bh * 0.4f, 0.01f, c1 * 0.6f, 0, false); }
     if (angler) { k.chain(0, {{bh * 1.0f, bl * 0.9f}, {bh * 2.0f, bl * 1.2f}, {bh * 1.8f, bl * 1.6f}}, 0.012f, 0.01f, c1, 0.012f); k.box(0, bh * 1.6f, bl * 1.65f, 0.04f, 0.04f, 0.04f, v3{0.6f, 1.0f, 0.9f}, 0, false); for (int i = 0; i < 6; i++) k.pair(bw * 0.4f + (i % 3) * 0.02f, -bh * 0.25f + (i / 3) * bh * 0.5f, bl * 1.22f, 0.006f, 0.025f, 0.006f, WHITE, 0, false); k.box(0, -bh * 0.05f, bl * 1.15f, bw * 0.9f, bh * 0.85f, bl * 0.12f, c1 * 0.8f); }
+    if (has("hammerhead")) { float hw = std::max(bw * 2.6f, bl * 0.35f); k.box(0, bh * 0.05f, bl * 1.32f, hw, bh * 0.22f, bl * 0.1f, c1); k.pair(hw * 0.98f, bh * 0.1f, bl * 1.32f, 0.01f, bh * 0.15f, bh * 0.12f, BLACK, 0, false); }
+    if (has("tiger shark")) for (int i = 0; i < 6; i++) k.box(0, bh * 0.55f, bl * (0.8f - i * 0.3f), bw * 1.01f, bh * 0.45f, bl * 0.04f, c1 * 0.6f, 0, false);
+    if (has("whale shark")) { for (int i = 0; i < 16; i++) k.pair(bw * 1.005f, bh * (0.6f - (i % 4) * 0.35f), bl * (0.9f - (i / 4) * 0.45f) + (i % 2) * bl * 0.12f, 0.01f, bh * 0.07f, bh * 0.07f, WHITE, 0, false); for (int i = 0; i < 18; i++) k.box(((i % 3) - 1) * bw * 0.6f, bh * 1.005f, bl * (0.9f - (i / 3) * 0.33f) + (i % 2) * bl * 0.1f, bw * 0.08f, 0.01f, bw * 0.08f, WHITE, 0, false); k.box(0, -bh * 0.05f, bl * 1.3f, bw * 0.95f, bh * 0.45f, bl * 0.12f, c1); k.box(0, -bh * 0.2f, bl * 1.42f, bw * 0.7f, bh * 0.08f, 0.01f, BLACK, 0, false); }
+    if (has("swordfish")) { k.box(0, bh * 0.1f, bl * 1.2f + L * 0.17f, std::max(0.012f, bw * 0.12f), std::max(0.012f, bh * 0.08f), L * 0.17f, c1 * 0.8f, 0, false); k.box(0, bh * 1.5f, bl * 0.55f, 0.015f, bh * 0.55f, bl * 0.18f, c1 * 0.85f, 0.2f, false); }
+    if (has("gar")) { k.box(0, bh * 0.0f, bl * 1.2f + L * 0.1f, bw * 0.3f, bh * 0.2f, L * 0.1f, c1, 0, false); for (int i = 0; i < 4; i++) k.pair(bw * 0.31f, -bh * 0.1f, bl * 1.25f + i * L * 0.05f, 0.004f, 0.01f, 0.005f, WHITE, 0, false); }
+    if (has("barracuda")) { k.box(0, -bh * 0.15f, bl * 1.22f, bw * 0.5f, bh * 0.25f, bl * 0.12f, c1); k.pair(bw * 0.51f, -bh * 0.1f, bl * 1.25f, 0.004f, 0.01f, 0.006f, WHITE, 0, false); for (int i = 0; i < 6; i++) k.box(0, bh * 0.4f, bl * (0.7f - i * 0.3f), bw * 1.01f, bh * 0.3f, bl * 0.04f, c1 * 0.65f, 0, false); }
+    if (has("lionfish")) { for (int i = 0; i < 4; i++) k.box(0, 0, bl * (0.8f - i * 0.5f), bw * 1.02f, bh * 1.01f, bl * 0.06f, WHITE, 0, false); for (int i = 0; i < 7; i++) k.box(0, bh * 1.6f, bl * (0.7f - i * 0.25f), 0.01f, bh * 0.7f, 0.01f, c1 * 0.9f, -0.3f, false); for (int i = 0; i < 4; i++) k.pair(bw * 1.4f + i * bw * 0.25f, -bh * 0.3f - i * bh * 0.2f, bl * 0.4f, bw * 0.25f, 0.01f, bl * 0.25f, mixc(c1, WHITE, 0.4f), 0, false); }
     if (has("blind")) k.pair(bw * 0.83f, bh * 0.3f, bl * 1.0f, 0.008f, bh * 0.15f, bh * 0.15f, mixc(c1, WHITE, 0.4f), 0, false);
 }
 // octopuses and squid: a mantle and eight arms; jellyfish: a bell and trailing tentacles (resting on the bed)
@@ -923,6 +930,17 @@ void buildCephalopod(Kit& k, const MobLook& b, const MobPose& m) {
     v3 c1 = b.c1, c2 = b.c2;
     if (b.mp == MP_JELLY) {
         float r = std::max(0.08f, L * 0.4f), pulse = 1 + std::sin(m.t * 2.5f) * 0.1f;
+        if (hasw(b.name, "box")) {  // a clear cube with a long tentacle bundle at each corner
+            k.box(0, H * 0.8f, 0, r * 0.8f * pulse, r * 0.75f, r * 0.8f * pulse, c1);
+            for (int i = 0; i < 4; i++) { float x = ((i & 1) ? 1.f : -1.f) * r * 0.75f, z = ((i & 2) ? 1.f : -1.f) * r * 0.75f; for (int j = 0; j < 3; j++) k.seg(x + j * 0.01f, H * 0.8f - r * 0.7f, z, -H * 0.9f, z + std::sin(m.t + i + j) * 0.05f, 0.006f, 0.006f, c2, false); }
+            return;
+        }
+        if (hasw(b.name, "man o' war")) {  // a blue gas float with a crest, long blue tentacles trailing far below
+            k.box(0, H * 1.1f, 0, r * 0.45f, r * 0.4f, r * 1.0f, mixc(c1, WHITE, 0.2f), 0.2f);
+            k.box(0, H * 1.1f + r * 0.45f, 0, 0.01f, r * 0.2f, r * 0.8f, mixc(c2, v3{0.9f, 0.4f, 0.7f}, 0.4f), 0.2f, false);
+            for (int i = 0; i < 6; i++) k.seg((i - 2.5f) * r * 0.12f, H * 0.9f, (i % 3 - 1) * r * 0.3f, -H * 1.6f, (i % 3 - 1) * r * 0.3f + std::sin(m.t + i) * 0.05f, 0.007f, 0.007f, c1 * 0.8f, false);
+            return;
+        }
         k.box(0, H * 0.75f, 0, r * pulse, r * 0.5f, r * pulse, c1);
         k.box(0, H * 0.75f + r * 0.45f, 0, r * 0.7f * pulse, r * 0.2f, r * 0.7f * pulse, mixc(c1, WHITE, 0.3f));
         for (int i = 0; i < 8; i++) { float a = i * 0.785f, x = std::cos(a) * r * 0.75f, z = std::sin(a) * r * 0.75f; k.seg(x, H * 0.7f, z, H * 0.05f + 0.02f * (i & 1), z + std::sin(m.t + i) * 0.04f, 0.008f, 0.008f, c2, false); }
@@ -1044,13 +1062,14 @@ void buildSnake(Kit& k, const MobLook& b, const MobPose& m) {
         float rr = r * std::max(0.25f, taper), y = rr + (worm ? 0 : 0);
         if (i > 0) {
             float cx = (px + x) * 0.5f, cz = (pz + z) * 0.5f;
-            v3 col = worm ? ((i % 3 == 0) ? c1 * 0.8f : c1) : ((i & 1) ? c1 : mixc(c1, c2, 0.35f));
+            v3 col = worm ? ((i % 3 == 0) ? c1 * 0.8f : c1) : hasw(n, "sea snake") ? ((i & 1) ? c1 : c2) : hasw(n, "water snake") ? ((i & 1) ? c1 * 0.6f : c1) : ((i & 1) ? c1 : mixc(c1, c2, 0.35f));
             k.box(cx, y, cz, rr + std::fabs(x - px) * 0.5f, rr, std::fabs(z - pz) * 0.5f + rr * 0.3f, col);
             if (!worm) k.box(cx, rr * 0.15f, cz, rr * 0.9f + std::fabs(x - px) * 0.5f, rr * 0.16f, std::fabs(z - pz) * 0.5f, c2, 0, false);  // belly scales
         }
         px = x; pz = z;
     }
     float hx = std::sin(m.anim * 2) * A * (worm ? 1 : 0.4f);
+    if (hasw(n, "sea snake")) k.box(px, r * 1.2f, pz - r, 0.01f, r * 1.6f, r * 1.8f, c1, 0, false);  // the flat paddle tail
     if (worm) {
         if (hasw(n, "wyrm")) { k.pair(r * 0.5f, r * 1.1f, L * 0.47f, r * 0.25f, r * 0.25f, r * 0.4f, v3{1.0f, 0.55f, 0.15f}); k.box(hx, r, L * 0.5f, r * 0.9f, r * 0.9f, r * 0.3f, mixc(c1, BLACK, 0.4f)); }
         else k.box(hx, r, L * 0.47f, r * 0.85f, r * 0.85f, r * 0.4f, mixc(c1, PINK, 0.4f));

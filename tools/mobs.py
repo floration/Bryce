@@ -136,8 +136,11 @@ monitor lizard | monitor|goanna | lizard | 2.0,0.4 | 5a5a40,3a3a28 | 1-1 | hunt 
 gila monster | gila monster | lizard | 0.5,0.15 | e07040,1a1a1a | 1-1 | small | vr
 tortoise | tortoise | turtle | 0.5,0.3 | 7a6a4a,4a4030 | 1-1 | small |
 turtle | turtle | turtle | 0.4,0.2 | 4a5a3a,8a7a50 | 1-4 | swim | a
+snapping turtle | snapping turtles?|alligator snapping | turtle | 0.6,0.25 | 3a3a2a,5a5a40 | 1-1 | bottom | ap
 sea turtle | sea turtle|green turtle|hawksbill | turtle | 1.2,0.4 | 5a6a3a,c8b080 | 1-2 | swim | a
-snake | snake|\badders?\b|viper|rattlesnake|cottonmouth|copperhead|sidewinder|python|boa\b|boas\b|krait|cobra|mamba | snake | 1.2,0.1 | 6a5a3a,c8b080 | 1-1 | small | v
+snake | snake|\badders?\b|viper|rattlesnake|copperhead|sidewinder|python|boa\b|boas\b|krait|cobra|mamba | snake | 1.2,0.1 | 6a5a3a,c8b080 | 1-1 | small | v
+water snake | water snakes?|cottonmouths?|water moccasin | snake | 1.1,0.1 | 4a4030,8a7050 | 1-1 | swim | av
+sea snake | sea snakes?|sea krait | snake | 1.3,0.08 | 3a4a6a,d8d8c0 | 1-2 | swim | av
 anaconda | anaconda | snake | 6.0,0.35 | 4a5a2a,1a1a14 | 1-1 | hunt | hra
 crocodile | crocodile|false gharial | croc | 4.5,0.6 | 4a5030,7a7a4a | 1-3 | hunt | ha
 alligator | alligator|caiman | croc | 3.5,0.5 | 2a2e22,5a5a40 | 1-4 | hunt | ha
@@ -146,20 +149,32 @@ poison dart frog | poison dart|poison frog | frog | 0.06,0.04 | 20a0e0,1a1a1a | 
 salamander | salamander|newt | lizard | 0.2,0.06 | 2a2a2a,e0a020 | 1-3 | small |
 giant salamander | giant salamander | lizard | 1.4,0.2 | 4a3e30,2a2420 | 1-1 | small | a
 # ---- fish and the sea
-fish | \bfish\b|trout|salmon|\bpike\b|whitefish|carp|chub|catfish|gar\b|bowfin|\bperch\b|tilapia|minnow|eels?\b|bettas|rasboras|gouramis|snakeheads|tambaqui|archerfish|mudskipper|cod\b|herring|mackerel|haddock|flounder|flatfish|mullet|bonefish|needlefish|sculpin|gob(y|ies)|rockfish|lingcod|garibaldi|hake|grenadier|rattail|lanternfish|cusk-eel|snailfish|eelpout|orange roughy|alfonsino|jacks\b|killifish | fish | 0.4,0.15 | 8a9aa0,d8e0e0 | 3-12 | school | a
+fish | \bfish\b|trout|salmon|\bpike\b|whitefish|carp|chub|catfish|bowfin|\bperch\b|tilapia|minnow|eels?\b|bettas|rasboras|gouramis|snakeheads|tambaqui|archerfish|mudskipper|cod\b|herring|mackerel|haddock|flounder|flatfish|mullet|bonefish|needlefish|sculpin|gob(y|ies)|rockfish|lingcod|garibaldi|hake|grenadier|rattail|lanternfish|cusk-eel|snailfish|eelpout|orange roughy|alfonsino|jacks\b|killifish | fish | 0.4,0.15 | 8a9aa0,d8e0e0 | 3-12 | school | a
 reef fish | reef fish|parrotfish|damselfish|butterflyfish|angelfish|wrasse|surgeonfish|blue tang|snapper|grouper | fish | 0.35,0.2 | 2a8ad8,f0d030 | 4-20 | school | a
 clownfish | clownfish | fish | 0.12,0.06 | f07020,f8f8f8 | 2-6 | school | a
 piranha | piranha | fish | 0.3,0.18 | 8a8a90,d03020 | 6-20 | school | ah
 arapaima | arapaima | fish | 2.5,0.5 | 4a5a4a,c03020 | 1-1 | swim | a
-tuna | tuna|barracuda | fish | 1.5,0.4 | 2a3a5a,c8d0d8 | 3-12 | school | a
+tuna | tuna | fish | 1.5,0.4 | 2a3a5a,c8d0d8 | 3-12 | school | a
+barracuda | barracuda | fish | 1.4,0.25 | 8a9098,d8dce0 | 1-6 | hunt | a
+swordfish | swordfish|marlin|sailfish | fish | 3.0,0.6 | 2a3a5a,c8d0e0 | 1-1 | swim | ap
+gar | \bgars?\b|alligator gar|longnose gar | fish | 1.8,0.3 | 6a6a40,c8c0a0 | 1-2 | swim | ap
+lionfish | lionfish|scorpionfish|stonefish | fish | 0.35,0.2 | c04a2a,f0e0d0 | 1-2 | bottom | av
 shark | shark|blacktip|whitetip | shark | 2.2,0.5 | 7a8088,e8ece8 | 1-3 | hunt | a
-great shark | bull shark|tiger shark|sleeper shark|sixgill|hammerhead | shark | 3.5,0.7 | 6a7078,e0e4e0 | 1-3 | hunt | ha
+great shark | great white|great shark|sleeper shark|sixgill | shark | 3.5,0.7 | 6a7078,e0e4e0 | 1-3 | hunt | ha
+tiger shark | tiger shark | shark | 4.0,0.8 | 6a7060,d8dcd0 | 1-1 | hunt | ha
+bull shark | bull shark | shark | 3.0,0.7 | 8a8a88,e8e8e4 | 1-2 | hunt | ha
+hammerhead | hammerhead | shark | 3.5,0.6 | 7a8088,e8ece8 | 3-15 | hunt | pa
+mako | mako | shark | 3.0,0.6 | 3a4a7a,f0f0f0 | 1-1 | hunt | ha
+whale shark | whale shark | shark | 12.0,2.0 | 3a4a5a,e8e8e8 | 1-1 | swim | ar
 ray | \brays?\b|stingray|manta|eagle ray | ray | 1.6,0.2 | 3a3e44,e8e8e8 | 1-3 | swim | a
 moray eel | moray | eel | 1.4,0.15 | 6a6a2a,3a3a18 | 1-1 | bottom | ap
+electric eel | electric eel | eel | 2.0,0.2 | 3a3a2a,c87030 | 1-1 | bottom | ap
 octopus | octopus|cuttlefish | octopus | 0.7,0.4 | b04a3a,e08a6a | 1-1 | bottom | a
 squid | squid | octopus | 0.8,0.3 | d08070,f0c0b0 | 4-20 | school | a
 giant squid | giant squid | octopus | 10.0,1.0 | c05040,f0b0a0 | 1-1 | swim | ar
-jellyfish | jellyfish|jelly\b|siphonophore | jelly | 0.4,0.4 | e0c0f0,f0e0f8 | 3-10 | swim | ag
+jellyfish | jellyfish|jelly\b | jelly | 0.4,0.4 | e0c0f0,f0e0f8 | 3-10 | swim | agv
+box jellyfish | box jelly|sea wasp | jelly | 0.4,0.45 | e8f4fc,c8e0f0 | 2-8 | swim | av
+man o' war | man o' war|portuguese man|siphonophore | jelly | 0.5,0.3 | 8a7ad8,c0a0f0 | 2-8 | swim | av
 dolphin | dolphin|porpoise | dolphin | 2.2,0.6 | 6a7480,d8dce0 | 3-8 | swim | a
 river dolphin | river dolphin | dolphin | 2.2,0.6 | e8a0a8,f0c8c8 | 1-3 | swim | a
 orca | orca | whale | 7.0,1.6 | 1a1a1e,f4f4f0 | 3-6 | hunt | a
@@ -352,6 +367,20 @@ EXTRA = [('chicken', ['BI_MEADOW', 'BI_FLOWER_MEADOW', 'BI_FOREST', 'BI_OAK_SAVA
          ('llama', ['BI_PARAMO', 'BI_ALPINE', 'BI_HIGHLAND', 'BI_COOL_STEPPE', 'BI_TROPICAL_HIGHLAND', 'BI_SUBALPINE_MEADOW'], 1.0),
          ('skunk', ['BI_FOREST', 'BI_MIXED_FOREST', 'BI_MEADOW', 'BI_TALLGRASS_PRAIRIE', 'BI_SHORTGRASS_PRAIRIE', 'BI_HEDGEROW', 'BI_MAPLE_FOREST'], 0.5),
          ('jellyfish', ['BI_WARM_OCEAN', 'BI_COLD_OCEAN', 'BI_SHALLOW_SEA', 'BI_CONTINENTAL_SHELF', 'BI_TROPICAL_LAGOON', 'BI_LAGOON_COAST', 'BI_CORAL_REEF', 'BI_KELP_FOREST'], 1.0),
+         # (sea and river life the descriptions leave out)
+         ('swordfish', ['BI_WARM_OCEAN', 'BI_CONTINENTAL_SHELF', 'BI_SEAMOUNT', 'BI_COLD_OCEAN'], 0.5),
+         ('tiger shark', ['BI_WARM_OCEAN', 'BI_CORAL_REEF', 'BI_WARM_REEF', 'BI_CORAL_ATOLL', 'BI_TROPICAL_LAGOON'], 0.5),
+         ('bull shark', ['BI_JUNGLE_RIVER', 'BI_MANGROVE', 'BI_MANGROVE_DELTA', 'BI_ESTUARY_FLATS', 'BI_WARM_OCEAN'], 0.4),
+         ('mako', ['BI_WARM_OCEAN', 'BI_COLD_OCEAN', 'BI_CONTINENTAL_SHELF'], 0.3),
+         ('whale shark', ['BI_WARM_OCEAN', 'BI_CORAL_REEF', 'BI_SEAMOUNT'], 0.25),
+         ('electric eel', ['BI_JUNGLE_RIVER', 'BI_FLOODED_FOREST', 'BI_TROPICAL_SWAMP'], 0.6),
+         ('box jellyfish', ['BI_WARM_OCEAN', 'BI_CORAL_REEF', 'BI_WARM_REEF', 'BI_CORAL_ATOLL', 'BI_TROPICAL_LAGOON', 'BI_MANGROVE'], 0.6),
+         ('man o\' war', ['BI_WARM_OCEAN', 'BI_SHALLOW_SEA', 'BI_CONTINENTAL_SHELF'], 0.5),
+         ('lionfish', ['BI_CORAL_REEF', 'BI_WARM_REEF', 'BI_CORAL_ATOLL'], 0.8),
+         ('gar', ['BI_BAYOU', 'BI_CYPRESS_SWAMP', 'BI_WARM_FLOODPLAIN', 'BI_RIVER_FLOODPLAIN', 'BI_MARSH'], 0.8),
+         ('water snake', ['BI_MARSH', 'BI_TEMPERATE_SWAMP', 'BI_RIVER_FLOODPLAIN', 'BI_WARM_FLOODPLAIN'], 0.5),
+         ('sea snake', ['BI_CORAL_REEF', 'BI_WARM_REEF', 'BI_TROPICAL_LAGOON', 'BI_MANGROVE'], 0.5),
+         ('barracuda', ['BI_WARM_OCEAN', 'BI_CORAL_REEF', 'BI_WARM_REEF', 'BI_CORAL_ATOLL', 'BI_TROPICAL_LAGOON'], 0.6),
          ('penguin', ['BI_POLAR_COAST', 'BI_FROZEN_SEA', 'BI_COLD_KELP_COAST', 'BI_SKELETON_COAST', 'BI_ROCKY_INTERTIDAL'], 2.0),
          ('emperor penguin', ['BI_POLAR_COAST', 'BI_FROZEN_SEA', 'BI_ICE_SHEET'], 1.0),
          ('gila monster', ['BI_DESERT', 'BI_SEMI_DESERT', 'BI_JOSHUA_SCRUB', 'BI_SAGEBRUSH', 'BI_DESERT_CANYONS', 'BI_RED_ROCK'], 0.5),

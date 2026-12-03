@@ -179,12 +179,27 @@ Generated from src/mob_data.h (v62). Surface animals list their main biomes, and
 | tuna | fish, school | seamount, coral reef, blue hole sea (water) | A pond or tank of the right water (fresh, salt or brackish) and depth, with plants or reef. |
 | shark | shark, hunt | coral atoll, tropical lagoon, warm ocean, shallow sea (+7 more) (water) | Deep, wide salt water, stocked with fish. |
 | great shark | shark, hunt | whale fall grounds, submarine canyon, seamount, blue hole sea (water) | Deep, wide salt water, stocked with fish. |
+| tiger shark | shark, hunt | warm ocean, coral reef, warm reef, coral atoll, tropical lagoon (water) | Deep, wide salt water, stocked with fish. |
+| bull shark | shark, hunt | jungle river, mangrove, mangrove delta, estuary flats, warm ocean (water) | Deep salt or brackish water joined to a river, stocked with fish. |
+| hammerhead | shark, hunt | seamount (water) | Deep, wide salt water, stocked with fish. |
+| mako | shark, hunt | warm ocean, cold ocean, continental shelf (water) | Deep, wide salt water, stocked with fish. |
+| whale shark | shark, swim | warm ocean, coral reef, seamount (water) | Huge warm open water with krill or shrimp. |
+| swordfish | fish, swim | warm ocean, continental shelf, seamount, cold ocean (water) | Deep open salt water stocked with fish. |
+| barracuda | fish, hunt | warm ocean, coral reef, warm reef, coral atoll, tropical lagoon (water) | A reef or warm salt water stocked with small fish. |
+| gar | fish, swim | bayou, cypress swamp, floodplains, marsh (water) | Warm, slow fresh water with weeds. |
+| lionfish | fish, bottom | coral reef, warm reef, coral atoll (water) | A warm reef tank with rock. |
+| electric eel | eel, bottom | jungle river, flooded forest, tropical swamp (water) | Warm, muddy fresh water with roots to hide in. |
+| water snake | snake, swim | marsh, swamps, bayou, floodplains (water) | Fresh water with reeds and a sunny bank. |
+| sea snake | snake, swim | coral reef, warm reef, tropical lagoon, mangrove (water) | A warm reef or lagoon. |
+| snapping turtle | turtle, bottom | marsh, bayou, swamps (water) | A muddy fresh pond with a soft bank to lay eggs in. |
+| box jellyfish | jelly, swim | warm ocean, coral reef, tropical lagoon, mangrove (water) | Warm, shallow salt water. |
+| man o' war | jelly, swim | warm ocean, shallow sea, continental shelf (water) | Open warm salt water. |
 | ray | ray, swim | tropical lagoon, warm reef, warm ocean, shallow sea (+6 more) (water) | Salt water over sand. |
 | moray eel | eel, bottom | warm ocean, coral reef, blue hole sea, warm reef (water) | Water with rock crevices. |
 | octopus | octopus, bottom | whale fall grounds, warm reef, warm ocean, warm coast (+12 more) (water) | Salt water with rocks or shells to den in. |
 | squid | octopus, school | submarine canyon, continental slope (water) | Salt water with rocks or shells to den in. |
 | giant squid | octopus, swim | ocean trench (water) | Salt water with rocks or shells to den in. |
-| jellyfish | jelly, swim | not placed yet (needs a habitat) (water) | Open salt water, warm or temperate. |
+| jellyfish | jelly, swim | warm ocean, cold ocean, shallow sea, coral reef (+4 more) (water) | Open salt water, warm or temperate. |
 | dolphin | dolphin, swim | warm ocean, tropical coast, shallow sea, sea stack coast (+5 more) (water) | Large connected water, stocked with fish. |
 | river dolphin | dolphin, swim | jungle river, mangrove delta, flooded forest (water) | Large connected water, stocked with fish. |
 | orca | whale, hunt | ice shelf, hamada, cold ocean (water) | Ocean only: open deep sea within reach of krill or fish. |

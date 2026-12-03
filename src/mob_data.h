@@ -128,8 +128,11 @@ inline const Species SPECIES[] = {
     {"gila monster", MP_LIZARD, MW_SMALL, 0.50f, 0.15f, {224, 112, 64}, {26, 26, 26}, 1, 1, 48, 3.0f, 2, 6, MT_NEUTRAL},
     {"tortoise", MP_TURTLE, MW_SMALL, 0.50f, 0.30f, {122, 106, 74}, {74, 64, 48}, 1, 1, 0, 0.4f, 3, 0, MT_SKITTISH},
     {"turtle", MP_TURTLE, MW_SWIM, 0.40f, 0.20f, {74, 90, 58}, {138, 122, 80}, 1, 4, 64, 0.8f, 2, 0, MT_SWIMMING},
+    {"snapping turtle", MP_TURTLE, MW_BOTTOM, 0.60f, 0.25f, {58, 58, 42}, {90, 90, 64}, 1, 1, 72, 0.8f, 3, 4, MT_NEUTRAL},
     {"sea turtle", MP_TURTLE, MW_SWIM, 1.20f, 0.40f, {90, 106, 58}, {200, 176, 128}, 1, 2, 64, 0.8f, 7, 0, MT_SWIMMING},
     {"snake", MP_SNAKE, MW_SMALL, 1.20f, 0.10f, {106, 90, 58}, {200, 176, 128}, 1, 1, 16, 2.0f, 2, 6, MT_NEUTRAL},
+    {"water snake", MP_SNAKE, MW_SWIM, 1.10f, 0.10f, {74, 64, 48}, {138, 112, 80}, 1, 1, 80, 2.0f, 2, 6, MT_NEUTRAL},
+    {"sea snake", MP_SNAKE, MW_SWIM, 1.30f, 0.08f, {58, 74, 106}, {216, 216, 192}, 1, 2, 80, 2.0f, 2, 6, MT_NEUTRAL},
     {"anaconda", MP_SNAKE, MW_HUNT, 6.00f, 0.35f, {74, 90, 42}, {26, 26, 20}, 1, 1, 100, 2.0f, 16, 8, MT_HOSTILE},
     {"crocodile", MP_CROC, MW_HUNT, 4.50f, 0.60f, {74, 80, 48}, {122, 122, 74}, 1, 3, 68, 3.5f, 27, 10, MT_HOSTILE},
     {"alligator", MP_CROC, MW_HUNT, 3.50f, 0.50f, {42, 46, 34}, {90, 90, 64}, 1, 4, 68, 3.5f, 18, 8, MT_HOSTILE},
@@ -143,14 +146,26 @@ inline const Species SPECIES[] = {
     {"piranha", MP_FISH, MW_SCHOOL, 0.30f, 0.18f, {138, 138, 144}, {208, 48, 32}, 6, 20, 68, 3.0f, 2, 3, MT_HOSTILE},
     {"arapaima", MP_FISH, MW_SWIM, 2.50f, 0.50f, {74, 90, 74}, {192, 48, 32}, 1, 1, 64, 3.0f, 14, 0, MT_SWIMMING},
     {"tuna", MP_FISH, MW_SCHOOL, 1.50f, 0.40f, {42, 58, 90}, {200, 208, 216}, 3, 12, 64, 3.0f, 8, 0, MT_SWIMMING},
+    {"barracuda", MP_FISH, MW_HUNT, 1.40f, 0.25f, {138, 144, 152}, {216, 220, 224}, 1, 6, 64, 3.0f, 4, 4, MT_NEUTRAL},
+    {"swordfish", MP_FISH, MW_SWIM, 3.00f, 0.60f, {42, 58, 90}, {200, 208, 224}, 1, 1, 72, 3.0f, 21, 9, MT_NEUTRAL},
+    {"gar", MP_FISH, MW_SWIM, 1.80f, 0.30f, {106, 106, 64}, {200, 192, 160}, 1, 2, 72, 3.0f, 6, 5, MT_NEUTRAL},
+    {"lionfish", MP_FISH, MW_BOTTOM, 0.35f, 0.20f, {192, 74, 42}, {240, 224, 208}, 1, 2, 80, 3.0f, 2, 6, MT_NEUTRAL},
     {"shark", MP_SHARK, MW_HUNT, 2.20f, 0.50f, {122, 128, 136}, {232, 236, 232}, 1, 3, 64, 6.0f, 13, 7, MT_NEUTRAL},
     {"great shark", MP_SHARK, MW_HUNT, 3.50f, 0.70f, {106, 112, 120}, {224, 228, 224}, 1, 3, 68, 6.0f, 28, 10, MT_HOSTILE},
+    {"tiger shark", MP_SHARK, MW_HUNT, 4.00f, 0.80f, {106, 112, 96}, {216, 220, 208}, 1, 1, 68, 6.0f, 38, 12, MT_HOSTILE},
+    {"bull shark", MP_SHARK, MW_HUNT, 3.00f, 0.70f, {138, 138, 136}, {232, 232, 228}, 1, 2, 68, 6.0f, 26, 10, MT_HOSTILE},
+    {"hammerhead", MP_SHARK, MW_HUNT, 3.50f, 0.60f, {122, 128, 136}, {232, 236, 232}, 3, 15, 72, 6.0f, 23, 9, MT_NEUTRAL},
+    {"mako", MP_SHARK, MW_HUNT, 3.00f, 0.60f, {58, 74, 122}, {240, 240, 240}, 1, 1, 68, 6.0f, 21, 9, MT_HOSTILE},
+    {"whale shark", MP_SHARK, MW_SWIM, 12.00f, 2.00f, {58, 74, 90}, {232, 232, 232}, 1, 1, 96, 6.0f, 330, 0, MT_SWIMMING},
     {"ray", MP_RAY, MW_SWIM, 1.60f, 0.20f, {58, 62, 68}, {232, 232, 232}, 1, 3, 64, 3.0f, 4, 0, MT_SWIMMING},
     {"moray eel", MP_EEL, MW_BOTTOM, 1.40f, 0.15f, {106, 106, 42}, {58, 58, 24}, 1, 1, 72, 2.0f, 3, 4, MT_NEUTRAL},
+    {"electric eel", MP_EEL, MW_BOTTOM, 2.00f, 0.20f, {58, 58, 42}, {200, 112, 48}, 1, 1, 72, 2.0f, 4, 4, MT_NEUTRAL},
     {"octopus", MP_OCTOPUS, MW_BOTTOM, 0.70f, 0.40f, {176, 74, 58}, {224, 138, 106}, 1, 1, 64, 2.0f, 5, 0, MT_SWIMMING},
     {"squid", MP_OCTOPUS, MW_SCHOOL, 0.80f, 0.30f, {208, 128, 112}, {240, 192, 176}, 4, 20, 64, 2.0f, 4, 0, MT_SWIMMING},
     {"giant squid", MP_OCTOPUS, MW_SWIM, 10.00f, 1.00f, {192, 80, 64}, {240, 176, 160}, 1, 1, 96, 2.0f, 103, 0, MT_SWIMMING},
-    {"jellyfish", MP_JELLY, MW_SWIM, 0.40f, 0.40f, {224, 192, 240}, {240, 224, 248}, 3, 10, 320, 0.6f, 4, 0, MT_PASSIVE},
+    {"jellyfish", MP_JELLY, MW_SWIM, 0.40f, 0.40f, {224, 192, 240}, {240, 224, 248}, 3, 10, 336, 0.6f, 4, 6, MT_PASSIVE},
+    {"box jellyfish", MP_JELLY, MW_SWIM, 0.40f, 0.45f, {232, 244, 252}, {200, 224, 240}, 2, 8, 80, 0.6f, 4, 6, MT_PASSIVE},
+    {"man o' war", MP_JELLY, MW_SWIM, 0.50f, 0.30f, {138, 122, 216}, {192, 160, 240}, 2, 8, 80, 0.6f, 3, 6, MT_PASSIVE},
     {"dolphin", MP_DOLPHIN, MW_SWIM, 2.20f, 0.60f, {106, 116, 128}, {216, 220, 224}, 3, 8, 64, 8.0f, 17, 0, MT_SWIMMING},
     {"river dolphin", MP_DOLPHIN, MW_SWIM, 2.20f, 0.60f, {232, 160, 168}, {240, 200, 200}, 1, 3, 64, 8.0f, 17, 0, MT_SWIMMING},
     {"orca", MP_WHALE, MW_HUNT, 7.00f, 1.60f, {26, 26, 30}, {244, 244, 240}, 3, 6, 64, 5.0f, 158, 28, MT_NEUTRAL},
@@ -264,8 +279,8 @@ inline const Species SPECIES[] = {
     {"giant desert scorpion", MP_BUG, MW_HUNT, 1.60f, 0.60f, {192, 160, 96}, {106, 80, 48}, 1, 1, 52, 4.7f, 40, 12, MT_HOSTILE},
     {"giant dragonfly", MP_MOTH, MW_SWARM, 1.50f, 0.30f, {42, 138, 176}, {106, 192, 224}, 1, 1, 32, 2.5f, 10, 2, MT_FLYING},
 };
-constexpr int SPECIES_N = 251;
-constexpr int SURFACE_SPECIES_N = 167;  // (then the underground ones, CAVE_MOBS)
+constexpr int SPECIES_N = 266;
+constexpr int SURFACE_SPECIES_N = 182;  // (then the underground ones, CAVE_MOBS)
 struct BiomeMob { int16_t biome; uint16_t species; float weight; };
 inline const BiomeMob BIOME_MOBS[] = {
     {BI_ICE_SHEET, 99, 1.00f},  // raven
@@ -273,7 +288,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_POLAR_DESERT, 41, 1.00f},  // raccoon
     {BI_POLAR_DESERT, 99, 0.25f},  // raven
     {BI_POLAR_DESERT, 100, 0.25f},  // seabird
-    {BI_POLAR_DESERT, 125, 0.25f},  // fish
+    {BI_POLAR_DESERT, 128, 0.25f},  // fish
     {BI_FROST_HEAVE, 31, 1.00f},  // ground squirrel
     {BI_FROST_HEAVE, 33, 1.00f},  // lemming
     {BI_FROST_HEAVE, 75, 1.00f},  // grouse
@@ -289,7 +304,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TUNDRA, 82, 1.00f},  // goose
     {BI_TUNDRA, 83, 1.00f},  // swan
     {BI_TUNDRA, 98, 1.00f},  // snowy owl
-    {BI_TUNDRA, 165, 1.00f},  // mosquito
+    {BI_TUNDRA, 180, 1.00f},  // mosquito
     {BI_WET_TUNDRA, 8, 1.00f},  // reindeer
     {BI_WET_TUNDRA, 33, 1.00f},  // lemming
     {BI_WET_TUNDRA, 57, 1.00f},  // arctic fox
@@ -297,7 +312,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_WET_TUNDRA, 82, 1.00f},  // goose
     {BI_WET_TUNDRA, 91, 1.00f},  // heron
     {BI_WET_TUNDRA, 100, 1.00f},  // seabird
-    {BI_WET_TUNDRA, 165, 1.00f},  // mosquito
+    {BI_WET_TUNDRA, 180, 1.00f},  // mosquito
     {BI_SHRUB_TUNDRA, 0, 1.00f},  // moose
     {BI_SHRUB_TUNDRA, 29, 1.00f},  // hare
     {BI_SHRUB_TUNDRA, 31, 1.00f},  // ground squirrel
@@ -329,12 +344,12 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_PINGO_FIELD, 81, 1.00f},  // duck
     {BI_PINGO_FIELD, 83, 1.00f},  // swan
     {BI_PINGO_FIELD, 98, 1.00f},  // snowy owl
-    {BI_PINGO_FIELD, 125, 1.00f},  // fish
+    {BI_PINGO_FIELD, 128, 1.00f},  // fish
     {BI_THERMOKARST, 0, 1.00f},  // moose
     {BI_THERMOKARST, 34, 1.00f},  // beaver
     {BI_THERMOKARST, 35, 1.00f},  // muskrat
     {BI_THERMOKARST, 81, 1.00f},  // duck
-    {BI_THERMOKARST, 125, 1.00f},  // fish
+    {BI_THERMOKARST, 128, 1.00f},  // fish
     {BI_GLACIER, 13, 1.00f},  // mountain goat
     {BI_GLACIER, 99, 1.00f},  // raven
     {BI_GLACIER_FOREFIELD, 13, 1.00f},  // mountain goat
@@ -359,39 +374,39 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_ICE_SPIKES, 98, 1.00f},  // snowy owl
     {BI_FROZEN_SEA, 57, 1.00f},  // arctic fox
     {BI_FROZEN_SEA, 61, 1.00f},  // polar bear
-    {BI_FROZEN_SEA, 125, 1.00f},  // fish
-    {BI_FROZEN_SEA, 143, 1.00f},  // narwhal
-    {BI_FROZEN_SEA, 145, 1.00f},  // seal
-    {BI_FROZEN_SEA, 146, 1.00f},  // walrus
+    {BI_FROZEN_SEA, 128, 1.00f},  // fish
+    {BI_FROZEN_SEA, 158, 1.00f},  // narwhal
+    {BI_FROZEN_SEA, 160, 1.00f},  // seal
+    {BI_FROZEN_SEA, 161, 1.00f},  // walrus
     {BI_ICE_SHELF, 68, 1.00f},  // leopard
     {BI_ICE_SHELF, 85, 1.00f},  // emperor penguin
     {BI_ICE_SHELF, 99, 1.00f},  // raven
     {BI_ICE_SHELF, 100, 1.00f},  // seabird
-    {BI_ICE_SHELF, 141, 1.00f},  // orca
-    {BI_ICE_SHELF, 145, 1.00f},  // seal
+    {BI_ICE_SHELF, 156, 1.00f},  // orca
+    {BI_ICE_SHELF, 160, 1.00f},  // seal
     {BI_ICEBERG_SEA, 42, 1.00f},  // marten
     {BI_ICEBERG_SEA, 84, 1.00f},  // penguin
     {BI_ICEBERG_SEA, 86, 1.00f},  // ostrich
     {BI_ICEBERG_SEA, 100, 1.00f},  // seabird
-    {BI_ICEBERG_SEA, 125, 1.00f},  // fish
-    {BI_ICEBERG_SEA, 142, 1.00f},  // whale
-    {BI_ICEBERG_SEA, 145, 1.00f},  // seal
-    {BI_ICEBERG_SEA, 151, 1.00f},  // shrimp
+    {BI_ICEBERG_SEA, 128, 1.00f},  // fish
+    {BI_ICEBERG_SEA, 157, 1.00f},  // whale
+    {BI_ICEBERG_SEA, 160, 1.00f},  // seal
+    {BI_ICEBERG_SEA, 166, 1.00f},  // shrimp
     {BI_POLAR_COAST, 57, 1.00f},  // arctic fox
     {BI_POLAR_COAST, 61, 1.00f},  // polar bear
     {BI_POLAR_COAST, 81, 1.00f},  // duck
     {BI_POLAR_COAST, 100, 1.00f},  // seabird
     {BI_POLAR_COAST, 101, 1.00f},  // puffin
-    {BI_POLAR_COAST, 145, 1.00f},  // seal
-    {BI_POLAR_COAST, 146, 1.00f},  // walrus
+    {BI_POLAR_COAST, 160, 1.00f},  // seal
+    {BI_POLAR_COAST, 161, 1.00f},  // walrus
     {BI_NUNATAK, 41, 1.00f},  // raccoon
     {BI_NUNATAK, 99, 1.00f},  // raven
     {BI_NUNATAK, 100, 1.00f},  // seabird
     {BI_FROZEN_BOG, 33, 1.00f},  // lemming
     {BI_FROZEN_BOG, 57, 3.00f},  // arctic fox
     {BI_FROZEN_BOG, 91, 1.00f},  // heron
-    {BI_FROZEN_BOG, 121, 1.00f},  // frog
-    {BI_FROZEN_BOG, 165, 3.00f},  // mosquito
+    {BI_FROZEN_BOG, 124, 1.00f},  // frog
+    {BI_FROZEN_BOG, 180, 3.00f},  // mosquito
     {BI_PERMAFROST_FOREST, 0, 1.00f},  // moose
     {BI_PERMAFROST_FOREST, 8, 1.00f},  // reindeer
     {BI_PERMAFROST_FOREST, 30, 1.00f},  // squirrel
@@ -400,7 +415,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_PERMAFROST_FOREST, 59, 1.00f},  // brown bear
     {BI_PERMAFROST_FOREST, 75, 1.00f},  // grouse
     {BI_PERMAFROST_FOREST, 99, 1.00f},  // raven
-    {BI_PERMAFROST_FOREST, 165, 1.00f},  // mosquito
+    {BI_PERMAFROST_FOREST, 180, 1.00f},  // mosquito
     {BI_COLD_DUNES, 15, 1.00f},  // saiga
     {BI_COLD_DUNES, 19, 1.00f},  // camel
     {BI_COLD_DUNES, 33, 1.00f},  // lemming
@@ -408,15 +423,15 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_COLD_DUNES, 67, 0.25f},  // snow leopard
     {BI_COLD_DUNES, 99, 0.25f},  // raven
     {BI_COLD_DUNES, 110, 0.25f},  // lizard
-    {BI_COLD_DUNES, 117, 1.00f},  // snake
+    {BI_COLD_DUNES, 118, 1.00f},  // snake
     {BI_FJORDLAND, 2, 1.00f},  // red deer
     {BI_FJORDLAND, 8, 1.00f},  // reindeer
     {BI_FJORDLAND, 36, 1.00f},  // otter
     {BI_FJORDLAND, 94, 1.00f},  // eagle
     {BI_FJORDLAND, 99, 1.00f},  // raven
-    {BI_FJORDLAND, 125, 1.00f},  // fish
-    {BI_FJORDLAND, 139, 1.00f},  // dolphin
-    {BI_FJORDLAND, 145, 1.00f},  // seal
+    {BI_FJORDLAND, 128, 1.00f},  // fish
+    {BI_FJORDLAND, 154, 1.00f},  // dolphin
+    {BI_FJORDLAND, 160, 1.00f},  // seal
     {BI_ICE_CAVE_VALLEY, 99, 1.00f},  // raven
     {BI_ICE_CAVE_VALLEY, 102, 1.00f},  // songbird
     {BI_ICE_CAVE_VALLEY, 109, 1.00f},  // bat
@@ -439,8 +454,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_ALPINE, 31, 1.00f},  // ground squirrel
     {BI_ALPINE, 94, 1.00f},  // eagle
     {BI_ALPINE, 99, 1.00f},  // raven
-    {BI_ALPINE, 158, 1.00f},  // beetle
-    {BI_ALPINE, 162, 1.00f},  // butterfly
+    {BI_ALPINE, 173, 1.00f},  // beetle
+    {BI_ALPINE, 177, 1.00f},  // butterfly
     {BI_ALPINE_TUNDRA, 1, 1.00f},  // elk
     {BI_ALPINE_TUNDRA, 8, 1.00f},  // reindeer
     {BI_ALPINE_TUNDRA, 13, 1.00f},  // mountain goat
@@ -504,9 +519,9 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_PINE_BARRENS, 56, 1.00f},  // fox
     {BI_PINE_BARRENS, 102, 1.00f},  // songbird
     {BI_PINE_BARRENS, 110, 1.00f},  // lizard
-    {BI_PINE_BARRENS, 117, 1.00f},  // snake
-    {BI_PINE_BARRENS, 121, 1.00f},  // frog
-    {BI_PINE_BARRENS, 162, 1.00f},  // butterfly
+    {BI_PINE_BARRENS, 118, 1.00f},  // snake
+    {BI_PINE_BARRENS, 124, 1.00f},  // frog
+    {BI_PINE_BARRENS, 177, 1.00f},  // butterfly
     {BI_SPRUCE_FIR, 4, 1.00f},  // white-tailed deer
     {BI_SPRUCE_FIR, 30, 1.00f},  // squirrel
     {BI_SPRUCE_FIR, 42, 1.00f},  // marten
@@ -514,35 +529,35 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SPRUCE_FIR, 75, 1.00f},  // grouse
     {BI_SPRUCE_FIR, 97, 1.00f},  // owl
     {BI_SPRUCE_FIR, 102, 1.00f},  // songbird
-    {BI_SPRUCE_FIR, 123, 1.00f},  // salamander
+    {BI_SPRUCE_FIR, 126, 1.00f},  // salamander
     {BI_MUSKEG, 0, 1.00f},  // moose
     {BI_MUSKEG, 8, 1.00f},  // reindeer
     {BI_MUSKEG, 34, 1.00f},  // beaver
     {BI_MUSKEG, 54, 1.00f},  // wolf
     {BI_MUSKEG, 81, 3.00f},  // duck
     {BI_MUSKEG, 91, 1.00f},  // heron
-    {BI_MUSKEG, 121, 3.00f},  // frog
-    {BI_MUSKEG, 165, 3.00f},  // mosquito
+    {BI_MUSKEG, 124, 3.00f},  // frog
+    {BI_MUSKEG, 180, 3.00f},  // mosquito
     {BI_STRING_BOG, 0, 1.00f},  // moose
     {BI_STRING_BOG, 86, 1.00f},  // ostrich
     {BI_STRING_BOG, 91, 1.00f},  // heron
-    {BI_STRING_BOG, 121, 1.00f},  // frog
-    {BI_STRING_BOG, 164, 1.00f},  // dragonfly
-    {BI_STRING_BOG, 165, 1.00f},  // mosquito
+    {BI_STRING_BOG, 124, 1.00f},  // frog
+    {BI_STRING_BOG, 179, 1.00f},  // dragonfly
+    {BI_STRING_BOG, 180, 1.00f},  // mosquito
     {BI_BOREAL_LAKES, 0, 1.00f},  // moose
     {BI_BOREAL_LAKES, 34, 1.00f},  // beaver
     {BI_BOREAL_LAKES, 36, 1.00f},  // otter
     {BI_BOREAL_LAKES, 81, 1.00f},  // duck
     {BI_BOREAL_LAKES, 94, 1.00f},  // eagle
     {BI_BOREAL_LAKES, 96, 1.00f},  // hawk
-    {BI_BOREAL_LAKES, 125, 1.00f},  // fish
-    {BI_BOREAL_LAKES, 165, 1.00f},  // mosquito
+    {BI_BOREAL_LAKES, 128, 1.00f},  // fish
+    {BI_BOREAL_LAKES, 180, 1.00f},  // mosquito
     {BI_BURNED_TAIGA, 0, 1.00f},  // moose
     {BI_BURNED_TAIGA, 60, 1.00f},  // black bear
     {BI_BURNED_TAIGA, 96, 1.00f},  // hawk
     {BI_BURNED_TAIGA, 102, 1.00f},  // songbird
     {BI_BURNED_TAIGA, 103, 1.00f},  // woodpecker
-    {BI_BURNED_TAIGA, 158, 1.00f},  // beetle
+    {BI_BURNED_TAIGA, 173, 1.00f},  // beetle
     {BI_ASPEN_PARKLAND, 1, 1.00f},  // elk
     {BI_ASPEN_PARKLAND, 4, 1.00f},  // white-tailed deer
     {BI_ASPEN_PARKLAND, 10, 1.00f},  // bison
@@ -568,29 +583,29 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_OLD_TAIGA, 97, 1.00f},  // owl
     {BI_OLD_TAIGA, 99, 1.00f},  // raven
     {BI_OLD_TAIGA, 103, 1.00f},  // woodpecker
-    {BI_OLD_TAIGA, 158, 0.25f},  // beetle
+    {BI_OLD_TAIGA, 173, 0.25f},  // beetle
     {BI_COOL_RAINFOREST, 1, 1.00f},  // elk
     {BI_COOL_RAINFOREST, 60, 1.00f},  // black bear
     {BI_COOL_RAINFOREST, 97, 1.00f},  // owl
     {BI_COOL_RAINFOREST, 102, 1.00f},  // songbird
-    {BI_COOL_RAINFOREST, 123, 1.00f},  // salamander
-    {BI_COOL_RAINFOREST, 125, 1.00f},  // fish
-    {BI_COOL_RAINFOREST, 155, 1.00f},  // slug
+    {BI_COOL_RAINFOREST, 126, 1.00f},  // salamander
+    {BI_COOL_RAINFOREST, 128, 1.00f},  // fish
+    {BI_COOL_RAINFOREST, 170, 1.00f},  // slug
     {BI_COOL_FEN, 0, 0.25f},  // moose
     {BI_COOL_FEN, 33, 0.25f},  // lemming
     {BI_COOL_FEN, 91, 1.00f},  // heron
     {BI_COOL_FEN, 115, 1.00f},  // turtle
-    {BI_COOL_FEN, 121, 1.00f},  // frog
-    {BI_COOL_FEN, 164, 1.00f},  // dragonfly
+    {BI_COOL_FEN, 124, 1.00f},  // frog
+    {BI_COOL_FEN, 179, 1.00f},  // dragonfly
     {BI_COOL_HEATH, 3, 1.00f},  // roe deer
     {BI_COOL_HEATH, 29, 1.00f},  // hare
     {BI_COOL_HEATH, 75, 1.00f},  // grouse
     {BI_COOL_HEATH, 86, 2.00f},  // ostrich
     {BI_COOL_HEATH, 102, 2.00f},  // songbird
     {BI_COOL_HEATH, 110, 1.00f},  // lizard
-    {BI_COOL_HEATH, 117, 2.00f},  // snake
-    {BI_COOL_HEATH, 162, 1.00f},  // butterfly
-    {BI_COOL_HEATH, 163, 1.00f},  // bee
+    {BI_COOL_HEATH, 118, 2.00f},  // snake
+    {BI_COOL_HEATH, 177, 1.00f},  // butterfly
+    {BI_COOL_HEATH, 178, 1.00f},  // bee
     {BI_MOORLAND, 2, 1.00f},  // red deer
     {BI_MOORLAND, 12, 1.00f},  // sheep
     {BI_MOORLAND, 18, 1.00f},  // wild horse
@@ -630,16 +645,16 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SUBALPINE_MEADOW, 32, 1.00f},  // pika
     {BI_SUBALPINE_MEADOW, 60, 1.00f},  // black bear
     {BI_SUBALPINE_MEADOW, 105, 1.00f},  // hummingbird
-    {BI_SUBALPINE_MEADOW, 162, 1.00f},  // butterfly
-    {BI_SUBALPINE_MEADOW, 163, 1.00f},  // bee
+    {BI_SUBALPINE_MEADOW, 177, 1.00f},  // butterfly
+    {BI_SUBALPINE_MEADOW, 178, 1.00f},  // bee
     {BI_BOREAL_FLOODPLAIN, 0, 3.00f},  // moose
     {BI_BOREAL_FLOODPLAIN, 34, 1.00f},  // beaver
     {BI_BOREAL_FLOODPLAIN, 35, 1.00f},  // muskrat
     {BI_BOREAL_FLOODPLAIN, 36, 1.00f},  // otter
     {BI_BOREAL_FLOODPLAIN, 58, 1.00f},  // bear
     {BI_BOREAL_FLOODPLAIN, 94, 1.00f},  // eagle
-    {BI_BOREAL_FLOODPLAIN, 125, 1.00f},  // fish
-    {BI_BOREAL_FLOODPLAIN, 165, 1.00f},  // mosquito
+    {BI_BOREAL_FLOODPLAIN, 128, 1.00f},  // fish
+    {BI_BOREAL_FLOODPLAIN, 180, 1.00f},  // mosquito
     {BI_HIGHLAND, 2, 1.00f},  // red deer
     {BI_HIGHLAND, 11, 1.00f},  // cattle
     {BI_HIGHLAND, 12, 1.00f},  // sheep
@@ -654,13 +669,13 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_COLD_COAST_HEATH, 99, 1.00f},  // raven
     {BI_COLD_COAST_HEATH, 100, 1.00f},  // seabird
     {BI_COLD_COAST_HEATH, 101, 1.00f},  // puffin
-    {BI_COLD_COAST_HEATH, 145, 1.00f},  // seal
+    {BI_COLD_COAST_HEATH, 160, 1.00f},  // seal
     {BI_COLD_KELP_COAST, 100, 1.00f},  // seabird
-    {BI_COLD_KELP_COAST, 125, 1.00f},  // fish
-    {BI_COLD_KELP_COAST, 135, 1.00f},  // octopus
-    {BI_COLD_KELP_COAST, 145, 1.00f},  // seal
-    {BI_COLD_KELP_COAST, 147, 1.00f},  // sea otter
-    {BI_COLD_KELP_COAST, 148, 1.00f},  // crab
+    {BI_COLD_KELP_COAST, 128, 1.00f},  // fish
+    {BI_COLD_KELP_COAST, 148, 1.00f},  // octopus
+    {BI_COLD_KELP_COAST, 160, 1.00f},  // seal
+    {BI_COLD_KELP_COAST, 162, 1.00f},  // sea otter
+    {BI_COLD_KELP_COAST, 163, 1.00f},  // crab
     {BI_BOREAL_KARST, 0, 1.00f},  // moose
     {BI_BOREAL_KARST, 39, 1.00f},  // porcupine
     {BI_BOREAL_KARST, 56, 1.00f},  // fox
@@ -692,7 +707,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_COLD_CANYONLANDS, 54, 0.25f},  // wolf
     {BI_COLD_CANYONLANDS, 94, 1.00f},  // eagle
     {BI_COLD_CANYONLANDS, 99, 1.00f},  // raven
-    {BI_COLD_CANYONLANDS, 125, 1.00f},  // fish
+    {BI_COLD_CANYONLANDS, 128, 1.00f},  // fish
     {BI_FROST_HOLLOW, 1, 1.00f},  // elk
     {BI_FROST_HOLLOW, 5, 1.00f},  // deer
     {BI_FROST_HOLLOW, 29, 1.00f},  // hare
@@ -704,9 +719,9 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_MEADOW, 33, 1.00f},  // lemming
     {BI_MEADOW, 56, 1.00f},  // fox
     {BI_MEADOW, 102, 1.00f},  // songbird
-    {BI_MEADOW, 158, 1.00f},  // beetle
-    {BI_MEADOW, 162, 2.00f},  // butterfly
-    {BI_MEADOW, 163, 2.00f},  // bee
+    {BI_MEADOW, 173, 1.00f},  // beetle
+    {BI_MEADOW, 177, 2.00f},  // butterfly
+    {BI_MEADOW, 178, 2.00f},  // bee
     {BI_FOREST, 2, 1.00f},  // red deer
     {BI_FOREST, 3, 1.00f},  // roe deer
     {BI_FOREST, 27, 1.00f},  // wild boar
@@ -745,7 +760,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_OAK_SAVANNA, 79, 1.00f},  // turkey
     {BI_OAK_SAVANNA, 102, 1.00f},  // songbird
     {BI_OAK_SAVANNA, 103, 1.00f},  // woodpecker
-    {BI_OAK_SAVANNA, 162, 1.00f},  // butterfly
+    {BI_OAK_SAVANNA, 177, 1.00f},  // butterfly
     {BI_MAPLE_FOREST, 4, 1.00f},  // white-tailed deer
     {BI_MAPLE_FOREST, 31, 1.00f},  // ground squirrel
     {BI_MAPLE_FOREST, 39, 1.00f},  // porcupine
@@ -760,24 +775,24 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_OLD_FOREST, 64, 1.00f},  // lynx
     {BI_OLD_FOREST, 97, 1.00f},  // owl
     {BI_OLD_FOREST, 103, 1.00f},  // woodpecker
-    {BI_OLD_FOREST, 123, 1.00f},  // salamander
-    {BI_OLD_FOREST, 158, 1.00f},  // beetle
+    {BI_OLD_FOREST, 126, 1.00f},  // salamander
+    {BI_OLD_FOREST, 173, 1.00f},  // beetle
     {BI_BLUEBELL_WOOD, 3, 1.00f},  // roe deer
     {BI_BLUEBELL_WOOD, 30, 1.00f},  // squirrel
     {BI_BLUEBELL_WOOD, 37, 1.00f},  // badger
     {BI_BLUEBELL_WOOD, 56, 1.00f},  // fox
     {BI_BLUEBELL_WOOD, 102, 1.00f},  // songbird
-    {BI_BLUEBELL_WOOD, 162, 1.00f},  // butterfly
-    {BI_BLUEBELL_WOOD, 163, 1.00f},  // bee
+    {BI_BLUEBELL_WOOD, 177, 1.00f},  // butterfly
+    {BI_BLUEBELL_WOOD, 178, 1.00f},  // bee
     {BI_FLOWER_MEADOW, 29, 1.00f},  // hare
     {BI_FLOWER_MEADOW, 33, 1.00f},  // lemming
     {BI_FLOWER_MEADOW, 75, 1.00f},  // grouse
     {BI_FLOWER_MEADOW, 86, 1.00f},  // ostrich
     {BI_FLOWER_MEADOW, 96, 1.00f},  // hawk
     {BI_FLOWER_MEADOW, 102, 1.00f},  // songbird
-    {BI_FLOWER_MEADOW, 158, 1.00f},  // beetle
-    {BI_FLOWER_MEADOW, 162, 2.00f},  // butterfly
-    {BI_FLOWER_MEADOW, 163, 3.00f},  // bee
+    {BI_FLOWER_MEADOW, 173, 1.00f},  // beetle
+    {BI_FLOWER_MEADOW, 177, 2.00f},  // butterfly
+    {BI_FLOWER_MEADOW, 178, 3.00f},  // bee
     {BI_TALLGRASS_PRAIRIE, 1, 1.00f},  // elk
     {BI_TALLGRASS_PRAIRIE, 10, 2.00f},  // bison
     {BI_TALLGRASS_PRAIRIE, 14, 1.00f},  // pronghorn
@@ -787,7 +802,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TALLGRASS_PRAIRIE, 75, 1.00f},  // grouse
     {BI_TALLGRASS_PRAIRIE, 96, 1.00f},  // hawk
     {BI_TALLGRASS_PRAIRIE, 102, 1.00f},  // songbird
-    {BI_TALLGRASS_PRAIRIE, 162, 1.00f},  // butterfly
+    {BI_TALLGRASS_PRAIRIE, 177, 1.00f},  // butterfly
     {BI_SHORTGRASS_PRAIRIE, 10, 1.00f},  // bison
     {BI_SHORTGRASS_PRAIRIE, 14, 1.00f},  // pronghorn
     {BI_SHORTGRASS_PRAIRIE, 31, 1.00f},  // ground squirrel
@@ -797,29 +812,29 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SHORTGRASS_PRAIRIE, 97, 1.00f},  // owl
     {BI_SHORTGRASS_PRAIRIE, 102, 1.00f},  // songbird
     {BI_SHORTGRASS_PRAIRIE, 110, 1.00f},  // lizard
-    {BI_SHORTGRASS_PRAIRIE, 117, 1.00f},  // snake
+    {BI_SHORTGRASS_PRAIRIE, 118, 1.00f},  // snake
     {BI_HEATH, 5, 1.00f},  // deer
     {BI_HEATH, 29, 1.00f},  // hare
     {BI_HEATH, 75, 2.00f},  // grouse
     {BI_HEATH, 102, 1.00f},  // songbird
     {BI_HEATH, 110, 1.00f},  // lizard
-    {BI_HEATH, 117, 2.00f},  // snake
-    {BI_HEATH, 162, 1.00f},  // butterfly
-    {BI_HEATH, 163, 1.00f},  // bee
+    {BI_HEATH, 118, 2.00f},  // snake
+    {BI_HEATH, 177, 1.00f},  // butterfly
+    {BI_HEATH, 178, 1.00f},  // bee
     {BI_CHALK_DOWNS, 12, 2.00f},  // sheep
     {BI_CHALK_DOWNS, 28, 2.00f},  // rabbit
     {BI_CHALK_DOWNS, 29, 1.00f},  // hare
     {BI_CHALK_DOWNS, 96, 1.00f},  // hawk
     {BI_CHALK_DOWNS, 102, 1.00f},  // songbird
-    {BI_CHALK_DOWNS, 162, 1.00f},  // butterfly
-    {BI_CHALK_DOWNS, 166, 1.00f},  // firefly
+    {BI_CHALK_DOWNS, 177, 1.00f},  // butterfly
+    {BI_CHALK_DOWNS, 181, 1.00f},  // firefly
     {BI_LIMESTONE_PAVEMENT, 12, 1.00f},  // sheep
     {BI_LIMESTONE_PAVEMENT, 96, 2.00f},  // hawk
     {BI_LIMESTONE_PAVEMENT, 99, 2.00f},  // raven
     {BI_LIMESTONE_PAVEMENT, 102, 2.00f},  // songbird
     {BI_LIMESTONE_PAVEMENT, 109, 1.00f},  // bat
     {BI_LIMESTONE_PAVEMENT, 110, 1.00f},  // lizard
-    {BI_LIMESTONE_PAVEMENT, 156, 1.00f},  // snail
+    {BI_LIMESTONE_PAVEMENT, 171, 1.00f},  // snail
     {BI_HEDGEROW, 11, 1.00f},  // cattle
     {BI_HEDGEROW, 12, 1.00f},  // sheep
     {BI_HEDGEROW, 28, 1.00f},  // rabbit
@@ -838,32 +853,32 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TEMPERATE_RAINFOREST, 97, 1.00f},  // owl
     {BI_TEMPERATE_RAINFOREST, 99, 1.00f},  // raven
     {BI_TEMPERATE_RAINFOREST, 102, 1.00f},  // songbird
-    {BI_TEMPERATE_RAINFOREST, 123, 1.00f},  // salamander
-    {BI_TEMPERATE_RAINFOREST, 125, 1.00f},  // fish
-    {BI_TEMPERATE_RAINFOREST, 155, 3.00f},  // slug
+    {BI_TEMPERATE_RAINFOREST, 126, 1.00f},  // salamander
+    {BI_TEMPERATE_RAINFOREST, 128, 1.00f},  // fish
+    {BI_TEMPERATE_RAINFOREST, 170, 3.00f},  // slug
     {BI_FERN_GULLY, 89, 1.00f},  // lyrebird
     {BI_FERN_GULLY, 102, 2.00f},  // songbird
-    {BI_FERN_GULLY, 121, 2.00f},  // frog
-    {BI_FERN_GULLY, 123, 1.00f},  // salamander
-    {BI_FERN_GULLY, 156, 1.00f},  // snail
-    {BI_FERN_GULLY, 157, 1.00f},  // leech
-    {BI_FERN_GULLY, 166, 1.00f},  // firefly
+    {BI_FERN_GULLY, 124, 2.00f},  // frog
+    {BI_FERN_GULLY, 126, 1.00f},  // salamander
+    {BI_FERN_GULLY, 171, 1.00f},  // snail
+    {BI_FERN_GULLY, 172, 1.00f},  // leech
+    {BI_FERN_GULLY, 181, 1.00f},  // firefly
     {BI_MUSHROOM, 5, 1.00f},  // deer
     {BI_MUSHROOM, 27, 1.00f},  // wild boar
     {BI_MUSHROOM, 30, 1.00f},  // squirrel
     {BI_MUSHROOM, 97, 1.00f},  // owl
-    {BI_MUSHROOM, 123, 1.00f},  // salamander
-    {BI_MUSHROOM, 155, 2.00f},  // slug
-    {BI_MUSHROOM, 156, 2.00f},  // snail
-    {BI_MUSHROOM, 158, 1.00f},  // beetle
-    {BI_MUSHROOM, 162, 1.00f},  // butterfly
+    {BI_MUSHROOM, 126, 1.00f},  // salamander
+    {BI_MUSHROOM, 170, 2.00f},  // slug
+    {BI_MUSHROOM, 171, 2.00f},  // snail
+    {BI_MUSHROOM, 173, 1.00f},  // beetle
+    {BI_MUSHROOM, 177, 1.00f},  // butterfly
     {BI_FAIRY_MEADOW, 28, 1.00f},  // rabbit
     {BI_FAIRY_MEADOW, 29, 1.00f},  // hare
     {BI_FAIRY_MEADOW, 97, 1.00f},  // owl
     {BI_FAIRY_MEADOW, 102, 1.00f},  // songbird
-    {BI_FAIRY_MEADOW, 158, 1.00f},  // beetle
-    {BI_FAIRY_MEADOW, 162, 1.00f},  // butterfly
-    {BI_FAIRY_MEADOW, 166, 1.00f},  // firefly
+    {BI_FAIRY_MEADOW, 173, 1.00f},  // beetle
+    {BI_FAIRY_MEADOW, 177, 1.00f},  // butterfly
+    {BI_FAIRY_MEADOW, 181, 1.00f},  // firefly
     {BI_FOOTHILLS, 1, 1.00f},  // elk
     {BI_FOOTHILLS, 5, 1.00f},  // deer
     {BI_FOOTHILLS, 31, 1.00f},  // ground squirrel
@@ -873,7 +888,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_FOOTHILLS, 71, 1.00f},  // lion
     {BI_FOOTHILLS, 75, 1.00f},  // grouse
     {BI_FOOTHILLS, 96, 1.00f},  // hawk
-    {BI_FOOTHILLS, 125, 1.00f},  // fish
+    {BI_FOOTHILLS, 128, 1.00f},  // fish
     {BI_TEMPERATE_HIGHLAND_FOREST, 2, 1.00f},  // red deer
     {BI_TEMPERATE_HIGHLAND_FOREST, 30, 1.00f},  // squirrel
     {BI_TEMPERATE_HIGHLAND_FOREST, 42, 1.00f},  // marten
@@ -891,10 +906,10 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_RIVER_FLOODPLAIN, 82, 1.00f},  // goose
     {BI_RIVER_FLOODPLAIN, 91, 1.00f},  // heron
     {BI_RIVER_FLOODPLAIN, 104, 1.00f},  // kingfisher
-    {BI_RIVER_FLOODPLAIN, 121, 1.00f},  // frog
-    {BI_RIVER_FLOODPLAIN, 125, 1.00f},  // fish
-    {BI_RIVER_FLOODPLAIN, 164, 1.00f},  // dragonfly
-    {BI_RIVER_FLOODPLAIN, 165, 1.00f},  // mosquito
+    {BI_RIVER_FLOODPLAIN, 124, 1.00f},  // frog
+    {BI_RIVER_FLOODPLAIN, 128, 1.00f},  // fish
+    {BI_RIVER_FLOODPLAIN, 179, 1.00f},  // dragonfly
+    {BI_RIVER_FLOODPLAIN, 180, 1.00f},  // mosquito
     {BI_RIPARIAN_WOODLAND, 5, 1.00f},  // deer
     {BI_RIPARIAN_WOODLAND, 34, 1.00f},  // beaver
     {BI_RIPARIAN_WOODLAND, 36, 1.00f},  // otter
@@ -903,8 +918,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_RIPARIAN_WOODLAND, 102, 1.00f},  // songbird
     {BI_RIPARIAN_WOODLAND, 104, 1.00f},  // kingfisher
     {BI_RIPARIAN_WOODLAND, 115, 1.00f},  // turtle
-    {BI_RIPARIAN_WOODLAND, 121, 1.00f},  // frog
-    {BI_RIPARIAN_WOODLAND, 125, 1.00f},  // fish
+    {BI_RIPARIAN_WOODLAND, 124, 1.00f},  // frog
+    {BI_RIPARIAN_WOODLAND, 128, 1.00f},  // fish
     {BI_WILD_ORCHARD, 5, 1.00f},  // deer
     {BI_WILD_ORCHARD, 27, 1.00f},  // wild boar
     {BI_WILD_ORCHARD, 37, 1.00f},  // badger
@@ -912,8 +927,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_WILD_ORCHARD, 56, 1.00f},  // fox
     {BI_WILD_ORCHARD, 58, 1.00f},  // bear
     {BI_WILD_ORCHARD, 102, 1.00f},  // songbird
-    {BI_WILD_ORCHARD, 162, 1.00f},  // butterfly
-    {BI_WILD_ORCHARD, 163, 1.00f},  // bee
+    {BI_WILD_ORCHARD, 177, 1.00f},  // butterfly
+    {BI_WILD_ORCHARD, 178, 1.00f},  // bee
     {BI_LOESS_HILLS, 4, 1.00f},  // white-tailed deer
     {BI_LOESS_HILLS, 31, 1.00f},  // ground squirrel
     {BI_LOESS_HILLS, 55, 1.00f},  // coyote
@@ -922,7 +937,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_LOESS_HILLS, 96, 1.00f},  // hawk
     {BI_LOESS_HILLS, 102, 1.00f},  // songbird
     {BI_LOESS_HILLS, 110, 1.00f},  // lizard
-    {BI_LOESS_HILLS, 117, 1.00f},  // snake
+    {BI_LOESS_HILLS, 118, 1.00f},  // snake
     {BI_BADLANDS, 10, 1.00f},  // bison
     {BI_BADLANDS, 12, 1.00f},  // sheep
     {BI_BADLANDS, 14, 1.00f},  // pronghorn
@@ -930,42 +945,42 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_BADLANDS, 55, 1.00f},  // coyote
     {BI_BADLANDS, 94, 1.00f},  // eagle
     {BI_BADLANDS, 102, 1.00f},  // songbird
-    {BI_BADLANDS, 117, 1.00f},  // snake
+    {BI_BADLANDS, 118, 1.00f},  // snake
     {BI_COPPICE_WOOD, 3, 1.00f},  // roe deer
     {BI_COPPICE_WOOD, 37, 1.00f},  // badger
     {BI_COPPICE_WOOD, 48, 1.00f},  // tree shrew
     {BI_COPPICE_WOOD, 56, 1.00f},  // fox
     {BI_COPPICE_WOOD, 102, 1.00f},  // songbird
-    {BI_COPPICE_WOOD, 162, 1.00f},  // butterfly
+    {BI_COPPICE_WOOD, 177, 1.00f},  // butterfly
     {BI_WET_MEADOW, 5, 1.00f},  // deer
     {BI_WET_MEADOW, 33, 3.00f},  // lemming
     {BI_WET_MEADOW, 91, 1.00f},  // heron
     {BI_WET_MEADOW, 96, 1.00f},  // hawk
-    {BI_WET_MEADOW, 117, 3.00f},  // snake
-    {BI_WET_MEADOW, 121, 3.00f},  // frog
-    {BI_WET_MEADOW, 162, 1.00f},  // butterfly
-    {BI_WET_MEADOW, 164, 1.00f},  // dragonfly
+    {BI_WET_MEADOW, 118, 3.00f},  // snake
+    {BI_WET_MEADOW, 124, 3.00f},  // frog
+    {BI_WET_MEADOW, 177, 1.00f},  // butterfly
+    {BI_WET_MEADOW, 179, 1.00f},  // dragonfly
     {BI_FEN, 33, 1.00f},  // lemming
     {BI_FEN, 35, 1.00f},  // muskrat
     {BI_FEN, 36, 1.00f},  // otter
     {BI_FEN, 91, 1.00f},  // heron
     {BI_FEN, 96, 1.00f},  // hawk
     {BI_FEN, 102, 1.00f},  // songbird
-    {BI_FEN, 121, 1.00f},  // frog
-    {BI_FEN, 125, 1.00f},  // fish
-    {BI_FEN, 162, 1.00f},  // butterfly
-    {BI_FEN, 164, 1.00f},  // dragonfly
+    {BI_FEN, 124, 1.00f},  // frog
+    {BI_FEN, 128, 1.00f},  // fish
+    {BI_FEN, 177, 1.00f},  // butterfly
+    {BI_FEN, 179, 1.00f},  // dragonfly
     {BI_MARSH, 34, 1.00f},  // beaver
     {BI_MARSH, 35, 1.00f},  // muskrat
     {BI_MARSH, 81, 1.00f},  // duck
     {BI_MARSH, 82, 1.00f},  // goose
     {BI_MARSH, 91, 1.00f},  // heron
     {BI_MARSH, 102, 1.00f},  // songbird
-    {BI_MARSH, 115, 3.00f},  // turtle
-    {BI_MARSH, 117, 1.00f},  // snake
-    {BI_MARSH, 121, 3.00f},  // frog
-    {BI_MARSH, 164, 1.00f},  // dragonfly
-    {BI_MARSH, 165, 1.00f},  // mosquito
+    {BI_MARSH, 116, 3.00f},  // snapping turtle
+    {BI_MARSH, 119, 3.00f},  // water snake
+    {BI_MARSH, 124, 3.00f},  // frog
+    {BI_MARSH, 179, 1.00f},  // dragonfly
+    {BI_MARSH, 180, 1.00f},  // mosquito
     {BI_TEMPERATE_SWAMP, 34, 1.00f},  // beaver
     {BI_TEMPERATE_SWAMP, 41, 1.00f},  // raccoon
     {BI_TEMPERATE_SWAMP, 42, 1.00f},  // marten
@@ -974,42 +989,42 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TEMPERATE_SWAMP, 97, 2.00f},  // owl
     {BI_TEMPERATE_SWAMP, 102, 3.00f},  // songbird
     {BI_TEMPERATE_SWAMP, 115, 3.00f},  // turtle
-    {BI_TEMPERATE_SWAMP, 117, 1.00f},  // snake
-    {BI_TEMPERATE_SWAMP, 121, 3.00f},  // frog
-    {BI_TEMPERATE_SWAMP, 123, 3.00f},  // salamander
-    {BI_TEMPERATE_SWAMP, 165, 1.00f},  // mosquito
+    {BI_TEMPERATE_SWAMP, 119, 3.00f},  // water snake
+    {BI_TEMPERATE_SWAMP, 124, 3.00f},  // frog
+    {BI_TEMPERATE_SWAMP, 126, 3.00f},  // salamander
+    {BI_TEMPERATE_SWAMP, 180, 1.00f},  // mosquito
     {BI_REED_BED, 33, 1.00f},  // lemming
     {BI_REED_BED, 35, 1.00f},  // muskrat
     {BI_REED_BED, 36, 1.00f},  // otter
     {BI_REED_BED, 91, 1.00f},  // heron
     {BI_REED_BED, 96, 1.00f},  // hawk
     {BI_REED_BED, 102, 1.00f},  // songbird
-    {BI_REED_BED, 121, 1.00f},  // frog
-    {BI_REED_BED, 164, 1.00f},  // dragonfly
+    {BI_REED_BED, 124, 1.00f},  // frog
+    {BI_REED_BED, 179, 1.00f},  // dragonfly
     {BI_TEMPERATE_CLIFFS, 28, 1.00f},  // rabbit
     {BI_TEMPERATE_CLIFFS, 96, 1.00f},  // hawk
     {BI_TEMPERATE_CLIFFS, 99, 1.00f},  // raven
     {BI_TEMPERATE_CLIFFS, 100, 3.00f},  // seabird
     {BI_TEMPERATE_CLIFFS, 101, 3.00f},  // puffin
-    {BI_TEMPERATE_CLIFFS, 145, 1.00f},  // seal
+    {BI_TEMPERATE_CLIFFS, 160, 1.00f},  // seal
     {BI_SALT_MARSH, 36, 1.00f},  // otter
     {BI_SALT_MARSH, 81, 1.00f},  // duck
     {BI_SALT_MARSH, 82, 1.00f},  // goose
     {BI_SALT_MARSH, 91, 1.00f},  // heron
     {BI_SALT_MARSH, 96, 1.00f},  // hawk
-    {BI_SALT_MARSH, 125, 1.00f},  // fish
-    {BI_SALT_MARSH, 148, 1.00f},  // crab
-    {BI_SALT_MARSH, 151, 1.00f},  // shrimp
-    {BI_SALT_MARSH, 156, 1.00f},  // snail
+    {BI_SALT_MARSH, 128, 1.00f},  // fish
+    {BI_SALT_MARSH, 163, 1.00f},  // crab
+    {BI_SALT_MARSH, 166, 1.00f},  // shrimp
+    {BI_SALT_MARSH, 171, 1.00f},  // snail
     {BI_COASTAL_DUNES, 28, 1.00f},  // rabbit
     {BI_COASTAL_DUNES, 70, 1.00f},  // tiger
     {BI_COASTAL_DUNES, 91, 1.00f},  // heron
     {BI_COASTAL_DUNES, 100, 1.00f},  // seabird
     {BI_COASTAL_DUNES, 102, 1.00f},  // songbird
     {BI_COASTAL_DUNES, 110, 1.00f},  // lizard
-    {BI_COASTAL_DUNES, 121, 1.00f},  // frog
-    {BI_COASTAL_DUNES, 158, 1.00f},  // beetle
-    {BI_COASTAL_DUNES, 163, 1.00f},  // bee
+    {BI_COASTAL_DUNES, 124, 1.00f},  // frog
+    {BI_COASTAL_DUNES, 173, 1.00f},  // beetle
+    {BI_COASTAL_DUNES, 178, 1.00f},  // bee
     {BI_MACHAIR, 11, 1.00f},  // cattle
     {BI_MACHAIR, 12, 1.00f},  // sheep
     {BI_MACHAIR, 28, 1.00f},  // rabbit
@@ -1018,8 +1033,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_MACHAIR, 75, 1.00f},  // grouse
     {BI_MACHAIR, 91, 1.00f},  // heron
     {BI_MACHAIR, 102, 1.00f},  // songbird
-    {BI_MACHAIR, 145, 1.00f},  // seal
-    {BI_MACHAIR, 163, 1.00f},  // bee
+    {BI_MACHAIR, 160, 1.00f},  // seal
+    {BI_MACHAIR, 178, 1.00f},  // bee
     {BI_WARM_FOREST, 4, 1.00f},  // white-tailed deer
     {BI_WARM_FOREST, 30, 1.00f},  // squirrel
     {BI_WARM_FOREST, 40, 1.00f},  // armadillo
@@ -1031,9 +1046,9 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_WARM_FOREST, 102, 1.00f},  // songbird
     {BI_WARM_FOREST, 103, 1.00f},  // woodpecker
     {BI_WARM_FOREST, 115, 1.00f},  // turtle
-    {BI_WARM_FOREST, 117, 1.00f},  // snake
-    {BI_WARM_FOREST, 158, 1.00f},  // beetle
-    {BI_WARM_FOREST, 166, 1.00f},  // firefly
+    {BI_WARM_FOREST, 118, 1.00f},  // snake
+    {BI_WARM_FOREST, 173, 1.00f},  // beetle
+    {BI_WARM_FOREST, 181, 1.00f},  // firefly
     {BI_MEDITERRANEAN, 13, 1.00f},  // mountain goat
     {BI_MEDITERRANEAN, 27, 1.00f},  // wild boar
     {BI_MEDITERRANEAN, 28, 1.00f},  // rabbit
@@ -1042,9 +1057,9 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_MEDITERRANEAN, 102, 1.00f},  // songbird
     {BI_MEDITERRANEAN, 110, 3.00f},  // lizard
     {BI_MEDITERRANEAN, 114, 3.00f},  // tortoise
-    {BI_MEDITERRANEAN, 117, 1.00f},  // snake
-    {BI_MEDITERRANEAN, 158, 1.00f},  // beetle
-    {BI_MEDITERRANEAN, 163, 1.00f},  // bee
+    {BI_MEDITERRANEAN, 118, 1.00f},  // snake
+    {BI_MEDITERRANEAN, 173, 1.00f},  // beetle
+    {BI_MEDITERRANEAN, 178, 1.00f},  // bee
     {BI_CHAPARRAL, 6, 1.00f},  // mule deer
     {BI_CHAPARRAL, 31, 1.00f},  // ground squirrel
     {BI_CHAPARRAL, 55, 1.00f},  // coyote
@@ -1056,9 +1071,9 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_CHAPARRAL, 99, 1.00f},  // raven
     {BI_CHAPARRAL, 102, 1.00f},  // songbird
     {BI_CHAPARRAL, 110, 1.00f},  // lizard
-    {BI_CHAPARRAL, 117, 1.00f},  // snake
-    {BI_CHAPARRAL, 158, 1.00f},  // beetle
-    {BI_CHAPARRAL, 160, 1.00f},  // tarantula
+    {BI_CHAPARRAL, 118, 1.00f},  // snake
+    {BI_CHAPARRAL, 173, 1.00f},  // beetle
+    {BI_CHAPARRAL, 175, 1.00f},  // tarantula
     {BI_CORK_OAK, 2, 0.25f},  // red deer
     {BI_CORK_OAK, 27, 1.00f},  // wild boar
     {BI_CORK_OAK, 28, 1.00f},  // rabbit
@@ -1072,8 +1087,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_LAUREL_FOREST, 102, 1.00f},  // songbird
     {BI_LAUREL_FOREST, 109, 1.00f},  // bat
     {BI_LAUREL_FOREST, 110, 1.00f},  // lizard
-    {BI_LAUREL_FOREST, 156, 2.00f},  // snail
-    {BI_LAUREL_FOREST, 158, 1.00f},  // beetle
+    {BI_LAUREL_FOREST, 171, 2.00f},  // snail
+    {BI_LAUREL_FOREST, 173, 1.00f},  // beetle
     {BI_SUBTROPICAL_EVERGREEN, 7, 1.00f},  // muntjac
     {BI_SUBTROPICAL_EVERGREEN, 41, 1.00f},  // raccoon
     {BI_SUBTROPICAL_EVERGREEN, 49, 1.00f},  // monkey
@@ -1081,11 +1096,11 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SUBTROPICAL_EVERGREEN, 77, 1.00f},  // golden pheasant
     {BI_SUBTROPICAL_EVERGREEN, 102, 1.00f},  // songbird
     {BI_SUBTROPICAL_EVERGREEN, 107, 1.00f},  // toucan
-    {BI_SUBTROPICAL_EVERGREEN, 117, 1.00f},  // snake
-    {BI_SUBTROPICAL_EVERGREEN, 121, 1.00f},  // frog
-    {BI_SUBTROPICAL_EVERGREEN, 124, 1.00f},  // giant salamander
-    {BI_SUBTROPICAL_EVERGREEN, 158, 1.00f},  // beetle
-    {BI_SUBTROPICAL_EVERGREEN, 162, 1.00f},  // butterfly
+    {BI_SUBTROPICAL_EVERGREEN, 118, 1.00f},  // snake
+    {BI_SUBTROPICAL_EVERGREEN, 124, 1.00f},  // frog
+    {BI_SUBTROPICAL_EVERGREEN, 127, 1.00f},  // giant salamander
+    {BI_SUBTROPICAL_EVERGREEN, 173, 1.00f},  // beetle
+    {BI_SUBTROPICAL_EVERGREEN, 177, 1.00f},  // butterfly
     {BI_BAMBOO_FOREST, 5, 1.00f},  // deer
     {BI_BAMBOO_FOREST, 7, 1.00f},  // muntjac
     {BI_BAMBOO_FOREST, 33, 1.00f},  // lemming
@@ -1093,32 +1108,34 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_BAMBOO_FOREST, 63, 1.00f},  // red panda
     {BI_BAMBOO_FOREST, 75, 1.00f},  // grouse
     {BI_BAMBOO_FOREST, 77, 1.00f},  // golden pheasant
-    {BI_BAMBOO_FOREST, 117, 1.00f},  // snake
-    {BI_BAMBOO_FOREST, 157, 1.00f},  // leech
-    {BI_BAMBOO_FOREST, 158, 1.00f},  // beetle
+    {BI_BAMBOO_FOREST, 118, 1.00f},  // snake
+    {BI_BAMBOO_FOREST, 172, 1.00f},  // leech
+    {BI_BAMBOO_FOREST, 173, 1.00f},  // beetle
     {BI_CYPRESS_SWAMP, 91, 1.00f},  // heron
     {BI_CYPRESS_SWAMP, 93, 1.00f},  // white stork
     {BI_CYPRESS_SWAMP, 96, 1.00f},  // hawk
     {BI_CYPRESS_SWAMP, 97, 1.00f},  // owl
     {BI_CYPRESS_SWAMP, 115, 1.00f},  // turtle
-    {BI_CYPRESS_SWAMP, 117, 1.00f},  // snake
-    {BI_CYPRESS_SWAMP, 120, 2.00f},  // alligator
-    {BI_CYPRESS_SWAMP, 121, 1.00f},  // frog
-    {BI_CYPRESS_SWAMP, 125, 1.00f},  // fish
-    {BI_CYPRESS_SWAMP, 164, 1.00f},  // dragonfly
-    {BI_CYPRESS_SWAMP, 165, 1.00f},  // mosquito
+    {BI_CYPRESS_SWAMP, 119, 1.00f},  // water snake
+    {BI_CYPRESS_SWAMP, 123, 2.00f},  // alligator
+    {BI_CYPRESS_SWAMP, 124, 1.00f},  // frog
+    {BI_CYPRESS_SWAMP, 128, 1.00f},  // fish
+    {BI_CYPRESS_SWAMP, 136, 1.00f},  // gar
+    {BI_CYPRESS_SWAMP, 179, 1.00f},  // dragonfly
+    {BI_CYPRESS_SWAMP, 180, 1.00f},  // mosquito
     {BI_BAYOU, 35, 1.00f},  // muskrat
     {BI_BAYOU, 36, 1.00f},  // otter
     {BI_BAYOU, 41, 1.00f},  // raccoon
     {BI_BAYOU, 91, 1.00f},  // heron
     {BI_BAYOU, 100, 1.00f},  // seabird
-    {BI_BAYOU, 115, 1.00f},  // turtle
-    {BI_BAYOU, 117, 1.00f},  // snake
-    {BI_BAYOU, 120, 2.00f},  // alligator
-    {BI_BAYOU, 121, 1.00f},  // frog
-    {BI_BAYOU, 125, 1.00f},  // fish
-    {BI_BAYOU, 165, 1.00f},  // mosquito
-    {BI_BAYOU, 166, 1.00f},  // firefly
+    {BI_BAYOU, 116, 1.00f},  // snapping turtle
+    {BI_BAYOU, 119, 1.00f},  // water snake
+    {BI_BAYOU, 123, 2.00f},  // alligator
+    {BI_BAYOU, 124, 1.00f},  // frog
+    {BI_BAYOU, 128, 1.00f},  // fish
+    {BI_BAYOU, 136, 1.00f},  // gar
+    {BI_BAYOU, 180, 1.00f},  // mosquito
+    {BI_BAYOU, 181, 1.00f},  // firefly
     {BI_PINE_SAVANNA, 4, 1.00f},  // white-tailed deer
     {BI_PINE_SAVANNA, 30, 1.00f},  // squirrel
     {BI_PINE_SAVANNA, 40, 1.00f},  // armadillo
@@ -1127,7 +1144,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_PINE_SAVANNA, 79, 1.00f},  // turkey
     {BI_PINE_SAVANNA, 103, 1.00f},  // woodpecker
     {BI_PINE_SAVANNA, 114, 2.00f},  // tortoise
-    {BI_PINE_SAVANNA, 117, 1.00f},  // snake
+    {BI_PINE_SAVANNA, 118, 1.00f},  // snake
     {BI_SUBTROPICAL_GRASSLAND, 5, 1.00f},  // deer
     {BI_SUBTROPICAL_GRASSLAND, 15, 1.00f},  // saiga
     {BI_SUBTROPICAL_GRASSLAND, 18, 1.00f},  // wild horse
@@ -1138,8 +1155,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SUBTROPICAL_GRASSLAND, 87, 1.00f},  // bustard
     {BI_SUBTROPICAL_GRASSLAND, 96, 1.00f},  // hawk
     {BI_SUBTROPICAL_GRASSLAND, 97, 1.00f},  // owl
-    {BI_SUBTROPICAL_GRASSLAND, 117, 1.00f},  // snake
-    {BI_SUBTROPICAL_GRASSLAND, 158, 1.00f},  // beetle
+    {BI_SUBTROPICAL_GRASSLAND, 118, 1.00f},  // snake
+    {BI_SUBTROPICAL_GRASSLAND, 173, 1.00f},  // beetle
     {BI_WARM_STEPPE, 15, 1.00f},  // saiga
     {BI_WARM_STEPPE, 18, 1.00f},  // wild horse
     {BI_WARM_STEPPE, 31, 1.00f},  // ground squirrel
@@ -1149,8 +1166,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_WARM_STEPPE, 95, 1.00f},  // vulture
     {BI_WARM_STEPPE, 102, 1.00f},  // songbird
     {BI_WARM_STEPPE, 114, 1.00f},  // tortoise
-    {BI_WARM_STEPPE, 117, 1.00f},  // snake
-    {BI_WARM_STEPPE, 158, 1.00f},  // beetle
+    {BI_WARM_STEPPE, 118, 1.00f},  // snake
+    {BI_WARM_STEPPE, 173, 1.00f},  // beetle
     {BI_RED_ROCK, 6, 1.00f},  // mule deer
     {BI_RED_ROCK, 12, 1.00f},  // sheep
     {BI_RED_ROCK, 28, 1.00f},  // rabbit
@@ -1161,7 +1178,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_RED_ROCK, 99, 1.00f},  // raven
     {BI_RED_ROCK, 102, 1.00f},  // songbird
     {BI_RED_ROCK, 110, 1.00f},  // lizard
-    {BI_RED_ROCK, 117, 1.00f},  // snake
+    {BI_RED_ROCK, 118, 1.00f},  // snake
     {BI_MESA_COUNTRY, 6, 1.00f},  // mule deer
     {BI_MESA_COUNTRY, 14, 1.00f},  // pronghorn
     {BI_MESA_COUNTRY, 28, 1.00f},  // rabbit
@@ -1172,7 +1189,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_MESA_COUNTRY, 99, 1.00f},  // raven
     {BI_MESA_COUNTRY, 102, 1.00f},  // songbird
     {BI_MESA_COUNTRY, 110, 1.00f},  // lizard
-    {BI_MESA_COUNTRY, 117, 1.00f},  // snake
+    {BI_MESA_COUNTRY, 118, 1.00f},  // snake
     {BI_CANYONLANDS, 6, 1.00f},  // mule deer
     {BI_CANYONLANDS, 12, 1.00f},  // sheep
     {BI_CANYONLANDS, 34, 1.00f},  // beaver
@@ -1182,7 +1199,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_CANYONLANDS, 102, 1.00f},  // songbird
     {BI_CANYONLANDS, 109, 1.00f},  // bat
     {BI_CANYONLANDS, 110, 1.00f},  // lizard
-    {BI_CANYONLANDS, 117, 1.00f},  // snake
+    {BI_CANYONLANDS, 118, 1.00f},  // snake
     {BI_HOODOO_VALLEY, 6, 1.00f},  // mule deer
     {BI_HOODOO_VALLEY, 14, 1.00f},  // pronghorn
     {BI_HOODOO_VALLEY, 31, 1.00f},  // ground squirrel
@@ -1198,7 +1215,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_JUNIPER_WOODLAND, 99, 1.00f},  // raven
     {BI_JUNIPER_WOODLAND, 102, 1.00f},  // songbird
     {BI_JUNIPER_WOODLAND, 110, 1.00f},  // lizard
-    {BI_JUNIPER_WOODLAND, 117, 1.00f},  // snake
+    {BI_JUNIPER_WOODLAND, 118, 1.00f},  // snake
     {BI_OAK_PINE_HIGHLANDS, 4, 1.00f},  // white-tailed deer
     {BI_OAK_PINE_HIGHLANDS, 41, 1.00f},  // raccoon
     {BI_OAK_PINE_HIGHLANDS, 60, 1.00f},  // black bear
@@ -1209,26 +1226,26 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_OAK_PINE_HIGHLANDS, 102, 1.00f},  // songbird
     {BI_OAK_PINE_HIGHLANDS, 103, 1.00f},  // woodpecker
     {BI_OAK_PINE_HIGHLANDS, 105, 1.00f},  // hummingbird
-    {BI_OAK_PINE_HIGHLANDS, 117, 1.00f},  // snake
-    {BI_CLOUD_FOREST, 125, 1.00f},  // fish
+    {BI_OAK_PINE_HIGHLANDS, 118, 1.00f},  // snake
+    {BI_CLOUD_FOREST, 128, 1.00f},  // fish
     {BI_TERRACED_HILLS, 10, 1.00f},  // bison
     {BI_TERRACED_HILLS, 81, 3.00f},  // duck
     {BI_TERRACED_HILLS, 91, 3.00f},  // heron
     {BI_TERRACED_HILLS, 102, 1.00f},  // songbird
-    {BI_TERRACED_HILLS, 117, 1.00f},  // snake
-    {BI_TERRACED_HILLS, 121, 3.00f},  // frog
-    {BI_TERRACED_HILLS, 164, 1.00f},  // dragonfly
-    {BI_KARST_TOWERS, 125, 1.00f},  // fish
+    {BI_TERRACED_HILLS, 118, 1.00f},  // snake
+    {BI_TERRACED_HILLS, 124, 3.00f},  // frog
+    {BI_TERRACED_HILLS, 179, 1.00f},  // dragonfly
+    {BI_KARST_TOWERS, 128, 1.00f},  // fish
     {BI_WARM_FLOODPLAIN, 5, 1.00f},  // deer
     {BI_WARM_FLOODPLAIN, 26, 1.00f},  // capybara
     {BI_WARM_FLOODPLAIN, 34, 1.00f},  // beaver
     {BI_WARM_FLOODPLAIN, 91, 1.00f},  // heron
     {BI_WARM_FLOODPLAIN, 104, 3.00f},  // kingfisher
     {BI_WARM_FLOODPLAIN, 115, 3.00f},  // turtle
-    {BI_WARM_FLOODPLAIN, 120, 0.50f},  // alligator
-    {BI_WARM_FLOODPLAIN, 121, 1.00f},  // frog
-    {BI_WARM_FLOODPLAIN, 125, 1.00f},  // fish
-    {BI_WARM_FLOODPLAIN, 165, 1.00f},  // mosquito
+    {BI_WARM_FLOODPLAIN, 123, 0.50f},  // alligator
+    {BI_WARM_FLOODPLAIN, 124, 1.00f},  // frog
+    {BI_WARM_FLOODPLAIN, 128, 1.00f},  // fish
+    {BI_WARM_FLOODPLAIN, 180, 1.00f},  // mosquito
     {BI_OLIVE_HILLS, 12, 2.00f},  // sheep
     {BI_OLIVE_HILLS, 13, 2.00f},  // mountain goat
     {BI_OLIVE_HILLS, 29, 1.00f},  // hare
@@ -1236,21 +1253,21 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_OLIVE_HILLS, 102, 1.00f},  // songbird
     {BI_OLIVE_HILLS, 110, 3.00f},  // lizard
     {BI_OLIVE_HILLS, 114, 0.50f},  // tortoise
-    {BI_OLIVE_HILLS, 158, 3.00f},  // beetle
+    {BI_OLIVE_HILLS, 173, 3.00f},  // beetle
     {BI_WILD_VINES, 27, 2.00f},  // wild boar
     {BI_WILD_VINES, 28, 1.00f},  // rabbit
     {BI_WILD_VINES, 56, 1.00f},  // fox
     {BI_WILD_VINES, 102, 1.00f},  // songbird
     {BI_WILD_VINES, 110, 1.00f},  // lizard
-    {BI_WILD_VINES, 156, 1.00f},  // snail
-    {BI_WILD_VINES, 163, 1.00f},  // bee
+    {BI_WILD_VINES, 171, 1.00f},  // snail
+    {BI_WILD_VINES, 178, 1.00f},  // bee
     {BI_LAVENDER_FIELDS, 28, 0.25f},  // rabbit
     {BI_LAVENDER_FIELDS, 75, 0.25f},  // grouse
     {BI_LAVENDER_FIELDS, 86, 0.25f},  // ostrich
     {BI_LAVENDER_FIELDS, 102, 1.00f},  // songbird
-    {BI_LAVENDER_FIELDS, 158, 1.00f},  // beetle
-    {BI_LAVENDER_FIELDS, 162, 1.00f},  // butterfly
-    {BI_LAVENDER_FIELDS, 163, 3.00f},  // bee
+    {BI_LAVENDER_FIELDS, 173, 1.00f},  // beetle
+    {BI_LAVENDER_FIELDS, 177, 1.00f},  // butterfly
+    {BI_LAVENDER_FIELDS, 178, 3.00f},  // bee
     {BI_SUNFLOWER_PLAINS, 29, 1.00f},  // hare
     {BI_SUNFLOWER_PLAINS, 33, 1.00f},  // lemming
     {BI_SUNFLOWER_PLAINS, 75, 1.00f},  // grouse
@@ -1258,90 +1275,90 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SUNFLOWER_PLAINS, 93, 1.00f},  // white stork
     {BI_SUNFLOWER_PLAINS, 96, 1.00f},  // hawk
     {BI_SUNFLOWER_PLAINS, 102, 3.00f},  // songbird
-    {BI_SUNFLOWER_PLAINS, 162, 1.00f},  // butterfly
-    {BI_SUNFLOWER_PLAINS, 163, 3.00f},  // bee
+    {BI_SUNFLOWER_PLAINS, 177, 1.00f},  // butterfly
+    {BI_SUNFLOWER_PLAINS, 178, 3.00f},  // bee
     {BI_WARM_HEATH, 5, 0.25f},  // deer
     {BI_WARM_HEATH, 28, 2.00f},  // rabbit
     {BI_WARM_HEATH, 56, 0.25f},  // fox
     {BI_WARM_HEATH, 75, 1.00f},  // grouse
     {BI_WARM_HEATH, 102, 2.00f},  // songbird
     {BI_WARM_HEATH, 110, 2.00f},  // lizard
-    {BI_WARM_HEATH, 117, 2.00f},  // snake
-    {BI_WARM_HEATH, 158, 1.00f},  // beetle
-    {BI_WARM_HEATH, 162, 0.25f},  // butterfly
-    {BI_WARM_HEATH, 163, 1.00f},  // bee
+    {BI_WARM_HEATH, 118, 2.00f},  // snake
+    {BI_WARM_HEATH, 173, 1.00f},  // beetle
+    {BI_WARM_HEATH, 177, 0.25f},  // butterfly
+    {BI_WARM_HEATH, 178, 1.00f},  // bee
     {BI_WARM_COAST, 100, 3.00f},  // seabird
     {BI_WARM_COAST, 110, 1.00f},  // lizard
-    {BI_WARM_COAST, 116, 0.25f},  // sea turtle
-    {BI_WARM_COAST, 125, 1.00f},  // fish
-    {BI_WARM_COAST, 135, 1.00f},  // octopus
-    {BI_WARM_COAST, 139, 0.25f},  // dolphin
-    {BI_WARM_COAST, 148, 3.00f},  // crab
+    {BI_WARM_COAST, 117, 0.25f},  // sea turtle
+    {BI_WARM_COAST, 128, 1.00f},  // fish
+    {BI_WARM_COAST, 148, 1.00f},  // octopus
+    {BI_WARM_COAST, 154, 0.25f},  // dolphin
+    {BI_WARM_COAST, 163, 3.00f},  // crab
     {BI_LAGOON_COAST, 91, 3.00f},  // heron
     {BI_LAGOON_COAST, 92, 2.00f},  // flamingo
     {BI_LAGOON_COAST, 100, 3.00f},  // seabird
     {BI_LAGOON_COAST, 115, 1.00f},  // turtle
-    {BI_LAGOON_COAST, 125, 1.00f},  // fish
-    {BI_LAGOON_COAST, 148, 3.00f},  // crab
-    {BI_LAGOON_COAST, 151, 1.00f},  // shrimp
-    {BI_LAGOON_COAST, 165, 1.00f},  // mosquito
+    {BI_LAGOON_COAST, 128, 1.00f},  // fish
+    {BI_LAGOON_COAST, 163, 3.00f},  // crab
+    {BI_LAGOON_COAST, 166, 1.00f},  // shrimp
+    {BI_LAGOON_COAST, 180, 1.00f},  // mosquito
     {BI_MANGROVE, 51, 1.00f},  // proboscis monkey
     {BI_MANGROVE, 91, 1.00f},  // heron
     {BI_MANGROVE, 104, 1.00f},  // kingfisher
     {BI_MANGROVE, 112, 1.00f},  // monitor lizard
-    {BI_MANGROVE, 117, 1.00f},  // snake
-    {BI_MANGROVE, 119, 0.50f},  // crocodile
-    {BI_MANGROVE, 125, 1.00f},  // fish
-    {BI_MANGROVE, 148, 3.00f},  // crab
-    {BI_MANGROVE, 166, 1.00f},  // firefly
+    {BI_MANGROVE, 118, 1.00f},  // snake
+    {BI_MANGROVE, 122, 0.50f},  // crocodile
+    {BI_MANGROVE, 128, 1.00f},  // fish
+    {BI_MANGROVE, 163, 3.00f},  // crab
+    {BI_MANGROVE, 181, 1.00f},  // firefly
     {BI_ESTUARY_FLATS, 81, 1.00f},  // duck
     {BI_ESTUARY_FLATS, 82, 1.00f},  // goose
     {BI_ESTUARY_FLATS, 91, 3.00f},  // heron
-    {BI_ESTUARY_FLATS, 125, 1.00f},  // fish
-    {BI_ESTUARY_FLATS, 145, 0.50f},  // seal
-    {BI_ESTUARY_FLATS, 148, 1.00f},  // crab
-    {BI_ESTUARY_FLATS, 151, 1.00f},  // shrimp
-    {BI_ESTUARY_FLATS, 156, 1.00f},  // snail
+    {BI_ESTUARY_FLATS, 128, 1.00f},  // fish
+    {BI_ESTUARY_FLATS, 160, 0.50f},  // seal
+    {BI_ESTUARY_FLATS, 163, 1.00f},  // crab
+    {BI_ESTUARY_FLATS, 166, 1.00f},  // shrimp
+    {BI_ESTUARY_FLATS, 171, 1.00f},  // snail
     {BI_SEA_STACK_COAST, 100, 3.00f},  // seabird
     {BI_SEA_STACK_COAST, 101, 3.00f},  // puffin
-    {BI_SEA_STACK_COAST, 139, 1.00f},  // dolphin
-    {BI_SEA_STACK_COAST, 145, 1.00f},  // seal
-    {BI_SEA_STACK_COAST, 148, 1.00f},  // crab
-    {BI_SEA_STACK_COAST, 156, 1.00f},  // snail
-    {BI_WARM_REEF, 116, 0.50f},  // sea turtle
-    {BI_WARM_REEF, 126, 3.00f},  // reef fish
-    {BI_WARM_REEF, 127, 0.50f},  // clownfish
-    {BI_WARM_REEF, 131, 0.25f},  // shark
-    {BI_WARM_REEF, 133, 1.00f},  // ray
-    {BI_WARM_REEF, 134, 0.25f},  // moray eel
-    {BI_WARM_REEF, 135, 1.00f},  // octopus
-    {BI_WARM_REEF, 150, 1.00f},  // lobster
+    {BI_SEA_STACK_COAST, 154, 1.00f},  // dolphin
+    {BI_SEA_STACK_COAST, 160, 1.00f},  // seal
+    {BI_SEA_STACK_COAST, 163, 1.00f},  // crab
+    {BI_SEA_STACK_COAST, 171, 1.00f},  // snail
+    {BI_WARM_REEF, 117, 0.50f},  // sea turtle
+    {BI_WARM_REEF, 129, 3.00f},  // reef fish
+    {BI_WARM_REEF, 130, 0.50f},  // clownfish
+    {BI_WARM_REEF, 138, 0.25f},  // shark
+    {BI_WARM_REEF, 145, 1.00f},  // ray
+    {BI_WARM_REEF, 146, 0.25f},  // moray eel
+    {BI_WARM_REEF, 148, 1.00f},  // octopus
+    {BI_WARM_REEF, 165, 1.00f},  // lobster
     {BI_SEAGRASS_MEADOW, 18, 3.00f},  // wild horse
-    {BI_SEAGRASS_MEADOW, 116, 0.50f},  // sea turtle
-    {BI_SEAGRASS_MEADOW, 126, 1.00f},  // reef fish
-    {BI_SEAGRASS_MEADOW, 131, 1.00f},  // shark
-    {BI_SEAGRASS_MEADOW, 133, 1.00f},  // ray
-    {BI_SEAGRASS_MEADOW, 135, 1.00f},  // octopus
-    {BI_SEAGRASS_MEADOW, 144, 0.50f},  // manatee
-    {BI_SEAGRASS_MEADOW, 148, 1.00f},  // crab
-    {BI_SEAGRASS_MEADOW, 151, 1.00f},  // shrimp
-    {BI_SEAGRASS_MEADOW, 154, 3.00f},  // seahorse
-    {BI_SEAGRASS_MEADOW, 156, 1.00f},  // snail
-    {BI_KELP_FOREST, 125, 2.00f},  // fish
-    {BI_KELP_FOREST, 131, 0.25f},  // shark
-    {BI_KELP_FOREST, 135, 1.00f},  // octopus
-    {BI_KELP_FOREST, 142, 0.25f},  // whale
-    {BI_KELP_FOREST, 145, 3.00f},  // seal
-    {BI_KELP_FOREST, 147, 3.00f},  // sea otter
-    {BI_KELP_FOREST, 148, 1.00f},  // crab
-    {BI_KELP_FOREST, 150, 1.00f},  // lobster
-    {BI_KELP_FOREST, 156, 1.00f},  // snail
+    {BI_SEAGRASS_MEADOW, 117, 0.50f},  // sea turtle
+    {BI_SEAGRASS_MEADOW, 129, 1.00f},  // reef fish
+    {BI_SEAGRASS_MEADOW, 138, 1.00f},  // shark
+    {BI_SEAGRASS_MEADOW, 145, 1.00f},  // ray
+    {BI_SEAGRASS_MEADOW, 148, 1.00f},  // octopus
+    {BI_SEAGRASS_MEADOW, 159, 0.50f},  // manatee
+    {BI_SEAGRASS_MEADOW, 163, 1.00f},  // crab
+    {BI_SEAGRASS_MEADOW, 166, 1.00f},  // shrimp
+    {BI_SEAGRASS_MEADOW, 169, 3.00f},  // seahorse
+    {BI_SEAGRASS_MEADOW, 171, 1.00f},  // snail
+    {BI_KELP_FOREST, 128, 2.00f},  // fish
+    {BI_KELP_FOREST, 138, 0.25f},  // shark
+    {BI_KELP_FOREST, 148, 1.00f},  // octopus
+    {BI_KELP_FOREST, 157, 0.25f},  // whale
+    {BI_KELP_FOREST, 160, 3.00f},  // seal
+    {BI_KELP_FOREST, 162, 3.00f},  // sea otter
+    {BI_KELP_FOREST, 163, 1.00f},  // crab
+    {BI_KELP_FOREST, 165, 1.00f},  // lobster
+    {BI_KELP_FOREST, 171, 1.00f},  // snail
     {BI_ROCKY_INTERTIDAL, 91, 1.00f},  // heron
     {BI_ROCKY_INTERTIDAL, 100, 1.00f},  // seabird
-    {BI_ROCKY_INTERTIDAL, 125, 1.00f},  // fish
-    {BI_ROCKY_INTERTIDAL, 145, 1.00f},  // seal
-    {BI_ROCKY_INTERTIDAL, 148, 3.00f},  // crab
-    {BI_ROCKY_INTERTIDAL, 156, 3.00f},  // snail
+    {BI_ROCKY_INTERTIDAL, 128, 1.00f},  // fish
+    {BI_ROCKY_INTERTIDAL, 160, 1.00f},  // seal
+    {BI_ROCKY_INTERTIDAL, 163, 3.00f},  // crab
+    {BI_ROCKY_INTERTIDAL, 171, 3.00f},  // snail
     {BI_TROPICAL_RAINFOREST, 24, 0.25f},  // tapir
     {BI_TROPICAL_RAINFOREST, 49, 1.00f},  // monkey
     {BI_TROPICAL_RAINFOREST, 52, 1.00f},  // sloth
@@ -1350,22 +1367,22 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TROPICAL_RAINFOREST, 91, 1.00f},  // heron
     {BI_TROPICAL_RAINFOREST, 106, 0.25f},  // parrot
     {BI_TROPICAL_RAINFOREST, 107, 0.25f},  // toucan
-    {BI_TROPICAL_RAINFOREST, 117, 1.00f},  // snake
-    {BI_TROPICAL_RAINFOREST, 122, 0.25f},  // poison dart frog
-    {BI_TROPICAL_RAINFOREST, 158, 1.00f},  // beetle
-    {BI_TROPICAL_RAINFOREST, 161, 1.00f},  // army ants
-    {BI_TROPICAL_RAINFOREST, 162, 1.00f},  // butterfly
+    {BI_TROPICAL_RAINFOREST, 118, 1.00f},  // snake
+    {BI_TROPICAL_RAINFOREST, 125, 0.25f},  // poison dart frog
+    {BI_TROPICAL_RAINFOREST, 173, 1.00f},  // beetle
+    {BI_TROPICAL_RAINFOREST, 176, 1.00f},  // army ants
+    {BI_TROPICAL_RAINFOREST, 177, 1.00f},  // butterfly
     {BI_LOWLAND_JUNGLE, 27, 1.00f},  // wild boar
     {BI_LOWLAND_JUNGLE, 49, 2.00f},  // monkey
     {BI_LOWLAND_JUNGLE, 106, 1.00f},  // parrot
     {BI_LOWLAND_JUNGLE, 107, 1.00f},  // toucan
-    {BI_LOWLAND_JUNGLE, 117, 1.00f},  // snake
-    {BI_LOWLAND_JUNGLE, 120, 0.50f},  // alligator
-    {BI_LOWLAND_JUNGLE, 122, 1.00f},  // poison dart frog
-    {BI_LOWLAND_JUNGLE, 158, 3.00f},  // beetle
-    {BI_LOWLAND_JUNGLE, 161, 3.00f},  // army ants
-    {BI_LOWLAND_JUNGLE, 165, 3.00f},  // mosquito
-    {BI_LOWLAND_JUNGLE, 166, 3.00f},  // firefly
+    {BI_LOWLAND_JUNGLE, 118, 1.00f},  // snake
+    {BI_LOWLAND_JUNGLE, 123, 0.50f},  // alligator
+    {BI_LOWLAND_JUNGLE, 125, 1.00f},  // poison dart frog
+    {BI_LOWLAND_JUNGLE, 173, 3.00f},  // beetle
+    {BI_LOWLAND_JUNGLE, 176, 3.00f},  // army ants
+    {BI_LOWLAND_JUNGLE, 180, 3.00f},  // mosquito
+    {BI_LOWLAND_JUNGLE, 181, 3.00f},  // firefly
     {BI_FLOODED_FOREST, 30, 1.00f},  // squirrel
     {BI_FLOODED_FOREST, 36, 2.00f},  // otter
     {BI_FLOODED_FOREST, 49, 1.00f},  // monkey
@@ -1373,24 +1390,24 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_FLOODED_FOREST, 90, 1.00f},  // hoatzin
     {BI_FLOODED_FOREST, 91, 0.25f},  // heron
     {BI_FLOODED_FOREST, 104, 0.25f},  // kingfisher
-    {BI_FLOODED_FOREST, 118, 0.25f},  // anaconda
-    {BI_FLOODED_FOREST, 120, 2.00f},  // alligator
-    {BI_FLOODED_FOREST, 125, 1.00f},  // fish
-    {BI_FLOODED_FOREST, 128, 1.00f},  // piranha
-    {BI_FLOODED_FOREST, 129, 1.00f},  // arapaima
-    {BI_FLOODED_FOREST, 140, 0.50f},  // river dolphin
+    {BI_FLOODED_FOREST, 121, 0.25f},  // anaconda
+    {BI_FLOODED_FOREST, 123, 2.00f},  // alligator
+    {BI_FLOODED_FOREST, 128, 1.00f},  // fish
+    {BI_FLOODED_FOREST, 131, 1.00f},  // piranha
+    {BI_FLOODED_FOREST, 132, 1.00f},  // arapaima
+    {BI_FLOODED_FOREST, 155, 0.50f},  // river dolphin
     {BI_TROPICAL_SWAMP, 36, 1.00f},  // otter
     {BI_TROPICAL_SWAMP, 51, 1.00f},  // proboscis monkey
     {BI_TROPICAL_SWAMP, 91, 3.00f},  // heron
     {BI_TROPICAL_SWAMP, 112, 1.00f},  // monitor lizard
     {BI_TROPICAL_SWAMP, 115, 1.00f},  // turtle
-    {BI_TROPICAL_SWAMP, 117, 3.00f},  // snake
-    {BI_TROPICAL_SWAMP, 119, 0.50f},  // crocodile
-    {BI_TROPICAL_SWAMP, 121, 3.00f},  // frog
-    {BI_TROPICAL_SWAMP, 125, 3.00f},  // fish
-    {BI_TROPICAL_SWAMP, 157, 3.00f},  // leech
-    {BI_TROPICAL_SWAMP, 164, 3.00f},  // dragonfly
-    {BI_TROPICAL_SWAMP, 165, 3.00f},  // mosquito
+    {BI_TROPICAL_SWAMP, 118, 3.00f},  // snake
+    {BI_TROPICAL_SWAMP, 122, 0.50f},  // crocodile
+    {BI_TROPICAL_SWAMP, 124, 3.00f},  // frog
+    {BI_TROPICAL_SWAMP, 128, 3.00f},  // fish
+    {BI_TROPICAL_SWAMP, 172, 3.00f},  // leech
+    {BI_TROPICAL_SWAMP, 179, 3.00f},  // dragonfly
+    {BI_TROPICAL_SWAMP, 180, 3.00f},  // mosquito
     {BI_MONSOON_FOREST, 5, 0.25f},  // deer
     {BI_MONSOON_FOREST, 7, 2.00f},  // muntjac
     {BI_MONSOON_FOREST, 10, 0.50f},  // bison
@@ -1401,8 +1418,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_MONSOON_FOREST, 70, 0.25f},  // tiger
     {BI_MONSOON_FOREST, 78, 3.00f},  // peacock
     {BI_MONSOON_FOREST, 107, 3.00f},  // toucan
-    {BI_MONSOON_FOREST, 158, 2.00f},  // beetle
-    {BI_MONSOON_FOREST, 162, 1.00f},  // butterfly
+    {BI_MONSOON_FOREST, 173, 2.00f},  // beetle
+    {BI_MONSOON_FOREST, 177, 1.00f},  // butterfly
     {BI_TROPICAL_DRY_FOREST, 5, 1.00f},  // deer
     {BI_TROPICAL_DRY_FOREST, 27, 2.00f},  // wild boar
     {BI_TROPICAL_DRY_FOREST, 40, 2.00f},  // armadillo
@@ -1415,9 +1432,9 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TROPICAL_DRY_FOREST, 109, 1.00f},  // bat
     {BI_TROPICAL_DRY_FOREST, 110, 1.00f},  // lizard
     {BI_TROPICAL_DRY_FOREST, 111, 2.00f},  // iguana
-    {BI_TROPICAL_DRY_FOREST, 117, 1.00f},  // snake
-    {BI_TROPICAL_DRY_FOREST, 158, 1.00f},  // beetle
-    {BI_TROPICAL_DRY_FOREST, 163, 1.00f},  // bee
+    {BI_TROPICAL_DRY_FOREST, 118, 1.00f},  // snake
+    {BI_TROPICAL_DRY_FOREST, 173, 1.00f},  // beetle
+    {BI_TROPICAL_DRY_FOREST, 178, 1.00f},  // bee
     {BI_SAVANNA, 10, 0.50f},  // bison
     {BI_SAVANNA, 15, 1.00f},  // saiga
     {BI_SAVANNA, 16, 3.00f},  // wildebeest
@@ -1433,7 +1450,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SAVANNA, 86, 1.00f},  // ostrich
     {BI_SAVANNA, 95, 1.00f},  // vulture
     {BI_SAVANNA, 107, 1.00f},  // toucan
-    {BI_SAVANNA, 158, 2.00f},  // beetle
+    {BI_SAVANNA, 173, 2.00f},  // beetle
     {BI_TREE_SAVANNA, 15, 3.00f},  // saiga
     {BI_TREE_SAVANNA, 17, 3.00f},  // zebra
     {BI_TREE_SAVANNA, 20, 3.00f},  // giraffe
@@ -1445,8 +1462,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TREE_SAVANNA, 71, 0.25f},  // lion
     {BI_TREE_SAVANNA, 102, 1.00f},  // songbird
     {BI_TREE_SAVANNA, 107, 0.25f},  // toucan
-    {BI_TREE_SAVANNA, 158, 1.00f},  // beetle
-    {BI_TREE_SAVANNA, 165, 1.00f},  // mosquito
+    {BI_TREE_SAVANNA, 173, 1.00f},  // beetle
+    {BI_TREE_SAVANNA, 180, 1.00f},  // mosquito
     {BI_BAOBAB_SAVANNA, 15, 1.00f},  // saiga
     {BI_BAOBAB_SAVANNA, 17, 1.00f},  // zebra
     {BI_BAOBAB_SAVANNA, 20, 1.00f},  // giraffe
@@ -1456,8 +1473,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_BAOBAB_SAVANNA, 107, 1.00f},  // toucan
     {BI_BAOBAB_SAVANNA, 109, 1.00f},  // bat
     {BI_BAOBAB_SAVANNA, 110, 1.00f},  // lizard
-    {BI_BAOBAB_SAVANNA, 117, 1.00f},  // snake
-    {BI_BAOBAB_SAVANNA, 158, 1.00f},  // beetle
+    {BI_BAOBAB_SAVANNA, 118, 1.00f},  // snake
+    {BI_BAOBAB_SAVANNA, 173, 1.00f},  // beetle
     {BI_TERMITE_PLAINS, 15, 1.00f},  // saiga
     {BI_TERMITE_PLAINS, 40, 1.00f},  // armadillo
     {BI_TERMITE_PLAINS, 44, 1.00f},  // aardvark
@@ -1468,8 +1485,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TERMITE_PLAINS, 104, 1.00f},  // kingfisher
     {BI_TERMITE_PLAINS, 107, 1.00f},  // toucan
     {BI_TERMITE_PLAINS, 112, 1.00f},  // monitor lizard
-    {BI_TERMITE_PLAINS, 117, 1.00f},  // snake
-    {BI_TERMITE_PLAINS, 158, 3.00f},  // beetle
+    {BI_TERMITE_PLAINS, 118, 1.00f},  // snake
+    {BI_TERMITE_PLAINS, 173, 3.00f},  // beetle
     {BI_TROPICAL_GRASSLAND, 5, 1.00f},  // deer
     {BI_TROPICAL_GRASSLAND, 15, 1.00f},  // saiga
     {BI_TROPICAL_GRASSLAND, 26, 1.00f},  // capybara
@@ -1481,7 +1498,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TROPICAL_GRASSLAND, 86, 1.00f},  // ostrich
     {BI_TROPICAL_GRASSLAND, 87, 1.00f},  // bustard
     {BI_TROPICAL_GRASSLAND, 96, 1.00f},  // hawk
-    {BI_TROPICAL_GRASSLAND, 158, 3.00f},  // beetle
+    {BI_TROPICAL_GRASSLAND, 173, 3.00f},  // beetle
     {BI_FLOODED_GRASSLAND, 5, 0.25f},  // deer
     {BI_FLOODED_GRASSLAND, 7, 0.25f},  // muntjac
     {BI_FLOODED_GRASSLAND, 26, 3.00f},  // capybara
@@ -1490,13 +1507,13 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_FLOODED_GRASSLAND, 82, 3.00f},  // goose
     {BI_FLOODED_GRASSLAND, 91, 3.00f},  // heron
     {BI_FLOODED_GRASSLAND, 115, 3.00f},  // turtle
-    {BI_FLOODED_GRASSLAND, 118, 0.25f},  // anaconda
-    {BI_FLOODED_GRASSLAND, 119, 3.00f},  // crocodile
-    {BI_FLOODED_GRASSLAND, 120, 3.00f},  // alligator
-    {BI_FLOODED_GRASSLAND, 121, 1.00f},  // frog
-    {BI_FLOODED_GRASSLAND, 125, 1.00f},  // fish
-    {BI_FLOODED_GRASSLAND, 128, 0.25f},  // piranha
-    {BI_FLOODED_GRASSLAND, 165, 3.00f},  // mosquito
+    {BI_FLOODED_GRASSLAND, 121, 0.25f},  // anaconda
+    {BI_FLOODED_GRASSLAND, 122, 3.00f},  // crocodile
+    {BI_FLOODED_GRASSLAND, 123, 3.00f},  // alligator
+    {BI_FLOODED_GRASSLAND, 124, 1.00f},  // frog
+    {BI_FLOODED_GRASSLAND, 128, 1.00f},  // fish
+    {BI_FLOODED_GRASSLAND, 131, 0.25f},  // piranha
+    {BI_FLOODED_GRASSLAND, 180, 3.00f},  // mosquito
     {BI_PALM_GROVE, 33, 1.00f},  // lemming
     {BI_PALM_GROVE, 86, 1.00f},  // ostrich
     {BI_PALM_GROVE, 100, 1.00f},  // seabird
@@ -1505,49 +1522,50 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_PALM_GROVE, 106, 1.00f},  // parrot
     {BI_PALM_GROVE, 109, 1.00f},  // bat
     {BI_PALM_GROVE, 110, 3.00f},  // lizard
-    {BI_PALM_GROVE, 149, 0.50f},  // coconut crab
-    {BI_PALM_GROVE, 158, 1.00f},  // beetle
+    {BI_PALM_GROVE, 164, 0.50f},  // coconut crab
+    {BI_PALM_GROVE, 173, 1.00f},  // beetle
     {BI_TROPICAL_COAST, 49, 1.00f},  // monkey
     {BI_TROPICAL_COAST, 91, 1.00f},  // heron
     {BI_TROPICAL_COAST, 100, 1.00f},  // seabird
     {BI_TROPICAL_COAST, 110, 1.00f},  // lizard
-    {BI_TROPICAL_COAST, 116, 0.50f},  // sea turtle
-    {BI_TROPICAL_COAST, 126, 0.25f},  // reef fish
-    {BI_TROPICAL_COAST, 131, 0.25f},  // shark
-    {BI_TROPICAL_COAST, 139, 1.00f},  // dolphin
-    {BI_TROPICAL_COAST, 148, 3.00f},  // crab
+    {BI_TROPICAL_COAST, 117, 0.50f},  // sea turtle
+    {BI_TROPICAL_COAST, 129, 0.25f},  // reef fish
+    {BI_TROPICAL_COAST, 138, 0.25f},  // shark
+    {BI_TROPICAL_COAST, 154, 1.00f},  // dolphin
+    {BI_TROPICAL_COAST, 163, 3.00f},  // crab
     {BI_CORAL_ATOLL, 100, 3.00f},  // seabird
     {BI_CORAL_ATOLL, 110, 1.00f},  // lizard
-    {BI_CORAL_ATOLL, 116, 1.00f},  // sea turtle
-    {BI_CORAL_ATOLL, 126, 3.00f},  // reef fish
-    {BI_CORAL_ATOLL, 131, 3.00f},  // shark
-    {BI_CORAL_ATOLL, 133, 1.00f},  // ray
-    {BI_CORAL_ATOLL, 139, 1.00f},  // dolphin
-    {BI_CORAL_ATOLL, 149, 3.00f},  // coconut crab
+    {BI_CORAL_ATOLL, 117, 1.00f},  // sea turtle
+    {BI_CORAL_ATOLL, 129, 3.00f},  // reef fish
+    {BI_CORAL_ATOLL, 138, 3.00f},  // shark
+    {BI_CORAL_ATOLL, 145, 1.00f},  // ray
+    {BI_CORAL_ATOLL, 154, 1.00f},  // dolphin
+    {BI_CORAL_ATOLL, 164, 3.00f},  // coconut crab
     {BI_CORAL_REEF, 115, 1.00f},  // turtle
-    {BI_CORAL_REEF, 126, 3.00f},  // reef fish
-    {BI_CORAL_REEF, 127, 2.00f},  // clownfish
-    {BI_CORAL_REEF, 130, 1.00f},  // tuna
-    {BI_CORAL_REEF, 131, 0.50f},  // shark
-    {BI_CORAL_REEF, 133, 0.50f},  // ray
-    {BI_CORAL_REEF, 134, 1.00f},  // moray eel
-    {BI_CORAL_REEF, 135, 1.00f},  // octopus
-    {BI_CORAL_REEF, 148, 1.00f},  // crab
-    {BI_CORAL_REEF, 150, 1.00f},  // lobster
-    {BI_CORAL_REEF, 151, 1.00f},  // shrimp
-    {BI_CORAL_REEF, 152, 1.00f},  // sea cucumber
+    {BI_CORAL_REEF, 129, 3.00f},  // reef fish
+    {BI_CORAL_REEF, 130, 2.00f},  // clownfish
+    {BI_CORAL_REEF, 133, 1.00f},  // tuna
+    {BI_CORAL_REEF, 134, 1.00f},  // barracuda
+    {BI_CORAL_REEF, 138, 0.50f},  // shark
+    {BI_CORAL_REEF, 145, 0.50f},  // ray
+    {BI_CORAL_REEF, 146, 1.00f},  // moray eel
+    {BI_CORAL_REEF, 148, 1.00f},  // octopus
+    {BI_CORAL_REEF, 163, 1.00f},  // crab
+    {BI_CORAL_REEF, 165, 1.00f},  // lobster
+    {BI_CORAL_REEF, 166, 1.00f},  // shrimp
+    {BI_CORAL_REEF, 167, 1.00f},  // sea cucumber
     {BI_VOLCANIC_JUNGLE, 49, 1.00f},  // monkey
     {BI_VOLCANIC_JUNGLE, 102, 1.00f},  // songbird
     {BI_VOLCANIC_JUNGLE, 106, 1.00f},  // parrot
     {BI_VOLCANIC_JUNGLE, 107, 1.00f},  // toucan
     {BI_VOLCANIC_JUNGLE, 109, 1.00f},  // bat
     {BI_VOLCANIC_JUNGLE, 110, 1.00f},  // lizard
-    {BI_VOLCANIC_JUNGLE, 121, 1.00f},  // frog
+    {BI_VOLCANIC_JUNGLE, 124, 1.00f},  // frog
     {BI_TEPUI, 102, 1.00f},  // songbird
     {BI_TEPUI, 105, 1.00f},  // hummingbird
     {BI_TEPUI, 110, 1.00f},  // lizard
-    {BI_TEPUI, 121, 1.00f},  // frog
-    {BI_TEPUI, 158, 1.00f},  // beetle
+    {BI_TEPUI, 124, 1.00f},  // frog
+    {BI_TEPUI, 173, 1.00f},  // beetle
     {BI_TROPICAL_HIGHLAND, 5, 1.00f},  // deer
     {BI_TROPICAL_HIGHLAND, 15, 1.00f},  // saiga
     {BI_TROPICAL_HIGHLAND, 29, 2.00f},  // hare
@@ -1556,8 +1574,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_TROPICAL_HIGHLAND, 75, 1.00f},  // grouse
     {BI_TROPICAL_HIGHLAND, 94, 1.00f},  // eagle
     {BI_TROPICAL_HIGHLAND, 102, 1.00f},  // songbird
-    {BI_TROPICAL_HIGHLAND, 121, 1.00f},  // frog
-    {BI_TROPICAL_HIGHLAND, 162, 1.00f},  // butterfly
+    {BI_TROPICAL_HIGHLAND, 124, 1.00f},  // frog
+    {BI_TROPICAL_HIGHLAND, 177, 1.00f},  // butterfly
     {BI_PARAMO, 4, 0.25f},  // white-tailed deer
     {BI_PARAMO, 24, 0.25f},  // tapir
     {BI_PARAMO, 28, 0.25f},  // rabbit
@@ -1565,7 +1583,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_PARAMO, 60, 0.25f},  // black bear
     {BI_PARAMO, 94, 0.25f},  // eagle
     {BI_PARAMO, 105, 1.00f},  // hummingbird
-    {BI_PARAMO, 121, 1.00f},  // frog
+    {BI_PARAMO, 124, 1.00f},  // frog
     {BI_BAMBOO_HIGHLAND, 5, 1.00f},  // deer
     {BI_BAMBOO_HIGHLAND, 7, 1.00f},  // muntjac
     {BI_BAMBOO_HIGHLAND, 13, 1.00f},  // mountain goat
@@ -1582,22 +1600,22 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_JUNGLE_RIVER, 104, 1.00f},  // kingfisher
     {BI_JUNGLE_RIVER, 106, 1.00f},  // parrot
     {BI_JUNGLE_RIVER, 115, 1.00f},  // turtle
-    {BI_JUNGLE_RIVER, 118, 0.25f},  // anaconda
-    {BI_JUNGLE_RIVER, 119, 2.00f},  // crocodile
-    {BI_JUNGLE_RIVER, 120, 2.00f},  // alligator
-    {BI_JUNGLE_RIVER, 125, 1.00f},  // fish
-    {BI_JUNGLE_RIVER, 128, 1.00f},  // piranha
-    {BI_JUNGLE_RIVER, 129, 1.00f},  // arapaima
-    {BI_JUNGLE_RIVER, 140, 2.00f},  // river dolphin
-    {BI_JUNGLE_RIVER, 162, 1.00f},  // butterfly
+    {BI_JUNGLE_RIVER, 121, 0.25f},  // anaconda
+    {BI_JUNGLE_RIVER, 122, 2.00f},  // crocodile
+    {BI_JUNGLE_RIVER, 123, 2.00f},  // alligator
+    {BI_JUNGLE_RIVER, 128, 1.00f},  // fish
+    {BI_JUNGLE_RIVER, 131, 1.00f},  // piranha
+    {BI_JUNGLE_RIVER, 132, 1.00f},  // arapaima
+    {BI_JUNGLE_RIVER, 155, 2.00f},  // river dolphin
+    {BI_JUNGLE_RIVER, 177, 1.00f},  // butterfly
     {BI_WATERFALL_GORGE, 36, 1.00f},  // otter
     {BI_WATERFALL_GORGE, 49, 1.00f},  // monkey
     {BI_WATERFALL_GORGE, 102, 3.00f},  // songbird
     {BI_WATERFALL_GORGE, 104, 1.00f},  // kingfisher
-    {BI_WATERFALL_GORGE, 121, 1.00f},  // frog
-    {BI_WATERFALL_GORGE, 125, 1.00f},  // fish
-    {BI_WATERFALL_GORGE, 148, 1.00f},  // crab
-    {BI_WATERFALL_GORGE, 164, 1.00f},  // dragonfly
+    {BI_WATERFALL_GORGE, 124, 1.00f},  // frog
+    {BI_WATERFALL_GORGE, 128, 1.00f},  // fish
+    {BI_WATERFALL_GORGE, 163, 1.00f},  // crab
+    {BI_WATERFALL_GORGE, 179, 1.00f},  // dragonfly
     {BI_CENOTE_JUNGLE, 41, 0.25f},  // raccoon
     {BI_CENOTE_JUNGLE, 49, 0.25f},  // monkey
     {BI_CENOTE_JUNGLE, 69, 0.25f},  // jaguar
@@ -1605,9 +1623,9 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_CENOTE_JUNGLE, 109, 2.00f},  // bat
     {BI_CENOTE_JUNGLE, 111, 1.00f},  // iguana
     {BI_CENOTE_JUNGLE, 115, 1.00f},  // turtle
-    {BI_CENOTE_JUNGLE, 125, 1.00f},  // fish
-    {BI_CENOTE_JUNGLE, 151, 1.00f},  // shrimp
-    {BI_CENOTE_JUNGLE, 158, 0.25f},  // beetle
+    {BI_CENOTE_JUNGLE, 128, 1.00f},  // fish
+    {BI_CENOTE_JUNGLE, 166, 1.00f},  // shrimp
+    {BI_CENOTE_JUNGLE, 173, 0.25f},  // beetle
     {BI_KARST_JUNGLE, 39, 1.00f},  // porcupine
     {BI_KARST_JUNGLE, 41, 1.00f},  // raccoon
     {BI_KARST_JUNGLE, 49, 3.00f},  // monkey
@@ -1617,19 +1635,19 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_KARST_JUNGLE, 107, 3.00f},  // toucan
     {BI_KARST_JUNGLE, 109, 3.00f},  // bat
     {BI_KARST_JUNGLE, 110, 3.00f},  // lizard
-    {BI_KARST_JUNGLE, 117, 1.00f},  // snake
-    {BI_KARST_JUNGLE, 125, 1.00f},  // fish
-    {BI_KARST_JUNGLE, 148, 1.00f},  // crab
-    {BI_KARST_JUNGLE, 156, 3.00f},  // snail
-    {BI_KARST_JUNGLE, 158, 1.00f},  // beetle
+    {BI_KARST_JUNGLE, 118, 1.00f},  // snake
+    {BI_KARST_JUNGLE, 128, 1.00f},  // fish
+    {BI_KARST_JUNGLE, 163, 1.00f},  // crab
+    {BI_KARST_JUNGLE, 171, 3.00f},  // snail
+    {BI_KARST_JUNGLE, 173, 1.00f},  // beetle
     {BI_KERANGAS, 33, 1.00f},  // lemming
     {BI_KERANGAS, 48, 1.00f},  // tree shrew
     {BI_KERANGAS, 102, 3.00f},  // songbird
     {BI_KERANGAS, 110, 1.00f},  // lizard
-    {BI_KERANGAS, 121, 1.00f},  // frog
-    {BI_KERANGAS, 158, 3.00f},  // beetle
-    {BI_KERANGAS, 164, 1.00f},  // dragonfly
-    {BI_KERANGAS, 165, 1.00f},  // mosquito
+    {BI_KERANGAS, 124, 1.00f},  // frog
+    {BI_KERANGAS, 173, 3.00f},  // beetle
+    {BI_KERANGAS, 179, 1.00f},  // dragonfly
+    {BI_KERANGAS, 180, 1.00f},  // mosquito
     {BI_MANGROVE_DELTA, 36, 0.25f},  // otter
     {BI_MANGROVE_DELTA, 64, 0.25f},  // lynx
     {BI_MANGROVE_DELTA, 69, 0.25f},  // jaguar
@@ -1637,30 +1655,30 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_MANGROVE_DELTA, 91, 1.00f},  // heron
     {BI_MANGROVE_DELTA, 104, 1.00f},  // kingfisher
     {BI_MANGROVE_DELTA, 112, 1.00f},  // monitor lizard
-    {BI_MANGROVE_DELTA, 119, 0.50f},  // crocodile
-    {BI_MANGROVE_DELTA, 125, 3.00f},  // fish
-    {BI_MANGROVE_DELTA, 140, 1.00f},  // river dolphin
-    {BI_MANGROVE_DELTA, 148, 3.00f},  // crab
-    {BI_MANGROVE_DELTA, 151, 3.00f},  // shrimp
-    {BI_MANGROVE_DELTA, 166, 1.00f},  // firefly
+    {BI_MANGROVE_DELTA, 122, 0.50f},  // crocodile
+    {BI_MANGROVE_DELTA, 128, 3.00f},  // fish
+    {BI_MANGROVE_DELTA, 155, 1.00f},  // river dolphin
+    {BI_MANGROVE_DELTA, 163, 3.00f},  // crab
+    {BI_MANGROVE_DELTA, 166, 3.00f},  // shrimp
+    {BI_MANGROVE_DELTA, 181, 1.00f},  // firefly
     {BI_TROPICAL_LAGOON, 91, 1.00f},  // heron
     {BI_TROPICAL_LAGOON, 100, 1.00f},  // seabird
-    {BI_TROPICAL_LAGOON, 116, 3.00f},  // sea turtle
-    {BI_TROPICAL_LAGOON, 126, 1.00f},  // reef fish
-    {BI_TROPICAL_LAGOON, 131, 2.00f},  // shark
-    {BI_TROPICAL_LAGOON, 133, 3.00f},  // ray
-    {BI_TROPICAL_LAGOON, 135, 0.25f},  // octopus
-    {BI_TROPICAL_LAGOON, 139, 0.25f},  // dolphin
-    {BI_TROPICAL_LAGOON, 152, 1.00f},  // sea cucumber
-    {BI_TROPICAL_LAGOON, 156, 1.00f},  // snail
+    {BI_TROPICAL_LAGOON, 117, 3.00f},  // sea turtle
+    {BI_TROPICAL_LAGOON, 129, 1.00f},  // reef fish
+    {BI_TROPICAL_LAGOON, 138, 2.00f},  // shark
+    {BI_TROPICAL_LAGOON, 145, 3.00f},  // ray
+    {BI_TROPICAL_LAGOON, 148, 0.25f},  // octopus
+    {BI_TROPICAL_LAGOON, 154, 0.25f},  // dolphin
+    {BI_TROPICAL_LAGOON, 167, 1.00f},  // sea cucumber
+    {BI_TROPICAL_LAGOON, 171, 1.00f},  // snail
     {BI_BLUE_HOLE_SEA, 115, 1.00f},  // turtle
-    {BI_BLUE_HOLE_SEA, 126, 3.00f},  // reef fish
-    {BI_BLUE_HOLE_SEA, 130, 1.00f},  // tuna
-    {BI_BLUE_HOLE_SEA, 132, 0.50f},  // great shark
-    {BI_BLUE_HOLE_SEA, 133, 1.00f},  // ray
-    {BI_BLUE_HOLE_SEA, 134, 1.00f},  // moray eel
-    {BI_BLUE_HOLE_SEA, 150, 1.00f},  // lobster
-    {BI_BLUE_HOLE_SEA, 151, 1.00f},  // shrimp
+    {BI_BLUE_HOLE_SEA, 129, 3.00f},  // reef fish
+    {BI_BLUE_HOLE_SEA, 134, 1.00f},  // barracuda
+    {BI_BLUE_HOLE_SEA, 141, 0.50f},  // bull shark
+    {BI_BLUE_HOLE_SEA, 145, 1.00f},  // ray
+    {BI_BLUE_HOLE_SEA, 146, 1.00f},  // moray eel
+    {BI_BLUE_HOLE_SEA, 165, 1.00f},  // lobster
+    {BI_BLUE_HOLE_SEA, 166, 1.00f},  // shrimp
     {BI_SPICE_FOREST, 41, 1.00f},  // raccoon
     {BI_SPICE_FOREST, 49, 1.00f},  // monkey
     {BI_SPICE_FOREST, 102, 2.00f},  // songbird
@@ -1669,10 +1687,10 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SPICE_FOREST, 108, 1.00f},  // bird of paradise
     {BI_SPICE_FOREST, 109, 1.00f},  // bat
     {BI_SPICE_FOREST, 110, 1.00f},  // lizard
-    {BI_SPICE_FOREST, 121, 1.00f},  // frog
-    {BI_SPICE_FOREST, 158, 1.00f},  // beetle
-    {BI_SPICE_FOREST, 162, 1.00f},  // butterfly
-    {BI_SPICE_FOREST, 163, 1.00f},  // bee
+    {BI_SPICE_FOREST, 124, 1.00f},  // frog
+    {BI_SPICE_FOREST, 173, 1.00f},  // beetle
+    {BI_SPICE_FOREST, 177, 1.00f},  // butterfly
+    {BI_SPICE_FOREST, 178, 1.00f},  // bee
     {BI_DESERT, 15, 1.00f},  // saiga
     {BI_DESERT, 18, 0.50f},  // wild horse
     {BI_DESERT, 19, 0.50f},  // camel
@@ -1682,19 +1700,19 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_DESERT, 95, 1.00f},  // vulture
     {BI_DESERT, 99, 1.00f},  // raven
     {BI_DESERT, 112, 1.00f},  // monitor lizard
-    {BI_DESERT, 117, 2.00f},  // snake
-    {BI_DESERT, 158, 1.00f},  // beetle
-    {BI_DESERT, 159, 1.00f},  // scorpion
+    {BI_DESERT, 118, 2.00f},  // snake
+    {BI_DESERT, 173, 1.00f},  // beetle
+    {BI_DESERT, 174, 1.00f},  // scorpion
     {BI_DUNE_SEA, 19, 0.25f},  // camel
     {BI_DUNE_SEA, 33, 0.25f},  // lemming
     {BI_DUNE_SEA, 56, 0.25f},  // fox
     {BI_DUNE_SEA, 99, 0.25f},  // raven
     {BI_DUNE_SEA, 102, 0.25f},  // songbird
     {BI_DUNE_SEA, 110, 1.00f},  // lizard
-    {BI_DUNE_SEA, 117, 1.00f},  // snake
-    {BI_DUNE_SEA, 125, 1.00f},  // fish
-    {BI_DUNE_SEA, 158, 1.00f},  // beetle
-    {BI_DUNE_SEA, 159, 0.25f},  // scorpion
+    {BI_DUNE_SEA, 118, 1.00f},  // snake
+    {BI_DUNE_SEA, 128, 1.00f},  // fish
+    {BI_DUNE_SEA, 173, 1.00f},  // beetle
+    {BI_DUNE_SEA, 174, 0.25f},  // scorpion
     {BI_HAMADA, 12, 0.50f},  // sheep
     {BI_HAMADA, 15, 1.00f},  // saiga
     {BI_HAMADA, 33, 1.00f},  // lemming
@@ -1703,11 +1721,11 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_HAMADA, 99, 1.00f},  // raven
     {BI_HAMADA, 102, 1.00f},  // songbird
     {BI_HAMADA, 110, 2.00f},  // lizard
-    {BI_HAMADA, 117, 1.00f},  // snake
-    {BI_HAMADA, 125, 0.50f},  // fish
-    {BI_HAMADA, 141, 1.00f},  // orca
-    {BI_HAMADA, 158, 1.00f},  // beetle
-    {BI_HAMADA, 159, 1.00f},  // scorpion
+    {BI_HAMADA, 118, 1.00f},  // snake
+    {BI_HAMADA, 128, 0.50f},  // fish
+    {BI_HAMADA, 156, 1.00f},  // orca
+    {BI_HAMADA, 173, 1.00f},  // beetle
+    {BI_HAMADA, 174, 1.00f},  // scorpion
     {BI_REG, 15, 1.00f},  // saiga
     {BI_REG, 18, 1.00f},  // wild horse
     {BI_REG, 56, 0.25f},  // fox
@@ -1715,7 +1733,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_REG, 87, 2.00f},  // bustard
     {BI_REG, 102, 1.00f},  // songbird
     {BI_REG, 110, 0.25f},  // lizard
-    {BI_REG, 158, 1.00f},  // beetle
+    {BI_REG, 173, 1.00f},  // beetle
     {BI_CACTUS_DESERT, 27, 1.00f},  // wild boar
     {BI_CACTUS_DESERT, 28, 1.00f},  // rabbit
     {BI_CACTUS_DESERT, 29, 1.00f},  // hare
@@ -1729,10 +1747,10 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_CACTUS_DESERT, 109, 1.00f},  // bat
     {BI_CACTUS_DESERT, 113, 0.25f},  // gila monster
     {BI_CACTUS_DESERT, 114, 0.25f},  // tortoise
-    {BI_CACTUS_DESERT, 117, 0.25f},  // snake
-    {BI_CACTUS_DESERT, 158, 1.00f},  // beetle
-    {BI_CACTUS_DESERT, 159, 1.00f},  // scorpion
-    {BI_CACTUS_DESERT, 160, 1.00f},  // tarantula
+    {BI_CACTUS_DESERT, 118, 0.25f},  // snake
+    {BI_CACTUS_DESERT, 173, 1.00f},  // beetle
+    {BI_CACTUS_DESERT, 174, 1.00f},  // scorpion
+    {BI_CACTUS_DESERT, 175, 1.00f},  // tarantula
     {BI_JOSHUA_SCRUB, 12, 1.00f},  // sheep
     {BI_JOSHUA_SCRUB, 28, 1.00f},  // rabbit
     {BI_JOSHUA_SCRUB, 29, 1.00f},  // hare
@@ -1742,8 +1760,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_JOSHUA_SCRUB, 103, 1.00f},  // woodpecker
     {BI_JOSHUA_SCRUB, 110, 1.00f},  // lizard
     {BI_JOSHUA_SCRUB, 114, 0.50f},  // tortoise
-    {BI_JOSHUA_SCRUB, 117, 1.00f},  // snake
-    {BI_JOSHUA_SCRUB, 162, 1.00f},  // butterfly
+    {BI_JOSHUA_SCRUB, 118, 1.00f},  // snake
+    {BI_JOSHUA_SCRUB, 177, 1.00f},  // butterfly
     {BI_SAGEBRUSH, 6, 1.00f},  // mule deer
     {BI_SAGEBRUSH, 14, 3.00f},  // pronghorn
     {BI_SAGEBRUSH, 28, 1.00f},  // rabbit
@@ -1757,13 +1775,13 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SAGEBRUSH, 96, 1.00f},  // hawk
     {BI_SAGEBRUSH, 97, 1.00f},  // owl
     {BI_SAGEBRUSH, 110, 1.00f},  // lizard
-    {BI_SAGEBRUSH, 117, 1.00f},  // snake
-    {BI_SAGEBRUSH, 158, 1.00f},  // beetle
+    {BI_SAGEBRUSH, 118, 1.00f},  // snake
+    {BI_SAGEBRUSH, 173, 1.00f},  // beetle
     {BI_SALT_FLAT, 91, 1.00f},  // heron
     {BI_SALT_FLAT, 92, 1.00f},  // flamingo
     {BI_SALT_FLAT, 110, 1.00f},  // lizard
-    {BI_SALT_FLAT, 151, 0.25f},  // shrimp
-    {BI_SALT_FLAT, 165, 0.25f},  // mosquito
+    {BI_SALT_FLAT, 166, 0.25f},  // shrimp
+    {BI_SALT_FLAT, 180, 0.25f},  // mosquito
     {BI_PLAYA, 33, 1.00f},  // lemming
     {BI_PLAYA, 45, 1.00f},  // kangaroo
     {BI_PLAYA, 55, 1.00f},  // coyote
@@ -1771,42 +1789,42 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_PLAYA, 91, 1.00f},  // heron
     {BI_PLAYA, 99, 1.00f},  // raven
     {BI_PLAYA, 110, 1.00f},  // lizard
-    {BI_PLAYA, 121, 1.00f},  // frog
-    {BI_PLAYA, 151, 1.00f},  // shrimp
-    {BI_PLAYA, 158, 1.00f},  // beetle
+    {BI_PLAYA, 124, 1.00f},  // frog
+    {BI_PLAYA, 166, 1.00f},  // shrimp
+    {BI_PLAYA, 173, 1.00f},  // beetle
     {BI_SALT_LAKE, 81, 1.00f},  // duck
     {BI_SALT_LAKE, 91, 3.00f},  // heron
     {BI_SALT_LAKE, 92, 3.00f},  // flamingo
     {BI_SALT_LAKE, 100, 1.00f},  // seabird
-    {BI_SALT_LAKE, 125, 3.00f},  // fish
-    {BI_SALT_LAKE, 151, 3.00f},  // shrimp
-    {BI_SALT_LAKE, 165, 3.00f},  // mosquito
+    {BI_SALT_LAKE, 128, 3.00f},  // fish
+    {BI_SALT_LAKE, 166, 3.00f},  // shrimp
+    {BI_SALT_LAKE, 180, 3.00f},  // mosquito
     {BI_OASIS, 19, 1.00f},  // camel
     {BI_OASIS, 56, 1.00f},  // fox
     {BI_OASIS, 75, 1.00f},  // grouse
     {BI_OASIS, 102, 1.00f},  // songbird
-    {BI_OASIS, 121, 1.00f},  // frog
-    {BI_OASIS, 125, 1.00f},  // fish
-    {BI_OASIS, 164, 1.00f},  // dragonfly
+    {BI_OASIS, 124, 1.00f},  // frog
+    {BI_OASIS, 128, 1.00f},  // fish
+    {BI_OASIS, 179, 1.00f},  // dragonfly
     {BI_WADI, 12, 1.00f},  // sheep
     {BI_WADI, 15, 1.00f},  // saiga
     {BI_WADI, 47, 1.00f},  // hyrax
     {BI_WADI, 99, 1.00f},  // raven
     {BI_WADI, 110, 1.00f},  // lizard
-    {BI_WADI, 121, 1.00f},  // frog
-    {BI_WADI, 158, 1.00f},  // beetle
-    {BI_WADI, 159, 1.00f},  // scorpion
+    {BI_WADI, 124, 1.00f},  // frog
+    {BI_WADI, 173, 1.00f},  // beetle
+    {BI_WADI, 174, 1.00f},  // scorpion
     {BI_DESERT_BADLANDS, 28, 1.00f},  // rabbit
     {BI_DESERT_BADLANDS, 29, 1.00f},  // hare
     {BI_DESERT_BADLANDS, 55, 1.00f},  // coyote
     {BI_DESERT_BADLANDS, 95, 1.00f},  // vulture
     {BI_DESERT_BADLANDS, 102, 1.00f},  // songbird
     {BI_DESERT_BADLANDS, 110, 1.00f},  // lizard
-    {BI_DESERT_BADLANDS, 117, 1.00f},  // snake
+    {BI_DESERT_BADLANDS, 118, 1.00f},  // snake
     {BI_YARDANG_FIELD, 56, 1.00f},  // fox
     {BI_YARDANG_FIELD, 102, 1.00f},  // songbird
     {BI_YARDANG_FIELD, 110, 1.00f},  // lizard
-    {BI_YARDANG_FIELD, 158, 1.00f},  // beetle
+    {BI_YARDANG_FIELD, 173, 1.00f},  // beetle
     {BI_DESERT_MESAS, 12, 1.00f},  // sheep
     {BI_DESERT_MESAS, 28, 1.00f},  // rabbit
     {BI_DESERT_MESAS, 29, 1.00f},  // hare
@@ -1820,8 +1838,7 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_RED_DESERT, 86, 1.00f},  // ostrich
     {BI_RED_DESERT, 106, 1.00f},  // parrot
     {BI_RED_DESERT, 112, 1.00f},  // monitor lizard
-    {BI_RED_DESERT, 125, 1.00f},  // fish
-    {BI_RED_DESERT, 158, 1.00f},  // beetle
+    {BI_RED_DESERT, 173, 1.00f},  // beetle
     {BI_WHITE_SANDS, 19, 1.00f},  // camel
     {BI_WHITE_SANDS, 33, 1.00f},  // lemming
     {BI_WHITE_SANDS, 55, 1.00f},  // coyote
@@ -1829,36 +1846,36 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_WHITE_SANDS, 88, 1.00f},  // roadrunner
     {BI_WHITE_SANDS, 99, 1.00f},  // raven
     {BI_WHITE_SANDS, 110, 1.00f},  // lizard
-    {BI_WHITE_SANDS, 158, 1.00f},  // beetle
-    {BI_WHITE_SANDS, 162, 1.00f},  // butterfly
+    {BI_WHITE_SANDS, 173, 1.00f},  // beetle
+    {BI_WHITE_SANDS, 177, 1.00f},  // butterfly
     {BI_BLACK_SANDS, 12, 1.00f},  // sheep
     {BI_BLACK_SANDS, 57, 1.00f},  // arctic fox
     {BI_BLACK_SANDS, 86, 1.00f},  // ostrich
     {BI_BLACK_SANDS, 99, 1.00f},  // raven
     {BI_BLACK_SANDS, 100, 1.00f},  // seabird
-    {BI_BLACK_SANDS, 158, 1.00f},  // beetle
+    {BI_BLACK_SANDS, 173, 1.00f},  // beetle
     {BI_FOG_DESERT, 55, 1.00f},  // coyote
     {BI_FOG_DESERT, 73, 1.00f},  // hyena
     {BI_FOG_DESERT, 86, 1.00f},  // ostrich
     {BI_FOG_DESERT, 100, 1.00f},  // seabird
     {BI_FOG_DESERT, 110, 1.00f},  // lizard
-    {BI_FOG_DESERT, 117, 1.00f},  // snake
-    {BI_FOG_DESERT, 158, 1.00f},  // beetle
+    {BI_FOG_DESERT, 118, 1.00f},  // snake
+    {BI_FOG_DESERT, 173, 1.00f},  // beetle
     {BI_SKELETON_COAST, 21, 0.25f},  // elephant
     {BI_SKELETON_COAST, 55, 1.00f},  // coyote
     {BI_SKELETON_COAST, 71, 0.25f},  // lion
     {BI_SKELETON_COAST, 73, 1.00f},  // hyena
     {BI_SKELETON_COAST, 100, 1.00f},  // seabird
-    {BI_SKELETON_COAST, 145, 1.00f},  // seal
-    {BI_SKELETON_COAST, 148, 1.00f},  // crab
+    {BI_SKELETON_COAST, 160, 1.00f},  // seal
+    {BI_SKELETON_COAST, 163, 1.00f},  // crab
     {BI_DESERT_CANYONS, 12, 1.00f},  // sheep
     {BI_DESERT_CANYONS, 86, 1.00f},  // ostrich
     {BI_DESERT_CANYONS, 94, 1.00f},  // eagle
     {BI_DESERT_CANYONS, 99, 1.00f},  // raven
     {BI_DESERT_CANYONS, 102, 1.00f},  // songbird
     {BI_DESERT_CANYONS, 109, 1.00f},  // bat
-    {BI_DESERT_CANYONS, 121, 1.00f},  // frog
-    {BI_DESERT_CANYONS, 125, 1.00f},  // fish
+    {BI_DESERT_CANYONS, 124, 1.00f},  // frog
+    {BI_DESERT_CANYONS, 128, 1.00f},  // fish
     {BI_SEMI_DESERT, 28, 1.00f},  // rabbit
     {BI_SEMI_DESERT, 29, 1.00f},  // hare
     {BI_SEMI_DESERT, 33, 1.00f},  // lemming
@@ -1868,9 +1885,9 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SEMI_DESERT, 88, 1.00f},  // roadrunner
     {BI_SEMI_DESERT, 96, 1.00f},  // hawk
     {BI_SEMI_DESERT, 114, 1.00f},  // tortoise
-    {BI_SEMI_DESERT, 117, 1.00f},  // snake
-    {BI_SEMI_DESERT, 158, 1.00f},  // beetle
-    {BI_SEMI_DESERT, 160, 1.00f},  // tarantula
+    {BI_SEMI_DESERT, 118, 1.00f},  // snake
+    {BI_SEMI_DESERT, 173, 1.00f},  // beetle
+    {BI_SEMI_DESERT, 175, 1.00f},  // tarantula
     {BI_THORNBUSH, 15, 1.00f},  // saiga
     {BI_THORNBUSH, 20, 1.00f},  // giraffe
     {BI_THORNBUSH, 21, 1.00f},  // elephant
@@ -1905,17 +1922,17 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_DUST_BOWL, 55, 1.00f},  // coyote
     {BI_DUST_BOWL, 99, 1.00f},  // raven
     {BI_DUST_BOWL, 102, 1.00f},  // songbird
-    {BI_DUST_BOWL, 158, 1.00f},  // beetle
+    {BI_DUST_BOWL, 173, 1.00f},  // beetle
     {BI_ACTIVE_VOLCANO, 95, 1.00f},  // vulture
     {BI_ACTIVE_VOLCANO, 99, 1.00f},  // raven
     {BI_LAVA_FIELD, 81, 1.00f},  // duck
     {BI_LAVA_FIELD, 82, 1.00f},  // goose
     {BI_LAVA_FIELD, 102, 1.00f},  // songbird
-    {BI_LAVA_FIELD, 158, 1.00f},  // beetle
+    {BI_LAVA_FIELD, 173, 1.00f},  // beetle
     {BI_ASH_PLAINS, 1, 1.00f},  // elk
     {BI_ASH_PLAINS, 99, 1.00f},  // raven
-    {BI_ASH_PLAINS, 121, 1.00f},  // frog
-    {BI_ASH_PLAINS, 158, 1.00f},  // beetle
+    {BI_ASH_PLAINS, 124, 1.00f},  // frog
+    {BI_ASH_PLAINS, 173, 1.00f},  // beetle
     {BI_VOLCANIC_HIGHLAND, 2, 1.00f},  // red deer
     {BI_VOLCANIC_HIGHLAND, 12, 1.00f},  // sheep
     {BI_VOLCANIC_HIGHLAND, 13, 1.00f},  // mountain goat
@@ -1924,19 +1941,19 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_VOLCANIC_HIGHLAND, 75, 1.00f},  // grouse
     {BI_VOLCANIC_HIGHLAND, 94, 1.00f},  // eagle
     {BI_VOLCANIC_HIGHLAND, 99, 1.00f},  // raven
-    {BI_VOLCANIC_HIGHLAND, 125, 1.00f},  // fish
+    {BI_VOLCANIC_HIGHLAND, 128, 1.00f},  // fish
     {BI_GEYSER_BASIN, 1, 1.00f},  // elk
     {BI_GEYSER_BASIN, 10, 1.00f},  // bison
     {BI_GEYSER_BASIN, 55, 1.00f},  // coyote
     {BI_GEYSER_BASIN, 82, 1.00f},  // goose
     {BI_GEYSER_BASIN, 91, 1.00f},  // heron
     {BI_GEYSER_BASIN, 99, 1.00f},  // raven
-    {BI_GEYSER_BASIN, 165, 1.00f},  // mosquito
+    {BI_GEYSER_BASIN, 180, 1.00f},  // mosquito
     {BI_FUMAROLE_FIELD, 99, 1.00f},  // raven
-    {BI_FUMAROLE_FIELD, 165, 1.00f},  // mosquito
+    {BI_FUMAROLE_FIELD, 180, 1.00f},  // mosquito
     {BI_MUD_POT_FLATS, 5, 1.00f},  // deer
     {BI_MUD_POT_FLATS, 10, 1.00f},  // bison
-    {BI_MUD_POT_FLATS, 165, 1.00f},  // mosquito
+    {BI_MUD_POT_FLATS, 180, 1.00f},  // mosquito
     {BI_CALDERA_LAKE, 4, 1.00f},  // white-tailed deer
     {BI_CALDERA_LAKE, 31, 1.00f},  // ground squirrel
     {BI_CALDERA_LAKE, 60, 1.00f},  // black bear
@@ -1944,12 +1961,12 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_CALDERA_LAKE, 96, 1.00f},  // hawk
     {BI_CALDERA_LAKE, 99, 1.00f},  // raven
     {BI_CALDERA_LAKE, 102, 1.00f},  // songbird
-    {BI_CALDERA_LAKE, 125, 1.00f},  // fish
+    {BI_CALDERA_LAKE, 128, 1.00f},  // fish
     {BI_BASALT_COLUMNS, 100, 1.00f},  // seabird
     {BI_BASALT_COLUMNS, 101, 1.00f},  // puffin
-    {BI_BASALT_COLUMNS, 145, 1.00f},  // seal
-    {BI_BASALT_COLUMNS, 148, 1.00f},  // crab
-    {BI_BASALT_COLUMNS, 156, 1.00f},  // snail
+    {BI_BASALT_COLUMNS, 160, 1.00f},  // seal
+    {BI_BASALT_COLUMNS, 163, 1.00f},  // crab
+    {BI_BASALT_COLUMNS, 171, 1.00f},  // snail
     {BI_OBSIDIAN_FIELDS, 31, 1.00f},  // ground squirrel
     {BI_OBSIDIAN_FIELDS, 32, 1.00f},  // pika
     {BI_OBSIDIAN_FIELDS, 99, 1.00f},  // raven
@@ -1957,113 +1974,115 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_VOLCANIC_ISLAND, 100, 1.00f},  // seabird
     {BI_VOLCANIC_ISLAND, 102, 1.00f},  // songbird
     {BI_VOLCANIC_ISLAND, 110, 1.00f},  // lizard
-    {BI_VOLCANIC_ISLAND, 116, 1.00f},  // sea turtle
-    {BI_VOLCANIC_ISLAND, 126, 1.00f},  // reef fish
-    {BI_VOLCANIC_ISLAND, 145, 1.00f},  // seal
-    {BI_VOLCANIC_ISLAND, 149, 1.00f},  // coconut crab
+    {BI_VOLCANIC_ISLAND, 117, 1.00f},  // sea turtle
+    {BI_VOLCANIC_ISLAND, 129, 1.00f},  // reef fish
+    {BI_VOLCANIC_ISLAND, 160, 1.00f},  // seal
+    {BI_VOLCANIC_ISLAND, 164, 1.00f},  // coconut crab
     {BI_CINDER_FIELD, 14, 1.00f},  // pronghorn
     {BI_CINDER_FIELD, 28, 1.00f},  // rabbit
     {BI_CINDER_FIELD, 96, 1.00f},  // hawk
     {BI_CINDER_FIELD, 99, 1.00f},  // raven
     {BI_CINDER_FIELD, 110, 1.00f},  // lizard
     {BI_SHALLOW_SEA, 18, 1.00f},  // wild horse
-    {BI_SHALLOW_SEA, 116, 1.00f},  // sea turtle
-    {BI_SHALLOW_SEA, 125, 1.00f},  // fish
-    {BI_SHALLOW_SEA, 131, 1.00f},  // shark
-    {BI_SHALLOW_SEA, 133, 1.00f},  // ray
-    {BI_SHALLOW_SEA, 139, 1.00f},  // dolphin
-    {BI_SHALLOW_SEA, 144, 1.00f},  // manatee
-    {BI_SHALLOW_SEA, 148, 1.00f},  // crab
-    {BI_SHALLOW_SEA, 154, 1.00f},  // seahorse
-    {BI_SHALLOW_SEA, 156, 1.00f},  // snail
+    {BI_SHALLOW_SEA, 117, 1.00f},  // sea turtle
+    {BI_SHALLOW_SEA, 128, 1.00f},  // fish
+    {BI_SHALLOW_SEA, 138, 1.00f},  // shark
+    {BI_SHALLOW_SEA, 145, 1.00f},  // ray
+    {BI_SHALLOW_SEA, 154, 1.00f},  // dolphin
+    {BI_SHALLOW_SEA, 159, 1.00f},  // manatee
+    {BI_SHALLOW_SEA, 163, 1.00f},  // crab
+    {BI_SHALLOW_SEA, 169, 1.00f},  // seahorse
+    {BI_SHALLOW_SEA, 171, 1.00f},  // snail
     {BI_SANDBAR_SHOALS, 18, 1.00f},  // wild horse
     {BI_SANDBAR_SHOALS, 91, 1.00f},  // heron
     {BI_SANDBAR_SHOALS, 100, 1.00f},  // seabird
-    {BI_SANDBAR_SHOALS, 125, 1.00f},  // fish
-    {BI_SANDBAR_SHOALS, 133, 1.00f},  // ray
-    {BI_SANDBAR_SHOALS, 145, 1.00f},  // seal
-    {BI_SANDBAR_SHOALS, 148, 1.00f},  // crab
+    {BI_SANDBAR_SHOALS, 128, 1.00f},  // fish
+    {BI_SANDBAR_SHOALS, 145, 1.00f},  // ray
+    {BI_SANDBAR_SHOALS, 160, 1.00f},  // seal
+    {BI_SANDBAR_SHOALS, 163, 1.00f},  // crab
     {BI_CONTINENTAL_SHELF, 100, 1.00f},  // seabird
-    {BI_CONTINENTAL_SHELF, 125, 1.00f},  // fish
-    {BI_CONTINENTAL_SHELF, 131, 1.00f},  // shark
-    {BI_CONTINENTAL_SHELF, 135, 1.00f},  // octopus
-    {BI_CONTINENTAL_SHELF, 139, 1.00f},  // dolphin
-    {BI_CONTINENTAL_SHELF, 145, 1.00f},  // seal
-    {BI_CONTINENTAL_SHELF, 148, 1.00f},  // crab
-    {BI_CONTINENTAL_SHELF, 150, 1.00f},  // lobster
-    {BI_CONTINENTAL_SLOPE, 125, 1.00f},  // fish
-    {BI_CONTINENTAL_SLOPE, 131, 1.00f},  // shark
-    {BI_CONTINENTAL_SLOPE, 136, 1.00f},  // squid
-    {BI_CONTINENTAL_SLOPE, 142, 1.00f},  // whale
-    {BI_CONTINENTAL_SLOPE, 148, 1.00f},  // crab
-    {BI_CONTINENTAL_SLOPE, 153, 1.00f},  // anglerfish
-    {BI_ABYSSAL_PLAIN, 125, 1.00f},  // fish
-    {BI_ABYSSAL_PLAIN, 135, 1.00f},  // octopus
-    {BI_ABYSSAL_PLAIN, 151, 1.00f},  // shrimp
-    {BI_ABYSSAL_PLAIN, 152, 1.00f},  // sea cucumber
-    {BI_ABYSSAL_PLAIN, 153, 1.00f},  // anglerfish
-    {BI_OCEAN_TRENCH, 125, 1.00f},  // fish
-    {BI_OCEAN_TRENCH, 137, 0.25f},  // giant squid
-    {BI_OCEAN_TRENCH, 151, 1.00f},  // shrimp
-    {BI_OCEAN_TRENCH, 152, 1.00f},  // sea cucumber
-    {BI_OCEAN_TRENCH, 156, 1.00f},  // snail
-    {BI_MID_OCEAN_RIDGE, 125, 1.00f},  // fish
-    {BI_MID_OCEAN_RIDGE, 135, 0.25f},  // octopus
-    {BI_MID_OCEAN_RIDGE, 148, 1.00f},  // crab
-    {BI_MID_OCEAN_RIDGE, 151, 1.00f},  // shrimp
+    {BI_CONTINENTAL_SHELF, 128, 1.00f},  // fish
+    {BI_CONTINENTAL_SHELF, 138, 1.00f},  // shark
+    {BI_CONTINENTAL_SHELF, 148, 1.00f},  // octopus
+    {BI_CONTINENTAL_SHELF, 154, 1.00f},  // dolphin
+    {BI_CONTINENTAL_SHELF, 160, 1.00f},  // seal
+    {BI_CONTINENTAL_SHELF, 163, 1.00f},  // crab
+    {BI_CONTINENTAL_SHELF, 165, 1.00f},  // lobster
+    {BI_CONTINENTAL_SLOPE, 128, 1.00f},  // fish
+    {BI_CONTINENTAL_SLOPE, 138, 1.00f},  // shark
+    {BI_CONTINENTAL_SLOPE, 149, 1.00f},  // squid
+    {BI_CONTINENTAL_SLOPE, 157, 1.00f},  // whale
+    {BI_CONTINENTAL_SLOPE, 163, 1.00f},  // crab
+    {BI_CONTINENTAL_SLOPE, 168, 1.00f},  // anglerfish
+    {BI_ABYSSAL_PLAIN, 128, 1.00f},  // fish
+    {BI_ABYSSAL_PLAIN, 148, 1.00f},  // octopus
+    {BI_ABYSSAL_PLAIN, 166, 1.00f},  // shrimp
+    {BI_ABYSSAL_PLAIN, 167, 1.00f},  // sea cucumber
+    {BI_ABYSSAL_PLAIN, 168, 1.00f},  // anglerfish
+    {BI_OCEAN_TRENCH, 128, 1.00f},  // fish
+    {BI_OCEAN_TRENCH, 150, 0.25f},  // giant squid
+    {BI_OCEAN_TRENCH, 166, 1.00f},  // shrimp
+    {BI_OCEAN_TRENCH, 167, 1.00f},  // sea cucumber
+    {BI_OCEAN_TRENCH, 171, 1.00f},  // snail
+    {BI_MID_OCEAN_RIDGE, 128, 1.00f},  // fish
+    {BI_MID_OCEAN_RIDGE, 148, 0.25f},  // octopus
+    {BI_MID_OCEAN_RIDGE, 163, 1.00f},  // crab
+    {BI_MID_OCEAN_RIDGE, 166, 1.00f},  // shrimp
     {BI_SEAMOUNT, 86, 1.00f},  // ostrich
     {BI_SEAMOUNT, 100, 1.00f},  // seabird
-    {BI_SEAMOUNT, 116, 1.00f},  // sea turtle
-    {BI_SEAMOUNT, 125, 1.00f},  // fish
-    {BI_SEAMOUNT, 130, 1.00f},  // tuna
-    {BI_SEAMOUNT, 132, 1.00f},  // great shark
-    {BI_SEAMOUNT, 133, 1.00f},  // ray
+    {BI_SEAMOUNT, 117, 1.00f},  // sea turtle
+    {BI_SEAMOUNT, 128, 1.00f},  // fish
+    {BI_SEAMOUNT, 133, 1.00f},  // tuna
+    {BI_SEAMOUNT, 134, 1.00f},  // barracuda
+    {BI_SEAMOUNT, 138, 1.00f},  // shark
+    {BI_SEAMOUNT, 142, 1.00f},  // hammerhead
+    {BI_SEAMOUNT, 145, 1.00f},  // ray
     {BI_NODULE_FIELD, 30, 1.00f},  // squirrel
-    {BI_NODULE_FIELD, 125, 1.00f},  // fish
-    {BI_NODULE_FIELD, 135, 1.00f},  // octopus
-    {BI_NODULE_FIELD, 151, 1.00f},  // shrimp
-    {BI_NODULE_FIELD, 152, 1.00f},  // sea cucumber
-    {BI_COLD_SEEP, 125, 1.00f},  // fish
-    {BI_COLD_SEEP, 135, 1.00f},  // octopus
-    {BI_COLD_SEEP, 148, 1.00f},  // crab
-    {BI_COLD_SEEP, 150, 1.00f},  // lobster
-    {BI_COLD_SEEP, 151, 1.00f},  // shrimp
-    {BI_COLD_SEEP, 153, 1.00f},  // anglerfish
-    {BI_SUBMARINE_CANYON, 125, 1.00f},  // fish
-    {BI_SUBMARINE_CANYON, 132, 1.00f},  // great shark
-    {BI_SUBMARINE_CANYON, 135, 1.00f},  // octopus
-    {BI_SUBMARINE_CANYON, 136, 1.00f},  // squid
-    {BI_SUBMARINE_CANYON, 142, 1.00f},  // whale
-    {BI_SUBMARINE_CANYON, 148, 1.00f},  // crab
-    {BI_SUBMARINE_CANYON, 151, 1.00f},  // shrimp
+    {BI_NODULE_FIELD, 128, 1.00f},  // fish
+    {BI_NODULE_FIELD, 148, 1.00f},  // octopus
+    {BI_NODULE_FIELD, 166, 1.00f},  // shrimp
+    {BI_NODULE_FIELD, 167, 1.00f},  // sea cucumber
+    {BI_COLD_SEEP, 128, 1.00f},  // fish
+    {BI_COLD_SEEP, 148, 1.00f},  // octopus
+    {BI_COLD_SEEP, 163, 1.00f},  // crab
+    {BI_COLD_SEEP, 165, 1.00f},  // lobster
+    {BI_COLD_SEEP, 166, 1.00f},  // shrimp
+    {BI_COLD_SEEP, 168, 1.00f},  // anglerfish
+    {BI_SUBMARINE_CANYON, 128, 1.00f},  // fish
+    {BI_SUBMARINE_CANYON, 139, 1.00f},  // great shark
+    {BI_SUBMARINE_CANYON, 148, 1.00f},  // octopus
+    {BI_SUBMARINE_CANYON, 149, 1.00f},  // squid
+    {BI_SUBMARINE_CANYON, 157, 1.00f},  // whale
+    {BI_SUBMARINE_CANYON, 163, 1.00f},  // crab
+    {BI_SUBMARINE_CANYON, 166, 1.00f},  // shrimp
     {BI_WARM_OCEAN, 96, 1.00f},  // hawk
-    {BI_WARM_OCEAN, 116, 1.00f},  // sea turtle
-    {BI_WARM_OCEAN, 117, 1.00f},  // snake
-    {BI_WARM_OCEAN, 126, 3.00f},  // reef fish
-    {BI_WARM_OCEAN, 127, 1.00f},  // clownfish
-    {BI_WARM_OCEAN, 131, 1.00f},  // shark
-    {BI_WARM_OCEAN, 133, 1.00f},  // ray
-    {BI_WARM_OCEAN, 134, 1.00f},  // moray eel
-    {BI_WARM_OCEAN, 135, 1.00f},  // octopus
-    {BI_WARM_OCEAN, 139, 1.00f},  // dolphin
-    {BI_WARM_OCEAN, 150, 1.00f},  // lobster
+    {BI_WARM_OCEAN, 117, 1.00f},  // sea turtle
+    {BI_WARM_OCEAN, 120, 1.00f},  // sea snake
+    {BI_WARM_OCEAN, 129, 3.00f},  // reef fish
+    {BI_WARM_OCEAN, 130, 1.00f},  // clownfish
+    {BI_WARM_OCEAN, 138, 1.00f},  // shark
+    {BI_WARM_OCEAN, 145, 1.00f},  // ray
+    {BI_WARM_OCEAN, 146, 1.00f},  // moray eel
+    {BI_WARM_OCEAN, 148, 1.00f},  // octopus
+    {BI_WARM_OCEAN, 154, 1.00f},  // dolphin
+    {BI_WARM_OCEAN, 165, 1.00f},  // lobster
     {BI_COLD_OCEAN, 100, 1.00f},  // seabird
     {BI_COLD_OCEAN, 101, 1.00f},  // puffin
-    {BI_COLD_OCEAN, 125, 1.00f},  // fish
-    {BI_COLD_OCEAN, 135, 1.00f},  // octopus
-    {BI_COLD_OCEAN, 141, 1.00f},  // orca
-    {BI_COLD_OCEAN, 142, 1.00f},  // whale
-    {BI_COLD_OCEAN, 145, 1.00f},  // seal
-    {BI_COLD_OCEAN, 146, 1.00f},  // walrus
-    {BI_COLD_OCEAN, 148, 1.00f},  // crab
-    {BI_WHALE_FALL_GROUNDS, 125, 1.00f},  // fish
-    {BI_WHALE_FALL_GROUNDS, 132, 1.00f},  // great shark
-    {BI_WHALE_FALL_GROUNDS, 135, 1.00f},  // octopus
-    {BI_WHALE_FALL_GROUNDS, 148, 1.00f},  // crab
-    {BI_WHALE_FALL_GROUNDS, 150, 1.00f},  // lobster
-    {BI_WHALE_FALL_GROUNDS, 151, 1.00f},  // shrimp
-    {BI_WHALE_FALL_GROUNDS, 153, 1.00f},  // anglerfish
-    {BI_WHALE_FALL_GROUNDS, 156, 1.00f},  // snail
+    {BI_COLD_OCEAN, 128, 1.00f},  // fish
+    {BI_COLD_OCEAN, 148, 1.00f},  // octopus
+    {BI_COLD_OCEAN, 156, 1.00f},  // orca
+    {BI_COLD_OCEAN, 157, 1.00f},  // whale
+    {BI_COLD_OCEAN, 160, 1.00f},  // seal
+    {BI_COLD_OCEAN, 161, 1.00f},  // walrus
+    {BI_COLD_OCEAN, 163, 1.00f},  // crab
+    {BI_WHALE_FALL_GROUNDS, 128, 1.00f},  // fish
+    {BI_WHALE_FALL_GROUNDS, 139, 1.00f},  // great shark
+    {BI_WHALE_FALL_GROUNDS, 148, 1.00f},  // octopus
+    {BI_WHALE_FALL_GROUNDS, 163, 1.00f},  // crab
+    {BI_WHALE_FALL_GROUNDS, 165, 1.00f},  // lobster
+    {BI_WHALE_FALL_GROUNDS, 166, 1.00f},  // shrimp
+    {BI_WHALE_FALL_GROUNDS, 168, 1.00f},  // anglerfish
+    {BI_WHALE_FALL_GROUNDS, 171, 1.00f},  // snail
     {BI_ROCK_SPIKES, 13, 1.00f},  // mountain goat
     {BI_ROCK_SPIKES, 96, 1.00f},  // hawk
     {BI_ROCK_SPIKES, 102, 1.00f},  // songbird
@@ -2076,31 +2095,31 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_CRATER_FIELD, 96, 1.00f},  // hawk
     {BI_CRATER_FIELD, 102, 1.00f},  // songbird
     {BI_CRATER_FIELD, 110, 1.00f},  // lizard
-    {BI_CRATER_FIELD, 121, 1.00f},  // frog
-    {BI_CRATER_FIELD, 164, 1.00f},  // dragonfly
+    {BI_CRATER_FIELD, 124, 1.00f},  // frog
+    {BI_CRATER_FIELD, 179, 1.00f},  // dragonfly
     {BI_CRYSTAL_FLATS, 91, 1.00f},  // heron
     {BI_CRYSTAL_FLATS, 92, 1.00f},  // flamingo
     {BI_CRYSTAL_FLATS, 110, 1.00f},  // lizard
-    {BI_CRYSTAL_FLATS, 151, 1.00f},  // shrimp
-    {BI_CRYSTAL_FLATS, 156, 1.00f},  // snail
-    {BI_CRYSTAL_FLATS, 158, 1.00f},  // beetle
+    {BI_CRYSTAL_FLATS, 166, 1.00f},  // shrimp
+    {BI_CRYSTAL_FLATS, 171, 1.00f},  // snail
+    {BI_CRYSTAL_FLATS, 173, 1.00f},  // beetle
     {BI_GLASS_DESERT, 99, 1.00f},  // raven
     {BI_GLASS_DESERT, 110, 0.25f},  // lizard
-    {BI_GLASS_DESERT, 158, 0.25f},  // beetle
-    {BI_GLASS_DESERT, 159, 0.25f},  // scorpion
+    {BI_GLASS_DESERT, 173, 0.25f},  // beetle
+    {BI_GLASS_DESERT, 174, 0.25f},  // scorpion
     {BI_SINKHOLE_FOREST, 102, 1.00f},  // songbird
     {BI_SINKHOLE_FOREST, 107, 1.00f},  // toucan
     {BI_SINKHOLE_FOREST, 109, 1.00f},  // bat
-    {BI_SINKHOLE_FOREST, 117, 1.00f},  // snake
-    {BI_SINKHOLE_FOREST, 121, 1.00f},  // frog
-    {BI_SINKHOLE_FOREST, 123, 1.00f},  // salamander
-    {BI_SINKHOLE_FOREST, 158, 1.00f},  // beetle
+    {BI_SINKHOLE_FOREST, 118, 1.00f},  // snake
+    {BI_SINKHOLE_FOREST, 124, 1.00f},  // frog
+    {BI_SINKHOLE_FOREST, 126, 1.00f},  // salamander
+    {BI_SINKHOLE_FOREST, 173, 1.00f},  // beetle
     {BI_FOSSIL_BADLANDS, 14, 1.00f},  // pronghorn
     {BI_FOSSIL_BADLANDS, 31, 1.00f},  // ground squirrel
     {BI_FOSSIL_BADLANDS, 96, 1.00f},  // hawk
     {BI_FOSSIL_BADLANDS, 99, 1.00f},  // raven
     {BI_FOSSIL_BADLANDS, 110, 1.00f},  // lizard
-    {BI_FOSSIL_BADLANDS, 117, 1.00f},  // snake
+    {BI_FOSSIL_BADLANDS, 118, 1.00f},  // snake
     {BI_TAR_PIT_PLAIN, 22, 1.00f},  // mammoth
     {BI_TAR_PIT_PLAIN, 31, 1.00f},  // ground squirrel
     {BI_TAR_PIT_PLAIN, 53, 1.00f},  // giant ground sloth
@@ -2116,14 +2135,14 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_REACTOR_VALLEY, 54, 1.00f},  // wolf
     {BI_REACTOR_VALLEY, 91, 0.25f},  // heron
     {BI_REACTOR_VALLEY, 93, 0.25f},  // white stork
-    {BI_REACTOR_VALLEY, 125, 3.00f},  // fish
+    {BI_REACTOR_VALLEY, 128, 3.00f},  // fish
     {BI_BONSAI_CLIFFS, 49, 1.00f},  // monkey
     {BI_BONSAI_CLIFFS, 91, 1.00f},  // heron
     {BI_BONSAI_CLIFFS, 94, 1.00f},  // eagle
     {BI_BONSAI_CLIFFS, 96, 1.00f},  // hawk
     {BI_BONSAI_CLIFFS, 100, 1.00f},  // seabird
     {BI_BONSAI_CLIFFS, 102, 1.00f},  // songbird
-    {BI_BONSAI_CLIFFS, 125, 1.00f},  // fish
+    {BI_BONSAI_CLIFFS, 128, 1.00f},  // fish
     {BI_FLOATING_ROCKS, 11, 1.00f},  // cattle
     {BI_FLOATING_ROCKS, 12, 1.00f},  // sheep
     {BI_FLOATING_ROCKS, 13, 1.00f},  // mountain goat
@@ -2133,17 +2152,17 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_FLOATING_ROCKS, 102, 1.00f},  // songbird
     {BI_GLOW_MUSHROOM_MARSH, 91, 1.00f},  // heron
     {BI_GLOW_MUSHROOM_MARSH, 109, 1.00f},  // bat
-    {BI_GLOW_MUSHROOM_MARSH, 121, 1.00f},  // frog
-    {BI_GLOW_MUSHROOM_MARSH, 123, 1.00f},  // salamander
-    {BI_GLOW_MUSHROOM_MARSH, 156, 1.00f},  // snail
-    {BI_GLOW_MUSHROOM_MARSH, 162, 1.00f},  // butterfly
-    {BI_GLOW_MUSHROOM_MARSH, 166, 1.00f},  // firefly
+    {BI_GLOW_MUSHROOM_MARSH, 124, 1.00f},  // frog
+    {BI_GLOW_MUSHROOM_MARSH, 126, 1.00f},  // salamander
+    {BI_GLOW_MUSHROOM_MARSH, 171, 1.00f},  // snail
+    {BI_GLOW_MUSHROOM_MARSH, 177, 1.00f},  // butterfly
+    {BI_GLOW_MUSHROOM_MARSH, 181, 1.00f},  // firefly
     {BI_RAINBOW_HILLS, 12, 1.00f},  // sheep
     {BI_RAINBOW_HILLS, 13, 1.00f},  // mountain goat
     {BI_RAINBOW_HILLS, 31, 1.00f},  // ground squirrel
     {BI_RAINBOW_HILLS, 96, 1.00f},  // hawk
     {BI_RAINBOW_HILLS, 110, 1.00f},  // lizard
-    {BI_RAINBOW_HILLS, 158, 1.00f},  // beetle
+    {BI_RAINBOW_HILLS, 173, 1.00f},  // beetle
     {BI_GIANT_TREE_GROVE, 1, 1.00f},  // elk
     {BI_GIANT_TREE_GROVE, 5, 1.00f},  // deer
     {BI_GIANT_TREE_GROVE, 30, 1.00f},  // squirrel
@@ -2151,8 +2170,8 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_GIANT_TREE_GROVE, 97, 1.00f},  // owl
     {BI_GIANT_TREE_GROVE, 100, 1.00f},  // seabird
     {BI_GIANT_TREE_GROVE, 103, 1.00f},  // woodpecker
-    {BI_GIANT_TREE_GROVE, 123, 1.00f},  // salamander
-    {BI_GIANT_TREE_GROVE, 155, 1.00f},  // slug
+    {BI_GIANT_TREE_GROVE, 126, 1.00f},  // salamander
+    {BI_GIANT_TREE_GROVE, 170, 1.00f},  // slug
     {BI_MEADOW, 80, 1.00f},  // chicken
     {BI_FLOWER_MEADOW, 80, 1.00f},  // chicken
     {BI_FOREST, 80, 1.00f},  // chicken
@@ -2171,14 +2190,62 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SHORTGRASS_PRAIRIE, 43, 0.50f},  // skunk
     {BI_HEDGEROW, 43, 0.50f},  // skunk
     {BI_MAPLE_FOREST, 43, 0.50f},  // skunk
-    {BI_WARM_OCEAN, 138, 1.00f},  // jellyfish
-    {BI_COLD_OCEAN, 138, 1.00f},  // jellyfish
-    {BI_SHALLOW_SEA, 138, 1.00f},  // jellyfish
-    {BI_CONTINENTAL_SHELF, 138, 1.00f},  // jellyfish
-    {BI_TROPICAL_LAGOON, 138, 1.00f},  // jellyfish
-    {BI_LAGOON_COAST, 138, 1.00f},  // jellyfish
-    {BI_CORAL_REEF, 138, 1.00f},  // jellyfish
-    {BI_KELP_FOREST, 138, 1.00f},  // jellyfish
+    {BI_WARM_OCEAN, 151, 1.00f},  // jellyfish
+    {BI_COLD_OCEAN, 151, 1.00f},  // jellyfish
+    {BI_SHALLOW_SEA, 151, 1.00f},  // jellyfish
+    {BI_CONTINENTAL_SHELF, 151, 1.00f},  // jellyfish
+    {BI_TROPICAL_LAGOON, 151, 1.00f},  // jellyfish
+    {BI_LAGOON_COAST, 151, 1.00f},  // jellyfish
+    {BI_CORAL_REEF, 151, 1.00f},  // jellyfish
+    {BI_KELP_FOREST, 151, 1.00f},  // jellyfish
+    {BI_WARM_OCEAN, 135, 0.50f},  // swordfish
+    {BI_CONTINENTAL_SHELF, 135, 0.50f},  // swordfish
+    {BI_SEAMOUNT, 135, 0.50f},  // swordfish
+    {BI_COLD_OCEAN, 135, 0.50f},  // swordfish
+    {BI_WARM_OCEAN, 140, 0.50f},  // tiger shark
+    {BI_CORAL_REEF, 140, 0.50f},  // tiger shark
+    {BI_WARM_REEF, 140, 0.50f},  // tiger shark
+    {BI_CORAL_ATOLL, 140, 0.50f},  // tiger shark
+    {BI_TROPICAL_LAGOON, 140, 0.50f},  // tiger shark
+    {BI_JUNGLE_RIVER, 141, 0.40f},  // bull shark
+    {BI_MANGROVE, 141, 0.40f},  // bull shark
+    {BI_MANGROVE_DELTA, 141, 0.40f},  // bull shark
+    {BI_ESTUARY_FLATS, 141, 0.40f},  // bull shark
+    {BI_WARM_OCEAN, 141, 0.40f},  // bull shark
+    {BI_WARM_OCEAN, 143, 0.30f},  // mako
+    {BI_COLD_OCEAN, 143, 0.30f},  // mako
+    {BI_CONTINENTAL_SHELF, 143, 0.30f},  // mako
+    {BI_WARM_OCEAN, 144, 0.25f},  // whale shark
+    {BI_CORAL_REEF, 144, 0.25f},  // whale shark
+    {BI_SEAMOUNT, 144, 0.25f},  // whale shark
+    {BI_JUNGLE_RIVER, 147, 0.60f},  // electric eel
+    {BI_FLOODED_FOREST, 147, 0.60f},  // electric eel
+    {BI_TROPICAL_SWAMP, 147, 0.60f},  // electric eel
+    {BI_WARM_OCEAN, 152, 0.60f},  // box jellyfish
+    {BI_CORAL_REEF, 152, 0.60f},  // box jellyfish
+    {BI_WARM_REEF, 152, 0.60f},  // box jellyfish
+    {BI_CORAL_ATOLL, 152, 0.60f},  // box jellyfish
+    {BI_TROPICAL_LAGOON, 152, 0.60f},  // box jellyfish
+    {BI_MANGROVE, 152, 0.60f},  // box jellyfish
+    {BI_WARM_OCEAN, 153, 0.50f},  // man o' war
+    {BI_SHALLOW_SEA, 153, 0.50f},  // man o' war
+    {BI_CONTINENTAL_SHELF, 153, 0.50f},  // man o' war
+    {BI_CORAL_REEF, 137, 0.80f},  // lionfish
+    {BI_WARM_REEF, 137, 0.80f},  // lionfish
+    {BI_CORAL_ATOLL, 137, 0.80f},  // lionfish
+    {BI_WARM_FLOODPLAIN, 136, 0.80f},  // gar
+    {BI_RIVER_FLOODPLAIN, 136, 0.80f},  // gar
+    {BI_MARSH, 136, 0.80f},  // gar
+    {BI_RIVER_FLOODPLAIN, 119, 0.50f},  // water snake
+    {BI_WARM_FLOODPLAIN, 119, 0.50f},  // water snake
+    {BI_CORAL_REEF, 120, 0.50f},  // sea snake
+    {BI_WARM_REEF, 120, 0.50f},  // sea snake
+    {BI_TROPICAL_LAGOON, 120, 0.50f},  // sea snake
+    {BI_MANGROVE, 120, 0.50f},  // sea snake
+    {BI_WARM_OCEAN, 134, 0.60f},  // barracuda
+    {BI_WARM_REEF, 134, 0.60f},  // barracuda
+    {BI_CORAL_ATOLL, 134, 0.60f},  // barracuda
+    {BI_TROPICAL_LAGOON, 134, 0.60f},  // barracuda
     {BI_POLAR_COAST, 84, 2.00f},  // penguin
     {BI_FROZEN_SEA, 84, 2.00f},  // penguin
     {BI_COLD_KELP_COAST, 84, 2.00f},  // penguin
@@ -2193,104 +2260,104 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_SAGEBRUSH, 113, 0.50f},  // gila monster
     {BI_DESERT_CANYONS, 113, 0.50f},  // gila monster
     {BI_RED_ROCK, 113, 0.50f},  // gila monster
-    {BI_CLOUD_FOREST, 122, 2.00f},  // poison dart frog
-    {BI_KARST_JUNGLE, 122, 2.00f},  // poison dart frog
-    {BI_CENOTE_JUNGLE, 122, 2.00f},  // poison dart frog
-    {BI_VOLCANIC_JUNGLE, 122, 2.00f},  // poison dart frog
-    {BI_JUNGLE_RIVER, 122, 2.00f},  // poison dart frog
+    {BI_CLOUD_FOREST, 125, 2.00f},  // poison dart frog
+    {BI_KARST_JUNGLE, 125, 2.00f},  // poison dart frog
+    {BI_CENOTE_JUNGLE, 125, 2.00f},  // poison dart frog
+    {BI_VOLCANIC_JUNGLE, 125, 2.00f},  // poison dart frog
+    {BI_JUNGLE_RIVER, 125, 2.00f},  // poison dart frog
 };
 // Underground: each kind, its depth below the ground (blocks), the cave habitats it lives in (bits: 1 flyer caves,
 // 2 wet, 4 fungal, 8 cold, 16 hot, 32 crystal, 64 beast lairs, 128 anywhere; 256 swarms in nests and infested caves).
 struct CaveMob { uint16_t species; int16_t depthLo, depthHi; uint16_t habitat; };
 inline const CaveMob CAVE_MOBS[] = {
-    {167, 0, 150, 128},  // mole
-    {168, 0, 600, 130},  // star-nosed mole
-    {169, 0, 600, 384},  // naked mole-rat
-    {170, 0, 150, 128},  // badger
-    {171, 0, 1200, 384},  // cave rat
-    {172, 0, 150, 128},  // earthworm
-    {173, 0, 600, 132},  // giant earthworm
-    {174, 0, 1200, 128},  // cave cricket
-    {175, 0, 1200, 6},  // giant pill bug
-    {176, 0, 1200, 4},  // giant millipede
-    {177, 0, 600, 1},  // horseshoe bat
-    {178, 0, 1200, 1},  // long-eared bat
-    {179, 0, 2400, 2},  // blind cave fish
-    {180, 0, 1800, 2},  // cave salamander
-    {181, 0, 2400, 8},  // ice beetle
-    {182, 150, 1200, 192},  // giant dung beetle
-    {183, 150, 1800, 68},  // giant rhinoceros beetle
-    {184, 150, 1200, 64},  // giant stag beetle
-    {185, 150, 1800, 144},  // bombardier beetle
-    {186, 150, 1800, 320},  // giant ant worker
-    {187, 150, 1800, 320},  // giant ant soldier
-    {188, 150, 1800, 320},  // cave spider
-    {189, 150, 1800, 70},  // giant centipede
-    {190, 150, 2400, 80},  // giant scorpion
-    {191, 150, 1200, 6},  // glow-worm
-    {192, 150, 1800, 2},  // olm
-    {193, 150, 2400, 4},  // fungal crawler
-    {194, 150, 2400, 32},  // crystal mite
-    {195, 150, 1800, 64},  // cave stalker
-    {196, 600, 1800, 68},  // giant cave mantis
-    {197, 600, 1800, 384},  // giant cockroach
-    {198, 600, 2400, 128},  // rock worm
-    {199, 600, 2400, 32},  // crystal beetle
-    {200, 600, 1800, 5},  // spore moth
-    {201, 150, 1800, 70},  // giant tick
-    {202, 150, 1800, 2},  // giant leech
-    {203, 600, 3100, 16},  // magma slug
-    {204, 1200, 2400, 320},  // giant termite soldier
-    {205, 1200, 2400, 256},  // giant termite queen
-    {206, 1200, 3100, 16},  // lava beetle
-    {207, 1200, 2400, 16},  // ash crawler
-    {208, 1200, 3100, 64},  // deep stalker
-    {209, 1200, 2400, 6},  // giant cave snail
-    {210, 600, 2400, 2},  // blind cave crab
-    {211, 2400, 3100, 16},  // ember wyrm
-    {212, 1800, 3100, 48},  // obsidian beetle
-    {213, 1800, 3100, 16},  // magma eel
-    {214, 1800, 3100, 128},  // ancient giant mole
-    {215, 1800, 3100, 288},  // deep crystal mite
+    {182, 0, 150, 128},  // mole
+    {183, 0, 600, 130},  // star-nosed mole
+    {184, 0, 600, 384},  // naked mole-rat
+    {185, 0, 150, 128},  // badger
+    {186, 0, 1200, 384},  // cave rat
+    {187, 0, 150, 128},  // earthworm
+    {188, 0, 600, 132},  // giant earthworm
+    {189, 0, 1200, 128},  // cave cricket
+    {190, 0, 1200, 6},  // giant pill bug
+    {191, 0, 1200, 4},  // giant millipede
+    {192, 0, 600, 1},  // horseshoe bat
+    {193, 0, 1200, 1},  // long-eared bat
+    {194, 0, 2400, 2},  // blind cave fish
+    {195, 0, 1800, 2},  // cave salamander
+    {196, 0, 2400, 8},  // ice beetle
+    {197, 150, 1200, 192},  // giant dung beetle
+    {198, 150, 1800, 68},  // giant rhinoceros beetle
+    {199, 150, 1200, 64},  // giant stag beetle
+    {200, 150, 1800, 144},  // bombardier beetle
+    {201, 150, 1800, 320},  // giant ant worker
+    {202, 150, 1800, 320},  // giant ant soldier
+    {203, 150, 1800, 320},  // cave spider
+    {204, 150, 1800, 70},  // giant centipede
+    {205, 150, 2400, 80},  // giant scorpion
+    {206, 150, 1200, 6},  // glow-worm
+    {207, 150, 1800, 2},  // olm
+    {208, 150, 2400, 4},  // fungal crawler
+    {209, 150, 2400, 32},  // crystal mite
+    {210, 150, 1800, 64},  // cave stalker
+    {211, 600, 1800, 68},  // giant cave mantis
+    {212, 600, 1800, 384},  // giant cockroach
+    {213, 600, 2400, 128},  // rock worm
+    {214, 600, 2400, 32},  // crystal beetle
+    {215, 600, 1800, 5},  // spore moth
+    {216, 150, 1800, 70},  // giant tick
+    {217, 150, 1800, 2},  // giant leech
+    {218, 600, 3100, 16},  // magma slug
+    {219, 1200, 2400, 320},  // giant termite soldier
+    {220, 1200, 2400, 256},  // giant termite queen
+    {221, 1200, 3100, 16},  // lava beetle
+    {222, 1200, 2400, 16},  // ash crawler
+    {223, 1200, 3100, 64},  // deep stalker
+    {224, 1200, 2400, 6},  // giant cave snail
+    {225, 600, 2400, 2},  // blind cave crab
+    {226, 2400, 3100, 16},  // ember wyrm
+    {227, 1800, 3100, 48},  // obsidian beetle
+    {228, 1800, 3100, 16},  // magma eel
+    {229, 1800, 3100, 128},  // ancient giant mole
+    {230, 1800, 3100, 288},  // deep crystal mite
 };
 constexpr int CAVE_MOBS_N = 49;
 // Surface insects, by climate (Gen temperature and moisture 0..1) on dry land, not by biome.
 struct SurfaceBug { uint16_t species; float tLo, tHi, mLo, mHi; };
 inline const SurfaceBug SURFACE_BUGS[] = {
-    {216, 0.30f, 0.90f, 0.10f, 0.70f},  // grasshopper
-    {217, 0.35f, 0.95f, 0.20f, 0.80f},  // field cricket
-    {218, 0.30f, 0.80f, 0.30f, 0.90f},  // ladybird
-    {219, 0.20f, 0.90f, 0.30f, 1.00f},  // ground beetle
-    {220, 0.40f, 0.80f, 0.40f, 1.00f},  // stag beetle
-    {221, 0.65f, 1.00f, 0.50f, 1.00f},  // rhinoceros beetle
-    {222, 0.55f, 1.00f, 0.00f, 0.50f},  // scarab beetle
-    {223, 0.50f, 1.00f, 0.10f, 0.60f},  // dung beetle
-    {224, 0.50f, 1.00f, 0.30f, 0.90f},  // praying mantis
-    {225, 0.55f, 1.00f, 0.50f, 1.00f},  // stick insect
-    {226, 0.30f, 1.00f, 0.10f, 0.90f},  // wolf spider
-    {227, 0.30f, 1.00f, 0.10f, 0.90f},  // ant column
-    {228, 0.65f, 1.00f, 0.00f, 0.30f},  // desert scorpion
-    {229, 0.70f, 1.00f, 0.50f, 1.00f},  // jungle centipede
-    {230, 0.30f, 1.00f, 0.50f, 1.00f},  // millipede
-    {231, 0.20f, 0.90f, 0.50f, 1.00f},  // woodlouse
-    {232, 0.30f, 0.80f, 0.40f, 1.00f},  // earwig
-    {233, 0.25f, 0.85f, 0.50f, 1.00f},  // garden snail
-    {234, 0.20f, 0.75f, 0.30f, 0.90f},  // bumblebee
-    {235, 0.40f, 0.90f, 0.20f, 0.90f},  // hornet
-    {236, 0.30f, 1.00f, 0.60f, 1.00f},  // dragonfly
-    {237, 0.60f, 1.00f, 0.00f, 0.40f},  // locust swarm
-    {238, 0.50f, 1.00f, 0.20f, 0.90f},  // cicada
-    {239, 0.35f, 0.95f, 0.10f, 0.80f},  // paper wasp
-    {240, 0.30f, 0.95f, 0.75f, 1.00f},  // water strider
-    {241, 0.70f, 1.00f, 0.20f, 0.90f},  // termite column
-    {242, 0.60f, 1.00f, 0.00f, 0.40f},  // cochineal bug
-    {243, 0.65f, 1.00f, 0.40f, 1.00f},  // lac bug
-    {244, 0.45f, 0.85f, 0.40f, 0.90f},  // silkworm moth
-    {245, 0.40f, 1.00f, 0.30f, 1.00f},  // giant beetle
-    {246, 0.45f, 1.00f, 0.10f, 0.90f},  // giant ant
-    {247, 0.55f, 1.00f, 0.40f, 1.00f},  // giant mantis
-    {248, 0.65f, 1.00f, 0.50f, 1.00f},  // giant centipede
-    {249, 0.65f, 1.00f, 0.00f, 0.30f},  // giant desert scorpion
-    {250, 0.40f, 1.00f, 0.70f, 1.00f},  // giant dragonfly
+    {231, 0.30f, 0.90f, 0.10f, 0.70f},  // grasshopper
+    {232, 0.35f, 0.95f, 0.20f, 0.80f},  // field cricket
+    {233, 0.30f, 0.80f, 0.30f, 0.90f},  // ladybird
+    {234, 0.20f, 0.90f, 0.30f, 1.00f},  // ground beetle
+    {235, 0.40f, 0.80f, 0.40f, 1.00f},  // stag beetle
+    {236, 0.65f, 1.00f, 0.50f, 1.00f},  // rhinoceros beetle
+    {237, 0.55f, 1.00f, 0.00f, 0.50f},  // scarab beetle
+    {238, 0.50f, 1.00f, 0.10f, 0.60f},  // dung beetle
+    {239, 0.50f, 1.00f, 0.30f, 0.90f},  // praying mantis
+    {240, 0.55f, 1.00f, 0.50f, 1.00f},  // stick insect
+    {241, 0.30f, 1.00f, 0.10f, 0.90f},  // wolf spider
+    {242, 0.30f, 1.00f, 0.10f, 0.90f},  // ant column
+    {243, 0.65f, 1.00f, 0.00f, 0.30f},  // desert scorpion
+    {244, 0.70f, 1.00f, 0.50f, 1.00f},  // jungle centipede
+    {245, 0.30f, 1.00f, 0.50f, 1.00f},  // millipede
+    {246, 0.20f, 0.90f, 0.50f, 1.00f},  // woodlouse
+    {247, 0.30f, 0.80f, 0.40f, 1.00f},  // earwig
+    {248, 0.25f, 0.85f, 0.50f, 1.00f},  // garden snail
+    {249, 0.20f, 0.75f, 0.30f, 0.90f},  // bumblebee
+    {250, 0.40f, 0.90f, 0.20f, 0.90f},  // hornet
+    {251, 0.30f, 1.00f, 0.60f, 1.00f},  // dragonfly
+    {252, 0.60f, 1.00f, 0.00f, 0.40f},  // locust swarm
+    {253, 0.50f, 1.00f, 0.20f, 0.90f},  // cicada
+    {254, 0.35f, 0.95f, 0.10f, 0.80f},  // paper wasp
+    {255, 0.30f, 0.95f, 0.75f, 1.00f},  // water strider
+    {256, 0.70f, 1.00f, 0.20f, 0.90f},  // termite column
+    {257, 0.60f, 1.00f, 0.00f, 0.40f},  // cochineal bug
+    {258, 0.65f, 1.00f, 0.40f, 1.00f},  // lac bug
+    {259, 0.45f, 0.85f, 0.40f, 0.90f},  // silkworm moth
+    {260, 0.40f, 1.00f, 0.30f, 1.00f},  // giant beetle
+    {261, 0.45f, 1.00f, 0.10f, 0.90f},  // giant ant
+    {262, 0.55f, 1.00f, 0.40f, 1.00f},  // giant mantis
+    {263, 0.65f, 1.00f, 0.50f, 1.00f},  // giant centipede
+    {264, 0.65f, 1.00f, 0.00f, 0.30f},  // giant desert scorpion
+    {265, 0.40f, 1.00f, 0.70f, 1.00f},  // giant dragonfly
 };
 constexpr int SURFACE_BUGS_N = 35;

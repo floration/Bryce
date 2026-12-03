@@ -1624,6 +1624,20 @@
 ]
 },
 {
+"name": "Snapper beak",
+"shape": "jaw",
+"c1": [
+58,
+58,
+42
+],
+"c2": [
+90,
+90,
+64
+]
+},
+{
 "name": "Tortoiseshell",
 "shape": "shell",
 "c1": [
@@ -1649,6 +1663,34 @@
 200,
 176,
 128
+]
+},
+{
+"name": "Water snake skin",
+"shape": "scale",
+"c1": [
+74,
+64,
+48
+],
+"c2": [
+138,
+112,
+80
+]
+},
+{
+"name": "Sea snake venom",
+"shape": "vial",
+"c1": [
+58,
+74,
+106
+],
+"c2": [
+216,
+216,
+192
 ]
 },
 {
@@ -1834,6 +1876,62 @@
 ]
 },
 {
+"name": "Barracuda fang",
+"shape": "tooth",
+"c1": [
+138,
+144,
+152
+],
+"c2": [
+216,
+220,
+224
+]
+},
+{
+"name": "Swordfish bill",
+"shape": "spike",
+"c1": [
+42,
+58,
+90
+],
+"c2": [
+200,
+208,
+224
+]
+},
+{
+"name": "Gar scale",
+"shape": "scale",
+"c1": [
+106,
+106,
+64
+],
+"c2": [
+200,
+192,
+160
+]
+},
+{
+"name": "Lionfish spine",
+"shape": "spike",
+"c1": [
+192,
+74,
+42
+],
+"c2": [
+240,
+224,
+208
+]
+},
+{
 "name": "Shark tooth",
 "shape": "tooth",
 "c1": [
@@ -1862,6 +1960,76 @@
 ]
 },
 {
+"name": "Tiger shark tooth",
+"shape": "tooth",
+"c1": [
+106,
+112,
+96
+],
+"c2": [
+216,
+220,
+208
+]
+},
+{
+"name": "Bull shark jaw",
+"shape": "jaw",
+"c1": [
+138,
+138,
+136
+],
+"c2": [
+232,
+232,
+228
+]
+},
+{
+"name": "Hammerhead cephalofoil",
+"shape": "horn",
+"c1": [
+122,
+128,
+136
+],
+"c2": [
+232,
+236,
+232
+]
+},
+{
+"name": "Mako fin",
+"shape": "wing",
+"c1": [
+58,
+74,
+122
+],
+"c2": [
+240,
+240,
+240
+]
+},
+{
+"name": "Whale shark skin",
+"shape": "scale",
+"c1": [
+58,
+74,
+90
+],
+"c2": [
+232,
+232,
+232
+]
+},
+{
 "name": "Ray barb",
 "shape": "spike",
 "c1": [
@@ -1887,6 +2055,20 @@
 58,
 58,
 24
+]
+},
+{
+"name": "Electric organ",
+"shape": "heart",
+"c1": [
+58,
+58,
+42
+],
+"c2": [
+200,
+112,
+48
 ]
 },
 {
@@ -1943,6 +2125,34 @@
 240,
 224,
 248
+]
+},
+{
+"name": "Box jelly tentacle",
+"shape": "vial",
+"c1": [
+232,
+244,
+252
+],
+"c2": [
+200,
+224,
+240
+]
+},
+{
+"name": "Man o' war float",
+"shape": "sac",
+"c1": [
+138,
+122,
+216
+],
+"c2": [
+192,
+160,
+240
 ]
 },
 {

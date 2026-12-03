@@ -136,6 +136,21 @@ arapaima | Arapaima scale | scale | tool | A huge hard scale; a file or rasp.
 tuna | Tuna belly | heart | food | Fatty belly meat.
 shark | Shark tooth | tooth | tool | A serrated tooth.
 great shark | Great shark jaw | jaw | trophy | A full jaw of serrated teeth.
+tiger shark | Tiger shark tooth | tooth | tool | A cockscomb tooth that saws through turtle shell.
+bull shark | Bull shark jaw | jaw | trophy | A blunt, heavy jaw from the river shark.
+hammerhead | Hammerhead cephalofoil | horn | trophy | The flat hammer of the head, dried hard.
+mako | Mako fin | wing | food | A stiff fin for soup; the fastest shark's.
+whale shark | Whale shark skin | scale | armour | Spotted skin as thick as a board.
+swordfish | Swordfish bill | spike | tool | A long flat bill; a sword in all but name.
+barracuda | Barracuda fang | tooth | tool | A long dagger tooth.
+gar | Gar scale | scale | tool | A diamond enamel scale; an arrowhead.
+lionfish | Lionfish spine | spike | medicine | A venomous fin spine; the venom breaks down when heated.
+electric eel | Electric organ | heart | craft | The eel's living battery; still tingles when touched.
+water snake | Water snake skin | scale | craft | A banded skin for belts and bindings.
+sea snake | Sea snake venom | vial | medicine | Venom stronger than a cobra's.
+snapping turtle | Snapper beak | jaw | tool | A hooked horny beak that shears like snips.
+box jellyfish | Box jelly tentacle | vial | medicine | A stinging tentacle in a jar; antivenom is made from it.
+man o' war | Man o' war float | sac | lure | A blue gas float; fish rise to it.
 ray | Ray barb | spike | tool | A venomous tail barb.
 moray eel | Moray skin | scale | craft | A tough slippery skin.
 octopus | Ink sac | vial | dye | Black ink; writing ink and dye.
