@@ -1,3 +1,15 @@
+v56: seasons you can see
+
+The year (32 world days, about 13 hours of play) now shows in the world. It is drawn only; no blocks change:
+- Deciduous trees follow the local season: green, then red, gold and brown in autumn, bare branches in winter,
+  budding in spring. Conifers, palms and jungle trees stay green. The tropics brown in the dry season instead.
+- Snowy winters (cold places): grass and bare soil show as snow, and the small plants on them are buried.
+- Cold winters freeze still water: lakes and ponds get an ice skin.
+- The season where you stand is shown next to the clock (top right). It differs across the world.
+- Shots: -year T fixes the time of year (0 midwinter, 0.25 spring, 0.5 midsummer, 0.8 autumn).
+
+Playtest: walk into a birch or maple wood and wait, or start a shot run with -year 0.8 to see autumn.
+
 v53: mobs are alive
 
 The 167 animals of the roster (from the biome descriptions) and the 9 cave creatures now spawn, move and act:

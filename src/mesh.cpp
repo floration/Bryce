@@ -31,6 +31,7 @@ struct ChunkDraw {
     // zi[s]: index into zones, or ZONES_NONE (solid) / ZONES_ALL (open throughout).
     int16_t zi[NSEC];
     std::vector<std::array<uint32_t, 24>> zones;
+    int sKey = -1;  // the season it was meshed in (seasonKey)
 };
 static const int16_t ZONES_NONE = -1, ZONES_ALL = -2;
 static const uint32_t ZALL = (1u << 24) - 1;
@@ -232,6 +233,47 @@ static void cubeFaces(int x, int y, int z, int ox, int oy, int oz, BlockId b, in
 static bool g_keepLight = true;
 static bool g_deep = false;  // mesh the caves under this chunk too
 constexpr int DEEP_RING = 12, DEEP_SECS = 3, DEEP_NONE = -1000;
+// ---------------- seasons, drawn only (the stored blocks never change) ----------------
+// Each chunk is meshed in the season at its middle: deciduous leaves turn, fall and bud again (Gen::seasonalLeaf);
+// in a snowy winter the grass is drawn as snow and the small plants on it are buried; still water is drawn frozen.
+float g_yearT = 0.3f;  // the year (app.cpp sets it from the world time)
+static int g_meshLeaf = Gen::LEAF_GREEN;
+static bool g_meshSnow = false, g_meshFrozen = false;
+static int seasonKey(const Chunk& c, int* leaf = nullptr, bool* snow = nullptr, bool* frozen = nullptr) {
+    float h = 0.5f * (c.minGround + c.maxTop);
+    Gen::Season se = W.gen.seasonAt(c.cx * CS + 8.0f, c.cz * CS + 8.0f, h, g_yearT);
+    if (leaf) *leaf = se.leaf;
+    if (snow) *snow = se.snow;
+    if (frozen) *frozen = se.frozen;
+    return se.leaf | (se.snow ? 4 : 0) | (se.frozen ? 8 : 0);
+}
+static inline bool snowyGround(BlockId b) {
+    return b == B_GRASS || b == B_LUSH_GRASS || b == B_SANDY_GRASS || b == B_DRY_GRASS || b == B_DIRT || b == B_PEAT || b == B_MUD;
+}
+static void applySeason(int ox, int oy, int oz) {  // T: the padded grid; ox, oy, oz: its first cell in the world
+    if (g_meshLeaf == Gen::LEAF_GREEN && !g_meshSnow && !g_meshFrozen) return;
+    for (int gy = PH - 1; gy >= 0; gy--)
+        for (int z = 0; z < PW; z++)
+            for (int x = 0; x < PW; x++) {
+                BlockId& b = T[pidx(x, gy, z)];
+                if (isLeavesId(b) || b >= B_COUNT) {
+                    if (b < B_COUNT) {
+                        uint32_t h = (uint32_t)(ox + x) * 73856093u ^ (uint32_t)(oy + gy) * 19349663u ^ (uint32_t)(oz + z) * 83492791u;
+                        b = Gen::seasonalLeaf(b, g_meshLeaf, h);
+                        if (!b) b = B_AIR;
+                    }
+                    continue;
+                }
+                if (gy + 1 >= PH) continue;
+                BlockId up = T[pidx(x, gy + 1, z)];
+                bool open = !solidBlock(up) && !isLiquid(up);
+                if (g_meshSnow && snowyGround(b) && open) {
+                    b = B_SNOW;
+                    if (up != B_AIR) T[pidx(x, gy + 1, z)] = B_AIR;  // (small plants under the snow)
+                } else if (g_meshFrozen && isWaterLike(b) && b != B_HOT_WATER && up == B_AIR) b = B_ICE;
+            }
+}
+
 static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     int ox = c.cx * CS, oz = c.cz * CS, oy = secY0(s) - 1;
     // blocks: this section and a one-block border from the neighbours (above, below and around)
@@ -253,6 +295,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 T[pidx(x + 1, gy, z + 1)] = sc ? sc->get(x - (cxi - 1) * CS, lyy, z - (czi - 1) * CS) : (syi == 0 ? B_BEDROCK : B_AIR);
             }
     }
+    applySeason(ox - 1, oy, oz - 1);
     size_t n = T.size();
     OPQ.resize(n); EMIT.assign(n, 0); SKY.resize(n); BLK.resize(n);
     for (size_t i = 0; i < n; i++) { OPQ[i] = opaqueBlock(T[i]) ? 1 : 0; EMIT[i] = (uint8_t)blockEmit(T[i]); }
@@ -387,6 +430,7 @@ static void buildChunk(Chunk& c) {
     }
     ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
     d.c = &c;
+    d.sKey = seasonKey(c, &g_meshLeaf, &g_meshSnow, &g_meshFrozen);
     d.secs.clear();
     d.zones.clear();
     d.light.clear();
@@ -422,6 +466,14 @@ static uint64_t lastEdits = ~0ull;
 // work a frame. When nothing moved or changed since a pass that found everything built, it does nothing.
 bool meshChunks(float budgetMs) {
     int pcx = fdiv((int)std::floor(PL.pos.x), CS), pcz = fdiv((int)std::floor(PL.pos.z), CS);
+    {  // the season moved on (a 256th of the year, a few minutes of play): re-mesh the chunks it changed
+        static float seasonYT = -1;
+        if (seasonYT < 0 || std::fabs(std::remainder(g_yearT - seasonYT, 1.0f)) > 1.0f / 256) {
+            seasonYT = g_yearT;
+            for (auto& kv : g_draw)
+                if (kv.second.c && kv.second.sKey >= 0 && seasonKey(*kv.second.c) != kv.second.sKey) { kv.second.c->meshDirty = true; lastX = INT32_MIN; }
+        }
+    }
     extern int g_viewChunks;
     int r = g_viewChunks;
     // moving a whole section up or down changes which dug sections are in the view sphere

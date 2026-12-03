@@ -38,6 +38,14 @@ int main(int argc, char** argv) {
             Gen::Landmark m = W.gen.landmark(sp.x + i, sp.z + j);
             if (m.kind > 0) spots.push_back({(float)m.x, (float)m.z});
         }
+    // the nearest of each special site (springs, tar pits, reactor ore, fossils, meteorites, crystals ...): its chunk
+    // and the ring around it
+    for (int k = 0; k < Gen::SITE_COUNT; k++) {
+        int x, y, z;
+        if (!W.gen.findSite(k, sp.x, sp.z, 64000, x, y, z)) continue;
+        for (int dz = -16; dz <= 16; dz += 16)
+            for (int dx = -16; dx <= 16; dx += 16) spots.push_back({(float)(x + dx), (float)(z + dz)});
+    }
     std::vector<long long> cnt(B_COUNT, 0);
     for (size_t k = 0; k < spots.size(); k++) {
         int cx = (int)std::floor(spots[k].first / CS), cz = (int)std::floor(spots[k].second / CS);
@@ -55,7 +63,7 @@ int main(int argc, char** argv) {
     }
     fprintf(stderr, "\n");
     int missing = 0, made = 0;
-    printf("seed %u: %zu chunks (%d random in a %d square, plus each biome's nearest spot and the landmarks)\n", seed, spots.size(), nch, size);
+    printf("seed %u: %zu chunks (%d random in a %d square, plus each biome's nearest spot, the landmarks and the special sites)\n", seed, spots.size(), nch, size);
     for (int b = 0; b < B_COUNT; b++) {
         if (playerMade(b)) continue;
         made++;
