@@ -400,7 +400,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (s.mob < 0) { mobsDisplay(-1, {}, 0); return; }
         float L = 1, H = 1;
         mobKindSize(s.mob, L, H);
-        float dist = 1.6f + 1.9f * std::max(L, H);
+        float dist = 0.6f + 2.1f * std::max(L, H);  // (small creatures close up, big ones farther)
         dv3 eye = shotPos + dv3{0, P_EYE, 0};
         dv3 c = eye + dv3{std::sin(s.yaw) * std::cos(s.pitch) * dist, std::sin(s.pitch) * dist, -std::cos(s.yaw) * std::cos(s.pitch) * dist};
         mobsDisplay(s.mob, c - dv3{0, H * 0.6, 0} - dv3{std::cos(s.yaw) * L * 0.25, 0, std::sin(s.yaw) * L * 0.25}, s.yaw + 2.3f);  // (three-quarter view: side and face)
