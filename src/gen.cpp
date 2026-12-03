@@ -6332,6 +6332,7 @@ void Gen::column(Chunk& c) const {
                             if (r.where == DW_WET && w < g + 1) continue;
                             if (std::abs(g - h) > 3) continue;
                             put(px, g + 1, pz, b, false);
+                            if (b == B_DOUBLE_GRASS) put(px, g + 2, pz, B_DOUBLE_GRASS_TOP, false);
                         }
                         break;
                     }

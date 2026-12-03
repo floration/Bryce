@@ -457,5 +457,314 @@ inline const DetailRow DETAIL_ROWS[] = {
     R(BI_FROST_HOLLOW, DK_PATCH, DW_DRY, 0.04f, B_ICE, 0, 2, 0),              // frozen puddles
     R(BI_FROST_HOLLOW, DK_LOG, DW_DRY, 0.03f, B_SPRUCE_LOG, 0, 5, 0),
     R(BI_FROST_HOLLOW, DK_BOULDER, DW_DRY, 0.02f, 0, 0, 1, 1),
+    // ---------------- temperate ----------------
+    R(BI_MEADOW, DK_BOULDER, DW_DRY, 0.008f, 0, 0, 1, 1),                    // half-sunk lichen boulders
+    R(BI_MEADOW, DK_SCATTER, DW_DRY, 0.40f, B_DOUBLE_GRASS, 0, 6, 4),
+    R(BI_MEADOW, DK_SCATTER, DW_DRY, 0.25f, B_CLOVER, 0, 4, 3),
+    R(BI_MEADOW, DK_SCATTER, DW_DRY, 0.25f, B_BUTTERCUP, 0, 4, 3),
+    R(BI_MEADOW, DK_SCATTER, DW_DRY, 0.20f, B_DAISY, 0, 4, 3),
+    R(BI_MEADOW, DK_SCATTER, DW_DRY, 0.12f, B_YARROW, 0, 3, 3),
+    R(BI_MEADOW, DK_BUMPS, DW_DRY, 0.03f, B_DIRT, 0, 4, 4),                  // molehills
+    R(BI_MEADOW, DK_SCATTER, DW_DRY, 0.06f, B_FIELD_MUSHROOM, 0, 2, 3),
+    R(BI_MEADOW, DK_SCATTER, DW_DRY, 0.02f, B_PUFFBALL, 0, 1, 2),            // giant puffballs
+    R(BI_MEADOW, DK_RING, DW_DRY, 0.004f, B_FIELD_MUSHROOM, 0, 3, 0),
+    R(BI_MEADOW, DK_POOL, DW_DRY, 0.004f, B_WATER, B_RUSHES, 5, 2),
+    R(BI_MEADOW, DK_LOG, DW_DRY, 0.006f, B_MOSSY_LOG, 0, 4, 0),
+    R(BI_FOREST, DK_LOG, DW_DRY, 0.08f, B_MOSSY_LOG, 0, 4, 0),
+    R(BI_FOREST, DK_SCATTER, DW_DRY, 0.30f, B_FERN, 0, 5, 3),                 // bracken and ferns
+    R(BI_FOREST, DK_SCATTER, DW_DRY, 0.15f, B_RASPBERRY, 0, 3, 3),            // bramble tangles
+    R(BI_FOREST, DK_SCATTER, DW_DRY, 0.12f, B_HOLLY, 0, 2, 3),
+    R(BI_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_CHANTERELLE, 0, 2, 3),
+    R(BI_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_FLY_AGARIC, 0, 1, 3),
+    R(BI_FOREST, DK_SCATTER, DW_DRY, 0.08f, B_SHELF_FUNGUS, 0, 2, 3),
+    R(BI_FOREST, DK_BOULDER, DW_DRY, 0.02f, 0, 0, 1, 2),                      // outcrops
+    R(BI_FOREST, DK_SCATTER, DW_DRY, 0.08f, B_WINDFLOWER, 0, 3, 3),           // wood sorrel, violets
+    R(BI_MIXED_FOREST, DK_BOULDER, DW_DRY, 0.04f, 0, B_MOSS, 1, 2),
+    R(BI_MIXED_FOREST, DK_SCATTER, DW_DRY, 0.25f, B_BLUEBERRY, 0, 4, 3),
+    R(BI_MIXED_FOREST, DK_SCATTER, DW_DRY, 0.15f, B_CRANBERRY, 0, 3, 3),
+    R(BI_MIXED_FOREST, DK_SCATTER, DW_DRY, 0.20f, B_FERN, 0, 4, 3),
+    R(BI_MIXED_FOREST, DK_SCATTER, DW_DRY, 0.15f, B_WINDFLOWER, 0, 3, 3),
+    R(BI_MIXED_FOREST, DK_SCATTER, DW_DRY, 0.12f, B_PORCINI, 0, 2, 3),
+    R(BI_MIXED_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_CHANTERELLE, 0, 2, 3),
+    R(BI_MIXED_FOREST, DK_SCATTER, DW_DRY, 0.08f, B_FLY_AGARIC, 0, 1, 3),
+    R(BI_MIXED_FOREST, DK_MOUND, DW_DRY, 0.01f, B_ANT_MOUND, 0, 1, 2),
+    R(BI_MIXED_FOREST, DK_LOG, DW_DRY, 0.06f, B_SPRUCE_LOG, 0, 5, 0),
+    R(BI_MIXED_FOREST, DK_MOUND, DW_DRY, 0.01f, B_DIRT, 0, 2, 3),             // root plates of fallen spruce
+    R(BI_BEECH_FOREST, DK_SCATTER, DW_DRY, 0.08f, B_DEATH_CAP, 0, 2, 3),
+    R(BI_BEECH_FOREST, DK_SCATTER, DW_DRY, 0.06f, B_PORCINI, 0, 1, 3),
+    R(BI_BEECH_FOREST, DK_SCATTER, DW_DRY, 0.05f, B_GHOST_FUNGUS, 0, 1, 3),   // porcelain fungus
+    R(BI_BEECH_FOREST, DK_SCATTER, DW_DRY, 0.03f, B_ORCHID, 0, 1, 2),         // ghost and bird's-nest orchids
+    R(BI_BEECH_FOREST, DK_SCATTER, DW_DRY, 0.05f, B_BLUEBELL, 0, 4, 3),       // at the edges
+    R(BI_BEECH_FOREST, DK_LOG, DW_DRY, 0.02f, B_BEECH_LOG, 0, 8, 0),          // huge fallen beeches
+    R(BI_BEECH_FOREST, DK_MOUND, DW_DRY, 0.02f, B_DIRT, 0, 2, 4),             // with their root plates
+    R(BI_BEECH_FOREST, DK_PATCH, DW_DRY, 0.04f, B_LIMESTONE, 0, 2, 0),
+    R(BI_OAK_SAVANNA, DK_SCATTER, DW_DRY, 0.50f, B_DOUBLE_GRASS, 0, 8, 4),    // big bluestem
+    R(BI_OAK_SAVANNA, DK_SCATTER, DW_DRY, 0.20f, B_LUPINE, 0, 3, 3),
+    R(BI_OAK_SAVANNA, DK_SCATTER, DW_DRY, 0.20f, B_ASTER, 0, 3, 3),           // coneflower, bergamot
+    R(BI_OAK_SAVANNA, DK_SCATTER, DW_DRY, 0.15f, B_SUNFLOWER, 0, 2, 3),       // black-eyed Susan
+    R(BI_OAK_SAVANNA, DK_SCATTER, DW_DRY, 0.10f, B_SHRUB, 0, 3, 3),           // hazel, sumac
+    R(BI_OAK_SAVANNA, DK_PATCH, DW_DRY, 0.02f, B_ASH, 0, 4, 0),               // burned patches
+    R(BI_OAK_SAVANNA, DK_PATCH, DW_DRY, 0.01f, B_SAND, 0, 2, 0),              // wallows
+    R(BI_OAK_SAVANNA, DK_SNAG, DW_DRY, 0.008f, B_LOG, 0, 6, 0),               // dead snag oaks
+    R(BI_OAK_SAVANNA, DK_SCATTER, DW_DRY, 0.04f, B_PUFFBALL, 0, 1, 3),
+    R(BI_MAPLE_FOREST, DK_BOULDER, DW_DRY, 0.06f, 0, B_MOSS, 1, 2),
+    R(BI_MAPLE_FOREST, DK_SCATTER, DW_DRY, 0.25f, B_FERN, 0, 5, 3),
+    R(BI_MAPLE_FOREST, DK_SCATTER, DW_DRY, 0.15f, B_WINDFLOWER, 0, 3, 3),     // trillium, bloodroot
+    R(BI_MAPLE_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_TIGER_LILY, 0, 2, 3),     // trout lilies
+    R(BI_MAPLE_FOREST, DK_SCATTER, DW_DRY, 0.25f, B_MAPLE_SAPLING, 0, 4, 3),  // seedling carpets
+    R(BI_MAPLE_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_OYSTER_MUSHROOM, 0, 2, 3),
+    R(BI_MAPLE_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_SHELF_FUNGUS, 0, 2, 3),   // chicken-of-the-woods, turkey tail
+    R(BI_MAPLE_FOREST, DK_SCATTER, DW_DRY, 0.05f, B_MOREL, 0, 1, 3),
+    R(BI_MAPLE_FOREST, DK_RIDGE, DW_DRY, 0.004f, B_COBBLE, 0, 14, 1),         // old stone walls
+    R(BI_MAPLE_FOREST, DK_SNAG, DW_DRY, 0.01f, B_HOLLOW_LOG, 0, 3, 0),
+    R(BI_OLD_FOREST, DK_MOUND, DW_DRY, 0.08f, B_DIRT, B_MOSS, 2, 4),          // pit-and-mound
+    R(BI_OLD_FOREST, DK_HOLES, DW_DRY, 0.05f, B_MUD, 0, 2, 1),
+    R(BI_OLD_FOREST, DK_LOG, DW_DRY, 0.15f, B_MOSSY_LOG, 0, 12, 0),           // nurse logs
+    R(BI_OLD_FOREST, DK_SNAG, DW_DRY, 0.10f, B_LOG, 0, 14, 0),                // snags with woodpecker holes
+    R(BI_OLD_FOREST, DK_SNAG, DW_DRY, 0.005f, B_HOLLOW_LOG, 0, 5, 0),         // hollow trunks to enter
+    R(BI_OLD_FOREST, DK_SCATTER, DW_DRY, 0.35f, B_FERN, 0, 6, 3),
+    R(BI_OLD_FOREST, DK_SCATTER, DW_DRY, 0.30f, B_SHELF_FUNGUS, 0, 2, 3),
+    R(BI_OLD_FOREST, DK_SCATTER, DW_DRY, 0.15f, B_OYSTER_MUSHROOM, 0, 2, 3),
+    R(BI_OLD_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_HOLLY, 0, 2, 3),
+    R(BI_OLD_FOREST, DK_BUMPS, DW_DRY, 0.20f, B_MOSS, 0, 5, 3),
+    R(BI_BLUEBELL_WOOD, DK_SCATTER, DW_DRY, 0.95f, B_BLUEBELL, 0, 24, 5),     // the carpet: 50-80% of the floor
+    R(BI_BLUEBELL_WOOD, DK_SCATTER, DW_DRY, 0.60f, B_BLUEBELL, 0, 16, 3),
+    R(BI_BLUEBELL_WOOD, DK_SCATTER, DW_DRY, 0.20f, B_WINDFLOWER, 0, 4, 3),    // wood anemone, wild garlic
+    R(BI_BLUEBELL_WOOD, DK_SCATTER, DW_DRY, 0.15f, B_PRIMROSE, 0, 3, 3),
+    R(BI_BLUEBELL_WOOD, DK_SCATTER, DW_DRY, 0.08f, B_FERN, 0, 3, 3),
+    R(BI_BLUEBELL_WOOD, DK_RIDGE, DW_DRY, 0.006f, B_DIRT, 0, 14, 1),          // old boundary banks
+    R(BI_BLUEBELL_WOOD, DK_BURROW, DW_DRY, 0.01f, B_LOAM, 0, 2, 0),           // badger setts
+    R(BI_BLUEBELL_WOOD, DK_SCATTER, DW_DRY, 0.06f, B_PORCINI, 0, 1, 3),
+    R(BI_FLOWER_MEADOW, DK_SCATTER, DW_DRY, 0.30f, B_POPPY, 0, 20, 5),        // one-colour patches 5-15 across
+    R(BI_FLOWER_MEADOW, DK_SCATTER, DW_DRY, 0.30f, B_CORNFLOWER, 0, 20, 5),
+    R(BI_FLOWER_MEADOW, DK_SCATTER, DW_DRY, 0.30f, B_DAISY, 0, 20, 5),
+    R(BI_FLOWER_MEADOW, DK_SCATTER, DW_DRY, 0.25f, B_ASTER, 0, 16, 5),        // knapweed, scabious
+    R(BI_FLOWER_MEADOW, DK_SCATTER, DW_DRY, 0.25f, B_BUTTERCUP, 0, 16, 5),    // trefoil, cowslips
+    R(BI_FLOWER_MEADOW, DK_SCATTER, DW_DRY, 0.20f, B_CLOVER, 0, 12, 4),
+    R(BI_FLOWER_MEADOW, DK_SCATTER, DW_DRY, 0.02f, B_ORCHID, 0, 1, 2),
+    R(BI_FLOWER_MEADOW, DK_BUMPS, DW_DRY, 0.25f, B_ANT_MOUND, 0, 2, 4),       // yellow meadow ant hills
+    R(BI_FLOWER_MEADOW, DK_STONE, DW_DRY, 0.01f, B_BUMBLEBEE_NEST, 0, 1, 0),
+    R(BI_TALLGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.95f, B_DOUBLE_GRASS, 0, 30, 5), // tall grass on ~90% of the ground
+    R(BI_TALLGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.80f, B_DOUBLE_GRASS, 0, 20, 3),
+    R(BI_TALLGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.30f, B_SUNFLOWER, 0, 3, 4),  // compass plants, wild sunflowers
+    R(BI_TALLGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.30f, B_ASTER, 0, 4, 4),      // coneflower, blazing star
+    R(BI_TALLGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.15f, B_LUPINE, 0, 3, 3),     // wild indigo
+    R(BI_TALLGRASS_PRAIRIE, DK_PATCH, DW_DRY, 0.012f, B_DIRT, 0, 3, 0),        // bison wallows
+    R(BI_TALLGRASS_PRAIRIE, DK_PATCH, DW_DRY, 0.004f, B_ASH, 0, 7, 0),         // burned patches
+    R(BI_TALLGRASS_PRAIRIE, DK_POOL, DW_DRY, 0.004f, B_WATER, B_SEDGE, 7, 1),  // prairie potholes
+    R(BI_TALLGRASS_PRAIRIE, DK_BOULDER, DW_DRY, 0.002f, B_GRANITE, 0, 1, 1),   // rubbing stones
+    R(BI_SHORTGRASS_PRAIRIE, DK_BURROW, DW_DRY, 0.12f, B_DIRT, 0, 3, 0),       // prairie dog towns
+    R(BI_SHORTGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.10f, B_CACTUS, 0, 2, 3),    // prickly pear
+    R(BI_SHORTGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.08f, B_ALOE, 0, 1, 3),      // soapweed yucca
+    R(BI_SHORTGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.20f, B_SAGEBRUSH, 0, 3, 3), // sand sage, rabbitbrush
+    R(BI_SHORTGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.12f, B_CALIFORNIA_POPPY, 0, 2, 3), // globemallow, zinnia
+    R(BI_SHORTGRASS_PRAIRIE, DK_STONE, DW_DRY, 0.006f, B_BONES, 0, 1, 0),      // bison skulls
+    R(BI_SHORTGRASS_PRAIRIE, DK_PATCH, DW_DRY, 0.02f, B_CALCITE, 0, 2, 0),     // caliche
+    R(BI_SHORTGRASS_PRAIRIE, DK_POOL, DW_DRY, 0.003f, B_WATER, 0, 10, 1),      // playa lakes
+    R(BI_SHORTGRASS_PRAIRIE, DK_SCATTER, DW_DRY, 0.04f, B_DEAD_BUSH, 0, 1, 3), // tumbleweeds
+    R(BI_HEATH, DK_SCATTER, DW_DRY, 0.70f, B_HEATHER, 0, 14, 4),
+    R(BI_HEATH, DK_SCATTER, DW_DRY, 0.08f, B_GORSE, 0, 10, 3),                 // gorse clumps 3-8 wide
+    R(BI_HEATH, DK_SCATTER, DW_DRY, 0.06f, B_BROOM, 0, 6, 3),
+    R(BI_HEATH, DK_SCATTER, DW_DRY, 0.15f, B_FERN, 0, 4, 3),
+    R(BI_HEATH, DK_SCATTER, DW_DRY, 0.10f, B_BLUEBERRY, 0, 3, 3),
+    R(BI_HEATH, DK_PATCH, DW_DRY, 0.015f, B_SAND, 0, 3, 0),                    // sand pits
+    R(BI_HEATH, DK_POOL, DW_DRY, 0.006f, B_MUDDY_WATER, B_COTTON_GRASS, 5, 1),
+    R(BI_HEATH, DK_PATCH, DW_DRY, 0.015f, B_ASH, 0, 3, 0),                     // burned strips
+    R(BI_HEATH, DK_MOUND, DW_DRY, 0.002f, B_DIRT, B_GRASS, 6, 2),              // round barrows
+    R(BI_HEATH, DK_CAIRN, DW_DRY, 0.003f, B_COBBLE, 0, 3, 0),
+    R(BI_HEATH, DK_SCATTER, DW_DRY, 0.004f, B_FLINT_PEBBLES, 0, 2, 2),         // arrowheads in the sand
+    R(BI_CHALK_DOWNS, DK_PATCH, DW_DRY, 0.04f, B_CALCITE, 0, 2, 0),            // chalk where the turf breaks
+    R(BI_CHALK_DOWNS, DK_SCATTER, DW_DRY, 0.30f, B_CLOVER, 0, 4, 3),           // thyme, vetch
+    R(BI_CHALK_DOWNS, DK_SCATTER, DW_DRY, 0.20f, B_BLUEBELL, 0, 3, 3),         // harebells, bellflowers
+    R(BI_CHALK_DOWNS, DK_SCATTER, DW_DRY, 0.20f, B_BUTTERCUP, 0, 3, 3),        // rock rose
+    R(BI_CHALK_DOWNS, DK_SCATTER, DW_DRY, 0.04f, B_ORCHID, 0, 1, 2),
+    R(BI_CHALK_DOWNS, DK_SCATTER, DW_DRY, 0.08f, B_FIELD_MUSHROOM, 0, 2, 3),   // waxcaps
+    R(BI_CHALK_DOWNS, DK_PILE, DW_DRY, 0.008f, B_FLINT_PEBBLES, 0, 5, 0),      // flint piles
+    R(BI_CHALK_DOWNS, DK_POOL, DW_DRY, 0.003f, B_WATER, 0, 4, 1),              // dew ponds
+    R(BI_CHALK_DOWNS, DK_MOUND, DW_DRY, 0.002f, B_DIRT, B_GRASS, 6, 3),        // long barrows
+    R(BI_CHALK_DOWNS, DK_BURROW, DW_DRY, 0.02f, B_CALCITE, 0, 3, 0),           // rabbit warrens
+    R(BI_CHALK_DOWNS, DK_SCATTER, DW_DRY, 0.06f, B_HAWTHORN, 0, 2, 3),
+    R(BI_LIMESTONE_PAVEMENT, DK_PATCH, DW_DRY, 0.50f, B_LIMESTONE, 0, 4, 0),   // clints
+    R(BI_LIMESTONE_PAVEMENT, DK_SLOT, DW_DRY, 0.35f, B_LIMESTONE, 0, 3, 8),    // grykes
+    R(BI_LIMESTONE_PAVEMENT, DK_SCATTER, DW_DRY, 0.15f, B_FERN, 0, 3, 3),      // hart's-tongue
+    R(BI_LIMESTONE_PAVEMENT, DK_SCATTER, DW_DRY, 0.10f, B_HAWTHORN, 0, 1, 3),  // contorted bushes in grykes
+    R(BI_LIMESTONE_PAVEMENT, DK_SCATTER, DW_DRY, 0.06f, B_ORCHID, 0, 1, 3),
+    R(BI_LIMESTONE_PAVEMENT, DK_SCATTER, DW_DRY, 0.15f, B_LICHEN, 0, 3, 3),
+    R(BI_LIMESTONE_PAVEMENT, DK_TABLE, DW_DRY, 0.005f, B_GRANITE, B_LIMESTONE, 1, 0), // perched erratics
+    R(BI_LIMESTONE_PAVEMENT, DK_CRATER, DW_DRY, 0.008f, B_LIMESTONE, 0, 3, 3), // shake holes
+    R(BI_LIMESTONE_PAVEMENT, DK_RIDGE, DW_DRY, 0.004f, B_COBBLE, 0, 14, 1),
+    R(BI_HEDGEROW, DK_SCATTER, DW_DRY, 0.25f, B_BUTTERCUP, 0, 4, 3),
+    R(BI_HEDGEROW, DK_SCATTER, DW_DRY, 0.20f, B_CLOVER, 0, 4, 3),
+    R(BI_HEDGEROW, DK_SCATTER, DW_DRY, 0.12f, B_FOXGLOVE, 0, 2, 3),
+    R(BI_HEDGEROW, DK_SCATTER, DW_DRY, 0.10f, B_YARROW, 0, 3, 3),              // cow parsley, hogweed
+    R(BI_HEDGEROW, DK_SCATTER, DW_DRY, 0.06f, B_FIELD_MUSHROOM, 0, 2, 3),
+    R(BI_HEDGEROW, DK_SCATTER, DW_DRY, 0.04f, B_INKCAP, 0, 2, 3),
+    R(BI_HEDGEROW, DK_POOL, DW_DRY, 0.004f, B_WATER, B_RUSHES, 4, 1),          // field-corner ponds
+    R(BI_TEMPERATE_RAINFOREST, DK_LOG, DW_DRY, 0.20f, B_MOSSY_LOG, 0, 14, 0),  // nurse logs 15-30 long
+    R(BI_TEMPERATE_RAINFOREST, DK_SCATTER, DW_DRY, 0.70f, B_FERN, 0, 10, 4),
+    R(BI_TEMPERATE_RAINFOREST, DK_BUMPS, DW_DRY, 0.40f, B_MOSS, 0, 6, 3),      // moss on 80-90% of surfaces
+    R(BI_TEMPERATE_RAINFOREST, DK_BOULDER, DW_DRY, 0.04f, B_BASALT, B_MOSS, 1, 2),
+    R(BI_TEMPERATE_RAINFOREST, DK_SCATTER, DW_DRY, 0.20f, B_BLUEBERRY, 0, 4, 3), // salal, huckleberry
+    R(BI_TEMPERATE_RAINFOREST, DK_SCATTER, DW_DRY, 0.10f, B_HAWTHORN, 0, 6, 3),  // devil's club thickets
+    R(BI_TEMPERATE_RAINFOREST, DK_SCATTER, DW_DRY, 0.20f, B_CHANTERELLE, 0, 2, 3),
+    R(BI_TEMPERATE_RAINFOREST, DK_SCATTER, DW_DRY, 0.15f, B_PORCINI, 0, 2, 3),
+    R(BI_TEMPERATE_RAINFOREST, DK_SCATTER, DW_DRY, 0.15f, B_SHELF_FUNGUS, 0, 2, 3),
+    R(BI_FERN_GULLY, DK_SCATTER, DW_DRY, 0.70f, B_FERN, 0, 10, 4),
+    R(BI_FERN_GULLY, DK_SCATTER, DW_DRY, 0.25f, B_TREE_FERN_SAPLING, 0, 3, 3),
+    R(BI_FERN_GULLY, DK_BUMPS, DW_DRY, 0.30f, B_MOSS, 0, 6, 3),
+    R(BI_FERN_GULLY, DK_SCATTER, DW_DRY, 0.15f, B_GHOST_FUNGUS, 0, 2, 3),      // glowing at night
+    R(BI_FERN_GULLY, DK_HANG, DW_DRY, 0.15f, B_GLOW_LICHEN, 0, 0, 0),          // glow-worm grottos under overhangs
+    R(BI_FERN_GULLY, DK_LOG, DW_DRY, 0.05f, B_MOSSY_LOG, 0, 6, 0),             // log bridges
+    R(BI_FERN_GULLY, DK_SCATTER, DW_DRY, 0.10f, B_SHELF_FUNGUS, 0, 2, 3),
+    R(BI_MUSHROOM, DK_SCATTER, DW_DRY, 0.80f, B_FLY_AGARIC, 0, 6, 4),          // a mushroom on one block in five
+    R(BI_MUSHROOM, DK_SCATTER, DW_DRY, 0.60f, B_PORCINI, 0, 5, 4),
+    R(BI_MUSHROOM, DK_SCATTER, DW_DRY, 0.50f, B_CHANTERELLE, 0, 5, 4),
+    R(BI_MUSHROOM, DK_SCATTER, DW_DRY, 0.40f, B_INKCAP, 0, 4, 3),
+    R(BI_MUSHROOM, DK_SCATTER, DW_DRY, 0.30f, B_BLUE_GLOWCAP, 0, 3, 3),        // glowing caps
+    R(BI_MUSHROOM, DK_SCATTER, DW_DRY, 0.30f, B_SHELF_FUNGUS, 0, 4, 3),
+    R(BI_MUSHROOM, DK_SCATTER, DW_DRY, 0.05f, B_PUFFBALL, 0, 1, 3),            // giant puffballs
+    R(BI_MUSHROOM, DK_LOG, DW_DRY, 0.12f, B_MOSSY_LOG, 0, 5, 0),               // logs covered in fungi
+    R(BI_MUSHROOM, DK_SNAG, DW_DRY, 0.10f, B_LOG, 0, 6, 0),                    // a third of the trees dead
+    R(BI_MUSHROOM, DK_RING, DW_DRY, 0.01f, B_FIELD_MUSHROOM, 0, 4, 0),
+    R(BI_MUSHROOM, DK_PATCH, DW_DRY, 0.06f, B_MYCELIUM, 0, 3, 0),
+    R(BI_FAIRY_MEADOW, DK_RING, DW_DRY, 0.15f, B_FIELD_MUSHROOM, 0, 4, 0),     // 3-6 rings per 100x100
+    R(BI_FAIRY_MEADOW, DK_RING, DW_DRY, 0.08f, B_BUTTON_MUSHROOM, 0, 6, 0),
+    R(BI_FAIRY_MEADOW, DK_RING, DW_DRY, 0.015f, B_FLY_AGARIC, 0, 3, 0),        // toadstool rings
+    R(BI_FAIRY_MEADOW, DK_SCATTER, DW_DRY, 0.30f, B_CLOVER, 0, 4, 3),
+    R(BI_FAIRY_MEADOW, DK_SCATTER, DW_DRY, 0.30f, B_DAISY, 0, 4, 3),
+    R(BI_FAIRY_MEADOW, DK_SCATTER, DW_DRY, 0.20f, B_BUTTERCUP, 0, 4, 3),
+    R(BI_FAIRY_MEADOW, DK_SCATTER, DW_DRY, 0.10f, B_FOXGLOVE, 0, 2, 3),
+    R(BI_FAIRY_MEADOW, DK_SCATTER, DW_DRY, 0.10f, B_BLUEBELL, 0, 2, 3),        // harebells
+    R(BI_FAIRY_MEADOW, DK_SCATTER, DW_DRY, 0.05f, B_HAWTHORN, 0, 1, 2),
+    R(BI_FAIRY_MEADOW, DK_RING, DW_DRY, 0.002f, B_STONE, 0, 7, 0),             // stone circles
+    R(BI_FAIRY_MEADOW, DK_STONE, DW_DRY, 0.003f, B_STONE, 0, 3, 0),            // standing stones
+    R(BI_FOOTHILLS, DK_PILE, DW_DRY, 0.03f, 0, 0, 6, 0),                       // rock piles
+    R(BI_FOOTHILLS, DK_BOULDER, DW_DRY, 0.04f, 0, 0, 1, 2),
+    R(BI_FOOTHILLS, DK_PATCH, DW_DRY, 0.03f, B_SCREE, 0, 3, 0),
+    R(BI_FOOTHILLS, DK_SCATTER, DW_DRY, 0.30f, B_BUNCHGRASS, 0, 5, 3),
+    R(BI_FOOTHILLS, DK_SCATTER, DW_DRY, 0.15f, B_LUPINE, 0, 3, 3),
+    R(BI_FOOTHILLS, DK_SCATTER, DW_DRY, 0.12f, B_SUNFLOWER, 0, 2, 3),         // balsamroot
+    R(BI_FOOTHILLS, DK_SCATTER, DW_DRY, 0.10f, B_YARROW, 0, 3, 3),
+    R(BI_FOOTHILLS, DK_LOG, DW_DRY, 0.02f, B_PINE_LOG, 0, 5, 0),
+    R(BI_FOOTHILLS, DK_SCATTER, DW_DRY, 0.03f, B_MOREL, 0, 1, 3),
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_TOR, DW_DRY, 0.006f, B_GRANITE, 0, 6, 0), // tors through the canopy
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_BOULDER, DW_DRY, 0.08f, B_GRANITE, B_MOSS, 1, 1),
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_SCATTER, DW_DRY, 0.30f, B_BLUEBERRY, 0, 5, 3),
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_SCATTER, DW_DRY, 0.20f, B_FERN, 0, 4, 3),
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_SCATTER, DW_DRY, 0.12f, B_PORCINI, 0, 2, 3),
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_SCATTER, DW_DRY, 0.08f, B_FLY_AGARIC, 0, 1, 3),
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_LOG, DW_DRY, 0.06f, B_SPRUCE_LOG, 0, 6, 0), // windthrow
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_MOUND, DW_DRY, 0.02f, B_DIRT, 0, 2, 3),
+    R(BI_TEMPERATE_HIGHLAND_FOREST, DK_POOL, DW_DRY, 0.003f, B_WATER, B_COTTON_GRASS, 8, 2), // tarns
+    R(BI_RIVER_FLOODPLAIN, DK_SCATTER, DW_DRY, 0.40f, B_DOUBLE_GRASS, 0, 6, 4),
+    R(BI_RIVER_FLOODPLAIN, DK_SCATTER, DW_DRY, 0.20f, B_SEDGE, 0, 4, 3),
+    R(BI_RIVER_FLOODPLAIN, DK_SCATTER, DW_DRY, 0.15f, B_IRIS, 0, 3, 3),        // yellow flag, loosestrife
+    R(BI_RIVER_FLOODPLAIN, DK_SCATTER, DW_DRY, 0.12f, B_MARSH_MARIGOLD, 0, 3, 3),
+    R(BI_RIVER_FLOODPLAIN, DK_SCATTER, DW_DRY, 0.15f, B_DWARF_WILLOW, 0, 4, 3), // willow scrub on bars
+    R(BI_RIVER_FLOODPLAIN, DK_PILE, DW_DRY, 0.02f, B_DRIFTWOOD, 0, 6, 0),
+    R(BI_RIVER_FLOODPLAIN, DK_PATCH, DW_DRY, 0.03f, B_MUD, 0, 3, 0),           // mudflats
+    R(BI_RIVER_FLOODPLAIN, DK_SCATTER, DW_DRY, 0.06f, B_INKCAP, 0, 2, 3),
+    R(BI_RIVER_FLOODPLAIN, DK_POOL, DW_DRY, 0.006f, B_WATER, B_REEDS, 6, 2),   // flood pools
+    R(BI_RIPARIAN_WOODLAND, DK_SCATTER, DW_DRY, 0.25f, B_RUSHES, 0, 4, 3),     // horsetail, butterbur
+    R(BI_RIPARIAN_WOODLAND, DK_SCATTER, DW_DRY, 0.20f, B_FERN, 0, 3, 3),
+    R(BI_RIPARIAN_WOODLAND, DK_SCATTER, DW_DRY, 0.15f, B_WILD_GRAPES, 0, 2, 3),
+    R(BI_RIPARIAN_WOODLAND, DK_SCATTER, DW_DRY, 0.15f, B_OYSTER_MUSHROOM, 0, 2, 3),
+    R(BI_RIPARIAN_WOODLAND, DK_LOG, DW_DRY, 0.06f, B_LOG, 0, 5, 0),
+    R(BI_RIPARIAN_WOODLAND, DK_SNAG, DW_WET, 0.03f, B_LOG, 0, 2, 0),           // snags in the water
+    R(BI_WILD_ORCHARD, DK_SCATTER, DW_DRY, 0.30f, B_DOUBLE_GRASS, 0, 5, 3),
+    R(BI_WILD_ORCHARD, DK_SCATTER, DW_DRY, 0.20f, B_BUTTERCUP, 0, 3, 3),       // cowslips
+    R(BI_WILD_ORCHARD, DK_SCATTER, DW_DRY, 0.20f, B_DAISY, 0, 3, 3),
+    R(BI_WILD_ORCHARD, DK_SCATTER, DW_DRY, 0.25f, B_RASPBERRY, 0, 4, 3),       // brambles, canes
+    R(BI_WILD_ORCHARD, DK_SCATTER, DW_DRY, 0.15f, B_BERRY_BUSH, 0, 3, 3),      // elder, gooseberry, strawberries
+    R(BI_WILD_ORCHARD, DK_SCATTER, DW_DRY, 0.10f, B_APPLE_SAPLING, 0, 2, 3),
+    R(BI_WILD_ORCHARD, DK_SCATTER, DW_DRY, 0.06f, B_FIELD_MUSHROOM, 0, 2, 3),
+    R(BI_WILD_ORCHARD, DK_PATCH, DW_DRY, 0.02f, B_DIRT, 0, 2, 0),              // rooted up by boar
+    R(BI_WILD_ORCHARD, DK_RIDGE, DW_DRY, 0.004f, B_COBBLE, 0, 10, 1),          // tumbled walls
+    R(BI_LOESS_HILLS, DK_SCATTER, DW_DRY, 0.40f, B_BUNCHGRASS, 0, 6, 3),       // bluestem, grama
+    R(BI_LOESS_HILLS, DK_SCATTER, DW_DRY, 0.10f, B_ALOE, 0, 1, 3),             // yucca
+    R(BI_LOESS_HILLS, DK_SCATTER, DW_DRY, 0.12f, B_WINDFLOWER, 0, 3, 3),       // pasque flowers
+    R(BI_LOESS_HILLS, DK_SCATTER, DW_DRY, 0.04f, B_MOREL, 0, 1, 3),
+    R(BI_LOESS_HILLS, DK_BURROW, DW_DRY, 0.03f, B_SILT, 0, 4, 0),              // burrows in the silt cliffs
+    R(BI_BADLANDS, DK_TABLE, DW_DRY, 0.03f, B_SANDSTONE, B_CLAY, 4, 0),        // hoodoos with caprocks
+    R(BI_BADLANDS, DK_SPIRE, DW_DRY, 0.03f, B_CLAY, 0, 3, 10),                 // pinnacles
+    R(BI_BADLANDS, DK_STONE, DW_DRY, 0.004f, B_FOSSIL, 0, 1, 0),               // fossil bones weathering out
+    R(BI_BADLANDS, DK_STONE, DW_DRY, 0.004f, B_PETRIFIED_WOOD, 0, 1, 0),
+    R(BI_BADLANDS, DK_SCATTER, DW_DRY, 0.10f, B_SAGEBRUSH, 0, 2, 3),
+    R(BI_BADLANDS, DK_SCATTER, DW_DRY, 0.05f, B_CACTUS, 0, 1, 3),
+    R(BI_BADLANDS, DK_PATCH, DW_DRY, 0.03f, B_CLAY, 0, 3, 0),                  // mud-cracked floors
+    R(BI_COPPICE_WOOD, DK_SCATTER, DW_DRY, 0.35f, B_HAZEL_SAPLING, 0, 6, 3),   // multi-stem stools
+    R(BI_COPPICE_WOOD, DK_SCATTER, DW_DRY, 0.30f, B_BLUEBELL, 0, 6, 4),        // flowers in cut coupes
+    R(BI_COPPICE_WOOD, DK_SCATTER, DW_DRY, 0.20f, B_PRIMROSE, 0, 4, 3),
+    R(BI_COPPICE_WOOD, DK_SCATTER, DW_DRY, 0.15f, B_FOXGLOVE, 0, 3, 3),
+    R(BI_COPPICE_WOOD, DK_SCATTER, DW_DRY, 0.05f, B_ORCHID, 0, 1, 3),
+    R(BI_COPPICE_WOOD, DK_PATCH, DW_DRY, 0.006f, B_ASH, 0, 3, 0),              // charcoal hearths
+    R(BI_COPPICE_WOOD, DK_PILE, DW_DRY, 0.01f, B_FALLEN_STICKS, 0, 6, 0),      // stacked poles
+    R(BI_COPPICE_WOOD, DK_RIDGE, DW_DRY, 0.006f, B_DIRT, 0, 14, 1),            // wood banks
+    R(BI_COPPICE_WOOD, DK_SCATTER, DW_DRY, 0.10f, B_SHELF_FUNGUS, 0, 2, 3),
+    R(BI_WET_MEADOW, DK_BUMPS, DW_DRY, 0.40f, B_TUSSOCK, 0, 8, 3),             // tussocks
+    R(BI_WET_MEADOW, DK_POOL, DW_DRY, 0.12f, B_WATER, B_IRIS, 3, 1),           // pools every 20-40
+    R(BI_WET_MEADOW, DK_SCATTER, DW_DRY, 0.40f, B_RUSHES, 0, 6, 3),
+    R(BI_WET_MEADOW, DK_SCATTER, DW_DRY, 0.30f, B_YARROW, 0, 8, 4),            // meadowsweet stands
+    R(BI_WET_MEADOW, DK_SCATTER, DW_DRY, 0.20f, B_MARSH_MARIGOLD, 0, 4, 3),
+    R(BI_WET_MEADOW, DK_SCATTER, DW_DRY, 0.15f, B_FIREWEED, 0, 3, 3),          // loosestrife, ragged robin
+    R(BI_WET_MEADOW, DK_SCATTER, DW_DRY, 0.03f, B_ORCHID, 0, 1, 3),            // marsh orchids
+    R(BI_WET_MEADOW, DK_PATCH, DW_DRY, 0.03f, B_MUD, 0, 2, 0),
+    R(BI_FEN, DK_BUMPS, DW_DRY, 0.50f, B_PEAT, 0, 8, 3),                       // sedge tussocks
+    R(BI_FEN, DK_SCATTER, DW_DRY, 0.60f, B_SEDGE, 0, 10, 4),
+    R(BI_FEN, DK_SCATTER, DW_DRY, 0.40f, B_REEDS, 0, 8, 4),
+    R(BI_FEN, DK_SCATTER, DW_DRY, 0.05f, B_ORCHID, 0, 1, 3),                   // fen orchids, helleborines
+    R(BI_FEN, DK_POOL, DW_DRY, 0.06f, B_WATER, B_SEDGE, 3, 1),                 // peat cuttings and pools
+    R(BI_FEN, DK_SLOT, DW_DRY, 0.004f, B_WATER, 0, 2, 40),                     // straight dykes
+    R(BI_MARSH, DK_SCATTER, DW_ANY, 0.70f, B_REEDS, 0, 16, 5),                 // cattail stands
+    R(BI_MARSH, DK_SCATTER, DW_WET, 0.30f, B_LILY_PAD, 0, 6, 4),
+    R(BI_MARSH, DK_MOUND, DW_WET, 0.03f, B_REEDS, 0, 1, 2),                    // muskrat lodges (heaped stems)
+    R(BI_MARSH, DK_SCATTER, DW_DRY, 0.15f, B_MARSH_MARIGOLD, 0, 3, 3),
+    R(BI_MARSH, DK_SCATTER, DW_DRY, 0.15f, B_FIREWEED, 0, 3, 3),               // loosestrife
+    R(BI_MARSH, DK_STONE, DW_DRY, 0.01f, B_BIRD_NEST, 0, 1, 0),
+    R(BI_TEMPERATE_SWAMP, DK_LOG, DW_ANY, 0.10f, B_MOSSY_LOG, 0, 6, 0),        // logs as walkways
+    R(BI_TEMPERATE_SWAMP, DK_MOUND, DW_DRY, 0.10f, B_MUD, B_MOSS, 2, 1),       // hummocks round the bases
+    R(BI_TEMPERATE_SWAMP, DK_SCATTER, DW_DRY, 0.30f, B_FERN, 0, 5, 3),         // cinnamon and royal ferns
+    R(BI_TEMPERATE_SWAMP, DK_SCATTER, DW_DRY, 0.20f, B_MARSH_MARIGOLD, 0, 6, 3), // skunk cabbage patches
+    R(BI_TEMPERATE_SWAMP, DK_SCATTER, DW_WET, 0.30f, B_LILY_PAD, 0, 5, 3),
+    R(BI_TEMPERATE_SWAMP, DK_SNAG, DW_ANY, 0.03f, B_LOG, 0, 8, 0),             // snags with heron nests
+    R(BI_TEMPERATE_SWAMP, DK_SCATTER, DW_DRY, 0.10f, B_SHELF_FUNGUS, 0, 2, 3),
+    R(BI_TEMPERATE_SWAMP, DK_SCATTER, DW_DRY, 0.10f, B_BLUEBERRY, 0, 3, 3),    // highbush blueberry
+    R(BI_REED_BED, DK_SCATTER, DW_ANY, 0.95f, B_REEDS, 0, 30, 5),              // reeds on 80-90% of blocks
+    R(BI_REED_BED, DK_SCATTER, DW_ANY, 0.80f, B_REEDS, 0, 20, 3),
+    R(BI_REED_BED, DK_SCATTER, DW_ANY, 0.20f, B_IRIS, 0, 3, 3),
+    R(BI_REED_BED, DK_SCATTER, DW_WET, 0.10f, B_DUCKWEED, 0, 4, 3),
+    R(BI_REED_BED, DK_STONE, DW_DRY, 0.01f, B_BIRD_NEST, 0, 1, 0),
+    R(BI_TEMPERATE_CLIFFS, DK_SCATTER, DW_DRY, 0.30f, B_PRIMROSE, 0, 5, 3),     // thrift, sea campion
+    R(BI_TEMPERATE_CLIFFS, DK_SCATTER, DW_DRY, 0.15f, B_GORSE, 0, 3, 3),
+    R(BI_TEMPERATE_CLIFFS, DK_SCATTER, DW_DRY, 0.10f, B_BLUEBELL, 0, 3, 3),     // spring squill
+    R(BI_TEMPERATE_CLIFFS, DK_BURROW, DW_DRY, 0.05f, 0, 0, 3, 0),               // puffin burrows
+    R(BI_TEMPERATE_CLIFFS, DK_STONE, DW_DRY, 0.01f, B_BIRD_NEST, 0, 1, 0),
+    R(BI_TEMPERATE_CLIFFS, DK_SCATTER, DW_WET, 0.15f, B_ANEMONE, 0, 3, 3),      // rock pools
+    R(BI_TEMPERATE_CLIFFS, DK_PILE, DW_DRY, 0.004f, B_PLANKS, 0, 4, 0),         // shipwreck debris
+    R(BI_SALT_MARSH, DK_PATCH, DW_DRY, 0.08f, B_SALT, 0, 4, 0),                 // salt pans
+    R(BI_SALT_MARSH, DK_POOL, DW_DRY, 0.05f, B_BRACKISH_WATER, 0, 3, 1),
+    R(BI_SALT_MARSH, DK_SLOT, DW_DRY, 0.05f, B_MUD, 0, 3, 16),                  // tidal creeks (dry until the tide)
+    R(BI_SALT_MARSH, DK_SCATTER, DW_DRY, 0.50f, B_MARRAM, 0, 8, 4),             // cordgrass
+    R(BI_SALT_MARSH, DK_SCATTER, DW_DRY, 0.30f, B_LAVENDER, 0, 6, 4),           // sea lavender
+    R(BI_SALT_MARSH, DK_SCATTER, DW_DRY, 0.20f, B_SALTBUSH, 0, 4, 3),           // sea purslane
+    R(BI_SALT_MARSH, DK_SCATTER, DW_DRY, 0.15f, B_ASTER, 0, 3, 3),              // sea aster
+    R(BI_SALT_MARSH, DK_SCATTER, DW_DRY, 0.06f, B_DRIFTWOOD, 0, 2, 3),          // the wrack line
+    R(BI_SALT_MARSH, DK_SCATTER, DW_DRY, 0.06f, B_SHELLS, 0, 3, 3),
+    R(BI_COASTAL_DUNES, DK_SCATTER, DW_DRY, 0.60f, B_MARRAM, 0, 10, 4),
+    R(BI_COASTAL_DUNES, DK_SCATTER, DW_DRY, 0.10f, B_SHRUB, 0, 5, 3),           // sea buckthorn thickets
+    R(BI_COASTAL_DUNES, DK_SCATTER, DW_DRY, 0.15f, B_LICHEN, 0, 4, 3),          // grey dunes
+    R(BI_COASTAL_DUNES, DK_SCATTER, DW_DRY, 0.10f, B_BUTTERCUP, 0, 3, 3),       // trefoil, ragwort
+    R(BI_COASTAL_DUNES, DK_SCATTER, DW_DRY, 0.06f, B_DRIFTWOOD, 0, 2, 3),
+    R(BI_COASTAL_DUNES, DK_SCATTER, DW_DRY, 0.08f, B_SHELLS, 0, 3, 3),
+    R(BI_COASTAL_DUNES, DK_CRATER, DW_DRY, 0.01f, B_SAND, 0, 5, 2),             // blowouts
+    R(BI_MACHAIR, DK_SCATTER, DW_DRY, 0.60f, B_CLOVER, 0, 8, 4),                // a flower on every 2-3 blocks
+    R(BI_MACHAIR, DK_SCATTER, DW_DRY, 0.50f, B_BUTTERCUP, 0, 8, 4),
+    R(BI_MACHAIR, DK_SCATTER, DW_DRY, 0.50f, B_DAISY, 0, 8, 4),
+    R(BI_MACHAIR, DK_SCATTER, DW_DRY, 0.15f, B_BLUEBELL, 0, 3, 3),              // harebells
+    R(BI_MACHAIR, DK_SCATTER, DW_DRY, 0.05f, B_ORCHID, 0, 1, 3),
+    R(BI_MACHAIR, DK_PATCH, DW_DRY, 0.06f, B_SAND, 0, 1, 0),                    // rabbit scrapes in the shell sand
+    R(BI_MACHAIR, DK_SCATTER, DW_DRY, 0.08f, B_SHELLS, 0, 3, 3),
+    R(BI_MACHAIR, DK_POOL, DW_DRY, 0.004f, B_WATER, B_IRIS, 8, 1),              // lochans
+    R(BI_MACHAIR, DK_RIDGE, DW_DRY, 0.004f, B_COBBLE, 0, 12, 1),
 };
 #undef R
