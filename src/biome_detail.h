@@ -103,6 +103,7 @@ inline const DetailRow DETAIL_ROWS[] = {
     R(BI_GLACIER, DK_TABLE, DW_DRY, 0.015f, 0, B_PACKED_ICE, 2, 0),          // glacier tables
     R(BI_GLACIER, DK_MOUND, DW_DRY, 0.01f, B_GRAVEL, 0, 1, 1),               // dirt cones
     R(BI_GLACIER, DK_HOLES, DW_DRY, 0.004f, 0, 0, 1, 20),                    // moulins
+    R(BI_GLACIER, DK_PATCH, DW_DRY, 0.02f, B_WATERMELON_SNOW, 0, 3, 0),
     R(BI_GLACIER_FOREFIELD, DK_BOULDER, DW_DRY, 0.04f, 0, 0, 1, 3),          // erratics
     R(BI_GLACIER_FOREFIELD, DK_POOL, DW_DRY, 0.02f, B_WATER, 0, 5, 3),       // kettle holes
     R(BI_GLACIER_FOREFIELD, DK_MOUND, DW_DRY, 0.01f, B_ICE, 0, 2, 2),        // stranded ice
@@ -115,6 +116,7 @@ inline const DetailRow DETAIL_ROWS[] = {
     R(BI_GLACIER_FOREFIELD, DK_CAIRN, DW_DRY, 0.003f, B_COBBLE, 0, 3, 0),
     R(BI_SNOWFIELD, DK_BOULDER, DW_DRY, 0.02f, 0, 0, 1, 2),                  // rock ribs and boulders
     R(BI_SNOWFIELD, DK_BUMPS, DW_DRY, 0.20f, B_SNOW, 0, 6, 4),               // drifts
+    R(BI_SNOWFIELD, DK_PATCH, DW_DRY, 0.04f, B_WATERMELON_SNOW, 0, 4, 0),    // pink snow-algae blooms
     R(BI_SNOWY_PEAKS, DK_CAIRN, DW_DRY, 0.003f, B_COBBLE, 0, 3, 0),
     R(BI_SNOWY_PEAKS, DK_SCATTER, DW_DRY, 0.03f, B_CUSHION_PLANT, 0, 1, 2),
     R(BI_SNOWY_PEAKS, DK_HANG, DW_DRY, 0.05f, B_ICICLE, 0, 0, 0),
@@ -1652,5 +1654,16 @@ inline const DetailRow DETAIL_ROWS[] = {
     R(BI_GIANT_TREE_GROVE, DK_BUMPS, DW_DRY, 0.30f, B_MOSS, 0, 5, 3),
     R(BI_GIANT_TREE_GROVE, DK_SCATTER, DW_DRY, 0.15f, B_WINDFLOWER, 0, 3, 3),         // redwood sorrel, trillium
     R(BI_GIANT_TREE_GROVE, DK_SNAG, DW_DRY, 0.01f, B_CHARRED_LOG, 0, 6, 0),           // burn-scarred snags
+    // ---------------- still pools in the wetlands (v62) ----------------
+    R(BI_MARSH, DK_POOL, DW_DRY, 0.05f, B_WATER, B_RUSHES, 4, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_BAYOU, DK_POOL, DW_DRY, 0.05f, B_WATER, B_RUSHES, 4, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_TROPICAL_SWAMP, DK_POOL, DW_DRY, 0.05f, B_WATER, B_RUSHES, 4, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_TEMPERATE_SWAMP, DK_POOL, DW_DRY, 0.05f, B_WATER, B_RUSHES, 4, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_CYPRESS_SWAMP, DK_POOL, DW_DRY, 0.04f, B_WATER, B_RUSHES, 4, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_REED_BED, DK_POOL, DW_DRY, 0.05f, B_WATER, B_RUSHES, 3, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_FLOODED_FOREST, DK_POOL, DW_DRY, 0.04f, B_WATER, B_RUSHES, 4, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_WARM_FLOODPLAIN, DK_POOL, DW_DRY, 0.03f, B_WATER, B_RUSHES, 4, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_JUNGLE_RIVER, DK_POOL, DW_DRY, 0.02f, B_WATER, B_RUSHES, 3, 2),  // still pools: lotus, duckweed and lily pads float on them
+    R(BI_OASIS, DK_POOL, DW_DRY, 0.03f, B_WATER, B_RUSHES, 3, 2),  // still pools: lotus, duckweed and lily pads float on them
 };
 #undef R

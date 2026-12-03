@@ -3820,7 +3820,7 @@ static BlockId depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     case DK_GARNET: return n < 0.7f ? B_GARNET : 0;
     case DK_GRAPHITE: return ((int)std::floor(y * 0.7f) % 3) != 0 ? B_GRAPHITE : 0;
     case DK_EVAPORITE: return rel < -0.45f && (b.var & 1) ? B_POTASH : rel > 0.5f ? B_GYPSUM : B_HALITE;  // (salt, potash under it in some, gypsum on top)
-    case DK_PLAYA: return (b.var & 1) ? B_BORAX : B_TRONA;
+    case DK_PLAYA: return ((b.var & 1) != 0) == (rel > 0) ? B_BORAX : B_TRONA;  // (a layer of each, borax on top in half of them)
     case DK_PHOSPHORITE: return n < 0.75f ? B_PHOSPHORITE : 0;
     case DK_FLUORITE: return t < 0.7f ? B_FLUORITE : B_QUARTZ;
     case DK_SULFUR: return B_SULFUR;
@@ -4228,8 +4228,8 @@ static int treeSpeciesFor(int bi, float u) {
         case BI_LICHEN_WOODLAND: return pick({{SP_SPRUCE, 3}, {SP_LARCH, 1}});
         case BI_FJORDLAND: return pick({{SP_SPRUCE, 2}, {SP_BIRCH, 1}, {SP_FIR, 1}});
         case BI_ASPEN_PARKLAND: return SP_ASPEN;
-        case BI_FOREST: return pick({{SP_OAK, 3}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_BEECH, 1}, {SP_HAZEL, 0.3f}, {SP_POPLAR, 0.2f}});
-        case BI_MIXED_FOREST: return pick({{SP_OAK, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_PINE, 1}});
+        case BI_FOREST: return pick({{SP_OAK, 3}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_BEECH, 1}, {SP_HAZEL, 0.3f}, {SP_POPLAR, 0.3f}, {SP_APPLE, 0.15f}});
+        case BI_MIXED_FOREST: return pick({{SP_OAK, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_PINE, 1}, {SP_ALDER, 0.2f}});
         case BI_OLD_FOREST: return pick({{SP_OAK, 3}, {SP_BEECH, 2}, {SP_MAPLE, 1}});
         case BI_BEECH_FOREST: return SP_BEECH;
         case BI_MAPLE_FOREST: return pick({{SP_RED_MAPLE, 2}, {SP_MAPLE, 1}});
@@ -4587,7 +4587,7 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
         const float r3 = rnd(x, z, S + 3921), d3 = vnoise(x / 7.0f, z / 7.0f, S + 3922);
         auto pickD = [&](std::initializer_list<BlockId> L) { int n = (int)L.size(); return L.begin()[std::min(n - 1, (int)(d3 * n * 1.15f) % n)]; };
         BlockId wp = 0;
-        const bool fresh = k.water > SEA;
+        const bool fresh = k.water > SEA || k.liq == B_WATER || k.liq == B_MUDDY_WATER;
         if (depth >= 2) switch (bi) {
             case BI_KELP_FOREST: case BI_COLD_KELP_COAST: wp = r3 < 0.4f ? B_KELP : r3 < 0.44f ? B_SEA_URCHIN : r3 < 0.46f ? B_STARFISH : 0; break;
             case BI_SEAGRASS_MEADOW: case BI_SANDBAR_SHOALS: wp = r3 < 0.45f ? B_EELGRASS : r3 < 0.47f ? B_STARFISH : 0; break;
@@ -6068,7 +6068,7 @@ void Gen::column(Chunk& c) const {
                 static const int D8s[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
                 int sp = t.sp >= 0 ? t.sp : speciesOfLeaf(t.leaf);
                 for (int q = 0; q < 2 && sp >= 0; q++) {
-                    if (rnd(t.x + q, t.z, seed + 140) > 0.22f) continue;
+                    if (rnd(t.x + q, t.z, seed + 140) > 0.45f) continue;
                     const int* d = D8s[(int)(rnd(t.x, t.z + q, seed + 141) * 8) & 7];
                     int dist = 3 + (int)(rnd(t.x - q, t.z, seed + 142) * 3);
                     int sx = t.x + d[0] * dist, sz = t.z + d[1] * dist, lx2 = sx - x0, lz2 = sz - z0;
@@ -6658,7 +6658,7 @@ void Gen::column(Chunk& c) const {
             Gen::River rv = river((float)tx, (float)tz);
             if (rv.d > rv.hw || rv.hw > 4.5f || rv.hw < 1.0f || rv.fallH > 0 || rv.damH > 0 || rv.level < SEA + 3) continue;
             const int fb = biomeBase(biome((float)tx, (float)tz, rv.level));
-            const bool wood = fb == BI_FOREST || fb == BI_TAIGA || fb == BI_MARSH || fb == BI_WARM_FOREST;
+            const bool wood = fb == BI_FOREST || fb == BI_TAIGA || fb == BI_MARSH || fb == BI_WARM_FOREST || fb == BI_MIXED_FOREST || fb == BI_BOREAL_FLOODPLAIN || fb == BI_BOREAL_LAKES || fb == BI_RIPARIAN_WOODLAND || fb == BI_TEMPERATE_SWAMP || fb == BI_SNOWY_TAIGA || fb == BI_ASPEN_PARKLAND;
             const float fx = -rv.nz, fz = rv.nx;  // (along the stream)
             const int W = (int)std::ceil(rv.hw) + 1;
             if (wood && roll < 0.12f) {
@@ -6828,6 +6828,12 @@ void Gen::column(Chunk& c) const {
                             lo = std::min(lo, g);
                         }
                         if (!flat) break;
+                        BlockId floatB = 0;
+                        if (b == B_WATER) switch (r.bi) {
+                            case BI_BAYOU: case BI_TROPICAL_SWAMP: case BI_OASIS: case BI_FLOODED_FOREST: case BI_WARM_FLOODPLAIN: case BI_JUNGLE_RIVER: case BI_TERRACED_HILLS: case BI_MANGROVE: floatB = R01(11) < 0.6f ? B_LOTUS : B_LILY_PAD; break;
+                            case BI_MARSH: case BI_TEMPERATE_SWAMP: case BI_CYPRESS_SWAMP: case BI_REED_BED: case BI_FEN: case BI_COOL_FEN: case BI_WET_MEADOW: case BI_RIVER_FLOODPLAIN: floatB = R01(11) < 0.6f ? B_DUCKWEED : B_LILY_PAD; break;
+                            default: break;
+                        }
                         for (int dz = -ri2; dz <= ri2; dz++) for (int dx = -ri2; dx <= ri2; dx++) {
                             int px = tx + dx, pz = tz + dz;
                             float d2 = (dx * dx + dz * dz) / (rad * rad) + (rnd(px, pz, S + 7) - 0.5f) * 0.3f;
@@ -6836,6 +6842,7 @@ void Gen::column(Chunk& c) const {
                                 int dep = std::max(1, (int)std::round(r.c * (1 - d2)));
                                 for (int y = lo - dep + 1; y <= lo; y++) put(px, y, pz, b, true);
                                 for (int y = lo + 1; y <= g + 1; y++) put(px, y, pz, B_AIR, true);
+                                if (floatB && d2 < 0.85f && vnoise(px / 4.0f, pz / 4.0f, S + 9) > 0.4f && rnd(px, pz, S + 10) < 0.7f) put(px, lo + 1, pz, floatB, true);  // (lotus or duckweed on wetland pools)
                             } else if (d2 < 1.5f && r.b2 && rnd(px, pz, S + 8) < 0.5f) put(px, g + 1, pz, r.b2, false);
                         }
                         break;
@@ -8120,7 +8127,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 else {
                     b = B_AIR;
                     if (k.cover != B_AIR && k.water < h && y <= h + tallCoverH(k.cover, wx, wz, seed)) b = k.cover == B_DOUBLE_GRASS ? B_DOUBLE_GRASS_TOP : k.cover;  // (tall plants)
-                    else if (y == k.water + 1 && k.water > h && k.water - h <= 3 && k.water > SEA && k.liq == B_WATER &&
+                    else if (y == k.water + 1 && k.water > h && k.water - h <= 3 && k.water >= SEA && (k.liq == B_WATER || k.liq == B_MUDDY_WATER) &&
                              vnoise(wx / 6.0f, wz / 6.0f, seed + 1636) > (k.floatP ? 0.4f : 0.55f) && rnd(wx, wz, seed + 1637) < (k.floatP == B_DUCKWEED ? 0.8f : 0.45f)) b = k.floatP ? k.floatP : B_LILY_PAD;
                 }
                 if (k.ice && y >= k.iceLo && y <= k.iceHi && y > h) b = k.ice;

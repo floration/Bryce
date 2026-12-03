@@ -228,7 +228,7 @@ bombardier beetle | bug | 0.9,0.5 | d07a20,1a2a3a | 1-3 | small | p | 1-3 | h* |
 giant ant worker | bug | 1.0,0.5 | 6a2a14,3a1a0a | 3-8 | swarm | p | 1-3 | bn | 15,4,NEUTRAL
 giant ant soldier | bug | 1.4,0.7 | 7a2010,2a0e06 | 1-4 | hunt | h | 1-3 | bn | 30,9,HOSTILE
 cave spider | bug | 0.9,0.5 | 2e2828,8c1a1a | 2-5 | hunt | hv | 1-3 | bn | 14,7,HOSTILE
-giant centipede | bug | 2.4,0.35 | 8a2a10,e0a030 | 1-1 | hunt | hv | 1-3 | b | 35,11,HOSTILE
+giant centipede | bug | 2.4,0.35 | 8a2a10,e0a030 | 1-1 | hunt | hv | 1-3 | bau | 35,11,HOSTILE
 giant scorpion | bug | 1.6,0.6 | 6a4a24,2a1a10 | 1-2 | hunt | hv | 1-4 | hb | 40,12,HOSTILE
 glow-worm | slug | 0.15,0.05 | 60e0a0,a0f0c0 | 6-20 | small | g | 1-2 | ua | 1,0,PASSIVE
 olm | lizard | 0.3,0.06 | f0c8c0,e09090 | 1-3 | swim | a | 1-3 | a | 3,0,SKITTISH
@@ -241,7 +241,7 @@ giant cockroach | bug | 1.2,0.4 | 6a3a1a,a06a30 | 3-10 | swarm | | 2-3 | *n | 12
 rock worm | snake | 4.0,0.8 | 6a6460,4a4440 | 1-1 | burrow | p | 2-4 | * | 80,12,NEUTRAL
 crystal beetle | bug | 1.0,0.6 | a080e0,e0d0ff | 2-5 | small | gp | 2-4 | x | 30,6,NEUTRAL
 spore moth | moth | 1.2,0.4 | a09070,e0d0a0 | 2-6 | swarm | g | 2-3 | uf | 6,0,FLYING
-giant tick | bug | 0.8,0.6 | 4a2a20,8a5a40 | 1-3 | hunt | h | 2-3 | b | 18,6,HOSTILE
+giant tick | bug | 0.8,0.6 | 4a2a20,8a5a40 | 1-3 | hunt | h | 1-3 | bau | 18,6,HOSTILE
 giant leech | slug | 1.5,0.2 | 2a2a1e,6a3a28 | 1-2 | hunt | ha | 1-3 | a | 20,6,HOSTILE
 magma slug | slug | 1.0,0.4 | 331e1a,ff7319 | 1-3 | hunt | hg | 2-5 | h | 20,10,HOSTILE
 # ---- layers 3-4
@@ -347,7 +347,15 @@ def parse_bugs():
     return out
 
 # extra placements the descriptions leave out: (species, biome enums, weight)
-EXTRA = [('chicken', ['BI_MEADOW', 'BI_FLOWER_MEADOW', 'BI_FOREST', 'BI_OAK_SAVANNA', 'BI_ASPEN_PARKLAND'], 1.0)]
+EXTRA = [('chicken', ['BI_MEADOW', 'BI_FLOWER_MEADOW', 'BI_FOREST', 'BI_OAK_SAVANNA', 'BI_ASPEN_PARKLAND'], 1.0),
+         # (kinds no biome description names, or only names in a biome too rare or watery for them to turn up)
+         ('llama', ['BI_PARAMO', 'BI_ALPINE', 'BI_HIGHLAND', 'BI_COOL_STEPPE', 'BI_TROPICAL_HIGHLAND', 'BI_SUBALPINE_MEADOW'], 1.0),
+         ('skunk', ['BI_FOREST', 'BI_MIXED_FOREST', 'BI_MEADOW', 'BI_TALLGRASS_PRAIRIE', 'BI_SHORTGRASS_PRAIRIE', 'BI_HEDGEROW', 'BI_MAPLE_FOREST'], 0.5),
+         ('jellyfish', ['BI_WARM_OCEAN', 'BI_COLD_OCEAN', 'BI_SHALLOW_SEA', 'BI_CONTINENTAL_SHELF', 'BI_TROPICAL_LAGOON', 'BI_LAGOON_COAST', 'BI_CORAL_REEF', 'BI_KELP_FOREST'], 1.0),
+         ('penguin', ['BI_POLAR_COAST', 'BI_FROZEN_SEA', 'BI_COLD_KELP_COAST', 'BI_SKELETON_COAST', 'BI_ROCKY_INTERTIDAL'], 2.0),
+         ('emperor penguin', ['BI_POLAR_COAST', 'BI_FROZEN_SEA', 'BI_ICE_SHEET'], 1.0),
+         ('gila monster', ['BI_DESERT', 'BI_SEMI_DESERT', 'BI_JOSHUA_SCRUB', 'BI_SAGEBRUSH', 'BI_DESERT_CANYONS', 'BI_RED_ROCK'], 0.5),
+         ('poison dart frog', ['BI_TROPICAL_RAINFOREST', 'BI_CLOUD_FOREST', 'BI_KARST_JUNGLE', 'BI_CENOTE_JUNGLE', 'BI_VOLCANIC_JUNGLE', 'BI_JUNGLE_RIVER'], 2.0)]
 
 
 def parse():

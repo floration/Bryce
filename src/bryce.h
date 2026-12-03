@@ -4,6 +4,7 @@
 #include "vkr.h"
 #include "voxel.h"
 #include "recipes.h"
+#include "mob_models.h"
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -120,7 +121,6 @@ extern bool g_spectator;        // free flight through blocks, no gravity or har
 extern float g_flySpeed;        // spectator speed, blocks a second (scroll wheel)
 
 // ---------------- mobs.cpp ----------------
-struct MobBox { dv3 p; v3 off, half; float yaw, pitch; v3 col; int tex = -1; };  // (tex: an atlas tile tinted by col, -1 plain)  // a model box: mob position, offset in its frame (+Z ahead)
 void updateMobs(float dt);
 void mobBoxes(std::vector<MobBox>& out);
 int mobAimed(dv3 eye, v3 dir, float maxT, float* tHit);  // index of the mob in the line of sight, or -1

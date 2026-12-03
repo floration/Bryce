@@ -2158,6 +2158,46 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_FOREST, 80, 1.00f},  // chicken
     {BI_OAK_SAVANNA, 80, 1.00f},  // chicken
     {BI_ASPEN_PARKLAND, 80, 1.00f},  // chicken
+    {BI_PARAMO, 25, 1.00f},  // llama
+    {BI_ALPINE, 25, 1.00f},  // llama
+    {BI_HIGHLAND, 25, 1.00f},  // llama
+    {BI_COOL_STEPPE, 25, 1.00f},  // llama
+    {BI_TROPICAL_HIGHLAND, 25, 1.00f},  // llama
+    {BI_SUBALPINE_MEADOW, 25, 1.00f},  // llama
+    {BI_FOREST, 43, 0.50f},  // skunk
+    {BI_MIXED_FOREST, 43, 0.50f},  // skunk
+    {BI_MEADOW, 43, 0.50f},  // skunk
+    {BI_TALLGRASS_PRAIRIE, 43, 0.50f},  // skunk
+    {BI_SHORTGRASS_PRAIRIE, 43, 0.50f},  // skunk
+    {BI_HEDGEROW, 43, 0.50f},  // skunk
+    {BI_MAPLE_FOREST, 43, 0.50f},  // skunk
+    {BI_WARM_OCEAN, 138, 1.00f},  // jellyfish
+    {BI_COLD_OCEAN, 138, 1.00f},  // jellyfish
+    {BI_SHALLOW_SEA, 138, 1.00f},  // jellyfish
+    {BI_CONTINENTAL_SHELF, 138, 1.00f},  // jellyfish
+    {BI_TROPICAL_LAGOON, 138, 1.00f},  // jellyfish
+    {BI_LAGOON_COAST, 138, 1.00f},  // jellyfish
+    {BI_CORAL_REEF, 138, 1.00f},  // jellyfish
+    {BI_KELP_FOREST, 138, 1.00f},  // jellyfish
+    {BI_POLAR_COAST, 84, 2.00f},  // penguin
+    {BI_FROZEN_SEA, 84, 2.00f},  // penguin
+    {BI_COLD_KELP_COAST, 84, 2.00f},  // penguin
+    {BI_SKELETON_COAST, 84, 2.00f},  // penguin
+    {BI_ROCKY_INTERTIDAL, 84, 2.00f},  // penguin
+    {BI_POLAR_COAST, 85, 1.00f},  // emperor penguin
+    {BI_FROZEN_SEA, 85, 1.00f},  // emperor penguin
+    {BI_ICE_SHEET, 85, 1.00f},  // emperor penguin
+    {BI_DESERT, 113, 0.50f},  // gila monster
+    {BI_SEMI_DESERT, 113, 0.50f},  // gila monster
+    {BI_JOSHUA_SCRUB, 113, 0.50f},  // gila monster
+    {BI_SAGEBRUSH, 113, 0.50f},  // gila monster
+    {BI_DESERT_CANYONS, 113, 0.50f},  // gila monster
+    {BI_RED_ROCK, 113, 0.50f},  // gila monster
+    {BI_CLOUD_FOREST, 122, 2.00f},  // poison dart frog
+    {BI_KARST_JUNGLE, 122, 2.00f},  // poison dart frog
+    {BI_CENOTE_JUNGLE, 122, 2.00f},  // poison dart frog
+    {BI_VOLCANIC_JUNGLE, 122, 2.00f},  // poison dart frog
+    {BI_JUNGLE_RIVER, 122, 2.00f},  // poison dart frog
 };
 // Underground: each kind, its depth below the ground (blocks), the cave habitats it lives in (bits: 1 flyer caves,
 // 2 wet, 4 fungal, 8 cold, 16 hot, 32 crystal, 64 beast lairs, 128 anywhere; 256 swarms in nests and infested caves).
@@ -2185,7 +2225,7 @@ inline const CaveMob CAVE_MOBS[] = {
     {186, 150, 1800, 320},  // giant ant worker
     {187, 150, 1800, 320},  // giant ant soldier
     {188, 150, 1800, 320},  // cave spider
-    {189, 150, 1800, 64},  // giant centipede
+    {189, 150, 1800, 70},  // giant centipede
     {190, 150, 2400, 80},  // giant scorpion
     {191, 150, 1200, 6},  // glow-worm
     {192, 150, 1800, 2},  // olm
@@ -2197,7 +2237,7 @@ inline const CaveMob CAVE_MOBS[] = {
     {198, 600, 2400, 128},  // rock worm
     {199, 600, 2400, 32},  // crystal beetle
     {200, 600, 1800, 5},  // spore moth
-    {201, 600, 1800, 64},  // giant tick
+    {201, 150, 1800, 70},  // giant tick
     {202, 150, 1800, 2},  // giant leech
     {203, 600, 3100, 16},  // magma slug
     {204, 1200, 2400, 320},  // giant termite soldier

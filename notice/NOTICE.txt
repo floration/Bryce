@@ -338,3 +338,12 @@ v62: every creature's own drop, more parts
 - New recipes: wool yarn, render blubber into whale oil (pot and knife), fish oil candle.
 - Tall birds (ostrich, emu, flamingo, heron, stork) get a proper model: long pale legs with thighs, a compact body, a slim neck and a small head well above it.
 Playtest: kill a few different animals and check each one leaves its own item with its own icon and name; try butchering with a knife; look at an ostrich.
+
+v63: every creature rebuilt, missing creatures placed, world fixes
+- Creature models: every body plan was rebuilt after the first blind identification check (97 of 251 named right):
+  - Four-legged animals get their own build: leg length, body slope, neck, head and snout shape, ears, horns or antlers, tail, coat marks (stripes, spots, saddles) and extras (humps, manes, trunks, tusks, shells, quills).
+  - Birds: penguins stand upright; flying birds have real wings, tails and beaks; raptors soar.
+  - Turtles, lizards and crocodiles, frogs, fish, sharks, rays, seahorses, eels, seals, whales, dolphins, jellyfish, squid, octopus, crabs, lobsters, shrimp, snails, slugs, leeches, snakes, worms, bats and insects each have their own shape. Bugs have jointed legs that rise to a knee and drop to the foot.
+- Creatures that never spawned now do: llama, skunk, jellyfish, penguin, emperor penguin, gila monster, poison dart frog. Giant cave centipedes and giant ticks live in burrows (the tick nearer the surface).
+- World: trona now shows on playas next to borax; more saplings; poplar and apple in forests, alder in mixed forest; lily pads and duckweed float on fresh pools; wetlands (marsh, bayou, swamps, reed beds, flooded forest, floodplain, jungle river, oasis) get inland pools with rushes; watermelon snow on snowfields and glaciers; beavers find wood in more biomes.
+Playtest: walk through a few biomes and see whether you can tell the animals apart by shape; look for lily pads in a marsh pool; visit a penguin coast.
