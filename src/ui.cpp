@@ -526,7 +526,15 @@ static void hud(float W_, float H_, float dt) {
     int mins = (int)(g_tod * 24 * 60);
     char tb[64];
     extern float g_fps;
-    snprintf(tb, sizeof tb, "%02d:%02d%s   %d fps", mins / 60, mins % 60, g_rain > 0.3f ? "  rain" : "", (int)(g_fps + 0.5f));
+    static const char* seasonNow = "spring";
+    static float seasonT = 0;
+    if ((seasonT -= dt) <= 0) {  // the season where the player stands (it differs across the world: the tropics have wet and dry)
+        seasonT = 1.0f;
+        extern float g_yearT;
+        float h = (float)W.gen.height((float)PL.pos.x, (float)PL.pos.z);
+        seasonNow = Gen::seasonName(W.gen.seasonAt((float)PL.pos.x, (float)PL.pos.z, h, g_yearT).season);
+    }
+    snprintf(tb, sizeof tb, "%s  %02d:%02d%s   %d fps", seasonNow, mins / 60, mins % 60, g_rain > 0.3f ? "  rain" : "", (int)(g_fps + 0.5f));
     float tw = textW(tb, 15 * U);
     rect(W_ - tw - 22 * U, 9 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});  // readable over bright cloud
     text(W_ - tw - 14 * U, 14 * U, 15 * U, tb, A(C_PARCH, 0.95f));

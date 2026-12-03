@@ -484,6 +484,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (!paused) {
             g_time += dt;
             g_tod = std::fmod(g_tod + dt / DAY_LEN, 1.0f);
+            { extern float g_yearT; static const char* yo = strstr(cmdLine, "-year "); g_yearT = yo ? (float)atof(yo + 6) : W.gen.yearAt(g_time, DAY_LEN); }  // (the season: leaves, snow and ice are drawn by it; -year T fixes it for shots: 0 midwinter, 0.5 midsummer, 0.8 autumn)
             g_hint.clear();
             if (flyHintT > 0) {
                 flyHintT -= dt;
