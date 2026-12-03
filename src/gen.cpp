@@ -1956,6 +1956,23 @@ static uint8_t plutonAt(const Gen& g, const Pluton* ps, int n, int x, int y, int
     }
     return host;
 }
+// Black smokers: on deep sea floor along spreading ridges (and some volcanic seas), chimneys of sulfide ore a few
+// to a dozen blocks tall in small fields, standing on a mound of the same.
+static int smokerAt(const Gen& g, int x, int z, uint8_t& core) {
+    int cx = fdiv(x, 40), cz = fdiv(z, 40);
+    if (rnd(cx, cz, g.seed + 2811) > 0.5f) return 0;
+    float px = cx * 40 + 8 + rnd(cx, cz, g.seed + 2812) * 24, pz = cz * 40 + 8 + rnd(cx, cz, g.seed + 2813) * 24;
+    float d = std::hypot(x + 0.5f - px, z + 0.5f - pz);
+    if (d > 3.2f) return 0;
+    Gen::Tect t = g.tect(cx * 40.0f, cz * 40.0f);
+    if (rnd(cx, cz, g.seed + 2814) > 0.03f + 0.95f * smoothstepf(0.0f, 0.4f, t.rift) + 0.3f * t.volcanic) return 0;
+    int H = 4 + (int)(rnd(cx, cz, g.seed + 2815) * 9);
+    float r = rnd3(x, 0, z, g.seed + 2816);
+    core = r < 0.4f ? B_SPHALERITE : r < 0.65f ? B_GALENA : r < 0.85f ? B_BASALT : B_NATIVE_COPPER;
+    if (d < 1.1f) return H;
+    if (d < 2.2f) return std::max(1, (int)(H * (0.55f - 0.15f * r)));
+    return 1;  // (the mound)
+}
 // Underground rivers: winding water-cut tunnels at a level 50-130 under the ground (smoothed over the land, so
 // they keep level and run on), wide and many in karst (the layered strata, where limestone dissolves), narrower
 // and in some regions only elsewhere. The lower part carries water; above it an air gap to the arched roof.
@@ -4485,6 +4502,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             RockBands rbs; rockBands(*this, wx, wz, h, rbs);
             ColFaults cfl; colFaults(*this, wx, wz, cfl);
             URiver urc = urv ? uriverAt(*this, wx, wz, h) : URiver{0, 1, false};
+            uint8_t smk = 0; int smH = k.water - h > 25 && y1 > h ? smokerAt(*this, wx, wz, smk) : 0;
             OreCol oc = oreCol(*this, wx, wz, cub, ncub);
             DepBody cdb[8]; int ncdb = 0;  // (the bodies whose reach covers this column)
             for (int i = 0; i < ndbs && ncdb < 8; i++) {
@@ -4588,7 +4606,22 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                                 if (y > m.gey[j].pipeLo) b = B_WATER;
                                 else if (y > m.gey[j].pipeLo - 3) b = B_BASALT;
                             }
+                        // the hydrothermal column over the chamber: hot water rising has laced the rock with veins
+                        // (gold, silver, lead-zinc low; fluorite, quartz, sulfur near the top) in a narrowing plume
+                        if (dy > 0 && y < m.surf - 3 && isHostRock(b)) {
+                            float t = dy / std::max(1.0f, (float)(m.surf - m.cy));
+                            float pr = m.r * (1.5f - 0.8f * t) + 3;
+                            if (dx * dx + dz * dz < pr * pr && vnoise3(wx / 6.0f, y / 16.0f, wz / 6.0f, seed + 2801) > 0.78f - 0.05f * (1 - t)) {
+                                float r = rnd3(wx, y, wz, seed + 2802);
+                                b = t < 0.45f ? (r < 0.45f ? B_QUARTZ : r < 0.6f ? B_GALENA : r < 0.74f ? B_SPHALERITE : r < 0.88f ? B_SILVER_ORE : B_GOLD_ORE)
+                                              : (r < 0.4f ? B_QUARTZ : r < 0.65f ? B_FLUORITE : r < 0.85f ? B_SULFUR : B_GOLD_ORE);
+                            }
+                        }
                         float rh = m.r * 1.6f + 4, rv = m.ry * 1.6f + 4;
+                        {   // the hot rind round the chamber
+                            float q2 = (dx * dx + dz * dz) / (m.r * m.r) + dy * dy / (m.ry * m.ry);
+                            if (q2 > 2.25f && q2 < 4.8f && isHostRock(b) && rnd3(wx, y, wz, seed + 2803) < 0.35f + 0.3f * vnoise3(wx / 7.0f, y / 7.0f, wz / 7.0f, seed + 2804)) b = B_HOT_ROCK;
+                        }
                         if (std::fabs(dx) > rh || std::fabs(dz) > rh || std::fabs(dy) > rv) continue;
                         float w = 0.78f + 0.44f * vnoise3(wx / 16.0f, y / 10.0f, wz / 16.0f, seed + 1333);
                         float q = (dx * dx + dz * dz) / (m.r * m.r * w * w) + dy * dy / (m.ry * m.ry * w);
@@ -4598,7 +4631,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     }
                     if (mark && b == markedB) { mk[(ly * CS + z) * CS + x] = mark; anyMark = true; }
                     floorWet = b != B_AIR;
-                } else if (y <= k.water) b = k.liq;
+                } else if (y <= k.water) b = y - h <= smH ? smk : k.liq;
                 else if (y == h + 1) {
                     b = k.cover;
                     for (int i = 0; i < neb && b != B_AIR; i++) if (boreAt(*this, eb[i].b, wx, h, wz)) b = B_AIR;  // (no grass left hanging over a cave mouth)
