@@ -9,6 +9,8 @@ v37: deep world, part 2: harder rock, angled contacts, lumps, deeper caves
   (20-40, 6-15, 2-5 across). The small and medium ones include sealed pockets: water, oil sand and methane up
   high, lava and CO2/sour gas deep down.
 - Caves: the deeper, the rarer but bigger (three cave sizes that cross-fade with depth).
+- Lava is back deep down everywhere: deep cave floors fill with lava from a few hundred blocks above the bedrock
+  (the level rolls across the land), and big magma bodies sit in the bottom layers. Volcanic country still has it much higher.
 - Fix: a hash overflow that could hang the generator in optimised builds.
 - Note: deep sections are now mostly full blocks, not one-rock sections, so deep areas use more memory and world
   generation is ~50% slower than v35.

@@ -1946,7 +1946,8 @@ static uint8_t lumpAt(const Gen& g, int x, int y, int z, int depth, int bj, uint
             uint8_t k = BAND_ROCKS[bandList(jj)][(m >> 14) % 3];
             return k == BAND_LAYERED ? B_SANDSTONE : k == host ? (host == B_STONE ? B_GRANITE : B_STONE) : k;
         };
-        if (t == 0) {  // large: other rock mostly; sand, gravel and clay bodies in the upper layers
+        if (t == 0) {  // large: other rock mostly; sand, gravel and clay bodies in the upper layers; magma deep down
+            if (cd > 2200 && q < 0.12f + 0.2f * smoothstepf(2200, 2900, (float)cd)) return B_LAVA;
             if (shallow && q < 0.14f) return B_GRAVEL;
             if (shallow && q < 0.24f) return B_SAND;
             if (shallow && q < 0.3f) return B_CLAY;
@@ -3791,7 +3792,10 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             float vv = volcAt(*this, (float)wx, (float)wz);
             int coneBase = vcNear ? h - (int)coneAt(*this, (float)wx, (float)wz) : YMAX;
             float vTilt = vcNear ? (fbm(wx / 60.0f, wz / 60.0f, seed + 661, 2) - 0.5f) * 30 : 0;
-            int lavaY = vv < 0.3f ? YFLOOR : YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8;  // (molten rock only under volcanic country)
+            // (everywhere the deepest caverns floor out in lava, from a few hundred blocks over the bedrock, its level
+            // rolling across the land; under volcanic country the molten rock rises far higher)
+            int lavaY = YFLOOR + 260 + (int)(vnoise(wx / 2500.0f, wz / 2500.0f, seed + 669) * 520) / 4 * 4;
+            if (vv >= 0.3f) lavaY = std::max(lavaY, YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8);
             if (vv > 0.7f) lavaY = std::max(lavaY, h - CAVE_DEPTH + (int)((vv - 0.7f) / 0.3f * 110));
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
