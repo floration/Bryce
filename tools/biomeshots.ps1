@@ -29,7 +29,7 @@ foreach ($line in $list) {
 $listFile = "$env:TEMP\bryce_biome_shots.txt"
 Set-Content -Path $listFile -Value $specs -Encoding ascii
 $t0 = [Diagnostics.Stopwatch]::StartNew()
-if (-not $reuse) { Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shotlist $listFile -tod 0.35 -near -frames 3000" -Wait }
+if (-not $reuse) { Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shotlist $listFile -tod 0.35 -near -frames 200000" -Wait }
 Write-Host ("{0} shots in {1:N0} s" -f $specs.Count, $t0.Elapsed.TotalSeconds)
 $rows = @()
 foreach ($r in $spotRows) {

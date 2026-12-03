@@ -1,0 +1,3 @@
+look-alike pairs (surface mix overlap >= 85%):
+   88%  warm reef shallows  ~  coral reef
+229 biomes audited (1 with no 3x3-chunk patch within 40000 blocks), 1 look-alike pairs; 227 biomes distinct from all others

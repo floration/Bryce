@@ -565,7 +565,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         QueryPerformanceCounter(&p2);
         frame(dt);
         QueryPerformanceCounter(&p3);
-        if (g_smoke && !loaded && meshed && (lodReady() || shotNear) && frameNo > 60 && frameNo - shotStart > 30) {
+        if (g_smoke && !loaded && meshed && streamBusy() == 0 && (lodReady() || shotNear) && frameNo > 60 && frameNo - shotStart > 30) {
             // timings are taken from here on: the world around has been meshed (walking on meshes the new edge)
             loaded = true; loadedAt = frameNo;
             if (shotMode && shotTod >= 0) g_tod = shotTod;  // (shots: the same light however long the world took to load)
