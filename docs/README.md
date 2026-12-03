@@ -15,6 +15,23 @@ farming and ecology, and the day-by-day estimate). It replaces the separate desi
 - Pacing: the ~270-hour typical first clear from the day-by-day estimate.
 - Big animals (owner, 2026-12-02): add megafauna such as elephants (savanna and warm forest) and hippos (warm rivers
   and lakes), which the master doc's roster doesn't have.
+- Unique drops (owner, 2026-12-03): every creature has a signature drop of its own (wolf pelt, bear claw, elephant
+  tusk, octopus ink, scorpion stinger ...), on top of the shared meat, fat, bones, hide and so on.
+- Every mob farmable (owner, 2026-12-03): the player must be able to make any creature spawn by building the
+  conditions it spawns in, so every kind can be farmed. Notes for that work:
+  - Spawn rules read conditions the player can recreate, not only world-gen fields: the ground block under the spot,
+    plants and water nearby, light level, enclosure (roofed or open sky), height, temperature (heat sources, ice),
+    and for caves the cave decor blocks around (moss, mycelium, crystals, webs, resin, bones, lava).
+  - Player-built spots count: a fenced meadow of grass and flowers brings grazers; a pond with reeds brings frogs,
+    ducks and fish; a dark room of cave moss and stone brings cave crickets; a heated chamber of basalt and lava
+    brings magma creatures; a web-and-resin room brings spiders and the nest kinds; hives and flowers bring bees.
+  - Lures and nests: bait (grubs, meat, fruit, honey) and built homes (nest boxes, burrows, hives, dens, spawning
+    gravel in streams) raise the spawn weight of the kinds that use them.
+  - The biome still matters for the climate (a polar bear needs cold), but a player can fake most of it with blocks:
+    snow and ice for cold kinds, sand and heat for desert kinds, water and mud for wetland kinds.
+  - Every kind needs at least one buildable recipe for its conditions; the field guide (J) shows what each creature
+    needs once the player has seen it (its habitat, food, light, ground), so farming is discoverable.
+  - Spawning near the player stays capped (budgets), and farm spots need a minimum size so one block can't farm.
 
 ## World-gen notes for later
 
