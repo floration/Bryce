@@ -259,3 +259,9 @@ v59: drops, surface insects, hens
 - The tiny insects from the biome lists (beetles, bees, butterflies, mosquitoes, fireflies, snails) are now drawn big enough to see.
 - Wild hens now live in meadows, flower meadows, forest edges, oak savanna and aspen parkland.
 Playtest: hit a deer or a boar and pick up what it drops; look in the grass of a warm meadow for insects.
+
+v59b: fossils you can see
+- Dinosaur and fossil whale skeletons now lie on top of a wide bared rock pavement and follow the slope of the ground, with the ribs arching up out of the rock, instead of sinking into hillsides. Only on open ground (no trees round them).
+- Dinosaurs are bigger (the hunter 17-23 blocks long, the three-horn 12-15 with a raised frill and horns).
+- Ammonite beds are bigger (20-30 blocks across), with denser shells and bigger coiled giants, and plants cleared off the pavement.
+Playtest: the nearest dinosaur and whale to the start of seed 1 are about 0.4 km and 2.6 km away.

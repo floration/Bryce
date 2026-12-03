@@ -5042,19 +5042,28 @@ static RareSite rareIn(const Gen& g, int kind, int i, int j, int k) {
         }
         return false;
     };
+    // open ground: few trees, so a sight lying on the ground shows from above
+    auto openGround = [&]() {
+        BlockId lf;
+        for (int a = 0; a < 5; a++) {
+            float px = s.x + (a ? 12 * std::cos(a * 1.571f) : 0), pz = s.z + (a ? 12 * std::sin(a * 1.571f) : 0);
+            if (g.treeChance(px, pz, (float)s.g, lf) > 0.05f) return false;
+        }
+        return true;
+    };
     const BlockId rock = g.rockAt(s.x, s.g - 5, s.z);
     switch (kind) {
     case Gen::SITE_DINO:  // var bit 0..: exposed (on dry or steep sedimentary ground), else now and then buried
         if (!sedRock(rock) || s.g < SEA + 6) return s;
-        if (M < 0.4f || (grade(5) > 0.9f && M < 0.6f)) { s.ok = keep < 0.8f; s.var &= ~1; }
+        if ((M < 0.4f || (grade(5) > 0.9f && M < 0.5f)) && openGround()) { s.ok = keep < 0.8f; s.var &= ~1; }
         else { s.ok = keep < 0.35f; s.var |= 1; }
         break;
     case Gen::SITE_WHALE:  // var bit 0: fossil in old seabed rock inland (else a bleached one on a shore)
         if (s.g <= SEA + 12 && seaNear(s.g <= SEA + 4 ? 14 : 32)) { s.ok = keep < 0.85f; s.var &= ~1; }
-        else if (s.g > SEA + 25 && M < 0.45f && sedRock(rock)) { s.ok = keep < 0.4f; s.var |= 1; }
+        else if (s.g > SEA + 25 && M < 0.4f && sedRock(rock) && openGround()) { s.ok = keep < 0.4f; s.var |= 1; }
         break;
     case Gen::SITE_MAMMOTH: s.ok = T < 0.24f && grade(4) < 0.6f && keep < 0.85f; break;
-    case Gen::SITE_AMMONITE: s.ok = sedRock(rock) && M < 0.5f && keep < 0.8f; break;
+    case Gen::SITE_AMMONITE: s.ok = sedRock(rock) && M < 0.5f && openGround() && keep < 0.8f; break;
     case Gen::SITE_METEORITE: s.ok = grade(6) < 0.35f && keep < 0.9f; break;
     case Gen::SITE_CRYSTAL: s.ok = s.g > SEA + 15 && keep < 0.75f; break;
     case Gen::SITE_ARCH: s.ok = s.g > SEA + 5 && (M < 0.5f || sedRock(rock)) && keep < 0.8f; break;
@@ -5108,7 +5117,7 @@ static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& grou
     auto skeleton = [&](const Bones& k) {
         const float base = k.upright ? g0 + k.ribR * 0.85f : g0 + 1.2f;  // (lying: on the bared rock, the rib ends sunk in it)
         auto spineY = [&](float u) {
-            if (!k.upright) return base + (u > k.r1 ? std::min(k.neckUp, (u - k.r1) * 0.3f) : 0.0f);
+            if (!k.upright) return gl(u, k.r1 < u ? -std::pow((u - k.r1) / std::max(1.0f, k.L - k.r1), 2.0f) * k.L * 0.25f : 0.0f) + 1.2f;  // (lying: following the ground)
             float y = base;
             if (u < k.r0) y = lerpf((float)g0 + 0.5f, base, smoothstepf(0, k.r0, u));  // (the tail drops to the ground)
             if (u > k.r1) y = base + (u - k.r1) * k.neckUp / std::max(1.0f, k.L - k.skullL - k.r1);
@@ -5133,7 +5142,7 @@ static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& grou
                 for (int q = 1; q <= 8; q++) {
                     float th = q / 8.0f * 2.6f;
                     float nw = side * rr * std::sin(th) * (k.upright ? 1.0f : 1.1f), nu = u + (k.upright ? 0 : rr * 0.35f * (1 - std::cos(th)));
-                    float ny = k.upright ? y0 - rr * (1 - std::cos(th)) * 0.95f : y0 - (q > 5 ? 1 : 0);
+                    float ny = k.upright ? y0 - rr * (1 - std::cos(th)) * 0.95f : gl(nu, nw) + 1.2f + rr * 0.55f * std::sin(th * 1.1f) - (q > 6 ? 1 : 0);  // (lying: the ribs still arch up out of the rock)
                     if (k.upright && ny < gl(nu, nw) - 0.5f) break;  // (into the ground)
                     seg(qu, qw, qy, nu, nw, ny, 0, k.b, true);
                     qu = nu; qw = nw; qy = ny;
@@ -5146,8 +5155,8 @@ static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& grou
             if (!k.upright) side = 1;
             float L = k.legL * (l < 2 ? 1.0f : (k.legs == 4 ? 0.85f : 0.4f));
             float y = spineY(u);
-            float ku = u + (l % 2 ? 1.5f : -1.0f), kw = side * (k.ribR + L * 0.5f), ky = k.upright ? g0 + 1.0f : y;
-            float fu = ku + (l % 2 ? -1.5f : 1.5f), fw = side * (k.ribR + L), fy = k.upright ? g0 + 0.5f : y;
+            float ku = u + (l % 2 ? 1.5f : -1.0f), kw = side * (k.ribR + L * 0.5f), ky = k.upright ? g0 + 1.0f : gl(ku, kw) + 1.2f;
+            float fu = ku + (l % 2 ? -1.5f : 1.5f), fw = side * (k.ribR + L), fy = k.upright ? g0 + 0.5f : gl(fu, fw) + 1.2f;
             seg(u, 0, y, ku, kw, ky, 0, k.b, true);
             seg(ku, kw, ky, fu, fw, fy, 0, k.b, true);
         }
@@ -5165,24 +5174,25 @@ static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& grou
         int sp = (s.var >> 1) % 3;  // 0 a big two-legged hunter, 1 a long-necked giant, 2 a frilled three-horn
         Bones k{};
         k.b = B_FOSSIL_BONE; k.upright = false;
-        if (sp == 0) { k.L = 13 + R(2) * 5; k.r0 = k.L * 0.42f; k.r1 = k.L * 0.62f; k.ribR = 2.6f; k.neckUp = 0; k.skullL = 3.5f; k.skullW = 2; k.skullH = 2; k.legs = 4; k.legL = 5; }
+        if (sp == 0) { k.L = 17 + R(2) * 6; k.r0 = k.L * 0.42f; k.r1 = k.L * 0.62f; k.ribR = 2.6f; k.neckUp = 0; k.skullL = 3.5f; k.skullW = 2; k.skullH = 2; k.legs = 4; k.legL = 5; }
         else if (sp == 1) { k.L = 24 + R(2) * 8; k.r0 = k.L * 0.38f; k.r1 = k.L * 0.58f; k.ribR = 4.2f; k.neckUp = 0; k.skullL = 2; k.skullW = 1.5f; k.skullH = 1; k.legs = 4; k.legL = 6.5f; }
-        else { k.L = 9 + R(2) * 3; k.r0 = k.L * 0.35f; k.r1 = k.L * 0.68f; k.ribR = 3; k.neckUp = 0; k.skullL = 3; k.skullW = 3; k.skullH = 2; k.legs = 4; k.legL = 4; }
+        else { k.L = 12 + R(2) * 3; k.r0 = k.L * 0.35f; k.r1 = k.L * 0.68f; k.ribR = 3; k.neckUp = 0; k.skullL = 3; k.skullW = 3; k.skullH = 2; k.legs = 4; k.legL = 4; }
         if (!buried) {
         // the rock bared round it
             BlockId rk = g.rockAt(gx, g0 - 5, gz);
-            for (float u = -3; u <= k.L + 3; u += 1) for (float w = -k.L * 0.3f - 2; w <= k.ribR + k.legL + 3; w += 1) {
+            for (float u = -4; u <= k.L + 4; u += 1) for (float w = -k.L * 0.3f - 3; w <= k.ribR + k.legL + 4; w += 1) {
                 float e = rnd((int)(u * 7), (int)(w * 5), S + 9);
-                if (e < 0.55f) { float y = gl(u, w); if (std::abs(y - g0) <= 2) W(u, w, y, rk, true); }
+                if (e < 0.8f) { float y = gl(u, w); if (std::abs(y - g0) <= 3) { W(u, w, y, rk, true); W(u, w, y + 1, B_AIR, false); } }
             }
         }
         skeleton(k);
         if (buried) break;  // (sealed in the rock a way down: only digging finds it)
         if (sp == 2) {  // the frill and horns
             float hu = k.L - k.skullL;
-            for (float a = -1.6f; a <= 1.6f; a += 0.15f) W(hu - 0.5f, 3.2f * std::sin(a), g0 + 0.2f + 1.5f * std::cos(a), k.b, true);
-            seg(k.L - 1, -0.8f, g0 + 1.5f, k.L + 1.5f, -1.2f, g0 + 2.5f, 0, k.b, true);
-            seg(k.L - 1, 0.8f, g0 + 1.5f, k.L + 1.5f, 1.2f, g0 + 2.5f, 0, k.b, true);
+            for (float a = -1.6f; a <= 1.6f; a += 0.12f) { float w = 3.6f * std::sin(a); W(hu - 0.5f, w, gl(hu - 0.5f, w) + 1.2f + 2.0f * std::cos(a), k.b, true); }
+            float hy = gl(k.L, 0) + 1.2f;
+            seg(k.L - 1, -0.8f, hy + 1, k.L + 2, -1.2f, hy + 2.5f, 0, k.b, true);
+            seg(k.L - 1, 0.8f, hy + 1, k.L + 2, 1.2f, hy + 2.5f, 0, k.b, true);
         }
         break;
     }
@@ -5191,6 +5201,13 @@ static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& grou
         Bones k{};
         k.L = 20 + R(2) * 10; k.r0 = k.L * 0.42f; k.r1 = k.L * 0.72f; k.ribR = fossil ? 3.5f : 3.6f + R(3) * 1.4f; k.neckUp = 0.5f;
         k.skullL = k.L * 0.24f; k.skullW = 4; k.skullH = 2; k.legs = 0; k.upright = !fossil; k.b = fossil ? B_FOSSIL_BONE : B_BONE_BLOCK;
+        if (fossil) {  // (weathering out of a bared pavement of the old seabed rock)
+            BlockId rk = g.rockAt(gx, g0 - 5, gz);
+            for (float u = -4; u <= k.L + 4; u += 1) for (float w = -k.ribR - 4; w <= k.ribR + 4; w += 1) {
+                float e = rnd((int)(u * 7), (int)(w * 5), S + 9);
+                if (e < 0.8f) { float y = gl(u, w); if (std::abs(y - g0) <= 3) { W(u, w, y, rk, true); W(u, w, y + 1, B_AIR, false); } }
+            }
+        }
         skeleton(k);
         // the two great jawbones alongside the skull, bowed outward
         float hu = k.L - k.skullL, hy = fossil ? g0 + 0.2f : g0 + 0.5f;
@@ -5232,7 +5249,7 @@ static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& grou
         break;
     }
     case Gen::SITE_AMMONITE: {
-        float rad = 7 + R(2) * 5;
+        float rad = 10 + R(2) * 6;
         BlockId rk = g.rockAt(gx, g0 - 5, gz);
         if (!sedRock(rk)) rk = B_LIMESTONE;
         for (float u = -rad; u <= rad; u += 1) for (float w = -rad; w <= rad; w += 1) {
@@ -5240,12 +5257,13 @@ static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& grou
             if (d2 >= 1) continue;
             float y = gl(u, w);
             if (std::abs(y - g0) > 3) continue;
-            W(u, w, y, rnd((int)u + 99, (int)w, S + 4) < 0.3f ? B_AMMONITE : rk, true);
+            W(u, w, y, rnd((int)u + 99, (int)w, S + 4) < 0.45f ? B_AMMONITE : rk, true);
+            W(u, w, y + 1, B_AIR, false);  // (the plants off the pavement)
             if (rnd((int)u, (int)w + 99, S + 5) < 0.2f) W(u, w, y - 1, B_AMMONITE, true);
         }
-        int n = 2 + (int)(R(3) * 3);
+        int n = 3 + (int)(R(3) * 3);
         for (int q = 0; q < n; q++) {  // giant coiled shells standing on edge, half sunk
-            float u = (R(10 + q) - 0.5f) * rad, w = (R(20 + q) - 0.5f) * rad, r = 1.5f + R(30 + q) * 1.8f, y = gl(u, w);
+            float u = (R(10 + q) - 0.5f) * rad, w = (R(20 + q) - 0.5f) * rad, r = 2.2f + R(30 + q) * 2.0f, y = gl(u, w);
             for (float a = -r; a <= r; a += 1) for (float b = -r; b <= r; b += 1)
                 if (a * a + b * b <= r * r + 0.3f) W(u + a, w, y + 0.5f + b, B_AMMONITE, true);
         }
