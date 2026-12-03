@@ -1,430 +1,509 @@
-seed 1: 915 chunks (300 random in a 32768 square, plus each biome's nearest spot, the landmarks and the special sites)
-  Grass                                   38974
-  Dirt                                   106371
-  Stone                                60956019
-  Sand                                   622643
-  Gravel                                 774365
-  Clay                                   454366
-  Water                                 2197614
-  Oak log                                  2898
-  Oak leaves                               9246
-  Birch log                                  87
-  Birch leaves                             1311
-  Pine log                                  194
-  Pine needles                             1725
-  Bedrock                               1873920
-  Tall grass                              12021
-  Reeds                                    5104
-  Loose stones                             5324
-  Flint pebbles                              73
-  Fallen sticks                            4131
-  Packed snow                             11504
-  Granite                              85085069
-  Limestone                            19848260
-  Sandstone                            16576386
-  Slate                                52848102
-  Basalt                               38371622
-  Coal seam                              962336
-  Copper ore (chalcopyrite)              167516
-  Tin ore (cassiterite)                  206652
-  Iron ore (hematite)                    324043
-  Mud                                     45682
-  Dry grass                               22847
-  Autumn leaves                               9
-  Mushroom stem                            3561
-  Red mushroom cap                         8103
-  Brown mushroom cap                       4208
-  Mushrooms                                4532
-  Shelf fungus                              113
-  Lava                                  8774567
-  Obsidian                               428927
-  Black sand                              11382
-  Ice                                     14992
-  Packed ice                              33236
-  Salt crust                               7321
-  Lush grass                              12862
-  Sandy grass                              8030
-  Peat                                     8004
-  Travertine                              12027
-  Sulfur crust                            90731
-  Geyser vent                                 2
-  Scoria                                 325642
-  Tuff                                  1077676
-  Volcanic ash                             4795
-  Rusty soil                                 77
-  Tar                                   1680389
-  Native copper                           60358
-  Malachite                                6829
-  Tin gravel                               3290
-  Bog iron                                61485
-  Magnetite                              357713
-  Fireclay                               262700
-  Flint nodules                           63386
-  Quartz                                 395120
-  Galena                                  49625
-  Sphalerite                              60673
-  Gold-bearing gravel                        42
-  Gold quartz                             32432
-  Silver ore                              15395
-  Nickel ore (pentlandite)                18450
-  Nickel laterite                         30769
-  Scheelite                                2554
-  Wolframite                               6787
-  Bauxite                                  2503
-  Magnesite                                1470
-  Chromite                                 9760
-  Manganese ore                             238
-  Molybdenite                              1094
-  Spodumene                                2458
-  Monazite sand                              98
-  Ilmenite sand                             354
-  Rutile sand                                59
-  Uranium sandstone                        8077
-  Kaolin                                  27559
-  Mica                                     7007
-  Silica sand                               401
-  Feldspar                                20113
-  Garnet schist                           29087
-  Graphite                                  744
-  Rock salt                               80132
-  Borax                                     736
-  Phosphorite                             13278
-  Fluorite                                 4688
-  Gypsum                                   7402
-  Trona                                     812
-  Potash                                   2741
-  Kimberlite                              77588
-  Diamond-bearing gravel                    311
-  Oil-bearing rock                       114937
-  Gas-bearing rock                        11983
-  Brine-soaked rock                         511
-  Geothermal hot rock                     86750
-  Clear quartz                           150308
-  Serpentinite                         26546919
-  Methane pocket                         703851
-  Carbon dioxide pocket                  272320
-  Sour gas pocket                        821792
-  Schist                               68730947
-  Gneiss                               70541614
-  Marble                               33980427
-  Gabbro                               51698557
-  Hot lava                             30946148
-  White-hot lava                       51433992
-  Deep magma                           25818643
-  Moss                                   119655
-  Mycelium                               301895
-  Glowcap                                 53389
-  Hanging roots                           10003
-  Cave vines                              31678
-  Glow moss                              143901
-  Lichen                                  32957
-  Icicle                                   5010
-  Blue ice                                11738
-  Permafrost                             170839
-  Frost crystals                           5091
-  Puffballs                                2240
-  Amethyst                               291045
-  Calcite                                629876
-  Crystal shard                          113544
-  Dripstone                               76842
-  Stalactite                              27918
-  Fossil                                 225318
-  Sulfur crystals                          7301
-  Acid pool                               16945
-  Cobweb                                  36896
-  Hive resin                              42278
-  Egg cluster                             10504
-  Bones                                    8944
-  Blight                                  56381
-  Fern                                     9558
-  Yellow flowers                           2553
-  Red flowers                              1656
-  Blue flowers                             1948
-  Heather                                  3437
-  Berry bush                                845
-  Shrub                                    3267
-  Dead bush                                1038
-  Cactus                                    488
-  Succulent                                 313
-  Lily pad                                  230
-  Seagrass bed                             1129
-  Red coral                                 896
-  Yellow coral                              611
-  Acacia log                                201
-  Acacia leaves                            2258
-  Jungle log                                435
-  Jungle leaves                            4269
-  Willow leaves                            1407
-  Palm log                                  187
-  Palm fronds                                73
-  Ropy lava rock                           2884
-  Clinker lava rock                        5130
-  Columnar basalt                         12821
-  Pillow basalt                           46815
-  Pumice                                    499
-  Petrified wood                           9103
-  Fulgurite                                  94
-  Impact glass                             3070
-  Selenite                                12304
-  Manganese nodules                        4711
-  Hornfels                               610136
-  Saprolite                               49098
-  Red sandstone                         1527482
-  Septarian nodule                        32968
+seed 1: 917 chunks (300 random in a 32768 square, plus each biome's nearest spot, the landmarks and the special sites)
+  Grass                                   33873
+  Dirt                                    89435
+  Stone                                51021171
+  Sand                                   550151
+  Gravel                                 775432
+  Clay                                   447536
+  Water                                 2270822
+  Oak log                                  2999
+  Oak leaves                               9521
+  Birch log                                  91
+  Birch leaves                             1517
+  Pine log                                   71
+  Pine needles                              946
+  Bedrock                               1878016
+  Tall grass                              12644
+  Reeds                                    5693
+  Loose stones                             5357
+  Flint pebbles                              77
+  Fallen sticks                            4615
+  Packed snow                             11747
+  Granite                              79834638
+  Limestone                            18268744
+  Sandstone                            17340277
+  Slate                                50136926
+  Basalt                               43355576
+  Coal seam                              544819
+  Copper ore (chalcopyrite)              167391
+  Tin ore (cassiterite)                  198458
+  Iron ore (hematite)                    301036
+  Mud                                     57773
+  Dry grass                               20215
+  Autumn leaves                             109
+  Mushroom stem                            4060
+  Red mushroom cap                         9137
+  Brown mushroom cap                       4189
+  Mushrooms                                4331
+  Shelf fungus                              167
+  Lava                                  9090715
+  Obsidian                               370651
+  Black sand                              11005
+  Ice                                     14810
+  Packed ice                              30699
+  Salt crust                               7228
+  Lush grass                              12480
+  Sandy grass                             11069
+  Peat                                     7777
+  Travertine                              14179
+  Sulfur crust                            97808
+  Geyser vent                                 3
+  Scoria                                  85005
+  Tuff                                   818604
+  Volcanic ash                             7516
+  Rusty soil                                204
+  Tar                                   1652609
+  Native copper                           61634
+  Malachite                                7530
+  Tin gravel                               4626
+  Bog iron                                36367
+  Magnetite                              276163
+  Fireclay                               263462
+  Flint nodules                          113306
+  Quartz                                 382988
+  Galena                                  39038
+  Sphalerite                              21908
+  Gold-bearing gravel                       214
+  Gold quartz                             35777
+  Silver ore                              16631
+  Nickel ore (pentlandite)                14624
+  Nickel laterite                         41310
+  Scheelite                                4080
+  Wolframite                               6668
+  Bauxite                                  4220
+  Magnesite                                 462
+  Chromite                                 5286
+  Manganese ore                              98
+  Molybdenite                               429
+  Spodumene                                3720
+  Monazite sand                              31
+  Ilmenite sand                             130
+  Rutile sand                                14
+  Uranium sandstone                        7991
+  Kaolin                                  30033
+  Mica                                     6855
+  Silica sand                                26
+  Feldspar                                19303
+  Garnet schist                           35705
+  Rock salt                              233020
+  Borax                                     391
+  Phosphorite                             15154
+  Fluorite                                 4348
+  Gypsum                                   5379
+  Trona                                     256
+  Potash                                  12373
+  Kimberlite                              33375
+  Diamond-bearing gravel                    108
+  Oil-bearing rock                       112226
+  Gas-bearing rock                         7764
+  Geothermal hot rock                    103378
+  Clear quartz                           140355
+  Serpentinite                         28149011
+  Methane pocket                         784095
+  Carbon dioxide pocket                  260662
+  Sour gas pocket                        765815
+  Schist                               62372108
+  Gneiss                               74542767
+  Marble                               33169886
+  Gabbro                               50561123
+  Hot lava                             31790726
+  White-hot lava                       51423669
+  Deep magma                           27648954
+  Moss                                   126749
+  Mycelium                               320983
+  Glowcap                                 55011
+  Hanging roots                           10278
+  Cave vines                              30946
+  Glow moss                              145196
+  Lichen                                  36828
+  Icicle                                   4741
+  Blue ice                                15338
+  Permafrost                             160720
+  Frost crystals                           4757
+  Puffballs                                2340
+  Amethyst                               272260
+  Calcite                                586055
+  Crystal shard                          106920
+  Dripstone                               57390
+  Stalactite                              20231
+  Fossil                                 177039
+  Sulfur crystals                          7021
+  Acid pool                               23400
+  Cobweb                                  34927
+  Hive resin                              37099
+  Egg cluster                              9422
+  Bones                                    8397
+  Blight                                  53471
+  Fern                                     9449
+  Yellow flowers                           2371
+  Red flowers                              1856
+  Blue flowers                             2106
+  Heather                                  3721
+  Berry bush                                865
+  Shrub                                    2590
+  Dead bush                                 798
+  Cactus                                    359
+  Succulent                                 314
+  Lily pad                                  237
+  Seagrass bed                             2587
+  Red coral                                 623
+  Yellow coral                              513
+  Acacia log                                135
+  Acacia leaves                            1547
+  Jungle log                                247
+  Jungle leaves                            3372
+  Willow leaves                            2438
+  Palm log                                  227
+  Palm fronds                               142
+  Ropy lava rock                           2639
+  Clinker lava rock                        5268
+  Columnar basalt                         11901
+  Pillow basalt                           48917
+  Pumice                                    550
+  Petrified wood                           6694
+  Fulgurite                                 126
+  Impact glass                             2657
+  Selenite                                 8862
+  Manganese nodules                        4754
+  Hornfels                               273327
+  Saprolite                               68183
+  Red sandstone                          575621
+  Septarian nodule                        10656
   Reactor ore                              1234
-  Sea water                             5642202
-  Brackish water                            226
-  Muddy water                              1988
-  Mud pool                                  202
-  Tar pool                                  827
-  Brine                                    1207
-  Slush                                      14
-  Hot spring water                         2891
-  Quicksand                                 536
-  Loam                                    80414
-  Silt                                    36961
-  Clay soil                               79837
-  Shale                                 9993812
-  Conglomerate                          1437311
-  Quartzite                            15627219
-  Scree                                   11923
-  Regolith                               119097
-  Shells                                     63
-  Driftwood                                  11
-  Spruce log                                361
-  Cedar log                                 172
-  Redwood log                               239
-  Cypress log                               161
-  Maple log                                 161
-  Beech log                                 245
-  Cherry log                                  6
-  Olive log                                  17
-  Cork oak log                               24
-  Eucalyptus log                            211
-  Baobab log                                 83
-  Mangrove log                                5
-  Joshua tree log                             7
-  Dragon tree log                             7
-  Mahogany log                              128
-  Aspen log                                   5
-  Juniper log                                37
-  Rubber tree log                            50
-  Teak log                                   29
-  Kapok log                                  12
-  Banana stem                                55
-  Poplar log                                  3
-  Alder log                                  18
-  Apple log                                   5
-  Hazel log                                 193
-  Spruce needles                           2865
-  Fir needles                               182
-  Larch needles                             134
-  Cedar foliage                            1850
-  Redwood needles                          2549
-  Cypress foliage                          2274
-  Maple leaves                             1493
-  Beech leaves                             2286
-  Cherry blossom                             54
-  Olive leaves                              141
-  Eucalyptus leaves                        2191
-  Mangrove leaves                           807
-  Joshua tree spikes                          4
-  Dragon tree leaves                         42
-  Aspen leaves                               64
-  Juniper foliage                           441
-  Tree fern fronds                          367
-  Rubber tree leaves                        490
-  Teak leaves                               406
-  Banana leaves                             140
-  Poplar leaves                              31
-  Alder leaves                              338
-  Apple leaves                               59
-  Hazel leaves                              809
-  Coconut palm fronds                       136
-  Gorse                                     596
-  Broom                                     603
-  Rosemary                                  223
-  Lavender                                  267
-  Sagebrush                                 481
-  Creosote bush                             123
-  Blueberry                                1519
-  Hawthorn                                   65
-  Holly                                     234
-  Rhododendron                              581
-  Saltbush                                  144
-  Thornbush                                 883
-  Dwarf willow                              181
-  Giant rosette                              93
-  Cushion plant                              82
-  Papyrus                                   217
-  Tea bush                                   86
-  Bamboo                                   5715
-  Raspberry canes                           122
-  Bramble                                    26
-  Cranberry                                  46
-  Hibiscus                                   30
-  Oleander                                   17
-  Aloe                                       43
-  Poppies                                   261
-  Cornflowers                                55
-  Bluebells                                1274
-  Daisies                                   270
-  Lupines                                   158
-  Sunflowers                                181
-  Orchids                                   507
-  Edelweiss                                 436
-  Gentians                                  273
-  Desert marigolds                          240
-  Fireweed                                  375
-  Cotton grass                              237
-  Wild tulips                                50
-  Buttercups                                166
-  Foxgloves                                 179
-  Marsh marigolds                           206
-  Saxifrage                                 225
-  Birds of paradise                         176
-  Proteas                                    32
-  Irises                                    256
-  Clover                                    377
-  Golden poppies                            155
-  Asters                                     76
-  Tiger lilies                               19
-  Peonies                                    15
-  Forget-me-nots                             12
-  Primroses                                 102
-  Windflowers                               205
-  Yarrow                                     89
+  Sea water                             5741164
+  Brackish water                            688
+  Muddy water                              2060
+  Mud pool                                  190
+  Tar pool                                 3213
+  Crude oil                                 165
+  Brine                                    1978
+  Slush                                     324
+  Hot spring water                         5302
+  Quicksand                                 120
+  Loam                                    85031
+  Silt                                    29999
+  Clay soil                               82802
+  Shale                                 5507039
+  Conglomerate                          1381585
+  Quartzite                            15548680
+  Scree                                   10218
+  Regolith                               121716
+  Shells                                     57
+  Driftwood                                   6
+  Spruce log                                247
+  Cedar log                                 229
+  Redwood log                               117
+  Cypress log                               177
+  Maple log                                  81
+  Beech log                                  64
+  Olive log                                  10
+  Cork oak log                                6
+  Eucalyptus log                            240
+  Baobab log                                  6
+  Mangrove log                              156
+  Dragon tree log                            23
+  Mahogany log                              219
+  Juniper log                                20
+  Rubber tree log                            87
+  Teak log                                   20
+  Kapok log                                   1
+  Banana stem                                41
+  Poplar log                                  4
+  Alder log                                  15
+  Hazel log                                  24
+  Spruce needles                           1398
+  Fir needles                               403
+  Larch needles                              49
+  Cedar foliage                            3222
+  Redwood needles                          1526
+  Cypress foliage                          2667
+  Maple leaves                              668
+  Beech leaves                             1128
+  Cherry blossom                             14
+  Olive leaves                               68
+  Eucalyptus leaves                        2598
+  Mangrove leaves                          1688
+  Dragon tree leaves                        148
+  Juniper foliage                           283
+  Tree fern fronds                          377
+  Rubber tree leaves                        757
+  Teak leaves                               280
+  Banana leaves                              87
+  Poplar leaves                              13
+  Alder leaves                              275
+  Apple leaves                                7
+  Hazel leaves                              360
+  Coconut palm fronds                       145
+  Gorse                                     459
+  Broom                                     551
+  Rosemary                                   96
+  Lavender                                  297
+  Sagebrush                                 372
+  Creosote bush                             273
+  Blueberry                                1638
+  Hawthorn                                   86
+  Holly                                     143
+  Rhododendron                              721
+  Saltbush                                  101
+  Thornbush                                 508
+  Dwarf willow                              183
+  Giant rosette                             207
+  Cushion plant                             115
+  Papyrus                                   256
+  Tea bush                                   72
+  Bamboo                                   8988
+  Raspberry canes                            55
+  Bramble                                    36
+  Cranberry                                  64
+  Hibiscus                                   13
+  Oleander                                   10
+  Aloe                                       65
+  Poppies                                   297
+  Cornflowers                               118
+  Bluebells                                 226
+  Daisies                                   416
+  Lupines                                   350
+  Sunflowers                                104
+  Orchids                                   626
+  Edelweiss                                 219
+  Gentians                                  249
+  Desert marigolds                          258
+  Fireweed                                  372
+  Cotton grass                              218
+  Wild tulips                               148
+  Buttercups                                452
+  Foxgloves                                 244
+  Marsh marigolds                           351
+  Saxifrage                                 303
+  Birds of paradise                         145
+  Proteas                                    48
+  Irises                                    243
+  Clover                                    399
+  Golden poppies                             45
+  Asters                                     98
+  Tiger lilies                               71
+  Peonies                                    43
+  Forget-me-nots                             19
+  Primroses                                 111
+  Windflowers                               174
+  Yarrow                                     65
   Spotted orchids                             7
-  Oak sapling                                24
-  Birch sapling                               3
-  Pine sapling                               22
-  Acacia sapling                             24
-  Jungle sapling                             43
-  Willow sapling                              7
-  Palm sapling                               48
-  Spruce sapling                             29
-  Fir sapling                                 9
+  Oak sapling                                29
+  Birch sapling                               5
+  Pine sapling                               11
+  Acacia sapling                             22
+  Jungle sapling                             34
+  Willow sapling                              5
+  Palm sapling                               54
+  Spruce sapling                             21
+  Fir sapling                                 3
   Larch sapling                               1
-  Cedar sapling                              11
-  Redwood sapling                            13
+  Cedar sapling                               9
+  Redwood sapling                             8
   Cypress sapling                            12
-  Maple sapling                              16
-  Beech sapling                               6
-  Cherry sapling                             10
+  Maple sapling                              78
+  Beech sapling                               4
+  Cherry sapling                             21
   Olive sapling                               1
-  Cork oak sapling                            2
-  Eucalyptus sapling                          9
-  Baobab sapling                              3
-  Joshua tree sapling                         4
-  Mahogany sapling                            2
-  Aspen sapling                               3
+  Cork oak sapling                            1
+  Eucalyptus sapling                         16
+  Mangrove propagule                          4
+  Joshua tree sapling                         1
+  Dragon tree sapling                         2
+  Mahogany sapling                            1
+  Aspen sapling                               2
   Juniper sapling                             1
-  Tree fern sporeling                        26
-  Banana sucker                              11
-  Hazel sapling                              12
-  Coconut sprout                             16
-  Short grass                              4399
-  Tall grass (lower)                       1962
-  Tall grass (upper)                       2170
-  Tussock grass                            1565
-  Sedge                                     170
-  Pampas grass                              151
-  Rushes                                    132
-  Marram grass                              269
-  Bunchgrass                               1502
-  Wild grain                                  4
-  Bamboo shoots                              61
-  Wild wheat                                 39
-  Wild barley                                51
+  Tree fern sporeling                        16
+  Teak sapling                                3
+  Banana sucker                               9
+  Apple sapling                               2
+  Hazel sapling                              26
+  Coconut sprout                             12
+  Short grass                              4084
+  Tall grass (lower)                       1838
+  Tall grass (upper)                       2296
+  Tussock grass                            1220
+  Sedge                                     212
+  Pampas grass                              165
+  Rushes                                    195
+  Marram grass                              128
+  Bunchgrass                               1663
+  Wild grain                                  3
+  Bamboo shoots                             125
+  Wild wheat                                 14
+  Wild barley                                20
   Flax                                        7
-  Wild cotton                                 2
-  Wild potato                                35
-  Wild carrot                                 7
-  Wild beans                                 21
-  Wild rice                                  35
-  Wild maize                                  2
-  Sugar cane                                  6
-  Coffee bush                                22
-  Cacao                                      21
-  Wild grapes                                65
-  Hops                                        5
-  Duckweed                                   21
-  Kelp                                     1401
-  Eelgrass                                 2644
+  Wild cotton                                 3
+  Wild potato                                27
+  Wild carrot                                25
+  Wild beans                                 25
+  Wild rice                                  24
+  Wild maize                                 10
+  Wild squash                                 3
+  Sugar cane                                  3
+  Coffee bush                                20
+  Cacao                                       8
+  Wild grapes                                94
+  Lotus                                      16
+  Duckweed                                   36
+  Kelp                                     3072
+  Eelgrass                                 2673
   Sea lettuce                                48
-  Pondweed                                 1673
-  Hornwort                                 3081
-  Branching coral                            36
+  Pondweed                                 1561
+  Hornwort                                 2953
+  Branching coral                            35
   Sea fan                                     7
-  Soft coral                                 14
-  Tube sponge                                76
-  Anemone                                    37
-  Sea urchin                                 91
-  Giant clam                                 16
-  Starfish                                  122
-  Brain coral                                29
-  Table coral                                18
-  Barrel sponge                              85
-  Encrusting sponge                          41
-  Pale cave fern                           2759
-  Glowing fern                             3618
-  Crystal flower                          12196
-  Root nodules                              376
-  Glow lichen                              7327
-  Button mushrooms                         5382
-  Field mushrooms                            76
-  Morels                                    940
-  Chanterelles                              127
-  Porcini                                   124
-  Oyster mushrooms                         4816
-  Inkcaps                                  1300
-  Fly agaric                                118
-  Death caps                                 19
-  Blue glowcaps                           26820
-  Deep purplecaps                          1192
-  Ghost fungus                             4621
-  Blue glowing cap                         4371
-  Purple cap                               5036
-  Pale cap                                 1933
-  Wild bee nest                               4
-  Paper hive                                  4
+  Soft coral                                  6
+  Tube sponge                                74
+  Anemone                                     7
+  Sea urchin                                118
+  Giant clam                                  8
+  Starfish                                  125
+  Brain coral                                21
+  Table coral                                11
+  Barrel sponge                             116
+  Encrusting sponge                           3
+  Pale cave fern                           3135
+  Glowing fern                             3391
+  Crystal flower                          11260
+  Root nodules                              434
+  Glow lichen                              7332
+  Button mushrooms                         5898
+  Field mushrooms                           112
+  Morels                                    995
+  Chanterelles                              149
+  Porcini                                   177
+  Oyster mushrooms                         5033
+  Inkcaps                                  1423
+  Fly agaric                                126
+  Death caps                                 25
+  Blue glowcaps                           27137
+  Deep purplecaps                          1127
+  Ghost fungus                             4928
+  Blue glowing cap                         5426
+  Purple cap                               6585
+  Pale cap                                 2026
+  Wild bee nest                               5
+  Paper hive                                  7
   Bumblebee nest                              1
-  Cliff honeycomb                             4
-  Ant mound                                 175
-  Bird nest                                  17
-  Mossy log                                 188
-  Hollow log                                 39
-  Burrow mouth                               69
-  Charred log                                94
-  Watermelon snow                            90
-  Hanging moss                               75
-  Sundews                                     5
-  Pitcher plants                             17
-  Bleached bone                              79
-  Fossil bone                               291
+  Cliff honeycomb                             2
+  Ant mound                                  67
+  Bird nest                                  10
+  Mossy log                                 185
+  Hollow log                                 18
+  Burrow mouth                               37
+  Charred log                               124
+  Watermelon snow                            61
+  Hanging moss                               76
+  Sundews                                    12
+  Pitcher plants                             16
+  Bleached bone                             260
+  Fossil bone                               230
   Mammoth ivory                              32
-  Ammonite stone                            246
-  Amber                                      46
+  Ammonite stone                            591
+  Amber                                      36
   Meteoric iron                              24
+  Andesite                               391202
+  Dacite                                 146612
+  Rhyolite                               284443
+  Diorite                               9336082
+  Peridotite                             617202
+  Pegmatite                              566348
+  Chalk                                 3446415
+  Chert                                    9299
+  Mudstone                              2582054
+  Siltstone                             1744639
+  Marl                                  3072975
+  Coquina                                528702
+  Banded iron                            194618
+  Lignite (brown coal)                   228201
+  Anthracite                             119387
+  Oil shale                              273964
+  Loess                                    1623
+  Black earth                             18328
+  Podzol                                  25539
+  Caliche                                  3053
+  Terra rossa                               944
+  Ruby in marble                          21500
+  Sapphire in basalt                       6270
+  Emerald in schist                       32946
+  Aquamarine in pegmatite                  1779
+  Topaz in pegmatite                       5745
+  Tourmaline in pegmatite                  2648
+  Opal in sandstone                         364
+  Jade                                    18712
+  Lapis lazuli                             7156
+  Turquoise                                 383
+  Agate in basalt                         19128
+  Jasper                                  49762
+  Cinnabar (mercury ore)                     11
+  Cobaltite (cobalt ore)                    436
+  Bismuth ore                                13
+  Ash log                                     6
+  Linden log                                 18
+  Chestnut log                               10
+  Yew log                                    15
+  Hemlock log                               100
+  Ginkgo log                                 21
+  Banyan log                                  9
+  Ebony log                                  20
+  Ash leaves                                 80
+  Linden leaves                             254
+  Chestnut leaves                            78
+  Yew needles                               228
+  Hemlock needles                          1227
+  Ginkgo leaves                             205
+  Monkey puzzle scales                        3
+  Banyan leaves                              84
+  Ebony leaves                              207
+  Elm sapling                                 1
+  Linden sapling                              2
+  Chestnut sapling                            1
+  Hemlock sapling                             3
+  Ginkgo sapling                              2
+  Monkey puzzle sapling                       1
+  Banyan sapling                              1
 never generated:
   Golden leaves
   Rare-earth ore (bastnasite)
   Niobium ore (pyrochlore)
   Rare-earth clay
   Dolostone
+  Graphite
+  Brine-soaked rock
   Carbonatite
-  Crude oil
-  Mangrove propagule
-  Dragon tree sapling
+  Cherry log
+  Joshua tree log
+  Aspen log
+  Apple log
+  Joshua tree spikes
+  Aspen leaves
+  Baobab sapling
   Rubber tree sapling
-  Teak sapling
   Kapok sapling
   Poplar sapling
   Alder sapling
-  Apple sapling
-  Wild squash
-  Lotus
+  Hops
   Beaver dam
   Glow jar
   Beeswax candle
-407 of 427 natural block kinds generated (20 never seen)
+  Gem-bearing gravel
+  Stibnite (antimony ore)
+  Native platinum
+  Barite
+  Elm log
+  Walnut log
+  Monkey puzzle log
+  Date palm log
+  Bristlecone pine log
+  Elm leaves
+  Walnut leaves
+  Date palm fronds
+  Bristlecone needles
+  Ash sapling
+  Walnut sapling
+  Yew sapling
+  Date palm sprout
+  Bristlecone sapling
+  Ebony sapling
+464 of 506 natural block kinds generated (42 never seen)
