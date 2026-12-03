@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
                 if (yb < 0 || yb >= nb) continue;
                 total[yb] += CS * CS;
                 if (!sec) continue;
-                if (sec->b.empty()) {
+                if (sec->isUniform()) {
                     uint8_t u = sec->uniform;
                     if (isResource(u)) { auto& v = cnt[u]; if (v.empty()) v.assign(nb, 0); v[yb] += CS * CS; }
                     continue;

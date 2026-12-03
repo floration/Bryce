@@ -52,7 +52,7 @@ int main(int argc, char** argv) {
                 if (y0 + SH <= deepest) continue;
                 Section* sec = W.section(*c, si);
                 if (!sec) continue;
-                if (sec->b.empty() && !isResource(sec->uniform) && !solidBlock(sec->uniform)) continue;
+                if (sec->isUniform() && !isResource(sec->uniform) && !solidBlock(sec->uniform)) continue;
                 for (int ly = 0; ly < SH; ly++) {
                     int y = y0 + ly;
                     int band = 0;
