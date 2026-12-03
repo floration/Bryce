@@ -4371,20 +4371,158 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
     const float r = rnd(x, z, S + 3801), r2 = rnd(x, z, S + 3803);
     const float pp = 0.3f + 1.4f * vnoise(x / 11.0f, z / 11.0f, S + 3802);  // (patches, not even scatter)
     const float big = vnoise(x / 23.0f, z / 23.0f, S + 3804);
+    // each biome's own ground: a mix of a few blocks in patches (R_ the local bedrock), over the generic ground
+    constexpr uint8_t R_ = 254;
+    auto mix = [&](float sc, std::initializer_list<std::pair<uint8_t, float>> L) -> uint8_t {
+        float v = 0.75f * vnoise(x / sc, z / sc, S + 3811) + 0.25f * vnoise(x / (sc * 0.3f), z / (sc * 0.3f), S + 3812) + (rnd(x, z, S + 3813) - 0.5f) * 0.08f;
+        v = clampf(0.5f + (v - 0.5f) * 2.3f, 0, 0.9999f);  // (smooth noise bunches in the middle: stretch it to about even shares)
+        float tot = 0;
+        for (auto& p : L) tot += p.second;
+        float t = v * tot;
+        for (auto& p : L) { if (t < p.second) return p.first == R_ ? g.rockAt(x, k.ground, z) : p.first; t -= p.second; }
+        return L.begin()->first;
+    };
     if (under) {
-        bool floor = k.top == B_SAND || k.top == B_GRAVEL || k.top == B_MUD || k.top == B_CLAY || isRock(k.top);
+        bool floor = k.top == B_SAND || k.top == B_GRAVEL || k.top == B_MUD || k.top == B_CLAY || k.top == B_NODULES || k.top == B_SILT || isRock(k.top);
         if (!floor) return;
+        uint8_t nb = 0;
         switch (bi) {
-            case BI_NODULE_FIELD: if (r < 0.35f * pp) k.top = B_NODULES; break;
-            case BI_CORAL_REEF: case BI_WARM_REEF: if (big > 0.35f) k.top = r2 < 0.5f ? B_CORAL_RED : B_CORAL_YELLOW; break;
-            case BI_SEAGRASS_MEADOW: case BI_KELP_FOREST: if (big > 0.3f && k.top != B_GRAVEL) k.top = B_SEAGRASS_BED; break;
-            case BI_MID_OCEAN_RIDGE: case BI_SEAMOUNT: if (big > 0.5f) k.top = B_PILLOW_BASALT; break;
-            case BI_COLD_SEEP: if (r < 0.1f) k.top = B_LIMESTONE; break;
+            case BI_NODULE_FIELD: nb = mix(6, {{B_NODULES, 0.6f}, {B_CLAY, 0.4f}}); break;
+            case BI_ABYSSAL_PLAIN: nb = mix(14, {{B_CLAY, 0.8f}, {B_NODULES, 0.2f}}); break;
+            case BI_OCEAN_TRENCH: nb = mix(10, {{B_CLAY, 0.55f}, {B_BASALT, 0.45f}}); break;
+            case BI_MID_OCEAN_RIDGE: nb = mix(7, {{B_PILLOW_BASALT, 0.6f}, {B_BASALT, 0.3f}, {B_BLACK_SAND, 0.1f}}); break;
+            case BI_SEAMOUNT: nb = mix(8, {{B_PILLOW_BASALT, 0.5f}, {B_BASALT, 0.3f}, {B_NODULES, 0.2f}}); break;
+            case BI_COLD_SEEP: nb = mix(5, {{B_LIMESTONE, 0.4f}, {B_MUD, 0.4f}, {B_CLAY, 0.2f}}); break;
+            case BI_CONTINENTAL_SLOPE: nb = mix(12, {{B_SILT, 0.6f}, {B_CLAY, 0.4f}}); break;
+            case BI_CONTINENTAL_SHELF: nb = mix(12, {{B_SAND, 0.6f}, {B_SILT, 0.4f}}); break;
+            case BI_SUBMARINE_CANYON: nb = mix(6, {{B_GRAVEL, 0.5f}, {B_COBBLE, 0.3f}, {R_, 0.2f}}); break;
+            case BI_WHALE_FALL_GROUNDS: nb = mix(9, {{B_CLAY, 0.7f}, {B_SILT, 0.3f}}); break;
+            case BI_WARM_OCEAN: nb = mix(10, {{B_SAND, 0.7f}, {B_LIMESTONE, 0.3f}}); break;
+            case BI_COLD_OCEAN: case BI_ICEBERG_SEA: case BI_FROZEN_SEA: case BI_ICE_SHELF: nb = mix(9, {{B_GRAVEL, 0.5f}, {B_SILT, 0.3f}, {B_COBBLE, 0.2f}}); break;
+            case BI_SHALLOW_SEA: case BI_SANDBAR_SHOALS: nb = B_SAND; break;
+            case BI_ROCKY_INTERTIDAL: nb = mix(5, {{R_, 0.6f}, {B_GRAVEL, 0.4f}}); break;
+            case BI_KELP_FOREST: nb = mix(6, {{B_GRAVEL, 0.4f}, {R_, 0.3f}, {B_SEAGRASS_BED, 0.3f}}); break;
+            case BI_SEAGRASS_MEADOW: nb = mix(6, {{B_SEAGRASS_BED, 0.7f}, {B_SAND, 0.3f}}); break;
+            case BI_WARM_REEF: nb = mix(5, {{B_SAND, 0.55f}, {B_CORAL_YELLOW, 0.25f}, {B_CORAL_RED, 0.2f}}); break;
+            case BI_CORAL_REEF: nb = mix(4, {{B_CORAL_RED, 0.4f}, {B_CORAL_YELLOW, 0.4f}, {B_LIMESTONE, 0.2f}}); break;
+            case BI_BLUE_HOLE_SEA: nb = mix(6, {{B_LIMESTONE, 0.5f}, {B_CORAL_YELLOW, 0.3f}, {B_SAND, 0.2f}}); break;
+            case BI_TROPICAL_LAGOON: case BI_LAGOON_COAST: nb = mix(6, {{B_SAND, 0.6f}, {B_SEAGRASS_BED, 0.3f}, {B_MUD, 0.1f}}); break;
+            case BI_CORAL_ATOLL: nb = mix(5, {{B_SAND, 0.5f}, {B_CORAL_RED, 0.25f}, {B_LIMESTONE, 0.25f}}); break;
             default: break;
         }
+        if (nb) k.top = nb;
         return;
     }
     if (k.cover != B_AIR && k.cover != B_TALLGRASS) return;
+    {   // the land's ground mix by biome (not on special ground: pools, springs, cliffs, quicksand, salt crust)
+        uint8_t t0 = k.top;
+        bool soft0 = t0 == B_GRASS || t0 == B_LUSH_GRASS || t0 == B_DRY_GRASS || t0 == B_SANDY_GRASS || t0 == B_DIRT || t0 == B_MOSS || t0 == B_PEAT ||
+                     t0 == B_MUD || t0 == B_CLAY || t0 == B_SILT || t0 == B_LICHEN || t0 == B_LOAM || t0 == B_REGOLITH;
+        bool grit0 = t0 == B_SAND || t0 == B_GRAVEL;
+        bool cold0 = t0 == B_SNOW || t0 == B_PACKED_ICE;
+        int bb = biomeBase(bi);
+        bool gritOk = bb == BI_DESERT || bb == BI_TUNDRA || bb == BI_ROCKY_PEAKS || bb == BI_SNOWY_PEAKS || bb == BI_ALPINE || k.ground > SEA + 3;
+        bool snowy = bb == BI_SNOWY_PEAKS || bb == BI_TUNDRA || bb == BI_ROCKY_PEAKS || bi == BI_PARAMO || bi == BI_ALPINE_TUNDRA;
+        if ((soft0 || (grit0 && gritOk) || (cold0 && snowy)) && k.cover != B_REEDS) {
+            uint8_t nb = 0;
+            switch (bi) {
+                // ice and snow
+                case BI_SNOWY_PEAKS: nb = mix(9, {{B_SNOW, 0.75f}, {R_, 0.25f}}); break;
+                case BI_SNOWFIELD: nb = B_SNOW; break;
+                case BI_NUNATAK: nb = mix(16, {{B_SNOW, 0.5f}, {R_, 0.5f}}); break;
+                case BI_CRYOCONITE: nb = mix(3, {{B_PACKED_ICE, 0.7f}, {B_SNOW, 0.2f}, {B_BASALT, 0.1f}}); break;
+                case BI_GLACIER: nb = mix(8, {{B_PACKED_ICE, 0.6f}, {B_BLUE_ICE, 0.3f}, {B_SNOW, 0.1f}}); break;
+                case BI_ICE_SHEET: nb = mix(14, {{B_PACKED_ICE, 0.7f}, {B_SNOW, 0.3f}}); break;
+                case BI_ICE_SPIKES: nb = mix(7, {{B_SNOW, 0.6f}, {B_PACKED_ICE, 0.4f}}); break;
+                case BI_ICE_CAVE_VALLEY: nb = mix(7, {{B_BLUE_ICE, 0.5f}, {B_PACKED_ICE, 0.3f}, {B_GRAVEL, 0.2f}}); break;
+                case BI_PARAMO: nb = mix(6, {{B_DRY_GRASS, 0.6f}, {B_GRASS, 0.25f}, {B_PEAT, 0.15f}}); break;
+                case BI_ALPINE_TUNDRA: nb = mix(6, {{B_LICHEN, 0.45f}, {B_GRAVEL, 0.25f}, {B_SNOW, 0.3f}}); break;
+                case BI_SHATTERED_SUMMIT: nb = mix(5, {{B_SCREE, 0.5f}, {B_GRAVEL, 0.3f}, {R_, 0.2f}}); break;
+                case BI_ROCK_GLACIER: nb = mix(6, {{B_COBBLE, 0.4f}, {B_SCREE, 0.3f}, {B_PACKED_ICE, 0.3f}}); break;
+                case BI_SCREE_ALPINE: nb = mix(5, {{B_SCREE, 0.7f}, {B_GRAVEL, 0.3f}}); break;
+                case BI_ROCKY_PEAKS: nb = mix(7, {{R_, 0.5f}, {B_GRAVEL, 0.3f}, {B_SCREE, 0.2f}}); break;
+                case BI_POLAR_DESERT: nb = mix(8, {{B_GRAVEL, 0.5f}, {B_REGOLITH, 0.3f}, {B_SNOW, 0.2f}}); break;
+                case BI_COLD_DESERT: nb = mix(9, {{B_GRAVEL, 0.5f}, {B_SAND, 0.3f}, {B_DRY_GRASS, 0.2f}}); break;
+                case BI_COLD_DUNES: nb = mix(10, {{B_SAND, 0.7f}, {B_SNOW, 0.3f}}); break;
+                case BI_GLACIER_FOREFIELD: nb = mix(7, {{B_GRAVEL, 0.5f}, {B_SILT, 0.3f}, {B_LICHEN, 0.2f}}); break;
+                case BI_FROST_HEAVE: nb = mix(4, {{B_GRAVEL, 0.4f}, {B_GRASS, 0.3f}, {B_LICHEN, 0.3f}}); break;
+                // deserts
+                case BI_DESERT: case BI_DUNE_SEA: nb = B_SAND; break;
+                case BI_REACTOR_VALLEY: nb = mix(9, {{B_SANDSTONE, 0.5f}, {B_SAND, 0.3f}, {B_RED_SANDSTONE, 0.2f}}); break;
+                case BI_RED_DESERT: nb = mix(10, {{B_RED_SANDSTONE, 0.45f}, {B_SAND, 0.3f}, {B_CLAY, 0.25f}}); break;
+                case BI_GLASS_DESERT: nb = mix(6, {{B_SAND, 0.55f}, {B_IMPACT_GLASS, 0.3f}, {B_BLACK_SAND, 0.15f}}); break;
+                case BI_SKELETON_COAST: nb = mix(8, {{B_SAND, 0.6f}, {B_GRAVEL, 0.3f}, {B_BLACK_SAND, 0.1f}}); break;
+                case BI_HAMADA: nb = mix(6, {{R_, 0.5f}, {B_GRAVEL, 0.3f}, {B_COBBLE, 0.2f}}); break;
+                case BI_REG: nb = mix(9, {{B_GRAVEL, 0.7f}, {B_SAND, 0.3f}}); break;
+                case BI_SEMI_DESERT: nb = mix(7, {{B_GRAVEL, 0.4f}, {B_SAND, 0.3f}, {B_DRY_GRASS, 0.3f}}); break;
+                case BI_JOSHUA_SCRUB: nb = mix(7, {{B_SAND, 0.5f}, {B_GRAVEL, 0.3f}, {B_REGOLITH, 0.2f}}); break;
+                case BI_SALT_FLAT: nb = mix(12, {{B_SALT, 0.8f}, {B_CLAY, 0.2f}}); break;
+                case BI_PLAYA: nb = mix(12, {{B_CLAY, 0.7f}, {B_SILT, 0.3f}}); break;
+                case BI_SALT_LAKE: nb = mix(10, {{B_SALT, 0.6f}, {B_CLAY, 0.25f}, {B_MUD, 0.15f}}); break;
+                case BI_WADI: nb = mix(6, {{B_GRAVEL, 0.5f}, {B_SAND, 0.3f}, {B_SILT, 0.2f}}); break;
+                case BI_YARDANG_FIELD: nb = mix(8, {{B_SAND, 0.5f}, {B_SANDSTONE, 0.5f}}); break;
+                case BI_DUST_BOWL: nb = mix(12, {{B_SILT, 0.7f}, {B_DRY_GRASS, 0.3f}}); break;
+                case BI_CANYONLANDS: case BI_DESERT_CANYONS: nb = mix(8, {{B_SANDSTONE, 0.6f}, {B_SAND, 0.4f}}); break;
+                case BI_RED_ROCK: nb = mix(8, {{B_RED_SANDSTONE, 0.7f}, {B_SAND, 0.3f}}); break;
+                case BI_HOODOO_VALLEY: nb = mix(7, {{B_CLAY, 0.5f}, {B_SANDSTONE, 0.3f}, {B_RED_SANDSTONE, 0.2f}}); break;
+                case BI_CRATER_FIELD: nb = mix(6, {{B_GRAVEL, 0.5f}, {B_IMPACT_GLASS, 0.2f}, {R_, 0.3f}}); break;
+                case BI_PETRIFIED_FOREST: nb = mix(8, {{B_DRY_GRASS, 0.4f}, {B_ASH, 0.35f}, {B_SAND, 0.25f}}); break;
+                // grass and scrub
+                case BI_BAOBAB_SAVANNA: nb = mix(10, {{B_DRY_GRASS, 0.7f}, {B_CLAY_SOIL, 0.3f}}); break;
+                case BI_TERMITE_PLAINS: nb = mix(8, {{B_DRY_GRASS, 0.6f}, {B_CLAY_SOIL, 0.25f}, {B_LATERITE, 0.15f}}); break;
+                case BI_STEPPE: nb = mix(12, {{B_DRY_GRASS, 0.7f}, {B_GRASS, 0.2f}, {B_SILT, 0.1f}}); break;
+                case BI_OAK_SAVANNA: nb = mix(12, {{B_DRY_GRASS, 0.5f}, {B_GRASS, 0.5f}}); break;
+                case BI_TREE_SAVANNA: nb = mix(12, {{B_DRY_GRASS, 0.7f}, {B_GRASS, 0.3f}}); break;
+                case BI_HEDGEROW: nb = mix(10, {{B_GRASS, 0.7f}, {B_LUSH_GRASS, 0.3f}}); break;
+                case BI_DRUMLIN_FIELD: nb = mix(9, {{B_GRASS, 0.7f}, {B_GRAVEL, 0.15f}, {B_DIRT, 0.15f}}); break;
+                case BI_FOOTHILLS: nb = mix(10, {{B_GRASS, 0.6f}, {B_DRY_GRASS, 0.2f}, {B_GRAVEL, 0.2f}}); break;
+                case BI_MEADOW: nb = mix(10, {{B_GRASS, 0.6f}, {B_LUSH_GRASS, 0.4f}}); break;
+                case BI_SAGEBRUSH: nb = mix(8, {{B_DRY_GRASS, 0.5f}, {B_SILT, 0.3f}, {B_GRAVEL, 0.2f}}); break;
+                case BI_LAVENDER_FIELDS: nb = mix(10, {{B_DRY_GRASS, 0.6f}, {B_LIMESTONE, 0.2f}, {B_LOAM, 0.2f}}); break;
+                case BI_CORK_OAK: nb = mix(9, {{B_DRY_GRASS, 0.5f}, {B_SAND, 0.3f}, {B_CLAY_SOIL, 0.2f}}); break;
+                case BI_OLIVE_HILLS: nb = mix(8, {{B_DRY_GRASS, 0.6f}, {B_LIMESTONE, 0.2f}, {B_REGOLITH, 0.2f}}); break;
+                case BI_JUNIPER_WOODLAND: nb = mix(8, {{B_DRY_GRASS, 0.5f}, {B_REGOLITH, 0.3f}, {B_GRAVEL, 0.2f}}); break;
+                case BI_WILD_VINES: nb = mix(8, {{B_GRASS, 0.5f}, {B_CLAY_SOIL, 0.3f}, {B_REGOLITH, 0.2f}}); break;
+                case BI_TROPICAL_DRY_FOREST: nb = mix(9, {{B_DRY_GRASS, 0.6f}, {B_CLAY_SOIL, 0.2f}, {B_LATERITE, 0.2f}}); break;
+                case BI_SUBTROPICAL_GRASSLAND: nb = mix(12, {{B_GRASS, 0.7f}, {B_LUSH_GRASS, 0.3f}}); break;
+                case BI_RIVER_FLOODPLAIN: nb = mix(9, {{B_GRASS, 0.4f}, {B_LUSH_GRASS, 0.3f}, {B_SILT, 0.3f}}); break;
+                case BI_KARST_TOWERS: nb = mix(7, {{B_LUSH_GRASS, 0.5f}, {B_LIMESTONE, 0.3f}, {B_GRASS, 0.2f}}); break;
+                // woods
+                case BI_FOREST: nb = mix(10, {{B_GRASS, 0.7f}, {B_LUSH_GRASS, 0.2f}, {B_DIRT, 0.1f}}); break;
+                case BI_MIXED_FOREST: nb = mix(9, {{B_GRASS, 0.6f}, {B_DIRT, 0.2f}, {B_MOSS, 0.2f}}); break;
+                case BI_TAIGA: nb = mix(8, {{B_GRASS, 0.5f}, {B_MOSS, 0.3f}, {B_PEAT, 0.2f}}); break;
+                case BI_OLD_TAIGA: nb = mix(8, {{B_MOSS, 0.5f}, {B_PEAT, 0.3f}, {B_DIRT, 0.2f}}); break;
+                case BI_OLD_FOREST: nb = mix(8, {{B_MOSS, 0.5f}, {B_DIRT, 0.3f}, {B_LUSH_GRASS, 0.2f}}); break;
+                case BI_LAUREL_FOREST: nb = mix(8, {{B_MOSS, 0.7f}, {B_LUSH_GRASS, 0.3f}}); break;
+                case BI_GIANT_TREE_GROVE: nb = mix(9, {{B_MOSS, 0.5f}, {B_DIRT, 0.3f}, {B_PEAT, 0.2f}}); break;
+                case BI_TEMPERATE_RAINFOREST: nb = mix(7, {{B_MOSS, 0.8f}, {B_MUD, 0.2f}}); break;
+                case BI_COOL_RAINFOREST: nb = mix(7, {{B_MOSS, 0.6f}, {B_PEAT, 0.4f}}); break;
+                case BI_WATERFALL_GORGE: nb = mix(6, {{B_MOSS, 0.6f}, {R_, 0.4f}}); break;
+                case BI_SPRUCE_FIR: nb = mix(8, {{B_MOSS, 0.5f}, {B_DIRT, 0.3f}, {B_GRASS, 0.2f}}); break;
+                case BI_PERMAFROST_FOREST: nb = mix(8, {{B_GRASS, 0.4f}, {B_PEAT, 0.3f}, {B_LICHEN, 0.3f}}); break;
+                case BI_BOREAL_LAKES: nb = mix(9, {{B_GRASS, 0.5f}, {B_PEAT, 0.3f}, {B_SAND, 0.2f}}); break;
+                case BI_BAMBOO_FOREST: nb = mix(8, {{B_DIRT, 0.4f}, {B_GRASS, 0.4f}, {B_LUSH_GRASS, 0.2f}}); break;
+                case BI_ASPEN_PARKLAND: nb = mix(10, {{B_GRASS, 0.7f}, {B_LUSH_GRASS, 0.3f}}); break;
+                case BI_FLOATING_ROCKS: case BI_BONSAI_CLIFFS: nb = mix(6, {{B_MOSS, 0.5f}, {R_, 0.3f}, {B_GRASS, 0.2f}}); break;
+                // wetlands
+                case BI_BAYOU: nb = mix(6, {{B_MUD, 0.5f}, {B_MUDDY_WATER, 0.3f}, {B_LUSH_GRASS, 0.2f}}); break;
+                case BI_TEMPERATE_SWAMP: nb = mix(7, {{B_MUD, 0.5f}, {B_PEAT, 0.3f}, {B_GRASS, 0.2f}}); break;
+                case BI_CYPRESS_SWAMP: nb = mix(6, {{B_MUD, 0.5f}, {B_MUDDY_WATER, 0.3f}, {B_PEAT, 0.2f}}); break;
+                case BI_FLOODED_FOREST: nb = mix(6, {{B_MUD, 0.6f}, {B_MUDDY_WATER, 0.4f}}); break;
+                case BI_COOL_FEN: nb = mix(6, {{B_PEAT, 0.6f}, {B_MOSS, 0.2f}, {B_MUD, 0.2f}}); break;
+                // coasts
+                case BI_TROPICAL_COAST: nb = mix(8, {{B_SAND, 0.7f}, {B_SANDY_GRASS, 0.3f}}); break;
+                case BI_MACHAIR: nb = mix(9, {{B_SANDY_GRASS, 0.6f}, {B_GRASS, 0.4f}}); break;
+                case BI_COLD_KELP_COAST: nb = mix(6, {{B_GRAVEL, 0.6f}, {B_COBBLE, 0.4f}}); break;
+                default: break;
+            }
+            if (nb && nb != t0) {
+                k.top = nb;
+                bool plantable = nb == B_GRASS || nb == B_LUSH_GRASS || nb == B_DRY_GRASS || nb == B_SANDY_GRASS || nb == B_MOSS || nb == B_PEAT || nb == B_DIRT || nb == B_MUD || nb == B_LOAM || nb == B_CLAY_SOIL || nb == B_SILT;
+                if (!plantable && k.cover != B_LOOSE_STONES) k.cover = B_AIR;
+            }
+        }
+    }
     const uint8_t t = k.top;
     const bool turf = t == B_GRASS || t == B_LUSH_GRASS || t == B_DRY_GRASS || t == B_SANDY_GRASS;
     const bool soft = turf || t == B_PEAT || t == B_MOSS || t == B_LICHEN || t == B_DIRT || t == B_LOAM || t == B_MUD || t == B_SILT || t == B_CLAY_SOIL || t == B_MYCELIUM;
@@ -5440,6 +5578,36 @@ void Gen::column(Chunk& c) const {
                     int H = 2 + (int)(rnd(cx, cz, seed + 3722) * 4);
                     for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (gyAt2(tx + dx, tz + dz) == h) put(tx + dx, h + 1, tz + dz, B_CLAY_SOIL, false);
                     for (int y = 1; y <= H; y++) put(tx, h + y, tz, B_CLAY_SOIL, true);
+                } else if (sbi == BI_BAOBAB_SAVANNA && roll < 0.018f) {  // baobabs: a fat bottle trunk and a small flat crown
+                    int H = 6 + (int)(rnd(cx, cz, seed + 3741) * 4);
+                    bool ok = true;
+                    for (int dz = 0; dz <= 1 && ok; dz++) for (int dx = 0; dx <= 1; dx++) if (std::abs(gyAt2(tx + dx, tz + dz) - h) > 1) { ok = false; break; }
+                    if (ok) {
+                        for (int y = 0; y <= H; y++) {
+                            int R = y < H - 2 ? 1 : 0;  // 4 wide (2x2 plus a ring at the belly), thinning at the top
+                            for (int dz = -R; dz <= 1 + R; dz++)
+                                for (int dx = -R; dx <= 1 + R; dx++) {
+                                    bool core = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+                                    bool belly = y >= 1 && y <= H - 3 && (dx == -1 || dx == 2) != (dz == -1 || dz == 2);
+                                    if (core || belly) put(tx + dx, h + 1 + y - (core ? 1 : 0), tz + dz, B_ACACIA_LOG, true);
+                                }
+                        }
+                        for (int b = 0; b < 5; b++) {  // stubby branches with flat leaf pads
+                            float an = b * 1.2566f + rnd(cx + b, cz, seed + 3742);
+                            int bx = tx + (int)std::lround(std::cos(an) * 3), bz = tz + (int)std::lround(std::sin(an) * 3), by = h + H + 1 + (b & 1);
+                            for (int i = 1; i <= 2; i++) put(tx + (int)std::lround(std::cos(an) * i), by - 1 + (i == 2), tz + (int)std::lround(std::sin(an) * i), B_ACACIA_LOG, true);
+                            for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) if (dx * dx + dz * dz <= 5) put(bx + dx, by + 1, bz + dz, B_ACACIA_LEAVES, false);
+                        }
+                    }
+                } else if (sbi == BI_HEDGEROW && roll < 0.3f && (((cx & 7) == 0) || ((cz & 7) == 0))) {  // hedges along a field grid
+                    bool alongX = (cz & 7) == 0;
+                    for (int i = 0; i < 6; i++) {
+                        int px = alongX ? cx * 6 + i : cx * 6, pz = alongX ? cz * 6 : cz * 6 + i;
+                        int gy = gyAt2(px, pz);
+                        if (waterTop(px, pz, gy) >= gy) continue;
+                        put(px, gy + 1, pz, B_LEAVES, false);
+                        if (rnd(px, pz, seed + 3743) < 0.6f) put(px, gy + 2, pz, B_LEAVES, false);
+                    }
                 } else if ((sbi == BI_ERRATIC_PLAIN || sbi == BI_DRUMLIN_FIELD || sbi == BI_GLACIER_FOREFIELD) && roll < 0.035f) {  // erratics
                     static const uint8_t ROCK[4] = {B_GRANITE, B_GNEISS, B_BASALT, B_SCHIST};
                     blob(tx, h - 1, tz, 1.3f + 1.4f * rnd(cx, cz, seed + 3723), ROCK[hh % 4]);

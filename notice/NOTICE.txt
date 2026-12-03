@@ -109,3 +109,10 @@ v45b: seasons and spawn rules (generator side)
 - Gen::seasonAt gives each place's season through the year: temperature swing (big inland, small on coasts and in the tropics, which get wet and dry seasons instead), snow lying, still water frozen, deciduous leaves (green, turning, bare, budding), plant growth and daylight. Year length, start (spring) and strength are knobs.
 - Gen::spawnRules lists what may spawn at a spot and how many: 20 surface kinds (chicken, rabbit, deer, boar, wolf, fox, rat, bear, beaver, herds, goats, eagle, snow leopard, crocodile, crab, fish, camel, lizard, frog, bat) by habitat, biome, time of day and season (bears sleep through winter, herds follow the pasture, frogs in spring and summer), and 8 cave kinds by cave type and depth. No predators within 250 blocks of the start.
 - The game doesn't use these yet: it still needs a day counter, the snow and leaf changes, and the creatures themselves.
+
+v46: biome detail pass
+- About 100 land biomes now have their own ground mix instead of shared defaults: red desert in red sandstone and clay, glass desert with impact glass and black sand, reactor valley in sandstone, glaciers in blue and packed ice, cryoconite ice with dark holes, nunataks with rock through the snow, paramo in dry grass (no snow), rock glacier in cobble and ice, taiga and old forests on moss, peat and leaf-litter dirt, bayou and cypress swamp with muddy pools, lavender on limestone, savannas on red clay soil.
+- About 25 sea floors are distinct: abyssal clay ooze, pillow basalt on ridges and seamounts, limestone and mud at cold seeps, silt on the slope, gravel and cobble in cold seas, coral on reefs and atolls, seagrass in lagoons.
+- Baobab trees in baobab savanna; hedge lines along a field grid in hedgerow country.
+- Look-alike audit: biomes with a near twin dropped from 134 to 72.
+Playtest: fly over a desert, a glacier, a swamp and a reef. Look for baobabs in dry tropical grassland.
