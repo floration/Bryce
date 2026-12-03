@@ -503,3 +503,12 @@ v79: building blocks (homestead, step 1)
 - Hand recipes: torches (sticks and fat or resin; they light the night), thatch (4 reeds) for roofs, wattle and daub (sticks and clay) for cheap walls. Thatch makes roof slopes at the bench.
 - Placing: stairs face away from you; aim at the top half of a side or a ceiling for upside-down stairs and top slabs. You step up onto slabs and stairs without jumping.
 Playtest: make a workbench, build a small cabin with a door, a thatch roof and a torch inside, and try a stone wall with a gate in a fence.
+
+v80: campfire, cooking and clean water
+- Campfire (pack recipe: 4 sticks + 3 stones). Place it, put sticks, logs, planks, fat or reeds in its fuel slot (or right click it with them), then strike flint: right click it with flint, or the button in its screen. Sticks burn 40 s, logs 4 minutes. It lights the dark and warms you by up to 25 degrees within about 5 blocks.
+- Cooking: the campfire screen has three lanes, raw on the left and cooked on the right (or just right click the fire with raw food). Raw meat, fowl, organ meat, fish, grubs, wild roots, beans, grain and mushrooms each cook in 15 s. Cooked food fills you more and doesn't make you sick. The fire keeps cooking while you're away or asleep.
+- Stew: with the fire lit, a pot of water, some meat or fish and some roots, beans, berries or mushrooms in your pack, press Make stew. Stew is a big meal and a drink; you get the pot back.
+- Boiled water: put a pot of water in a lane for 30 s. A boiled pot is always safe to drink and gives the pot back.
+- Waterskin (pack recipe: hide + sinew, with a knife). Right click water with it to fill it (four drinks, not from the sea); hold right click to drink. Its icon shows how full it is.
+- Heavy rain puts an open fire out after about 20 s: build it under a roof. A fire in a closed room with no gap to the sky fills it with smoke and the air bar drains, so leave a chimney or a doorway.
+Playtest: make a campfire at dusk, cook some meat, boil a pot of water, make a stew and a waterskin, then sit by the fire on a cold night and try one in a sealed hut.
