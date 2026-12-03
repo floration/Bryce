@@ -39,6 +39,12 @@ static RGB colourOf(uint8_t b, int y) {
     case B_SERPENTINITE: return {60, 100, 70};
     case B_DOLOSTONE: return {190, 175, 160};
     case B_CARBONATITE: return {170, 160, 120};
+    case B_PAHOEHOE: case B_AA: return {45, 35, 35};             // young lava rock
+    case B_COLUMN_BASALT: case B_PILLOW_BASALT: return {70, 75, 85};
+    case B_PUMICE: return {215, 210, 195};
+    case B_HORNFELS: return {95, 70, 70};                         // baked rock round intrusions
+    case B_SAPROLITE: return {190, 130, 80};                      // rotted rock
+    case B_RED_SANDSTONE: return {180, 80, 50};
     case B_METHANE: case B_CO2: case B_SOUR_GAS: return {0, 255, 255};  // gas pockets: bright cyan-white
     case B_OIL_SAND: return {150, 70, 10};
     case B_DIRT: case B_GRASS: case B_MUD: return {110, 80, 50};
@@ -108,7 +114,8 @@ int main(int argc, char** argv) {
                     uint8_t q = s2 ? s2->get(xx - ccx * CS, (yy - YMIN) % SH, lz) : B_AIR;
                     if (dx == 0 && dy == 0) b = q;
                     if (q >= B_MOSS && q <= B_BLIGHT) { pick = q; break; }  // cave decor (some of it not solid)
-                    bool res = solidBlock(q) && !isHostRock(q) && !isLeaves(q) && !isLog(q) && q != B_STONE && q != B_COBBLE && q != B_DIRT &&
+                    bool plainRock = q == B_PAHOEHOE || q == B_AA || q == B_COLUMN_BASALT || q == B_PILLOW_BASALT || q == B_PUMICE || q == B_HORNFELS || q == B_SAPROLITE || q == B_RED_SANDSTONE;
+                    bool res = solidBlock(q) && !plainRock && !isHostRock(q) && !isLeaves(q) && !isLog(q) && q != B_STONE && q != B_COBBLE && q != B_DIRT &&
                                q != B_GRASS && q != B_SAND && q != B_GRAVEL && q != B_SNOW && q != B_BEDROCK && q != B_MUD;
                     if (res) { pick = q; break; }
                 }
