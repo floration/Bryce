@@ -1022,5 +1022,635 @@ inline const DetailRow DETAIL_ROWS[] = {
     R(BI_ROCKY_INTERTIDAL, DK_SCATTER, DW_WET, 0.20f, B_STARFISH, 0, 2, 3),
     R(BI_ROCKY_INTERTIDAL, DK_SCATTER, DW_DRY, 0.30f, B_SHELLS, 0, 5, 3),    // barnacles and mussels
     R(BI_ROCKY_INTERTIDAL, DK_SCATTER, DW_DRY, 0.20f, B_LICHEN, 0, 4, 3),    // black lichen in the splash zone
+    // ---------------- tropical ----------------
+    R(BI_TROPICAL_RAINFOREST, DK_SCATTER, DW_DRY, 0.70f, B_FERN, 0, 10, 4),          // ferns and aroids
+    R(BI_TROPICAL_RAINFOREST, DK_SCATTER, DW_DRY, 0.30f, B_JUNGLE_SAPLING, 0, 4, 3),  // seedlings
+    R(BI_TROPICAL_RAINFOREST, DK_SCATTER, DW_DRY, 0.20f, B_TREE_FERN_SAPLING, 0, 3, 3),
+    R(BI_TROPICAL_RAINFOREST, DK_SCATTER, DW_DRY, 0.20f, B_BIRD_OF_PARADISE, 0, 6, 4),// heliconia in light gaps
+    R(BI_TROPICAL_RAINFOREST, DK_SCATTER, DW_DRY, 0.12f, B_ORCHID, 0, 2, 3),
+    R(BI_TROPICAL_RAINFOREST, DK_SCATTER, DW_DRY, 0.15f, B_SHELF_FUNGUS, 0, 2, 3),
+    R(BI_TROPICAL_RAINFOREST, DK_SCATTER, DW_DRY, 0.08f, B_GLOWCAP, 0, 2, 3),         // glowing mushrooms
+    R(BI_TROPICAL_RAINFOREST, DK_LOG, DW_DRY, 0.04f, B_KAPOK_LOG, 0, 12, 0),          // fallen giants
+    R(BI_TROPICAL_RAINFOREST, DK_LOG, DW_DRY, 0.06f, B_MOSSY_LOG, 0, 5, 0),
+    R(BI_TROPICAL_RAINFOREST, DK_PATCH, DW_DRY, 0.08f, B_LATERITE, 0, 3, 0),
+    R(BI_TROPICAL_RAINFOREST, DK_HANG, DW_DRY, 0.20f, B_CAVE_VINES, 0, 0, 0),         // lianas on cliffs
+    R(BI_TROPICAL_RAINFOREST, DK_SCATTER, DW_DRY, 0.06f, B_CACAO, 0, 1, 3),
+    R(BI_LOWLAND_JUNGLE, DK_SCATTER, DW_DRY, 0.80f, B_FERN, 0, 14, 4),
+    R(BI_LOWLAND_JUNGLE, DK_SCATTER, DW_DRY, 0.40f, B_JUNGLE_SAPLING, 0, 6, 3),
+    R(BI_LOWLAND_JUNGLE, DK_SCATTER, DW_DRY, 0.30f, B_BANANA_SAPLING, 0, 4, 3),
+    R(BI_LOWLAND_JUNGLE, DK_SCATTER, DW_DRY, 0.20f, B_BIRD_OF_PARADISE, 0, 4, 3),
+    R(BI_LOWLAND_JUNGLE, DK_HOLES, DW_DRY, 0.05f, B_MUD, B_MUDDY_WATER, 1, 1),        // pig wallows
+    R(BI_LOWLAND_JUNGLE, DK_PATCH, DW_DRY, 0.12f, B_MUD, 0, 3, 0),                    // muddy game trails
+    R(BI_LOWLAND_JUNGLE, DK_SPIRE, DW_DRY, 0.04f, B_ANT_MOUND, 0, 1, 3),              // termite mounds
+    R(BI_LOWLAND_JUNGLE, DK_LOG, DW_DRY, 0.06f, B_HOLLOW_LOG, 0, 6, 0),               // termite-gutted logs
+    R(BI_LOWLAND_JUNGLE, DK_SCATTER, DW_DRY, 0.10f, B_OYSTER_MUSHROOM, 0, 2, 3),
+    R(BI_LOWLAND_JUNGLE, DK_HANG, DW_DRY, 0.20f, B_CAVE_VINES, 0, 0, 0),
+    R(BI_FLOODED_FOREST, DK_SCATTER, DW_WET, 0.40f, B_LILY_PAD, 0, 6, 4),
+    R(BI_FLOODED_FOREST, DK_SCATTER, DW_SURFACE, 0.30f, B_DUCKWEED, 0, 10, 4),        // floating meadows
+    R(BI_FLOODED_FOREST, DK_SCATTER, DW_ANY, 0.30f, B_PAMPAS, 0, 6, 4),               // canarana grass
+    R(BI_FLOODED_FOREST, DK_PATCH, DW_ANY, 0.15f, B_SILT, 0, 4, 0),
+    R(BI_FLOODED_FOREST, DK_SNAG, DW_WET, 0.05f, B_JUNGLE_LOG, 0, 4, 0),              // drowned trunks
+    R(BI_FLOODED_FOREST, DK_LOG, DW_DRY, 0.04f, B_JUNGLE_LOG, 0, 6, 0),               // debris rafts
+    R(BI_FLOODED_FOREST, DK_SCATTER, DW_DRY, 0.20f, B_FERN, 0, 4, 3),
+    R(BI_TROPICAL_SWAMP, DK_MOUND, DW_WET, 0.25f, B_PEAT, B_MOSS, 3, 1),              // hummocks
+    R(BI_TROPICAL_SWAMP, DK_PATCH, DW_ANY, 0.20f, B_PEAT, 0, 4, 0),
+    R(BI_TROPICAL_SWAMP, DK_SCATTER, DW_DRY, 0.30f, B_PALM_SAPLING, 0, 5, 3),         // pandanus thickets
+    R(BI_TROPICAL_SWAMP, DK_SCATTER, DW_DRY, 0.12f, B_PITCHER_PLANT, 0, 3, 3),
+    R(BI_TROPICAL_SWAMP, DK_SCATTER, DW_DRY, 0.08f, B_SUNDEW, 0, 2, 3),
+    R(BI_TROPICAL_SWAMP, DK_SPIRE, DW_ANY, 0.20f, B_JUNGLE_LOG, 0, 1, 1),             // root tangles
+    R(BI_TROPICAL_SWAMP, DK_LOG, DW_ANY, 0.06f, B_MOSSY_LOG, 0, 6, 0),                // half-sunk trees
+    R(BI_TROPICAL_SWAMP, DK_SCATTER, DW_DRY, 0.20f, B_FERN, 0, 4, 3),
+    R(BI_MONSOON_FOREST, DK_SCATTER, DW_DRY, 0.30f, B_BAMBOO, 0, 8, 3),               // bamboo clumps on slopes
+    R(BI_MONSOON_FOREST, DK_SCATTER, DW_DRY, 0.30f, B_DRY_GRASS, 0, 6, 4),            // dry leaf litter
+    R(BI_MONSOON_FOREST, DK_SPIRE, DW_DRY, 0.06f, B_ANT_MOUND, 0, 2, 4),              // termite mounds 2-4 tall
+    R(BI_MONSOON_FOREST, DK_BOULDER, DW_DRY, 0.04f, B_SANDSTONE, 0, 1, 2),
+    R(BI_MONSOON_FOREST, DK_HOLES, DW_DRY, 0.02f, 0, B_WATER, 2, 2),                  // rock pools
+    R(BI_MONSOON_FOREST, DK_SNAG, DW_DRY, 0.01f, B_CHARRED_LOG, 0, 3, 0),             // fire scars
+    R(BI_MONSOON_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_FERN, 0, 3, 3),
+    R(BI_MONSOON_FOREST, DK_SCATTER, DW_DRY, 0.06f, B_TEAK_SAPLING, 0, 2, 3),
+    R(BI_TROPICAL_DRY_FOREST, DK_SPIRE, DW_DRY, 0.10f, B_CACTUS, 0, 4, 8),            // organ pipe cacti
+    R(BI_TROPICAL_DRY_FOREST, DK_SCATTER, DW_DRY, 0.30f, B_DRY_GRASS, 0, 6, 4),
+    R(BI_TROPICAL_DRY_FOREST, DK_SCATTER, DW_DRY, 0.20f, B_THORNBUSH, 0, 4, 3),
+    R(BI_TROPICAL_DRY_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_SUCCULENT, 0, 2, 3),
+    R(BI_TROPICAL_DRY_FOREST, DK_PATCH, DW_DRY, 0.06f, B_LIMESTONE, 0, 3, 0),          // bare rock
+    R(BI_TROPICAL_DRY_FOREST, DK_BOULDER, DW_DRY, 0.05f, 0, 0, 1, 2),
+    R(BI_TROPICAL_DRY_FOREST, DK_SCATTER, DW_DRY, 0.06f, B_HIBISCUS, 0, 2, 3),
+    R(BI_SAVANNA, DK_SCATTER, DW_DRY, 0.80f, B_TALLGRASS, 0, 18, 5),                  // grass sea
+    R(BI_SAVANNA, DK_SPIRE, DW_DRY, 0.05f, B_ANT_MOUND, 0, 2, 5),                     // termite mounds 2-5
+    R(BI_SAVANNA, DK_TOR, DW_DRY, 0.003f, B_GRANITE, 0, 10, 0),                       // kopjes
+    R(BI_SAVANNA, DK_POOL, DW_DRY, 0.004f, B_MUDDY_WATER, B_MUD, 8, 1),               // waterholes
+    R(BI_SAVANNA, DK_STONE, DW_DRY, 0.006f, B_BONES, 0, 1, 0),
+    R(BI_SAVANNA, DK_SCATTER, DW_DRY, 0.08f, B_ALOE, 0, 1, 3),
+    R(BI_SAVANNA, DK_SCATTER, DW_DRY, 0.06f, B_ACACIA_SAPLING, 0, 1, 3),
+    R(BI_TREE_SAVANNA, DK_SCATTER, DW_DRY, 0.60f, B_TALLGRASS, 0, 12, 4),
+    R(BI_TREE_SAVANNA, DK_SPIRE, DW_DRY, 0.05f, B_ANT_MOUND, 0, 2, 4),
+    R(BI_TREE_SAVANNA, DK_PATCH, DW_DRY, 0.06f, B_LATERITE, 0, 3, 0),                 // ironstone gravel
+    R(BI_TREE_SAVANNA, DK_SCATTER, DW_DRY, 0.12f, B_ALOE, 0, 2, 3),
+    R(BI_TREE_SAVANNA, DK_SCATTER, DW_DRY, 0.10f, B_TIGER_LILY, 0, 2, 3),
+    R(BI_TREE_SAVANNA, DK_LOG, DW_DRY, 0.015f, B_ACACIA_LOG, 0, 6, 0),               // elephant-pushed trees
+    R(BI_TREE_SAVANNA, DK_SCATTER, DW_DRY, 0.06f, B_FALLEN_STICKS, 0, 2, 3),
+    R(BI_BAOBAB_SAVANNA, DK_SCATTER, DW_DRY, 0.50f, B_DRY_GRASS, 0, 10, 4),
+    R(BI_BAOBAB_SAVANNA, DK_SPIRE, DW_DRY, 0.004f, B_BAOBAB_LOG, 0, 6, 10),          // lone giant trunks
+    R(BI_BAOBAB_SAVANNA, DK_SPIRE, DW_DRY, 0.04f, B_ANT_MOUND, 0, 2, 4),
+    R(BI_BAOBAB_SAVANNA, DK_PATCH, DW_DRY, 0.05f, B_CALCITE, 0, 3, 0),                // calcrete
+    R(BI_BAOBAB_SAVANNA, DK_SCATTER, DW_DRY, 0.15f, B_THORNBUSH, 0, 3, 3),            // commiphora
+    R(BI_BAOBAB_SAVANNA, DK_BOULDER, DW_DRY, 0.02f, B_GRANITE, 0, 1, 3),
+    R(BI_BAOBAB_SAVANNA, DK_SLOT, DW_DRY, 0.006f, B_SAND, 0, 2, 16),                  // sandy dry riverbeds
+    R(BI_TERMITE_PLAINS, DK_SPIRE, DW_DRY, 0.45f, B_ANT_MOUND, 0, 2, 6),              // spires
+    R(BI_TERMITE_PLAINS, DK_RIDGE, DW_DRY, 0.10f, B_ANT_MOUND, 0, 3, 4),              // slab mounds in rows
+    R(BI_TERMITE_PLAINS, DK_MOUND, DW_DRY, 0.15f, B_CLAY, B_GRASS, 2, 1),             // eroded old mounds
+    R(BI_TERMITE_PLAINS, DK_PATCH, DW_DRY, 0.20f, B_LATERITE, 0, 3, 0),
+    R(BI_TERMITE_PLAINS, DK_SCATTER, DW_DRY, 0.50f, B_DRY_GRASS, 0, 10, 4),
+    R(BI_TERMITE_PLAINS, DK_POOL, DW_DRY, 0.02f, B_MUDDY_WATER, 0, 3, 1),
+    R(BI_TROPICAL_GRASSLAND, DK_SCATTER, DW_DRY, 0.85f, B_TALLGRASS, 0, 20, 5),
+    R(BI_TROPICAL_GRASSLAND, DK_SCATTER, DW_DRY, 0.30f, B_PAMPAS, 0, 6, 4),           // seed heads
+    R(BI_TROPICAL_GRASSLAND, DK_PATCH, DW_DRY, 0.006f, B_ASH, 0, 10, 0),              // burnt plains
+    R(BI_TROPICAL_GRASSLAND, DK_PATCH, DW_DRY, 0.03f, B_LATERITE, 0, 3, 0),           // hardpan
+    R(BI_TROPICAL_GRASSLAND, DK_SPIRE, DW_DRY, 0.015f, B_ANT_MOUND, 0, 2, 3),
+    R(BI_TROPICAL_GRASSLAND, DK_POOL, DW_DRY, 0.003f, B_WATER, B_REEDS, 6, 1),
+    R(BI_FLOODED_GRASSLAND, DK_SCATTER, DW_ANY, 0.70f, B_REEDS, 0, 14, 4),
+    R(BI_FLOODED_GRASSLAND, DK_SCATTER, DW_SURFACE, 0.40f, B_LOTUS, 0, 8, 4),         // water hyacinth
+    R(BI_FLOODED_GRASSLAND, DK_SCATTER, DW_WET, 0.30f, B_LILY_PAD, 0, 6, 4),
+    R(BI_FLOODED_GRASSLAND, DK_SCATTER, DW_ANY, 0.30f, B_PAPYRUS, 0, 6, 4),
+    R(BI_FLOODED_GRASSLAND, DK_SCATTER, DW_DRY, 0.30f, B_TALLGRASS, 0, 8, 4),
+    R(BI_FLOODED_GRASSLAND, DK_HOLES, DW_DRY, 0.03f, B_MUD, B_MUDDY_WATER, 2, 1),     // mud wallows
+    R(BI_FLOODED_GRASSLAND, DK_STONE, DW_DRY, 0.01f, B_BIRD_NEST, 0, 1, 0),           // jabiru nests
+    R(BI_PALM_GROVE, DK_SCATTER, DW_DRY, 0.40f, B_COCONUT_SAPLING, 0, 4, 3),          // sprouting nuts
+    R(BI_PALM_GROVE, DK_SCATTER, DW_DRY, 0.30f, B_FALLEN_STICKS, 0, 4, 3),            // frond piles
+    R(BI_PALM_GROVE, DK_PATCH, DW_DRY, 0.20f, B_SAND, 0, 4, 0),
+    R(BI_PALM_GROVE, DK_BURROW, DW_DRY, 0.10f, B_SAND, 0, 3, 0),                      // crab burrows
+    R(BI_PALM_GROVE, DK_SCATTER, DW_DRY, 0.15f, B_SANDY_GRASS, 0, 6, 4),
+    R(BI_PALM_GROVE, DK_SCATTER, DW_DRY, 0.06f, B_HIBISCUS, 0, 2, 3),
+    R(BI_TROPICAL_COAST, DK_SCATTER, DW_DRY, 0.30f, B_SHELLS, 0, 6, 4),               // cowries, conches
+    R(BI_TROPICAL_COAST, DK_SCATTER, DW_DRY, 0.20f, B_DRIFTWOOD, 0, 4, 3),
+    R(BI_TROPICAL_COAST, DK_SCATTER, DW_DRY, 0.20f, B_COCONUT_SAPLING, 0, 3, 3),
+    R(BI_TROPICAL_COAST, DK_SCATTER, DW_DRY, 0.30f, B_SHRUB, 0, 6, 4),                // scaevola and sea grape hedge
+    R(BI_TROPICAL_COAST, DK_SCATTER, DW_DRY, 0.15f, B_SEA_LETTUCE, 0, 4, 3),          // beached seaweed
+    R(BI_TROPICAL_COAST, DK_PATCH, DW_DRY, 0.04f, B_BASALT, 0, 3, 0),                 // black rocky points
+    R(BI_TROPICAL_COAST, DK_POOL, DW_DRY, 0.02f, B_SALT_WATER, B_SHELLS, 2, 1),       // tide pools
+    R(BI_CORAL_ATOLL, DK_PATCH, DW_ANY, 0.30f, B_CORAL_RED, 0, 3, 0),                 // coral rubble
+    R(BI_CORAL_ATOLL, DK_PATCH, DW_DRY, 0.10f, B_LIMESTONE, 0, 3, 0),                 // beachrock ledges
+    R(BI_CORAL_ATOLL, DK_PATCH, DW_DRY, 0.05f, B_CALCITE, 0, 4, 0),                   // guano-white ground
+    R(BI_CORAL_ATOLL, DK_SCATTER, DW_DRY, 0.30f, B_COCONUT_SAPLING, 0, 4, 3),
+    R(BI_CORAL_ATOLL, DK_SCATTER, DW_DRY, 0.20f, B_SHELLS, 0, 5, 3),
+    R(BI_CORAL_ATOLL, DK_STONE, DW_DRY, 0.06f, B_BIRD_NEST, 0, 1, 0),
+    R(BI_CORAL_ATOLL, DK_SCATTER, DW_WET, 0.50f, B_SEAGRASS_BED, 0, 8, 4),            // lagoon seagrass
+    R(BI_CORAL_ATOLL, DK_SCATTER, DW_WET, 0.40f, B_BRANCH_CORAL, 0, 5, 4),
+    R(BI_CORAL_ATOLL, DK_BUMPS, DW_WET, 0.20f, B_BRAIN_CORAL, 0, 3, 3),
+    R(BI_CORAL_REEF, DK_SCATTER, DW_WET, 0.70f, B_BRANCH_CORAL, 0, 8, 4),             // elkhorn crest
+    R(BI_CORAL_REEF, DK_SCATTER, DW_WET, 0.50f, B_FAN_CORAL, 0, 6, 4),                // gorgonians
+    R(BI_CORAL_REEF, DK_SCATTER, DW_WET, 0.40f, B_SOFT_CORAL, 0, 6, 4),
+    R(BI_CORAL_REEF, DK_BUMPS, DW_WET, 0.40f, B_BRAIN_CORAL, 0, 4, 4),
+    R(BI_CORAL_REEF, DK_BUMPS, DW_WET, 0.30f, B_TABLE_CORAL, 0, 3, 4),
+    R(BI_CORAL_REEF, DK_BUMPS, DW_WET, 0.20f, B_BARREL_SPONGE, 0, 2, 3),
+    R(BI_CORAL_REEF, DK_SCATTER, DW_WET, 0.25f, B_TUBE_SPONGE, 0, 3, 3),
+    R(BI_CORAL_REEF, DK_PATCH, DW_WET, 0.20f, B_CORAL_YELLOW, 0, 3, 0),               // encrusting coral
+    R(BI_CORAL_REEF, DK_RIDGE, DW_WET, 0.20f, B_CORAL_RED, 0, 12, 2),                 // spurs between sand grooves
+    R(BI_CORAL_REEF, DK_SCATTER, DW_WET, 0.10f, B_GIANT_CLAM, 0, 2, 3),
+    R(BI_CORAL_REEF, DK_SCATTER, DW_WET, 0.10f, B_ANEMONE, 0, 2, 3),
+    R(BI_VOLCANIC_JUNGLE, DK_SCATTER, DW_DRY, 0.60f, B_FERN, 0, 10, 4),
+    R(BI_VOLCANIC_JUNGLE, DK_SCATTER, DW_DRY, 0.25f, B_TREE_FERN_SAPLING, 0, 4, 3),
+    R(BI_VOLCANIC_JUNGLE, DK_PATCH, DW_DRY, 0.02f, B_PAHOEHOE, 0, 10, 0),             // young lava strips
+    R(BI_VOLCANIC_JUNGLE, DK_PATCH, DW_DRY, 0.02f, B_AA, 0, 8, 0),
+    R(BI_VOLCANIC_JUNGLE, DK_PATCH, DW_DRY, 0.08f, B_BASALT, 0, 3, 0),
+    R(BI_VOLCANIC_JUNGLE, DK_PATCH, DW_DRY, 0.03f, B_SULFUR, 0, 2, 0),                // sulfur crusts at vents
+    R(BI_VOLCANIC_JUNGLE, DK_POOL, DW_DRY, 0.008f, B_HOT_WATER, B_SULFUR, 3, 1),      // hot springs
+    R(BI_VOLCANIC_JUNGLE, DK_SCATTER, DW_DRY, 0.10f, B_PUMICE, 0, 3, 3),
+    R(BI_VOLCANIC_JUNGLE, DK_SCATTER, DW_DRY, 0.10f, B_ORCHID, 0, 2, 3),
+    R(BI_VOLCANIC_JUNGLE, DK_STONE, DW_DRY, 0.01f, B_OBSIDIAN, 0, 1, 0),
+    R(BI_TEPUI, DK_SPIRE, DW_DRY, 0.30f, B_QUARTZITE, 0, 3, 10),                      // rock towers and labyrinths
+    R(BI_TEPUI, DK_TABLE, DW_DRY, 0.10f, B_QUARTZITE, B_SANDSTONE, 4, 0),             // mushroom rocks
+    R(BI_TEPUI, DK_HOLES, DW_DRY, 0.10f, B_PEAT, B_MUDDY_WATER, 2, 2),                // black pools
+    R(BI_TEPUI, DK_PATCH, DW_DRY, 0.30f, B_QUARTZITE, 0, 4, 0),                       // bare rock
+    R(BI_TEPUI, DK_PATCH, DW_DRY, 0.10f, B_PEAT, 0, 3, 0),
+    R(BI_TEPUI, DK_STONE, DW_DRY, 0.03f, B_CLEAR_QUARTZ, 0, 1, 0),                    // quartz pockets
+    R(BI_TEPUI, DK_SCATTER, DW_DRY, 0.20f, B_PITCHER_PLANT, 0, 3, 3),                 // Heliamphora
+    R(BI_TEPUI, DK_SCATTER, DW_DRY, 0.15f, B_SUNDEW, 0, 3, 3),
+    R(BI_TEPUI, DK_SCATTER, DW_DRY, 0.15f, B_ORCHID, 0, 2, 3),
+    R(BI_TEPUI, DK_SCATTER, DW_DRY, 0.15f, B_CUSHION_PLANT, 0, 3, 3),
+    R(BI_TROPICAL_HIGHLAND, DK_SCATTER, DW_DRY, 0.40f, B_TUSSOCK, 0, 8, 4),
+    R(BI_TROPICAL_HIGHLAND, DK_BOULDER, DW_DRY, 0.06f, B_BASALT, 0, 1, 2),
+    R(BI_TROPICAL_HIGHLAND, DK_BURROW, DW_DRY, 0.06f, B_DIRT, 0, 3, 0),               // mole-rat mounds
+    R(BI_TROPICAL_HIGHLAND, DK_RIDGE, DW_DRY, 0.02f, B_COBBLE, 0, 14, 1),             // stone walls
+    R(BI_TROPICAL_HIGHLAND, DK_SCATTER, DW_DRY, 0.03f, B_GIANT_ROSETTE, 0, 2, 3),     // giant lobelias
+    R(BI_TROPICAL_HIGHLAND, DK_SCATTER, DW_DRY, 0.12f, B_CLOVER, 0, 4, 3),
+    R(BI_TROPICAL_HIGHLAND, DK_SCATTER, DW_DRY, 0.10f, B_DAISY, 0, 3, 3),
+    R(BI_PARAMO, DK_SCATTER, DW_DRY, 0.60f, B_GIANT_ROSETTE, 0, 8, 3),                // frailejones every 3-10
+    R(BI_PARAMO, DK_SCATTER, DW_DRY, 0.50f, B_TUSSOCK, 0, 10, 4),
+    R(BI_PARAMO, DK_BUMPS, DW_DRY, 0.20f, B_CUSHION_PLANT, 0, 6, 3),                  // cushion bogs
+    R(BI_PARAMO, DK_PATCH, DW_DRY, 0.15f, B_PEAT, 0, 5, 0),
+    R(BI_PARAMO, DK_POOL, DW_DRY, 0.01f, B_WATER, B_SEDGE, 5, 2),                     // tarns
+    R(BI_PARAMO, DK_BOULDER, DW_DRY, 0.03f, B_GRANITE, B_LICHEN, 1, 2),               // erratics
+    R(BI_PARAMO, DK_PATCH, DW_DRY, 0.05f, B_SCREE, 0, 3, 0),
+    R(BI_PARAMO, DK_SCATTER, DW_DRY, 0.10f, B_GENTIAN, 0, 2, 3),
+    R(BI_BAMBOO_HIGHLAND, DK_SCATTER, DW_DRY, 0.95f, B_BAMBOO, 0, 22, 5),             // culms every 1-2 blocks
+    R(BI_BAMBOO_HIGHLAND, DK_SCATTER, DW_DRY, 0.30f, B_BAMBOO_SHOOTS, 0, 5, 3),
+    R(BI_BAMBOO_HIGHLAND, DK_PILE, DW_DRY, 0.04f, B_FALLEN_STICKS, 0, 5, 0),          // fallen culms
+    R(BI_BAMBOO_HIGHLAND, DK_BOULDER, DW_DRY, 0.04f, 0, B_MOSS, 1, 2),
+    R(BI_BAMBOO_HIGHLAND, DK_LOG, DW_DRY, 0.03f, B_MOSSY_LOG, 0, 5, 0),
+    R(BI_BAMBOO_HIGHLAND, DK_SCATTER, DW_DRY, 0.08f, B_RHODODENDRON, 0, 3, 3),
+    R(BI_BAMBOO_HIGHLAND, DK_SCATTER, DW_DRY, 0.004f, B_DEAD_BUSH, 0, 10, 5),         // stands that flowered and died
+    R(BI_JUNGLE_RIVER, DK_PATCH, DW_ANY, 0.20f, B_CLAY, 0, 4, 0),                     // red clay banks
+    R(BI_JUNGLE_RIVER, DK_PATCH, DW_ANY, 0.10f, B_SAND, 0, 5, 0),                     // sandbars
+    R(BI_JUNGLE_RIVER, DK_SNAG, DW_WET, 0.03f, B_JUNGLE_LOG, 0, 3, 0),                // snags every 30-50
+    R(BI_JUNGLE_RIVER, DK_LOG, DW_DRY, 0.05f, B_JUNGLE_LOG, 0, 6, 0),
+    R(BI_JUNGLE_RIVER, DK_SCATTER, DW_ANY, 0.30f, B_REEDS, 0, 6, 4),
+    R(BI_JUNGLE_RIVER, DK_SCATTER, DW_DRY, 0.40f, B_FERN, 0, 6, 4),
+    R(BI_JUNGLE_RIVER, DK_SCATTER, DW_DRY, 0.20f, B_BIRD_OF_PARADISE, 0, 3, 3),
+    R(BI_JUNGLE_RIVER, DK_HANG, DW_DRY, 0.20f, B_HANGING_ROOTS, 0, 0, 0),             // roots in cutbanks
+    R(BI_WATERFALL_GORGE, DK_BOULDER, DW_ANY, 0.15f, 0, B_MOSS, 1, 2),                // mossy boulders
+    R(BI_WATERFALL_GORGE, DK_HANG, DW_DRY, 0.40f, B_HANGING_MOSS, 0, 0, 0),           // moss curtains
+    R(BI_WATERFALL_GORGE, DK_PATCH, DW_DRY, 0.10f, B_GRAVEL, 0, 3, 0),                // pebble beaches
+    R(BI_WATERFALL_GORGE, DK_HOLES, DW_DRY, 0.04f, 0, B_WATER, 2, 2),                 // potholes
+    R(BI_WATERFALL_GORGE, DK_SCATTER, DW_DRY, 0.40f, B_FERN, 0, 6, 4),
+    R(BI_WATERFALL_GORGE, DK_BUMPS, DW_DRY, 0.20f, B_MOSS, 0, 4, 3),
+    R(BI_WATERFALL_GORGE, DK_LOG, DW_ANY, 0.03f, B_MOSSY_LOG, 0, 5, 0),               // jammed logs
+    R(BI_CENOTE_JUNGLE, DK_PATCH, DW_DRY, 0.25f, B_LIMESTONE, 0, 4, 0),               // white limestone
+    R(BI_CENOTE_JUNGLE, DK_BOULDER, DW_DRY, 0.08f, B_LIMESTONE, 0, 1, 2),
+    R(BI_CENOTE_JUNGLE, DK_HOLES, DW_DRY, 0.04f, B_LIMESTONE, 0, 2, 3),               // small dry sinkholes
+    R(BI_CENOTE_JUNGLE, DK_HANG, DW_DRY, 0.40f, B_HANGING_ROOTS, 0, 0, 0),            // roots down into cenotes
+    R(BI_CENOTE_JUNGLE, DK_SCATTER, DW_DRY, 0.40f, B_FERN, 0, 6, 4),
+    R(BI_CENOTE_JUNGLE, DK_SCATTER, DW_DRY, 0.15f, B_JUNGLE_SAPLING, 0, 3, 3),
+    R(BI_CENOTE_JUNGLE, DK_STONE, DW_DRY, 0.008f, B_COBBLE, 0, 2, 0),                 // carved stones
+    R(BI_KARST_JUNGLE, DK_PATCH, DW_DRY, 0.40f, B_LIMESTONE, 0, 4, 0),                // fluted gray limestone
+    R(BI_KARST_JUNGLE, DK_SPIRE, DW_DRY, 0.25f, B_LIMESTONE, 0, 2, 6),                // knife-edged pinnacles
+    R(BI_KARST_JUNGLE, DK_HOLES, DW_DRY, 0.06f, B_CLAY, 0, 2, 3),                     // pits with red clay
+    R(BI_KARST_JUNGLE, DK_HANG, DW_DRY, 0.30f, B_HANGING_ROOTS, 0, 0, 0),             // roots over boulders
+    R(BI_KARST_JUNGLE, DK_SCATTER, DW_DRY, 0.40f, B_FERN, 0, 6, 4),
+    R(BI_KARST_JUNGLE, DK_SCATTER, DW_DRY, 0.10f, B_ORCHID, 0, 2, 3),
+    R(BI_KARST_JUNGLE, DK_PILE, DW_DRY, 0.02f, B_LIMESTONE, 0, 4, 0),                 // collapse rubble
+    R(BI_KERANGAS, DK_PATCH, DW_DRY, 0.40f, B_SILICA_SAND, 0, 4, 0),                  // bleached white sand
+    R(BI_KERANGAS, DK_SCATTER, DW_DRY, 0.30f, B_PITCHER_PLANT, 0, 5, 3),
+    R(BI_KERANGAS, DK_SCATTER, DW_DRY, 0.20f, B_SUNDEW, 0, 3, 3),
+    R(BI_KERANGAS, DK_SCATTER, DW_DRY, 0.30f, B_HEATHER, 0, 6, 4),                    // heathy shrubs
+    R(BI_KERANGAS, DK_SCATTER, DW_DRY, 0.15f, B_ORCHID, 0, 2, 3),
+    R(BI_KERANGAS, DK_HOLES, DW_DRY, 0.03f, B_PEAT, B_MUDDY_WATER, 2, 1),             // black pools
+    R(BI_MANGROVE_DELTA, DK_SPIRE, DW_ANY, 0.50f, B_MANGROVE_LOG, 0, 1, 1),           // pneumatophores
+    R(BI_MANGROVE_DELTA, DK_PATCH, DW_ANY, 0.30f, B_MUD, 0, 5, 0),
+    R(BI_MANGROVE_DELTA, DK_SCATTER, DW_ANY, 0.25f, B_MANGROVE_SAPLING, 0, 4, 3),
+    R(BI_MANGROVE_DELTA, DK_BURROW, DW_DRY, 0.10f, B_MUD, 0, 3, 0),                   // crab-riddled banks
+    R(BI_MANGROVE_DELTA, DK_PILE, DW_DRY, 0.005f, B_SHELLS, 0, 6, 0),                 // shell middens
+    R(BI_MANGROVE_DELTA, DK_SNAG, DW_WET, 0.02f, B_PLANKS, 0, 2, 0),                  // fish-trap stakes
+    R(BI_MANGROVE_DELTA, DK_LOG, DW_ANY, 0.03f, B_MANGROVE_LOG, 0, 5, 0),
+    R(BI_TROPICAL_LAGOON, DK_SCATTER, DW_WET, 0.70f, B_SEAGRASS_BED, 0, 12, 4),
+    R(BI_TROPICAL_LAGOON, DK_PATCH, DW_WET, 0.10f, B_CORAL_RED, 0, 3, 0),             // rubble ridges
+    R(BI_TROPICAL_LAGOON, DK_SCATTER, DW_WET, 0.20f, B_BRANCH_CORAL, 0, 3, 3),        // patch reefs
+    R(BI_TROPICAL_LAGOON, DK_SCATTER, DW_WET, 0.10f, B_STARFISH, 0, 2, 3),
+    R(BI_TROPICAL_LAGOON, DK_SCATTER, DW_WET, 0.08f, B_GIANT_CLAM, 0, 1, 3),
+    R(BI_TROPICAL_LAGOON, DK_SCATTER, DW_DRY, 0.20f, B_SHELLS, 0, 4, 3),              // conches
+    R(BI_TROPICAL_LAGOON, DK_PATCH, DW_DRY, 0.10f, B_LIMESTONE, 0, 3, 0),             // beachrock slabs
+    R(BI_TROPICAL_LAGOON, DK_RIDGE, DW_WET, 0.01f, B_CORAL_RED, 0, 8, 1),             // fish weirs of coral stones
+    R(BI_BLUE_HOLE_SEA, DK_SCATTER, DW_WET, 0.40f, B_SEAGRASS_BED, 0, 8, 4),
+    R(BI_BLUE_HOLE_SEA, DK_SCATTER, DW_WET, 0.30f, B_BRANCH_CORAL, 0, 5, 4),
+    R(BI_BLUE_HOLE_SEA, DK_BUMPS, DW_WET, 0.20f, B_BRAIN_CORAL, 0, 3, 3),
+    R(BI_BLUE_HOLE_SEA, DK_PATCH, DW_WET, 0.15f, B_LIMESTONE, 0, 3, 0),
+    R(BI_BLUE_HOLE_SEA, DK_SCATTER, DW_WET, 0.15f, B_FAN_CORAL, 0, 3, 3),
+    R(BI_BLUE_HOLE_SEA, DK_STONE, DW_WET, 0.005f, B_BONES, 0, 1, 0),
+    R(BI_SPICE_FOREST, DK_SCATTER, DW_DRY, 0.50f, B_FERN, 0, 8, 4),                   // ferns and aroids
+    R(BI_SPICE_FOREST, DK_SCATTER, DW_DRY, 0.20f, B_CACAO, 0, 3, 3),
+    R(BI_SPICE_FOREST, DK_SCATTER, DW_DRY, 0.20f, B_COFFEE_BUSH, 0, 3, 3),
+    R(BI_SPICE_FOREST, DK_SCATTER, DW_DRY, 0.15f, B_GIANT_ROSETTE, 0, 2, 3),          // cardamom and ginger clumps
+    R(BI_SPICE_FOREST, DK_SCATTER, DW_DRY, 0.15f, B_TIGER_LILY, 0, 2, 3),
+    R(BI_SPICE_FOREST, DK_BOULDER, DW_DRY, 0.04f, 0, B_MOSS, 1, 2),
+    R(BI_SPICE_FOREST, DK_RIDGE, DW_DRY, 0.006f, B_COBBLE, 0, 12, 1),                 // old plantation walls
+    R(BI_SPICE_FOREST, DK_STONE, DW_DRY, 0.008f, B_RACK, 0, 1, 0),                    // drying racks
+    // ---------------- dry ----------------
+    R(BI_DESERT, DK_STONE, DW_DRY, 0.006f, B_BONES, 0, 1, 0),                         // bleached bones
+    R(BI_DESERT, DK_TABLE, DW_DRY, 0.008f, B_SANDSTONE, B_RED_SANDSTONE, 3, 0),       // rock pedestals
+    R(BI_DESERT, DK_PATCH, DW_DRY, 0.05f, B_GRAVEL, 0, 4, 0),                         // desert pavement
+    R(BI_DESERT, DK_PATCH, DW_DRY, 0.03f, B_CALCITE, 0, 3, 0),                        // caliche crust
+    R(BI_DESERT, DK_SCATTER, DW_DRY, 0.06f, B_DEAD_BUSH, 0, 2, 4),
+    R(BI_DESERT, DK_SCATTER, DW_DRY, 0.04f, B_CACTUS, 0, 1, 4),
+    R(BI_DESERT, DK_BOULDER, DW_DRY, 0.01f, B_SANDSTONE, 0, 1, 2),                    // wind-carved rocks
+    R(BI_DESERT, DK_RING, DW_DRY, 0.0008f, B_COBBLE, 0, 1, 0),                        // abandoned wells
+    R(BI_DUNE_SEA, DK_PATCH, DW_DRY, 0.02f, B_GRAVEL, 0, 6, 0),                       // gravel pans between dunes
+    R(BI_DUNE_SEA, DK_PATCH, DW_DRY, 0.01f, B_CLAY, 0, 6, 0),                         // clay pans
+    R(BI_DUNE_SEA, DK_STONE, DW_DRY, 0.003f, B_BONES, 0, 1, 0),
+    R(BI_DUNE_SEA, DK_SCATTER, DW_DRY, 0.02f, B_DEAD_BUSH, 0, 1, 3),
+    R(BI_DUNE_SEA, DK_STONE, DW_DRY, 0.001f, B_FULGURITE, 0, 1, 0),
+    R(BI_HAMADA, DK_PATCH, DW_DRY, 0.50f, B_SANDSTONE, 0, 5, 0),                      // dark varnished slabs
+    R(BI_HAMADA, DK_PATCH, DW_DRY, 0.30f, B_LIMESTONE, 0, 4, 0),
+    R(BI_HAMADA, DK_PILE, DW_DRY, 0.20f, B_LOOSE_STONES, 0, 6, 0),                    // shattered blocks
+    R(BI_HAMADA, DK_BOULDER, DW_DRY, 0.06f, 0, 0, 1, 1),
+    R(BI_HAMADA, DK_TABLE, DW_DRY, 0.01f, B_SANDSTONE, B_LIMESTONE, 3, 0),            // pedestal rocks
+    R(BI_HAMADA, DK_CAIRN, DW_DRY, 0.004f, B_COBBLE, 0, 3, 0),
+    R(BI_HAMADA, DK_STONE, DW_DRY, 0.004f, B_FOSSIL, 0, 1, 0),                        // fossil shells
+    R(BI_REG, DK_PATCH, DW_DRY, 0.60f, B_GRAVEL, 0, 6, 0),                            // desert pavement
+    R(BI_REG, DK_SCATTER, DW_DRY, 0.20f, B_LOOSE_STONES, 0, 6, 4),                    // cobbles
+    R(BI_REG, DK_RIDGE, DW_DRY, 0.01f, 0, 0, 20, 1),                                  // low bedrock ridges
+    R(BI_REG, DK_STONE, DW_DRY, 0.001f, B_MAGNETITE, 0, 1, 0),                        // meteorites
+    R(BI_REG, DK_STONE, DW_DRY, 0.003f, B_FLINT_PEBBLES, 0, 1, 0),                    // stone tools
+    R(BI_CACTUS_DESERT, DK_SPIRE, DW_DRY, 0.25f, B_CACTUS, 0, 4, 8),                  // saguaros every 10-30
+    R(BI_CACTUS_DESERT, DK_SCATTER, DW_DRY, 0.30f, B_CACTUS, 0, 6, 4),                // cholla patches
+    R(BI_CACTUS_DESERT, DK_SCATTER, DW_DRY, 0.30f, B_CREOSOTE, 0, 5, 4),
+    R(BI_CACTUS_DESERT, DK_SCATTER, DW_DRY, 0.15f, B_DESERT_MARIGOLD, 0, 6, 4),       // spring bloom
+    R(BI_CACTUS_DESERT, DK_SCATTER, DW_DRY, 0.10f, B_CALIFORNIA_POPPY, 0, 4, 4),
+    R(BI_CACTUS_DESERT, DK_PILE, DW_DRY, 0.03f, B_FALLEN_STICKS, 0, 4, 0),            // packrat nests, saguaro ribs
+    R(BI_CACTUS_DESERT, DK_PATCH, DW_DRY, 0.03f, B_CALCITE, 0, 3, 0),
+    R(BI_CACTUS_DESERT, DK_BOULDER, DW_DRY, 0.03f, B_GRANITE, 0, 1, 2),
+    R(BI_JOSHUA_SCRUB, DK_TOR, DW_DRY, 0.02f, B_GRANITE, 0, 6, 0),                    // boulder piles
+    R(BI_JOSHUA_SCRUB, DK_BOULDER, DW_DRY, 0.06f, B_GRANITE, 0, 1, 3),
+    R(BI_JOSHUA_SCRUB, DK_SCATTER, DW_DRY, 0.15f, B_JOSHUA_SAPLING, 0, 2, 4),         // young spikes
+    R(BI_JOSHUA_SCRUB, DK_SCATTER, DW_DRY, 0.30f, B_CREOSOTE, 0, 4, 4),
+    R(BI_JOSHUA_SCRUB, DK_SCATTER, DW_DRY, 0.20f, B_BUNCHGRASS, 0, 4, 3),
+    R(BI_JOSHUA_SCRUB, DK_LOG, DW_DRY, 0.01f, B_JOSHUA_LOG, 0, 3, 0),                 // fallen branches
+    R(BI_JOSHUA_SCRUB, DK_PATCH, DW_DRY, 0.05f, B_GRAVEL, 0, 3, 0),                   // decomposed granite
+    R(BI_JOSHUA_SCRUB, DK_BURROW, DW_DRY, 0.03f, B_SAND, 0, 2, 0),
+    R(BI_SAGEBRUSH, DK_SCATTER, DW_DRY, 0.90f, B_SAGEBRUSH, 0, 18, 5),                // shrubs 1-3 apart
+    R(BI_SAGEBRUSH, DK_SCATTER, DW_DRY, 0.50f, B_BUNCHGRASS, 0, 10, 4),
+    R(BI_SAGEBRUSH, DK_BOULDER, DW_DRY, 0.03f, B_BASALT, 0, 1, 2),
+    R(BI_SAGEBRUSH, DK_PATCH, DW_DRY, 0.02f, B_DIRT, 0, 5, 0),                        // lek sites
+    R(BI_SAGEBRUSH, DK_SNAG, DW_DRY, 0.008f, B_PLANKS, 0, 2, 0),                      // old fence posts
+    R(BI_SAGEBRUSH, DK_SCATTER, DW_DRY, 0.08f, B_LUPINE, 0, 3, 3),
+    R(BI_SAGEBRUSH, DK_POOL, DW_DRY, 0.002f, B_MUDDY_WATER, 0, 6, 1),                 // spring playa lakes
+    R(BI_SALT_FLAT, DK_RIDGE, DW_DRY, 0.30f, B_SALT, 0, 5, 1),                        // polygon ridges
+    R(BI_SALT_FLAT, DK_BUMPS, DW_DRY, 0.20f, B_HALITE, 0, 3, 3),                      // salt crystals
+    R(BI_SALT_FLAT, DK_POOL, DW_DRY, 0.02f, B_BRINE, B_SALT, 3, 1),                   // pink brine pools
+    R(BI_SALT_FLAT, DK_PATCH, DW_DRY, 0.05f, B_MUD, 0, 3, 0),
+    R(BI_SALT_FLAT, DK_MOUND, DW_DRY, 0.005f, B_SALT, 0, 3, 2),                       // salt mounds
+    R(BI_PLAYA, DK_RIDGE, DW_DRY, 0.30f, B_SILT, 0, 4, 1),                            // mud-crack edges
+    R(BI_PLAYA, DK_PATCH, DW_DRY, 0.08f, B_SALT, 0, 3, 0),                            // salt crust in low spots
+    R(BI_PLAYA, DK_PATCH, DW_DRY, 0.03f, B_BORAX, 0, 2, 0),
+    R(BI_PLAYA, DK_SLOT, DW_DRY, 0.02f, B_SILT, 0, 1, 18),                            // sliding-rock trails
+    R(BI_PLAYA, DK_STONE, DW_DRY, 0.02f, B_BASALT, 0, 1, 0),                          // the sliding rocks
+    R(BI_SALT_LAKE, DK_SPIRE, DW_ANY, 0.10f, B_TRAVERTINE, 0, 2, 6),                  // tufa spires
+    R(BI_SALT_LAKE, DK_PATCH, DW_DRY, 0.30f, B_SALT, 0, 4, 0),                        // white shores
+    R(BI_SALT_LAKE, DK_PATCH, DW_DRY, 0.10f, B_MUD, 0, 3, 0),
+    R(BI_SALT_LAKE, DK_STONE, DW_DRY, 0.02f, B_BIRD_NEST, 0, 1, 0),                   // bird colonies
+    R(BI_SALT_LAKE, DK_STONE, DW_DRY, 0.005f, B_BONES, 0, 1, 0),
+    R(BI_SALT_LAKE, DK_SCATTER, DW_DRY, 0.10f, B_SALTBUSH, 0, 3, 3),
+    R(BI_OASIS, DK_SCATTER, DW_DRY, 0.40f, B_LUSH_GRASS, 0, 8, 4),
+    R(BI_OASIS, DK_SCATTER, DW_ANY, 0.40f, B_REEDS, 0, 6, 4),
+    R(BI_OASIS, DK_SCATTER, DW_ANY, 0.20f, B_PAPYRUS, 0, 4, 3),
+    R(BI_OASIS, DK_SCATTER, DW_DRY, 0.15f, B_PALM_SAPLING, 0, 3, 3),
+    R(BI_OASIS, DK_SCATTER, DW_WET, 0.20f, B_LOTUS, 0, 3, 3),
+    R(BI_OASIS, DK_RING, DW_DRY, 0.004f, B_COBBLE, 0, 1, 0),                          // stone well rings
+    R(BI_OASIS, DK_STONE, DW_DRY, 0.005f, B_KILN, 0, 1, 0),                           // clay jars
+    R(BI_WADI, DK_PATCH, DW_DRY, 0.40f, B_GRAVEL, 0, 4, 0),                           // gravel and cobble floor
+    R(BI_WADI, DK_PATCH, DW_DRY, 0.15f, B_CLAY, 0, 3, 0),                             // cracked mud
+    R(BI_WADI, DK_SCATTER, DW_DRY, 0.30f, B_LOOSE_STONES, 0, 5, 4),
+    R(BI_WADI, DK_SCATTER, DW_DRY, 0.15f, B_ACACIA_SAPLING, 0, 2, 3),
+    R(BI_WADI, DK_SCATTER, DW_DRY, 0.15f, B_OLEANDER, 0, 2, 3),                       // tamarisk, oleander
+    R(BI_WADI, DK_PILE, DW_DRY, 0.03f, B_FALLEN_STICKS, 0, 5, 0),                     // flood debris lines
+    R(BI_WADI, DK_CAIRN, DW_DRY, 0.004f, B_COBBLE, 0, 2, 0),
+    R(BI_DESERT_BADLANDS, DK_SPIRE, DW_DRY, 0.06f, B_RED_SANDSTONE, 0, 4, 12),        // hoodoos
+    R(BI_DESERT_BADLANDS, DK_TABLE, DW_DRY, 0.03f, B_SANDSTONE, B_CLAY, 3, 0),        // pedestal rocks
+    R(BI_DESERT_BADLANDS, DK_PATCH, DW_DRY, 0.06f, B_LATERITE, 0, 2, 0),              // rust-red iron stain
+    R(BI_DESERT_BADLANDS, DK_PATCH, DW_DRY, 0.02f, B_MALACHITE, 0, 1, 0),             // green copper stain
+    R(BI_DESERT_BADLANDS, DK_SLOT, DW_DRY, 0.02f, B_SAND, 0, 4, 14),                  // gullies
+    R(BI_DESERT_BADLANDS, DK_BOULDER, DW_DRY, 0.03f, B_SANDSTONE, 0, 1, 2),           // fallen caprock
+    R(BI_YARDANG_FIELD, DK_RIDGE, DW_DRY, 0.15f, B_SILT, 0, 18, 4),                   // streamlined ridges
+    R(BI_YARDANG_FIELD, DK_RIDGE, DW_DRY, 0.05f, B_GYPSUM, 0, 12, 2),
+    R(BI_YARDANG_FIELD, DK_PATCH, DW_DRY, 0.30f, B_GRAVEL, 0, 5, 0),                  // gravel lag in corridors
+    R(BI_YARDANG_FIELD, DK_BUMPS, DW_DRY, 0.10f, B_SAND, 0, 3, 3),                    // sand ramps
+    R(BI_YARDANG_FIELD, DK_STONE, DW_DRY, 0.004f, B_FOSSIL, 0, 1, 0),
+    R(BI_YARDANG_FIELD, DK_STONE, DW_DRY, 0.003f, B_FLINT_PEBBLES, 0, 1, 0),
+    R(BI_DESERT_MESAS, DK_BOULDER, DW_DRY, 0.03f, B_SANDSTONE, 0, 2, 4),              // house-sized fallen blocks
+    R(BI_DESERT_MESAS, DK_PATCH, DW_DRY, 0.10f, B_SHALE, 0, 3, 0),                    // red shale talus
+    R(BI_DESERT_MESAS, DK_SCATTER, DW_DRY, 0.15f, B_SAGEBRUSH, 0, 3, 3),
+    R(BI_DESERT_MESAS, DK_SCATTER, DW_DRY, 0.08f, B_CACTUS, 0, 1, 3),
+    R(BI_DESERT_MESAS, DK_SPIRE, DW_DRY, 0.01f, B_RED_SANDSTONE, 0, 10, 24),          // buttes and spires
+    R(BI_RED_DESERT, DK_SPIRE, DW_DRY, 0.05f, B_ANT_MOUND, 0, 2, 4),                  // termite mounds
+    R(BI_RED_DESERT, DK_SCATTER, DW_DRY, 0.60f, B_TUSSOCK, 0, 10, 4),                 // spinifex hummocks
+    R(BI_RED_DESERT, DK_PATCH, DW_DRY, 0.10f, B_LATERITE, 0, 3, 0),                   // ironstone gravel
+    R(BI_RED_DESERT, DK_PATCH, DW_DRY, 0.008f, B_ASH, 0, 6, 0),                       // burned spinifex
+    R(BI_RED_DESERT, DK_SCATTER, DW_DRY, 0.10f, B_SALTBUSH, 0, 3, 3),
+    R(BI_RED_DESERT, DK_BURROW, DW_DRY, 0.02f, B_SAND, 0, 3, 0),                      // honey-ant nest holes
+    R(BI_WHITE_SANDS, DK_STONE, DW_DRY, 0.02f, B_SELENITE, 0, 2, 0),                  // selenite clusters
+    R(BI_WHITE_SANDS, DK_PATCH, DW_DRY, 0.10f, B_GYPSUM, 0, 4, 0),
+    R(BI_WHITE_SANDS, DK_SCATTER, DW_DRY, 0.08f, B_ALOE, 0, 2, 4),                    // soaptree yucca on pedestals
+    R(BI_WHITE_SANDS, DK_SCATTER, DW_DRY, 0.06f, B_DEAD_BUSH, 0, 2, 3),               // exposed roots
+    R(BI_WHITE_SANDS, DK_SNAG, DW_DRY, 0.004f, B_PLANKS, 0, 2, 0),                    // half-buried fence posts
+    R(BI_BLACK_SANDS, DK_PATCH, DW_DRY, 0.02f, B_SILICA_SAND, 0, 1, 0),               // olivine grains (green-ish sand)
+    R(BI_BLACK_SANDS, DK_STONE, DW_DRY, 0.02f, B_SCORIA, 0, 1, 0),                    // lava fragments
+    R(BI_BLACK_SANDS, DK_BOULDER, DW_DRY, 0.02f, B_BASALT, 0, 1, 1),                  // volcanic bombs
+    R(BI_BLACK_SANDS, DK_STONE, DW_DRY, 0.004f, B_BONES, 0, 1, 0),
+    R(BI_BLACK_SANDS, DK_CAIRN, DW_DRY, 0.02f, B_BASALT, 0, 3, 0),                    // route cairns
+    R(BI_BLACK_SANDS, DK_BOULDER, DW_DRY, 0.005f, B_GNEISS, 0, 2, 2),                 // glacier-dropped boulders
+    R(BI_FOG_DESERT, DK_SCATTER, DW_DRY, 0.30f, B_LICHEN, 0, 8, 4),                   // lichen fields
+    R(BI_FOG_DESERT, DK_SCATTER, DW_DRY, 0.10f, B_SUCCULENT, 0, 3, 3),
+    R(BI_FOG_DESERT, DK_PATCH, DW_DRY, 0.08f, B_GYPSUM, 0, 3, 0),
+    R(BI_FOG_DESERT, DK_BOULDER, DW_DRY, 0.04f, B_GRANITE, B_LICHEN, 1, 2),
+    R(BI_FOG_DESERT, DK_SCATTER, DW_DRY, 0.06f, B_WEB, 0, 2, 3),                      // dew-beaded webs
+    R(BI_FOG_DESERT, DK_SCATTER, DW_DRY, 0.06f, B_SHELLS, 0, 2, 3),
+    R(BI_SKELETON_COAST, DK_PILE, DW_DRY, 0.004f, B_PLANKS, 0, 12, 0),                // wreck timbers
+    R(BI_SKELETON_COAST, DK_RIDGE, DW_DRY, 0.003f, B_IRON_ORE, 0, 10, 3),             // rusting hulls
+    R(BI_SKELETON_COAST, DK_STONE, DW_DRY, 0.02f, B_BONES, 0, 2, 0),                  // whale ribs and seal bones
+    R(BI_SKELETON_COAST, DK_PATCH, DW_DRY, 0.06f, B_ILMENITE_SAND, 0, 3, 0),          // dark mineral streaks
+    R(BI_SKELETON_COAST, DK_PATCH, DW_DRY, 0.05f, B_GRAVEL, 0, 3, 0),                 // agate pebble plains
+    R(BI_SKELETON_COAST, DK_SCATTER, DW_DRY, 0.10f, B_DRIFTWOOD, 0, 3, 3),
+    R(BI_DESERT_CANYONS, DK_BOULDER, DW_DRY, 0.05f, B_SANDSTONE, 0, 1, 2),
+    R(BI_DESERT_CANYONS, DK_HOLES, DW_DRY, 0.02f, 0, B_WATER, 2, 2),
+    R(BI_DESERT_CANYONS, DK_PILE, DW_DRY, 0.02f, B_FALLEN_STICKS, 0, 5, 0),           // flood log-jams
+    R(BI_DESERT_CANYONS, DK_SCATTER, DW_DRY, 0.10f, B_SAGEBRUSH, 0, 3, 3),
+    R(BI_DESERT_CANYONS, DK_PATCH, DW_DRY, 0.10f, B_GRAVEL, 0, 3, 0),
+    R(BI_SEMI_DESERT, DK_SCATTER, DW_DRY, 0.40f, B_CREOSOTE, 0, 6, 4),
+    R(BI_SEMI_DESERT, DK_SCATTER, DW_DRY, 0.30f, B_BUNCHGRASS, 0, 5, 4),
+    R(BI_SEMI_DESERT, DK_SCATTER, DW_DRY, 0.10f, B_CACTUS, 0, 2, 3),
+    R(BI_SEMI_DESERT, DK_PILE, DW_DRY, 0.02f, B_FALLEN_STICKS, 0, 4, 0),              // packrat middens
+    R(BI_SEMI_DESERT, DK_MOUND, DW_DRY, 0.02f, B_ANT_MOUND, B_DIRT, 1, 1),            // harvester-ant mounds
+    R(BI_SEMI_DESERT, DK_STONE, DW_DRY, 0.004f, B_BONES, 0, 1, 0),                    // cow skulls
+    R(BI_SEMI_DESERT, DK_BOULDER, DW_DRY, 0.02f, B_GRANITE, 0, 1, 2),
+    R(BI_SEMI_DESERT, DK_PATCH, DW_DRY, 0.03f, B_CALCITE, 0, 2, 0),
+    R(BI_THORNBUSH, DK_SCATTER, DW_DRY, 0.80f, B_THORNBUSH, 0, 14, 5),                // dense thickets
+    R(BI_THORNBUSH, DK_SPIRE, DW_DRY, 0.03f, B_ANT_MOUND, 0, 3, 6),                   // termite mounds 3-6
+    R(BI_THORNBUSH, DK_SCATTER, DW_DRY, 0.20f, B_DRY_GRASS, 0, 6, 4),
+    R(BI_THORNBUSH, DK_SCATTER, DW_DRY, 0.10f, B_ALOE, 0, 2, 3),
+    R(BI_THORNBUSH, DK_PATCH, DW_DRY, 0.03f, B_CLAY, 0, 4, 0),                        // black cotton clay
+    R(BI_THORNBUSH, DK_PILE, DW_DRY, 0.03f, B_FALLEN_STICKS, 0, 4, 0),                // fallen thorn branches
+    R(BI_THORNBUSH, DK_STONE, DW_DRY, 0.004f, B_BONES, 0, 1, 0),
+    R(BI_STEPPE, DK_SCATTER, DW_DRY, 0.80f, B_BUNCHGRASS, 0, 16, 5),                  // feather grass waves
+    R(BI_STEPPE, DK_SCATTER, DW_DRY, 0.30f, B_DRY_GRASS, 0, 8, 4),
+    R(BI_STEPPE, DK_SCATTER, DW_DRY, 0.10f, B_TULIP, 0, 3, 3),
+    R(BI_STEPPE, DK_BURROW, DW_DRY, 0.04f, B_DIRT, 0, 3, 0),                          // marmot and suslik mounds
+    R(BI_STEPPE, DK_STONE, DW_DRY, 0.0015f, B_GRANITE, 0, 2, 0),                      // balbal statues
+    R(BI_STEPPE, DK_CAIRN, DW_DRY, 0.003f, B_COBBLE, 0, 3, 0),
+    R(BI_STEPPE, DK_BOULDER, DW_DRY, 0.01f, 0, 0, 1, 1),
+    R(BI_STEPPE, DK_PATCH, DW_DRY, 0.008f, B_SALT, 0, 4, 0),                          // saline hollows
+    R(BI_COLD_DESERT, DK_PATCH, DW_DRY, 0.50f, B_GRAVEL, 0, 5, 0),                    // stony pavement
+    R(BI_COLD_DESERT, DK_PATCH, DW_DRY, 0.15f, B_SILT, 0, 4, 0),
+    R(BI_COLD_DESERT, DK_PILE, DW_DRY, 0.10f, B_LOOSE_STONES, 0, 5, 0),               // frost-shattered rubble
+    R(BI_COLD_DESERT, DK_BOULDER, DW_DRY, 0.03f, 0, 0, 1, 1),                         // ventifacts
+    R(BI_COLD_DESERT, DK_CAIRN, DW_DRY, 0.004f, B_COBBLE, 0, 3, 0),
+    R(BI_COLD_DESERT, DK_RING, DW_DRY, 0.001f, B_LOOSE_STONES, 0, 2, 0),              // felt-tent rings
+    R(BI_COLD_DESERT, DK_SCATTER, DW_DRY, 0.10f, B_SALTBUSH, 0, 3, 3),
+    R(BI_DUST_BOWL, DK_PATCH, DW_DRY, 0.30f, B_DIRT, 0, 5, 0),                        // exhausted dirt
+    R(BI_DUST_BOWL, DK_BUMPS, DW_DRY, 0.20f, B_SAND, 0, 4, 4),                        // sand drifts
+    R(BI_DUST_BOWL, DK_PATCH, DW_DRY, 0.05f, B_CLAY, 0, 4, 0),                        // reddish blowouts
+    R(BI_DUST_BOWL, DK_RIDGE, DW_DRY, 0.01f, B_PLANKS, 0, 14, 1),                     // half-buried fence lines
+    R(BI_DUST_BOWL, DK_SCATTER, DW_DRY, 0.10f, B_DEAD_BUSH, 0, 3, 3),                 // tumbleweeds
+    R(BI_DUST_BOWL, DK_RING, DW_DRY, 0.001f, B_COBBLE, 0, 1, 0),                      // dry wells
+    // ---------------- volcanic ----------------
+    R(BI_ACTIVE_VOLCANO, DK_BOULDER, DW_DRY, 0.03f, B_SCORIA, 0, 1, 1),               // volcanic bombs
+    R(BI_ACTIVE_VOLCANO, DK_SLOT, DW_DRY, 0.02f, B_HOT_ROCK, 0, 3, 8),                // steaming cracks
+    R(BI_ACTIVE_VOLCANO, DK_PATCH, DW_DRY, 0.20f, B_ASH, 0, 4, 0),
+    R(BI_ACTIVE_VOLCANO, DK_PATCH, DW_DRY, 0.05f, B_SULFUR, 0, 2, 0),
+    R(BI_ACTIVE_VOLCANO, DK_POOL, DW_DRY, 0.004f, B_LAVA, B_HOT_ROCK, 2, 1),          // flank vents
+    R(BI_LAVA_FIELD, DK_PATCH, DW_DRY, 0.40f, B_PAHOEHOE, 0, 6, 0),
+    R(BI_LAVA_FIELD, DK_PATCH, DW_DRY, 0.30f, B_AA, 0, 5, 0),
+    R(BI_LAVA_FIELD, DK_SPIRE, DW_DRY, 0.03f, B_SCORIA, 0, 2, 4),                     // hornitos
+    R(BI_LAVA_FIELD, DK_HOLES, DW_DRY, 0.03f, 0, 0, 2, 3),                            // tree molds
+    R(BI_LAVA_FIELD, DK_BUMPS, DW_DRY, 0.10f, B_BASALT, 0, 3, 3),                     // squeeze-ups
+    R(BI_LAVA_FIELD, DK_SCATTER, DW_DRY, 0.06f, B_FERN, 0, 2, 3),                     // pioneers in cracks
+    R(BI_LAVA_FIELD, DK_POOL, DW_DRY, 0.002f, B_LAVA, B_HOT_ROCK, 2, 1),              // glowing flow fronts
+    R(BI_ASH_PLAINS, DK_PATCH, DW_DRY, 0.40f, B_ASH, 0, 6, 0),
+    R(BI_ASH_PLAINS, DK_SNAG, DW_DRY, 0.04f, B_CHARRED_LOG, 0, 5, 0),                 // dead standing trunks
+    R(BI_ASH_PLAINS, DK_LOG, DW_DRY, 0.06f, B_CHARRED_LOG, 0, 8, 0),                  // blown-down logs
+    R(BI_ASH_PLAINS, DK_SNAG, DW_DRY, 0.006f, B_PLANKS, 0, 2, 0),                     // buried fences, survey stakes
+    R(BI_ASH_PLAINS, DK_SCATTER, DW_DRY, 0.10f, B_FIREWEED, 0, 3, 3),                 // first regrowth
+    R(BI_ASH_PLAINS, DK_SCATTER, DW_DRY, 0.06f, B_LUPINE, 0, 3, 3),
+    R(BI_ASH_PLAINS, DK_SCATTER, DW_SURFACE, 0.30f, B_DRIFTWOOD, 0, 6, 4),            // log mats on lakes
+    R(BI_VOLCANIC_HIGHLAND, DK_SCATTER, DW_DRY, 0.40f, B_TUSSOCK, 0, 8, 4),
+    R(BI_VOLCANIC_HIGHLAND, DK_RIDGE, DW_DRY, 0.02f, B_BASALT, 0, 14, 1),             // drystone walls
+    R(BI_VOLCANIC_HIGHLAND, DK_RING, DW_DRY, 0.002f, B_BASALT, 0, 2, 0),              // herders' shelters
+    R(BI_VOLCANIC_HIGHLAND, DK_BOULDER, DW_DRY, 0.04f, B_BASALT, B_MOSS, 1, 2),
+    R(BI_VOLCANIC_HIGHLAND, DK_COLUMNS, DW_DRY, 0.004f, B_COLUMN_BASALT, 0, 5, 2),
+    R(BI_VOLCANIC_HIGHLAND, DK_CRATER, DW_DRY, 0.002f, B_SCORIA, 0, 6, 3),            // grassed-over craters
+    R(BI_GEYSER_BASIN, DK_POOL, DW_DRY, 0.10f, B_HOT_WATER, B_TRAVERTINE, 3, 2),      // scalding pools
+    R(BI_GEYSER_BASIN, DK_STONE, DW_DRY, 0.04f, B_GEYSER, 0, 1, 0),                   // spouters
+    R(BI_GEYSER_BASIN, DK_PATCH, DW_DRY, 0.40f, B_TRAVERTINE, 0, 5, 0),               // sinter terraces
+    R(BI_GEYSER_BASIN, DK_MOUND, DW_DRY, 0.02f, B_TRAVERTINE, 0, 3, 2),               // geyser cones
+    R(BI_GEYSER_BASIN, DK_LOG, DW_DRY, 0.02f, B_PETRIFIED_WOOD, 0, 4, 0),             // sinter-encrusted logs
+    R(BI_GEYSER_BASIN, DK_RIDGE, DW_DRY, 0.004f, B_PLANKS, 0, 10, 1),                 // boardwalk pieces
+    R(BI_GEYSER_BASIN, DK_STONE, DW_DRY, 0.004f, B_BONES, 0, 1, 0),                   // bison skeletons
+    R(BI_FUMAROLE_FIELD, DK_PATCH, DW_DRY, 0.30f, B_SULFUR, 0, 3, 0),
+    R(BI_FUMAROLE_FIELD, DK_STONE, DW_DRY, 0.08f, B_SULFUR_CRYSTAL, 0, 1, 0),
+    R(BI_FUMAROLE_FIELD, DK_SPIRE, DW_DRY, 0.05f, B_SULFUR, 0, 1, 3),                 // vent chimneys
+    R(BI_FUMAROLE_FIELD, DK_PATCH, DW_DRY, 0.15f, B_KAOLIN, 0, 3, 0),                 // bleached altered rock
+    R(BI_FUMAROLE_FIELD, DK_HOLES, DW_DRY, 0.02f, B_HOT_ROCK, 0, 2, 3),               // collapses onto hot rock
+    R(BI_FUMAROLE_FIELD, DK_RING, DW_DRY, 0.001f, B_COBBLE, 0, 2, 0),                 // miners' stone hut
+    R(BI_MUD_POT_FLATS, DK_POOL, DW_DRY, 0.15f, B_MUD_POOL, B_MUD, 2, 1),             // mud pots
+    R(BI_MUD_POT_FLATS, DK_PATCH, DW_DRY, 0.30f, B_CLAY, 0, 4, 0),                    // splatter rings
+    R(BI_MUD_POT_FLATS, DK_PATCH, DW_DRY, 0.10f, B_KAOLIN, 0, 3, 0),                  // paint pots
+    R(BI_MUD_POT_FLATS, DK_SLOT, DW_DRY, 0.02f, B_HOT_ROCK, 0, 2, 6),                 // gas cracks
+    R(BI_MUD_POT_FLATS, DK_BOULDER, DW_DRY, 0.02f, 0, B_MUD, 1, 1),
+    R(BI_MUD_POT_FLATS, DK_SNAG, DW_DRY, 0.005f, B_PLANKS, 0, 2, 0),                  // warning posts
+    R(BI_CALDERA_LAKE, DK_SCATTER, DW_SURFACE, 0.15f, B_PUMICE, 0, 5, 4),             // pumice rafts
+    R(BI_CALDERA_LAKE, DK_SPIRE, DW_DRY, 0.02f, B_TUFF, 0, 5, 12),                    // spires on inner walls
+    R(BI_CALDERA_LAKE, DK_PATCH, DW_DRY, 0.10f, B_PUMICE, 0, 3, 0),
+    R(BI_CALDERA_LAKE, DK_SCATTER, DW_DRY, 0.20f, B_BUNCHGRASS, 0, 4, 3),
+    R(BI_CALDERA_LAKE, DK_SNAG, DW_WET, 0.002f, B_LOG, 0, 2, 0),                      // the floating upright log
+    R(BI_BASALT_COLUMNS, DK_COLUMNS, DW_ANY, 0.30f, B_COLUMN_BASALT, 0, 6, 3),        // organ pipes
+    R(BI_BASALT_COLUMNS, DK_PATCH, DW_DRY, 0.40f, B_COLUMN_BASALT, 0, 4, 0),          // stepping-stone tops
+    R(BI_BASALT_COLUMNS, DK_LOG, DW_DRY, 0.04f, B_COLUMN_BASALT, 0, 4, 0),            // fallen column segments
+    R(BI_BASALT_COLUMNS, DK_SCATTER, DW_DRY, 0.15f, B_LICHEN, 0, 4, 3),
+    R(BI_BASALT_COLUMNS, DK_SCATTER, DW_DRY, 0.10f, B_PRIMROSE, 0, 3, 3),             // thrift
+    R(BI_OBSIDIAN_FIELDS, DK_PATCH, DW_DRY, 0.40f, B_OBSIDIAN, 0, 5, 0),
+    R(BI_OBSIDIAN_FIELDS, DK_RIDGE, DW_DRY, 0.06f, B_OBSIDIAN, 0, 10, 3),             // flow ridges
+    R(BI_OBSIDIAN_FIELDS, DK_PATCH, DW_DRY, 0.10f, B_PUMICE, 0, 3, 0),                // perlite and pumice banks
+    R(BI_OBSIDIAN_FIELDS, DK_PILE, DW_DRY, 0.05f, B_OBSIDIAN, 0, 4, 0),               // knapping debris, Apache tears
+    R(BI_OBSIDIAN_FIELDS, DK_STONE, DW_DRY, 0.01f, B_CLEAR_QUARTZ, 0, 1, 0),          // crystal-lined cavities
+    R(BI_VOLCANIC_ISLAND, DK_PATCH, DW_ANY, 0.20f, B_BLACK_SAND, 0, 5, 0),
+    R(BI_VOLCANIC_ISLAND, DK_PATCH, DW_DRY, 0.20f, B_PAHOEHOE, 0, 4, 0),
+    R(BI_VOLCANIC_ISLAND, DK_POOL, DW_DRY, 0.03f, B_SALT_WATER, B_SHELLS, 2, 1),      // tide pools
+    R(BI_VOLCANIC_ISLAND, DK_SCATTER, DW_DRY, 0.30f, B_FERN, 0, 5, 4),
+    R(BI_VOLCANIC_ISLAND, DK_SCATTER, DW_DRY, 0.15f, B_COCONUT_SAPLING, 0, 2, 3),
+    R(BI_VOLCANIC_ISLAND, DK_SCATTER, DW_WET, 0.20f, B_SEA_URCHIN, 0, 3, 3),
+    R(BI_CINDER_FIELD, DK_PATCH, DW_DRY, 0.40f, B_SCORIA, 0, 5, 0),
+    R(BI_CINDER_FIELD, DK_STONE, DW_DRY, 0.04f, B_BASALT, 0, 1, 0),                   // spindle bombs
+    R(BI_CINDER_FIELD, DK_RIDGE, DW_DRY, 0.02f, B_SCORIA, 0, 8, 2),                   // spatter ramparts
+    R(BI_CINDER_FIELD, DK_PATCH, DW_DRY, 0.15f, B_ASH, 0, 4, 0),
+    R(BI_CINDER_FIELD, DK_SCATTER, DW_DRY, 0.10f, B_BUNCHGRASS, 0, 3, 3),
+    R(BI_CINDER_FIELD, DK_SCATTER, DW_DRY, 0.06f, B_CALIFORNIA_POPPY, 0, 3, 3),       // dwarf monkeyflowers
+    // ---------------- ocean ----------------
+    R(BI_SHALLOW_SEA, DK_SCATTER, DW_WET, 0.30f, B_SHELLS, 0, 5, 4),                  // shells and sand dollars
+    R(BI_SHALLOW_SEA, DK_SCATTER, DW_WET, 0.30f, B_SEAGRASS_BED, 0, 6, 4),
+    R(BI_SHALLOW_SEA, DK_SCATTER, DW_WET, 0.10f, B_STARFISH, 0, 2, 3),
+    R(BI_SHALLOW_SEA, DK_HOLES, DW_WET, 0.05f, B_SAND, 0, 2, 1),                      // ray feeding pits
+    R(BI_SHALLOW_SEA, DK_PILE, DW_WET, 0.002f, B_PLANKS, 0, 8, 0),                    // sunken rowboats
+    R(BI_SHALLOW_SEA, DK_SNAG, DW_WET, 0.003f, B_LOG, 0, 2, 0),                       // old pier pilings
+    R(BI_SANDBAR_SHOALS, DK_SCATTER, DW_ANY, 0.30f, B_SHELLS, 0, 5, 4),
+    R(BI_SANDBAR_SHOALS, DK_SCATTER, DW_DRY, 0.15f, B_DRIFTWOOD, 0, 3, 3),
+    R(BI_SANDBAR_SHOALS, DK_PILE, DW_DRY, 0.02f, B_SHELLS, 0, 6, 0),                  // shell piles
+    R(BI_SANDBAR_SHOALS, DK_SNAG, DW_WET, 0.01f, B_PLANKS, 0, 2, 0),                  // channel markers, weir stakes
+    R(BI_SANDBAR_SHOALS, DK_RIDGE, DW_ANY, 0.002f, B_PLANKS, 0, 10, 2),               // wreck ribs
+    R(BI_SANDBAR_SHOALS, DK_SCATTER, DW_WET, 0.20f, B_EELGRASS, 0, 4, 3),
+    R(BI_CONTINENTAL_SHELF, DK_PATCH, DW_WET, 0.20f, B_GRAVEL, 0, 5, 0),
+    R(BI_CONTINENTAL_SHELF, DK_SCATTER, DW_WET, 0.15f, B_SEA_URCHIN, 0, 3, 3),
+    R(BI_CONTINENTAL_SHELF, DK_SCATTER, DW_WET, 0.10f, B_STARFISH, 0, 2, 3),
+    R(BI_CONTINENTAL_SHELF, DK_SNAG, DW_WET, 0.006f, B_LOG, 0, 2, 0),                 // drowned stumps
+    R(BI_CONTINENTAL_SHELF, DK_PILE, DW_WET, 0.002f, B_PLANKS, 0, 10, 0),             // wrecks
+    R(BI_CONTINENTAL_SHELF, DK_STONE, DW_WET, 0.003f, B_KILN, 0, 1, 0),               // amphorae
+    R(BI_CONTINENTAL_SLOPE, DK_BOULDER, DW_WET, 0.05f, 0, 0, 1, 2),
+    R(BI_CONTINENTAL_SLOPE, DK_PATCH, DW_WET, 0.20f, B_SILT, 0, 6, 0),                // landslide scars
+    R(BI_CONTINENTAL_SLOPE, DK_BUMPS, DW_WET, 0.10f, B_BRANCH_CORAL, 0, 3, 3),        // cold-water coral mounds
+    R(BI_CONTINENTAL_SLOPE, DK_PATCH, DW_WET, 0.05f, B_CORAL_RED, 0, 3, 0),           // rubble fans
+    R(BI_ABYSSAL_PLAIN, DK_PATCH, DW_WET, 0.40f, B_SILT, 0, 6, 0),                    // ooze
+    R(BI_ABYSSAL_PLAIN, DK_HOLES, DW_WET, 0.05f, B_SILT, 0, 3, 1),                    // burrow holes
+    R(BI_ABYSSAL_PLAIN, DK_STONE, DW_WET, 0.01f, B_BONES, 0, 1, 0),                   // shark teeth, earbones
+    R(BI_ABYSSAL_PLAIN, DK_SCATTER, DW_WET, 0.05f, B_NODULES, 0, 3, 3),
+    R(BI_ABYSSAL_PLAIN, DK_STONE, DW_WET, 0.001f, B_IRON_ORE, 0, 2, 0),               // lost container
+    R(BI_OCEAN_TRENCH, DK_BOULDER, DW_WET, 0.06f, 0, 0, 1, 2),                        // rockfall
+    R(BI_OCEAN_TRENCH, DK_PATCH, DW_WET, 0.20f, B_SILT, 0, 5, 0),
+    R(BI_OCEAN_TRENCH, DK_SCATTER, DW_WET, 0.04f, B_GIANT_CLAM, 0, 2, 3),             // seep clams on ledges
+    R(BI_OCEAN_TRENCH, DK_MOUND, DW_WET, 0.006f, B_MUD, 0, 3, 2),                     // mud volcanoes
+    R(BI_OCEAN_TRENCH, DK_STONE, DW_WET, 0.003f, B_BONES, 0, 2, 0),
+    R(BI_MID_OCEAN_RIDGE, DK_SPIRE, DW_WET, 0.10f, B_BASALT, B_SULFUR, 3, 15),        // black smokers
+    R(BI_MID_OCEAN_RIDGE, DK_SPIRE, DW_WET, 0.05f, B_CALCITE, 0, 3, 8),               // white smokers
+    R(BI_MID_OCEAN_RIDGE, DK_MOUND, DW_WET, 0.03f, B_SPHALERITE, B_COPPER_ORE, 3, 2), // sulfide mounds
+    R(BI_MID_OCEAN_RIDGE, DK_PATCH, DW_WET, 0.30f, B_PILLOW_BASALT, 0, 5, 0),
+    R(BI_MID_OCEAN_RIDGE, DK_SLOT, DW_WET, 0.02f, B_HOT_ROCK, 0, 3, 12),              // fresh fissures
+    R(BI_MID_OCEAN_RIDGE, DK_SCATTER, DW_WET, 0.10f, B_GIANT_CLAM, 0, 3, 3),          // vent clams
+    R(BI_MID_OCEAN_RIDGE, DK_SCATTER, DW_WET, 0.08f, B_TUBE_SPONGE, 0, 3, 3),         // tube worms
+    R(BI_SEAMOUNT, DK_SCATTER, DW_WET, 0.40f, B_FAN_CORAL, 0, 5, 4),                  // coral gardens
+    R(BI_SEAMOUNT, DK_SCATTER, DW_WET, 0.30f, B_SOFT_CORAL, 0, 4, 3),
+    R(BI_SEAMOUNT, DK_BUMPS, DW_WET, 0.20f, B_BARREL_SPONGE, 0, 2, 3),
+    R(BI_SEAMOUNT, DK_SPIRE, DW_WET, 0.03f, B_BASALT, 0, 3, 8),                       // pinnacles
+    R(BI_SEAMOUNT, DK_PILE, DW_WET, 0.002f, B_PLANKS, 0, 10, 0),                      // ancient wreck
+    R(BI_NODULE_FIELD, DK_SCATTER, DW_WET, 0.80f, B_NODULES, 0, 12, 5),
+    R(BI_NODULE_FIELD, DK_PATCH, DW_WET, 0.10f, B_MANGANESE, 0, 4, 0),                // crusted knolls
+    R(BI_NODULE_FIELD, DK_SLOT, DW_WET, 0.006f, B_SILT, 0, 1, 24),                    // collector tracks
+    R(BI_NODULE_FIELD, DK_SCATTER, DW_WET, 0.10f, B_TUBE_SPONGE, 0, 2, 3),            // glass sponges
+    R(BI_NODULE_FIELD, DK_STONE, DW_WET, 0.006f, B_BONES, 0, 1, 0),
+    R(BI_COLD_SEEP, DK_SCATTER, DW_WET, 0.40f, B_GIANT_CLAM, 0, 6, 4),                // clam and mussel beds
+    R(BI_COLD_SEEP, DK_SCATTER, DW_WET, 0.20f, B_TUBE_SPONGE, 0, 4, 3),               // tube worm bushes
+    R(BI_COLD_SEEP, DK_SPIRE, DW_WET, 0.05f, B_LIMESTONE, 0, 2, 5),                   // carbonate chimneys
+    R(BI_COLD_SEEP, DK_PATCH, DW_WET, 0.20f, B_LIMESTONE, 0, 4, 0),                   // carbonate pavement
+    R(BI_COLD_SEEP, DK_POOL, DW_WET, 0.01f, B_BRINE, 0, 4, 1),                        // brine pools
+    R(BI_COLD_SEEP, DK_CRATER, DW_WET, 0.004f, B_SILT, 0, 5, 3),                      // blowout craters
+    R(BI_COLD_SEEP, DK_PATCH, DW_WET, 0.05f, B_SULFUR, 0, 2, 0),
+    R(BI_SUBMARINE_CANYON, DK_BOULDER, DW_WET, 0.06f, 0, 0, 1, 2),
+    R(BI_SUBMARINE_CANYON, DK_PATCH, DW_WET, 0.20f, B_SILT, 0, 5, 0),
+    R(BI_SUBMARINE_CANYON, DK_SCATTER, DW_WET, 0.20f, B_KELP, 0, 4, 3),               // drifted debris in bends
+    R(BI_SUBMARINE_CANYON, DK_PILE, DW_WET, 0.003f, B_PLANKS, 0, 6, 0),
+    R(BI_WARM_OCEAN, DK_SCATTER, DW_WET, 0.20f, B_ANEMONE, 0, 3, 3),
+    R(BI_WARM_OCEAN, DK_SCATTER, DW_WET, 0.20f, B_FAN_CORAL, 0, 3, 3),
+    R(BI_WARM_OCEAN, DK_SCATTER, DW_WET, 0.20f, B_SEAGRASS_BED, 0, 5, 4),
+    R(BI_WARM_OCEAN, DK_PATCH, DW_WET, 0.05f, B_CALCITE, 0, 3, 0),                    // bleached coral
+    R(BI_WARM_OCEAN, DK_PILE, DW_WET, 0.0015f, B_PLANKS, 0, 10, 0),                   // coral-covered wrecks
+    R(BI_COLD_OCEAN, DK_SCATTER, DW_WET, 0.40f, B_KELP, 0, 8, 4),
+    R(BI_COLD_OCEAN, DK_SCATTER, DW_WET, 0.30f, B_SEA_URCHIN, 0, 6, 4),               // urchin barrens
+    R(BI_COLD_OCEAN, DK_SLOT, DW_WET, 0.01f, B_GRAVEL, 0, 1, 20),                     // iceberg grooves
+    R(BI_COLD_OCEAN, DK_BOULDER, DW_WET, 0.04f, 0, 0, 1, 2),                          // scoured rocks
+    R(BI_COLD_OCEAN, DK_STONE, DW_WET, 0.006f, B_BONES, 0, 1, 0),                     // whale bones
+    R(BI_COLD_OCEAN, DK_SCATTER, DW_SURFACE, 0.05f, B_KELP, 0, 4, 3),                 // floating kelp rafts
+    R(BI_WHALE_FALL_GROUNDS, DK_RIDGE, DW_WET, 0.04f, B_BONES, 0, 12, 1),             // vertebrae in curving lines
+    R(BI_WHALE_FALL_GROUNDS, DK_COLUMNS, DW_WET, 0.02f, B_BONES, 0, 5, 2),            // ribcage arches
+    R(BI_WHALE_FALL_GROUNDS, DK_STONE, DW_WET, 0.10f, B_BONES, 0, 1, 0),              // teeth, baleen
+    R(BI_WHALE_FALL_GROUNDS, DK_PATCH, DW_WET, 0.30f, B_SILT, 0, 5, 0),
+    R(BI_WHALE_FALL_GROUNDS, DK_SCATTER, DW_WET, 0.10f, B_GIANT_CLAM, 0, 2, 3),
+    // ---------------- rare ----------------
+    R(BI_ROCK_SPIKES, DK_SPIRE, DW_DRY, 0.30f, 0, 0, 6, 26),                          // more spikes of the local rock
+    R(BI_ROCK_SPIKES, DK_TABLE, DW_DRY, 0.03f, 0, 0, 6, 0),                           // balanced boulders
+    R(BI_ROCK_SPIKES, DK_LOG, DW_DRY, 0.03f, B_STONE, 0, 6, 0),                       // fallen spike segments
+    R(BI_ROCK_SPIKES, DK_PILE, DW_DRY, 0.06f, B_LOOSE_STONES, 0, 5, 0),
+    R(BI_ROCK_SPIKES, DK_SCATTER, DW_DRY, 0.10f, B_LICHEN, 0, 4, 3),
+    R(BI_PETRIFIED_FOREST, DK_LOG, DW_DRY, 0.15f, B_PETRIFIED_WOOD, 0, 8, 0),         // broken logs
+    R(BI_PETRIFIED_FOREST, DK_SNAG, DW_DRY, 0.03f, B_PETRIFIED_WOOD, 0, 3, 0),        // upright stumps
+    R(BI_PETRIFIED_FOREST, DK_PILE, DW_DRY, 0.15f, B_PETRIFIED_WOOD, 0, 5, 0),        // chips like coloured gravel
+    R(BI_PETRIFIED_FOREST, DK_STONE, DW_DRY, 0.01f, B_AMETHYST, 0, 1, 0),             // amethyst hollows
+    R(BI_PETRIFIED_FOREST, DK_STONE, DW_DRY, 0.01f, B_FOSSIL, 0, 1, 0),
+    R(BI_PETRIFIED_FOREST, DK_PATCH, DW_DRY, 0.20f, B_CLAY, 0, 4, 0),                 // banded clay
+    R(BI_CRATER_FIELD, DK_CRATER, DW_DRY, 0.03f, B_REGOLITH, 0, 7, 3),                // small craters
+    R(BI_CRATER_FIELD, DK_PATCH, DW_DRY, 0.15f, B_REGOLITH, 0, 5, 0),                 // ejecta rays
+    R(BI_CRATER_FIELD, DK_STONE, DW_DRY, 0.02f, B_MAGNETITE, 0, 1, 0),                // meteorite fragments
+    R(BI_CRATER_FIELD, DK_STONE, DW_DRY, 0.02f, B_IMPACT_GLASS, 0, 1, 0),
+    R(BI_CRATER_FIELD, DK_BOULDER, DW_DRY, 0.03f, 0, 0, 1, 2),                        // shatter-cone rocks
+    R(BI_CRATER_FIELD, DK_POOL, DW_DRY, 0.0005f, B_LAVA, B_HOT_ROCK, 1, 1),           // a fresh smoking crater
+    R(BI_CRYSTAL_FLATS, DK_SPIRE, DW_DRY, 0.15f, B_CLEAR_QUARTZ, 0, 2, 7),            // prisms (clear most often)
+    R(BI_CRYSTAL_FLATS, DK_SPIRE, DW_DRY, 0.05f, B_AMETHYST, 0, 2, 5),
+    R(BI_CRYSTAL_FLATS, DK_SCATTER, DW_DRY, 0.30f, B_CRYSTAL_SHARD, 0, 6, 4),
+    R(BI_CRYSTAL_FLATS, DK_SCATTER, DW_DRY, 0.10f, B_CRYSTAL_FLOWER, 0, 3, 3),
+    R(BI_CRYSTAL_FLATS, DK_CRATER, DW_DRY, 0.006f, B_AMETHYST, 0, 3, 2),              // half-open geodes
+    R(BI_CRYSTAL_FLATS, DK_LOG, DW_DRY, 0.02f, B_CLEAR_QUARTZ, 0, 4, 0),              // toppled prisms
+    R(BI_CRYSTAL_FLATS, DK_PATCH, DW_DRY, 0.20f, B_SALT, 0, 4, 0),
+    R(BI_GLASS_DESERT, DK_PATCH, DW_DRY, 0.30f, B_IMPACT_GLASS, 0, 5, 0),             // fused glass sheets
+    R(BI_GLASS_DESERT, DK_STONE, DW_DRY, 0.10f, B_FULGURITE, 0, 2, 0),                // fulgurite tubes
+    R(BI_GLASS_DESERT, DK_RIDGE, DW_DRY, 0.03f, B_IMPACT_GLASS, 0, 10, 2),            // molten-looking ridges
+    R(BI_GLASS_DESERT, DK_BUMPS, DW_DRY, 0.08f, B_IMPACT_GLASS, 0, 3, 3),             // glass blisters
+    R(BI_SINKHOLE_FOREST, DK_HANG, DW_DRY, 0.50f, B_HANGING_ROOTS, 0, 0, 0),          // root curtains from the rim
+    R(BI_SINKHOLE_FOREST, DK_SCATTER, DW_DRY, 0.60f, B_FERN, 0, 8, 4),
+    R(BI_SINKHOLE_FOREST, DK_LOG, DW_DRY, 0.05f, B_MOSSY_LOG, 0, 8, 0),               // fallen giants
+    R(BI_SINKHOLE_FOREST, DK_SPIRE, DW_DRY, 0.03f, B_LIMESTONE, 0, 3, 8),             // pinnacles
+    R(BI_SINKHOLE_FOREST, DK_BUMPS, DW_DRY, 0.30f, B_MOSS, 0, 4, 3),
+    R(BI_SINKHOLE_FOREST, DK_SCATTER, DW_DRY, 0.10f, B_GLOW_FERN, 0, 2, 3),
+    R(BI_FOSSIL_BADLANDS, DK_RIDGE, DW_DRY, 0.008f, B_FOSSIL, 0, 10, 1),              // vertebrae chains
+    R(BI_FOSSIL_BADLANDS, DK_COLUMNS, DW_DRY, 0.004f, B_BONES, 0, 4, 2),              // exposed ribcages
+    R(BI_FOSSIL_BADLANDS, DK_STONE, DW_DRY, 0.05f, B_FOSSIL, 0, 1, 0),                // ammonites in boulders
+    R(BI_FOSSIL_BADLANDS, DK_PILE, DW_DRY, 0.04f, B_BONES, 0, 4, 0),                  // fragments in gullies
+    R(BI_FOSSIL_BADLANDS, DK_LOG, DW_DRY, 0.02f, B_PETRIFIED_WOOD, 0, 5, 0),
+    R(BI_FOSSIL_BADLANDS, DK_STONE, DW_DRY, 0.02f, B_SEPTARIAN, 0, 1, 0),             // concretions
+    R(BI_FOSSIL_BADLANDS, DK_SPIRE, DW_DRY, 0.03f, B_RED_SANDSTONE, 0, 3, 8),
+    R(BI_TAR_PIT_PLAIN, DK_POOL, DW_DRY, 0.06f, B_TAR_POOL, B_TAR, 3, 1),             // tar pits
+    R(BI_TAR_PIT_PLAIN, DK_PATCH, DW_DRY, 0.15f, B_TAR, 0, 3, 0),                     // oily seeps
+    R(BI_TAR_PIT_PLAIN, DK_STONE, DW_DRY, 0.03f, B_BONES, 0, 1, 0),                   // tusks and bones
+    R(BI_TAR_PIT_PLAIN, DK_SNAG, DW_DRY, 0.003f, B_PLANKS, 0, 6, 0),                  // old derricks
+    R(BI_TAR_PIT_PLAIN, DK_SCATTER, DW_DRY, 0.30f, B_DRY_GRASS, 0, 6, 4),
+    R(BI_REACTOR_VALLEY, DK_PATCH, DW_DRY, 0.03f, B_REACTOR_ORE, 0, 2, 0),            // glowing ground
+    R(BI_REACTOR_VALLEY, DK_SCATTER, DW_DRY, 0.30f, B_DEAD_BUSH, 0, 5, 4),
+    R(BI_REACTOR_VALLEY, DK_SNAG, DW_DRY, 0.03f, B_CHARRED_LOG, 0, 4, 0),             // dead trees
+    R(BI_REACTOR_VALLEY, DK_RIDGE, DW_DRY, 0.004f, B_IRON_ORE, 0, 6, 2),              // rusted vehicles
+    R(BI_REACTOR_VALLEY, DK_SCATTER, DW_DRY, 0.10f, B_BLIGHT, 0, 3, 3),
+    R(BI_BONSAI_CLIFFS, DK_SCATTER, DW_DRY, 0.30f, B_MOSS, 0, 5, 3),
+    R(BI_BONSAI_CLIFFS, DK_SCATTER, DW_DRY, 0.20f, B_PINE_SAPLING, 0, 2, 3),          // twisted little pines
+    R(BI_BONSAI_CLIFFS, DK_SCATTER, DW_DRY, 0.20f, B_FERN, 0, 3, 3),
+    R(BI_BONSAI_CLIFFS, DK_SCATTER, DW_DRY, 0.10f, B_RHODODENDRON, 0, 2, 3),          // azaleas
+    R(BI_BONSAI_CLIFFS, DK_STONE, DW_DRY, 0.008f, B_COBBLE, 0, 2, 0),      // stone lanterns
+    R(BI_BONSAI_CLIFFS, DK_HANG, DW_DRY, 0.30f, B_HANGING_MOSS, 0, 0, 0),
+    R(BI_BONSAI_CLIFFS, DK_SPIRE, DW_WET, 0.01f, 0, 0, 4, 12),                        // pillars standing in lakes
+    R(BI_FLOATING_ROCKS, DK_HANG, DW_DRY, 0.50f, B_HANGING_ROOTS, 0, 0, 0),           // vines under the islands
+    R(BI_FLOATING_ROCKS, DK_PILE, DW_DRY, 0.10f, B_LOOSE_STONES, 0, 8, 0),            // rubble rings below
+    R(BI_FLOATING_ROCKS, DK_BOULDER, DW_DRY, 0.05f, 0, B_MOSS, 1, 2),
+    R(BI_FLOATING_ROCKS, DK_STONE, DW_DRY, 0.01f, B_CLEAR_QUARTZ, 0, 1, 0),           // fallen crystal pieces
+    R(BI_FLOATING_ROCKS, DK_SCATTER, DW_DRY, 0.40f, B_LUSH_GRASS, 0, 6, 4),
+    R(BI_GLOW_MUSHROOM_MARSH, DK_SCATTER, DW_ANY, 0.60f, B_GLOWCAP, 0, 8, 4),
+    R(BI_GLOW_MUSHROOM_MARSH, DK_SCATTER, DW_DRY, 0.40f, B_BLUE_GLOWCAP, 0, 6, 4),
+    R(BI_GLOW_MUSHROOM_MARSH, DK_BUMPS, DW_DRY, 0.30f, B_GLOW_MOSS, 0, 5, 3),
+    R(BI_GLOW_MUSHROOM_MARSH, DK_LOG, DW_DRY, 0.06f, B_MOSSY_LOG, 0, 6, 0),           // logs covered in glowing fungi
+    R(BI_GLOW_MUSHROOM_MARSH, DK_SCATTER, DW_DRY, 0.20f, B_GLOW_FERN, 0, 4, 3),
+    R(BI_GLOW_MUSHROOM_MARSH, DK_RIDGE, DW_ANY, 0.006f, B_PLANKS, 0, 10, 1),          // rotting boardwalk
+    R(BI_GLOW_MUSHROOM_MARSH, DK_SCATTER, DW_WET, 0.30f, B_DUCKWEED, 0, 6, 4),
+    R(BI_RAINBOW_HILLS, DK_SPIRE, DW_DRY, 0.01f, B_RED_SANDSTONE, 0, 4, 10),          // lone hoodoos on crests
+    R(BI_RAINBOW_HILLS, DK_STONE, DW_DRY, 0.03f, B_SELENITE, 0, 1, 0),                // gypsum crystals
+    R(BI_RAINBOW_HILLS, DK_STONE, DW_DRY, 0.02f, B_FOSSIL, 0, 1, 0),
+    R(BI_RAINBOW_HILLS, DK_SLOT, DW_DRY, 0.02f, 0, 0, 4, 14),                         // gullies into deeper bands
+    R(BI_RAINBOW_HILLS, DK_SCATTER, DW_DRY, 0.06f, B_BUNCHGRASS, 0, 2, 3),
+    R(BI_GIANT_TREE_GROVE, DK_LOG, DW_DRY, 0.03f, B_REDWOOD_LOG, 0, 20, 0),           // fallen giants
+    R(BI_GIANT_TREE_GROVE, DK_SCATTER, DW_DRY, 0.70f, B_FERN, 0, 12, 4),              // sword fern carpets
+    R(BI_GIANT_TREE_GROVE, DK_SCATTER, DW_DRY, 0.30f, B_BLUEBERRY, 0, 4, 3),          // huckleberry
+    R(BI_GIANT_TREE_GROVE, DK_SCATTER, DW_DRY, 0.20f, B_SPRUCE_SAPLING, 0, 3, 3),     // young hemlocks on nurse logs
+    R(BI_GIANT_TREE_GROVE, DK_BUMPS, DW_DRY, 0.30f, B_MOSS, 0, 5, 3),
+    R(BI_GIANT_TREE_GROVE, DK_SCATTER, DW_DRY, 0.15f, B_WINDFLOWER, 0, 3, 3),         // redwood sorrel, trillium
+    R(BI_GIANT_TREE_GROVE, DK_SNAG, DW_DRY, 0.01f, B_CHARRED_LOG, 0, 6, 0),           // burn-scarred snags
 };
 #undef R
