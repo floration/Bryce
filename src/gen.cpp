@@ -41,8 +41,8 @@ static float rnd3(int x, int y, int z, uint32_t s) { return (ghash3(x, y, z, s) 
 // above (B_LAVA above Y -900, then B_LAVA2, B_LAVA3, and B_LAVA4 from Y -2700 to the floor); the changes are ragged.
 static float vnoise3(float x, float y, float z, uint32_t s);
 static uint8_t lavaAt(uint32_t seed, int x, int y, int z) {
-    if (y > -790) return B_LAVA;
-    float d = -y + (vnoise3(x / 1400.0f, 0.5f, z / 1400.0f, seed + 953) - 0.5f) * 180  // (the changes tilt and sag across the land)
+    if (y > -660) return B_LAVA;
+    float d = -y + (vnoise3(x / 900.0f, 0.5f, z / 900.0f, seed + 953) - 0.5f) * 420  // (the changes tilt and sag across the land)
               + (vnoise3(x / 23.0f, y / 11.0f, z / 23.0f, seed + 951) - 0.5f) * 30 + (rnd3(x, y, z, seed + 952) - 0.5f) * 8;
     return d < 900 ? B_LAVA : d < 1800 ? B_LAVA2 : d < 2700 ? B_LAVA3 : B_LAVA4;
 }
@@ -1088,7 +1088,7 @@ static RockColumn rockColumn(const Gen& g, int x, int z);
 // Diamond country: on old craton cores, fields of kimberlite pipes (3-8 in a few hundred blocks, cells of 2500)
 // rising from the bedrock floor as narrow dikes and flaring into carrot-shaped pipes near the top; garnet
 // indicator grains through them and, rarely, diamond-bearing pockets.
-struct GeoNode { uint8_t setting; float hgt, age, dipx, dipz; };
+struct GeoNode { uint8_t setting; float hgt, age, dipx, dipz, upl; };
 static GeoNode geoNode(const Gen& g, int gx, int gz);
 struct KPipe { float x, z, r, lx, lz; };
 static int kimbField(const Gen& g, int cx, int cz, KPipe* out) {
@@ -1136,6 +1136,46 @@ static uint8_t kimbAt(const Gen& g, const KPipe* ps, int n, int x, int y, int z,
         return r < 0.004f ? B_DIAMOND_GRAVEL : r < 0.05f ? B_GARNET : B_KIMBERLITE;
     }
     return host;
+}
+// Megacaverns: very rare (one in several 3000-block cells), chambers 300-500 blocks across and 120-220 tall,
+// 400-2000 down, with an underground sea over the lower part of the floor; each grows a whole ecosystem (a glowing
+// fungus or giant mushroom forest, or a glow-plant jungle).
+struct Mega { float x, y, z, R, H; int theme; bool on; };
+static Mega megaCell(const Gen& g, int cx, int cz) {
+    struct Slot { int cx = INT32_MIN, cz = 0; uint32_t key = 0; Mega m; };
+    static thread_local Slot cache[16];
+    Slot& sl = cache[(ghash(cx, cz, 97) >> 8) & 15];
+    if (sl.cx == cx && sl.cz == cz && sl.key == g.key()) return sl.m;
+    Mega m{};
+    if (rnd(cx, cz, g.seed + 3101) < 0.22f) {
+        m.x = cx * 3000.0f + 700 + rnd(cx, cz, g.seed + 3102) * 1600; m.z = cz * 3000.0f + 700 + rnd(cx, cz, g.seed + 3103) * 1600;
+        m.R = 150 + 100 * rnd(cx, cz, g.seed + 3104); m.H = 60 + 50 * rnd(cx, cz, g.seed + 3105);
+        m.y = std::min((float)SEA, g.landBase(m.x, m.z)) - 400 - 1600 * rnd(cx, cz, g.seed + 3106);
+        float t = rnd(cx, cz, g.seed + 3107);
+        m.theme = t < 0.4f ? Gen::CT_GLOWFUNGUS : t < 0.75f ? Gen::CT_GIANT_MUSH : Gen::CT_GLOWPLANT;
+        m.on = m.y - m.H > YFLOOR + 40;
+    }
+    sl.cx = cx; sl.cz = cz; sl.key = g.key(); sl.m = m;
+    return m;
+}
+static int megaNear(const Gen& g, int x0, int y0, int z0, int x1, int y1, int z1, Mega* out) {
+    int n = 0;
+    for (int cx = fdiv(x0, 3000) - 1; cx <= fdiv(x1, 3000); cx++)
+        for (int cz = fdiv(z0, 3000) - 1; cz <= fdiv(z1, 3000); cz++) {
+            Mega m = megaCell(g, cx, cz);
+            if (!m.on || n >= 2) continue;
+            float rr = m.R * 1.3f, hh = m.H * 1.4f;
+            if (m.x + rr >= x0 && m.x - rr <= x1 && m.z + rr >= z0 && m.z - rr <= z1 && m.y + hh >= y0 && m.y - hh <= y1) out[n++] = m;
+        }
+    return n;
+}
+// 0 rock, 1 air, 2 water (the sea on the floor)
+static int megaAt(const Gen& g, const Mega& m, int x, int y, int z) {
+    float dx = (x + 0.5f - m.x) / m.R, dz = (z + 0.5f - m.z) / m.R, dy = (y + 0.5f - m.y) / m.H;
+    float w = 1 + 0.25f * (vnoise3(x / 60.0f, y / 40.0f, z / 60.0f, g.seed + 3111) - 0.5f) * 2 + 0.06f * (vnoise3(x / 12.0f, y / 12.0f, z / 12.0f, g.seed + 3112) - 0.5f) * 2;
+    float fl = dy < 0 ? dy * 1.6f : dy;  // (a flatter floor than roof)
+    if (dx * dx + dz * dz + fl * fl >= w * w) return 0;
+    return y < m.y - m.H * 0.35f ? 2 : 1;
 }
 // Meteorite craters: very rare (one in a few 4800-block cells), 100-440 across: a bowl with a raised rim and
 // ejecta apron; big ones have a central peak. Under the floor shattered rock (breccia) and impact glass, and at
@@ -1864,7 +1904,7 @@ static GeoNode geoNode(const Gen& g, int gx, int gz) {
     float age = ageAt(g, x, z);
     GeoNode n{};
     n.setting = t.volcanic > 0.45f && t.rift < 0.4f ? 1 : t.rift > 0.45f ? 2 : (t.interior > 0.55f && age > 0.7f) ? 3 : 0;
-    n.hgt = std::max((float)SEA, g.landBase(x, z)); n.age = age;  // (not height: that reads the rock for sinkholes)
+    n.hgt = std::max((float)SEA, g.landBase(x, z)); n.age = age; n.upl = t.uplift;  // (not height: that reads the rock for sinkholes)
     float a = vnoise(x / 3000.0f, z / 3000.0f, g.seed + 321) * 6.2832f;
     n.dipx = std::cos(a) * 0.7f; n.dipz = std::sin(a) * 0.7f;
     sl.gx = gx; sl.gz = gz; sl.key = g.key(); sl.n = n;
@@ -1876,7 +1916,7 @@ static RockColumn rockColumn(const Gen& g, int x, int z) {
         int jx = x + (int)((vnoise(x / 40.0f, z / 40.0f, g.seed + 323) - 0.5f) * 70), jz = z + (int)((vnoise(x / 40.0f + 4.4f, z / 40.0f, g.seed + 324) - 0.5f) * 70);
         GeoNode n = geoNode(g, fdiv(jx + 32, 64), fdiv(jz + 32, 64));
         r.setting = n.setting; r.dipx = n.dipx; r.dipz = n.dipz;
-        r.uncY = n.age > 0.6f ? n.hgt - 35 - 50 * vnoise(x / 300.0f, z / 300.0f, g.seed + 325) : -1e9f;
+        r.uncY = n.age > 0.6f && n.upl < 0.2f ? n.hgt - 35 - 50 * vnoise(x / 300.0f, z / 300.0f, g.seed + 325) : -1e9f;
     }
     float p = fbm(x / 2400.0f + 11.0f, z / 2400.0f - 5.0f, g.seed + 301, 2);
     float v = fbm(x / 1800.0f - 3.0f, z / 1800.0f + 9.0f, g.seed + 307, 2);
@@ -1988,14 +2028,17 @@ static const BandNode& bandNode(const Gen& g, int gx, int gz) {
     sl.n.lean = (vnoise(x / 3000.0f, z / 3000.0f, g.seed + 883) - 0.5f) * 2 * (0.0007f + 0.0022f * upl);
     // folds: where the crust is squeezed (mountain belts) the whole stack buckles into anticlines and synclines,
     // trains of them along a regional axis, a few hundred blocks apart, the axis plunging and wandering
-    {
-        float ang = vnoise(x / 4000.0f, z / 4000.0f, g.seed + 891) * 6.2832f;
-        float ax = std::cos(ang), az = std::sin(ang);
-        float lam = 320 + 380 * vnoise(x / 2500.0f, z / 2500.0f, g.seed + 892);
-        float along = (-az * x + ax * z);
-        float ph = (x * ax + z * az) / lam * 6.2832f + (vnoise(along / 900.0f, 0.5f, g.seed + 893) - 0.5f) * 5;
-        float amp = (25 + 190 * smoothstepf(0.15f, 0.7f, upl)) * (0.6f + 0.4f * std::sin(along / 700.0f));  // (fold axes plunge: tighter and looser along their length)
-        ref += amp * std::sin(ph);
+    {   // (two fold trends at a fixed angle each, blended region by region: smooth, long arches, never a comb)
+        float a1 = rnd(3, 5, g.seed + 891) * 3.14159f, a2 = a1 + 1.2f;
+        auto fold = [&](float a, uint32_t sd) {
+            float c = std::cos(a), sn = std::sin(a);
+            float u = x * c + z * sn, v = -x * sn + z * c;
+            return (vnoise(u / 260.0f, v / 1400.0f, sd) - 0.5f) * 2;  // (across the axis ~500 per arch; along it ~3000)
+        };
+        float w = smoothstepf(0.35f, 0.65f, vnoise(x / 5000.0f, z / 5000.0f, g.seed + 894));
+        float f = lerpf(fold(a1, g.seed + 892), fold(a2, g.seed + 893), w);
+        float amp = 25 + 210 * smoothstepf(0.15f, 0.7f, upl);
+        ref += amp * f;
     }
     float y = ref;
     for (int j = 0; j < NBAND; j++) {
@@ -2180,7 +2223,7 @@ static Fault faultCell(const Gen& g, int i, int j) {
         float a = rnd(i, j, g.seed + 2504) * 3.14159f;
         f.px = px; f.pz = pz; f.nx = std::cos(a); f.nz = std::sin(a);
         f.cot = (0.04f + 0.24f * rnd(i, j, g.seed + 2505)) * (rnd(i, j, g.seed + 2506) < 0.5f ? -1 : 1);
-        f.T = (12 + 63 * rnd(i, j, g.seed + 2507)) * (rnd(i, j, g.seed + 2508) < 0.5f ? -1 : 1);
+        f.T = (25 + 115 * rnd(i, j, g.seed + 2507)) * (rnd(i, j, g.seed + 2508) < 0.5f ? -1 : 1);
         f.half = 250 + 550 * rnd(i, j, g.seed + 2509);
         f.on = true;
     }
@@ -2225,7 +2268,7 @@ static uint8_t faultGouge(const Gen& g, int x, int y, int z, int depth) {
 // the other band by band), ragged, and dithered over a few blocks
 static float bandKv(const Gen& g, const RockBands& rb, int j, int x, int y, int z) {
     float lean = (j & 1) ? rb.lean : -rb.lean;
-    return rb.kv[j] + (y - rb.bot[j]) * lean + (vnoise(x / 9.0f, z / 9.0f, g.seed + 861 + j * 3) - 0.5f) * 0.035f;
+    return rb.kv[j] + (y - rb.bot[j]) * lean + (vnoise3(x / 11.0f, y / 9.0f, z / 11.0f, g.seed + 861 + j * 3) - 0.5f) * 0.035f;  // (3D: blobby, no vertical comb)
 }
 static uint8_t bandPick(int j, float kv) { return BAND_ROCKS[bandList(j)][std::min(2, std::max(0, (int)(kv * 3)))]; }
 static const float BAND_DITHER = 0.014f;
@@ -2263,7 +2306,7 @@ static uint8_t uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0
             rockBands(g, x0 + x, z0 + z, ch.col[z * CS + x].ground, rb);
             if (!(rb.bot[j] <= ya - 12 && rb.bot[j - 1] > yb + 12)) return 0;
             float ka = bandKv(g, rb, j, x0 + x, ya, z0 + z), kb = bandKv(g, rb, j, x0 + x, yb, z0 + z);  // (linear in y)
-            float lo = std::min(ka, kb) - BAND_DITHER, hi = std::max(ka, kb) + BAND_DITHER;
+            float lo = std::min(ka, kb) - BAND_DITHER - 0.035f, hi = std::max(ka, kb) + BAND_DITHER + 0.035f;  // (the 3D wobble can swing either way between the ends)
             auto idx = [](float v) { return std::min(2, std::max(0, (int)(v * 3))); };
             uint8_t b = bandPick(j, lo);
             if (b == BAND_LAYERED || idx(lo) != idx(hi) || (k != 255 && b != k)) return 0;
@@ -4117,8 +4160,8 @@ static float lavaVal(const Gen& g, float x, float y, float z) {
     float shaft = vnoise(wx / 26.0f, wz / 26.0f, g.seed + 936) * (0.75f + 0.25f * vnoise3(x / 80.0f, y / 200.0f, z / 80.0f, g.seed + 937));
     float blob = vnoise3(x / 15.0f, y / 13.0f, z / 15.0f, g.seed + 938);
     // big lakes and bulbs: magma chambers a hundred blocks and more across
-    float big = vnoise3(x / 130.0f, y / 70.0f, z / 130.0f, g.seed + 946) * 0.7f + vnoise3(x / 40.0f, y / 30.0f, z / 40.0f, g.seed + 947) * 0.3f;
-    return std::max(std::max(std::max(lake * (0.95f + 0.1f * mx), big * (1.1f + 0.08f * my)), sill * (0.74f + 0.12f * my)),
+    float big = vnoise3(x / 210.0f, y / 95.0f, z / 210.0f, g.seed + 946) * 0.7f + vnoise3(x / 40.0f, y / 30.0f, z / 40.0f, g.seed + 947) * 0.3f;
+    return std::max(std::max(std::max(lake * (0.95f + 0.1f * mx), big * (1.16f + 0.08f * my)), sill * (0.74f + 0.12f * my)),
                     std::max(std::max(dike * (0.72f + 0.12f * (1 - my)), shaft * (0.84f + 0.1f * (1 - mx))), blob * 0.88f));
 }
 struct LavaField {  // (on the 4-block grid, like the caves)
@@ -4650,11 +4693,13 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 if (l + 8 >= y0 && l - 5 <= y1) urv = true;
             }
     }
+    Mega mgc[2];
+    int nmgc = y0 <= maxG - 300 ? megaNear(*this, x0, y0, z0, x0 + CS, y1, z0 + CS, mgc) : 0;
     KPipe kp[6];
     int nkp = y0 <= maxG - 6 ? kimbNear(*this, x0, z0, x0 + CS, z0 + CS, kp, 6) : 0;
     Pluton plu[4];
     int nplu = y0 <= maxG - 40 ? plutonsNear(*this, x0, y0, z0, x0 + CS, y1, z0 + CS, plu, 4) : 0;
-    if (!decoHere && !deep && !lava && !tubes && !geo && !nplu && !nkp && !urv && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
+    if (!decoHere && !deep && !lava && !tubes && !geo && !nplu && !nkp && !nmgc && !urv && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
         uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
         if (u) { out.uniform = u; return; }
     }
@@ -4695,6 +4740,18 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             RockColumn rc = rockColumn(*this, wx, wz);
             RockBands rbs; rockBands(*this, wx, wz, h, rbs);
             ColFaults cfl; colFaults(*this, wx, wz, cfl);
+            // the weathered zone under the soil (by climate and age): laterite and kaolin in the old wet tropics,
+            // a caliche hardpan in hot dry country, permafrost in the cold, broken regolith elsewhere
+            int wthick = 0; uint8_t wk = 0;
+            if (y1 >= h - 40 && y0 <= h && k.water < h) {
+                float T, M;
+                climateAt(*this, (float)wx, (float)wz, (float)std::max(h, (int)SEA), T, M);
+                float age = ageAt(*this, (float)wx, (float)wz);
+                if (T > 0.68f && M > 0.55f) { wk = 1; wthick = 3 + (int)(12 * age); }
+                else if (T > 0.6f && M < 0.3f) { wk = 2; wthick = 2; }
+                else if (T < 0.14f) { wk = 3; wthick = 6 + (int)(10 * (0.14f - T) / 0.14f); }
+                else { wk = 4; wthick = 1 + (int)(4 * age); }
+            }
             URiver urc = urv ? uriverAt(*this, wx, wz, h) : URiver{0, 1, false};
             float crq = 9; Crater crt = craterAt(*this, (float)wx, (float)wz, crq);
             uint8_t smk = 0; int smH = k.water - h > 25 && y1 > h ? smokerAt(*this, wx, wz, smk) : 0;
@@ -4753,6 +4810,13 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                                 vnoise3(wx / 9.0f, y / 6.0f, wz / 9.0f, seed + 663) > 0.84f) b = B_OBSIDIAN;  // obsidian masses
                         }
                     }
+                    if (wthick && depth >= k.soil && depth < k.soil + wthick && isHostRock(b)) {
+                        float r = rnd3(wx, y, wz, seed + 3201);
+                        b = wk == 1 ? (r < 0.6f ? B_LATERITE : r < 0.85f ? B_KAOLIN : b) : wk == 2 ? B_CALCITE : wk == 3 ? (depth < k.soil + 2 || r < 0.7f ? B_PERMAFROST : b) : (r < 0.45f ? B_GRAVEL : b);
+                    } else if (wk == 3 && depth < k.soil && (b == B_DIRT || b == B_GRAVEL || b == B_SAND)) b = B_PERMAFROST;  // (frozen subsoil)
+                    // aquifers: in the strata, sandstone beds at a water table are porous and soaked (sand and water)
+                    if (b == B_SANDSTONE && depth > 12 && depth < 400 && inWaterTable(*this, wx, y, wz, wtOff) && rnd3(wx, y, wz, seed + 3202) < 0.55f)
+                        b = rnd3(wx, y, wz, seed + 3203) < 0.4f ? B_WATER : B_SAND;
                     if (k.clay && depth < k.clay) b = B_CLAY;
                     if (ncdb) b = depositAt(*this, cdb, ncdb, wx, y, wz, depth, b);
                     bool cave = false;
@@ -4772,6 +4836,12 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         int rc2 = uriverCut(urc, y);
                         if (rc2) { b = rc2 == 2 ? B_WATER : B_AIR; cave = rc2 == 1; if (rc2 == 2) { mk[(ly * CS + z) * CS + x] = 1; anyMark = true; } }
                     }
+                    bool inMega = false;
+                    for (int i = 0; i < nmgc && b != B_BEDROCK; i++)
+                        if (int mc = megaAt(*this, mgc[i], wx, y, wz)) {
+                            b = mc == 2 ? B_WATER : B_AIR; cave = false; inMega = true;
+                            mk[(ly * CS + z) * CS + x] = (uint8_t)(1 + mgc[i].theme); anyMark = true;
+                        }
                     uint8_t mark = cave ? 1 : 0;
                     // tubes, then geodes, in the solid rock
                     if (!cave && tubes && depth >= 20 && y > YFLOOR + 16 && tf.open(x, ly, z)) {
@@ -4781,7 +4851,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     }
                     if (!mark && geo && depth >= 30)
                         if (uint8_t gb = geodeAt(*this, wx, y, wz)) { b = gb; if (gb == B_AIR || gb == B_CRYSTAL_SHARD) mark = 1 + CT_GEODE; }
-                    if (lava && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth, y))) { b = lavaAt(seed, wx, y, wz); cave = false; mark = 0; }
+                    if (lava && !inMega && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth, y))) { b = lavaAt(seed, wx, y, wz); cave = false; mark = 0; }
                     if (cave) {
                         if (y < lavaY && floorWet) { b = lavaAt(seed, wx, y, wz); mark = 0; }
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
