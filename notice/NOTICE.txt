@@ -20,3 +20,10 @@ v41b: ores
 - Tin gravel is now common in stream beds, bars and alluvial fans in granite country: follow a stream through granite hills for early tin.
 - Salt domes are rooted 1,400 blocks down instead of reaching the floor.
 Playtest: pan the streams in granite hills; dig into a few ore bodies to see the zoning.
+
+v41c: ore tune
+- Everyday ores (iron, copper, tin, lead-zinc, coal pockets) thin out below about 500 down, to about a third by 2,200.
+- Salt domes rarer and shallower (no more thick rock-salt layer around -1,300 to -1,700).
+- Uranium sandstone back near the surface (25-260 down), as a sedimentary ore.
+- Gold and diamond gravel in streams more common, as surface hints.
+- The depth limits of the ore pockets wander from place to place instead of stopping on level lines.

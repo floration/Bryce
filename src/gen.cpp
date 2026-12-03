@@ -2830,7 +2830,7 @@ static SaltDome saltDomeCell(const Gen& g, int i, int j) {
     if (sl.i == i && sl.j == j && sl.key == g.key()) return sl.d;
     SaltDome d{};
     d.x = (i + 0.25f + 0.5f * rnd(i, j, g.seed + 3541)) * 2400; d.z = (j + 0.25f + 0.5f * rnd(i, j, g.seed + 3542)) * 2400;
-    if (rnd(i, j, g.seed + 3543) < 0.4f && rockColumn(g, (int)d.x, (int)d.z).province == 2) {
+    if (rnd(i, j, g.seed + 3543) < 0.22f && rockColumn(g, (int)d.x, (int)d.z).province == 2) {
         d.R = 60 + 80 * rnd(i, j, g.seed + 3544);
         d.top = std::min(g.height(d.x, d.z), (float)SEA + 40) - 40 - 90 * rnd(i, j, g.seed + 3545);
         d.on = true;
@@ -3148,7 +3148,9 @@ static OreCol oreCol(const Gen& g, int x, int z, const CuBody* bodies, int nbod)
 static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int depth, uint8_t host, int tier) {
     static const float CELL[3] = {9, 26, 70}, P[3] = {0.55f, 0.22f, 0.14f}, R0[3] = {1.2f, 3.0f, 7.0f}, RS[3] = {0.45f, 1.0f, 2.6f};
     static const int D0[3] = {3, 150, 800}, D1[3] = {300, 1100, 3060};
-    if (depth < D0[tier] || depth > D1[tier]) return host;
+    // (the window's edges wander by column, so they don't stand as level lines)
+    float jit = (vnoise(x / 300.0f, z / 300.0f, g.seed + 1917 + tier) - 0.5f) * 160;
+    if (depth < D0[tier] + jit * (tier > 0) || depth > D1[tier] + jit) return host;
     int C = (int)CELL[tier];
     int cx = fdiv(x, C), cy = fdiv(y, C), cz = fdiv(z, C);
     uint32_t h = ghash3(cx, cy, cz, g.seed + 1901 + tier * 7);
@@ -3156,6 +3158,7 @@ static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int 
     int kind = (h >> 10) % 6;  // 0 coal, 1 iron, 2 copper, 3 tin, 4 lead-zinc, 5 iron
     float dist = kind == 0 ? oc.d.coal : kind == 2 ? oc.d.cu : kind == 3 ? oc.d.tin : kind == 4 ? oc.d.pbzn : oc.d.fe;
     float fade = tier == 0 ? smoothstepf(300, 60, (float)depth) : smoothstepf((float)D0[tier], D0[tier] + 120.0f, (float)depth) * smoothstepf((float)D1[tier], D1[tier] - 200.0f, (float)depth);
+    fade *= 1 - 0.7f * smoothstepf(500, 2200, (float)depth);  // (the everyday ores thin out with depth)
     if (r > P[tier] * (0.55f + 0.9f * dist) * fade) return host;
     bool strata = host == B_SANDSTONE || host == B_SLATE || host == B_LIMESTONE || host == B_DOLOSTONE;
     uint8_t ore;
@@ -3335,7 +3338,7 @@ static const DepDef DEP[DK_COUNT] = {
     /* manganese     */ {DS_LENS, DH_STRATA, DD_FE, 768, 0.45f, 5, 105, 18, 85, 10, 55, 1, 7},
     /* pegmatite     */ {DS_VEIN, DH_GRANITE, DD_TIN, 384, 0.6f, 4, 145, 16, 85, 20, 60, 2, 10},
     /* carbonatite   */ {DS_PIPE, DH_ANY, DD_CARB, 1024, 0.5f, 90, 2200, 40, 110, 120, 260, 0, 0},
-    /* uranium front */ {DS_LENS, DH_STRATA, DD_FUEL, 1024, 0.15f, 60, 1400, 24, 120, 12, 50, 1, 7},
+    /* uranium front */ {DS_LENS, DH_STRATA, DD_FUEL, 1024, 0.15f, 25, 260, 24, 120, 12, 50, 1, 7},
     /* kaolin        */ {DS_LENS, DH_GRANITE, DD_ALL, 640, 0.35f, 2, 60, 18, 75, 10, 40, 2, 10},
     /* silica sand   */ {DS_LENS, DH_STRATA, DD_ALL, 640, 0.4f, 0, 75, 20, 130, 8, 60, 2, 16},
     /* garnet schist */ {DS_LENS, DH_META, DD_ALL, 640, 0.35f, 0, 115, 12, 65, 6, 30, 1, 7},
@@ -3419,7 +3422,7 @@ static DepBody depIn(const Gen& g, int kind, int cx, int cz) {
         // (late-game ores lie mostly deep: their bodies crowd toward the bottom of their range, and only now and
         // then one sits high up; the rest lean shallow)
         bool deepLate = DEP_STAGE[kind] >= 11 && D.shape != DS_CAP && kind != DK_SILICA && kind != DK_PLAYA && kind != DK_SULFUR &&
-                        kind != DK_BAUXITE_KARST && kind != DK_OIL && kind != DK_GAS && kind != DK_BRINE && kind != DK_HOTROCK;
+                        kind != DK_BAUXITE_KARST && kind != DK_URANIUM && kind != DK_OIL && kind != DK_GAS && kind != DK_BRINE && kind != DK_HOTROCK;
         float dep = lerpf(D.dLo, D.dHi, std::pow(rnd(cx, cz, S + 6), deepLate ? 0.4f : 1.4f));
         b.y = D.shape == DS_PIPE ? b.surf - dep : b.surf - dep - (D.shape == DS_LENS ? b.T * 0.5f : 0);
         if (D.shape == DS_VEIN) b.y = b.surf - dep - b.W * 0.5f;
@@ -4460,10 +4463,10 @@ void Gen::column(Chunk& c) const {
             {
                 OreDist od = oreDist(*this, (float)wx, (float)wz);
                 // gold and diamond placers: heavy grains caught in the gravel of stream beds and bars
-                if (d < hw + 3 && hw >= 0.6f && (under || k.top == B_GRAVEL || k.top == B_SAND) && (od.gold > 0.25f || od.kimb > 0.25f)) {
+                if (d < hw + 3 && hw >= 0.6f && (under || k.top == B_GRAVEL || k.top == B_SAND) && (od.gold > 0.15f || od.kimb > 0.15f)) {
                     float st = vnoise(wx / 5.0f, wz / 11.0f, seed + 1961) * 0.6f + vnoise(wx / 60.0f, wz / 60.0f, seed + 1963) * 0.4f;
                     bool dia = od.kimb > od.gold;
-                    if (st > (dia ? 0.86f : 0.8f) - 0.08f * std::max(od.gold, od.kimb)) { k.top = dia ? B_DIAMOND_GRAVEL : B_GOLD_GRAVEL; k.sub = B_GRAVEL; k.cover = B_AIR; }
+                    if (st > (dia ? 0.8f : 0.74f) - 0.1f * std::max(od.gold, od.kimb)) { k.top = dia ? B_DIAMOND_GRAVEL : B_GOLD_GRAVEL; k.sub = B_GRAVEL; k.cover = B_AIR; }
                 }
                 // heavy-mineral sands: dark streaks along beaches of the heavy-mineral coasts
                 if (od.coast > 0.2f && k.top == B_SAND && h <= SEA + 4 && h >= SEA - 6) {
@@ -5717,8 +5720,8 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         if (cfl.n && depth > 8) if (uint8_t ob = ophioliteAt(cfl, y, wx, wz, seed + 3581)) b = ob;
                         for (int i = 0; i < nsdm; i++) {  // a salt dome: rock salt, its cap rock, oil on its flanks
                             const SaltDome& d = sdm[i];
-                            if (y > d.top + 12 || y < d.top - 1400) continue;  // (rooted in the mother salt bed 1400 down)
-                            float rr = d.R * (1 + std::max(0.0f, d.top - y) * 0.0008f) * (y < d.top - 1150 ? 1.6f : 1.0f) * (0.9f + 0.2f * vnoise3(wx / 20.0f, y / 30.0f, wz / 20.0f, seed + 3582));
+                            if (y > d.top + 12 || y < d.top - 900 - 300 * vnoise(wx / 40.0f, wz / 40.0f, seed + 3586)) continue;  // (rooted in the mother salt bed 1400 down)
+                            float rr = d.R * (1 + std::max(0.0f, d.top - y) * 0.0008f) * (0.9f + 0.2f * vnoise3(wx / 20.0f, y / 30.0f, wz / 20.0f, seed + 3582));
                             float dd = std::hypot(wx + 0.5f - d.x, wz + 0.5f - d.z);
                             if (dd < rr) {
                                 if (y > d.top) { float c = rnd3(wx, y, wz, seed + 3583); b = c < 0.55f ? B_GYPSUM : c < 0.85f ? B_CALCITE : B_SULFUR; }
