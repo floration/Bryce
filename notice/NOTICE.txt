@@ -248,12 +248,14 @@ v59: drops, surface insects, hens
   - Fish leave raw fish, and sharks and whales leave bones as well.
   - Insects, spiders and crabs leave chitin.
 - That is 6 new items: raw meat, hide, feather, bone, chitin, raw fish. A hide cuts into 3 cord with a knife (new recipe). There is no eating or cooking yet.
-- 22 surface insects and other small creatures, spread by climate rather than by biome, slightly bigger than life so you can see them. They are out of the cold season and active by day or night:
+- 32 surface insects and other small creatures, spread by climate rather than by biome, slightly bigger than life so you can see them. They are out of the cold season and active by day or night:
   - grasshoppers, crickets and ladybirds
   - ground, stag, rhinoceros, scarab and dung beetles
   - mantises and stick insects
   - wolf spiders, ant columns, desert scorpions and jungle centipedes
   - millipedes, woodlice, earwigs and snails
-  - bumblebees, hornets, dragonflies and rare locust swarms
+  - bumblebees, hornets, paper wasps, cicadas, dragonflies, water striders on ponds, termite columns in the tropics, and rare locust swarms
+  - rare giant ones in wild country: giant beetles, giant ant packs, giant mantises, giant centipedes, giant desert scorpions, giant dragonflies over water (the dangerous ones never near the start)
+- The tiny insects from the biome lists (beetles, bees, butterflies, mosquitoes, fireflies, snails) are now drawn big enough to see.
 - Wild hens now live in meadows, flower meadows, forest edges, oak savanna and aspen parkland.
 Playtest: hit a deer or a boar and pick up what it drops; look in the grass of a warm meadow for insects.

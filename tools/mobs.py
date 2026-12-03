@@ -311,6 +311,17 @@ bumblebee | moth | 0.2,0.15 | e8b020,1a1a1a | 1-4 | swarm | sp | 0.2-0.75 | 0.3-
 hornet | moth | 0.25,0.15 | d0a020,6a2a10 | 2-6 | swarm | spv | 0.4-0.9 | 0.2-0.9 | 3,4,NEUTRAL
 dragonfly | moth | 0.4,0.1 | 3a8ad0,2a5a8a | 1-3 | swarm | s | 0.3-1.0 | 0.6-1.0 | 1,0,FLYING
 locust swarm | moth | 0.3,0.2 | b0a060,7a6a3a | 15-40 | swarm | r | 0.6-1.0 | 0.0-0.4 | 1,0,FLYING
+cicada | moth | 0.3,0.15 | 5a6a3a,9ab070 | 1-3 | swarm | s | 0.5-1.0 | 0.2-0.9 | 1,0,FLYING
+paper wasp | moth | 0.25,0.12 | e0c020,3a2a10 | 2-6 | swarm | spv | 0.35-0.95 | 0.1-0.8 | 2,3,NEUTRAL
+water strider | bug | 0.3,0.06 | 4a4a3a,8a8a6a | 2-6 | small | s | 0.3-0.95 | 0.75-1.0 | 1,0,SKITTISH
+termite column | bug | 0.15,0.08 | e0d0b0,a06a30 | 10-30 | swarm | | 0.7-1.0 | 0.2-0.9 | 1,1,NEUTRAL
+# ---- the giant ones: rare, wild, dangerous
+giant beetle | bug | 1.4,0.7 | 2a2a3a,6a5a8a | 1-1 | small | rp | 0.4-1.0 | 0.3-1.0 | 40,8,NEUTRAL
+giant ant | bug | 1.2,0.6 | 6a1a0a,2a0a04 | 3-6 | hunt | rh | 0.45-1.0 | 0.1-0.9 | 25,7,HOSTILE
+giant mantis | bug | 1.8,1.4 | 5a9a3a,a0d070 | 1-1 | hunt | rh | 0.55-1.0 | 0.4-1.0 | 45,12,HOSTILE
+giant centipede | bug | 2.2,0.3 | 8a1a0a,e0a030 | 1-1 | hunt | rhv | 0.65-1.0 | 0.5-1.0 | 35,11,HOSTILE
+giant desert scorpion | bug | 1.6,0.6 | c0a060,6a5030 | 1-1 | hunt | rhv | 0.65-1.0 | 0.0-0.3 | 40,12,HOSTILE
+giant dragonfly | moth | 1.5,0.3 | 2a8ab0,6ac0e0 | 1-1 | swarm | r | 0.4-1.0 | 0.7-1.0 | 10,2,FLYING
 """
 
 
@@ -351,6 +362,7 @@ def parse():
         assert way in WAYS, (name, way)
         fl = 0
         for ch in flags: fl |= FLAGS[ch]
+        if plan in ('bug', 'moth', 'slug'): L, H = max(L, 0.25), max(H, 0.12)  # (big enough to see in a block world)
         out.append(dict(name=name, match=re.compile(match, re.I), plan=plan, L=L, H=H, c1=int(c1, 16), c2=int(c2, 16), lo=lo, hi=hi, way=way, fl=fl))
     return out
 

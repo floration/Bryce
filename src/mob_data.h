@@ -167,18 +167,18 @@ inline const Species SPECIES[] = {
     {"sea cucumber", MP_SLUG, MW_BOTTOM, 0.40f, 0.15f, {138, 58, 58}, {208, 138, 138}, 1, 6, 64, 0.2f, 2, 0, MT_PASSIVE},
     {"anglerfish", MP_FISH, MW_BOTTOM, 0.60f, 0.25f, {58, 42, 42}, {106, 90, 90}, 1, 2, 320, 3.0f, 3, 0, MT_SWIMMING},
     {"seahorse", MP_FISH, MW_BOTTOM, 0.15f, 0.15f, {224, 176, 64}, {192, 138, 48}, 1, 3, 64, 3.0f, 2, 0, MT_SWIMMING},
-    {"slug", MP_SLUG, MW_SMALL, 0.25f, 0.08f, {232, 208, 64}, {160, 138, 32}, 1, 1, 0, 0.2f, 2, 0, MT_PASSIVE},
-    {"snail", MP_SLUG, MW_SMALL, 0.08f, 0.06f, {160, 128, 96}, {106, 80, 64}, 2, 6, 0, 0.2f, 2, 0, MT_PASSIVE},
-    {"leech", MP_SLUG, MW_SMALL, 0.06f, 0.02f, {42, 42, 30}, {74, 58, 40}, 2, 6, 0, 0.2f, 2, 0, MT_PASSIVE},
-    {"beetle", MP_BUG, MW_SMALL, 0.06f, 0.03f, {42, 36, 24}, {74, 58, 40}, 2, 8, 0, 1.0f, 2, 0, MT_PASSIVE},
-    {"scorpion", MP_BUG, MW_SMALL, 0.15f, 0.05f, {138, 106, 58}, {90, 68, 40}, 1, 1, 17, 1.0f, 2, 6, MT_NEUTRAL},
-    {"tarantula", MP_BUG, MW_SMALL, 0.15f, 0.06f, {58, 42, 32}, {138, 90, 58}, 1, 1, 17, 1.0f, 2, 6, MT_NEUTRAL},
-    {"army ants", MP_BUG, MW_SMALL, 0.03f, 0.02f, {106, 42, 20}, {58, 26, 10}, 20, 40, 0, 1.0f, 2, 0, MT_PASSIVE},
-    {"butterfly", MP_MOTH, MW_SWARM, 0.08f, 0.06f, {240, 160, 32}, {58, 42, 30}, 1, 4, 128, 2.5f, 2, 0, MT_FLYING},
-    {"bee", MP_MOTH, MW_SWARM, 0.03f, 0.02f, {232, 176, 32}, {26, 26, 26}, 2, 8, 128, 2.5f, 2, 0, MT_FLYING},
-    {"dragonfly", MP_MOTH, MW_SWARM, 0.10f, 0.02f, {58, 138, 208}, {42, 90, 138}, 1, 4, 128, 2.5f, 2, 0, MT_FLYING},
-    {"mosquito", MP_MOTH, MW_SWARM, 0.02f, 0.02f, {42, 42, 42}, {74, 74, 74}, 10, 30, 128, 2.5f, 2, 0, MT_FLYING},
-    {"firefly", MP_MOTH, MW_SWARM, 0.02f, 0.02f, {224, 240, 96}, {160, 192, 48}, 6, 20, 385, 2.5f, 2, 0, MT_FLYING},
+    {"slug", MP_SLUG, MW_SMALL, 0.25f, 0.12f, {232, 208, 64}, {160, 138, 32}, 1, 1, 0, 0.2f, 2, 0, MT_PASSIVE},
+    {"snail", MP_SLUG, MW_SMALL, 0.25f, 0.12f, {160, 128, 96}, {106, 80, 64}, 2, 6, 0, 0.2f, 2, 0, MT_PASSIVE},
+    {"leech", MP_SLUG, MW_SMALL, 0.25f, 0.12f, {42, 42, 30}, {74, 58, 40}, 2, 6, 0, 0.2f, 2, 0, MT_PASSIVE},
+    {"beetle", MP_BUG, MW_SMALL, 0.25f, 0.12f, {42, 36, 24}, {74, 58, 40}, 2, 8, 0, 1.0f, 2, 0, MT_PASSIVE},
+    {"scorpion", MP_BUG, MW_SMALL, 0.25f, 0.12f, {138, 106, 58}, {90, 68, 40}, 1, 1, 17, 1.0f, 2, 6, MT_NEUTRAL},
+    {"tarantula", MP_BUG, MW_SMALL, 0.25f, 0.12f, {58, 42, 32}, {138, 90, 58}, 1, 1, 17, 1.0f, 2, 6, MT_NEUTRAL},
+    {"army ants", MP_BUG, MW_SMALL, 0.25f, 0.12f, {106, 42, 20}, {58, 26, 10}, 20, 40, 0, 1.0f, 2, 0, MT_PASSIVE},
+    {"butterfly", MP_MOTH, MW_SWARM, 0.25f, 0.12f, {240, 160, 32}, {58, 42, 30}, 1, 4, 128, 2.5f, 2, 0, MT_FLYING},
+    {"bee", MP_MOTH, MW_SWARM, 0.25f, 0.12f, {232, 176, 32}, {26, 26, 26}, 2, 8, 128, 2.5f, 2, 0, MT_FLYING},
+    {"dragonfly", MP_MOTH, MW_SWARM, 0.25f, 0.12f, {58, 138, 208}, {42, 90, 138}, 1, 4, 128, 2.5f, 2, 0, MT_FLYING},
+    {"mosquito", MP_MOTH, MW_SWARM, 0.25f, 0.12f, {42, 42, 42}, {74, 74, 74}, 10, 30, 128, 2.5f, 2, 0, MT_FLYING},
+    {"firefly", MP_MOTH, MW_SWARM, 0.25f, 0.12f, {224, 240, 96}, {160, 192, 48}, 6, 20, 385, 2.5f, 2, 0, MT_FLYING},
     {"mole", MP_QUAD, MW_BURROW, 0.35f, 0.20f, {58, 52, 54}, {200, 154, 138}, 1, 1, 0, 4.9f, 6, 1, MT_SKITTISH},
     {"star-nosed mole", MP_QUAD, MW_BURROW, 0.40f, 0.20f, {42, 36, 38}, {224, 122, 138}, 1, 2, 0, 5.1f, 6, 1, MT_SKITTISH},
     {"naked mole-rat", MP_QUAD, MW_BURROW, 0.30f, 0.15f, {224, 168, 160}, {192, 136, 128}, 4, 12, 0, 4.8f, 3, 1, MT_SKITTISH},
@@ -250,8 +250,18 @@ inline const Species SPECIES[] = {
     {"hornet", MP_MOTH, MW_SWARM, 0.25f, 0.15f, {208, 160, 32}, {106, 42, 16}, 2, 6, 152, 2.5f, 3, 4, MT_NEUTRAL},
     {"dragonfly", MP_MOTH, MW_SWARM, 0.40f, 0.10f, {58, 138, 208}, {42, 90, 138}, 1, 3, 128, 2.5f, 1, 0, MT_FLYING},
     {"locust swarm", MP_MOTH, MW_SWARM, 0.30f, 0.20f, {176, 160, 96}, {122, 106, 58}, 15, 40, 32, 2.5f, 1, 0, MT_FLYING},
+    {"cicada", MP_MOTH, MW_SWARM, 0.30f, 0.15f, {90, 106, 58}, {154, 176, 112}, 1, 3, 128, 2.5f, 1, 0, MT_FLYING},
+    {"paper wasp", MP_MOTH, MW_SWARM, 0.25f, 0.12f, {224, 192, 32}, {58, 42, 16}, 2, 6, 152, 2.5f, 2, 3, MT_NEUTRAL},
+    {"water strider", MP_BUG, MW_SMALL, 0.30f, 0.06f, {74, 74, 58}, {138, 138, 106}, 2, 6, 128, 2.1f, 1, 0, MT_SKITTISH},
+    {"termite column", MP_BUG, MW_SWARM, 0.15f, 0.08f, {224, 208, 176}, {160, 106, 48}, 10, 30, 0, 1.8f, 1, 1, MT_NEUTRAL},
+    {"giant beetle", MP_BUG, MW_SMALL, 1.40f, 0.70f, {42, 42, 58}, {106, 90, 138}, 1, 1, 40, 4.3f, 40, 8, MT_NEUTRAL},
+    {"giant ant", MP_BUG, MW_HUNT, 1.20f, 0.60f, {106, 26, 10}, {42, 10, 4}, 3, 6, 36, 3.9f, 25, 7, MT_HOSTILE},
+    {"giant mantis", MP_BUG, MW_HUNT, 1.80f, 1.40f, {90, 154, 58}, {160, 208, 112}, 1, 1, 36, 5.1f, 45, 12, MT_HOSTILE},
+    {"giant centipede", MP_BUG, MW_HUNT, 2.20f, 0.30f, {138, 26, 10}, {224, 160, 48}, 1, 1, 52, 5.5f, 35, 11, MT_HOSTILE},
+    {"giant desert scorpion", MP_BUG, MW_HUNT, 1.60f, 0.60f, {192, 160, 96}, {106, 80, 48}, 1, 1, 52, 4.7f, 40, 12, MT_HOSTILE},
+    {"giant dragonfly", MP_MOTH, MW_SWARM, 1.50f, 0.30f, {42, 138, 176}, {106, 192, 224}, 1, 1, 32, 2.5f, 10, 2, MT_FLYING},
 };
-constexpr int SPECIES_N = 238;
+constexpr int SPECIES_N = 248;
 constexpr int SURFACE_SPECIES_N = 167;  // (then the underground ones, CAVE_MOBS)
 struct BiomeMob { int16_t biome; uint16_t species; float weight; };
 inline const BiomeMob BIOME_MOBS[] = {
@@ -2226,5 +2236,15 @@ inline const SurfaceBug SURFACE_BUGS[] = {
     {235, 0.40f, 0.90f, 0.20f, 0.90f},  // hornet
     {236, 0.30f, 1.00f, 0.60f, 1.00f},  // dragonfly
     {237, 0.60f, 1.00f, 0.00f, 0.40f},  // locust swarm
+    {238, 0.50f, 1.00f, 0.20f, 0.90f},  // cicada
+    {239, 0.35f, 0.95f, 0.10f, 0.80f},  // paper wasp
+    {240, 0.30f, 0.95f, 0.75f, 1.00f},  // water strider
+    {241, 0.70f, 1.00f, 0.20f, 0.90f},  // termite column
+    {242, 0.40f, 1.00f, 0.30f, 1.00f},  // giant beetle
+    {243, 0.45f, 1.00f, 0.10f, 0.90f},  // giant ant
+    {244, 0.55f, 1.00f, 0.40f, 1.00f},  // giant mantis
+    {245, 0.65f, 1.00f, 0.50f, 1.00f},  // giant centipede
+    {246, 0.65f, 1.00f, 0.00f, 0.30f},  // giant desert scorpion
+    {247, 0.40f, 1.00f, 0.70f, 1.00f},  // giant dragonfly
 };
-constexpr int SURFACE_BUGS_N = 22;
+constexpr int SURFACE_BUGS_N = 32;
