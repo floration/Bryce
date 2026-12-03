@@ -1,10 +1,11 @@
 // A vertical cross-section of the world through the spawn: one block thick, along X, the full height (Y -3071 to
 // +1024), from the real chunk generator. Every block is coloured by kind (ores and resources bright, rock types
 // muted, air and water dark). Writes a PPM.
-// Usage: slice <seed> <out.ppm> [length blocks, 65536] [blocks per pixel across, 16] [blocks per pixel down, 2]
+// Usage: slice <seed> <out.ppm> [length blocks, 65536] [blocks per pixel across, 16] [blocks per pixel down, 2] [centre x,z or "mountain"]
 #include "voxel.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <cmath>
 #include <vector>
 
@@ -70,6 +71,19 @@ int main(int argc, char** argv) {
     VoxelWorld W;
     W.reset(seed);
     v3 sp = W.gen.spawnPoint();
+    // [6]: centre "x,z", or "mountain" (the strongest mountain belt on land within 32 km of the spawn)
+    if (argc > 6 && strcmp(argv[6], "mountain") == 0) {
+        float best = -1, bx = sp.x, bz = sp.z;
+        for (int j = -32; j <= 32; j++)
+            for (int i = -32; i <= 32; i++) {
+                float x = sp.x + i * 1000.0f, zz = sp.z + j * 1000.0f;
+                Gen::Tect t = W.gen.tect(x, zz);
+                if (W.gen.height(x, zz) < 20) continue;
+                if (t.uplift > best) { best = t.uplift; bx = x; bz = zz; }
+            }
+        sp.x = bx; sp.z = bz;
+        fprintf(stderr, "mountain belt: uplift %.2f at %d %d\n", best, (int)bx, (int)bz);
+    } else if (argc > 6) sscanf(argv[6], "%f,%f", &sp.x, &sp.z);
     int z = (int)std::floor(sp.z), x0 = (int)std::floor(sp.x) - len / 2;
     int wpx = len / sx, hpx = (YMAX - YMIN + 1) / sy;
     std::vector<RGB> img((size_t)wpx * hpx);
@@ -108,7 +122,7 @@ int main(int argc, char** argv) {
     fprintf(f, "P6 %d %d 255\n", wpx, hpx);
     fwrite(img.data(), 3, img.size(), f);
     fclose(f);
-    printf("slice through spawn %d %d along X, %d blocks long, %d x %d px (%d blocks/px across, %d down) -> %s\n",
+    printf("slice through %d %d along X, %d blocks long, %d x %d px (%d blocks/px across, %d down) -> %s\n",
            (int)sp.x, (int)sp.z, len, wpx, hpx, sx, sy, out);
     return 0;
 }
