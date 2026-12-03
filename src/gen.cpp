@@ -686,9 +686,12 @@ static float weirdLand(const Gen& g, float x, float z, float base, float r, floa
         // mesas and buttes: flat-topped tables with sheer sides, in two or three tiers, over a low plain
         float m = fbm(x / 380.0f, z / 380.0f, g.seed + 561, 3);
         float tier = 45 + 40 * vnoise(x / 1500.0f, z / 1500.0f, g.seed + 562);
-        float top = smoothstepf(0.5f, 0.515f, m) * tier + smoothstepf(0.6f, 0.615f, m) * tier * 0.7f +
-                    smoothstepf(0.7f, 0.712f, m) * tier * 0.5f;
-        return lerpf(r, r * 0.25f + top, w);
+        // (thresholds low enough that every stretch of mesa country has tables in sight, not just open plain)
+        float top = smoothstepf(0.43f, 0.442f, m) * tier + smoothstepf(0.55f, 0.562f, m) * tier * 0.7f +
+                    smoothstepf(0.66f, 0.67f, m) * tier * 0.5f;
+        // (and the plain between them is broken by low eroded mounds and gullies, the painted-hill ground)
+        float mounds = 14 * std::pow(1 - std::fabs(2 * fbm(x / 70.0f, z / 70.0f, g.seed + 579, 2) - 1), 3.0f) * smoothstepf(0.43f, 0.3f, m);
+        return lerpf(r, r * 0.25f + top + mounds, w);
     }
     if (kind == 1) {
         // hoodoos: clusters of slender rock spires, scattered (each 22-block cell may hold one anywhere in it)
@@ -8669,7 +8672,7 @@ Gen::Season Gen::seasonAt(float x, float z, float h, float yt) const {
     float inland = 1 - smoothstepf(0.05f, 0.55f, sea);
     float tropic = smoothstepf(0.62f, 0.8f, T + std::max(0.0f, h - 80) / k.temp_lapse);
     o.tempBase = T;
-    o.swing = k.season_amp * (0.08f + 0.14f * inland) * (1 - 0.85f * tropic);
+    o.swing = k.season_amp * (0.12f + 0.16f * inland) * (1 - 0.85f * tropic);
     float c = -std::cos(TWO_PI * (yt - 0.04f));  // -1 midwinter .. +1 midsummer (lagged)
     bool rising = std::sin(TWO_PI * (yt - 0.04f)) > 0;
     o.temp = T + o.swing * c;
@@ -8686,6 +8689,13 @@ Gen::Season Gen::seasonAt(float x, float z, float h, float yt) const {
     else if (!rising && o.temp < 0.45f) o.leaf = LEAF_TURNING;
     else if (rising && o.temp < 0.36f) o.leaf = LEAF_BUDDING;
     else o.leaf = LEAF_GREEN;
+    // the temperate belt always has a real autumn and winter, even on mild coasts: the trees go by the shortening
+    // days as much as by the cold (colour as the days shorten, bare through midwinter, budding as spring comes)
+    if (T < 0.62f && o.leaf == LEAF_GREEN) {
+        if (!rising && c < 0.15f) o.leaf = c < -0.7f ? LEAF_BARE : LEAF_TURNING;
+        else if (rising && c < -0.75f) o.leaf = LEAF_BARE;
+        else if (rising && c < -0.35f) o.leaf = LEAF_BUDDING;
+    }
     return o;
 }
 BlockId Gen::seasonalLeaf(BlockId leaf, int st, uint32_t h) {

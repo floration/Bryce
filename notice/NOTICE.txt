@@ -407,3 +407,8 @@ v71: texture fix for v68-v70, and bigger biomes
 - Fix: the new rocks, gems, ores and trees from v68 and v69 shared texture slots with the creature skins and some item icons, so some of them showed the wrong picture. They now have tiles of their own.
 - Biomes now cover much larger areas, roughly 1.6 to 3.5 km across instead of 0.85 to 2 km. From the air a forest, a heath or a steppe reads as one place of its own rather than a patchwork of four or five at once.
 Playtest: fly up high over the countryside and see whether each biome reads as its own region; check that a ruby, a jade block and an ash log show their own textures.
+
+v72: mesas you can see, and real autumns
+- Mesa country and desert mesas now have flat-topped tables and buttes in view almost everywhere, not just in a few spots on an open plain. The ground between them is broken up by low eroded mounds and gullies.
+- Seasons: temperate forests now get a real autumn and winter, even on mild coasts. Leaves turn as the days shorten, the trees stand bare through midwinter, and they bud again in early spring. Winters are a little colder too, and inland they are clearly colder. The tropics keep their wet and dry seasons.
+Playtest: fly over mesa country and look for tiered tables. Then skip the clock ahead through autumn into winter in an oak or maple forest and watch the leaves turn and fall.
