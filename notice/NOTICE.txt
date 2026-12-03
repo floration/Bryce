@@ -494,3 +494,12 @@ v78: survival needs and the status band
 - The pack (E) shows a Body panel: every need, salt and the three diet groups.
 - Old saves are not read: this build starts a new world.
 Playtest: start a new world on Normal, play a full day, eat something raw, drink from a river and the sea, sleep on the ground at night, try a winter night, and switch difficulty in the pause menu.
+
+v79: building blocks (homestead, step 1)
+- Workbench (pack recipe: 4 planks, 4 sticks, 1 cordage, with an axe). Right click it to open: pick a material from your pack and cut it. Stone needs a stone hammer in your pack, wood an axe. Shift-click makes up to 16.
+- From planks: slabs, stairs, fences (they join each other and blocks) and fence gates. From cobblestone or any mined stone: slabs, stairs and walls. Two matching slabs make a whole block again.
+- Every building stone (32 of them: granite, marble, basalt, sandstone, slate, chalk, serpentinite and the rest) can be dressed into bricks, smooth and chiseled blocks, and the bricks and smooth stone into their own slabs, stairs and walls. Plain stone uses cobblestone.
+- Doors (6 planks at the bench) open and shut with right click. Ladders (7 sticks at the bench, needs a knife): hang one on a wall, walk into it or hold Space to climb, crouch to hold on.
+- Hand recipes: torches (sticks and fat or resin; they light the night), thatch (4 reeds) for roofs, wattle and daub (sticks and clay) for cheap walls. Thatch makes roof slopes at the bench.
+- Placing: stairs face away from you; aim at the top half of a side or a ceiling for upside-down stairs and top slabs. You step up onto slabs and stairs without jumping.
+Playtest: make a workbench, build a small cabin with a door, a thatch roof and a torch inside, and try a stone wall with a gate in a fence.

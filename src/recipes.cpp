@@ -1,4 +1,5 @@
 #include "recipes.h"
+#include "build.h"
 #include <algorithm>
 
 const Recipe RECIPES[] = {
@@ -17,6 +18,12 @@ const Recipe RECIPES[] = {
     {"Rough kiln", IT_KILN, 1, {{IT_STONE, 6}, {IT_CLAY, 4}}, TOOL_NONE, "Fires dry pots with a log."},
     {"Pot former", IT_FORMER, 1, {{IT_PLANKS, 1}}, TOOL_KNIFE, "Shape a batch of pots once you know the method."},
     {"Pin board", IT_PINBOARD, 1, {{IT_PLANKS, 2}, {IT_STICK, 2}}, TOOL_NONE, "Pin a page or book where it's needed."},
+    // building (v79): the workbench cuts shapes and dresses stone (build.h); these are made by hand
+    {"Workbench", IT_WORKBENCH, 1, {{IT_PLANKS, 4}, {IT_STICK, 4}, {IT_CORDAGE, 1}}, TOOL_AXE, "Cut planks and stone into slabs, stairs, walls and fences; dress stone."},
+    {"Torch", IT_TORCH, 4, {{IT_STICK, 2}, {IT_FAT, 1}}, TOOL_NONE, "Fat on a stick: a bright light to set on the ground."},
+    {"Resin torch", IT_TORCH, 4, {{IT_STICK, 2}, {B_RESIN, 1}}, TOOL_NONE, "Resin on a stick: a bright light to set on the ground."},
+    {"Thatch", cubeItem(B_THATCH), 1, {{IT_REED, 4}}, TOOL_KNIFE, "Bundled reeds: a light roof that keeps the rain off."},
+    {"Wattle and daub", cubeItem(B_DAUB), 2, {{IT_STICK, 4}, {IT_CLAY, 2}}, TOOL_NONE, "Woven sticks plastered with clay: a quick, cheap wall."},
     {"Rawhide cord", IT_CORDAGE, 3, {{IT_HIDE, 1}}, TOOL_KNIFE, "Cut a hide into strong strips of cord."},
     {"Silk cord", IT_CORDAGE, 4, {{IT_SILK, 2}}, TOOL_NONE, "Twist spider silk into fine, strong cord."},
     {"Sinew cord", IT_CORDAGE, 3, {{IT_SINEW, 1}}, TOOL_NONE, "Dried sinew splits into tough threads."},

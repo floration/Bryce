@@ -1,4 +1,5 @@
 #include "voxel.h"
+#include "build.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -130,12 +131,36 @@ bool VoxelWorld::raycast(dv3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, 
     return false;
 }
 
-bool VoxelWorld::boxHits(dv3 mn, dv3 mx) {
-    for (int y = (int)std::floor(mn.y); y <= (int)std::floor(mx.y - 1e-4); y++)
+// Whole blocks fill their cell; built pieces (slabs, stairs, walls, doors ...) bump only where their boxes are,
+// and walls, fences and shut gates reach half a block above their cell, so the row below is looked at too.
+template <class F> static bool forBoxes(VoxelWorld& w, dv3 mn, dv3 mx, F f) {
+    int y0 = (int)std::floor(mn.y), y1 = (int)std::floor(mx.y - 1e-4);
+    for (int y = y0 - 1; y <= y1; y++)
         for (int z = (int)std::floor(mn.z); z <= (int)std::floor(mx.z - 1e-4); z++)
-            for (int x = (int)std::floor(mn.x); x <= (int)std::floor(mx.x - 1e-4); x++)
-                if (!inWorld(x, z) || solid(x, y, z)) return true;
+            for (int x = (int)std::floor(mn.x); x <= (int)std::floor(mx.x - 1e-4); x++) {
+                if (!inWorld(x, z)) { if (y >= y0 && f((double)y + 1)) return true; continue; }
+                BlockId b = w.get(x, y, z);
+                if (BLOCKS[b].shape == SH_PART) {
+                    PBox bx[8];
+                    int n = partBoxes(b, [&](int dx, int dz) { return w.get(x + dx, y, z + dz); }, true, bx);
+                    for (int i = 0; i < n; i++) {
+                        const PBox& q = bx[i];
+                        if (x + q.x0 < mx.x && x + q.x1 > mn.x && y + q.y0 < mx.y && y + q.y1 > mn.y && z + q.z0 < mx.z && z + q.z1 > mn.z)
+                            if (f((double)y + q.y1)) return true;
+                    }
+                } else if (y >= y0 && solidBlock(b)) {
+                    if (f((double)y + 1)) return true;
+                }
+            }
     return false;
+}
+bool VoxelWorld::boxHits(dv3 mn, dv3 mx) {
+    return forBoxes(*this, mn, mx, [](double) { return true; });
+}
+double VoxelWorld::boxTop(dv3 mn, dv3 mx) {
+    double top = -1e30;
+    forBoxes(*this, mn, mx, [&](double t) { top = std::max(top, t); return false; });
+    return top;
 }
 
 // Edited sections, run-length encoded: count, then (cx, cz, section, runs...). Format version is the game save's:
@@ -186,7 +211,7 @@ bool VoxelWorld::load(FILE* f, uint32_t ver) {
         for (uint32_t p = 0; p + RB - 1 < len && i < N; p += RB) {
             int id = RB == 4 ? in[p] | (in[p + 1] << 8) : in[p];
             int r = in[p + RB - 2] | (in[p + RB - 1] << 8);
-            BlockId b = id < B_COUNT ? (BlockId)id : (BlockId)B_AIR;
+            BlockId b = validBlock(id) ? (BlockId)id : (BlockId)B_AIR;  // (built blocks too: build.h)
             for (int q = 0; q < r && i < N; q++) sc->b[i++] = b;
         }
         if (i != N) return false;

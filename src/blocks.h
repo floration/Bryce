@@ -112,7 +112,9 @@ enum Block : uint16_t {
     // (marks: the plant runs)
     B_LOGS_FIRST = B_SPRUCE_LOG, B_LOGS_LAST = B_HAZEL_LOG, B_LEAVES_FIRST = B_SPRUCE_NEEDLES, B_LEAVES_LAST = B_COCONUT_FRONDS, B_SHRUBS_FIRST = B_GORSE, B_SHRUBS_LAST = B_ALOE, B_FLOWERS_FIRST = B_POPPY, B_FLOWERS_LAST = B_HEATH_ORCHID, B_SAPLINGS_FIRST = B_OAK_SAPLING, B_SAPLINGS_LAST = B_COCONUT_SAPLING, B_GRASSES_FIRST = B_SHORT_GRASS, B_GRASSES_LAST = B_BAMBOO_SHOOTS, B_CROPS_FIRST = B_WILD_WHEAT, B_CROPS_LAST = B_HOPS, B_WATER_PLANTS_FIRST = B_LOTUS, B_WATER_PLANTS_LAST = B_ENCRUSTING_SPONGE, B_CAVE_PLANTS_FIRST = B_BLIND_FERN, B_CAVE_PLANTS_LAST = B_GLOW_LICHEN, B_MUSHROOMS_FIRST = B_BUTTON_MUSHROOM, B_MUSHROOMS_LAST = B_GHOST_FUNGUS, B_GIANT_CAPS_FIRST = B_MUSH_CAP_BLUE, B_GIANT_CAPS_LAST = B_MUSH_CAP_WHITE, B_FEATURES_FIRST = B_BEE_NEST, B_FEATURES_LAST = B_CANDLE, B_GEO_ROCKS_FIRST = B_ANDESITE, B_GEO_ROCKS_LAST = B_OIL_SHALE, B_SOILS_FIRST = B_LOESS, B_SOILS_LAST = B_TERRA_ROSSA, B_GEMS_FIRST = B_RUBY, B_GEMS_LAST = B_GEM_GRAVEL, B_GEO_ORES_FIRST = B_CINNABAR, B_GEO_ORES_LAST = B_BISMUTH, B_LOGS2_FIRST = B_ASH_LOG, B_LOGS2_LAST = B_EBONY_LOG, B_LEAVES2_FIRST = B_ASH_LEAVES, B_LEAVES2_LAST = B_EBONY_LEAVES, B_SAPLINGS2_FIRST = B_ASH_SAPLING, B_SAPLINGS2_LAST = B_EBONY_SAPLING
 };
-enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
+// SH_PART: a built piece made of boxes (slab, stairs, wall, door, workbench: see build.h), bumped into box by box;
+// SH_PART_OPEN: the same but walked through (torch, ladder, open gate).
+enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE, SH_PART, SH_PART_OPEN };
 enum ToolKind : uint8_t { TOOL_NONE, TOOL_AXE, TOOL_HAMMER, TOOL_DIGGER, TOOL_KNIFE };
 
 struct BlockDef {
@@ -125,13 +127,17 @@ struct BlockDef {
     int drop, dropN;            // item and count when broken (-1 nothing)
     bool flammable;
 };
-extern const BlockDef BLOCKS[B_COUNT];
-inline bool solidBlock(BlockId b) { return b < B_COUNT && b != B_PILE && (BLOCKS[b].shape == SH_CUBE || BLOCKS[b].shape == SH_MODEL); }
+// The world's blocks from B_COUNT up to BLOCK_MAX are the built ones (build.h), filled in at start-up.
+constexpr int BLOCK_MAX = 8192;
+extern BlockDef BLOCKS[BLOCK_MAX];
+inline bool validBlock(int b) { return b >= 0 && b < BLOCK_MAX && BLOCKS[b].name != nullptr; }
+inline bool isPart(BlockId b) { return b < BLOCK_MAX && (BLOCKS[b].shape == SH_PART || BLOCKS[b].shape == SH_PART_OPEN); }
+inline bool solidBlock(BlockId b) { return b < BLOCK_MAX && b != B_PILE && (BLOCKS[b].shape == SH_CUBE || BLOCKS[b].shape == SH_MODEL || BLOCKS[b].shape == SH_PART); }
 // Anything the cursor can aim at: solid blocks, the belongings pile and ground cover.
-inline bool targetable(BlockId b) { return b != B_AIR && b != B_WATER && b < B_COUNT && BLOCKS[b].shape != SH_NONE; }
+inline bool targetable(BlockId b) { return b != B_AIR && b != B_WATER && b < BLOCK_MAX && BLOCKS[b].shape != SH_NONE; }
 inline bool isGas(BlockId b) { return b >= B_METHANE && b <= B_SOUR_GAS; }
 inline bool isLeavesId(BlockId b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES || b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES || b == B_ACACIA_LEAVES || b == B_JUNGLE_LEAVES || b == B_WILLOW_LEAVES || b == B_PALM_LEAVES || (b >= B_LEAVES_FIRST && b <= B_LEAVES_LAST) || (b >= B_LEAVES2_FIRST && b <= B_LEAVES2_LAST); }
-inline bool opaqueBlock(BlockId b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
+inline bool opaqueBlock(BlockId b) { return b < BLOCK_MAX && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
 inline bool isLeaves(BlockId b) { return isLeavesId(b); }
 inline bool isShrubPlant(BlockId b) { return b >= B_SHRUBS_FIRST && b <= B_SHRUBS_LAST; }
 inline bool isFlowerPlant(BlockId b) { return (b >= B_FLOWERS_FIRST && b <= B_FLOWERS_LAST) || (b >= B_FLOWERS_Y && b <= B_FLOWERS_B); }
@@ -140,7 +146,7 @@ inline bool isWaterPlant(BlockId b) { return b >= B_KELP && b <= B_GIANT_CLAM; }
 inline bool isLog(BlockId b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG || b == B_ACACIA_LOG || b == B_JUNGLE_LOG || b == B_PALM_LOG || (b >= B_LOGS_FIRST && b <= B_LOGS_LAST) || (b >= B_LOGS2_FIRST && b <= B_LOGS2_LAST); }
 inline bool isLava(BlockId b) { return b == B_LAVA || (b >= B_LAVA2 && b <= B_LAVA4); }
 // The liquids drawn as a surface (water and its kin, acid, mud, tar, oil, brine, slush, quicksand); lava is a glowing cube.
-inline bool isLiquid(BlockId b) { return b < B_COUNT && BLOCKS[b].shape == SH_LIQUID; }
+inline bool isLiquid(BlockId b) { return b < BLOCK_MAX && BLOCKS[b].shape == SH_LIQUID; }
 // Water you swim in, of any kind (fresh, salt, brackish, muddy, brine, slush, hot)
 inline bool isWaterLike(BlockId b) { return b == B_WATER || b == B_SALT_WATER || b == B_BRACKISH_WATER || b == B_MUDDY_WATER || b == B_BRINE || b == B_SLUSH || b == B_HOT_WATER; }
 // How each liquid looks and acts. colour/alpha: the surface; drag: how much it slows you (1 none .. 0 stuck); density
@@ -172,11 +178,12 @@ inline float lavaHeat(BlockId b) { static const float H[5] = {0, 1.0f, 1.6f, 2.4
 inline int lavaFlowTicks(BlockId b) { static const int T[5] = {0, 10, 16, 26, 40}; return T[lavaKind(b)]; }
 inline int plantEmit(BlockId b) { switch (b) { case B_GLOW_FERN: return 6; case B_CRYSTAL_FLOWER: return 7; case B_GLOW_LICHEN: return 5; case B_BLUE_GLOWCAP: return 9; case B_DEEP_PURPLECAP: return 4; case B_GHOST_FUNGUS: return 6; case B_MUSH_CAP_BLUE: return 10; case B_CANDLE: return 11; case B_GLOW_JAR: return 12; default: return 0; } }  // (tools/plants.py)
 inline int blockEmit(BlockId b) {
+    if (b >= B_COUNT) return b == 4096 + 257 ? 14 : 0;  // (built blocks: the torch, B_TORCH in build.h)
     if (int e = plantEmit(b)) return e;
     if (isLava(b)) return 15;
     switch (b) { case B_GLOWCAP: return 10; case B_GLOW_MOSS: return 8; case B_FROST_CRYSTAL: return 3; case B_AMETHYST: return 4; case B_CRYSTAL_SHARD: return 6; case B_SULFUR_CRYSTAL: return 3; case B_ACID: return 2; case B_EGGS: return 1; case B_BLIGHT: return 2; case B_REACTOR_ORE: return 7; case B_SELENITE: return 2; default: return 0; }
 }
-inline bool isCover(BlockId b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
+inline bool isCover(BlockId b) { return b < BLOCK_MAX && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isStation(BlockId b) { return b >= B_STUDY && b <= B_PINBOARD; }
 inline bool isOre(BlockId b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
 // Every ore or mined mineral deposit (the first four ores plus the named deposits), and its tile in the ore view.

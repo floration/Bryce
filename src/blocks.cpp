@@ -1,8 +1,9 @@
 #include "blocks.h"
+#include "build.h"
 #include "unique_data.h"
 
 // name, shape, top, side, bottom, hardness, tool, needs, drop, count, flammable
-const BlockDef BLOCKS[B_COUNT] = {
+BlockDef BLOCKS[BLOCK_MAX] = {
     {"Air", SH_NONE, TX_NONE, TX_NONE, TX_NONE, 0, TOOL_NONE, TOOL_NONE, -1, 0, false},
     {"Grass", SH_CUBE, TX_GRASS_TOP, TX_GRASS_SIDE, TX_DIRT, 0.9f, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false},
     {"Dirt", SH_CUBE, TX_DIRT, TX_DIRT, TX_DIRT, 0.8f, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false},
@@ -520,6 +521,8 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Bristlecone sapling", SH_CROSS, TX_BRISTLECONE_SAPLING, TX_BRISTLECONE_SAPLING, TX_BRISTLECONE_SAPLING, 0.1f, TOOL_NONE, TOOL_NONE, blockItem(B_BRISTLECONE_SAPLING), 1, true},
     {"Ebony sapling", SH_CROSS, TX_EBONY_SAPLING, TX_EBONY_SAPLING, TX_EBONY_SAPLING, 0.1f, TOOL_NONE, TOOL_NONE, blockItem(B_EBONY_SAPLING), 1, true},
 };
+// The built blocks past B_COUNT (build.h): filled before anything else runs.
+static const bool s_builtFilled = (buildFillBlocks(), true);
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
                                   "Wet pot", "Leather-hard pot", "Dry pot", "Fired pot", "Pot of water", "Shards", "Pot former",
@@ -537,6 +540,7 @@ bool isUniqueItem(int id) { return id >= ID_UNIQUE && id < ID_UNIQUE + UNIQUE_N;
 
 bool validItem(int id) {
     if (isUniqueItem(id)) return true;
+    if (isBuildItem(id)) return buildItemValid(id);
     if (int b = itemBlockId(id)) return itemBlock(id) != B_AIR || b == B_GRASS;
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return true;
     if (id >= IT_MAT2 && id < IT_LAST_MATERIAL2) return true;
@@ -545,6 +549,7 @@ bool validItem(int id) {
 }
 
 const char* itemName(int id) {
+    if (isBuildItem(id)) return buildItemName(id);
     if (int b = itemBlockId(id)) return BLOCKS[b].name;
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return MAT_NAMES[id - IT_STICK];
     if (id >= IT_MAT2 && id < IT_LAST_MATERIAL2) return MAT2_NAMES[id - IT_MAT2];
@@ -555,6 +560,7 @@ const char* itemName(int id) {
 }
 
 int stackMax(int id) {
+    if (id == IT_WORKBENCH || id == IT_DOOR) return 16;
     if (isDocItem(id) || isToolItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP) return 1;
     if (id == IT_POT_WET || id == IT_POT_LEATHER || id == IT_POT_DRY || id == IT_POT) return 8;
     if (id == IT_POT_WATER) return 4;
@@ -563,6 +569,7 @@ int stackMax(int id) {
 }
 
 BlockId itemBlock(int id) {
+    if (isBuildItem(id)) return buildItemBlock(id);
     if (int b = itemBlockId(id); b >= B_GEO_ROCKS_FIRST && b <= B_GEO_ORES_LAST) return (BlockId)b;  // (the rocks, soils, gems and ores of v68)
     switch (itemBlockId(id)) {
     case IT_DIRT: case IT_SAND: case IT_GRAVEL: case IT_LOG: case IT_BIRCH_LOG: case IT_PINE_LOG:
@@ -575,6 +582,7 @@ BlockId itemBlock(int id) {
     case B_PAHOEHOE: case B_AA: case B_COLUMN_BASALT: case B_PILLOW_BASALT: case B_PUMICE: case B_PETRIFIED_WOOD: case B_FULGURITE: case B_IMPACT_GLASS: case B_SELENITE: case B_NODULES: case B_HORNFELS: case B_SAPROLITE: case B_RED_SANDSTONE: case B_SEPTARIAN: case B_REACTOR_ORE:
     case B_LOAM: case B_SILT: case B_CLAY_SOIL: case B_SHALE: case B_CONGLOMERATE: case B_QUARTZITE: case B_SCREE: case B_REGOLITH: case B_SHELLS:
     case B_FOSSIL_BONE: case B_IVORY: case B_AMMONITE: case B_AMBER: case B_METEORITE: case B_GLOW_JAR: case B_CANDLE:
+    case B_TRAVERTINE: case B_TUFF:  // (building stones, v79)
         return (BlockId)itemBlockId(id);
     default: return B_AIR;
     }
@@ -591,13 +599,13 @@ int toolKind(int id) {
 }
 
 float toolSpeed(int id, BlockId b) {
-    if (b >= B_COUNT) return 1;
+    if (b >= BLOCK_MAX) return 1;
     int k = toolKind(id);
     if (k != TOOL_NONE && k == BLOCKS[b].tool) return k == TOOL_AXE ? 4.5f : k == TOOL_HAMMER ? 3.0f : 3.0f;
     return 1;
 }
 
 bool canHarvest(int id, BlockId b) {
-    if (b >= B_COUNT) return false;
+    if (b >= BLOCK_MAX) return false;
     return BLOCKS[b].needs == TOOL_NONE || toolKind(id) == BLOCKS[b].needs;
 }

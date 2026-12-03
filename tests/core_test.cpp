@@ -2,6 +2,7 @@
 #include "../src/recipes.h"
 #include "../src/survival.h"
 #include "../src/voxel.h"
+#include "../src/build.h"
 #include "../src/mob_data.h"
 #include <cstring>
 #include <cstdio>
@@ -340,6 +341,62 @@ static void testSurvival() {
     CHECK(e.damage <= 0.5f + 1e-4f && e.damage > 0.3f && e.regen == 0);
 }
 
+// Building blocks (v79): the built block range, names, items, the workbench, boxes you bump into, saving them.
+static void testBuilding() {
+    // every built block that is used has a name; shaped blocks of each material
+    BlockId slab = shapedBlock(MAT_PLANKS, F_SLAB);
+    CHECK(BLOCKS[slab].shape == SH_PART && strcmp(BLOCKS[slab].name, "Plank slab") == 0);
+    CHECK(strcmp(BLOCKS[stoneVariant(1, 0)].name, "Granite bricks") == 0 && strcmp(BLOCKS[stoneVariant(1, 2)].name, "Chiseled granite") == 0);
+    CHECK(strcmp(BLOCKS[shapedBlock(MAT_STONE0 + 3 * 1 + 2, F_STAIRS + 2)].name, "Smooth granite stairs") == 0);
+    CHECK(BLOCKS[shapedBlock(MAT_STONE0, F_GATE)].shape == SH_NONE);  // (no stone gates)
+    CHECK(BLOCKS[shapedBlock(MAT_PLANKS, F_GATE + 2)].shape == SH_PART_OPEN && !solidBlock(shapedBlock(MAT_PLANKS, F_GATE + 2)));
+    CHECK(solidBlock(slab) && !opaqueBlock(slab) && targetable(slab) && !solidBlock(B_TORCH) && blockEmit(B_TORCH) == 14);
+    // items: a slab item places a slab, names, validity, stacks
+    int si = shapeItem(MAT_PLANKS, SK_SLAB);
+    CHECK(validItem(si) && itemBlock(si) == slab && strcmp(itemName(si), "Plank slab") == 0 && stackMax(si) == 64);
+    CHECK(validItem(IT_DOOR) && itemBlock(IT_DOOR) == B_DOOR0 && validItem(cubeItem(B_THATCH)) && !validItem(shapeItem(MAT_STONE0, SK_GATE)));
+    CHECK(BLOCKS[slab].drop == si && BLOCKS[B_DOOR0 + 9].drop == IT_DOOR);
+    // the workbench: granite gives slabs, stairs, a wall, bricks, smooth and chiseled
+    BenchOpt o[16];
+    int n = benchOptions(blockItem(B_GRANITE), o, 16);
+    CHECK(n == 6 && o[0].out == shapeItem(MAT_STONE0 + 3, SK_SLAB) && o[0].outN == 2 && o[0].tool == TOOL_HAMMER);
+    CHECK(benchOptions(IT_PLANKS, o, 16) == 4 && benchOptions(IT_STICK, o, 16) == 0);
+    CHECK(benchOptions(IT_COBBLE, o, 16) == 6);  // (cobble's own shapes, and plain stone dressed)
+    // boxes you bump into, high above the ground
+    VoxelWorld w;
+    w.reset(5);
+    int x = 10, y = 900, z = 10;
+    w.set(x, y, z, slab);
+    CHECK(w.boxHits({x + 0.2, y + 0.4, z + 0.2}, {x + 0.8, y + 2.0, z + 0.8}));
+    CHECK(!w.boxHits({x + 0.2, y + 0.5, z + 0.2}, {x + 0.8, y + 2.0, z + 0.8}));
+    CHECK(std::fabs(w.boxTop({x + 0.2, y + 0.2, z + 0.2}, {x + 0.8, y + 0.6, z + 0.8}) - (y + 0.5)) < 1e-6);
+    w.set(x, y, z, shapedBlock(MAT_PLANKS, F_STAIRS));  // high side to -z
+    CHECK(w.boxHits({x + 0.1, y + 0.6, z + 0.1}, {x + 0.9, y + 1.5, z + 0.4}) && !w.boxHits({x + 0.1, y + 0.6, z + 0.6}, {x + 0.9, y + 1.5, z + 0.9}));
+    w.set(x, y, z, shapedBlock(MAT_PLANKS, F_POST));  // a fence: can't be stepped over
+    CHECK(w.boxHits({x + 0.3, y + 1.2, z + 0.3}, {x + 0.7, y + 2.9, z + 0.7}) && !w.boxHits({x + 0.3, y + 1.6, z + 0.3}, {x + 0.7, y + 2.9, z + 0.7}));
+    w.set(x + 1, y, z, B_COBBLE);  // joins toward +x
+    CHECK(w.boxHits({x + 0.8, y + 0.2, z + 0.45}, {x + 0.95, y + 0.4, z + 0.55}));
+    w.set(x, y, z, B_TORCH);
+    CHECK(!w.boxHits({x + 0.1, y + 0.1, z + 0.1}, {x + 0.9, y + 0.9, z + 0.9}));
+    // doors: shut across the near side, open along the left
+    PBox bx[8];
+    BlockId none[4] = {B_AIR, B_AIR, B_AIR, B_AIR};
+    CHECK(partBoxesImpl(B_DOOR0 + 0, none, true, bx) == 1 && bx[0].z0 > 0.8f && bx[0].x1 == 1);
+    CHECK(partBoxesImpl(B_DOOR0 + 4, none, true, bx) == 1 && bx[0].x1 < 0.2f && bx[0].z1 == 1);
+    CHECK(partBoxesImpl(B_DOOR0 + 1, none, true, bx) == 1 && bx[0].x0 < 0.2f && bx[0].z1 == 1);  // facing +x: across x
+    // built blocks survive a save and reload
+    w.set(x, y, z, stoneVariant(3, 1));
+    w.set(x, y + 1, z, (BlockId)(B_DOOR0 + 9));
+    FILE* f = tmpfile();
+    w.save(f);
+    rewind(f);
+    VoxelWorld b;
+    b.reset(5);
+    CHECK(b.load(f, 6));
+    fclose(f);
+    CHECK(b.get(x, y, z) == stoneVariant(3, 1) && b.get(x, y + 1, z) == B_DOOR0 + 9 && b.get(x + 1, y, z) == B_COBBLE);
+}
+
 int main() {
     for (uint32_t seed : {1u, 2u, 3u, 1234u, 98765u}) testStart(seed);
     testWorld();
@@ -350,6 +407,7 @@ int main() {
     testSeasonsSpawns();
     testRareSights();
     testSurvival();
+    testBuilding();
     printf("core tests: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

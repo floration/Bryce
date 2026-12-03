@@ -21,9 +21,10 @@ void fatal(const char* msg);
 std::string exeDir();
 
 struct Vertex { float px, py, pz, nx, ny, nz, r, g, b, u = 0, v = 0, tile = 0; };
-// Terrain vertex, 16 bytes: position and one packed word: u 0-4, v 5-10, tile 11-18, sky light 19-22,
-// block light 23-26, face shade index 27-29, tile top bits 30-31 (terrain.vert unpacks it).
-struct TVertex { float x, y, z; uint32_t p; };  // tile: atlas index + 1 (0 = untextured)
+// Terrain vertex, 20 bytes: position, one packed word p: u 0-8 and v 9-18 (in 1/16 of a tile, so built pieces
+// show the part of the texture they cover), sky light 19-22, block light 23-26, face shade index 27-29; and the
+// atlas tile t (up to 2,048 tiles). The distant terrain (lod.cpp) packs p its own way and leaves t at 0.
+struct TVertex { float x, y, z; uint32_t p; uint32_t t = 0; };
 // One terrain draw: quads [first, first + quads) of a terrain mesh (quads ~0u: to its end). Terrain meshes hold
 // positions local to their chunk or tile; ox, oy, oz place it relative to the render origin (a push constant).
 struct TDraw { int mesh; uint32_t first, quads; float ox = 0, oy = 0, oz = 0; };

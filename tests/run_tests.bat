@@ -3,7 +3,7 @@ rem Headless tests (no window, no GPU): world generation, pack, crafting, potter
 setlocal
 cd /d "%~dp0.."
 if not exist build mkdir build
-g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Isrc tests\pottery_test.cpp src\pottery_core.cpp src\blocks.cpp -o build\pottery_test.exe || exit /b 1
-g++ -std=c++17 -O2 -Wall -Wno-missing-field-initializers -Isrc tests\core_test.cpp src\voxel.cpp src\gen.cpp src\pack.cpp src\recipes.cpp src\blocks.cpp src\pottery_core.cpp src\survival.cpp -o build\core_test.exe || exit /b 1
+g++ -std=c++17 -O1 -Wall -Wno-missing-field-initializers -Isrc tests\pottery_test.cpp src\pottery_core.cpp src\blocks.cpp src\build_core.cpp -o build\pottery_test.exe || exit /b 1
+g++ -std=c++17 -O2 -Wall -Wno-missing-field-initializers -Isrc tests\core_test.cpp src\voxel.cpp src\gen.cpp src\pack.cpp src\recipes.cpp src\blocks.cpp src\pottery_core.cpp src\survival.cpp src\build_core.cpp -o build\core_test.exe || exit /b 1
 build\pottery_test.exe || exit /b 1
 build\core_test.exe

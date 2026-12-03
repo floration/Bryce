@@ -3,6 +3,7 @@
 // blocks/voxel/gen/pack/recipes/pottery_core and are tested headless.
 #include "vkr.h"
 #include "voxel.h"
+#include "build.h"
 #include "recipes.h"
 #include "mob_models.h"
 #include "survival.h"
@@ -92,7 +93,16 @@ void newWorld(uint32_t seed, bool fixture);
 dv3 blockCentre(int x, int y, int z);
 
 // ---------------- station.cpp (pottery in the world) ----------------
-enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX };
+enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH };
+// Building blocks in the world (build.cpp)
+bool buildPlace(int item, int x, int y, int z, int nx, int ny, int nz);  // place a built item at the aimed face
+bool buildUse(int x, int y, int z);              // RMB: doors and gates open and shut, the workbench opens
+void buildBroken(int x, int y, int z, BlockId b);  // after breaking: a door goes as a pair
+bool onLadder();                                 // (play.cpp)
+extern int64_t g_benchKey;                       // the workbench open in SCR_BENCH
+extern int g_benchInput;                         // the item chosen to work there, -1 none
+const char* benchBlocked(const BenchOpt& o);     // why it can't be made now (nullptr: it can)
+bool benchMake(const BenchOpt& o);
 extern int g_screen;
 extern int64_t g_openKey;  // station open in SCR_STATION
 extern BlockId g_openBlock;

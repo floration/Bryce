@@ -2,10 +2,11 @@
 #include "common.glsl"
 // where this chunk or tile sits relative to the render origin (its vertices are local to it)
 layout(push_constant) uniform Place { vec4 off; } place;
-// Terrain: 16-byte vertices (see TVertex in vkr.h). Light is constant over a merged face, so it is worked out
+// Terrain: 20-byte vertices (see TVertex in vkr.h). Light is constant over a merged face, so it is worked out
 // here per vertex and the fragment shader only samples the texture.
 layout(location = 0) in vec3 pos;
 layout(location = 1) in uint pk;
+layout(location = 2) in uint tl;
 layout(location = 0) out vec3 wp;
 layout(location = 1) out vec3 wn;
 layout(location = 2) out vec3 wc;
@@ -14,7 +15,7 @@ layout(location = 4) out float alpha;
 layout(location = 5) out vec3 tuv;
 layout(location = 6) out vec3 lnrm;
 void main() {
-    float uu = float(pk & 31u), vv = float((pk >> 5) & 63u), tile = float(((pk >> 11) & 255u) | (((pk >> 30) & 3u) << 8));
+    float uu = float(pk & 511u) / 16.0, vv = float((pk >> 9) & 1023u) / 16.0, tile = float(tl);
     float sky = float((pk >> 19) & 15u), blk = float((pk >> 23) & 15u);
     uint si = (pk >> 27) & 7u;
     // si: the face direction 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z; 6 sprites and flat cover

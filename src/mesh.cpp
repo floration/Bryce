@@ -8,6 +8,7 @@
 #include <array>
 #include <climits>
 #include <cstring>
+#include <cmath>
 
 // Per-chunk data kept for drawing: water surfaces and the model blocks (stations) in it, and the light of each
 // meshed section. A chunk is one mesh, built from only the sections that can show anything (the surface band,
@@ -21,8 +22,9 @@ struct ChunkDraw {
     int minY = 0, maxY = 0;
     Chunk* c = nullptr;  // its chunk (entries are dropped before their chunk is)
     // Where each meshed section's faces sit in the chunk's meshes: solid quads by face direction
-    // (at[d]..at[d + 1]), then its cut-out sprites (cut0..cut1). Drawing picks per section and direction.
-    struct Sec { int s; uint32_t at[7]; uint32_t cut0, cut1; };
+    // (at[d]..at[d + 1]), its built pieces seen from any side (at[6]..parts1), then its cut-out sprites
+    // (cut0..cut1). Drawing picks per section and direction.
+    struct Sec { int s; uint32_t at[7]; uint32_t parts1, cut0, cut1; };
     std::vector<Sec> secs;
     // Which parts of each section's faces connect through open (see-through) space. Each face is cut into
     // 4 zones (sides: 8-block bands of height; top and bottom: quarters), so a cave and the open ground
@@ -60,15 +62,19 @@ static std::vector<TVertex> VS, VC, VO, VK;  // solid faces, cut-out sprites, or
 static std::vector<TVertex>* V = &VS;
 static int g_faceDir = -1;  // the face direction of the quads being emitted (greedy meshing), -1 unknown
 
-// One quad, packed 16 bytes a vertex (see TVertex). sky / blk: light 0..1; shade: face brightness.
-static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int tile, float uw, float vh) {
+// One quad, packed 20 bytes a vertex (see TVertex). sky / blk: light 0..1; shade: face brightness.
+// uv: a = (u0, v1), b = (u0, v0), c = (u1, v0), d = (u1, v1) in tiles (1/16 steps): b-c is the top edge of the texture.
+static void quadUV(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int tile, float u0, float v0, float u1, float v1) {
     v3 p[4] = {a, b, c, d};
-    // uv: a = (0, vh), b = (0, 0), c = (uw, 0), d = (uw, vh): b-c is the top edge of the texture
-    uint32_t us[4] = {0, 0, (uint32_t)uw, (uint32_t)uw}, vs[4] = {(uint32_t)vh, 0, 0, (uint32_t)vh};
+    auto q16 = [](float t) { return (uint32_t)std::max(0, (int)std::lround(t * 16)); };
+    uint32_t us[4] = {q16(u0), q16(u0), q16(u1), q16(u1)}, vs[4] = {q16(v1), q16(v0), q16(v0), q16(v1)};
     // face direction code (see terrain.vert): from the greedy mesher when it's set, else guessed from the shade
     uint32_t si = g_faceDir >= 0 ? (uint32_t)g_faceDir : shade > 0.95f ? 2 : shade > 0.82f ? 6 : shade > 0.7f ? 4 : shade > 0.55f ? 0 : 3;
-    uint32_t L = (uint32_t)(sky * 15 + 0.5f) << 19 | (uint32_t)(blk * 15 + 0.5f) << 23 | si << 27 | (uint32_t)(tile & 255) << 11 | (uint32_t)((tile >> 8) & 3) << 30;  // (tile: 10 bits, the top two at 30)
-    for (int i = 0; i < 4; i++) V->push_back({p[i].x, p[i].y, p[i].z, us[i] | vs[i] << 5 | L});
+    uint32_t L = (uint32_t)(sky * 15 + 0.5f) << 19 | (uint32_t)(blk * 15 + 0.5f) << 23 | si << 27;
+    for (int i = 0; i < 4; i++) V->push_back({p[i].x, p[i].y, p[i].z, (us[i] & 511) | (vs[i] & 1023) << 9 | L, (uint32_t)tile});
+}
+static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int tile, float uw, float vh) {
+    quadUV(a, b, c, d, sky, blk, shade, tile, 0, 0, uw, vh);
 }
 
 static inline int faceTile(BlockId b, int dir) {
@@ -99,7 +105,7 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
         mask.assign((size_t)nu * nv, 0);
         for (int s = 0; s < dims[axis]; s++) {
             int sl = lo[axis] + s;
-            // build the mask: key = tile+1 | sky << 11 | block << 15 (0: no face)
+            // build the mask: key = tile+1 | sky << 12 | block << 16 (0: no face)
             for (int v = 0; v < nv; v++)
                 for (int u = 0; u < nu; u++) {
                     int c[3];
@@ -116,7 +122,7 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                             // Connected grass: a grass side above more grass one step down (a slope) is
                             // grassed all over, so slopes read as continuous turf.
                             if ((b == B_GRASS || b == B_DRY_GRASS) && axis != 1 && T[pidx(n[0] + 1, n[1] - 1, n[2] + 1)] == b) tile = BLOCKS[b].top;
-                            key = (uint32_t)(tile + 1) | ((uint32_t)SKY[ni] << 11) | ((uint32_t)BLK[ni] << 15);
+                            key = (uint32_t)(tile + 1) | ((uint32_t)SKY[ni] << 12) | ((uint32_t)BLK[ni] << 16);
                         }
                     }
                     mask[v * nu + u] = key;
@@ -147,8 +153,8 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                         p[du] += uu; p[dv] += vv;
                         return v3{p[0], p[1], p[2]};
                     };
-                    int tile = (int)(k & 2047) - 1;
-                    float sky = ((k >> 11) & 15) / 15.0f, blk = ((k >> 15) & 15) / 15.0f;
+                    int tile = (int)(k & 4095) - 1;
+                    float sky = ((k >> 12) & 15) / 15.0f, blk = ((k >> 16) & 15) / 15.0f;
                     g_faceDir = dir;
                     float fw = (float)w, fh = (float)h;
                     if (axis == 1) {  // top / bottom: u = x, v = z
@@ -256,8 +262,8 @@ static void applySeason(int ox, int oy, int oz) {  // T: the padded grid; ox, oy
         for (int z = 0; z < PW; z++)
             for (int x = 0; x < PW; x++) {
                 BlockId& b = T[pidx(x, gy, z)];
-                if (isLeavesId(b) || b >= B_COUNT) {
-                    if (b < B_COUNT) {
+                if (isLeavesId(b) || b >= BLOCK_MAX) {
+                    if (b < BLOCK_MAX) {
                         uint32_t h = (uint32_t)(ox + x) * 73856093u ^ (uint32_t)(oy + gy) * 19349663u ^ (uint32_t)(oz + z) * 83492791u;
                         b = Gen::seasonalLeaf(b, g_meshLeaf, h);
                         if (!b) b = B_AIR;
@@ -272,6 +278,42 @@ static void applySeason(int ox, int oy, int oz) {  // T: the padded grid; ox, oy
                     if (up != B_AIR) T[pidx(x, gy + 1, z)] = B_AIR;  // (small plants under the snow)
                 } else if (g_meshFrozen && isWaterLike(b) && b != B_HOT_WATER && up == B_AIR) b = B_ICE;
             }
+}
+
+// A built piece (slab, stairs, wall, door ...: build.h) at grid (gx, gy, gz), drawn box by box. A face on the
+// cell's edge is left out against an opaque neighbour and lit by that neighbour's light, like a block face.
+static void partFaces(int gx, int gy, int gz, float X, float Y, float Z, BlockId b) {
+    PBox bx[8];
+    int n = partBoxes(b, [&](int dx, int dz) { return T[pidx(gx + dx, gy, gz + dz)]; }, false, bx);
+    static const int N[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    static const float SHADE[6] = {0.6f, 0.6f, 1.0f, 0.5f, 0.8f, 0.8f};
+    int self = pidx(gx, gy, gz);
+    for (int i = 0; i < n; i++) {
+        const PBox& q = bx[i];
+        float x0 = X + q.x0, x1 = X + q.x1, y0 = Y + q.y0, y1 = Y + q.y1, z0 = Z + q.z0, z1 = Z + q.z1;
+        for (int f = 0; f < 6; f++) {
+            bool edge = (f == 0 && q.x1 >= 1) || (f == 1 && q.x0 <= 0) || (f == 2 && q.y1 >= 1) || (f == 3 && q.y0 <= 0) || (f == 4 && q.z1 >= 1) || (f == 5 && q.z0 <= 0);
+            int li = self;
+            if (edge) {
+                int ni = pidx(gx + N[f][0], gy + N[f][1], gz + N[f][2]);
+                if (OPQ[ni]) continue;
+                li = ni;
+            }
+            float sky = SKY[li] / 15.0f, blk = std::max(BLK[li], BLK[self]) / 15.0f;
+            int tile = f == 2 ? q.tileTop : q.tileSide;
+            float sv0 = 1 - q.y1, sv1 = 1 - q.y0;  // (sides: the texture's top row at the top)
+            g_faceDir = f;
+            switch (f) {
+            case 0: quadUV({x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}, {x1, y0, z1}, sky, blk, SHADE[f], tile, q.z0, sv0, q.z1, sv1); break;
+            case 1: quadUV({x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}, {x0, y0, z0}, sky, blk, SHADE[f], tile, 1 - q.z1, sv0, 1 - q.z0, sv1); break;
+            case 2: quadUV({x0, y1, z0}, {x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}, sky, blk, SHADE[f], tile, q.x0, 1 - q.z1, q.x1, 1 - q.z0); break;
+            case 3: quadUV({x0, y0, z1}, {x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, sky, blk, SHADE[f], tile, q.x0, q.z0, q.x1, q.z1); break;
+            case 4: quadUV({x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, {x0, y0, z1}, sky, blk, SHADE[f], tile, 1 - q.x1, sv0, 1 - q.x0, sv1); break;
+            case 5: quadUV({x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0}, sky, blk, SHADE[f], tile, q.x0, sv0, q.x1, sv1); break;
+            }
+        }
+    }
+    g_faceDir = -1;
 }
 
 static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
@@ -363,6 +405,8 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 } else if (sh == SH_FLAT) {
                     float yy = Y + 0.03f;
                     quad({X, yy, Z}, {X, yy, Z + 1}, {X + 1, yy, Z + 1}, {X + 1, yy, Z}, sky, blk, 1.0f, BLOCKS[b].top, 1, 1);  // faces up
+                } else if (sh == SH_PART || sh == SH_PART_OPEN) {
+                    partFaces(x + 1, y, z + 1, X, Y, Z, b);
                 } else if (sh == SH_MODEL) {
                     d.models.push_back(x | (z << 4) | ((oy + y + YBIAS) << 8));
                 } else if (sh == SH_LIQUID) {
@@ -390,7 +434,8 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
             }
     V = &VS;  // (a section ending on a plant must not send the next section's faces to the cut-out mesh)
     rec.cut1 = (uint32_t)(VC.size() / 4);
-    if (rec.at[6] > rec.at[0] || rec.cut1 > rec.cut0) d.secs.push_back(rec);
+    rec.parts1 = (uint32_t)(VS.size() / 4);
+    if (rec.parts1 > rec.at[0] || rec.cut1 > rec.cut0) d.secs.push_back(rec);
 }
 
 // Candidate sections of a chunk (with its neighbours in nb): the generated surface band, anything changed from
@@ -736,6 +781,7 @@ void collectChunkSlots(std::vector<TDraw>& out, std::vector<TDraw>& cut) {
             face[2] = eye.y > y0; face[3] = eye.y < y0 + SH;
             for (int dir = 0; dir < 6; dir++)
                 if (face[dir]) add(out, c->mesh, sr.at[dir], sr.at[dir + 1], x0, z0);
+            add(out, c->mesh, sr.at[6], sr.parts1, x0, z0);
             if (plants) add(cut, c->meshCut, sr.cut0, sr.cut1, x0, z0);
         }
     }

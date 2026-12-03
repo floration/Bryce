@@ -532,10 +532,11 @@ VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int ki
 
     std::vector<VkVertexInputBindingDescription> binds;
     std::vector<VkVertexInputAttributeDescription> attrs;
-    if (kind == 0) {  // terrain: packed 16-byte vertices
+    if (kind == 0) {  // terrain: packed 20-byte vertices
         binds.push_back({0, sizeof(TVertex), VK_VERTEX_INPUT_RATE_VERTEX});
         attrs.push_back({0, 0, VK_FORMAT_R32G32B32_SFLOAT, 0});
         attrs.push_back({1, 0, VK_FORMAT_R32_UINT, 12});
+        attrs.push_back({2, 0, VK_FORMAT_R32_UINT, 16});
     }
     if (kind == 1) {
         binds.push_back({0, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX});
@@ -1540,7 +1541,7 @@ void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<TDraw>& draws)
 }
 
 // ---------------- block texture atlas: painted on the CPU (textures.cpp), uploaded once ----------------
-// The block textures go to the GPU as an array of layers (one a tile, 256 to 1024) of 16x16 texels with a full mip chain, so each
+// The block textures go to the GPU as an array of layers (one a tile, 256 to 2048) of 16x16 texels with a full mip chain, so each
 // texture repeats on its own (merged faces span several blocks) and distant faces sample smaller copies
 // instead of shimmering, with no bleeding between neighbouring textures.
 static float srgbToLin(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); }

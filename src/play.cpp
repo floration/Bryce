@@ -43,6 +43,21 @@ static void edgeHint() {
     double d = WORLD_R - std::max(std::fabs(PL.pos.x), std::fabs(PL.pos.z));
     if (d < 24) g_hint = "The edge of the world: nothing lies beyond.";
 }
+// Walking into something at most half a block high (a slab, a stair) lifts you onto it.
+static bool stepUp(dv3& q, bool onGround) {
+    if (!onGround) return false;
+    double t = W.boxTop({q.x - P_W / 2, q.y, q.z - P_W / 2}, {q.x + P_W / 2, q.y + 0.55, q.z + P_W / 2});
+    if (t < -1e29 || t > q.y + 0.51) return false;
+    dv3 s{q.x, t + 0.001, q.z};
+    if (boxAt(s)) return false;
+    q = s;
+    return true;
+}
+// A ladder where the player's feet or body are.
+bool onLadder() {
+    int x = (int)std::floor(PL.pos.x), z = (int)std::floor(PL.pos.z);
+    return isLadder(W.get(x, (int)std::floor(PL.pos.y), z)) || isLadder(W.get(x, (int)std::floor(PL.pos.y + 1), z));
+}
 static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch);
 void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch) {
     movePlayer(dt, fwd, back, left, right, jump, sprint, crouch);
@@ -102,6 +117,9 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
         if (jump) PL.vel.y = std::min(PL.vel.y + (LQ.swim ? 22.0f : 9.0f) * dt, LQ.swim ? 3.2f : 1.2f);
         PL.fallFrom = PL.pos.y;
         if (LQ.heat > 0) hurtPlayer(LQ.heat * 4.0f * dt, bodyLiq == B_ACID ? "You dissolved." : "You were scalded.");
+    } else if (onLadder()) {  // climbing: Space or walking into it goes up, crouch holds on, else a slow slide
+        PL.vel.y = jump || fwd ? 3.0f : crouch ? 0.0f : std::max(PL.vel.y - 28.0f * dt, -2.2f);
+        PL.fallFrom = PL.pos.y;
     } else {
         PL.vel.y -= 28.0f * dt;
         if (jump && PL.onGround) { PL.vel.y = 8.4f; g_jumps++; }  // clears 1.25 blocks
@@ -118,13 +136,19 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
         dv3 q = p;
         q.x += PL.vel.x * h;
         if (crouch && wasGround && !boxAt({q.x, q.y - 0.6f, q.z}) && !W.boxHits({q.x - P_W / 2, q.y - 0.6f, q.z - P_W / 2}, {q.x + P_W / 2, q.y - 0.01f, q.z + P_W / 2})) q.x = p.x;
-        if (boxAt(q)) { q.x = p.x; PL.vel.x = 0; }
+        if (boxAt(q) && !stepUp(q, wasGround)) { q.x = p.x; PL.vel.x = 0; }
         q.z += PL.vel.z * h;
         if (crouch && wasGround && !W.boxHits({q.x - P_W / 2, q.y - 0.6f, q.z - P_W / 2}, {q.x + P_W / 2, q.y - 0.01f, q.z + P_W / 2})) q.z = p.z;
-        if (boxAt(q)) { q.z = p.z; PL.vel.z = 0; }
+        if (boxAt(q) && !stepUp(q, wasGround)) { q.z = p.z; PL.vel.z = 0; }
         q.y += PL.vel.y * h;
         if (boxAt(q)) {
-            if (PL.vel.y < 0) { q.y = std::floor(q.y) + 1.0; if (boxAt(q)) q.y = p.y; PL.onGround = true; }
+            if (PL.vel.y < 0) {
+                // come to rest on top of what was hit (a slab or a stair is half a block)
+                double t = W.boxTop({q.x - P_W / 2, q.y, q.z - P_W / 2}, {q.x + P_W / 2, p.y + 0.001, q.z + P_W / 2});
+                q.y = t > -1e29 ? t : std::floor(q.y) + 1.0;
+                if (boxAt(q)) q.y = p.y;
+                PL.onGround = true;
+            }
             else q.y = p.y;
             PL.vel.y = 0;
         }
@@ -160,6 +184,7 @@ static void breakBlock(int x, int y, int z) {
     dv3 c = blockCentre(x, y, z);
     if (isStation(b)) stationGone(x, y, z, b);
     W.set(x, y, z, B_AIR);
+    buildBroken(x, y, z, b);
     sndAt(SND_BREAK, c, 0.8f, isRock(b) || isHostRock(b) ? 1.3f : isLeaves(b) || isCover(b) ? 1.8f : 1.0f);
     if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);
@@ -254,6 +279,8 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     g_useCd = 0.2f;
     int held = heldItem();
     if (hit && isStation(W.get(x, y, z)) && stationUse(x, y, z)) return;
+    if (hit && isBuilt(W.get(x, y, z)) && !g_spectator && buildUse(x, y, z)) return;  // doors, gates, the workbench
+    if (hit && isBuildItem(held)) { if (buildPlace(held, x, y, z, nx, ny, nz)) takeHeld(1); return; }
     if (held == IT_POT && potFill()) return;
     if (needsUse(hit, x, y, z, crouch)) return;  // eat, drink (a pot, or a sip of water by hand), nap on the ground
     if (held == IT_POT_WATER) { potPour(); return; }  // (crouch to pour it out)

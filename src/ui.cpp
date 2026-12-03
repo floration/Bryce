@@ -197,13 +197,25 @@ static int iconOf(int item) {
     }
     return -1;
 }
-static void tilePixels(int tile, float x, float y, float s, float shade, float alpha = 1) {
+// shape: 0 the whole tile; for built pieces' icons 1 the lower half (slab), 2 a step (stairs), 3 a post and rails
+// (wall or fence), 4 a gate, 5 a narrow upright (door, torch, ladder)
+static bool iconMask(int shape, int i, int j) {
+    switch (shape) {
+    case 1: return j >= 8;
+    case 2: return j >= 8 || i < 8;
+    case 3: return (i >= 5 && i < 11) || (j >= 4 && j < 7) || (j >= 10 && j < 13);
+    case 4: return i < 3 || i >= 13 || (j >= 4 && j < 7) || (j >= 10 && j < 13);
+    case 5: return i >= 4 && i < 12;
+    default: return true;
+    }
+}
+static void tilePixels(int tile, float x, float y, float s, float shade, float alpha = 1, int shape = 0) {
     int tx = (tile % 16) * 16, ty = (tile / 16) * 16;
     float p = s / 16;
     for (int j = 0; j < 16; j++)
         for (int i = 0; i < 16; i++) {
             const uint8_t* c = &ATLAS_RGBA[((ty + j) * 256 + tx + i) * 4];
-            if (c[3] < 128) continue;
+            if (c[3] < 128 || !iconMask(shape, i, j)) continue;
             rect(x + i * p, y + j * p, p + 0.3f, p + 0.3f, {c[0] * 2 / 255.0f * shade, c[1] * 2 / 255.0f * shade, c[2] * 2 / 255.0f * shade, alpha});
         }
 }
@@ -211,6 +223,14 @@ static void drawIcon(int item, float x, float y, float s) {
     int ic = iconOf(item);
     if (ic >= 0) { tilePixels(iconTile(ic), x, y, s, 1); return; }
     if (isUniqueItem(item)) { tilePixels(UNIQUE_ICON_BASE + (item - ID_UNIQUE), x, y, s, 1); return; }
+    if (isBuildItem(item)) {  // built blocks: the material's tile, cut to the piece's outline
+        int k = buildItemKind(item);
+        int shape = k == SK_SLAB ? 1 : k == SK_STAIRS ? 2 : k == SK_POST ? 3 : k == SK_GATE ? 4 : (item == IT_DOOR || item == IT_TORCH || item == IT_LADDER) ? 5 : 0;
+        float in = s * 0.1f;
+        tilePixels(buildItemTile(item), x + in, y + in, s - 2 * in, 1, 1, shape);
+        if (!shape) frame(x + in, y + in, s - 2 * in, s - 2 * in, {0, 0, 0, 0.35f}, 1);
+        return;
+    }
     if (int b = itemBlockId(item)) {
         const BlockDef& d = BLOCKS[b];
         float in = s * 0.1f;
@@ -841,12 +861,65 @@ static void hud(float W_, float H_, float dt) {
     surveyPanel(W_, H_);
 }
 
+// ---------------- the workbench (build.cpp) ----------------
+// Left: the pack. Right: the materials in the pack the bench can work; pick one, then what to cut from it.
+// Click makes one, shift-click makes as many as you can (up to 16).
+static int g_benchScroll = 0;
+static void benchRow(float x, float ry, float w, float row, const BenchOpt& o) {
+    const char* why = benchBlocked(o);
+    bool on = over(x + 6 * U, ry, w - 12 * U, row - 4 * U);
+    rect(x + 6 * U, ry, w - 12 * U, row - 4 * U, on ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.16f, 0.12f, 0.09f, 0.9f});
+    drawIcon(o.out, x + 10 * U, ry + 4 * U, 34 * U);
+    std::string nm = itemName(o.out);
+    if (o.outN > 1) nm += " x" + std::to_string(o.outN);
+    text(x + 52 * U, ry + 4 * U, 16 * U, nm, why ? C_DIM : C_PARCH);
+    std::string in = std::to_string(o.inN) + " " + itemName(o.inItem);
+    if (o.tool) in += o.tool == TOOL_AXE ? "  (axe)" : o.tool == TOOL_KNIFE ? "  (knife)" : o.tool == TOOL_HAMMER ? "  (hammer)" : "";
+    text(x + 52 * U, ry + 23 * U, 13 * U, in, why && strcmp(why, "Missing materials") == 0 ? C_EMBER : C_DIM);
+    if (on) g_tip = why ? std::string(o.what) + "  [" + why + "]" : std::string(o.what) + "  (shift-click: make many)";
+    if (on && g_click && !why) {
+        int n = g_shift ? 16 : 1;
+        for (int i = 0; i < n && benchMake(o); i++) {}
+    }
+}
+static void benchScreen(float x, float y, float w, float h) {
+    text(x + 12 * U, y + 10 * U, 19 * U, "Workbench", C_BRASS);
+    // the materials the bench can work, from the pack
+    std::vector<int> mats;
+    BenchOpt tmp[16];
+    for (auto& sl : PK.s)
+        if (sl.item >= 0 && std::find(mats.begin(), mats.end(), (int)sl.item) == mats.end() && benchOptions(sl.item, tmp, 16) > 0) mats.push_back(sl.item);
+    if (g_benchInput >= 0 && std::find(mats.begin(), mats.end(), g_benchInput) == mats.end()) g_benchInput = -1;
+    if (g_benchInput < 0 && !mats.empty()) g_benchInput = mats[0];
+    float s = 34 * U, gx = x + 12 * U, gy = y + 40 * U;
+    if (mats.empty()) wrapText(gx, gy, w - 24 * U, 13 * U, "Bring planks, cobblestone, a stone you have mined, thatch or daub: the bench cuts slabs, stairs, walls and fences from them, and dresses stone into bricks, smooth and chiseled blocks.", C_DIM);
+    int perRow = std::max(1, (int)((w - 24 * U) / (s + 4 * U)));
+    for (size_t i = 0; i < mats.size(); i++) {
+        float sx = gx + (i % perRow) * (s + 4 * U), sy = gy + (i / perRow) * (s + 4 * U);
+        bool on = over(sx, sy, s, s);
+        rect(sx, sy, s, s, mats[i] == g_benchInput ? C_SLOT_HI : C_SLOT);
+        if (mats[i] == g_benchInput) frame(sx, sy, s, s, C_BRASS, 2);
+        drawIcon(mats[i], sx + 3 * U, sy + 3 * U, s - 6 * U);
+        if (on) g_tip = std::string(itemName(mats[i])) + ": " + std::to_string(PK.count(mats[i])) + " in your pack";
+        if (on && g_click) { g_benchInput = mats[i]; g_benchScroll = 0; g_click = false; }
+    }
+    float top = gy + (mats.empty() ? 70 * U : ((mats.size() + perRow - 1) / perRow) * (s + 4 * U) + 10 * U);
+    std::vector<BenchOpt> rows;
+    if (g_benchInput >= 0) { int n = benchOptions(g_benchInput, tmp, 16); rows.assign(tmp, tmp + n); }
+    int nf = benchFixed(tmp, 16);
+    rows.insert(rows.end(), tmp, tmp + nf);
+    float row = 46 * U;
+    int visible = std::max(1, (int)((y + h - 10 * U - top) / row));
+    g_benchScroll = std::max(0, std::min((int)rows.size() - visible, g_benchScroll - g_wheelMenu));
+    for (int k = 0; k < visible && k + g_benchScroll < (int)rows.size(); k++) benchRow(x, top + k * row, w, row, rows[k + g_benchScroll]);
+}
+
 void drawUI(float dt) {
     float W_ = (float)R.width, H_ = (float)R.height;
     U = std::max(0.7f, H_ / 720.0f);
     g_tip.clear();
     if (g_screen == SCR_NONE || g_screen == SCR_PAUSE) { bodyOverlays(W_, H_); hud(W_, H_, dt); }
-    if (g_screen == SCR_PACK || g_screen == SCR_STATION) {
+    if (g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_BENCH) {
         rect(0, 0, W_, H_, {0, 0, 0, 0.35f});
         float s = 44 * U, gap = s * 0.1f, gw = 9 * s + 8 * gap;
         float pw = 420 * U, ph = std::min(H_ - 40 * U, 600 * U);
@@ -861,6 +934,7 @@ void drawUI(float dt) {
         if (gridTop - (y0 + 84 * U) > 200 * U) bodyPanel(x0 + 16 * U, y0 + 84 * U, gw);
         float px = x0 + gw + 52 * U;
         if (g_screen == SCR_PACK) recipeList(px, y0, pw, ph);
+        else if (g_screen == SCR_BENCH) { panel(px, y0, pw, ph); benchScreen(px, y0, pw, ph); }
         else {
             panel(px, y0, pw, ph);
             switch (g_openBlock) {

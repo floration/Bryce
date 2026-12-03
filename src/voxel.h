@@ -276,6 +276,9 @@ struct VoxelWorld {
 
     bool raycast(dv3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, int& nx, int& ny, int& nz, bool cover = true);
     bool boxHits(dv3 mn, dv3 mx);  // (the world's edge counts as solid)
+    // The top of the highest thing the box overlaps (whole blocks and the boxes of built pieces), -1e30 if none:
+    // where something falling into it comes to rest.
+    double boxTop(dv3 mn, dv3 mx);
 
     void save(FILE* f);  // edited sections only
     bool load(FILE* f, uint32_t ver);
