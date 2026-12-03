@@ -443,6 +443,7 @@ v73: creatures, weather and sound come alive
   - The clock line names the weather (rain, downpour, snow, blizzard, hail, thunderstorm, fog, sandstorm).
 Playtest: start a new world and walk; listen at dawn in a wood, at night by a pond and in a cave; watch a wolf pack
 or a fox near rabbits; dig a pit in a lake shore and wait for rain; sit out a thunderstorm in the open (hail).
+
 v74: clearer creature models
 - Hippo: a barrel body standing on short visible legs, and a huge wide muzzle. It no longer looks like a slab with a pink nose.
 - Water buffalo: big pale horns swept out to the sides and back in a crescent.
