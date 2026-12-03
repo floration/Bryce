@@ -1,0 +1,233 @@
+seed 1, 131 x 131 km square around spawn -43177 850, a sample every 16 blocks (67108864 samples)
+biome                      share  chunks(est)    nearest  at
+meadow                    0.325%       217807      0.9km  -43569 1642
+forest                    0.853%       572126      0.8km  -42705 1530
+taiga                     0.580%       389530      2.1km  -43233 2922
+heath                     0.349%       233949      0.2km  -43217 666
+marsh                     0.572%       383928      1.7km  -41745 -21
+savanna                   0.312%       209479      1.6km  -42593 2346
+desert                    0.166%       111651      1.0km  -42657 -21
+tundra                    0.181%       121317      3.5km  -42257 4218
+warm forest               0.756%       507554      0.9km  -42625 1498
+mushroom                  0.452%       303040      1.6km  -41777 10
+foothills                 0.058%        38671      0.1km  -43185 794
+highland                  0.390%       261470      1.0km  -42721 1738
+alpine meadow             0.080%        53588      1.3km  -44321 314
+rocky peaks               0.026%        17563      0.6km  -43729 858
+snowy peaks               0.020%        13129      2.8km  -42577 -1877
+ice sheet                 0.086%        57697      5.5km  -39329 4778
+polar desert              0.051%        34283      9.5km  -48833 8442
+frost-heave tundra        0.110%        73695      5.0km  -40273 4954
+wet tundra                0.065%        43464      6.1km  -39473 5642
+shrub tundra              0.036%        24269      3.5km  -42145 4154
+tundra steppe             0.032%        21682      5.6km  -41073 5994
+lichen woodland           0.013%         8428      3.4km  -42145 4074
+pingo field               0.036%        24463      7.0km  -39617 6874
+thermokarst lakes         0.019%        12990     19.0km  -24401 -1973
+glacier                   0.007%         5023      2.7km  -41793 -1461
+glacier forefield         0.025%        16790      7.1km  -39729 7050
+snowfield                 0.010%         6547      3.4km  -41185 -1877
+ice spikes                0.011%         7391      7.5km  -39905 7610
+frozen sea                0.012%         8182     16.1km  -34481 -12725
+ice shelf                 0.021%        14297     19.4km  -24033 -1973
+iceberg sea               0.948%       636506      9.5km  -49073 8250
+polar coast               0.014%         9179     19.2km  -24161 -2117
+nunatak range             0.002%         1656     10.0km  -39505 10122
+frozen bog                0.022%        14541      6.4km  -38593 5322
+permafrost forest         0.013%         8735      3.4km  -42161 4074
+cold desert dunes         0.027%        18088      5.4km  -41361 5962
+fjordland                 0.003%         2043     14.5km  -29521 5738
+ice cave valley           0.001%          811      7.9km  -38209 7050
+cryoconite fields         0.003%         1722      8.2km  -48529 7002
+rock glacier              0.008%         5089      4.4km  -41473 -3205
+scree alpine              0.032%        21351      1.8km  -43889 -821
+alpine tundra             0.024%        16261      2.5km  -42337 -1461
+frost-shattered summit    0.007%         4478      0.6km  -43729 842
+snowy taiga               0.056%        37822      4.8km  -42353 5610
+larch taiga               0.093%        62086      3.4km  -42145 4042
+pine barrens              0.036%        23954      1.1km  -44081 234
+spruce-fir forest         0.092%        61954      4.2km  -41729 4826
+muskeg                    0.062%        41788      5.8km  -39697 5434
+string bog                0.036%        24220      6.5km  -38353 5274
+boreal lake district      0.043%        28921      3.9km  -41809 4522
+burned taiga              0.009%         6304      2.3km  -43729 3066
+aspen parkland            0.059%        39651      3.1km  -42113 3722
+birch forest              0.175%       117368      4.1km  -41969 4746
+old-growth taiga          0.115%        77395      2.9km  -41329 -1397
+cool rainforest           0.016%        11055      7.2km  -38129 5978
+cool fen                  0.027%        18067      6.4km  -39105 5770
+cool heath                0.028%        18619      5.4km  -41649 6058
+moorland                  0.045%        30511      0.8km  -43937 506
+cool steppe               0.132%        88802      1.9km  -42257 -789
+cold mountain forest      0.184%       123404      2.9km  -42833 -2037
+krummholz                 0.035%        23548      1.9km  -44481 -597
+subalpine meadow          0.027%        18053      2.1km  -44625 -709
+boreal floodplain         0.052%        34743      6.2km  -39521 5818
+cold coast heath          0.013%         8432     10.1km  -34833 -4757
+cold kelp coast           0.017%        11466     10.0km  -34865 -4709
+boreal karst              0.044%        29634      6.3km  -39313 5770
+drumlin field             0.005%         3410      7.8km  -43857 -6917
+esker forest              0.052%        34884      3.5km  -42049 4122
+erratic plain             0.002%         1070      7.7km  -43473 -6821
+cold canyonlands          0.023%        15125      4.5km  -42881 5306
+frost hollow valley       0.017%        11317      0.6km  -43505 378
+mixed forest              0.418%       280518      2.6km  -44385 3130
+beech forest              0.210%       141236      1.0km  -44129 794
+oak savanna               0.037%        24831      0.8km  -42465 394
+maple forest              0.217%       145925      2.9km  -43249 -2069
+old-growth forest         0.169%       113693      1.1km  -44241 1050
+bluebell wood             0.061%        41249      0.3km  -43009 1146
+flower meadow             0.170%       114156      1.1km  -44017 1498
+tallgrass prairie         0.052%        34815      1.0km  -44001 1370
+shortgrass prairie        0.163%       109461      0.1km  -43185 762
+chalk downland            0.036%        24293      0.0km  -43169 874
+limestone pavement        0.020%        13680      0.5km  -43713 874
+hedgerow country          0.075%        50596      0.9km  -43953 1210
+temperate rainforest      0.172%       115599      5.0km  -47425 -1797
+fern gully                0.044%        29815      6.6km  -49089 -2133
+fairy-ring meadow         0.038%        25602      0.0km  -43169 826
+temperate highland forest    0.069%        46515      0.7km  -43905 842
+river floodplain          0.013%         8844      7.9km  -46833 7802
+riparian woodland         0.031%        20520      0.6km  -43153 1466
+wild orchard              0.060%        40162      0.8km  -43921 1050
+loess hills               0.009%         6266      1.1km  -42241 218
+badlands                  0.045%        30263      1.1km  -42289 202
+coppice wood              0.109%        73090      3.7km  -43585 4490
+wet meadow                0.121%        81165      2.8km  -43361 3658
+fen                       0.099%        66626      2.6km  -43569 3450
+temperate swamp           0.277%       185919      2.8km  -44721 3210
+reed bed                  0.236%       158435      2.4km  -40769 538
+temperate coast cliffs    0.072%        48057      1.9km  -41377 154
+salt marsh                0.098%        65815      1.9km  -41505 42
+coastal dunes             0.115%        76892      3.7km  -44497 4330
+machair                   0.022%        15028      7.3km  -35841 922
+mediterranean scrub       0.085%        56802      1.5km  -44497 170
+chaparral                 0.053%        35879      1.0km  -42209 506
+cork oak woodland         0.037%        24962      0.8km  -42497 378
+laurel forest             0.147%        98437      2.4km  -40737 1002
+subtropical evergreen forest    0.275%       184526      1.5km  -44609 586
+bamboo forest             0.257%       172162      0.6km  -42721 1290
+cypress swamp             0.190%       127772      1.6km  -41761 10
+bayou                     0.173%       116185      4.1km  -45313 4298
+pine savanna              0.020%        13434      0.2km  -43265 1034
+subtropical grassland     0.019%        13046      0.7km  -42529 954
+warm steppe               0.015%        10059      0.0km  -43217 826
+red rock country          0.003%         1759      5.0km  -38465 -933
+mesa country              0.235%       157420      2.3km  -41665 2538
+canyonlands               0.005%         3300      5.0km  -38497 -965
+hoodoo valley             0.006%         4121      3.6km  -40129 2730
+juniper woodland          0.006%         3950      2.5km  -45553 170
+oak-pine highlands        0.043%        28838      0.2km  -43041 778
+cloud forest              0.044%        29756      2.7km  -43505 -1877
+terraced hills            0.024%        15953      0.6km  -42689 1274
+karst towers              0.146%        97847      3.9km  -40129 3242
+warm floodplain           0.038%        25217      4.4km  -46625 -1877
+olive hills               0.017%        11641      1.0km  -42177 570
+wild vineyard slopes      0.014%         9430      2.6km  -45665 218
+lavender fields           0.031%        20484      1.3km  -44433 442
+sunflower plains          0.011%         7353      2.9km  -42081 3498
+warm heath                0.015%         9950      0.0km  -43185 842
+warm coast                0.072%        48026      2.1km  -41105 522
+lagoon coast              0.029%        19315      2.3km  -40865 1130
+mangrove forest           0.035%        23226      4.0km  -39921 -1557
+estuary flats             0.017%        11116      2.1km  -41089 458
+sea-stack coast           0.082%        55254      3.5km  -40801 -1749
+warm reef shallows        0.042%        28189      1.8km  -41329 826
+seagrass meadow           0.444%       298272      2.6km  -40609 714
+kelp forest               0.285%       191212      1.7km  -44609 1850
+rocky intertidal          0.109%        73319      2.4km  -41601 -933
+tropical rainforest       0.164%       110364      2.3km  -40977 1674
+lowland jungle            0.215%       144384      2.2km  -41153 1674
+flooded forest            0.190%       127756      2.2km  -41041 1290
+tropical swamp forest     0.157%       105611      2.5km  -40801 1578
+monsoon forest            0.161%       108053      1.6km  -44721 570
+tropical dry forest       0.035%        23536      0.9km  -42273 954
+tree savanna              0.082%        55339      2.2km  -45297 266
+baobab savanna            0.083%        55516      1.7km  -41457 1098
+termite mound plains      0.068%        45902      1.6km  -44721 554
+tropical grassland        0.095%        63582      1.0km  -42225 874
+flooded grassland         0.186%       124964      2.5km  -40753 1610
+palm grove                0.018%        11745      2.1km  -41105 1258
+tropical coast            0.032%        21513      2.4km  -40833 1098
+coral atoll               0.002%         1116     20.5km  -63057 5898
+coral reef                0.320%       214821      3.8km  -46449 -1029
+volcanic jungle           0.077%        51547      6.0km  -49217 954
+tepui                     0.090%        60494      1.2km  -42561 1930
+tropical highland         0.059%        39646      1.1km  -42529 1706
+paramo                    0.022%        14680      3.3km  -45809 -1141
+bamboo highland           0.017%        11607      0.5km  -42721 650
+jungle river              0.022%        14591      1.7km  -41649 1642
+waterfall gorge           0.012%         8277      1.9km  -41617 1914
+cenote jungle             0.037%        24845      2.0km  -41169 1258
+karst jungle              0.053%        35375      0.9km  -42465 1402
+tropical heath            0.015%         9996      1.7km  -41697 1722
+mangrove delta            0.016%        10644      5.8km  -48337 3418
+tropical lagoon           0.010%         6482      5.5km  -37905 -645
+blue hole sea             0.005%         3177      6.1km  -48609 3722
+spice forest              0.080%        53473      1.6km  -44737 586
+dune sea                  0.178%       119758      3.0km  -41537 3322
+rocky desert              0.068%        45821      3.4km  -45697 3066
+gravel desert             0.071%        47846      1.6km  -41649 538
+cactus desert             0.030%        19837      1.6km  -41601 602
+joshua scrub              0.003%         2134      1.6km  -41665 490
+sagebrush steppe          0.063%        42022      1.1km  -42657 -69
+salt flat                 0.002%         1123      1.8km  -41457 346
+playa                     0.001%          434      2.0km  -41185 586
+salt lake                 0.001%          755     14.4km  -57057 4682
+oasis                     0.028%        19092      1.1km  -42049 794
+wadi                      0.006%         3775      0.3km  -43233 570
+desert badlands           0.006%         4264      6.7km  -47041 6378
+yardang field             0.014%         9713      1.6km  -41585 778
+desert mesas              0.015%        10111      2.7km  -41441 2890
+red desert                0.011%         7160      4.0km  -39729 -1173
+white sand desert         0.038%        25614      1.5km  -41633 922
+black sand desert         0.001%          843     16.9km  -48433 16874
+fog desert                0.001%          996      2.2km  -40929 938
+skeleton coast            0.004%         2639      1.9km  -41361 154
+desert canyons            0.003%         1789      5.1km  -38417 -933
+semi-desert scrub         0.063%        42300      0.2km  -43169 682
+thornbush                 0.025%        16924      1.0km  -42129 842
+steppe                    0.126%        84765      1.1km  -42657 -85
+cold desert               0.056%        37762      2.1km  -42193 -1013
+dust bowl plains          0.035%        23304      3.1km  -40113 346
+active volcano            0.009%         6179      7.5km  -50689 346
+lava field                0.104%        69807      3.8km  -44929 -2533
+ash plains                0.186%       124902      3.6km  -44321 -2613
+volcanic highland         0.143%        96070      3.1km  -44273 -2053
+geyser basin              0.082%        55242      3.6km  -44417 -2485
+fumarole field            0.071%        47723      3.3km  -44561 -2101
+mud pot flats             0.031%        20473     21.3km  -64449 1306
+caldera lake              0.014%         9428      6.8km  -49985 570
+basalt columns            0.122%        81657      3.8km  -44081 -2837
+obsidian fields           0.056%        37701      3.7km  -44481 -2597
+volcanic island           0.039%        26158      6.2km  -49329 1162
+cinder cone field         0.136%        90979      3.2km  -44225 -2165
+shallow sea               0.204%       136844      1.7km  -44593 1834
+sandbar shoals            0.110%        74145      1.9km  -41521 10
+continental shelf         2.280%      1530093      1.7km  -44609 1834
+continental slope         7.069%      4744113      1.9km  -41297 1178
+abyssal plain            39.351%     26407696      2.8km  -40385 1018
+ocean trench              4.776%      3205027      4.1km  -39985 -1701
+mid-ocean ridge           4.776%      3205221      9.5km  -52513 2378
+seamount                  5.733%      3847281      4.2km  -44049 4954
+nodule field              7.729%      5186567      4.1km  -40017 -1685
+cold seep                 3.056%      2050528      8.4km  -47281 8202
+submarine canyon          2.108%      1414648      3.6km  -43505 4474
+warm ocean                0.778%       522432      1.9km  -41329 1162
+cold ocean                0.986%       661472      2.6km  -43265 3450
+whale-fall grounds        1.397%       937707     15.2km  -58017 -2325
+weird rock spikes         0.156%       104829      1.5km  -42961 2378
+petrified forest          0.074%        49334      3.4km  -46513 42
+crater field              0.008%         5604      2.7km  -40593 1450
+crystal flats             0.014%         9552      3.9km  -46945 -293
+glass desert              0.001%          990     13.8km  -51393 11994
+giant sinkhole forest     0.070%        46804      1.3km  -42977 2170
+fossil badlands           0.043%        28694      4.4km  -47489 -53
+tar pit plain             0.085%        57155      2.2km  -44257 -1013
+reactor valley            0.009%         6150     23.4km  -63745 12026
+bonsai cliffs             0.128%        86181      1.3km  -42961 2138
+floating-rock highlands    0.026%        17668      2.0km  -43185 2858
+glowing mushroom marsh    0.156%       104380      6.1km  -39601 5818
+rainbow hills             0.096%        64692      1.9km  -43009 2730
+giant tree grove          0.077%        51577      4.1km  -45345 4282
+230 of 230 biomes present (all present)
