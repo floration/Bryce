@@ -41,8 +41,9 @@ static float rnd3(int x, int y, int z, uint32_t s) { return (ghash3(x, y, z, s) 
 // above (B_LAVA above Y -900, then B_LAVA2, B_LAVA3, and B_LAVA4 from Y -2700 to the floor); the changes are ragged.
 static float vnoise3(float x, float y, float z, uint32_t s);
 static uint8_t lavaAt(uint32_t seed, int x, int y, int z) {
-    if (y > -860) return B_LAVA;
-    float d = -y + (vnoise3(x / 23.0f, y / 11.0f, z / 23.0f, seed + 951) - 0.5f) * 30 + (rnd3(x, y, z, seed + 952) - 0.5f) * 8;
+    if (y > -790) return B_LAVA;
+    float d = -y + (vnoise3(x / 1400.0f, 0.5f, z / 1400.0f, seed + 953) - 0.5f) * 180  // (the changes tilt and sag across the land)
+              + (vnoise3(x / 23.0f, y / 11.0f, z / 23.0f, seed + 951) - 0.5f) * 30 + (rnd3(x, y, z, seed + 952) - 0.5f) * 8;
     return d < 900 ? B_LAVA : d < 1800 ? B_LAVA2 : d < 2700 ? B_LAVA3 : B_LAVA4;
 }
 static float vnoise3(float x, float y, float z, uint32_t s) {
@@ -3710,18 +3711,18 @@ struct DeepField {
 static float lavaVal(const Gen& g, float x, float y, float z) {
     float mx = vnoise(x / 900.0f, z / 900.0f, g.seed + 931), my = vnoise(x / 900.0f + 5.3f, z / 900.0f, g.seed + 932);
     float lake = vnoise3(x / 38.0f, y / 20.0f, z / 38.0f, g.seed + 933);
-    float sill = 1 - 2 * std::fabs(vnoise3((x + 0.3f * y) / 140.0f, y / 16.0f, (z - 0.2f * y) / 140.0f, g.seed + 934) - 0.5f);
-    float dike = 1 - 2 * std::fabs(vnoise3((0.8f * x + 0.6f * z) / 11.0f + y / 90.0f, y / 160.0f, (-0.6f * x + 0.8f * z) / 120.0f, g.seed + 935) - 0.5f);
+    float sill = 1 - 2 * std::fabs(vnoise3((x + 0.3f * y) / 140.0f, y / 34.0f, (z - 0.2f * y) / 140.0f, g.seed + 934) - 0.5f);
+    float dike = 1 - 2 * std::fabs(vnoise3((0.8f * x + 0.6f * z) / 24.0f + y / 90.0f, y / 160.0f, (-0.6f * x + 0.8f * z) / 120.0f, g.seed + 935) - 0.5f);
     // shafts: slanting (by a regional lean), wandering and kinked as they go down
     float sx = (vnoise(x / 700.0f, z / 700.0f, g.seed + 940) - 0.5f) * 1.6f, sz = (vnoise(x / 700.0f + 3.3f, z / 700.0f, g.seed + 941) - 0.5f) * 1.6f;
     float wx = x + sx * y + (vnoise(y / 70.0f, x / 300.0f, g.seed + 942) - 0.5f) * 60 + (vnoise(y / 17.0f, z / 90.0f, g.seed + 944) - 0.5f) * 10;
     float wz = z + sz * y + (vnoise(y / 70.0f, z / 300.0f, g.seed + 943) - 0.5f) * 60 + (vnoise(y / 17.0f, x / 90.0f, g.seed + 945) - 0.5f) * 10;
     float shaft = vnoise(wx / 26.0f, wz / 26.0f, g.seed + 936) * (0.75f + 0.25f * vnoise3(x / 80.0f, y / 200.0f, z / 80.0f, g.seed + 937));
-    float blob = vnoise3(x / 9.0f, y / 8.0f, z / 9.0f, g.seed + 938);
+    float blob = vnoise3(x / 15.0f, y / 13.0f, z / 15.0f, g.seed + 938);
     // big lakes and bulbs: magma chambers a hundred blocks and more across
     float big = vnoise3(x / 130.0f, y / 70.0f, z / 130.0f, g.seed + 946) * 0.7f + vnoise3(x / 40.0f, y / 30.0f, z / 40.0f, g.seed + 947) * 0.3f;
-    return std::max(std::max(std::max(lake * (0.95f + 0.1f * mx), big * (1.04f + 0.08f * my)), sill * (0.74f + 0.12f * my)),
-                    std::max(std::max(dike * (0.76f + 0.12f * (1 - my)), shaft * (0.86f + 0.1f * (1 - mx))), blob * 0.93f));
+    return std::max(std::max(std::max(lake * (0.95f + 0.1f * mx), big * (1.1f + 0.08f * my)), sill * (0.74f + 0.12f * my)),
+                    std::max(std::max(dike * (0.72f + 0.12f * (1 - my)), shaft * (0.84f + 0.1f * (1 - mx))), blob * 0.88f));
 }
 struct LavaField {  // (on the 4-block grid, like the caves)
     static constexpr int NX = CS / 4 + 1, NY = SH / 4 + 1;
