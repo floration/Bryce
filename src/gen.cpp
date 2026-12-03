@@ -1892,6 +1892,70 @@ static int bandAt(const Gen& g, const RockBands& rb, int x, int y, int z) {
     }
     return j;
 }
+// Intrusions: plutons of granite (a quarter of them gabbro) a few hundred blocks across, risen into the bands
+// and cooled there, in cells of 1500 blocks (more under mountain belts and volcanic arcs). Their edges are ragged;
+// the outer rind carries pegmatite pods (feldspar, clear quartz, mica, spodumene, tin, uraninite); around them,
+// carbonate rock is cooked into skarn (garnet, magnetite, copper, scheelite) and other rock is shot with quartz
+// veins carrying tin and tungsten.
+struct Pluton { float x, y, z, R, Rv; uint8_t rock; bool on; };
+static constexpr int PLU_C = 1500;
+static Pluton plutonCell(const Gen& g, int i, int j) {
+    struct Slot { int i = INT32_MIN, j = 0; uint32_t key = 0; Pluton p; };
+    static thread_local Slot cache[32];
+    Slot& sl = cache[(ghash(i, j, 81) >> 8) & 31];
+    if (sl.i == i && sl.j == j && sl.key == g.key()) return sl.p;
+    Pluton p{};
+    float px = (i + 0.25f + 0.5f * rnd(i, j, g.seed + 2601)) * PLU_C, pz = (j + 0.25f + 0.5f * rnd(i, j, g.seed + 2602)) * PLU_C;
+    Gen::Tect t = g.tect(px, pz);
+    if (rnd(i, j, g.seed + 2603) < 0.3f + 0.35f * t.uplift + 0.3f * t.volcanic) {
+        float h = g.height(px, pz);
+        p.x = px; p.z = pz;
+        p.R = 110 + 190 * rnd(i, j, g.seed + 2604);
+        p.Rv = p.R * (0.5f + 0.4f * rnd(i, j, g.seed + 2605));
+        p.y = std::max((float)YFLOOR + p.Rv + 60, std::min(h, (float)SEA) - 250 - 1800 * rnd(i, j, g.seed + 2606));
+        p.rock = rnd(i, j, g.seed + 2607) < 0.25f ? B_GABBRO : B_GRANITE;
+        p.on = true;
+    }
+    sl.i = i; sl.j = j; sl.key = g.key(); sl.p = p;
+    return p;
+}
+static int plutonsNear(const Gen& g, int x0, int y0, int z0, int x1, int y1, int z1, Pluton* out, int maxN) {
+    int n = 0;
+    for (int i = fdiv(x0, PLU_C) - 1; i <= fdiv(x1, PLU_C) + 1; i++)
+        for (int j = fdiv(z0, PLU_C) - 1; j <= fdiv(z1, PLU_C) + 1; j++) {
+            Pluton p = plutonCell(g, i, j);
+            if (!p.on || n >= maxN) continue;
+            float m = 1.45f;  // (the ragged edge and the halo)
+            if (p.x + p.R * m < x0 || p.x - p.R * m > x1 || p.z + p.R * m < z0 || p.z - p.R * m > z1 || p.y + p.Rv * m < y0 || p.y - p.Rv * m > y1) continue;
+            out[n++] = p;
+        }
+    return n;
+}
+static uint8_t plutonAt(const Gen& g, const Pluton* ps, int n, int x, int y, int z, uint8_t host) {
+    for (int i = 0; i < n; i++) {
+        const Pluton& p = ps[i];
+        float dx = (x + 0.5f - p.x) / p.R, dy = (y + 0.5f - p.y) / p.Rv, dz = (z + 0.5f - p.z) / p.R;
+        float q0 = dx * dx + dy * dy + dz * dz;
+        if (q0 > 1.45f * 1.45f) continue;
+        float q = std::sqrt(q0) * (0.85f + 0.3f * vnoise3(x / 45.0f, y / 30.0f, z / 45.0f, g.seed + 2611)) + (rnd3(x, y, z, g.seed + 2612) - 0.5f) * 0.03f;
+        if (q < 1) {
+            if (q > 0.8f && p.rock == B_GRANITE && vnoise3(x / 8.0f, y / 6.0f, z / 8.0f, g.seed + 2613) > 0.76f) {  // pegmatite
+                float r = rnd3(x, y, z, g.seed + 2614);
+                return r < 0.4f ? B_FELDSPAR : r < 0.6f ? B_CLEAR_QUARTZ : r < 0.78f ? B_MICA : r < 0.88f ? B_SPODUMENE : r < 0.96f ? B_TIN_ORE : B_URANINITE;
+            }
+            return p.rock;
+        }
+        if (q < 1.14f && (host == B_LIMESTONE || host == B_MARBLE || host == B_DOLOSTONE)) {  // skarn
+            float r = rnd3(x, y, z, g.seed + 2615);
+            return r < 0.3f ? B_GARNET : r < 0.48f ? B_MAGNETITE : r < 0.6f ? B_COPPER_ORE : r < 0.66f ? B_SCHEELITE : B_MARBLE;
+        }
+        if (q < 1.4f && isHostRock(host) && vnoise3(x / 5.0f, y / 14.0f, z / 5.0f, g.seed + 2616) > 0.82f) {  // vein swarm
+            float r = rnd3(x, y, z, g.seed + 2617);
+            return r < 0.8f ? B_QUARTZ : r < 0.9f ? B_TIN_ORE : B_WOLFRAMITE;
+        }
+    }
+    return host;
+}
 // Faults: steep planes in cells of 900 blocks (more where the plates grind: tect fault and uplift), a few hundred
 // to 1600 blocks long and tapering out at their ends. The rock on one side is dropped or lifted 12-75 blocks, so
 // the bands step across the fault; along the plane itself a zone of crushed rock and clay gouge with quartz veins
@@ -4324,7 +4388,9 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     bool tubes = y0 <= maxG - 20 && y1 > YFLOOR + 16;
     if (tubes) { tf.build(*this, x0, y0, z0); tubes = tf.any; }
     bool geo = y0 <= maxG - 30 && geodesIn(*this, x0, y0, z0);
-    if (!decoHere && !deep && !lava && !tubes && !geo && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
+    Pluton plu[4];
+    int nplu = y0 <= maxG - 40 ? plutonsNear(*this, x0, y0, z0, x0 + CS, y1, z0 + CS, plu, 4) : 0;
+    if (!decoHere && !deep && !lava && !tubes && !geo && !nplu && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
         uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
         if (u) { out.uniform = u; return; }
     }
@@ -4381,7 +4447,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             int coneBase = vcNear ? h - (int)coneAt(*this, (float)wx, (float)wz) : YMAX;
             float vTilt = vcNear ? (fbm(wx / 60.0f, wz / 60.0f, seed + 661, 2) - 0.5f) * 30 : 0;
             int lavaY = vv < 0.3f ? YFLOOR : YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8;  // (volcanic country: lava pools much higher)
-            if (vv > 0.7f) lavaY = std::max(lavaY, h - CAVE_DEPTH + (int)((vv - 0.7f) / 0.3f * 110));
+            if (vv > 0.6f) lavaY = std::max(lavaY, (int)lerpf((float)lavaY, (float)(h - CAVE_DEPTH + (int)(std::max(0.0f, vv - 0.7f) / 0.3f * 110)), smoothstepf(0.6f, 0.85f, vv)) / 8 * 8);  // (rising smoothly toward the surface, no step)
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
                 uint8_t b;
@@ -4399,6 +4465,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         b = deepRock ? bandRock(*this, rbs, bj, rc, wx, ys, wz) : rockIn(rc, ys);
                         uint8_t lb = lumpAt(*this, wx, y, wz, depth, bj, b);
                         b = lb != b ? lb : oreAt(*this, rc, oc, wx, y, wz, depth, b);
+                        if (nplu) b = plutonAt(*this, plu, nplu, wx, y, wz, b);
                         if (fnear < 4 && depth > 6 && fnear < 1.2f + 2.6f * vnoise3(wx / 9.0f, y / 9.0f, wz / 9.0f, seed + 2512)) b = faultGouge(*this, wx, y, wz, depth);
                         if (vcNear && !deepRock) {
                             if (y > coneBase) {  // the cone's own beds: thick lava flows between ash and cinder layers
