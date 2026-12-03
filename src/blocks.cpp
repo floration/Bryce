@@ -208,6 +208,8 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Quartzite", SH_CUBE, TX_QUARTZITE, TX_QUARTZITE, TX_QUARTZITE, 16.0f, TOOL_HAMMER, TOOL_HAMMER, B_QUARTZITE, 1, false},
     {"Scree", SH_CUBE, TX_SCREE, TX_SCREE, TX_SCREE, 1.2f, TOOL_DIGGER, TOOL_NONE, B_SCREE, 1, false},
     {"Regolith", SH_CUBE, TX_REGOLITH, TX_REGOLITH, TX_REGOLITH, 1.1f, TOOL_DIGGER, TOOL_NONE, B_REGOLITH, 1, false},
+    {"Shells", SH_FLAT, TX_SHELLS, TX_SHELLS, TX_SHELLS, 0.15f, TOOL_NONE, TOOL_NONE, B_SHELLS, 1, false},
+    {"Driftwood", SH_CUBE, TX_DRIFTWOOD, TX_DRIFTWOOD, TX_DRIFTWOOD, 6.0f, TOOL_AXE, TOOL_NONE, IT_LOG, 1, true},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
@@ -247,7 +249,7 @@ uint8_t itemBlock(int id) {
     case B_FLINT_BAND: case B_QUARTZ: case B_GALENA: case B_SPHALERITE:
     case B_GOLD_GRAVEL: case B_GOLD_ORE: case B_SILVER_ORE: case B_PENTLANDITE: case B_LATERITE: case B_SCHEELITE: case B_WOLFRAMITE: case B_BAUXITE: case B_MAGNESITE: case B_CHROMITE: case B_MANGANESE: case B_MOLYBDENITE: case B_SPODUMENE: case B_BASTNASITE: case B_PYROCHLORE: case B_MONAZITE_SAND: case B_REE_CLAY: case B_ILMENITE_SAND: case B_RUTILE: case B_URANINITE: case B_KAOLIN: case B_MICA: case B_DOLOSTONE: case B_SILICA_SAND: case B_FELDSPAR: case B_GARNET: case B_GRAPHITE: case B_HALITE: case B_BORAX: case B_PHOSPHORITE: case B_FLUORITE: case B_GYPSUM: case B_TRONA: case B_POTASH: case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: case B_CLEAR_QUARTZ: case B_SERPENTINITE: case B_CARBONATITE: case B_SCHIST: case B_GNEISS: case B_MARBLE: case B_GABBRO: case B_MOSS: case B_MYCELIUM: case B_GLOW_MOSS: case B_LICHEN: case B_BLUE_ICE: case B_PERMAFROST: case B_AMETHYST: case B_CALCITE: case B_CRYSTAL_SHARD: case B_DRIPSTONE: case B_FOSSIL: case B_RESIN: case B_BLIGHT: case B_CACTUS: case B_SEAGRASS_BED: case B_CORAL_RED: case B_CORAL_YELLOW:
     case B_PAHOEHOE: case B_AA: case B_COLUMN_BASALT: case B_PILLOW_BASALT: case B_PUMICE: case B_PETRIFIED_WOOD: case B_FULGURITE: case B_IMPACT_GLASS: case B_SELENITE: case B_NODULES: case B_HORNFELS: case B_SAPROLITE: case B_RED_SANDSTONE: case B_SEPTARIAN: case B_REACTOR_ORE:
-    case B_LOAM: case B_SILT: case B_CLAY_SOIL: case B_SHALE: case B_CONGLOMERATE: case B_QUARTZITE: case B_SCREE: case B_REGOLITH:
+    case B_LOAM: case B_SILT: case B_CLAY_SOIL: case B_SHALE: case B_CONGLOMERATE: case B_QUARTZITE: case B_SCREE: case B_REGOLITH: case B_SHELLS:
         return (uint8_t)id;
     default: return B_AIR;
     }

@@ -50,3 +50,10 @@ Playtest: walk into quicksand on a river bar, swim a river mouth (brackish), fin
 v43b: the rest of the natural blocks
 - Checked every deposit, rock, soil and fluid in the design's catalog against the game (docs/catalog-check.md). Added the eight that were missing: loam (meadow and broadleaf soil), silt (river floodplains), clay soil (warm humid lands), shale (in the layered rock), conglomerate (pebble beds, and at old erosion surfaces), quartzite (deep metamorphic band), scree (steep high slopes), regolith (broken weathered rock under the soil).
 Playtest: dig under a meadow (loam) and a floodplain (silt); look at a cliff in layered rock for shale and pebble beds.
+
+v43c: small world decorations
+- Beaches: bleached driftwood logs and scattered shells along the tide line.
+- Woods: old stumps, some with bracket fungus.
+- Granite country: tors on the hilltops, rounded granite blocks stacked two to four high.
+- Flat damp ground: small puddles.
+Playtest: walk a beach and a granite ridge; look for puddles in the meadows.

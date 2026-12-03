@@ -5048,6 +5048,77 @@ void Gen::column(Chunk& c) const {
                 if (rnd(cx, cz, seed + 1645) < 0.35f) put(tx + (alongX ? 1 : 0), h + 2, tz + (alongX ? 0 : 1), B_SHELF_FUNGUS, false);
             }
         }
+    // Small things over the land: driftwood and shells along the beaches, stumps in the woods, granite tors on the
+    // hilltops of granite country, and puddles in flat wet ground.
+    auto gyAt2 = [&](int px, int pz) { int qx = px - x0, qz = pz - z0; return (qx >= -P && qz >= -P && qx < CS + P && qz < CS + P) ? hs[qz + P][qx + P] : surface(px, pz); };
+    for (int cz = fdiv(z0 - 5, 6); cz <= fdiv(z0 + CS + 5, 6); cz++)
+        for (int cx = fdiv(x0 - 5, 6); cx <= fdiv(x0 + CS + 5, 6); cx++) {
+            uint32_t hh = ghash(cx, cz, seed + 3701);
+            float roll = ((hh >> 16) & 4095) / 4096.0f;
+            if (roll > 0.3f) continue;
+            int tx = cx * 6 + (int)(hh % 6), tz = cz * 6 + (int)((hh >> 8) % 6);
+            if (std::fabs(tx - spawnX) < 6 && std::fabs(tz - spawnZ) < 6) continue;
+            int h = gyAt2(tx, tz);
+            if (waterTop(tx, tz, h) >= h) continue;
+            Gen::River rv = river((float)tx, (float)tz);
+            if (rv.d < rv.hw + 2) continue;
+            if (h >= SEA && h <= SEA + 2) {  // the beach: driftwood logs and shells cast up along the tide line
+                if (roll < 0.1f) {
+                    bool alongX = (hh >> 3) & 1;
+                    int len = 2 + (int)(rnd(cx, cz, seed + 3702) * 3);
+                    for (int i = 0; i < len; i++) {
+                        int px = tx + (alongX ? i : 0), pz = tz + (alongX ? 0 : i);
+                        if (gyAt2(px, pz) != h) break;
+                        put(px, h + 1, pz, B_DRIFTWOOD, false);
+                    }
+                } else if (roll < 0.25f) {
+                    for (int k = 0; k < 4; k++) {
+                        int px = tx + (int)(rnd(cx + k, cz, seed + 3703) * 5) - 2, pz = tz + (int)(rnd(cx, cz + k, seed + 3704) * 5) - 2;
+                        int gy = gyAt2(px, pz);
+                        if (gy >= SEA && gy <= SEA + 2 && waterTop(px, pz, gy) < gy) put(px, gy + 1, pz, B_SHELLS, false);
+                    }
+                }
+                continue;
+            }
+            if (h <= SEA + 2) continue;
+            float veg = vegAt(*this, (float)tx, (float)tz, (float)h);
+            if (veg > 0.6f && roll < 0.05f) {  // a stump, mossy now and then
+                put(tx, h + 1, tz, B_LOG, false);
+                if (rnd(cx, cz, seed + 3705) < 0.3f) put(tx, h + 2, tz, B_SHELF_FUNGUS, false);
+                continue;
+            }
+            if (roll < 0.03f && h > SEA + 40 && rockColumn(*this, tx, tz).province == 0) {  // a granite tor on a hilltop
+                int lo = std::min(std::min(gyAt2(tx + 7, tz), gyAt2(tx - 7, tz)), std::min(gyAt2(tx, tz + 7), gyAt2(tx, tz - 7)));
+                int hi = std::max(std::max(gyAt2(tx + 7, tz), gyAt2(tx - 7, tz)), std::max(gyAt2(tx, tz + 7), gyAt2(tx, tz - 7)));
+                if (hi > h || h - lo < 3) continue;  // (only on a crest)
+                int n = 2 + (int)(rnd(cx, cz, seed + 3706) * 3), y = h;
+                float r = 1.6f + 1.2f * rnd(cx, cz, seed + 3707);
+                for (int k = 0; k < n; k++) {  // rounded blocks stacked, each smaller, slightly off-centre
+                    int ox = tx + (int)((rnd(cx, cz + k, seed + 3708) - 0.5f) * 2), oz = tz + (int)((rnd(cx + k, cz, seed + 3709) - 0.5f) * 2);
+                    float ry = 0.8f + 0.5f * r;
+                    int R = (int)std::ceil(r);
+                    for (int dz = -R; dz <= R; dz++)
+                        for (int dx = -R; dx <= R; dx++)
+                            for (int dy = 0; dy < (int)std::ceil(ry * 2); dy++) {
+                                float q = (dx * dx + dz * dz) / (r * r) + (dy + 0.5f - ry) * (dy + 0.5f - ry) / (ry * ry);
+                                if (q < 1 - 0.2f * rnd3(ox + dx, y + dy, oz + dz, seed + 3710)) put(ox + dx, y + 1 + dy, oz + dz, B_GRANITE, true);
+                            }
+                    y += (int)std::ceil(ry * 2) - 1;
+                    r *= 0.75f;
+                    if (r < 0.8f) break;
+                }
+                continue;
+            }
+            if (roll < 0.05f && veg > 0.25f && veg < 0.8f && vnoise(tx / 300.0f, tz / 300.0f, seed + 3711) > 0.5f) {  // puddles on flat wet ground
+                for (int dz = -2; dz <= 2; dz++)
+                    for (int dx = -2; dx <= 2; dx++) {
+                        if (dx * dx + dz * dz > 4 + (int)(rnd3(tx + dx, h, tz + dz, seed + 3712) * 2)) continue;
+                        bool flat = gyAt2(tx + dx, tz + dz) == h;
+                        for (int k = 0; k < 4 && flat; k++) { static const int O[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; flat = gyAt2(tx + dx + O[k][0], tz + dz + O[k][1]) >= h; }
+                        if (flat) { put(tx + dx, h, tz + dz, B_WATER, true); put(tx + dx, h + 1, tz + dz, B_AIR, true); }
+                    }
+            }
+        }
 }
 
 // Caves: worm tunnels where two smooth 3D noise fields both cross their middle value, and occasional rooms
