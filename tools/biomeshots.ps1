@@ -2,11 +2,11 @@
 # looking north and down 35 degrees), combined into one labelled sheet docs\shots\views\<tag>_biomes.png.
 # Spots come from tools\biome_spots.cpp (or are passed in spots.txt lines: name x z y).
 # Usage: powershell -ExecutionPolicy Bypass -File tools\biomeshots.ps1 <tag> [spots file]
-param([string]$tag = 'latest', [string]$spots = '')
+param([string]$tag = 'latest', [string]$spots = '', [switch]$reuse)  # -reuse: make the sheet from shots already taken
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 Add-Type -AssemblyName System.Drawing
-$out = 'docs\shots\views'
+$out = Join-Path (Get-Location) 'docs/shots/views'  # (full path: .NET saves relative to the process folder)
 if (-not $spots) {
     & g++ -std=c++17 -O2 -Isrc tools\biome_spots.cpp src\gen.cpp src\blocks.cpp -o build\biome_spots.exe
     $list = & build\biome_spots.exe 1 | Where-Object { $_ -notmatch 'none' } | ForEach-Object {
@@ -20,7 +20,7 @@ foreach ($line in $list) {
     $raws = @()
     foreach ($s in @(@('down', $x, $z, $y, -1.5707), @('angle', $x, ($z + 300), ($y + 150), -0.6109))) {
         $raw = "$env:TEMP\bryce_biome_$($name)_$($s[0]).bmp"  # (one file each: the loaded image keeps it locked)
-        if (Test-Path $raw) { Remove-Item $raw }
+        if (-not $reuse -and (Test-Path $raw)) { Remove-Item $raw }
         $specs += "$raw $($s[1]) $($s[2]) $($s[3]) 0 $($s[4])"
         $raws += $raw
     }
@@ -29,7 +29,7 @@ foreach ($line in $list) {
 $listFile = "$env:TEMP\bryce_biome_shots.txt"
 Set-Content -Path $listFile -Value $specs -Encoding ascii
 $t0 = [Diagnostics.Stopwatch]::StartNew()
-Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shotlist $listFile -tod 0.35 -near -frames 3000" -Wait
+if (-not $reuse) { Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shotlist $listFile -tod 0.35 -near -frames 3000" -Wait }
 Write-Host ("{0} shots in {1:N0} s" -f $specs.Count, $t0.Elapsed.TotalSeconds)
 $rows = @()
 foreach ($r in $spotRows) {
