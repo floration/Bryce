@@ -29,6 +29,8 @@ const Recipe RECIPES[] = {
     {"Oil candle", blockItem(B_CANDLE), 3, {{IT_WHALE_OIL, 1}, {IT_FIBER, 1}, {IT_SHARDS, 1}}, TOOL_NONE, "A wick in a shard of pot filled with oil: a bright, long light."},
     {"Beeswax", IT_BEESWAX, 2, {{IT_HONEYCOMB, 1}}, TOOL_NONE, "Squeeze the honey out of a comb; the wax is left."},
     {"Beeswax candle", blockItem(B_CANDLE), 2, {{IT_BEESWAX, 1}, {IT_FIBER, 1}}, TOOL_NONE, "A wick in wax: a small steady light."},
+    {"Lodestone compass", IT_COMPASS, 1, {{blockItem(B_MAGNETITE), 1}, {IT_CORDAGE, 1}}, TOOL_HAMMER, "Chip a sliver of lodestone and hang it on a cord: it turns to the north. Shows your heading on the band."},
+    {"Map", IT_MAP, 1, {{IT_PAPER, 2}, {IT_CORDAGE, 1}}, TOOL_NONE, "A sketch map, rolled and tied. Marks where you started and where you left your things."},
     {"Glow jar", blockItem(B_GLOW_JAR), 1, {{IT_GLOW_SAC, 3}, {IT_POT, 1}}, TOOL_NONE, "Glow sacs sealed in a fired pot: a cold light that never goes out."},
 };
 const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);

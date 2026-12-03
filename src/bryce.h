@@ -5,6 +5,7 @@
 #include "voxel.h"
 #include "recipes.h"
 #include "mob_models.h"
+#include "survival.h"
 #include <cstdio>
 #include <string>
 #include <unordered_map>
@@ -36,7 +37,7 @@ extern std::vector<Drop> g_drops;
 extern std::unordered_map<int64_t, std::vector<Slot>> g_store;
 extern std::unordered_map<int64_t, uint8_t> g_facing;  // model blocks: 0-3, the side that faces the player who placed it
 extern double g_time;     // seconds of world time
-extern float g_tod;       // time of day 0..1 (0.25 sunrise, 0.5 noon)
+extern float g_tod;       // the clock: time of day 0..1 (0.5 noon; sunrise and sunset move with the season: g_sunT)
 extern float g_rain;      // 0..1
 extern dv3 g_eye;         // camera position
 extern v3 g_fwd;          // camera direction
@@ -61,12 +62,32 @@ bool takeHeld(int n);
 void giveOrDrop(int item, int n, dv3 at);
 void giveOrDrop(const std::vector<Slot>& items, dv3 at);
 void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch);
-void updateInteract(float dt, bool lmb, bool rmbPressed);
+void updateInteract(float dt, bool lmb, bool rmbPressed, bool crouch = false);
 void updateDrops(float dt);
 bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz);
 extern float g_breakProg;
 extern int g_breakX, g_breakY, g_breakZ;
 void killPlayer(const char* why);
+// ---------------- needs.cpp (the survival needs in the world; rules in survival.cpp) ----------------
+extern surv::State g_surv;
+extern surv::Effects g_fx;       // this frame: slower walking/work, the view's wobble, health's cap
+extern float g_sunT;             // sun time: 0.25 sunrise, 0.5 noon, 0.75 sunset (the day's light runs on it)
+extern bool g_sunIsClock;        // shots: the sun follows the clock exactly (-tod means sun time)
+extern bool g_hasDeathPos;
+extern dv3 g_deathPos;           // where your belongings were left (the map's pin)
+extern float g_sleepFade, g_useProg;
+extern std::string g_sleepLine;
+extern int g_jumps;
+extern bool g_actSprint, g_actSwim, g_actWork;
+void hurtPlayer(float dmg, const char* why);  // any harm (Master doubles it); kills at 0
+void bitten(float dmg, bool venom, float size, bool scavenger);
+void updateNeeds(float dt, bool rmbHeld);
+void updateSun();
+bool needsUse(bool hit, int x, int y, int z, bool crouch);  // RMB: eat, drink or nap
+bool trySleep(bool forced);
+void rockDust();
+bool hostileNear(float r);
+void notice(const std::string& s);  // a line in the middle of the screen (ui.cpp)
 void newWorld(uint32_t seed, bool fixture);
 dv3 blockCentre(int x, int y, int z);
 

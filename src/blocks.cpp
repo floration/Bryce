@@ -160,7 +160,7 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Red flowers", SH_CROSS, TX_FLOWERS_R, TX_FLOWERS_R, TX_FLOWERS_R, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
     {"Blue flowers", SH_CROSS, TX_FLOWERS_B, TX_FLOWERS_B, TX_FLOWERS_B, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
     {"Heather", SH_CROSS, TX_HEATHER, TX_HEATHER, TX_HEATHER, 0.2f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
-    {"Berry bush", SH_CROSS, TX_BERRY_BUSH, TX_BERRY_BUSH, TX_BERRY_BUSH, 0.3f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Berry bush", SH_CROSS, TX_BERRY_BUSH, TX_BERRY_BUSH, TX_BERRY_BUSH, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_BERRIES, 2, false},
     {"Shrub", SH_CROSS, TX_SHRUB, TX_SHRUB, TX_SHRUB, 0.3f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
     {"Dead bush", SH_CROSS, TX_DEAD_BUSH, TX_DEAD_BUSH, TX_DEAD_BUSH, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
     {"Cactus", SH_CUBE, TX_CACTUS, TX_CACTUS, TX_CACTUS, 0.8f, TOOL_DIGGER, TOOL_NONE, B_CACTUS, 1, false},
@@ -268,7 +268,7 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Lavender", SH_CROSS, TX_LAVENDER, TX_LAVENDER, TX_LAVENDER, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
     {"Sagebrush", SH_CROSS, TX_SAGEBRUSH, TX_SAGEBRUSH, TX_SAGEBRUSH, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
     {"Creosote bush", SH_CROSS, TX_CREOSOTE, TX_CREOSOTE, TX_CREOSOTE, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
-    {"Blueberry", SH_CROSS, TX_BLUEBERRY, TX_BLUEBERRY, TX_BLUEBERRY, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
+    {"Blueberry", SH_CROSS, TX_BLUEBERRY, TX_BLUEBERRY, TX_BLUEBERRY, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_BERRIES, 2, true},
     {"Hawthorn", SH_CROSS, TX_HAWTHORN, TX_HAWTHORN, TX_HAWTHORN, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
     {"Holly", SH_CROSS, TX_HOLLY, TX_HOLLY, TX_HOLLY, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
     {"Rhododendron", SH_CROSS, TX_RHODODENDRON, TX_RHODODENDRON, TX_RHODODENDRON, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
@@ -280,9 +280,9 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Papyrus", SH_CROSS, TX_PAPYRUS, TX_PAPYRUS, TX_PAPYRUS, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
     {"Tea bush", SH_CROSS, TX_TEA_BUSH, TX_TEA_BUSH, TX_TEA_BUSH, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
     {"Bamboo", SH_CROSS, TX_BAMBOO, TX_BAMBOO, TX_BAMBOO, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
-    {"Raspberry canes", SH_CROSS, TX_RASPBERRY, TX_RASPBERRY, TX_RASPBERRY, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
+    {"Raspberry canes", SH_CROSS, TX_RASPBERRY, TX_RASPBERRY, TX_RASPBERRY, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_BERRIES, 2, true},
     {"Bramble", SH_CROSS, TX_BLACKBERRY, TX_BLACKBERRY, TX_BLACKBERRY, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
-    {"Cranberry", SH_CROSS, TX_CRANBERRY, TX_CRANBERRY, TX_CRANBERRY, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
+    {"Cranberry", SH_CROSS, TX_CRANBERRY, TX_CRANBERRY, TX_CRANBERRY, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_BERRIES, 2, true},
     {"Hibiscus", SH_CROSS, TX_HIBISCUS, TX_HIBISCUS, TX_HIBISCUS, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
     {"Oleander", SH_CROSS, TX_OLEANDER, TX_OLEANDER, TX_OLEANDER, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
     {"Aloe", SH_CROSS, TX_ALOE, TX_ALOE, TX_ALOE, 0.3f, TOOL_KNIFE, TOOL_NONE, IT_FIBER, 1, true},
@@ -528,7 +528,7 @@ static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "C
                                   "Large bone", "Scales", "Guts", "Fat", "Sinew",
                                   "White meat", "Dark meat", "Organ meat",
                                   "Horn", "Antler", "Wool", "Whale oil", "Mandible", "Stinger", "Insect wing", "Formic acid", "Grubs", "Red dye", "Shellac"};
-static const char* MAT2_NAMES[] = {"Fur pelt", "Blubber", "Turtle shell", "Fish oil"};
+static const char* MAT2_NAMES[] = {"Fur pelt", "Blubber", "Turtle shell", "Fish oil", "Berries", "Lodestone compass", "Map"};
 static_assert(IT_LAST_MATERIAL <= IT_KNIFE, "materials run into the tools");
 static_assert(sizeof(MAT_NAMES) / sizeof(*MAT_NAMES) == IT_LAST_MATERIAL - IT_STICK && sizeof(MAT2_NAMES) / sizeof(*MAT2_NAMES) == IT_LAST_MATERIAL2 - IT_MAT2, "item names");
 static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick"};
@@ -555,7 +555,7 @@ const char* itemName(int id) {
 }
 
 int stackMax(int id) {
-    if (isDocItem(id) || isToolItem(id) || id == IT_FORMER) return 1;
+    if (isDocItem(id) || isToolItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP) return 1;
     if (id == IT_POT_WET || id == IT_POT_LEATHER || id == IT_POT_DRY || id == IT_POT) return 8;
     if (id == IT_POT_WATER) return 4;
     if (id >= B_STUDY && id <= B_PINBOARD) return 4;

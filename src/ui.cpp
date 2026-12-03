@@ -1,6 +1,7 @@
 // Everything drawn flat on the screen: the HUD, the pack and crafting list, station screens and the reader.
 #include "bryce.h"
 #include "atlas_data.h"
+#include "hudfont_data.h"
 #include <algorithm>
 #include <cstring>
 
@@ -12,6 +13,13 @@ std::string g_hint;
 // ---------------- messages ----------------
 struct Msg { std::string s; bool good; float t; };
 static std::vector<Msg> g_msgs;
+static std::vector<Msg> g_notes;  // lines in the middle of the screen
+void notice(const std::string& s) {
+    if (s.empty()) return;
+    g_notes.push_back({s, true, 6});
+    if (g_notes.size() > 3) g_notes.erase(g_notes.begin());
+    logf("notice: %s\n", s.c_str());
+}
 void say(const std::string& s, bool good) {
     if (s.empty()) return;
     if (!g_msgs.empty() && g_msgs.back().s == s) { g_msgs.back().t = 6; return; }
@@ -82,6 +90,51 @@ static float wrapText(float x, float y, float w, float size, const std::string& 
     }
     return y - y0;
 }
+// ---------------- the HUD font (Fira Sans Condensed, proportional; '\x7f' is the degree sign) ----------------
+static float hudW(const std::string& s, float size) {
+    float w = 0;
+    for (unsigned char c : s) { int i = c >= 32 && c <= 127 ? c - 32 : '?' - 32; w += HUDFONT_ADV[i]; }
+    return w * size / HUDFONT_SIZE;
+}
+static void hud1(float x, float y, float size, const std::string& s, v4 c) {
+    float sc = size / HUDFONT_SIZE, gw = HUDFONT_CW * sc, gh = HUDFONT_CH * sc;
+    y -= (HUDFONT_CH - HUDFONT_SIZE) * 0.5f * sc;  // (y is the top of the text's em box)
+    for (unsigned char ch : s) {
+        int i = ch >= 32 && ch <= 127 ? ch - 32 : '?' - 32;
+        if (ch != ' ') {
+            float u0 = (i % HUDFONT_COLS) * HUDFONT_CW / (float)R.atlasW, v0 = (R.hudFontY + (i / HUDFONT_COLS) * HUDFONT_CH) / (float)R.atlasH;
+            float u1 = u0 + HUDFONT_CW / (float)R.atlasW, v1 = v0 + HUDFONT_CH / (float)R.atlasH;
+            float x0 = x - HUDFONT_PAD * sc;
+            HudVert a{x0, y, u0, v0, c.x, c.y, c.z, c.w}, b{x0 + gw, y, u1, v0, c.x, c.y, c.z, c.w}, cc{x0 + gw, y + gh, u1, v1, c.x, c.y, c.z, c.w}, d{x0, y + gh, u0, v1, c.x, c.y, c.z, c.w};
+            DL.hud.insert(DL.hud.end(), {a, b, cc, a, cc, d});
+        }
+        x += HUDFONT_ADV[i] * sc;
+    }
+}
+static void hudText(float x, float y, float size, const std::string& s, v4 c) {
+    hud1(x + size * 0.07f, y + size * 0.07f, size, s, {0, 0, 0, c.w * 0.55f});
+    hud1(x, y, size, s, c);
+}
+static void hudTextC(float cx, float y, float size, const std::string& s, v4 c) { hudText(cx - hudW(s, size) / 2, y, size, s, c); }
+// Word-wrapped HUD text; returns the height used.
+static float hudWrap(float x, float y, float w, float size, const std::string& s, v4 c) {
+    float y0 = y;
+    std::string line, word;
+    auto flushLine = [&]() { if (!line.empty()) { hudText(x, y, size, line, c); y += size * 1.3f; line.clear(); } };
+    for (size_t i = 0; i <= s.size(); i++) {
+        char ch = i < s.size() ? s[i] : ' ';
+        if (ch == ' ' || ch == '\n') {
+            std::string t = line.empty() ? word : line + " " + word;
+            if (!word.empty() && hudW(t, size) > w && !line.empty()) { flushLine(); line = word; }
+            else if (!word.empty()) line = t;
+            word.clear();
+            if (ch == '\n') flushLine();
+        } else word += ch;
+    }
+    flushLine();
+    return y - y0;
+}
+
 static bool over(float x, float y, float w, float h) { return g_mouseX >= x && g_mouseX < x + w && g_mouseY >= y && g_mouseY < y + h; }
 static bool button(float x, float y, float w, float h, const std::string& label, bool enabled = true, const char* tip = nullptr) {
     bool o = over(x, y, w, h);
@@ -133,6 +186,7 @@ static int iconOf(int item) {
     case IT_HORN: return ICON_HORN; case IT_ANTLER: return ICON_ANTLER; case IT_WOOL: return ICON_WOOL; case IT_WHALE_OIL: return ICON_WHALE_OIL;
     case IT_MANDIBLE: return ICON_MANDIBLE; case IT_STINGER: return ICON_STINGER; case IT_WING: return ICON_WING; case IT_FORMIC_ACID: return ICON_FORMIC_ACID;
     case IT_FUR_PELT: return ICON_FUR_PELT; case IT_BLUBBER: return ICON_BLUBBER; case IT_TURTLE_SHELL: return ICON_TURTLE_SHELL; case IT_FISH_OIL: return ICON_FISH_OIL;
+    case IT_BERRIES: return ICON_BERRIES; case IT_COMPASS: return ICON_COMPASS; case IT_MAP: return ICON_MAP;
     case IT_GRUB: return ICON_GRUB; case IT_RED_DYE: return ICON_RED_DYE; case IT_SHELLAC: return ICON_SHELLAC;
     case IT_WHITE_MEAT: return ICON_WHITE_MEAT; case IT_DARK_MEAT: return ICON_DARK_MEAT; case IT_ORGAN_MEAT: return ICON_ORGAN_MEAT;
     }
@@ -496,6 +550,220 @@ static void surveyPanel(float W_, float H_) {
     for (size_t i = 0; i < L.size(); i++) text(x, y + i * lh, 14 * U, L[i], C_PARCH);
 }
 
+
+// ---------------- the status band (top centre: the needs, the compass, body temperature, the clock) ----------------
+// Each need: its mark, ten notches and its number; a gold outline when it runs low. Health, food, water and
+// temperature from the start; rest, salt and diet join the first time they matter; air only while it is bad.
+static const v4 C_HEALTH{0.769f, 0.345f, 0.227f, 1}, C_FOOD{0.878f, 0.706f, 0.361f, 1}, C_WATER{0.373f, 0.659f, 0.847f, 1};
+static const v4 C_REST{0.612f, 0.525f, 0.784f, 1}, C_DIET{0.498f, 0.627f, 0.353f, 1}, C_AIRC{0.75f, 0.85f, 0.91f, 1};
+static const v4 C_GOLD{0.878f, 0.706f, 0.361f, 1}, C_BANDBG{0.118f, 0.090f, 0.071f, 0.84f}, C_COLD{0.561f, 0.765f, 0.902f, 1}, C_HOT{0.91f, 0.58f, 0.35f, 1};
+static const v4 C_CLOCK{0.659f, 0.596f, 0.471f, 1}, C_RED{0.85f, 0.28f, 0.22f, 1};
+// 7x7 marks (one string per row, X = filled)
+static const char* MARK_HEART[7] = {".XX.XX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
+static const char* MARK_FOOD[7] = {"..XXX..", ".XXXXX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX.."};
+static const char* MARK_WATER[7] = {"...X...", "..XXX..", ".XXXXX.", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
+static const char* MARK_REST[7] = {"..XXX..", ".XX....", "XX.....", "XX.....", "XX.....", ".XX....", "..XXX.."};
+static const char* MARK_SALT[7] = {"...X...", "..X.X..", ".X...X.", "X.....X", ".X...X.", "..X.X..", "...X..."};
+static const char* MARK_DIET[7] = {"..X.X..", ".XXXXX.", "XXX.XXX", ".XX.XX.", "XXX.XXX", ".XXXXX.", "..X.X.."};
+static const char* MARK_AIR[7] = {".......", ".XX..X.", "X..XX.X", ".......", ".XX..X.", "X..XX.X", "......."};
+static void mark(const char* const* m, float x, float y, float s, v4 c) {
+    float p = s / 7;
+    for (int j = 0; j < 7; j++)
+        for (int i = 0; i < 7; i++)
+            if (m[j][i] == 'X') rect(x + i * p, y + j * p, p + 0.2f, p + 0.2f, c);
+}
+static void triangle(float cx, float cy, float s, bool up, v4 c) {  // a small arrow of stacked bars
+    for (int k = 0; k < 4; k++) {
+        float w = s * (k + 1) / 4, yy = up ? cy - s / 2 + k * s / 4 : cy + s / 2 - (k + 1) * s / 4;
+        rect(cx - w / 2, yy, w, s / 4 + 0.3f, c);
+    }
+}
+static bool packHas(int item) { for (auto& s : PK.s) if (s.item == item) return true; return PK.cursor.item == item; }
+
+static float statusBand(float W_, float H_, float dt) {
+    (void)dt;
+    const surv::State& S = g_surv;
+    const float B = std::max(0.7f, H_ / 600.0f);  // the band's scale (the design is 960 x 540)
+    const float bh = 34 * B, nW = 4 * B, nH = 10 * B, nG = 1 * B, ms = 10 * B, fs = 13 * B, pad = 6 * B;
+    struct Item { int need; float v; v4 col; const char* const* mk; bool notches; bool low; bool vlow; };
+    std::vector<Item> items;
+    bool peace = S.diff == surv::PEACEFUL;
+    auto shown = [&](int n) { return (S.shown >> n) & 1; };
+    items.push_back({surv::N_HEALTH, PL.hp, C_HEALTH, MARK_HEART, true, PL.hp < 50, PL.hp < 25});
+    if (!peace) {
+        if (shown(surv::N_FOOD)) items.push_back({surv::N_FOOD, S.hunger, C_FOOD, MARK_FOOD, true, S.hunger < 50, S.hunger < 25});
+        if (shown(surv::N_WATER)) items.push_back({surv::N_WATER, S.thirst, C_WATER, MARK_WATER, true, S.thirst < 50, S.thirst < 25});
+        if (shown(surv::N_REST)) items.push_back({surv::N_REST, S.rest, C_REST, MARK_REST, true, S.rest < 50, S.rest < 25});
+        if (shown(surv::N_SALT)) items.push_back({surv::N_SALT, S.salt, C_PARCH, MARK_SALT, false, S.salt < 30 || S.salt > 85, S.salt < 10});
+        if (shown(surv::N_DIET)) { float v = surv::vitamins(S); items.push_back({surv::N_DIET, v, C_DIET, MARK_DIET, false, v < 25, v < 10}); }
+        if (shown(surv::N_AIR)) items.push_back({surv::N_AIR, S.air, C_AIRC, MARK_AIR, true, S.air < 70, S.air < 40});
+    }
+    // widths
+    auto itemW = [&](const Item& it) {
+        float w = pad + ms + 5 * B + hudW(std::to_string((int)std::round(it.v)), fs) + pad;
+        if (it.notches) w += 10 * (nW + nG) + 5 * B;
+        if (it.need < surv::NEED_N && S.newTag[it.need] > 0) w += hudW("new", fs * 0.8f) + 4 * B;
+        return w;
+    };
+    bool compass = packHas(IT_COMPASS), map = packHas(IT_MAP);
+    float stripW = (compass || map) ? 220 * B : 0;
+    char tbuf[64], cbuf[16];
+    int mins = (int)(g_tod * 24 * 60);
+    snprintf(cbuf, sizeof cbuf, "%02d:%02d", mins / 60, mins % 60);
+    float tempV = S.temp;
+    snprintf(tbuf, sizeof tbuf, "%d\x7f %s", (int)std::round(tempV), surv::tempName(tempV));
+    bool showTemp = !peace;
+    float total = 8 * B;
+    for (auto& it : items) total += itemW(it) + 6 * B;
+    if (stripW > 0) total += 13 * B + stripW;
+    total += 13 * B;
+    if (showTemp) total += hudW(tbuf, fs * 0.92f) + 8 * B + 12 * B;
+    total += hudW(cbuf, fs * 0.92f) + 8 * B + 8 * B;
+    float x = (W_ - total) / 2, y = 8 * B;
+    rect(x, y, total, bh, C_BANDBG);
+    rect(x, y + bh - 2 * B, total, 2 * B, {0.788f, 0.635f, 0.353f, 1});
+    float cx = x + 8 * B, midY = y + (bh - 2 * B) / 2;
+    for (auto& it : items) {
+        float w = itemW(it);
+        if (it.low) frame(cx, midY - 10 * B, w, 20 * B, C_GOLD, 1.0f * B);
+        float ix = cx + pad;
+        mark(it.mk, ix, midY - ms / 2, ms, it.vlow && it.need != surv::N_HEALTH ? C_RED : it.col);
+        ix += ms + 5 * B;
+        if (it.notches) {
+            float f = clampf(it.v / 10.0f, 0, 10);
+            v4 nc = it.vlow && it.need != surv::N_HEALTH ? C_RED : it.col;
+            for (int k = 0; k < 10; k++) {
+                float nx = ix + k * (nW + nG);
+                rect(nx, midY - nH / 2, nW, nH, {0, 0, 0, 0.5f});
+                float fill = clampf(f - k, 0, 1);
+                if (fill > 0) rect(nx, midY - nH / 2, nW * fill, nH, nc);
+            }
+            ix += 10 * (nW + nG) + 5 * B;
+        }
+        std::string num = std::to_string((int)std::round(it.v));
+        hudText(ix, midY - fs * 0.5f, fs, num, C_PARCH);
+        ix += hudW(num, fs) + 4 * B;
+        if (it.need < surv::NEED_N && S.newTag[it.need] > 0) hudText(ix, midY - fs * 0.45f, fs * 0.8f, "new", C_GOLD);
+        cx += w + 6 * B;
+    }
+    // the compass strip: a heading tape (with a compass) and pins (with a map)
+    if (stripW > 0) {
+        rect(cx, midY - 7 * B, 1 * B, 14 * B, {0.42f, 0.35f, 0.27f, 1});
+        cx += 7 * B;
+        float sx = cx, sh = 26 * B, sy = midY - sh / 2;
+        rect(sx, sy, stripW, sh, {0, 0, 0, 0.28f});
+        float head = PL.yaw * 180.0f / PI;  // 0 north, 90 east
+        auto relX = [&](float deg) { float r = std::remainder(deg - head, 360.0f); return std::fabs(r) <= 90 ? sx + stripW / 2 + r / 180.0f * stripW : -1.0f; };
+        if (compass) {
+            static const char* L[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+            for (int k = 0; k < 16; k++) {
+                float px = relX(k * 22.5f);
+                if (px < sx + 4 * B || px > sx + stripW - 4 * B) continue;
+                if (k % 2 == 0) {
+                    bool main = k % 4 == 0;
+                    float ls = main ? 13 * B : 10 * B;
+                    hudTextC(px, sy + 2 * B + (main ? 0 : 1.5f * B), ls, L[k / 2], k == 0 ? C_GOLD : C_PARCH);
+                } else rect(px, sy + 7 * B, 1 * B, 5 * B, {0.66f, 0.6f, 0.47f, 1});
+            }
+            rect(sx + stripW / 2 - 1 * B, sy, 2 * B, sh, C_GOLD);
+        } else hudTextC(sx + stripW / 2, sy + 2 * B, 10 * B, "no compass", C_DIM);
+        if (map) {
+            struct Pin { const char* name; dv3 p; v4 c; bool on; };
+            dv3 sp = W.gen.spawnPoint();
+            Pin pins[2] = {{"start", sp, {0.62f, 0.75f, 0.47f, 1}, true}, {"your things", g_deathPos, C_HEALTH, g_hasDeathPos}};
+            for (auto& pn : pins) {
+                if (!pn.on) continue;
+                double dx = pn.p.x - PL.pos.x, dz = pn.p.z - PL.pos.z;
+                float dist = (float)std::sqrt(dx * dx + dz * dz);
+                float brg = (float)std::atan2(dx, -dz) * 180.0f / PI;
+                float r = std::remainder(brg - head, 360.0f);
+                float px = sx + stripW / 2 + clampf(r, -88, 88) / 180.0f * stripW;
+                rect(px - 3 * B, sy + sh - 9 * B, 6 * B, 6 * B, pn.c);
+                char pb[48];
+                snprintf(pb, sizeof pb, "%s %d m", pn.name, (int)dist);
+                float lw = hudW(pb, 9 * B);
+                float lx = clampf(px + 5 * B, sx + 2 * B, sx + stripW - lw - 2 * B);
+                if (dist > 3) hudText(lx, sy + sh - 11 * B, 9 * B, pb, {0.94f, 0.63f, 0.54f, 1});
+            }
+        }
+        cx += stripW + 6 * B;
+    }
+    rect(cx, midY - 7 * B, 1 * B, 14 * B, {0.42f, 0.35f, 0.27f, 1});
+    cx += 7 * B;
+    // body temperature: the number, how it feels, and which way it is going
+    if (showTemp) {
+        v4 tc = tempV < 35 ? C_COLD : tempV > 65 ? C_HOT : C_PARCH;
+        hudText(cx + 4 * B, midY - fs * 0.46f, fs * 0.92f, tbuf, tc);
+        cx += 4 * B + hudW(tbuf, fs * 0.92f) + 4 * B;
+        float d = S.felt - S.temp;
+        if (std::fabs(d) > 1.5f) triangle(cx + 4 * B, midY, 7 * B, d > 0, tc);
+        cx += 12 * B;
+    }
+    hudText(cx + 4 * B, midY - fs * 0.46f, fs * 0.92f, cbuf, C_CLOCK);
+    // the warnings hanging under the band: sicknesses (red) and other warnings (gold)
+    float by = y + bh + 4 * B;
+    std::vector<surv::Warning> ws;
+    surv::warnings(S, ws);
+    if (g_spectator) ws.insert(ws.begin(), {"Spectator: needs paused", false});
+    if (!ws.empty()) {
+        float ww = 0;
+        for (auto& w : ws) ww += hudW(w.text, 12 * B) + 16 * B + 6 * B;
+        float wx = (W_ - ww + 6 * B) / 2;
+        for (auto& w : ws) {
+            float tw = hudW(w.text, 12 * B) + 16 * B;
+            rect(wx, by, tw, 20 * B, {0.118f, 0.090f, 0.071f, 0.82f});
+            rect(wx, by, 3 * B, 20 * B, w.bad ? C_HEALTH : C_GOLD);
+            hudText(wx + 9 * B, by + 3.5f * B, 12 * B, w.text, C_PARCH);
+            wx += tw + 6 * B;
+        }
+        by += 24 * B;
+    }
+    return by;
+}
+
+// The view's warnings: dimming edges in bad air, an exhausted blink, the black of sleep.
+static void bodyOverlays(float W_, float H_) {
+    if (g_fx.dim > 0) {
+        for (int k = 0; k < 8; k++) {
+            float a = g_fx.dim * 0.11f, e = (k + 1) * std::min(W_, H_) * 0.025f;
+            rect(0, 0, W_, e, {0, 0, 0, a}); rect(0, H_ - e, W_, e, {0, 0, 0, a});
+            rect(0, e, e, H_ - 2 * e, {0, 0, 0, a}); rect(W_ - e, e, e, H_ - 2 * e, {0, 0, 0, a});
+        }
+    }
+    if (g_fx.blink > 0) rect(0, 0, W_, H_, {0, 0, 0, std::min(1.0f, g_fx.blink)});
+    if (g_sleepFade > 0) {
+        float a = std::min(1.0f, g_sleepFade / 1.5f);
+        rect(0, 0, W_, H_, {0, 0, 0, a});
+        hudTextC(W_ / 2, H_ * 0.45f, 20 * U, g_sleepLine, A(C_PARCH, a));
+    }
+}
+
+// The body, in the pack (E): every need with its number, the diet groups and salt.
+static void bodyPanel(float x, float y, float w) {
+    const surv::State& S = g_surv;
+    hudText(x, y, 17 * U, std::string("Body  (") + surv::diffName(S.diff) + ")", C_BRASS);
+    if (S.diff == surv::PEACEFUL) { hudText(x, y + 24 * U, 14 * U, "Peaceful: only health counts.", C_DIM); return; }
+    struct Row { const char* name; float v; v4 c; const char* note; };
+    char tn[32];
+    snprintf(tn, sizeof tn, "%s", surv::tempName(S.temp));
+    Row rows[] = {
+        {"Food", S.hunger, C_FOOD, nullptr}, {"Water", S.thirst, C_WATER, nullptr}, {"Rest", S.rest, C_REST, nullptr},
+        {"Warmth", S.temp, S.temp < 35 ? C_COLD : S.temp > 65 ? C_HOT : C_PARCH, tn},
+        {"Salt", S.salt, C_PARCH, S.salt < 30 ? "low" : S.salt > 85 ? "too much" : "healthy 30-85"},
+        {"Staples", S.staple, C_DIET, "roots, grain, beans"}, {"Protein", S.protein, C_DIET, "meat, fish, eggs"}, {"Produce", S.produce, C_DIET, "fruit, greens, mushrooms"},
+    };
+    float ry = y + 26 * U, bw = w * 0.38f;
+    for (auto& r : rows) {
+        hudText(x, ry, 14 * U, r.name, C_PARCH);
+        float bx = x + 70 * U;
+        rect(bx, ry + 4 * U, bw, 8 * U, {0, 0, 0, 0.45f});
+        rect(bx, ry + 4 * U, bw * clampf(r.v / 100, 0, 1), 8 * U, r.c);
+        hudText(bx + bw + 8 * U, ry, 14 * U, std::to_string((int)std::round(r.v)), C_PARCH);
+        if (r.note) hudText(bx + bw + 40 * U, ry, 12.5f * U, r.note, C_DIM);
+        ry += 21 * U;
+    }
+}
+
 static void hud(float W_, float H_, float dt) {
     // crosshair
     float cx = W_ / 2, cy = H_ / 2;
@@ -505,7 +773,7 @@ static void hud(float W_, float H_, float dt) {
         rect(cx - 30 * U, cy + 18 * U, 60 * U, 5 * U, {0, 0, 0, 0.5f});
         rect(cx - 30 * U, cy + 18 * U, 60 * U * std::min(1.0f, g_breakProg), 5 * U, C_BRASS);
     }
-    if (!g_hint.empty() && g_screen == SCR_NONE) textC(cx, cy + 30 * U, 15 * U, g_hint, A(C_PARCH, 0.9f));
+    if (!g_hint.empty() && g_screen == SCR_NONE) hudTextC(cx, cy + 30 * U, 16 * U, g_hint, A(C_PARCH, 0.9f));
     // hotbar
     float s = 46 * U, gap = 4 * U, bw = HOTBAR * (s + gap) - gap, bx = (W_ - bw) / 2, by = H_ - s - 14 * U;
     rect(bx - 6 * U, by - 6 * U, bw + 12 * U, s + 12 * U, A(C_PANEL, 0.75f));
@@ -514,27 +782,42 @@ static void hud(float W_, float H_, float dt) {
         if (i == PL.sel) frame(bx + i * (s + gap) - 2, by - 2, s + 4, s + 4, C_BRASS, 2.5f);
     }
     int held = heldItem();
-    if (held >= 0 && g_screen == SCR_NONE) textC(W_ / 2, by - 30 * U, 16 * U, itemLabel(held), C_PARCH);
-    // health and breath
-    float hw = 180 * U;
-    rect(bx, by - 14 * U, hw, 7 * U, {0, 0, 0, 0.5f});
-    rect(bx, by - 14 * U, hw * PL.hp / 100, 7 * U, PL.hp > 30 ? C_EMBER : v4{1, 0.25f, 0.2f, 1});
+    if (held >= 0 && g_screen == SCR_NONE) hudTextC(W_ / 2, by - 32 * U, 17 * U, itemLabel(held), C_PARCH);
+    // breath under water (its own fast meter, over the hotbar)
     if (PL.air < 10) {
+        float hw = 180 * U;
         rect(bx + bw - hw, by - 14 * U, hw, 7 * U, {0, 0, 0, 0.5f});
         rect(bx + bw - hw, by - 14 * U, hw * std::max(0.0f, PL.air) / 10, 7 * U, {0.5f, 0.75f, 1, 1});
     }
-    // messages
-    float my = 14 * U;
+    // eating or drinking: a bar under the crosshair
+    if (g_useProg > 0) {
+        rect(cx - 30 * U, cy + 18 * U, 60 * U, 5 * U, {0, 0, 0, 0.5f});
+        rect(cx - 30 * U, cy + 18 * U, 60 * U * std::min(1.0f, g_useProg), 5 * U, C_MOSS);
+    }
+    float bandBottom = statusBand(W_, H_, dt);
+    // messages (top left, under the band's height)
+    float my = std::max(14 * U, bandBottom + 8 * U);
     for (auto& m : g_msgs) {
         m.t -= dt;
         float a = std::min(1.0f, m.t);
         if (a <= 0) continue;
-        my += wrapText(14 * U, my, W_ * 0.5f, 16 * U, m.s, A(m.good ? C_PARCH : C_EMBER, a)) + 4 * U;
+        my += hudWrap(14 * U, my, std::min(W_ * 0.3f, 460 * U), 17 * U, m.s, A(m.good ? C_PARCH : C_EMBER, a)) + 4 * U;
     }
     g_msgs.erase(std::remove_if(g_msgs.begin(), g_msgs.end(), [](const Msg& m) { return m.t <= 0; }), g_msgs.end());
-    // time and weather
-    int mins = (int)(g_tod * 24 * 60);
-    char tb[64];
+    // lines in the middle of the screen (a new need, ...)
+    {
+        float ny = H_ * 0.68f;
+        for (auto& n : g_notes) {
+            n.t -= dt;
+            float a = std::min(1.0f, n.t);
+            if (a <= 0) continue;
+            hudTextC(W_ / 2, ny, 18 * U, n.s, A(C_BRASS, a));
+            ny += 26 * U;
+        }
+        g_notes.erase(std::remove_if(g_notes.begin(), g_notes.end(), [](const Msg& m) { return m.t <= 0; }), g_notes.end());
+    }
+    // season, weather and frame rate (the clock is on the band)
+    char tb[96];
     extern float g_fps;
     static const char* seasonNow = "spring";
     static float seasonT = 0;
@@ -545,7 +828,7 @@ static void hud(float W_, float H_, float dt) {
         seasonNow = Gen::seasonName(W.gen.seasonAt((float)PL.pos.x, (float)PL.pos.z, h, g_yearT).season);
     }
     extern const char* weatherLabel();
-    snprintf(tb, sizeof tb, "%s  %02d:%02d%s   %d fps", seasonNow, mins / 60, mins % 60, weatherLabel(), (int)(g_fps + 0.5f));
+    snprintf(tb, sizeof tb, "%s%s   %d fps", seasonNow, weatherLabel(), (int)(g_fps + 0.5f));
     float tw = textW(tb, 15 * U);
     rect(W_ - tw - 22 * U, 9 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});  // readable over bright cloud
     text(W_ - tw - 14 * U, 14 * U, 15 * U, tb, A(C_PARCH, 0.95f));
@@ -562,7 +845,7 @@ void drawUI(float dt) {
     float W_ = (float)R.width, H_ = (float)R.height;
     U = std::max(0.7f, H_ / 720.0f);
     g_tip.clear();
-    if (g_screen == SCR_NONE || g_screen == SCR_PAUSE) hud(W_, H_, dt);
+    if (g_screen == SCR_NONE || g_screen == SCR_PAUSE) { bodyOverlays(W_, H_); hud(W_, H_, dt); }
     if (g_screen == SCR_PACK || g_screen == SCR_STATION) {
         rect(0, 0, W_, H_, {0, 0, 0, 0.35f});
         float s = 44 * U, gap = s * 0.1f, gw = 9 * s + 8 * gap;
@@ -574,6 +857,8 @@ void drawUI(float dt) {
         packGrid(x0 + 16 * U, y0 + ph - 4 * (s + gap) - 3 * gap - 16 * U, s);
         wrapText(x0 + 16 * U, y0 + 44 * U, gw, 13 * U,
                  "Click to pick up and put down, right-click for half or one, shift-click to move a stack across. Esc or E closes.", C_DIM);
+        float gridTop = y0 + ph - 4 * (s + gap) - 3 * gap - 16 * U;
+        if (gridTop - (y0 + 84 * U) > 200 * U) bodyPanel(x0 + 16 * U, y0 + 84 * U, gw);
         float px = x0 + gw + 52 * U;
         if (g_screen == SCR_PACK) recipeList(px, y0, pw, ph);
         else {
@@ -601,7 +886,7 @@ void drawUI(float dt) {
     if (g_screen == SCR_PAUSE) {
         rect(0, 0, W_, H_, {0, 0, 0, 0.5f});
         float w = 340 * U, x = (W_ - w) / 2, y = H_ * 0.3f;
-        panel(x, y, w, 430 * U);
+        panel(x, y, w, 480 * U);
         textC(W_ / 2, y + 16 * U, 24 * U, "Bryce", C_BRASS);
         extern bool g_wantResume, g_wantNew, g_wantQuit;
         if (button(x + 20 * U, y + 60 * U, w - 40 * U, 40 * U, "Resume")) g_wantResume = true;
@@ -616,8 +901,12 @@ void drawUI(float dt) {
         extern float g_volume;
         float vol = g_volume * 100;
         if (slider(x + 20 * U, y + 260 * U, w - 40 * U, 40 * U, "Sound volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
-        if (button(x + 20 * U, y + 310 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
-        if (button(x + 20 * U, y + 360 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
+        if (button(x + 20 * U, y + 310 * U, w - 40 * U, 40 * U, std::string("Difficulty: ") + surv::diffName(g_surv.diff))) {
+            g_surv.diff = (uint8_t)((g_surv.diff + 1) % surv::DIFF_N);
+            say(std::string("Difficulty: ") + surv::diffName(g_surv.diff) + (g_surv.diff == surv::PEACEFUL ? " (only health; nothing attacks)" : g_surv.diff == surv::EASY ? " (needs drain at half rate)" : g_surv.diff == surv::NORMAL ? "" : g_surv.diff == surv::EXPERT ? " (needs x1.5; neutral creatures attack)" : " (needs x2, neutral creatures attack, sickness x2, damage x2)"));
+        }
+        if (button(x + 20 * U, y + 360 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
+        if (button(x + 20 * U, y + 410 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
     }
     g_click = g_rclick = false;
     g_wheelMenu = 0;

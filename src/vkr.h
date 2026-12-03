@@ -111,7 +111,8 @@ struct Renderer {
     // public info
     uint32_t width = 0, height = 0;
     uint64_t frameNo = 0;
-    int fontCellW = 24, fontCellH = 36, fontAdvance = 16, atlasW = 512, atlasH = 256;
+    int fontCellW = 24, fontCellH = 36, fontAdvance = 16, atlasW = 1024, atlasH = 512;
+    static constexpr int hudFontY = 224;  // the HUD font's glyphs (Fira Sans Condensed, hudfont_data.h) sit below the Consolas ones
 
     bool init(HWND hwnd, HINSTANCE hi, bool validate);
     void shutdown();

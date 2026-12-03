@@ -30,7 +30,7 @@ float g_fov = 90, g_sens = 1;
 static float mdx = 0, mdy = 0;
 static int wheel = 0;
 static WINDOWPLACEMENT g_wpPrev{sizeof(WINDOWPLACEMENT)};
-static const float DAY_LEN = 1440.0f;  // a full world day is 24 real minutes (both design docs assume it)
+static const float DAY_LEN = surv::DAY_LEN;  // a full world day is 24 real minutes (sunrise and sunset move with the season: survival.cpp)
 
 static bool pressed(int k) { return keys[k] && !keysPrev[k]; }
 static void clipToWindow() {
@@ -229,7 +229,12 @@ static void frame(float dt) {
     // camera
     float eyeH = P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);
     g_eye = PL.pos + v3{0, eyeH, 0};
-    g_fwd = {std::sin(PL.yaw) * std::cos(PL.pitch), std::sin(PL.pitch), -std::cos(PL.yaw) * std::cos(PL.pitch)};
+    {   // the view: wobbling (poisoned, feverish, salt-sick) and shivering (cold) move it a little
+        float t = (float)std::fmod(g_time, 10000.0);
+        float vy = PL.yaw + g_fx.wobble * 0.05f * std::sin(t * 0.9f) + g_fx.shiver * 0.004f * std::sin(t * 37.0f);
+        float vp = clampf(PL.pitch + g_fx.wobble * 0.035f * std::sin(t * 1.3f + 1) + g_fx.shiver * 0.004f * std::sin(t * 41.0f + 2), -1.55f, 1.55f);
+        g_fwd = {std::sin(vy) * std::cos(vp), std::sin(vp), -std::cos(vy) * std::cos(vp)};
+    }
     // the render origin follows the camera in whole steps; the camera is drawn relative to it
     g_orgX = (int)std::floor(g_eye.x / ORG_STEP) * ORG_STEP;
     g_orgZ = (int)std::floor(g_eye.z / ORG_STEP) * ORG_STEP;
@@ -248,7 +253,8 @@ static void frame(float dt) {
     // the origin for shaders that need world positions (clouds: exact whole blocks; small detail: wrapped)
     U.org = {(float)g_orgX, (float)g_orgZ, (float)(((g_orgX % 4096) + 4096) % 4096), (float)(((g_orgZ % 4096) + 4096) % 4096)};
     // sun and moon
-    float ph = ((g_xray || g_caveView ? 0.0f : g_tod) - 0.25f) * 2 * PI;  // (the ore and caves views: against the night sky)  // 0 at sunrise, PI/2 at noon
+    updateSun();
+    float ph = ((g_xray || g_caveView ? 0.0f : g_sunT) - 0.25f) * 2 * PI;  // (the ore and caves views: against the night sky)  // 0 at sunrise, PI/2 at noon
     v3 sunDir = norm({std::cos(ph) * 0.85f, std::sin(ph), -0.35f});
     v3 moonDir = norm(v3{-sunDir.x, -sunDir.y, -sunDir.z * 0.5f + 0.25f});
     float night = 1.0f - smoothstepf(-0.12f, 0.12f, sunDir.y);
@@ -264,7 +270,7 @@ static void frame(float dt) {
     computeSky(U, sunDir, moonDir, night, (float)g_eye.y, g_time + 330.0);  // +330 s: a new world starts in fair weather
     extern float g_overcast;
     U.sun = V4(sunDir.y > 0 ? sunDir : moonDir, 0);
-    U.atmo = {g_tod, night, 0.45f, (float)g_time};
+    U.atmo = {g_sunT, night, 0.45f, (float)g_time};
     BlockId eyeB = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z));
     if (isWaterPlant(eyeB)) eyeB = B_WATER;
     bool under = isLiquid(eyeB);
@@ -385,7 +391,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
 
     genLiveInit(cmdLine);  // world-gen knobs (build\worldgen.ini) before the world is made
     if (g_smoke || fixture || !loadGame()) newWorld(g_smoke ? 1 : (uint32_t)GetTickCount(), fixture);
-    if (!shotPath.empty()) { if (shotTod >= 0) g_tod = shotTod; PL.pitch = shotPitch; PL.yaw = shotYaw; }
+    if (!shotPath.empty()) { if (shotTod >= 0) g_tod = shotTod; PL.pitch = shotPitch; PL.yaw = shotYaw; g_sunIsClock = true; }  // (shots: -tod is the sun's time, as before)
     if (startInCave) {
         int x = (int)std::floor(PL.pos.x), z = (int)std::floor(PL.pos.z), y = W.topSolid(x, z) - 24;
         for (int dy = 0; dy < 4; dy++)
@@ -551,7 +557,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             } else {
                 updatePlayer(dt, !menu && keys['W'], !menu && keys['S'], !menu && keys['A'], !menu && keys['D'], !menu && keys[VK_SPACE], keys[VK_SHIFT], keys['C'] || keys[VK_CONTROL]);
             }
-            updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu);
+            updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu, keys['C'] || keys[VK_CONTROL]);
+            if (!shotMode) updateNeeds(dt, mouseR && !menu);
             updateDrops(dt);
             updateStations(dt);
             if (!shotMode) codexUpdate(dt);

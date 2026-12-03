@@ -86,7 +86,10 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     PL.inWater = isLiquid(bodyLiq);
     PL.headInWater = isLiquid(W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)));
     LiquidDef LQ = liquidDef(bodyLiq);  // (each liquid drags its own way: mud, tar and quicksand hold you fast)
-    float speed = PL.inWater ? 2.6f * LQ.drag / 0.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f;
+    float speed = (PL.inWater ? 2.6f * LQ.drag / 0.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f) * g_fx.moveMul;
+    bool moving = dot(want, want) > 0;
+    g_actSprint = sprint && moving && !crouch && !PL.inWater;
+    g_actSwim = PL.inWater && (moving || jump);
     float accel = PL.onGround ? 14.0f : PL.inWater ? 6.0f : 3.5f;
     v3 hv{PL.vel.x, 0, PL.vel.z};
     v3 dv = want * speed - hv;
@@ -98,10 +101,10 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
         PL.vel.y *= std::pow(LQ.swim ? 0.2f : 0.02f, dt);
         if (jump) PL.vel.y = std::min(PL.vel.y + (LQ.swim ? 22.0f : 9.0f) * dt, LQ.swim ? 3.2f : 1.2f);
         PL.fallFrom = PL.pos.y;
-        if (LQ.heat > 0) { PL.hp -= LQ.heat * 4.0f * dt; if (PL.hp <= 0) killPlayer(bodyLiq == B_ACID ? "You dissolved." : "You were scalded."); }
+        if (LQ.heat > 0) hurtPlayer(LQ.heat * 4.0f * dt, bodyLiq == B_ACID ? "You dissolved." : "You were scalded.");
     } else {
         PL.vel.y -= 28.0f * dt;
-        if (jump && PL.onGround) PL.vel.y = 8.4f;  // clears 1.25 blocks
+        if (jump && PL.onGround) { PL.vel.y = 8.4f; g_jumps++; }  // clears 1.25 blocks
     }
     PL.vel.y = std::max(PL.vel.y, -40.0f);
     // Move one axis at a time against the blocks.
@@ -131,10 +134,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     PL.pos = p;
     if (PL.onGround) {
         float fall = PL.fallFrom - PL.pos.y;
-        if (fall > 3.5f) {
-            PL.hp -= (fall - 3.0f) * 9.0f;
-            if (PL.hp <= 0) killPlayer("You fell.");
-        }
+        if (fall > 3.5f) hurtPlayer((fall - 3.0f) * 9.0f, "You fell.");
         PL.fallFrom = PL.pos.y;
     } else if (PL.vel.y > 0 || PL.pos.y > PL.fallFrom) {
         PL.fallFrom = std::max(PL.fallFrom, (float)PL.pos.y);
@@ -142,10 +142,9 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     // Breath and recovery.
     if (PL.headInWater) {
         PL.air -= dt;
-        if (PL.air < 0) { PL.hp -= 10 * dt; if (PL.hp <= 0) killPlayer("You drowned."); }
+        if (PL.air < 0) hurtPlayer(10 * dt, "You drowned.");
     } else {
-        PL.air = std::min(10.0f, PL.air + dt * 3);
-        PL.hp = std::min(100.0f, PL.hp + dt * 0.5f);
+        PL.air = std::min(10.0f, PL.air + dt * 3);  // (health comes back by the survival rules: needs.cpp)
     }
     if (PL.pos.y < YMIN - 8) killPlayer("You fell out of the world.");
 }
@@ -201,8 +200,9 @@ static bool placeBlock(int x, int y, int z, BlockId b) {
     return true;
 }
 
-void updateInteract(float dt, bool lmb, bool rmb) {
+void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     g_useCd = std::max(0.0f, g_useCd - dt);
+    g_actWork = false;
     if (PL.hp <= 0 || g_screen != SCR_NONE) { g_breakProg = 0; return; }
     int x, y, z, nx, ny, nz;
     bool hit = aimBlock(x, y, z, nx, ny, nz);
@@ -222,11 +222,12 @@ void updateInteract(float dt, bool lmb, bool rmb) {
             double bd = hit ? std::sqrt((bc.x - g_eye.x) * (bc.x - g_eye.x) + (bc.y - g_eye.y) * (bc.y - g_eye.y) + (bc.z - g_eye.z) * (bc.z - g_eye.z)) - 0.5 : 1e9;
             if (tMob < bd) {
                 g_hint = mobName(mi);
+                if (lmb) g_actWork = true;
                 if (lmb && atkCd <= 0 && !g_spectator) {
                     int t = toolKind(heldItem());
                     float dmg = t == TOOL_AXE ? 9 : t == TOOL_HAMMER ? 8 : t == TOOL_KNIFE ? 7 : t == TOOL_DIGGER ? 5 : 3;
                     hitMob(mi, dmg, g_fwd);
-                    atkCd = 0.45f;
+                    atkCd = 0.45f / std::max(0.3f, g_fx.workMul);  // (very hungry, cramping or tired: slower swings)
                 }
                 g_breakProg = 0;
                 g_breakY = -999;
@@ -241,8 +242,9 @@ void updateInteract(float dt, bool lmb, bool rmb) {
         float hard = BLOCKS[b].hardness;
         if (hard >= 0) {
             hard += depthHardness(b, x, y, z);  // (deep rock is harder)
-            g_breakProg += dt * toolSpeed(heldItem(), b) / std::max(0.05f, hard);
-            if (g_breakProg >= 1) { codexFoundBlock(b); breakBlock(x, y, z); g_breakProg = 0; g_breakY = -999; }
+            g_actWork = true;
+            g_breakProg += dt * toolSpeed(heldItem(), b) * g_fx.workMul / std::max(0.05f, hard);
+            if (g_breakProg >= 1) { codexFoundBlock(b); if (isHostRock(b) || isRock(b)) rockDust(); breakBlock(x, y, z); g_breakProg = 0; g_breakY = -999; }
         }
     } else {
         g_breakProg = 0;
@@ -253,7 +255,8 @@ void updateInteract(float dt, bool lmb, bool rmb) {
     int held = heldItem();
     if (hit && isStation(W.get(x, y, z)) && stationUse(x, y, z)) return;
     if (held == IT_POT && potFill()) return;
-    if (held == IT_POT_WATER) { potPour(); return; }
+    if (needsUse(hit, x, y, z, crouch)) return;  // eat, drink (a pot, or a sip of water by hand), nap on the ground
+    if (held == IT_POT_WATER) { potPour(); return; }  // (crouch to pour it out)
     if (isDocItem(held)) { g_readDoc = held; g_readBoardKey = -1; g_screen = SCR_READ; return; }
     BlockId pb = itemBlock(held);
     if (pb != B_AIR && hit) {
@@ -288,13 +291,17 @@ void killPlayer(const char* why) {
     PL.hp = 0;
     say(why, false);
     deathPile(PL.pos);
+    g_deathPos = PL.pos;
+    g_hasDeathPos = true;
     g_screen = SCR_NONE;
     PL.pos = W.gen.spawnPoint();
     PL.vel = {0, 0, 0};
     PL.fallFrom = PL.pos.y;
-    PL.hp = 100;
+    surv::died(g_surv);  // needs carry over; weakened for a day (survival.cpp)
+    PL.hp = surv::maxHealth(g_surv);
     PL.air = 10;
     say("You wake on the riverbank where you started.");
+    if (g_surv.weakT > 0) say(g_surv.weak > 1 ? "You are weaker still. Rest, eat and drink well." : "You are weakened for a day: less health, and it won't come back on its own.", false);
 }
 
 void newWorld(uint32_t seed, bool fixture) {
@@ -306,12 +313,21 @@ void newWorld(uint32_t seed, bool fixture) {
     g_facing.clear();
     g_drops.clear();
     PK.clear();
+    {   // the survival needs start fresh; the difficulty stays as chosen
+        uint8_t d = g_surv.diff;
+        g_surv = surv::State{};
+        g_surv.diff = d;
+        g_hasDeathPos = false;
+    }
     PL = Player{};
     PL.pos = W.gen.spawnPoint();
     PL.fallFrom = PL.pos.y;
     PL.yaw = -PI / 2;  // facing the river (west)
     g_time = 0;
-    g_tod = 0.3f;
+    {   // the first morning: a little after sunrise, whatever the season
+        float yt = W.gen.yearAt(0);
+        g_tod = surv::sunriseClock(yt) + surv::daylightFrac(yt) * 0.15f;
+    }
     g_screen = SCR_NONE;
     int cx, cy, cz;
     W.gen.clayBank(cx, cy, cz);

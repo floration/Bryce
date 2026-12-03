@@ -3,7 +3,7 @@
 #include <cstring>
 
 static const uint32_t MAGIC = 0x52595242;  // "BRYR"
-static const uint32_t VERSION = 5;  // 2: the tall world (Y -3071..+1024, sea at 0); 3: positions in doubles (the 2M-block world); 4: 2-byte block ids; 5: the creatures around the player
+static const uint32_t VERSION = 6;  // 6: the survival needs (v78; no older saves are read)  // 2: the tall world (Y -3071..+1024, sea at 0); 3: positions in doubles (the 2M-block world); 4: 2-byte block ids; 5: the creatures around the player
 
 template <class T> static void put(FILE* f, const T& v) { fwrite(&v, sizeof(T), 1, f); }
 template <class T> static bool get(FILE* f, T& v) { return fread(&v, sizeof(T), 1, f) == 1; }
@@ -26,6 +26,8 @@ bool saveGame() {
     put(f, MAGIC); put(f, VERSION);
     put(f, W.gen.seed); put(f, g_time); put(f, g_tod); put(f, g_rain);
     put(f, PL.pos); put(f, PL.yaw); put(f, PL.pitch); put(f, PL.hp); put(f, PL.sel);
+    surv::save(f, g_surv);
+    put(f, (uint8_t)g_hasDeathPos); put(f, g_deathPos);
     for (auto& s : PK.s) put(f, s);
     put(f, PK.cursor);
     put(f, (uint32_t)g_drops.size());
@@ -51,10 +53,13 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0, seed = 0;
-    bool ok = get(f, magic) && magic == MAGIC && get(f, ver) && (ver >= 2 && ver <= VERSION) && get(f, seed);
+    bool ok = get(f, magic) && magic == MAGIC && get(f, ver) && ver == VERSION && get(f, seed);
     if (ok) {
         newWorld(seed, false);
         ok = get(f, g_time) && get(f, g_tod) && get(f, g_rain) && getPos(f, PL.pos, ver) && get(f, PL.yaw) && get(f, PL.pitch) && get(f, PL.hp) && get(f, PL.sel);
+        uint8_t hd = 0;
+        ok = ok && surv::load(f, g_surv) && get(f, hd) && get(f, g_deathPos);
+        g_hasDeathPos = hd != 0;
         for (auto& s : PK.s) ok = ok && get(f, s);
         ok = ok && get(f, PK.cursor);
         uint32_t n = 0;

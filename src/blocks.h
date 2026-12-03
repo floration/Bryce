@@ -228,7 +228,9 @@ enum Item : int {
     IT_HORN, IT_ANTLER, IT_WOOL, IT_WHALE_OIL, IT_MANDIBLE, IT_STINGER, IT_WING, IT_FORMIC_ACID, IT_GRUB, IT_RED_DYE, IT_SHELLAC,
     IT_LAST_MATERIAL,  // (= 300: the tools start here, so further materials go in the second run below)
     IT_KNIFE = 300, IT_AXE, IT_HAMMER, IT_DIGGER, IT_LAST_TOOL,
-    IT_MAT2 = 320, IT_FUR_PELT = IT_MAT2, IT_BLUBBER, IT_TURTLE_SHELL, IT_FISH_OIL, IT_LAST_MATERIAL2,
+    IT_MAT2 = 320, IT_FUR_PELT = IT_MAT2, IT_BLUBBER, IT_TURTLE_SHELL, IT_FISH_OIL,
+    IT_BERRIES, IT_COMPASS, IT_MAP,  // (v78: wild berries to eat; the compass and map fill the HUD band's middle)
+    IT_LAST_MATERIAL2,
 };
 constexpr int ID_DOC = 1000, MAX_DOCS = 999;
 constexpr int ID_BLOCK_HI = 2000;

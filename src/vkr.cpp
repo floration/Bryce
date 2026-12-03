@@ -1,6 +1,8 @@
 // Vulkan renderer: swapchain, pipelines, procedural meshes, font atlas, per-frame drawing.
 #include "vkr.h"
 #include "atlas_data.h"
+#define HUDFONT_PIXELS
+#include "hudfont_data.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdarg>
@@ -610,7 +612,7 @@ VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int ki
     return p;
 }
 
-// Render ASCII 32..127 with GDI (Consolas) into an alpha atlas and upload it.
+// Render ASCII 32..127 with GDI (Consolas) into an alpha atlas, add the HUD font below it, and upload it.
 void Renderer::createFont() {
     HDC dc = CreateCompatibleDC(nullptr);
     BITMAPINFO bi{};
@@ -644,6 +646,8 @@ void Renderer::createFont() {
         px[i * 4 + 0] = px[i * 4 + 1] = px[i * 4 + 2] = 255;
         px[i * 4 + 3] = src[i * 4 + 1];
     }
+    for (int y = 0; y < HUDFONT_H; y++)  // the HUD font (proportional: ui.cpp reads HUDFONT_ADV)
+        for (int x = 0; x < HUDFONT_W; x++) px[((hudFontY + y) * atlasW + x) * 4 + 3] = HUDFONT_ALPHA[y * HUDFONT_W + x];
     for (int y = atlasH - 4; y < atlasH; y++)
         for (int x = atlasW - 4; x < atlasW; x++) px[(y * atlasW + x) * 4 + 3] = 255;  // solid white block
     SelectObject(dc, oldF);

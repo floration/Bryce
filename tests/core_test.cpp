@@ -1,5 +1,6 @@
 // Headless tests of the rebuilt world, pack and crafting (no window, no GPU).
 #include "../src/recipes.h"
+#include "../src/survival.h"
 #include "../src/voxel.h"
 #include "../src/mob_data.h"
 #include <cstring>
@@ -285,6 +286,60 @@ static void testRareSights() {
     }
 }
 
+
+// The survival needs (survival.cpp): a normal day's cost, the sun's hours by season, difficulty, food, death.
+static void testSurvival() {
+    using namespace surv;
+    // the day: 4 minutes of sun at midwinter, 20 at midsummer; noon is clock noon; sunrise is sun time 0.25
+    CHECK(std::fabs(daylightFrac(0.0f) * 24 - 4) < 0.01f && std::fabs(daylightFrac(0.5f) * 24 - 20) < 0.01f);
+    CHECK(std::fabs(sunTime(0.5f, 0.0f) - 0.5f) < 1e-4f && std::fabs(sunTime(0.5f, 0.5f) - 0.5f) < 1e-4f);
+    CHECK(std::fabs(sunTime(sunriseClock(0.0f), 0.0f) - 0.25f) < 1e-4f && std::fabs(sunTime(sunsetClock(0.5f), 0.5f) - 0.75f) < 1e-4f);
+    // a quiet day at Normal: about 48 hunger and 96 thirst
+    State s;
+    Activity a;
+    Effects e;
+    std::vector<std::string> m, c;
+    s.thirst = 100; s.hunger = 100;
+    for (int i = 0; i < 1440 * 4 && s.thirst > 0; i++) { s.thirst = std::max(s.thirst, 50.0f); tick(s, a, 0.25f, e, m, c, 0.5f); }
+    s = State{};
+    s.staple = s.protein = s.produce = 50;  // (not "well fed", which slows hunger)
+    for (int i = 0; i < 1440 * 4; i++) { float t = s.thirst; tick(s, a, 0.25f, e, m, c, 0.5f); if (s.thirst < 5) s.thirst = t; }
+    CHECK(std::fabs((100 - s.hunger) - 48) < 1.5f);
+    CHECK(s.rest < 70 && s.rest > 60);               // about 35 a day
+    CHECK(!(s.shown & (1 << N_REST)));                 // rest joins the band only once it falls below 50
+    for (int i = 0; i < 4000; i++) { s.hunger = s.thirst = 80; tick(s, a, 0.25f, e, m, c, 0.5f); }
+    CHECK(s.shown & (1 << N_REST));
+    // Easy drains at half rate; Peaceful holds everything full
+    State easy; easy.diff = EASY; easy.staple = easy.protein = easy.produce = 50;
+    for (int i = 0; i < 240; i++) tick(easy, a, 0.25f, e, m, c, 0.5f);
+    CHECK(std::fabs((100 - easy.hunger) - 1) < 0.05f);  // a minute: 2 x 0.5
+    State calm; calm.diff = PEACEFUL; calm.hunger = 10;
+    tick(calm, a, 1, e, m, c, 0.5f);
+    CHECK(calm.hunger == 100 && calm.shown == (1 << N_HEALTH));
+    // food: raw meat can poison, too full to eat, berries feed produce
+    State f; f.hunger = 50;
+    CHECK(eat(f, IT_RAW_MEAT, m, 0.05f) && f.hunger == 65 && hasSick(f, S_FOOD_POISON));
+    State g; g.hunger = 99;
+    CHECK(!eat(g, IT_BERRIES, m, 0.9f));
+    g.hunger = 50; g.produce = 50;
+    CHECK(eat(g, IT_BERRIES, m, 0.9f) && g.produce == 60);
+    // sea water makes you thirstier
+    State w; w.thirst = 50;
+    drink(w, W_SEA, 8, m, 0.9f);
+    CHECK(w.thirst == 40 && w.salt == 95);
+    // dying: hunger comes back at least 25, short sicknesses end, weakened for a day
+    State d; d.hunger = 0; d.cause = C_HUNGER;
+    addSick(d, S_FOOD_POISON, m); addSick(d, S_FEVER, m);
+    died(d);
+    CHECK(d.hunger >= 49 && !hasSick(d, S_FOOD_POISON) && hasSick(d, S_FEVER) && d.weak == 1 && maxHealth(d) == 60);
+    died(d);
+    CHECK(d.weak == 2 && maxHealth(d) == 45);
+    // starving: a minute's grace, then 1 health every 6 seconds (never past 1 every 2 s with thirst too)
+    State h; h.hunger = 0; h.thirst = 0; h.graceFood = 100; h.graceWater = 100;
+    tick(h, a, 1, e, m, c, 0.5f);
+    CHECK(e.damage <= 0.5f + 1e-4f && e.damage > 0.3f && e.regen == 0);
+}
+
 int main() {
     for (uint32_t seed : {1u, 2u, 3u, 1234u, 98765u}) testStart(seed);
     testWorld();
@@ -294,6 +349,7 @@ int main() {
     testWorldEdge();
     testSeasonsSpawns();
     testRareSights();
+    testSurvival();
     printf("core tests: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

@@ -145,7 +145,7 @@ void ambience(float dt) {
     g_leaves += (leaves / (float)n - g_leaves) * k;
 
     Ambience A;
-    float t = g_tod;
+    float t = g_sunT;
     bool dayB = t > 0.22f && t < 0.78f;
     float dawn = std::max(0.0f, 1 - std::fabs(t - 0.27f) / 0.06f);  // the dawn chorus
     float dusk = std::max(0.0f, 1 - std::fabs(t - 0.77f) / 0.06f);
@@ -218,9 +218,8 @@ void hail(float dt) {
     hitT -= dt * h;
     if (hitT > 0) return;
     hitT = 0.8f + frand() * 0.8f;
-    PL.hp -= 1.5f + frand() * 1.5f;
     if (warnT <= 0) { say("Hail! Get under a roof or a tree.", false); warnT = 20; }
-    if (PL.hp <= 0) killPlayer("You were battered to death by hail.");
+    hurtPlayer(1.5f + frand() * 1.5f, "You were battered to death by hail.");
 }
 // Rain fills the seas and lakes back up: where the world made water (the sea, lakes, ponds, rivers) and a hole has
 // been dug or drained in it, open to the sky, rain puts the water back a block at a time, from the bottom up. Only
@@ -357,3 +356,8 @@ void drawWeather() {
     if (float h = hailNow(); h > 0.05f) field((int)(500 * h), 18, 22, 16, 0.05f, 0, {0.9f, 0.93f, 0.97f}, 0.95f, 0, 0.1f, 51);
     if (g_dust > 0.05f) field((int)(1800 * g_dust), 14, 10, 0.4f, 0.03f, 0, {0.78f, 0.64f, 0.45f}, 0.55f, 0.3f, 1.0f, 37);
 }
+
+// For the survival needs (needs.cpp): a roof over the player, how deep underground, falling snow.
+bool wxRoofed() { return g_roofed; }
+float wxDepth() { return g_depth; }
+bool wxSnowing() { return snowing(); }

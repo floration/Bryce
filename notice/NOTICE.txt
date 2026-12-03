@@ -478,3 +478,19 @@ Playtest: dig into a lake bed to see the stripes, look for a round hole in open 
 v77: dunes all through the dune sea
 - Dune fields now reach full height across the whole dune-sea biome and in drier sandy country, instead of fading out toward the biome's edges. The dune sea should read as ridges and crescents, not flat sand.
 Playtest: fly over a dune sea at sunset, when the long shadows show the ridges.
+
+v78: survival needs and the status band
+- A new status band across the top of the screen (Fira Sans Condensed): health, food, water and body temperature from the start, each with ten notches and its number, and the clock at the end. Rest, salt and diet join the band the first time they run low (with a "new" tag and a hint in the middle of the screen). Air shows only while the air is bad. A need that runs low gets a gold outline; sicknesses and warnings hang in chips just under the band.
+- Needs drain in real time on the 24-minute day: about one meal and two good drinks a day, more when sprinting, swimming, jumping, mining or fighting. Heat makes you thirsty, cold makes you hungry. Health only comes back when you are fed and watered. Empty needs hurt slowly (a minute's grace for food, 30 s for water).
+- Eat: hold right click with food in hand (raw meat, fish, grubs, honeycomb, berries, wild roots, grain, beans, squash, grapes, mushrooms, eggs and other creature food). Raw meat and fish can give food poisoning; fly agaric and glowing cave mushrooms poison you, death caps can kill. Berry bushes now drop berries. Cooking comes in the next build.
+- Drink: hold right click with an empty hand on water (a sip at a time). Lowland still water can upset your stomach, muddy water can poison, brackish and sea water make you saltier and thirstier, hot springs scald. A pot of water is now drunk with right click (crouch + right click pours it out). Look up into heavy rain with an empty hand to drink it.
+- Body temperature follows the season, time of day, wind, rain, caves, a roof or closed room, lava and a firing kiln. Wet makes you colder. Cold shivers you and slows you, heat brings heatstroke when you are thirsty.
+- Sickness: food poisoning, stomach upset, mushroom poisoning, venom (snakes, spiders, jellyfish...), infected bites turning to fever, heatstroke. Each has a timer under the band and can kill if ignored.
+- Sleep: crouch and right click the ground at your feet with an empty hand to sleep until morning (or nap 4 hours if you are tired). Not with danger near, too hungry, thirsty or cold. Rest at zero makes you collapse where you stand.
+- Day length follows the seasons: 4 minutes of sun at midwinter, 20 at midsummer, out of every 24 minutes.
+- Difficulty (pause menu): Peaceful (only health, nothing attacks), Easy (half drain), Normal, Expert (x1.5, neutral creatures attack), Master (x2, sickness chances and all damage doubled).
+- Death: needs carry over (food and water come back at least at 25), short sicknesses end, and you are weakened for a day (max health 60, no regeneration); dying again stacks it (45, then 30).
+- New recipes: Lodestone compass (magnetite + cordage, with a hammer) shows your heading in the middle of the band; a Map (2 paper + cordage) adds pins for your start and the belongings you left when you died.
+- The pack (E) shows a Body panel: every need, salt and the three diet groups.
+- Old saves are not read: this build starts a new world.
+Playtest: start a new world on Normal, play a full day, eat something raw, drink from a river and the sea, sleep on the ground at night, try a winter night, and switch difficulty in the pause menu.

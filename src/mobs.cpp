@@ -188,7 +188,7 @@ static const KindInfo& kindInfo(int kind) {
     return g_info[kind >= 0 && kind < SPECIES_N ? kind : 0];
 }
 static bool activeNow(const KindInfo& I) {
-    float t = g_tod;
+    float t = g_sunT;
     bool day = t > 0.22f && t < 0.79f, dusk = (t > 0.19f && t < 0.33f) || (t > 0.7f && t < 0.84f);
     switch (I.active) {
     case 1: return day;
@@ -283,7 +283,7 @@ static void trySpawn() {
     Gen::SpawnOption opt[6];
     float yt = W.gen.yearAt(g_time);
     // caves: the roster's underground kinds (CAVE_MOBS); the surface and its waters: the roster's species by biome
-    int n = underground ? W.gen.spawnCave(x, y, z, yt, g_tod, opt, 6) : W.gen.spawnSpecies(x, y, z, yt, g_tod, opt, 6);
+    int n = underground ? W.gen.spawnCave(x, y, z, yt, g_sunT, opt, 6) : W.gen.spawnSpecies(x, y, z, yt, g_sunT, opt, 6);
     if (!n) return;
     float tot = 0;
     for (int i = 0; i < n; i++) tot += opt[i].weight;
@@ -426,11 +426,31 @@ static void goTo(MobE& m, dv3 goal, float speed) {
 }
 
 // ---------------- behaviour ----------------
-static void hurtPlayer(float dmg, const char* who) {
-    if (g_spectator || PL.hp <= 0) return;
-    PL.hp -= dmg;
-    say(std::string("A ") + who + " attacks you!", false);
-    if (PL.hp <= 0) { static char why[96]; snprintf(why, sizeof why, "You were killed by a %s.", who); killPlayer(why); }
+// Does this creature go for the player? Peaceful: nothing does. Expert and Master: the neutral ones too.
+static bool attacksPlayer(const Body& b, const MobE& m) {
+    if (g_surv.diff == surv::PEACEFUL) return false;
+    return b.behave == BH_HOSTILE || m.angry || (b.behave == BH_NEUTRAL && g_surv.diff >= surv::EXPERT);
+}
+static void mobBites(float dmg, const Body& b, int kind) {
+    if (g_spectator || PL.hp <= 0 || g_surv.diff == surv::PEACEFUL) return;
+    say(std::string("A ") + b.name + " attacks you!", false);
+    bool venom = kind >= 0 && kind < SPECIES_N && (SPECIES[kind].flags & MF_VENOM);
+    bool scav = strstr(b.name, "hyena") || strstr(b.name, "vulture") || strstr(b.name, "rat") || strstr(b.name, "jackal");
+    bitten(dmg, venom, b.len, scav);
+    static char why[96];
+    snprintf(why, sizeof why, "You were killed by a %s.", b.name);
+    hurtPlayer(dmg, why);
+}
+// Any hostile creature (to the player, at this difficulty) awake within r blocks: no sleeping.
+bool hostileNear(float r) {
+    if (g_surv.diff == surv::PEACEFUL) return false;
+    for (auto& m : g_mobs) {
+        if (m.dead || m.asleep) continue;
+        double dx = m.p.x - PL.pos.x, dy = m.p.y - PL.pos.y, dz = m.p.z - PL.pos.z;
+        if (dx * dx + dy * dy + dz * dz > r * r) continue;
+        if (attacksPlayer(body(m.kind), m)) return true;
+    }
+    return false;
 }
 static std::unordered_map<uint32_t, int> g_byId;
 static MobE* mobById(uint32_t id) { if (!id) return nullptr; auto it = g_byId.find(id); return it == g_byId.end() || g_mobs[it->second].dead ? nullptr : &g_mobs[it->second]; }
@@ -460,7 +480,7 @@ static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP
     // 1. the player: hostile kinds hunt them (awake), the wary run, the provoked fight
     bool canSee = !g_spectator && PL.hp > 0 && std::fabs(toP.y) < 12;
     bool playerInReach = I.move == MV_SWIM ? PL.inWater : !PL.inWater || I.amphib || I.move == MV_FLY;
-    bool hunting = canSee && playerInReach && (((b.behave == BH_HOSTILE && awake) && distP < 16) || (m.angry && distP < 28));
+    bool hunting = canSee && playerInReach && g_surv.diff != surv::PEACEFUL && (((attacksPlayer(b, m) && awake) && distP < 16) || (m.angry && distP < 28));
     if (m.angry && distP >= 28) m.angry = false;
     if (hunting) {
         m.prey = 0;
@@ -775,19 +795,21 @@ void updateMobs(float dt) {
         // biting: hunters close enough hit the player, or their prey
         if (b.dmg > 0 && m.atkCd <= 0) {
             float reach = 0.9f + b.len * 0.5f;
-            if ((b.behave == BH_HOSTILE || m.angry) && !m.asleep && distP < reach && std::fabs(toP.y) < 1.8f + b.hgt) { hurtPlayer(b.dmg, b.name); m.atkCd = 1.2f; mobSound(m, I.call, 0.9f, I.callPitch * 1.1f); }
+            if (attacksPlayer(b, m) && !m.asleep && distP < reach && std::fabs(toP.y) < 1.8f + b.hgt) { mobBites(b.dmg, b, m.kind); m.atkCd = 1.2f; mobSound(m, I.call, 0.9f, I.callPitch * 1.1f); }
             else if (MobE* q = mobById(m.prey)) {
                 double dx = q->p.x - m.p.x, dz = q->p.z - m.p.z;
                 if (dx * dx + dz * dz < (reach + 0.3) * (reach + 0.3) && std::fabs(q->p.y - m.p.y) < 1.5 + b.hgt) bitePrey(m, b, *q);
             }
         }
         // stinging jellies: touching one stings, whatever its mood (box jellies worst)
-        if (m.kind >= 0 && m.kind < SPECIES_N && SPECIES[m.kind].plan == MP_JELLY && (SPECIES[m.kind].flags & MF_VENOM) && m.atkCd <= 0 && !g_spectator && PL.hp > 0
+        if (m.kind >= 0 && m.kind < SPECIES_N && SPECIES[m.kind].plan == MP_JELLY && (SPECIES[m.kind].flags & MF_VENOM) && m.atkCd <= 0 && !g_spectator && PL.hp > 0 && g_surv.diff != surv::PEACEFUL
             && distP < 0.7f + b.len * 0.5f && std::fabs(toP.y) < 1.5f + b.hgt) {
             float d = strstr(b.name, "box") ? 18.0f : strstr(b.name, "war") ? 10.0f : 3.0f;
-            PL.hp -= d;
             say(std::string("A ") + b.name + " stings you!", false);
-            if (PL.hp <= 0) { static char why[96]; snprintf(why, sizeof why, "You were stung to death by a %s.", b.name); killPlayer(why); }
+            bitten(d, true, b.len, false);
+            static char why[96];
+            snprintf(why, sizeof why, "You were stung to death by a %s.", b.name);
+            hurtPlayer(d, why);
             m.atkCd = 2.0f;
         }
         // its voice now and then (more often when alarmed or angry; night kinds at night ...)
