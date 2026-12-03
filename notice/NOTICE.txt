@@ -174,3 +174,14 @@ v54: biome details, the remaining sections (tropical, dry, volcanic, ocean, rare
 - Ocean (16): shells, ray pits and sunken rowboats in shallow seas; black and white smokers and sulfide mounds on mid-ocean ridges; nodule carpets with collector tracks; clam beds, carbonate chimneys and brine pools at cold seeps; urchin barrens and iceberg grooves in cold seas; whale skeletons on whale-fall grounds.
 - Rare (15): petrified logs and stumps; small craters with meteorite fragments; crystal prisms and geodes on crystal flats; glass sheets and fulgurites; root curtains in sinkhole forests; fossil skeletons in fossil badlands; tar pits with bones; glowing mushroom marsh carpets; fallen redwood giants in the giant tree grove.
 Playtest: savanna, tepui, cactus desert, geyser basin, mid-ocean ridge (dive), crystal flats.
+
+v55: landforms and biome fixes from the in-game screenshots
+- Bigger biome patches: each district of one kind is now about 850 blocks across (was 520), and the broad ones about 2 km (was 1.4 km), so a biome's signature look holds over a real stretch of land.
+- Mesa country and desert mesas now only appear where the land really is mesas (sheer flat-topped tables), not on ordinary desert hills.
+- Tepuis: new lone sandstone table mountains with sheer walls 110-170 high rising out of the rainforest, in their own sparse districts in the wet tropical lowlands. Only their summits are tepui biome (quartzite towers, black pools, pitcher plants, sundews, orchids).
+- Dune seas only where the land is dunes, so a dune sea is always big crescent, ridge or star dunes.
+- Rainbow hills and badlands: level coloured stripes (red, white, rust, tan, grey, purple-grey) through the rock, the same bands on every hill, showing on slopes and cliffs.
+- Floating rock slabs fixed: the undercuts on cliff faces only cut into the face now. Before, on tall walls like karst towers, the pockets met under whole ledges and left slabs hanging in the air.
+- The odd purple ground block: it came from a block table shifted by 3 places (fixed in v49), which showed some ground features with the purple mushroom cap texture. Tell me if you still see it.
+- The river by the spawn always runs clear, not muddy.
+Playtest: a mesa district, a sand sea, a tepui in the tropics (look for a huge flat-topped wall over the jungle), rainbow hills, karst towers.

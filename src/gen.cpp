@@ -646,6 +646,30 @@ static int weirdKind(const Gen& g, float x, float z) {  // 0 mesas, 1 hoodoos, 2
     float v = vnoise(x / (5000.0f * g.k.world_scale), z / (5000.0f * g.k.world_scale), g.seed + 552);
     return v < 0.38f ? 0 : v < 0.66f ? 1 : 2;
 }
+static void climateAt(const Gen& g, float x, float z, float h, float& T, float& M);
+// Mesa country in the wet tropics is tepui country (by the climate at sea level, so the land doesn't feed back).
+static bool tepuiCountry(const Gen& g, float x, float z) {
+    float T, M;
+    climateAt(g, x, z, SEA, T, M);
+    return T > 0.7f && M > 0.5f;
+}
+// Tepuis: lone sandstone table mountains with sheer walls 100+ high, rising out of the rainforest in their own
+// sparse districts of the wet tropics. The height they add here (0 off them).
+static float tepuiLand(const Gen& g, float x, float z, float* on = nullptr) {
+    if (on) *on = 0;
+    float td = smoothstepf(0.66f, 0.72f, vnoise(x / 4500.0f + 3.3f, z / 4500.0f - 8.1f, g.seed + 567));
+    if (td <= 0) return 0;
+    float m = fbm(x / 420.0f, z / 420.0f, g.seed + 568, 3);
+    if (m < 0.56f) return 0;
+    if (!tepuiCountry(g, x, z)) return 0;
+    td *= smoothstepf(0.18f, 0.06f, upliftAt(g, x, z));  // (out on the old lowland shields, not in the ranges)
+    if (td <= 0) return 0;
+    td = std::min(1.0f, td * 3);  // (full height but for a thin margin of the district)
+    if (on) *on = td * smoothstepf(0.56f, 0.6f, m);  // (the land round a tepui flattened into a forest plain)
+    // (returns the summit's height over the land round it, level bar a little rock garden, times how far on it)
+    float top = 110 + 60 * vnoise(x / 1800.0f, z / 1800.0f, g.seed + 562) + smoothstepf(0.64f, 0.7f, m) * 8 * vnoise(x / 25.0f, z / 25.0f, g.seed + 563);
+    return td * smoothstepf(0.6f, 0.61f, m) * top;
+}
 static float weirdAt(const Gen& g, float x, float z) {
     float s = g.k.weird_scale * g.k.world_scale;
     float w = smoothstepf(g.k.weird_lo, g.k.weird_lo + 0.06f, fbm(x / s + 1.7f, z / s - 3.1f, g.seed + 551, 3));
@@ -1107,6 +1131,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
     r = (r - mountAdd) * (1 - K.plains_flatten * plainsAt(g, x, z)) + mountAdd;  // plains: the hills fade to gentle swells (ranges stay)
     float w = weirdAt(g, x, z);
     if (w > 0 && u < 0.5f) r = weirdLand(g, x, z, base, r, w * (1 - 2 * u));  // (strange districts, not on the high ranges)
+    if (base > 15 && u < 0.5f) { float on, tp = tepuiLand(g, x, z, &on); if (on > 0) { float k = on * smoothstepf(15, 45, base) * (1 - 2 * u); r = lerpf(r, std::max(r * 0.12f, tp), k); } }
     float cone = coneAt(g, x, z);
     if (cone > 0) r = std::max(r * 0.4f, cone + r * 0.15f);  // a volcano's cone
     return r;
@@ -2285,7 +2310,7 @@ int Gen::biome(float x, float z, float h) const {
         float wz = z + (fbm(x / (S * 0.8f) + 5.3f, z / (S * 0.8f), seed + sd + 2, 2) - 0.5f) * S * 1.1f;
         return rnd((int)std::floor(wx / S), (int)std::floor(wz / S), seed + sd);
     };
-    const float u = district(1400.0f, 4401), v = district(520.0f, 4411);
+    const float u = district(2000.0f, 4401), v = district(850.0f, 4411);
     auto pick = [](float r, std::initializer_list<std::pair<int, float>> L) {
         float s = 0;
         for (auto& p : L) s += p.second;
@@ -2328,10 +2353,14 @@ int Gen::biome(float x, float z, float h) const {
         return done(pick(v, {{BI_ALPINE, 2.2f}, {BI_ALPINE_TUNDRA, on(T < 0.35f, 1.5f)}, {BI_SCREE_ALPINE, 0.7f}, {BI_ROCK_GLACIER, on(T < 0.25f, 0.4f)}}));
     }
     const float wd = weirdAt(*this, x, z);
+    // ---- tepui summits
+    if (h > SEA + 70 && tepuiLand(*this, x, z) > 70) return done(BI_TEPUI);
     // ---- the strange landforms' districts
     if (wd > 0.5f) {
         int wk = weirdKind(*this, x, z);
-        if (wk == 0) return done(M < 0.4f ? pick(v, {{BI_DESERT_MESAS, 1}, {BI_MESA_COUNTRY, 1.5f}, {BI_RAINBOW_HILLS, 0.3f}}) : BI_MESA_COUNTRY);
+        if (wk == 0) {
+            return done(M < 0.4f ? pick(v, {{BI_DESERT_MESAS, 1}, {BI_MESA_COUNTRY, 1.5f}, {BI_RAINBOW_HILLS, 0.5f}}) : BI_MESA_COUNTRY);
+        }
         if (wk == 1) return done(BI_HOODOO_VALLEY);
         return done(Ts > 0.72f && M > 0.5f ? BI_KARST_JUNGLE : BI_KARST_TOWERS);
     }
@@ -2339,7 +2368,7 @@ int Gen::biome(float x, float z, float h) const {
     if (hb >= 220) {
         if (f.volc > 0.62f) return done(pick(v, {{BI_VOLCANIC_HIGHLAND, 3}, {BI_ACTIVE_VOLCANO, on(f.volc > 0.8f && f.age < 0.3f, 1)}, {BI_FUMAROLE_FIELD, 0.4f}}));
         if (T < 0.62f && M >= 0.3f) {
-            if (Ts > 0.72f) return done(pick(u, {{BI_TROPICAL_HIGHLAND, 2}, {BI_BAMBOO_HIGHLAND, 1}, {BI_CLOUD_FOREST, on(M > 0.55f, 1.5f)}, {BI_TEPUI, 0.4f}, {BI_FLOATING_ROCKS, 0.12f}}));
+            if (Ts > 0.72f) return done(pick(u, {{BI_TROPICAL_HIGHLAND, 2}, {BI_BAMBOO_HIGHLAND, 1}, {BI_CLOUD_FOREST, on(M > 0.55f, 1.5f)}, {BI_FLOATING_ROCKS, 0.12f}}));
             if (T < 0.3f) return done(pick(u, {{BI_HIGHLAND, 1.5f}, {BI_COLD_MOUNTAIN_FOREST, 1.5f}, {BI_KRUMMHOLZ, on(hb > 300, 0.6f)}}));
             return done(pick(u, {{BI_HIGHLAND, 2}, {BI_TEMPERATE_HIGHLAND_FOREST, 1.4f}, {BI_OAK_PINE_HIGHLANDS, on(Ts > 0.55f, 1.2f)}, {BI_BONSAI_CLIFFS, 0.12f}, {BI_FLOATING_ROCKS, 0.08f}}));
         }
@@ -2438,8 +2467,11 @@ int Gen::biome(float x, float z, float h) const {
                              {BI_OLD_FOREST, 0.4f}, {BI_BLUEBELL_WOOD, on(!cool, 0.5f)}, {BI_COPPICE_WOOD, 0.4f}, {BI_RIPARIAN_WOODLAND, on(low, 0.8f)},
                              {BI_FERN_GULLY, on(M > 0.65f && hilly, 0.6f)}, {BI_TEMPERATE_RAINFOREST, on(M > 0.75f, 0.5f)}}));
     }
+    // sand seas: the dune sea biome only where the land really is dunes (the ergs in formAt), and dunes all through them
+    if (T >= 0.55f && M < 0.3f && vnoise(x / 5000.0f, z / 5000.0f, seed + 3351) > 0.53f && hb < SEA + 250)
+        return done(pick(v, {{BI_DUNE_SEA, 5}, {BI_WHITE_SANDS, 0.5f}, {BI_RED_DESERT, 0.5f}, {BI_OASIS, on(v > 0.95f, 8)}}));
     if (T < 0.8f) {  // warm
-        if (M < 0.3f) return done(pick(u, {{BI_DESERT, 3}, {BI_DUNE_SEA, 1}, {BI_HAMADA, 1}, {BI_REG, 0.8f}, {BI_CACTUS_DESERT, 1.2f}, {BI_JOSHUA_SCRUB, on(hilly, 1)},
+        if (M < 0.3f) return done(pick(u, {{BI_DESERT, 3}, {BI_HAMADA, 1}, {BI_REG, 0.8f}, {BI_CACTUS_DESERT, 1.2f}, {BI_JOSHUA_SCRUB, on(hilly, 1)},
                                            {BI_SALT_FLAT, on(low, 0.6f)}, {BI_PLAYA, on(low, 0.5f)}, {BI_WADI, 0.5f}, {BI_RED_DESERT, 0.6f}, {BI_RED_ROCK, on(hilly, 0.8f)},
                                            {BI_CANYONLANDS, on(hilly, 0.8f)}, {BI_DESERT_CANYONS, on(hilly, 0.5f)}, {BI_SEMI_DESERT, on(M > 0.24f, 1.2f)},
                                            {BI_OASIS, on(v > 0.93f, 6)}, {BI_BLACK_SANDS, on(f.volc > 0.3f, 1)}, {BI_FOG_DESERT, on(f.sea > 0.3f, 1)}, {BI_SKELETON_COAST, on(f.sea > 0.35f, 0.8f)}}));
@@ -2452,9 +2484,9 @@ int Gen::biome(float x, float z, float h) const {
                              {BI_CYPRESS_SWAMP, on(low && M > 0.62f, 0.4f)}}));
     }
     // tropical
-    if (M < 0.3f) return done(pick(u, {{BI_DUNE_SEA, 2}, {BI_DESERT, 2}, {BI_HAMADA, 1}, {BI_REG, 1}, {BI_YARDANG_FIELD, 0.5f}, {BI_DESERT_BADLANDS, on(hilly, 0.8f)},
+    if (M < 0.3f) return done(pick(u, {{BI_DESERT, 2}, {BI_HAMADA, 1}, {BI_REG, 1}, {BI_YARDANG_FIELD, 0.5f}, {BI_DESERT_BADLANDS, on(hilly, 0.8f)},
                                        {BI_WHITE_SANDS, 0.25f}, {BI_BLACK_SANDS, on(f.volc > 0.3f, 1.5f)}, {BI_FOG_DESERT, on(f.sea > 0.3f, 1)}, {BI_SKELETON_COAST, on(f.sea > 0.35f, 0.8f)}, {BI_SALT_LAKE, on(low, 0.6f)}, {BI_THORNBUSH, on(M > 0.24f, 1)},
-                                       {BI_SEMI_DESERT, on(M > 0.22f, 1)}, {BI_DESERT_MESAS, on(hilly, 0.5f)}, {BI_OASIS, on(v > 0.93f, 6)}}));
+                                       {BI_SEMI_DESERT, on(M > 0.22f, 1)}, {BI_OASIS, on(v > 0.93f, 6)}}));
     if (M < 0.48f) return done(pick(u, {{BI_SAVANNA, 2}, {BI_TREE_SAVANNA, 1.2f}, {BI_BAOBAB_SAVANNA, 0.8f}, {BI_TERMITE_PLAINS, 0.7f}, {BI_TROPICAL_GRASSLAND, 1},
                                         {BI_TROPICAL_DRY_FOREST, on(M > 0.4f, 1.2f)}, {BI_THORNBUSH, on(M < 0.38f, 0.8f)}}));
     return done(pick(u, {{BI_WARM_FOREST, 1.5f}, {BI_TROPICAL_RAINFOREST, on(M > 0.66f, 3)}, {BI_LOWLAND_JUNGLE, 1.5f}, {BI_MONSOON_FOREST, on(M < 0.62f, 1.5f)},
@@ -3920,6 +3952,16 @@ static SpawnSite spawnSite(const Gen& g) {
     return site;
 }
 
+// Within d of the start? (false while the start itself is being found, which reads the land but never this)
+static bool nearSpawn(const Gen& g, int x, int z, int d) {
+    static thread_local bool busy = false;
+    if (busy) return false;
+    busy = true;
+    SpawnSite s = spawnSite(g);
+    busy = false;
+    float dx = (float)(x - s.x), dz = (float)(z - s.z);
+    return dx * dx + dz * dz < (float)d * d;
+}
 v3 Gen::spawnPoint() const {
     SpawnSite s = spawnSite(*this);
     return {s.x + 0.5f, (float)surface(s.x, s.z) + 1.01f, s.z + 0.5f};
@@ -5264,7 +5306,7 @@ void Gen::column(Chunk& c) const {
                 if (under && k.liq == B_WATER) {
                     bool riv = rv.hw >= 1 && rv.d < rv.hw + 3;
                     if (wt <= SEA) k.liq = rv.hw >= 2 && rv.d < rv.hw + 30 && rv.level <= SEA + 4 ? B_BRACKISH_WATER : B_SALT_WATER;
-                    else if (riv && rv.hw >= 2.5f && wt < SEA + 60 && (M > 0.35f || rv.hw >= 5) && vnoise(wx / 1500.0f, wz / 1500.0f, seed + 3611) > 0.3f) k.liq = B_MUDDY_WATER;
+                    else if (riv && rv.hw >= 2.5f && wt < SEA + 60 && (M > 0.35f || rv.hw >= 5) && vnoise(wx / 1500.0f, wz / 1500.0f, seed + 3611) > 0.3f && !nearSpawn(*this, wx, wz, 300)) k.liq = B_MUDDY_WATER;  // (the start's river runs clear)
                     else if (biomeBase(bi) == BI_MARSH) k.liq = wt - h <= 1 && vnoise(wx / 8.0f, wz / 8.0f, seed + 3612) > 0.6f ? B_MUD_POOL : B_MUDDY_WATER;
                     else if (!riv && M < 0.22f && T > 0.5f) k.liq = B_BRINE;
                 }
@@ -7270,7 +7312,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, Blo
 // next sections down the same columns don't redo it.
 struct FillCol {
     RockColumn rc; RockBands rbs; ColFaults cfl; OreCol oc; Crater crt;
-    float crq, wtOff, vv, vTilt; int coneBase, lavaY, wthick; uint8_t wk; bool clim;
+    float crq, wtOff, vv, vTilt; int coneBase, lavaY, wthick; uint8_t wk; bool clim; uint8_t stripes;  // stripes: 1 rainbow hills, 2 banded badlands
 };
 struct FillPre { int cx, cz; uint32_t key; bool used; FillCol col[CS * CS]; };
 void Gen::fill(const Chunk& c, int s, Section& out) const {
@@ -7415,6 +7457,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 if (vv > 0.6f) lavaY = std::max(lavaY, (int)lerpf((float)lavaY, (float)(h - CAVE_DEPTH + (int)(std::max(0.0f, vv - 0.7f) / 0.3f * 110)), smoothstepf(0.6f, 0.85f, vv)) / 8 * 8);  // (rising smoothly toward the surface, no step)
                 P.lavaY = lavaY;
                 P.clim = false; P.wk = 0; P.wthick = 0;
+                { int bb = biome((float)wx, (float)wz, (float)h); P.stripes = bb == BI_RAINBOW_HILLS ? 1 : (bb == BI_DESERT_BADLANDS || bb == BI_BADLANDS) ? 2 : 0; }
             }
     }
     for (int z = 0; z < CS; z++)
@@ -7452,6 +7495,13 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             }
             bool wet = k.water >= h;
             bool cliff = h - k.lowN >= 4 && !wet;  // a steep side: undercuts and overhangs
+            // (only into the face itself: below the lowest side neighbour's ground, so a pocket always has rock behind and
+            // above it; pockets spreading under whole ledges cut slabs loose, floating, on karst towers and mesa walls)
+            int sideLow = h;
+            if (cliff) {
+                if (x == 0 || z == 0 || x == CS - 1 || z == CS - 1) cliff = false;
+                else sideLow = std::min(std::min(c.col[z * CS + x - 1].ground, c.col[z * CS + x + 1].ground), std::min(c.col[(z - 1) * CS + x].ground, c.col[(z + 1) * CS + x].ground));
+            }
             float wtOff = P.wtOff;
             bool floorWet = true;  // (the block under this one holds water up: rock or water)
             // underground lava: cave floors below this level hold lava; it lies deep in quiet country and
@@ -7526,7 +7576,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     if (ncdb) b = depositAt(*this, cdb, ncdb, wx, y, wz, depth, b);
                     bool cave = false;
                     // overhangs: on a steep side, the rock above the open ground next to it is undercut in places
-                    if (cliff && depth >= 2 && y > k.lowN && vnoise3(wx / 10.0f, y / 5.0f, wz / 10.0f, seed + 601) > 0.64f) b = B_AIR;
+                    if (cliff && depth >= 2 && y > sideLow && vnoise3(wx / 10.0f, y / 5.0f, wz / 10.0f, seed + 601) > 0.64f) b = B_AIR;
                     // caves: from 6 under the ground (14 under water) down to CAVE_DEPTH, thinning with depth
                     if (caves && depth >= (wet ? 14 : 6) && depth <= CAVE_DEPTH) {
                         float fade = std::min(1.0f, (depth - 5) / 12.0f) * std::min(1.0f, (CAVE_DEPTH - depth) / 30.0f);
@@ -7606,6 +7656,14 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         if (q < 1) b = y <= m.lava ? lavaAt(seed, wx, y, wz) : B_AIR;  // the chamber: a lava lake under a dome
                         else if (q < 1.5f && (y <= m.lava + 1 || b != B_AIR))
                             b = std::abs(y - m.lava) <= 2 || rnd3(wx, y, wz, seed + 1335) < 0.12f ? B_OBSIDIAN : B_BASALT;  // its chilled shell
+                    }
+                    // coloured bands in the rock of rainbow hills and badlands: level stripes 1-4 thick, the same on every hill
+                    if (P.stripes && h - y <= 60 && (y < h || h - k.lowN >= 2) && (isRock(b) || b == B_DIRT || b == B_SAND || b == B_GRAVEL || b == B_CLAY)) {
+                        static const BlockId RB[] = {B_RED_SANDSTONE, B_KAOLIN, B_LATERITE, B_SANDSTONE, B_SHALE, B_CLAY, B_RED_SANDSTONE, B_CALCITE, B_BAUXITE, B_SANDSTONE, B_SLATE, B_LATERITE};
+                        static const BlockId BB[] = {B_RED_SANDSTONE, B_CLAY, B_SANDSTONE, B_RED_SANDSTONE, B_SHALE, B_KAOLIN, B_CLAY, B_SANDSTONE};
+                        int yy = y + (int)((vnoise(wx / 300.0f, wz / 300.0f, seed + 3591) - 0.5f) * 6);  // (a gentle dip)
+                        int band = (int)std::floor(yy / 2.5f), i = (int)(ghash3(band, 17, 3, seed + 3592) % 997);
+                        b = P.stripes == 1 ? RB[i % 12] : BB[i % 8];
                     }
                     if (mark && b == markedB) { mk[(ly * CS + z) * CS + x] = mark; anyMark = true; }
                     floorWet = b != B_AIR;

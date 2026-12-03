@@ -1158,7 +1158,7 @@ inline const DetailRow DETAIL_ROWS[] = {
     R(BI_VOLCANIC_JUNGLE, DK_SCATTER, DW_DRY, 0.10f, B_PUMICE, 0, 3, 3),
     R(BI_VOLCANIC_JUNGLE, DK_SCATTER, DW_DRY, 0.10f, B_ORCHID, 0, 2, 3),
     R(BI_VOLCANIC_JUNGLE, DK_STONE, DW_DRY, 0.01f, B_OBSIDIAN, 0, 1, 0),
-    R(BI_TEPUI, DK_SPIRE, DW_DRY, 0.30f, B_QUARTZITE, 0, 3, 10),                      // rock towers and labyrinths
+    R(BI_TEPUI, DK_SPIRE, DW_DRY, 0.06f, B_QUARTZITE, 0, 3, 10),                      // rock towers and labyrinths
     R(BI_TEPUI, DK_TABLE, DW_DRY, 0.10f, B_QUARTZITE, B_SANDSTONE, 4, 0),             // mushroom rocks
     R(BI_TEPUI, DK_HOLES, DW_DRY, 0.10f, B_PEAT, B_MUDDY_WATER, 2, 2),                // black pools
     R(BI_TEPUI, DK_PATCH, DW_DRY, 0.30f, B_QUARTZITE, 0, 4, 0),                       // bare rock
