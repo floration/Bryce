@@ -3177,7 +3177,36 @@ static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int 
     if (kind == 0) { rx *= 1.8f; rz *= 1.6f; rx = std::min(rx, room); rz = std::min(rz, room); }  // (coal: flat lenses)
     float dx = (x + 0.5f - ox) / rx, dy = (y + 0.5f - oy) / ry, dz = (z + 0.5f - oz) / rz;
     float rag = tier == 0 ? (rnd3(x, y, z, g.seed + 1903) - 0.5f) * 0.6f : (vnoise3(x / 4.0f, y / 4.0f, z / 4.0f, g.seed + 1905) - 0.5f) * 0.9f;
-    return dx * dx + dy * dy + dz * dz + rag < 1.0f ? ore : host;
+    float q = dx * dx + dy * dy + dz * dz + rag;
+    if (q >= 1.0f) return host;
+    // the style of the ore varies by district (each kind its own map): massive lenses; disseminated grains through
+    // the body; a single steep vein through it; or a stockwork, a net of veinlets
+    float sv = vnoise(x / 2600.0f + kind * 3.7f, z / 2600.0f - kind * 1.9f, g.seed + 1911);
+    int style = kind == 0 ? 0 : sv < 0.3f ? 1 : sv < 0.62f ? 0 : sv < 0.82f ? 2 : 3;
+    float r3 = rnd3(x, y, z, g.seed + 1913);
+    if (style == 1 && r3 > 0.75f - 0.55f * q) return host;
+    if (style == 2) {
+        float nx = (int)((h >> 3) & 7) - 3.5f, nz = (int)((h >> 6) & 7) - 3.5f, ny = 1.2f;  // (a steep plane, its own strike)
+        float nl = std::sqrt(nx * nx + ny * ny + nz * nz);
+        float pd = ((x + 0.5f - ox) * nx + (y + 0.5f - oy) * ny * 0.3f + (z + 0.5f - oz) * nz) / nl;
+        if (std::fabs(pd) > 0.7f + 1.3f * (1 - q) * (tier + 1) * 0.5f) return host;
+    }
+    if (style == 3) {
+        float v1 = std::fabs(vnoise3(x / 5.0f, y / 4.0f, z / 5.0f, g.seed + 1915) - 0.5f), v2 = std::fabs(vnoise3(z / 5.0f + 2.2f, x / 4.0f, y / 5.0f, g.seed + 1916) - 0.5f);
+        float w = 0.05f + 0.07f * (1 - q);
+        if (v1 > w && v2 > w) return host;
+    }
+    // zoning: a rich core and a different rim, and the minerals that come along with each ore
+    bool core = q < 0.3f;
+    switch (kind) {
+    case 1: case 5: if (ore == B_IRON_ORE && core && ((h >> 25) & 1)) return B_MAGNETITE; if (ore == B_MAGNETITE && !core && r3 < 0.3f) return B_IRON_ORE; break;
+    case 2: if (ore == B_COPPER_ORE && !core && r3 < 0.12f) return depth > 400 ? B_PENTLANDITE : B_NATIVE_COPPER;
+            if (core && depth > 250 && r3 < 0.05f) return B_GOLD_ORE; break;  // (deep copper bodies carry a little gold)
+    case 3: if (!core && r3 < 0.25f) return B_QUARTZ; if (core && depth > 300 && r3 < 0.08f) return B_WOLFRAMITE; break;
+    case 4: if (core) return r3 < 0.04f ? B_SILVER_ORE : B_GALENA; if (r3 < 0.7f) return B_SPHALERITE; if (r3 < 0.78f) return B_FLUORITE; break;
+    default: break;
+    }
+    return ore;
 }
 // (could any pod reach this section? conservative: any cell that might hold one)
 static bool podsIn(const Gen& g, int x0, int y0, int z0, int minG, int maxG) {
@@ -4411,10 +4440,14 @@ void Gen::column(Chunk& c) const {
             {
                 // tin placer: dark heavy tin-bearing gravel caught in streaks in the beds and bars of streams
                 // draining a tin district (granite country)
+                // (any granite country sheds some: tin weathers out of its veins and pegmatites and the streams sort it)
                 OreDist od = oreDist(*this, (float)wx, (float)wz);
-                if (od.tin > 0.2f && d < hw + 3 && hw >= 0.6f && (under || k.top == B_GRAVEL || k.top == B_SAND)) {
+                float tf = std::max(od.tin, d < hw + 8 || formKindAt(*this, wx, wz) == FK_FAN ? 0.7f * smoothstepf(0.46f, 0.38f, rockColumn(*this, wx, wz).p) : 0.0f);
+                bool bed = d < hw + 3 && hw >= 0.6f && (under || k.top == B_GRAVEL || k.top == B_SAND);
+                bool fan = formKindAt(*this, wx, wz) == FK_FAN && k.top == B_GRAVEL;
+                if (tf > 0.15f && (bed || fan)) {
                     float st = vnoise(wx / 4.0f, wz / 9.0f, seed + 1891) * 0.6f + vnoise(wx / 50.0f, wz / 50.0f, seed + 1893) * 0.4f;
-                    if (st > 0.72f - 0.12f * od.tin) { k.top = B_TIN_GRAVEL; k.sub = B_TIN_GRAVEL; k.soil = std::max<int>(k.soil, 2 + (int)(st * 3)); k.cover = B_AIR; }
+                    if (st > (fan ? 0.7f : 0.62f) - 0.14f * tf) { k.top = B_TIN_GRAVEL; k.sub = B_TIN_GRAVEL; k.soil = std::max<int>(k.soil, 2 + (int)(st * 3)); k.cover = B_AIR; }
                 }
                 // bog iron: nodular iron-rich patches in the soil of marsh margins, bogs and seeps
                 bool boggy = k.top == B_PEAT || k.top == B_MUD || seepKind[z][x] == 3 || seepKind[z][x] == 4 || bi == BI_MARSH;
@@ -5578,7 +5611,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
         SaltDome d = saltDomeCell(*this, i, j);
         if (!d.on || nsdm >= 2) continue;
         float m = d.R * 1.6f + 12;
-        if (d.x + m < x0 || d.x - m > x0 + CS || d.z + m < z0 || d.z - m > z0 + CS || y0 > d.top + 14) continue;
+        if (d.x + m * 1.6f < x0 || d.x - m * 1.6f > x0 + CS || d.z + m * 1.6f < z0 || d.z - m * 1.6f > z0 + CS || y0 > d.top + 14 || y1 < d.top - 1400) continue;
         sdm[nsdm++] = d;
     }
     const CrystalCave* xcv = nullptr;
@@ -5684,8 +5717,8 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         if (cfl.n && depth > 8) if (uint8_t ob = ophioliteAt(cfl, y, wx, wz, seed + 3581)) b = ob;
                         for (int i = 0; i < nsdm; i++) {  // a salt dome: rock salt, its cap rock, oil on its flanks
                             const SaltDome& d = sdm[i];
-                            if (y > d.top + 12) continue;
-                            float rr = d.R * (1 + std::max(0.0f, d.top - y) * 0.0008f) * (0.9f + 0.2f * vnoise3(wx / 20.0f, y / 30.0f, wz / 20.0f, seed + 3582));
+                            if (y > d.top + 12 || y < d.top - 1400) continue;  // (rooted in the mother salt bed 1400 down)
+                            float rr = d.R * (1 + std::max(0.0f, d.top - y) * 0.0008f) * (y < d.top - 1150 ? 1.6f : 1.0f) * (0.9f + 0.2f * vnoise3(wx / 20.0f, y / 30.0f, wz / 20.0f, seed + 3582));
                             float dd = std::hypot(wx + 0.5f - d.x, wz + 0.5f - d.z);
                             if (dd < rr) {
                                 if (y > d.top) { float c = rnd3(wx, y, wz, seed + 3583); b = c < 0.55f ? B_GYPSUM : c < 0.85f ? B_CALCITE : B_SULFUR; }

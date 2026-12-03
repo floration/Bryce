@@ -14,3 +14,9 @@ Late-game ores (gold, nickel, tungsten, tin, rare earths, uranium, fluorite, pho
 15 new blocks (in the J field guide). New query: Gen::landmark(x, z) gives each region's standout feature and its name.
 
 Playtest: fly over cold lowland (drumlins, eskers, kettles), a desert (dunes, arches, slot canyons) and a volcanic island (cones, causeways). Dig deep for the late-game ores.
+
+v41b: ores
+- Common ores come in district styles: massive lenses, scattered grains, single veins, or vein nets. Bodies are zoned: iron with magnetite cores, lead-zinc with galena cores carrying a little silver and sphalerite and fluorite rims, copper with native copper rims (nickel deep, a little gold deep), tin with quartz and deep tungsten.
+- Tin gravel is now common in stream beds, bars and alluvial fans in granite country: follow a stream through granite hills for early tin.
+- Salt domes are rooted 1,400 blocks down instead of reaching the floor.
+Playtest: pan the streams in granite hills; dig into a few ore bodies to see the zoning.
