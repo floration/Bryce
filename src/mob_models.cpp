@@ -333,9 +333,33 @@ Quad quadSpec(const char* n, uint8_t mp, float L, float H) {
         if (has("proboscis")) { q.noseUp = -1; q.snoutCol = 3; q.bodyW = 1.3f; }
         if (has("golden")) q.snoutCol = 4;
         if (has("sloth")) { q.tail = T_NONE; q.extra |= X_CLAWS; q.leg = 0.55f; q.body = 0.3f; q.slope = 0.05f; q.head = 0.13f; q.snout = 0.3f; q.ears = E_NONE; q.mark |= M_MASK; q.snoutCol = 4; q.legW = 0.7f; }
+        // the apes: no tail, long arms (a steep back), a heavy brow; the gorilla huge-chested with a crest
+        if (has("gorilla")) { q.tail = T_NONE; q.leg = 0.55f; q.body = 0.42f; q.bodyW = 1.5f; q.slope = 0.32f; q.head = 0.16f; q.snout = 0.2f; q.snoutCol = 2; q.legW = 1.6f; q.ears = E_NONE; q.extra |= X_HUMP; }
+        if (has("chimp")) { q.tail = T_NONE; q.leg = 0.55f; q.body = 0.36f; q.slope = 0.25f; q.head = 0.2f; q.snout = 0.35f; q.snoutCol = 3; q.ears = E_FLAP; q.earS = 0.7f; }
+        if (has("orangutan")) { q.tail = T_NONE; q.leg = 0.62f; q.body = 0.38f; q.bodyW = 1.3f; q.slope = 0.2f; q.head = 0.17f; q.snout = 0.25f; q.snoutCol = 2; q.legW = 0.8f; q.extra |= X_SHAGGY; q.ears = E_NONE; }
+        if (has("lemur")) { q.tail = T_RING; q.tailL = 1.3f; q.snout = 0.7f; q.snoutW = 0.5f; q.snoutCol = 2; q.mark |= M_MASK; q.ears = E_POINT; q.earS = 0.8f; q.slope = 0; }
+        if (has("baboon")) { q.leg = 0.48f; q.slope = 0.05f; q.snout = 1.0f; q.snoutW = 0.6f; q.snoutCol = 3; q.tail = T_CURLUP; q.tailL = 0.5f; q.extra |= X_MANE | X_FANGS; q.ears = E_NONE; }
         return q;
     }
     if (mp == MP_HOP) { q.pose = 3; q.ears = E_TALL; q.earS = 1.2f; q.tail = T_HEAVY; q.tailL = 0.6f; q.head = 0.11f; q.snout = 0.7f; return q; }
+    // v70 kinds
+    if (has("koala")) { q.pose = 2; q.head = 0.3f; q.snout = 0.2f; q.snoutW = 0.7f; q.ears = E_ROUND; q.earS = 1.9f; q.tail = T_NONE; q.snoutCol = 2; q.extra |= X_SHAGGY | X_CLAWS; q.bodyW = 1.1f; return q; }
+    if (has("platypus")) { q.leg = 0.15f; q.body = 0.75f; q.bodyW = 1.3f; q.neckL = 0; q.head = 0.22f; q.snout = 1.2f; q.snoutW = 1.1f; q.ears = E_NONE; q.tail = T_PADDLE; q.tailL = 0.4f; q.snoutCol = 2; return q; }
+    if (has("wombat")) { q.leg = 0.22f; q.body = 0.7f; q.bodyW = 1.4f; q.neckL = 0; q.head = 0.3f; q.snout = 0.35f; q.snoutW = 0.9f; q.ears = E_ROUND; q.earS = 0.7f; q.tail = T_NONE; q.snoutCol = 2; q.extra |= X_DIGPAWS; return q; }
+    if (has("echidna")) { q.leg = 0.18f; q.body = 0.75f; q.bodyW = 1.4f; q.neckL = 0; q.head = 0.2f; q.snout = 1.6f; q.snoutW = 0.3f; q.ears = E_NONE; q.tail = T_NONE; q.extra |= X_SPINES | X_DIGPAWS; q.snoutCol = 2; return q; }
+    if (has("hippo")) { q.leg = 0.24f; q.body = 0.62f; q.bodyW = 1.5f; q.neckL = 0.02f; q.head = 0.24f; q.snout = 1.0f; q.snoutW = 1.15f; q.ears = E_ROUND; q.earS = 0.4f; q.tail = T_STUB; q.legW = 1.7f; q.snoutCol = 3; q.extra |= X_TUSKS; return q; }
+    if (has("okapi")) { q.leg = 0.52f; q.body = 0.3f; q.slope = 0.12f; q.neckL = 0.3f; q.neckA = 0.8f; q.head = 0.1f; q.snout = 1.0f; q.horns = H_OSSICONE; q.ears = E_TALL; q.earS = 1.4f; q.tail = T_TUFT; q.tailL = 0.35f; q.mark |= M_ZEBRA | M_DARKLEGS; q.snoutCol = 1; return q; }
+    if (has("pangolin")) { q.leg = 0.2f; q.body = 0.6f; q.bodyW = 1.1f; q.slope = -0.1f; q.neckL = 0.03f; q.head = 0.14f; q.snout = 1.0f; q.snoutW = 0.4f; q.ears = E_NONE; q.tail = T_HEAVY; q.tailL = 0.8f; q.extra |= X_BANDS | X_CLAWS; q.snoutCol = 3; return q; }
+    if (has("anteater")) { q.leg = 0.4f; q.body = 0.42f; q.neckL = 0.05f; q.neckA = -0.2f; q.head = 0.1f; q.snout = 3.5f; q.snoutW = 0.3f; q.ears = E_ROUND; q.earS = 0.5f; q.tail = T_BUSHY; q.tailL = 0.6f; q.mark |= M_SIDESTRIPE; q.extra |= X_CLAWS | X_SHAGGY; q.snoutCol = 2; return q; }
+    if (has("mongoose") || has("weasel")) { q.leg = 0.2f; q.body = 0.65f; q.bodyL = 1.1f; q.bodyW = 0.7f; q.neckL = 0.15f; q.neckA = 0.5f; q.head = 0.18f; q.snout = 0.5f; q.snoutW = 0.5f; q.ears = E_ROUND; q.earS = 0.6f; q.tail = has("weasel") ? T_THIN : T_BUSHY; q.tailL = has("weasel") ? 0.45f : 0.75f; q.snoutCol = 1; if (has("weasel")) q.mark |= M_THROAT; return q; }
+    if (has("prairie dog") || has("marmot")) { q.pose = 1; q.head = 0.22f; q.snout = 0.35f; q.ears = E_ROUND; q.earS = 0.4f; q.tail = has("marmot") ? T_BUSHY : T_STUB; q.tailL = 0.3f; q.bodyW = 1.25f; q.snoutCol = has("marmot") ? 2 : 1; return q; }
+    if (has("mouse") || has("vole")) { q.leg = 0.2f; q.body = 0.6f; q.neckL = 0; q.head = 0.3f; q.snout = has("vole") ? 0.35f : 0.7f; q.snoutW = 0.5f; q.ears = E_ROUND; q.earS = has("vole") ? 0.5f : 1.6f; q.tail = T_THIN; q.tailL = has("vole") ? 0.3f : 1.0f; q.snoutCol = 3; return q; }
+    if (has("dingo")) { q.leg = 0.5f; q.body = 0.33f; q.neckL = 0.14f; q.neckA = 0.6f; q.head = 0.14f; q.snout = 0.9f; q.snoutW = 0.5f; q.ears = E_TALL; q.tail = T_BUSHY; q.tailL = 0.4f; q.snoutCol = 1; q.mark |= M_THROAT | M_DARKLEGS; return q; }
+    if (has("wild dog")) { q.leg = 0.55f; q.body = 0.3f; q.neckL = 0.14f; q.neckA = 0.6f; q.head = 0.14f; q.snout = 0.7f; q.snoutW = 0.55f; q.ears = E_ROUND; q.earS = 2.0f; q.tail = T_BUSHY; q.tailL = 0.4f; q.snoutCol = 2; q.mark |= M_SPOTS | M_MASK; return q; }
+    if (has("pig")) { q.leg = 0.3f; q.body = 0.55f; q.bodyW = 1.25f; q.neckL = 0.02f; q.head = 0.18f; q.snout = 0.6f; q.snoutW = 0.7f; q.ears = E_FLAP; q.earS = 0.7f; q.tail = T_CURLUP; q.tailL = 0.15f; q.snoutCol = 3; return q; }
+    if (has("yak")) { q.leg = 0.33f; q.body = 0.5f; q.slope = 0.18f; q.neckL = 0.02f; q.neckA = -0.3f; q.head = 0.17f; q.snout = 0.5f; q.snoutW = 0.8f; q.horns = H_COW; q.tail = T_HORSE; q.tailL = 0.45f; q.extra |= X_SHAGGY | X_HUMP; q.ears = E_SIDE; q.snoutCol = 1; q.mark |= M_BLAZE; return q; }
+    if (has("water buffalo")) { q.leg = 0.38f; q.body = 0.45f; q.bodyW = 1.15f; q.neckL = 0.05f; q.neckA = 0.1f; q.head = 0.15f; q.snout = 0.6f; q.snoutW = 0.8f; q.horns = H_BACK; q.tail = T_TUFT; q.tailL = 0.4f; q.ears = E_SIDE; q.snoutCol = 2; return q; }
+    if (has("donkey")) { q.leg = 0.5f; q.body = 0.36f; q.neckL = 0.3f; q.neckA = 0.85f; q.neckW = 0.55f; q.head = 0.14f; q.snout = 1.3f; q.snoutW = 0.75f; q.tail = T_TUFT; q.tailL = 0.4f; q.extra |= X_MANE; q.ears = E_LONG; q.earS = 1.2f; q.snoutCol = 1; q.mark |= M_SADDLE; return q; }
     if (has("moose")) { q.leg = 0.55f; q.body = 0.32f; q.slope = 0.08f; q.neckL = 0.12f; q.neckA = 0.4f; q.head = 0.12f; q.snout = 1.3f; q.snoutW = 0.7f; q.snoutCol = 1; q.horns = H_PALM; q.tail = T_STUB; q.extra |= X_BEARD | X_HUMP; return q; }
     if (has("deer") || has("elk") || has("muntjac") || has("reindeer")) {
         q.leg = 0.56f; q.body = 0.28f; q.neckL = 0.3f; q.neckA = 0.95f; q.neckW = 0.45f; q.head = 0.13f; q.snout = 0.85f; q.snoutW = 0.55f; q.tail = T_STUB; q.ears = E_TALL; q.earS = 0.9f; q.snoutCol = 1;
@@ -728,7 +752,8 @@ void buildTallBird(Kit& k, const MobLook& b, const MobPose& m) {
     auto has = [&](const char* w) { return hasw(n, w); };
     const float L = b.len, H = b.hgt, sw = std::sin(m.anim) * 0.5f;
     v3 c1 = b.c1, c2 = b.c2;
-    const bool ostrich = has("ostrich"), flamingo = has("flamingo"), stork = has("stork"), heron = !ostrich && !flamingo && !stork;
+    const bool emu = has("emu"), cass = has("cassowar"), crane = has("crane"), pelican = has("pelican");
+    const bool ostrich = has("ostrich") || emu || cass, flamingo = has("flamingo"), stork = has("stork"), heron = !ostrich && !flamingo && !stork;
     float legH = H * (ostrich ? 0.48f : flamingo ? 0.55f : 0.45f), bodyH = H * (ostrich ? 0.2f : 0.13f), bodyW = std::max(0.07f, H * (ostrich ? 0.16f : 0.09f)), bodyL = L * (ostrich ? 0.32f : 0.3f);
     float by = legH + bodyH * 0.5f;
     v3 legC = ostrich ? v3{0.78f, 0.62f, 0.58f} : flamingo ? mixc(c1, WHITE, 0.1f) : stork ? v3{0.85f, 0.2f, 0.15f} : v3{0.55f, 0.5f, 0.3f};
@@ -738,7 +763,10 @@ void buildTallBird(Kit& k, const MobLook& b, const MobPose& m) {
     if (stork) k.pair(bodyW * 1.02f, by + bodyH * 0.05f, -bodyL * 0.35f, 0.02f, bodyH * 0.42f, bodyL * 0.6f, BLACK, -0.15f, false);  // black flight feathers
     else if (heron) k.pair(bodyW * 1.02f, by + bodyH * 0.05f, -bodyL * 0.1f, 0.02f, bodyH * 0.42f, bodyL * 0.8f, mixc(c1, BLACK, 0.35f), -0.15f, false);
     else if (flamingo) k.pair(bodyW * 1.02f, by + bodyH * 0.1f, -bodyL * 0.4f, 0.02f, bodyH * 0.3f, bodyL * 0.45f, BLACK, -0.15f, false);
-    if (ostrich) {  // white wing plumes and a white tail bustle
+    if (emu || cass) {  // shaggy hair-like plumage hanging off the back, no white plumes
+        k.box(0, by + bodyH * 0.1f, -bodyL * 0.1f, bodyW * 1.08f, bodyH * 0.55f, bodyL * 0.95f, c1 * 0.85f, -0.25f);
+        k.box(0, by - bodyH * 0.25f, -bodyL * 0.7f, bodyW * 0.9f, bodyH * 0.45f, bodyL * 0.3f, c1 * 0.75f, -0.6f);
+    } else if (ostrich) {  // white wing plumes and a white tail bustle
         k.pair(bodyW * 1.02f, by, -bodyL * 0.25f, 0.03f, bodyH * 0.35f, bodyL * 0.5f, WHITE, -0.2f, false);
         k.box(0, by + bodyH * 0.35f, -bodyL * 1.05f, bodyW * 0.6f, bodyH * 0.35f, bodyL * 0.2f, WHITE, 0.5f);
     } else k.box(0, by - bodyH * 0.05f, -bodyL * 1.1f, bodyW * 0.5f, 0.02f, bodyL * 0.2f, stork || flamingo ? BLACK : c1 * 0.8f, -0.2f, false);
@@ -760,7 +788,7 @@ void buildTallBird(Kit& k, const MobLook& b, const MobPose& m) {
     // neck and head
     float nz = bodyL * 0.85f, ny = by + bodyH * 0.2f, hs = std::max(0.04f, H * (ostrich ? 0.05f : 0.04f)), hy, hz;
     float nw = std::max(0.025f, H * (ostrich ? 0.035f : 0.028f));
-    v3 neckC = ostrich ? v3{0.8f, 0.68f, 0.62f} : heron ? mixc(c1, WHITE, 0.6f) : c1;
+    v3 neckC = cass ? c2 : emu ? mixc(c1, v3{0.3f, 0.35f, 0.5f}, 0.4f) : ostrich ? v3{0.8f, 0.68f, 0.62f} : crane ? BLACK : heron && !pelican ? mixc(c1, WHITE, 0.6f) : c1;
     if (ostrich) { hy = H * 0.95f; hz = nz + L * 0.12f; k.chain(0, {{ny, nz}, {hy - hs, hz - hs * 0.5f}}, nw * 1.3f, nw, neckC); }
     else if (stork) { hy = H * 0.9f; hz = nz + L * 0.15f; k.chain(0, {{ny, nz}, {(ny + hy) * 0.5f, nz + L * 0.1f}, {hy - hs * 0.5f, hz - hs * 0.3f}}, nw * 1.3f, nw, neckC); }
     else if (flamingo) { hy = H * 0.92f; hz = nz + L * 0.2f; k.chain(0, {{ny, nz}, {ny + (hy - ny) * 0.4f, nz + L * 0.3f}, {ny + (hy - ny) * 0.75f, nz - L * 0.02f}, {hy - hs * 0.5f, hz - hs}}, nw, nw * 0.9f, neckC); }
@@ -770,7 +798,20 @@ void buildTallBird(Kit& k, const MobLook& b, const MobPose& m) {
     if (ostrich) k.box(0, hy - hs * 0.2f, hz + hs * 1.6f, hs * 0.55f, hs * 0.2f, hs * 0.6f, beakC, 0, false);
     else if (flamingo) { k.box(0, hy - hs * 0.1f, hz + hs * 1.6f, hs * 0.35f, hs * 0.35f, hs * 0.6f, beakC, 0, false); k.seg(0, hy - hs * 0.1f, hz + hs * 2.1f, hy - hs * 1.3f, hz + hs * 2.4f, hs * 0.3f, hs * 0.25f, BLACK, false); }  // the bent, black-tipped bill
     else { float bl = hs * (heron ? 2.6f : 2.8f); k.box(0, hy - hs * 0.2f, hz + hs + bl * 0.5f, hs * 0.22f, hs * 0.25f, bl * 0.5f, beakC, 0, false); }  // the dagger bill
-    if (heron) { k.box(0, hy + hs * 0.6f, hz - hs * 0.1f, hs * 0.87f, hs * 0.3f, hs * 1.0f, BLACK, 0, false); k.seg(0, hy + hs * 0.5f, hz - hs * 0.9f, hy - hs * 0.2f, hz - hs * 2.8f, hs * 0.12f, hs * 0.1f, BLACK, false); }  // black crown and trailing plume
+    if (crane) {  // red crown, white cheek, a drooping bustle of tail plumes
+        k.box(0, hy + hs * 0.7f, hz + hs * 0.1f, hs * 0.7f, hs * 0.2f, hs * 0.6f, c2, 0, false);
+        k.pair(hs * 0.88f, hy - hs * 0.3f, hz - hs * 0.3f, 0.01f, hs * 0.4f, hs * 0.6f, WHITE, 0, false);
+        k.box(0, by - bodyH * 0.2f, -bodyL * 0.95f, bodyW * 0.9f, bodyH * 0.55f, bodyL * 0.3f, mixc(c1, BLACK, 0.4f), -0.7f);
+    } else if (pelican) {  // the long bill with its yellow pouch hanging under it
+        float bl = hs * 3.2f;
+        k.box(0, hy - hs * 0.1f, hz + hs + bl * 0.5f, hs * 0.35f, hs * 0.18f, bl * 0.5f, mixc(c2, WHITE, 0.3f), 0, false);
+        k.box(0, hy - hs * 0.75f, hz + hs + bl * 0.45f, hs * 0.3f, hs * 0.5f, bl * 0.42f, c2, 0, false);
+        k.box(0, by + bodyH * 0.2f, -bodyL * 0.2f, bodyW * 1.04f, bodyH * 0.3f, bodyL * 0.6f, mixc(c1, BLACK, 0.15f), -0.15f);
+    } else if (heron) { k.box(0, hy + hs * 0.6f, hz - hs * 0.1f, hs * 0.87f, hs * 0.3f, hs * 1.0f, BLACK, 0, false); k.seg(0, hy + hs * 0.5f, hz - hs * 0.9f, hy - hs * 0.2f, hz - hs * 2.8f, hs * 0.12f, hs * 0.1f, BLACK, false); }  // black crown and trailing plume
+    if (cass) {  // the horn casque, red wattles hanging from the blue neck
+        k.box(0, hy + hs * 1.1f, hz + hs * 0.2f, hs * 0.3f, hs * 0.7f, hs * 0.8f, v3{0.55f, 0.45f, 0.3f}, -0.3f, false);
+        k.pair(hs * 0.25f, hy - hs * 2.0f, hz - hs * 0.4f, hs * 0.18f, hs * 0.7f, hs * 0.2f, v3{0.85f, 0.12f, 0.1f}, 0, false);
+    }
 }
 
 void buildBird(Kit& k, const MobLook& b, const MobPose& m, bool flying) {
@@ -925,7 +966,7 @@ void buildLow(Kit& k, const MobLook& b, const MobPose& m) {
     auto has = [&](const char* w) { return hasw(n, w); };
     const float L = b.len, H = b.hgt, sw = std::sin(m.anim) * 0.6f;
     v3 c1 = b.c1, c2 = b.c2;
-    const bool turtle = has("turtle") || has("tortoise"), croc = has("croc") || has("alligator"), sala = has("salamander") || has("olm") || has("newt");
+    const bool turtle = has("turtle") || has("tortoise"), croc = has("croc") || has("alligator") || has("caiman"), sala = has("salamander") || has("olm") || has("newt") || has("axolotl");
     const bool sea = has("sea turtle");
     float Wd = std::max(0.06f, b.wid);
     if (turtle) {
@@ -964,7 +1005,17 @@ void buildLow(Kit& k, const MobLook& b, const MobPose& m) {
     k.box(0, hy - hs * 0.15f, hz + hs + snl * 0.5f, hs * (croc ? 0.6f : 0.65f), hs * (croc ? 0.35f : 0.45f), snl * 0.5f, c1 * 0.95f);
     k.pair(hs * 0.92f, hy + hs * 0.35f, hz + hs * 0.2f, 0.01f, hs * 0.2f, hs * 0.2f, croc ? v3{0.8f, 0.7f, 0.2f} : BLACK, 0, false);
     if (croc) for (int i = 0; i < 5; i++) k.pair(hs * 0.6f, hy - hs * 0.42f, hz + hs + snl * (0.15f + 0.18f * i), 0.01f, 0.02f, 0.012f, IVORY, 0, false);  // teeth
-    if (has("monitor") || has("snake")) k.seg(0, hy - hs * 0.2f, hz + hs + snl, hy - hs * 0.25f, hz + hs + snl + hs * 0.6f, 0.012f, 0.005f, v3{0.8f, 0.3f, 0.4f}, false);  // forked tongue
+    if (has("axolotl")) for (int s2 = -1; s2 <= 1; s2 += 2) for (int g = 0; g < 3; g++) k.seg(s2 * hs * 0.8f, hy + hs * 0.2f, hz - hs * 0.3f, hy + hs * (0.9f - g * 0.5f), hz - hs * (1.0f + g * 0.15f), 0.008f, hs * 0.18f, v3{0.95f, 0.4f, 0.55f}, false);  // feathery gills
+    if (has("gecko")) { k.pair(hs * 0.85f, hy + hs * 0.4f, hz + hs * 0.25f, hs * 0.2f, hs * 0.32f, hs * 0.32f, v3{0.85f, 0.75f, 0.3f}, 0, false); for (int i = 0; i < 5; i++) k.box(0, by + bh * 0.51f, bl * (0.8f - i * 0.4f), Wd * 0.45f, 0.01f, bl * 0.08f, c2, 0, false); }  // big eyes, banded back
+    if (has("chameleon")) {  // a helmet casque, turret eyes, a crest down the back, a tail curled into a spiral
+        k.box(0, hy + hs * 0.75f, hz - hs * 0.4f, hs * 0.3f, hs * 0.6f, hs * 0.7f, c1, -0.5f);
+        k.pair(hs * 0.95f, hy + hs * 0.3f, hz + hs * 0.2f, hs * 0.25f, hs * 0.3f, hs * 0.3f, c1 * 1.1f, 0, false);
+        k.pair(hs * 1.2f, hy + hs * 0.3f, hz + hs * 0.25f, 0.008f, hs * 0.12f, hs * 0.12f, BLACK, 0, false);
+        for (int i = -3; i <= 3; i++) k.box(0, by + bh * 0.62f, i * bl * 0.25f, 0.01f, bh * 0.12f, bl * 0.06f, c2, 0, false);
+        k.pair(Wd * 0.51f, by, 0, 0.008f, bh * 0.12f, bl * 0.8f, c2, 0, false);
+    }
+    if (has("komodo")) for (int i = 0; i < 10; i++) k.pair(Wd * 0.505f, by + bh * (0.3f - (i % 2) * 0.3f), bl * (0.8f - i * 0.17f), 0.008f, bh * 0.1f, bl * 0.06f, c1 * 0.7f, 0, false);  // pebbled hide
+    if (has("monitor") || has("snake") || has("komodo")) k.seg(0, hy - hs * 0.2f, hz + hs + snl, hy - hs * 0.25f, hz + hs + snl + hs * 0.6f, 0.012f, 0.005f, v3{0.8f, 0.3f, 0.4f}, false);  // forked tongue
     if (sala && has("giant")) k.pair(Wd * 0.5f, by - bh * 0.2f, 0, 0.01f, bh * 0.15f, bl * 0.9f, c1 * 0.8f, 0, false);  // skin folds
     // tail: long, tapering, swaying
     float tl = L * (croc ? 0.45f : has("monitor") || has("iguana") ? 0.55f : 0.45f);
@@ -1113,6 +1164,51 @@ void buildSwimmer(Kit& k, const MobLook& b, const MobPose& m) {
     }
     if (has("blind")) { k.box(0, bh * 1.4f, -bl * 0.2f, 0.01f, bh * 0.5f, bl * 0.4f, mixc(c1, WHITE, 0.3f), 0, false); k.box(wig * bw * 1.5f, 0, -bl * 1.35f, 0.01f, bh * 1.4f, bl * 0.12f, mixc(c1, WHITE, 0.3f), 0, false); }
     if (has("blind")) k.pair(bw * 0.83f, bh * 0.3f, bl * 1.0f, 0.008f, bh * 0.15f, bh * 0.15f, mixc(c1, WHITE, 0.4f), 0, false);
+    // v70 fish
+    if (has("salmon")) {  // a red spawning flush along the side, a hooked jaw (kype), black spots on the back
+        k.pair(bw * 1.01f, -bh * 0.1f, 0, 0.008f, bh * 0.45f, bl * 0.85f, v3{0.85f, 0.3f, 0.25f}, 0, false);
+        k.box(0, -bh * 0.35f, bl * 1.24f, bw * 0.5f, bh * 0.2f, bl * 0.08f, c1 * 0.8f, 0.5f);
+        for (int i = 0; i < 6; i++) k.box(((i & 1) ? 0.5f : -0.5f) * bw, bh * 1.005f, bl * (0.7f - i * 0.28f), bw * 0.12f, 0.01f, bw * 0.12f, BLACK, 0, false);
+    }
+    if (has("trout")) {  // a pink stripe along the side and dark and red spots
+        k.pair(bw * 1.01f, 0, 0, 0.008f, bh * 0.18f, bl * 0.9f, v3{0.9f, 0.5f, 0.55f}, 0, false);
+        for (int i = 0; i < 12; i++) k.pair(bw * 1.015f, bh * (0.55f - (i % 3) * 0.5f), bl * (0.8f - (i / 3) * 0.45f) + (i % 2) * bl * 0.1f, 0.008f, bh * 0.08f, bh * 0.08f, (i % 4) ? BLACK : v3{0.85f, 0.2f, 0.15f}, 0, false);
+    }
+    if (has("carp")) {  // big golden scales, mouth barbels
+        for (int i = 0; i < 12; i++) k.pair(bw * 1.01f, bh * (0.5f - (i % 3) * 0.45f), bl * (0.8f - (i / 3) * 0.5f), 0.008f, bh * 0.18f, bl * 0.1f, mixc(c1, c2, 0.5f), 0, false);
+        k.segPair(bw * 0.3f, -bh * 0.3f, bl * 1.2f, -bh * 0.7f, bl * 1.35f, 0.008f, 0.008f, c2, false);
+    }
+    if (has("catfish")) {  // a broad flat head with long whiskers
+        k.box(0, -bh * 0.1f, bl * 1.05f, bw * 1.3f, bh * 0.55f, bl * 0.25f, c1);
+        k.segPair(bw * 0.9f, -bh * 0.1f, bl * 1.25f, -bh * 0.4f, bl * 1.25f + L * 0.25f, 0.008f, 0.006f, c1 * 0.7f, false);
+        k.segPair(bw * 0.5f, -bh * 0.5f, bl * 1.25f, -bh * 1.2f, bl * 1.3f + L * 0.1f, 0.006f, 0.005f, c1 * 0.7f, false);
+    }
+    if (has("pike")) {  // a duck-bill snout, pale bars, the dorsal fin set far back
+        k.box(0, 0, bl * 1.2f + L * 0.07f, bw * 0.45f, bh * 0.3f, L * 0.08f, c1);
+        for (int i = 0; i < 10; i++) k.pair(bw * 1.01f, bh * (0.4f - (i % 2) * 0.5f), bl * (0.8f - (i / 2) * 0.38f), 0.008f, bh * 0.12f, bl * 0.06f, c2, 0, false);
+        k.box(0, bh * 1.2f, -bl * 0.85f, 0.015f, bh * 0.35f, bl * 0.15f, c1 * 0.85f, 0, false);
+    }
+    if (has("perch")) {  // dark vertical bars, a spiny dorsal fin, orange-red lower fins
+        for (int i = 0; i < 6; i++) k.box(0, bh * 0.3f, bl * (0.7f - i * 0.3f), bw * 1.01f, bh * 0.7f, bl * 0.05f, c1 * 0.5f, 0, false);
+        for (int i = 0; i < 5; i++) k.box(0, bh * 1.45f, bl * (0.4f - i * 0.12f), 0.008f, bh * 0.4f, 0.008f, c1 * 0.6f, 0, false);
+        k.pair(bw * 0.5f, -bh * 1.1f, bl * 0.4f, 0.01f, bh * 0.3f, bl * 0.12f, v3{0.95f, 0.35f, 0.1f}, 0, false);
+    }
+    if (has("cod")) {  // speckles, a pale lateral line, a chin barbel, three dorsal fins
+        for (int i = 0; i < 14; i++) k.pair(bw * 1.01f, bh * (0.6f - (i % 3) * 0.3f), bl * (0.9f - (i / 3) * 0.4f) + (i % 2) * bl * 0.08f, 0.008f, bh * 0.07f, bh * 0.07f, c1 * 0.6f, 0, false);
+        k.pair(bw * 1.012f, -bh * 0.05f, 0, 0.006f, 0.01f, bl * 0.95f, WHITE, 0, false);
+        k.seg(0, -bh * 0.6f, bl * 1.15f, -bh * 1.0f, bl * 1.15f, 0.008f, 0.008f, c2, false);
+        for (int i = 0; i < 3; i++) k.box(0, bh * 1.15f, bl * (0.4f - i * 0.5f), 0.012f, bh * 0.25f, bl * 0.15f, c1 * 0.85f, 0, false);
+    }
+    if (has("herring")) {  // bright silver sides, a blue-green back
+        k.pair(bw * 1.01f, -bh * 0.2f, 0, 0.008f, bh * 0.55f, bl * 0.9f, v3{0.88f, 0.9f, 0.94f}, 0, false);
+        k.box(0, bh * 0.75f, 0, bw * 1.01f, bh * 0.25f, bl * 0.95f, v3{0.25f, 0.45f, 0.5f}, 0, false);
+    }
+    if (has("sturgeon")) {  // rows of bony scutes, a long pointed snout with barbels, a shark-like tail
+        k.box(0, -bh * 0.1f, bl * 1.2f + L * 0.06f, bw * 0.4f, bh * 0.25f, L * 0.08f, c1, 0.15f);
+        for (int i = 0; i < 8; i++) { k.box(0, bh * 1.1f, bl * (0.8f - i * 0.25f), bw * 0.2f, bh * 0.15f, bl * 0.05f, c2, 0, false); k.pair(bw * 1.05f, 0, bl * (0.8f - i * 0.25f), bw * 0.15f, bh * 0.12f, bl * 0.05f, c2, 0, false); }
+        k.segPair(bw * 0.2f, -bh * 0.4f, bl * 1.25f, -bh * 0.9f, bl * 1.25f, 0.006f, 0.006f, c2, false);
+        k.box(wig * bw * 1.5f, bh * 0.6f, -bl * 1.3f, 0.015f, bh * 0.8f, bl * 0.08f, c1 * 0.85f, -0.5f, false);
+    }
 }
 // octopuses and squid: a mantle and eight arms; jellyfish: a bell and trailing tentacles (resting on the bed)
 void buildCephalopod(Kit& k, const MobLook& b, const MobPose& m) {
@@ -1298,6 +1394,23 @@ void buildSnake(Kit& k, const MobLook& b, const MobPose& m) {
     k.pair(hs * 0.9f, hy + hs * 0.25f, hz + hs * 0.4f, 0.006f, hs * 0.22f, hs * 0.22f, v3{0.85f, 0.75f, 0.2f}, 0, false);
     k.box(hx, hy - hs * 0.2f, hz + hs * 1.4f, 0.008f, 0.004f, hs * 0.35f, v3{0.85f, 0.2f, 0.3f}, 0, false);
     if (hasw(n, "anaconda")) for (int i = 0; i < 6; i++) k.pair(r * 1.0f, r * 1.2f, L * (0.3f - i * 0.15f), 0.006f, r * 0.4f, r * 0.5f, BLACK, 0, false);
+    // v70 snakes: the rattle, the cobra's hood, the viper's arrow head and zigzag, the python's blotches
+    auto along = [&](float t, float& x, float& z) { z = L * (0.45f - t * 0.95f); x = std::sin(m.anim * 2 + t * 9.0f) * A * (0.4f + t); };
+    if (hasw(n, "rattlesnake")) {
+        for (int i = 0; i < 4; i++) k.box(px, r * 0.9f + i * r * 0.15f, pz - r * (0.4f + i * 0.5f), r * 0.55f, r * 0.45f, r * 0.25f, v3{0.85f, 0.78f, 0.6f}, 0, false);
+        for (int i = 1; i < N - 1; i++) { float x, z; along(i / (float)N, x, z); k.box(x, r * 2.01f, z, r * 0.55f, 0.01f, r * 0.55f, mixc(c1, BLACK, 0.5f), 0.785f, false); }  // diamonds
+    }
+    if (hasw(n, "cobra")) {  // reared up with the hood spread
+        k.box(hx, hy + r * 1.2f, hz - hs * 1.2f, hs * 2.0f, hs * 1.6f, r * 0.4f, c1);
+        k.box(hx, hy + r * 1.3f, hz - hs * 1.2f + r * 0.41f, hs * 1.2f, hs * 1.0f, 0.01f, c2, 0, false);
+        k.box(hx, hy + r * 2.4f, hz - hs * 0.4f, hs, hs * 0.6f, hs * 1.1f, c1);
+        k.pair(hs * 0.9f, hy + r * 2.4f + hs * 0.25f, hz - hs * 0.0f, 0.006f, hs * 0.22f, hs * 0.22f, BLACK, 0, false);
+    }
+    if (hasw(n, "viper")) {
+        k.box(hx, hy, hz - hs * 0.2f, hs * 1.6f, hs * 0.55f, hs * 0.8f, c1);  // the arrow-shaped head
+        for (int i = 1; i < N - 1; i++) { float x, z; along(i / (float)N, x, z); k.box(x + ((i & 1) ? r * 0.3f : -r * 0.3f), r * 2.01f, z, r * 0.4f, 0.01f, r * 0.7f, c2, (i & 1) ? 0.6f : -0.6f, false); }
+    }
+    if (hasw(n, "python")) for (int i = 1; i < N - 1; i++) { float x, z; along(i / (float)N, x, z); k.box(x, r * 2.01f, z, r * 0.7f, 0.01f, r * 0.6f, c2, 0, false); k.pair(r * 1.01f, r * 1.0f, z + r * 0.4f, 0.01f, r * 0.45f, r * 0.45f, mixc(c1, WHITE, 0.3f), 0, false); }
 }
 // flying insects: a narrow segmented body and clear, spread wings; and bats
 void buildFlyer(Kit& k, const MobLook& b, const MobPose& m) {

@@ -392,3 +392,13 @@ v69: 13 more trees, and more trees change colour in autumn
 - New trees: ash, elm and linden in the broadleaf woods and hedgerows; chestnut and walnut in old woods and wild orchards; yew in old woods and cool rainforest; hemlock in the rainforests and mixed woods; ginkgo in the terraced hills and warm evergreen woods; monkey puzzle in the highland forests and on tepuis; banyan in the monsoon and dry tropical forests; date palms at oases and wadis; gnarled bristlecone pines on the high scree and cold desert; ebony in the rainforests and spice forests.
 - Hazel, poplar, alder, apple and the new broadleaves now turn and drop their leaves in autumn (chestnut and apple go red, elm, walnut and alder gold or red, ginkgo and ash gold).
 Playtest: walk through a hedgerow or an old wood in autumn, and visit an oasis for the date palms.
+
+v70: 54 more animals (266 -> 320 kinds)
+- Fish: salmon (red spawning flush, hooked jaw), trout (pink stripe, spots), carp (big gold scales, barbels), catfish (flat head, whiskers), pike (duck-bill snout), perch (dark bars, orange fins), cod (chin barbel), herring (silver shoals), sturgeon (bony scutes).
+- Snakes: rattlesnake (rattle, diamonds), cobra (raised hood), viper (arrow head, zigzag), python (blotched, huge). Lizards and amphibians: gecko, chameleon (casque, turret eyes), Komodo dragon, newt, axolotl (pink gills), toad, caiman.
+- Apes and monkeys: gorilla, chimpanzee, orangutan, ring-tailed lemur, baboon.
+- Australia: koala, platypus, wombat, echidna, emu, cassowary (blue neck, casque), dingo. Africa and the tropics: hippo, okapi, pangolin, giant anteater, mongoose, African wild dog.
+- Birds: crow, pigeon, gull, falcon, albatross, crane (red crown), pelican.
+- Small mammals: mouse, vole, weasel/stoat, marmot, prairie dog. Farm and herd animals: pig, yak, water buffalo, donkey.
+- They live where their biomes describe them, with extra placements for the ones the descriptions never named (gorillas in cloud forest, koalas in eucalyptus woods, yaks on high plateaus, hippos on warm floodplains, and so on). Each has its own drop.
+Playtest: visit a warm floodplain for hippos, a cloud forest for gorillas, and a cold river for salmon.

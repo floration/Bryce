@@ -3,6 +3,60 @@
 # Shapes: claw tooth horn antler pelt plume scale shell sac pearl egg cocoon vial heart eye spike wing quill hoof jaw gem tail
 # Uses: tool (blades, points, needles), armour, dye, medicine, light, trophy, lure, craft, food.
 UNIQUES = r"""
+salmon | Salmon roe | egg | food | Bright orange eggs, rich and salty; good bait too.
+trout | Trout scale | scale | lure | A speckled scale that flashes like a fly in the water.
+carp | Carp barbel | tail | lure | A whisker from a carp's lip; bottom-fishing bait.
+catfish | Catfish spine | spike | tool | The locking fin spine, sharp as an awl.
+pike | Pike jaw | jaw | tool | A jaw lined with backward teeth; a fine rasp.
+perch | Perch fin | spike | lure | A spiny striped fin for a bright lure.
+cod | Cod liver | sac | medicine | Oily liver; the oil keeps winter sickness away.
+herring | Herring silver | scale | craft | Silvery scales for a shining paint.
+sturgeon | Sturgeon caviar | egg | food | The great fish's black roe; a feast.
+rattlesnake | Rattle | tail | trophy | The dry, buzzing rattle from the tail tip.
+cobra | Cobra hood scale | scale | trophy | A patterned scale from the spread hood.
+viper | Viper fang | tooth | medicine | A hollow fang; its venom makes antivenom.
+python | Python skin | pelt | craft | A long patterned skin, supple once tanned.
+gecko | Gecko toe pad | sac | craft | A sticky toe pad that clings to glass.
+chameleon | Chameleon eye | eye | trophy | A turret eye that looks two ways at once.
+komodo dragon | Dragon claw | claw | tool | A heavy hooked claw from the largest lizard.
+gorilla | Silverback hair | pelt | trophy | Grey hair from a silverback's saddle.
+chimpanzee | Termite stick | horn | tool | A chewed twig the chimp fished termites with.
+orangutan | Orangutan hair | pelt | craft | Long red hair; strong thread.
+lemur | Ringed tail | tail | trophy | A banded black-and-white tail.
+baboon | Baboon canine | tooth | tool | A long dagger tooth.
+koala | Eucalyptus cud | sac | medicine | Chewed leaves with the koala's strong scent; a chest balm.
+platypus | Platypus spur | spike | medicine | The venom spur from a male's hind leg.
+wombat | Cube dung | egg | craft | Wombats leave square droppings; a curiosity.
+emu | Emu oil | sac | medicine | A rendered oil for aching joints.
+cassowary | Cassowary casque | horn | trophy | The helmet crest from its head.
+echidna | Echidna quill | quill | tool | A stiff yellow spine for a needle.
+dingo | Dingo pelt | pelt | armour | A ginger pelt from the wild dog.
+hippopotamus | Hippo tusk | tooth | craft | Ivory from the hippo's huge lower canine.
+okapi | Okapi stripes | pelt | trophy | The striped leg hide of the forest giraffe.
+pangolin | Pangolin scale | scale | armour | An overlapping keratin scale; a natural mail.
+giant anteater | Anteater claw | claw | tool | A great curved digging claw.
+mongoose | Mongoose tail | tail | trophy | A bushy tail from the snake-killer.
+african wild dog | Painted pelt | pelt | trophy | A blotched pelt; no two are alike.
+crow | Crow feather | plume | craft | A glossy black flight feather; a quill pen.
+pigeon | Pigeon feather | plume | craft | A soft grey feather; fletching.
+gull | Gull feather | plume | craft | A long white wing feather.
+falcon | Falcon talon | claw | trophy | A curved talon from the fastest bird.
+crane | Crane plume | plume | trophy | A long grey plume from the dancing crane.
+pelican | Pelican pouch | sac | craft | The stretchy bill pouch; a waterproof bag.
+albatross | Albatross wing bone | quill | tool | A long hollow wing bone; a flute.
+mouse | Mouse whisker | tail | craft | A fine whisker for a paintbrush.
+vole | Vole fur | pelt | craft | A soft scrap of fur for lining.
+weasel | Ermine | pelt | trophy | A winter-white pelt with a black tail tip.
+marmot | Marmot fat | heart | medicine | Rendered fat, an old salve for sore joints.
+prairie dog | Prairie dog pelt | pelt | craft | A small tan pelt.
+toad | Toad skin | sac | medicine | A warty skin with a bitter poison.
+newt | Newt tail | tail | medicine | A tail that grows back; a healer's ingredient.
+axolotl | Axolotl gill | plume | medicine | A feathery gill; it regrows what it loses.
+caiman | Caiman scute | scale | armour | A bony back plate.
+pig | Pig bristle | quill | craft | Stiff bristles for a brush.
+yak | Yak wool | pelt | craft | Long, warm wool from the high plateau.
+water buffalo | Buffalo horn | horn | craft | A great swept-back horn.
+donkey | Donkey hair | tail | craft | Coarse tail hair for rope.
 moose | Moose palm antler | antler | trophy | A broad flat antler like an open hand; a fine scoop or a hall trophy.
 elk | Elk ivory tooth | tooth | craft | The two rounded canine teeth elk keep; prized for beads.
 red deer | Red deer crown | antler | trophy | A many-pointed antler crown from a rutting stag.

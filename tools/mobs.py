@@ -21,7 +21,7 @@ mule deer | mule deer | quad | 1.8,1.1 | 8a7a66,e8e0d0 | 2-6 | browse | d
 muntjac | muntjac|musk deer|marsh deer|chital|sambar | quad | 1.0,0.6 | a0602e,e0c8a0 | 1-3 | browse | d
 reindeer | reindeer|caribou | quad | 2.0,1.2 | 8a8070,e8e4dc | 5-20 | graze |
 musk ox | musk ox | quad | 2.2,1.4 | 3a2c22,c8b898 | 6-15 | graze | p
-bison | bison|buffalo|gaur|water buffalo | quad | 3.0,1.9 | 4a3020,2a1c14 | 8-30 | graze | p
+bison | bison|buffalo|gaur | quad | 3.0,1.9 | 4a3020,2a1c14 | 8-30 | graze | p
 cattle | cattle|cows | quad | 2.4,1.4 | 7a4a2a,f0e8e0 | 3-8 | graze |
 sheep | \bsheep\b|bighorn|ibex|barbary sheep|snow sheep | quad | 1.4,0.9 | e0d8c8,6a5a4a | 3-8 | graze |
 mountain goat | mountain goat|wild goat|\bgoats?\b|chamois|takin | quad | 1.4,1.0 | f0ece4,6a5e50 | 2-6 | graze |
@@ -43,33 +43,33 @@ wild boar | wild boar|\bboars?\b|wild pig|black pig|peccar|javelina|warthog | qu
 rabbit | rabbit|cottontail | quad | 0.4,0.3 | 8a7660,f0ece4 | 1-4 | small | d
 hare | \bhares?\b|jackrabbit|snowshoe | quad | 0.6,0.4 | 9a8060,e8e0d0 | 1-3 | small | dw
 squirrel | \bsquirrels?\b|red squirrel|grey squirrel|fox squirrel|flying squirrel | quad | 0.35,0.2 | b05a2a,f0e0c8 | 1-2 | climb |
-ground squirrel | ground squirrel|prairie dog|marmot|chipmunk|suslik | quad | 0.5,0.3 | a08050,e8d8b8 | 3-10 | burrow |
+ground squirrel | ground squirrel|chipmunk|suslik | quad | 0.5,0.3 | a08050,e8d8b8 | 3-10 | burrow |
 pika | pika | quad | 0.25,0.18 | 9a8a72,c8b8a0 | 2-6 | burrow |
-lemming | lemming|vole|field mice|mouse|\bmice\b|hamster|jerboa|gerbil|jird|kangaroo rat|pocket mice|mole rat|bamboo rat|cane rat|woodrat|\brats?\b|small rodent | quad | 0.2,0.12 | 8a6a4a,d8c8b0 | 2-5 | small | n
+lemming | lemming|hamster|jerboa|gerbil|jird|kangaroo rat|mole rat|bamboo rat|cane rat|woodrat|\brats?\b|small rodent | quad | 0.2,0.12 | 8a6a4a,d8c8b0 | 2-5 | small | n
 beaver | beaver | quad | 1.0,0.4 | 6a4428,3a2416 | 1-4 | small | da
 muskrat | muskrat|nutria|water vole | quad | 0.5,0.25 | 6a4a30,4a3420 | 1-3 | small | a
 otter | otter | quad | 1.2,0.35 | 5a3e28,a08a70 | 1-4 | swim | a
 badger | badger | quad | 0.8,0.35 | 9a9a98,1a1a1a | 1-2 | small | n
 hedgehog | hedgehog | quad | 0.3,0.18 | 7a6650,c8b8a0 | 1-1 | small | n
 porcupine | porcupine | quad | 0.8,0.45 | 4a4038,c8c0b0 | 1-1 | small | np
-armadillo | armadillo|pangolin | quad | 0.7,0.3 | 8a7a6a,6a5a4a | 1-1 | small | n
+armadillo | armadillo | quad | 0.7,0.3 | 8a7a6a,6a5a4a | 1-1 | small | n
 raccoon | raccoon|opossum|coati|ringtail|civet|cuscus | quad | 0.8,0.35 | 7a7068,2a2622 | 1-6 | small | n
 marten | marten|sable|ermine|stoat|mink|weasel | quad | 0.55,0.2 | 6a4026,e8d8b8 | 1-1 | small |
 skunk | skunk | quad | 0.6,0.3 | 1a1a1a,f0f0f0 | 1-1 | small | n
-aardvark | aardvark|anteater | quad | 1.6,0.7 | 7a6a5a,3a3028 | 1-1 | small | n
+aardvark | aardvark | quad | 1.6,0.7 | 7a6a5a,3a3028 | 1-1 | small | n
 kangaroo | kangaroo|wallab | hop | 1.4,1.5 | b05a34,e8d0b0 | 2-6 | graze | d
-meerkat | meerkat|mongoose | quad | 0.4,0.3 | b09a70,4a3a2a | 3-10 | burrow |
+meerkat | meerkat | quad | 0.4,0.3 | b09a70,4a3a2a | 3-10 | burrow |
 hyrax | hyrax | quad | 0.5,0.3 | 7a6a58,4a4036 | 3-8 | burrow |
 tree shrew | tree shrew|bush bab|slow loris|dormice|dormouse | quad | 0.25,0.12 | 8a6a4a,c8b090 | 1-2 | climb | n
 # ---- primates
-monkey | monkey|macaque|langur|howler|capuchin|colobus|gelada|uakari|lemur|baboon|vervet | primate | 0.7,0.7 | 6a5440,c8b090 | 4-12 | climb |
+monkey | monkey|macaque|langur|howler|capuchin|colobus|uakari|vervet | primate | 0.7,0.7 | 6a5440,c8b090 | 4-12 | climb |
 golden monkey | golden monkey | primate | 0.7,0.7 | d8902a,6a8aa8 | 4-10 | climb |
 proboscis monkey | proboscis | primate | 0.8,0.8 | c87a3a,e8d8c0 | 4-10 | climb |
 sloth | sloth | primate | 0.7,0.5 | 7a6a52,4a4034 | 1-1 | climb |
 giant ground sloth | giant ground sloth | quad | 5.0,2.5 | 6a5030,4a3820 | 1-1 | browse | r
 # ---- predators
 wolf | \bwol(f|ves)\b|dire wol | quad | 1.6,0.85 | 7a7a78,e0dcd4 | 3-8 | hunt | hdw
-coyote | coyote|jackal|dingo|maned wol | quad | 1.2,0.6 | a08560,e8dcc8 | 1-3 | hunt | n
+coyote | coyote|jackal|maned wol | quad | 1.2,0.6 | a08560,e8dcc8 | 1-3 | hunt | n
 fox | \bfox(es)?\b|fennec|kit fox|corsac|swift fox | quad | 0.8,0.4 | c8642a,f4ece0 | 1-2 | hunt | n
 arctic fox | arctic fox | quad | 0.8,0.4 | eceae4,9a9690 | 1-2 | hunt | w
 bear | \bbears?\b | quad | 2.2,1.2 | 5a3c24,3a2616 | 1-2 | hunt | p
@@ -101,26 +101,26 @@ goose | \bgeese\b|goose | bird | 0.8,0.6 | 8a8070,1e1e1e | 4-20 | flock | a
 swan | swan | bird | 1.4,1.0 | f8f8f4,e0a030 | 2-6 | swim | a
 penguin | penguin | bird | 0.8,0.9 | 1a1a1e,f4f4f0 | 20-80 | flock | a
 emperor penguin | emperor penguin | bird | 1.1,1.2 | 1a1a1e,f0c040 | 40-120 | flock | a
-ostrich | ostrich|emu|rhea | bird | 1.8,2.2 | 2a2422,e8e0d8 | 2-8 | graze | p
+ostrich | ostrich | bird | 1.8,2.2 | 2a2422,e8e0d8 | 2-8 | graze | p
 bustard | bustard|seriema|sage grouse|courser | bird | 0.9,0.8 | b0905a,e8dcc8 | 2-8 | flock |
 roadrunner | roadrunner | bird | 0.55,0.35 | 7a6a50,3a5a6a | 1-1 | flock |
 lyrebird | lyrebird | bird | 0.9,0.5 | 6a4a30,4a3420 | 1-1 | flock |
 hoatzin | hoatzin | bird | 0.65,0.5 | 9a6a40,c85020 | 2-6 | flock |
 # ---- wading birds
-heron | heron|egret|bittern|stork|\bibis|ibises|crane|spoonbill|jabiru|flamingo|avocet|(?<!-)\bstilts?\b|godwit|curlew|sandpiper|plover|lapwing|oystercatcher|redshank|snipe|turnstone|dunlin|phalarope|whimbrel|yellowlegs|killdeer|rail\b|rails\b|dotterel|wader|shorebird | wader | 0.8,1.1 | 9a9ca0,f0f0ec | 1-8 | flock | a
+heron | heron|egret|bittern|stork|\bibis|ibises|spoonbill|jabiru|flamingo|avocet|(?<!-)\bstilts?\b|godwit|curlew|sandpiper|plover|lapwing|oystercatcher|redshank|snipe|turnstone|dunlin|phalarope|whimbrel|yellowlegs|killdeer|rail\b|rails\b|dotterel|wader|shorebird | wader | 0.8,1.1 | 9a9ca0,f0f0ec | 1-8 | flock | a
 flamingo | flamingo | wader | 1.2,1.4 | f08aa0,1a1a1a | 10-60 | flock | a
 white stork | white stork|wood stork|storks? nest | wader | 1.0,1.2 | f4f4f0,1a1a1a | 1-4 | flock |
 # ---- soaring birds and hawks
 eagle | eagle(?! ray)|lammergeier|condor | soar | 1.0,0.6 | 4a3424,d8c8a8 | 1-1 | soar |
 vulture | vulture | soar | 1.0,0.6 | 2a2420,d8c8b8 | 2-6 | soar |
-hawk | hawk|harrier|kestrel|buzzard|falcon|merlin|osprey|kite\b|kites\b|peregrine | soar | 0.6,0.4 | 7a5a3a,e8d8c0 | 1-1 | soar |
+hawk | hawk|harrier|buzzard|osprey|kite\b|kites\b | soar | 0.6,0.4 | 7a5a3a,e8d8c0 | 1-1 | soar |
 owl | \bowls?\b|great grey|tawny|barn owl|snowy owl|burrowing owl | soar | 0.5,0.45 | 8a7860,e8e0d0 | 1-1 | soar | n
 snowy owl | snowy owl | soar | 0.6,0.5 | f8f6f0,2a2a2a | 1-1 | soar |
-raven | raven|\bcrows?\b|chough|jackdaw|rook\b|jays?\b|magpie|nutcracker|skua | soar | 0.55,0.35 | 1a1a1e,3a3a44 | 1-4 | soar |
-seabird | gull|\bterns?\b|kittiwake|fulmar|gannet|petrel|shearwater|booby|boobies|noddies|frigatebird|cormorant|anhinga|pelican|seabird|auk|guillemot|razorbill|murrelet | soar | 0.8,0.4 | f4f4f0,6a6e74 | 3-20 | soar | a
+raven | raven|chough|jays?\b|magpie|nutcracker|skua | soar | 0.55,0.35 | 1a1a1e,3a3a44 | 1-4 | soar |
+seabird | \bterns?\b|fulmar|gannet|petrel|shearwater|booby|boobies|noddies|frigatebird|cormorant|anhinga|seabird|auk|guillemot|razorbill|murrelet | soar | 0.8,0.4 | f4f4f0,6a6e74 | 3-20 | soar | a
 puffin | puffin | bird | 0.35,0.35 | 1a1a1e,f08020 | 4-20 | flock | a
 # ---- small birds (in flocks, flitting)
-songbird | songbird|thrush|robin|wren|warbler|finch|sparrow|lark|bunting|pipit|wheatear|chat\b|stonechat|tit\b|tits\b|chickadee|nuthatch|redpoll|crossbill|blackbird|starling|swallow|swifts?\b(?! fox)|swiftlet|martin\b|wagtail|dipper|accentor|wallcreeper|cuckoo|nightjar|whip-poor-will|yellowhammer|linnet|nightingale|blackcap|chiffchaff|goldcrest|chaffinch|meadowlark|dickcissel|bluebird|solitaire|titmice|wrentit|bulbul|laughingthrush|myna|goldfinch|sunbird|honeycreeper|cardinal|hoopoe|bee-eater|roller|motmot|trogon|flicker|dove|pigeon|tanager|small birds?|songbirds | bird | 0.2,0.15 | 7a6a50,c8a870 | 2-10 | fly |
+songbird | songbird|thrush|robin|wren|warbler|finch|sparrow|lark|bunting|pipit|wheatear|chat\b|stonechat|tit\b|tits\b|chickadee|nuthatch|redpoll|crossbill|blackbird|starling|swallow|swifts?\b(?! fox)|swiftlet|martin\b|wagtail|dipper|accentor|wallcreeper|cuckoo|nightjar|whip-poor-will|yellowhammer|linnet|nightingale|blackcap|chiffchaff|goldcrest|chaffinch|meadowlark|dickcissel|bluebird|solitaire|titmice|wrentit|bulbul|laughingthrush|myna|goldfinch|sunbird|honeycreeper|cardinal|hoopoe|bee-eater|roller|motmot|trogon|flicker|tanager|small birds?|songbirds | bird | 0.2,0.15 | 7a6a50,c8a870 | 2-10 | fly |
 woodpecker | woodpecker | bird | 0.3,0.2 | 1a1a1a,d82020 | 1-1 | fly |
 kingfisher | kingfisher | bird | 0.2,0.15 | 2a80c0,e07830 | 1-1 | fly |
 hummingbird | hummingbird|hillstar | bird | 0.1,0.08 | 2aa060,d02060 | 1-2 | fly |
@@ -130,7 +130,7 @@ bird of paradise | birds? of paradise | bird | 0.4,0.3 | 3a2a1a,f0d040 | 1-2 | f
 # ---- bats
 bat | \bbats?\b|fruit bat|flying fox | bat | 0.3,0.15 | 3a2e28,5a4a40 | 4-20 | fly | n
 # ---- reptiles and amphibians
-lizard | lizard|skink|gecko|anole|agama|chuckwalla|horned lizard|thorny devil|sand fish|sandfish | lizard | 0.3,0.1 | 8a8a50,5a5a30 | 1-3 | small |
+lizard | lizard|skink|anole|agama|chuckwalla|horned lizard|thorny devil|sand fish|sandfish | lizard | 0.3,0.1 | 8a8a50,5a5a30 | 1-3 | small |
 iguana | iguana | lizard | 1.4,0.35 | 4a8a3a,8a8a50 | 1-3 | small |
 monitor lizard | monitor|goanna | lizard | 2.0,0.4 | 5a5a40,3a3a28 | 1-1 | hunt | p
 gila monster | gila monster | lizard | 0.5,0.15 | e07040,1a1a1a | 1-1 | small | vr
@@ -138,18 +138,18 @@ tortoise | tortoise | turtle | 0.5,0.3 | 7a6a4a,4a4030 | 1-1 | small |
 turtle | turtle | turtle | 0.4,0.2 | 4a5a3a,8a7a50 | 1-4 | swim | a
 snapping turtle | snapping turtles?|alligator snapping | turtle | 0.6,0.25 | 3a3a2a,5a5a40 | 1-1 | bottom | ap
 sea turtle | sea turtle|green turtle|hawksbill | turtle | 1.2,0.4 | 5a6a3a,c8b080 | 1-2 | swim | a
-snake | snake|\badders?\b|viper|rattlesnake|copperhead|sidewinder|python|boa\b|boas\b|krait|cobra|mamba | snake | 1.2,0.1 | 6a5a3a,c8b080 | 1-1 | small | v
+snake | snake | snake | 1.2,0.1 | 6a5a3a,c8b080 | 1-1 | small | v
 water snake | water snakes?|cottonmouths?|water moccasin | snake | 1.1,0.1 | 4a4030,8a7050 | 1-1 | swim | av
 sea snake | sea snakes?|sea krait | snake | 1.3,0.08 | 3a4a6a,d8d8c0 | 1-2 | swim | av
 anaconda | anaconda | snake | 6.0,0.35 | 4a5a2a,1a1a14 | 1-1 | hunt | hra
 crocodile | crocodile|false gharial | croc | 4.5,0.6 | 4a5030,7a7a4a | 1-3 | hunt | ha
-alligator | alligator|caiman | croc | 3.5,0.5 | 2a2e22,5a5a40 | 1-4 | hunt | ha
-frog | frog|toad|peeper|bullfrog|spadefoot | frog | 0.12,0.08 | 4a7a2a,c8c070 | 2-8 | hop |
+alligator | alligator | croc | 3.5,0.5 | 2a2e22,5a5a40 | 1-4 | hunt | ha
+frog | frog|peeper|bullfrog | frog | 0.12,0.08 | 4a7a2a,c8c070 | 2-8 | hop |
 poison dart frog | poison dart|poison frog | frog | 0.06,0.04 | 20a0e0,1a1a1a | 1-3 | hop | v
-salamander | salamander|newt | lizard | 0.2,0.06 | 2a2a2a,e0a020 | 1-3 | small |
+salamander | salamander | lizard | 0.2,0.06 | 2a2a2a,e0a020 | 1-3 | small |
 giant salamander | giant salamander | lizard | 1.4,0.2 | 4a3e30,2a2420 | 1-1 | small | a
 # ---- fish and the sea
-fish | \bfish\b|trout|salmon|\bpike\b|whitefish|carp|chub|catfish|bowfin|\bperch\b|tilapia|minnow|eels?\b|bettas|rasboras|gouramis|snakeheads|tambaqui|archerfish|mudskipper|cod\b|herring|mackerel|haddock|flounder|flatfish|mullet|bonefish|needlefish|sculpin|gob(y|ies)|rockfish|lingcod|garibaldi|hake|grenadier|rattail|lanternfish|cusk-eel|snailfish|eelpout|orange roughy|alfonsino|jacks\b|killifish | fish | 0.4,0.15 | 8a9aa0,d8e0e0 | 3-12 | school | a
+fish | \bfish\b|whitefish|chub|bowfin|tilapia|minnow|eels?\b|bettas|rasboras|gouramis|snakeheads|tambaqui|archerfish|mudskipper|mackerel|flounder|flatfish|mullet|bonefish|needlefish|sculpin|gob(y|ies)|rockfish|lingcod|garibaldi|hake|grenadier|rattail|lanternfish|cusk-eel|snailfish|eelpout|orange roughy|alfonsino|jacks\b|killifish | fish | 0.4,0.15 | 8a9aa0,d8e0e0 | 3-12 | school | a
 reef fish | reef fish|parrotfish|damselfish|butterflyfish|angelfish|wrasse|surgeonfish|blue tang|snapper|grouper | fish | 0.35,0.2 | 2a8ad8,f0d030 | 4-20 | school | a
 clownfish | clownfish | fish | 0.12,0.06 | f07020,f8f8f8 | 2-6 | school | a
 piranha | piranha | fish | 0.3,0.18 | 8a8a90,d03020 | 6-20 | school | ah
@@ -206,6 +206,61 @@ bee | \bbees?\b|bumblebee|honeybee|hoverfl|wasp | moth | 0.03,0.02 | e8b020,1a1a
 dragonfly | dragonfl|damselfl | moth | 0.1,0.02 | 3a8ad0,2a5a8a | 1-4 | swarm | s
 mosquito | mosquito|midge|\bflies\b|black flies|blackflies|brine flies|ephydrid|tsetse | moth | 0.02,0.02 | 2a2a2a,4a4a4a | 10-30 | swarm | s
 firefly | firefl|glow-worm | moth | 0.02,0.02 | e0f060,a0c030 | 6-20 | swarm | ngs
+# ---- v70: the groups the audit found missing
+salmon | salmon | fish | 0.8,0.2 | 9a8a90,e88a6a | 3-10 | school | a
+trout | trout | fish | 0.5,0.15 | 6a7a50,e0b0a0 | 1-4 | swim | a
+carp | \bcarp\b|koi | fish | 0.6,0.25 | a08a40,d8c080 | 2-6 | bottom | a
+catfish | catfish | fish | 0.9,0.2 | 4a4a3a,c8c0a0 | 1-2 | bottom | an
+pike | \bpike\b|muskellunge|muskie | fish | 0.9,0.15 | 5a7a40,d8d8a0 | 1-1 | hunt | a
+perch | \bperch\b | fish | 0.3,0.12 | 8a9a40,e8a040 | 3-10 | school | a
+cod | \bcod\b|haddock|pollock | fish | 0.9,0.25 | 8a7a5a,e8e0d0 | 3-12 | school | a
+herring | herring|sardine|anchov | fish | 0.3,0.08 | 6a8aa8,e8eef0 | 10-30 | school | a
+sturgeon | sturgeon|paddlefish | fish | 2.0,0.3 | 6a6a60,d8d4c8 | 1-1 | bottom | ar
+rattlesnake | rattlesnake|sidewinder|copperhead | snake | 1.2,0.1 | a08a5a,5a4a30 | 1-1 | small | v
+cobra | cobra|mamba|krait | snake | 1.8,0.12 | 4a3a2a,d8c080 | 1-1 | small | v
+viper | viper|\badders?\b | snake | 0.7,0.1 | 7a7a6a,2a2a2a | 1-1 | small | v
+python | python|\bboas?\b | snake | 4.0,0.25 | 8a7040,3a2a18 | 1-1 | hunt | r
+gecko | gecko | lizard | 0.15,0.05 | c8b070,7a6a3a | 1-3 | climb | n
+chameleon | chameleon | lizard | 0.3,0.15 | 5aa040,e0d050 | 1-1 | climb |
+komodo dragon | komodo | lizard | 2.8,0.6 | 5a5440,8a7a5a | 1-1 | hunt | hrv
+gorilla | gorilla | primate | 1.6,1.6 | 2a2a2c,5a5a5e | 2-6 | browse | p
+chimpanzee | chimp | primate | 1.0,1.1 | 2a2420,c8a888 | 4-12 | climb | p
+orangutan | orangutan | primate | 1.2,1.2 | b8582a,6a3018 | 1-2 | climb |
+lemur | lemur|sifaka|aye-aye | primate | 0.5,0.4 | 8a8a88,f0f0ec | 3-10 | climb |
+baboon | baboon|gelada|mandrill | primate | 1.0,0.8 | 8a7a5a,c8805a | 6-20 | graze | p
+koala | koala | quad | 0.7,0.6 | 9a9a98,e8e4de | 1-1 | climb |
+platypus | platypus | quad | 0.5,0.15 | 5a3e2a,8a6a4a | 1-1 | swim | av
+wombat | wombat | quad | 1.0,0.5 | 7a6a58,5a4c3e | 1-1 | burrow | n
+emu | \bemus?\b|rhea | bird | 1.7,1.9 | 4a3e34,2a2420 | 2-6 | graze |
+cassowary | cassowar | bird | 1.6,1.7 | 1a1a1a,2a50c0 | 1-1 | browse | p
+echidna | echidna | quad | 0.4,0.2 | 3a2e24,e8dcc0 | 1-1 | small | n
+dingo | dingo | quad | 1.2,0.6 | d0904a,f0e0c8 | 2-6 | hunt |
+hippopotamus | hippo | quad | 4.0,1.5 | 7a6a70,d0a090 | 3-12 | graze | pa
+okapi | okapi | quad | 2.0,1.5 | 4a2a20,f0ece4 | 1-1 | browse | r
+pangolin | pangolin | quad | 0.8,0.3 | 8a6a40,5a4428 | 1-1 | small | n
+giant anteater | anteater|tamandua | quad | 2.0,0.9 | 4a4440,e8e4dc | 1-1 | small |
+mongoose | mongoose | quad | 0.5,0.2 | 8a7a62,5a4a3a | 1-4 | hunt |
+african wild dog | wild dog|painted dog|dhole | quad | 1.1,0.7 | 6a5030,e0c890 | 4-12 | hunt |
+crow | \bcrows?\b|jackdaw|rook\b | bird | 0.45,0.3 | 1a1a1e,3a3a44 | 2-10 | flock |
+pigeon | pigeon|\bdoves?\b | bird | 0.33,0.25 | 8a8a98,c890a0 | 4-20 | flock |
+gull | \bgulls?\b|kittiwake | soar | 0.6,0.35 | f4f4f0,8a8e94 | 3-20 | soar | a
+falcon | falcon|peregrine|kestrel|merlin | soar | 0.45,0.3 | 5a6070,e8dcc8 | 1-1 | soar |
+crane | \bcranes?\b | wader | 1.3,1.4 | c8c8c8,c01a1a | 2-10 | graze |
+pelican | pelican | wader | 1.6,1.2 | f4f0ea,e8b040 | 3-12 | swim | a
+albatross | albatross | soar | 1.0,0.4 | f4f4f0,3a3a3e | 1-2 | soar | a
+mouse | \bmice\b|\bmouse\b | quad | 0.12,0.07 | 9a7a5a,e8dcc8 | 2-6 | small | n
+vole | (?<!water )vole | quad | 0.15,0.08 | 6a5040,a08a70 | 2-6 | small |
+weasel | weasel|stoat|ermine|\bmink\b|ferret|polecat | quad | 0.35,0.12 | 8a5a30,f4ece0 | 1-1 | hunt | w
+marmot | marmot|woodchuck|groundhog | quad | 0.6,0.35 | 8a6a4a,c8a880 | 2-6 | burrow |
+prairie dog | prairie dog | quad | 0.4,0.3 | b08a5a,e0c8a0 | 6-20 | burrow |
+toad | \btoads?\b|spadefoot | frog | 0.15,0.1 | 7a6040,c8b890 | 1-3 | hop | n
+newt | newt | lizard | 0.15,0.05 | 4a5030,f07020 | 1-3 | small | a
+axolotl | axolotl | lizard | 0.25,0.08 | f0b8c0,e06080 | 1-3 | swim | ar
+caiman | caiman | croc | 2.2,0.4 | 3a3e2a,8a8a6a | 1-4 | hunt | ha
+pig | (?<!wild )\bpigs?\b|domestic pig | quad | 1.2,0.8 | e8b0a0,d89a8a | 2-6 | graze |
+yak | \byaks?\b | quad | 2.8,1.8 | 2a2420,e8e4dc | 3-12 | graze | pw
+water buffalo | water buffalo|carabao | quad | 2.8,1.6 | 3a3a3e,5a5a60 | 3-10 | graze | pa
+donkey | donkey|\bass\b|onager|kiang|wild ass | quad | 1.8,1.3 | 8a8478,e8e4dc | 2-6 | graze |
 """
 
 PLANS = ['quad', 'bird', 'wader', 'soar', 'bat', 'primate', 'hop', 'lizard', 'snake', 'croc', 'turtle', 'frog', 'fish', 'shark',
@@ -363,6 +418,30 @@ def parse_bugs():
 
 # extra placements the descriptions leave out: (species, biome enums, weight)
 EXTRA = [('chicken', ['BI_MEADOW', 'BI_FLOWER_MEADOW', 'BI_FOREST', 'BI_OAK_SAVANNA', 'BI_ASPEN_PARKLAND'], 1.0),
+         ('sturgeon', ['BI_RIVER_FLOODPLAIN', 'BI_BOREAL_FLOODPLAIN', 'BI_ESTUARY_FLATS', 'BI_COLD_OCEAN'], 0.3),
+         ('cobra', ['BI_TROPICAL_DRY_FOREST', 'BI_MONSOON_FOREST', 'BI_SAVANNA', 'BI_THORNBUSH', 'BI_TERRACED_HILLS'], 0.5),
+         ('chameleon', ['BI_TROPICAL_RAINFOREST', 'BI_CLOUD_FOREST', 'BI_TROPICAL_DRY_FOREST', 'BI_SPICE_FOREST'], 0.5),
+         ('komodo dragon', ['BI_VOLCANIC_ISLAND', 'BI_TROPICAL_DRY_FOREST'], 0.3),
+         ('gorilla', ['BI_CLOUD_FOREST', 'BI_TROPICAL_RAINFOREST', 'BI_LOWLAND_JUNGLE'], 0.4),
+         ('chimpanzee', ['BI_TROPICAL_RAINFOREST', 'BI_LOWLAND_JUNGLE', 'BI_MONSOON_FOREST'], 0.5),
+         ('orangutan', ['BI_TROPICAL_SWAMP', 'BI_LOWLAND_JUNGLE', 'BI_KERANGAS'], 0.4),
+         ('koala', ['BI_WARM_FOREST', 'BI_FERN_GULLY', 'BI_SUBTROPICAL_EVERGREEN'], 0.6),
+         ('platypus', ['BI_FERN_GULLY', 'BI_WARM_FOREST', 'BI_RIPARIAN_WOODLAND'], 0.3),
+         ('wombat', ['BI_WARM_FOREST', 'BI_WARM_HEATH', 'BI_FERN_GULLY'], 0.5),
+         ('cassowary', ['BI_TROPICAL_RAINFOREST', 'BI_CLOUD_FOREST'], 0.3),
+         ('hippopotamus', ['BI_SAVANNA', 'BI_FLOODED_GRASSLAND', 'BI_WARM_FLOODPLAIN', 'BI_RIVER_FLOODPLAIN'], 0.6),
+         ('okapi', ['BI_TROPICAL_RAINFOREST', 'BI_LOWLAND_JUNGLE'], 0.3),
+         ('african wild dog', ['BI_SAVANNA', 'BI_TREE_SAVANNA', 'BI_BAOBAB_SAVANNA', 'BI_THORNBUSH'], 0.4),
+         ('albatross', ['BI_COLD_OCEAN', 'BI_POLAR_COAST', 'BI_SEA_STACK_COAST', 'BI_SKELETON_COAST'], 0.4),
+         ('weasel', ['BI_FOREST', 'BI_MEADOW', 'BI_HEDGEROW', 'BI_TUNDRA', 'BI_TAIGA'], 0.4),
+         ('axolotl', ['BI_CALDERA_LAKE', 'BI_TROPICAL_HIGHLAND', 'BI_CENOTE_JUNGLE'], 0.3),
+         ('yak', ['BI_ALPINE', 'BI_ALPINE_TUNDRA', 'BI_HIGHLAND', 'BI_COOL_STEPPE', 'BI_COLD_DESERT'], 0.8),
+         ('donkey', ['BI_SEMI_DESERT', 'BI_OLIVE_HILLS', 'BI_WARM_STEPPE', 'BI_MEDITERRANEAN'], 0.4),
+         ('pig', ['BI_HEDGEROW', 'BI_COPPICE_WOOD', 'BI_OAK_SAVANNA'], 0.6),
+         ('herring', ['BI_COLD_OCEAN', 'BI_CONTINENTAL_SHELF', 'BI_KELP_FOREST', 'BI_FJORDLAND'], 1.0),
+         ('cod', ['BI_COLD_OCEAN', 'BI_CONTINENTAL_SHELF', 'BI_COLD_KELP_COAST'], 0.8),
+         ('salmon', ['BI_FJORDLAND', 'BI_BOREAL_FLOODPLAIN', 'BI_TEMPERATE_RAINFOREST'], 0.6),
+         ('gorilla', ['BI_BAMBOO_HIGHLAND'], 0.3),
          # (kinds no biome description names, or only names in a biome too rare or watery for them to turn up)
          ('llama', ['BI_PARAMO', 'BI_ALPINE', 'BI_HIGHLAND', 'BI_COOL_STEPPE', 'BI_TROPICAL_HIGHLAND', 'BI_SUBALPINE_MEADOW'], 1.0),
          ('skunk', ['BI_FOREST', 'BI_MIXED_FOREST', 'BI_MEADOW', 'BI_TALLGRASS_PRAIRIE', 'BI_SHORTGRASS_PRAIRIE', 'BI_HEDGEROW', 'BI_MAPLE_FOREST'], 0.5),
