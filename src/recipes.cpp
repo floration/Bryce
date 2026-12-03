@@ -12,18 +12,19 @@ const Recipe RECIPES[] = {
     {"Sticks", IT_STICK, 3, {{IT_PLANKS, 1}}, TOOL_KNIFE, "Split a board into sticks."},
     {"Paper", IT_PAPER, 2, {{IT_REED, 3}}, TOOL_KNIFE, "Flatten split reeds into sheets."},
     {"Field notebook", ID_NEW_NOTEBOOK, 1, {{IT_PAPER, 4}, {IT_CORDAGE, 1}}, TOOL_NONE, "Write down what you find out."},
-    {"Study table", IT_STUDY, 1, {{IT_PLANKS, 4}, {IT_STICK, 2}}, TOOL_NONE, "Study a sample and note it."},
-    {"Potter's bench", IT_POTBENCH, 1, {{IT_PLANKS, 3}, {IT_STONE, 2}}, TOOL_NONE, "Shape clay into pots."},
-    {"Drying rack", IT_RACK, 1, {{IT_STICK, 6}, {IT_CORDAGE, 2}}, TOOL_NONE, "Pots dry here, out of the rain."},
-    {"Rough kiln", IT_KILN, 1, {{IT_STONE, 6}, {IT_CLAY, 4}}, TOOL_NONE, "Fires dry pots with a log."},
-    {"Pot former", IT_FORMER, 1, {{IT_PLANKS, 1}}, TOOL_KNIFE, "Shape a batch of pots once you know the method."},
-    {"Pin board", IT_PINBOARD, 1, {{IT_PLANKS, 2}, {IT_STICK, 2}}, TOOL_NONE, "Pin a page or book where it's needed."},
-    // building (v79): the workbench cuts shapes and dresses stone (build.h); these are made by hand
+    {"Study table", IT_STUDY, 1, {{IT_PLANKS, 4}, {IT_STICK, 2}}, TOOL_NONE, "Study a sample and note it.", true},
+    {"Potter's bench", IT_POTBENCH, 1, {{IT_PLANKS, 3}, {IT_STONE, 2}}, TOOL_NONE, "Shape clay into pots.", true},
+    {"Drying rack", IT_RACK, 1, {{IT_STICK, 6}, {IT_CORDAGE, 2}}, TOOL_NONE, "Pots dry here, out of the rain.", true},
+    {"Rough kiln", IT_KILN, 1, {{IT_STONE, 6}, {IT_CLAY, 4}}, TOOL_NONE, "Fires dry pots with a log.", true},
+    {"Pot former", IT_FORMER, 1, {{IT_PLANKS, 1}}, TOOL_KNIFE, "Shape a batch of pots once you know the method.", true},
+    {"Pin board", IT_PINBOARD, 1, {{IT_PLANKS, 2}, {IT_STICK, 2}}, TOOL_NONE, "Pin a page or book where it's needed.", true},
+    // building (v79): the workbench cuts shapes and dresses stone (build.h). Recipes marked true are made at the
+    // workbench (v81: stations and built things), the rest by hand
     {"Workbench", IT_WORKBENCH, 1, {{IT_PLANKS, 4}, {IT_STICK, 4}, {IT_CORDAGE, 1}}, TOOL_AXE, "Cut planks and stone into slabs, stairs, walls and fences; dress stone."},
     {"Torch", IT_TORCH, 4, {{IT_STICK, 2}, {IT_FAT, 1}}, TOOL_NONE, "Fat on a stick: a bright light to set on the ground."},
     {"Resin torch", IT_TORCH, 4, {{IT_STICK, 2}, {B_RESIN, 1}}, TOOL_NONE, "Resin on a stick: a bright light to set on the ground."},
     {"Thatch", cubeItem(B_THATCH), 1, {{IT_REED, 4}}, TOOL_KNIFE, "Bundled reeds: a light roof that keeps the rain off."},
-    {"Wattle and daub", cubeItem(B_DAUB), 2, {{IT_STICK, 4}, {IT_CLAY, 2}}, TOOL_NONE, "Woven sticks plastered with clay: a quick, cheap wall."},
+    {"Wattle and daub", cubeItem(B_DAUB), 2, {{IT_STICK, 4}, {IT_CLAY, 2}}, TOOL_NONE, "Woven sticks plastered with clay: a quick, cheap wall.", true},
     {"Rawhide cord", IT_CORDAGE, 3, {{IT_HIDE, 1}}, TOOL_KNIFE, "Cut a hide into strong strips of cord."},
     {"Silk cord", IT_CORDAGE, 4, {{IT_SILK, 2}}, TOOL_NONE, "Twist spider silk into fine, strong cord."},
     {"Sinew cord", IT_CORDAGE, 3, {{IT_SINEW, 1}}, TOOL_NONE, "Dried sinew splits into tough threads."},
@@ -31,7 +32,7 @@ const Recipe RECIPES[] = {
     {"Tallow candle", blockItem(B_CANDLE), 2, {{IT_FAT, 1}, {IT_FIBER, 1}}, TOOL_NONE, "Rendered fat round a wick: a smoky little light."},
     {"Split bone", IT_BONE, 3, {{IT_LARGE_BONE, 1}}, TOOL_HAMMER, "Crack a big bone into small pieces."},
     {"Wool yarn", IT_CORDAGE, 3, {{IT_WOOL, 1}}, TOOL_NONE, "Spin wool into a soft yarn."},
-    {"Render blubber", IT_WHALE_OIL, 1, {{IT_BLUBBER, 2}, {IT_POT, 1}}, TOOL_KNIFE, "Cut blubber into a pot and let the oil run off."},
+    {"Render blubber", IT_WHALE_OIL, 1, {{IT_BLUBBER, 2}, {IT_POT, 1}}, TOOL_KNIFE, "Cut blubber into a pot and let the oil run off.", true},
     {"Fish oil candle", blockItem(B_CANDLE), 2, {{IT_FISH_OIL, 1}, {IT_FIBER, 1}, {IT_SHARDS, 1}}, TOOL_NONE, "A wick in a shard of pot filled with fish oil."},
     {"Oil candle", blockItem(B_CANDLE), 3, {{IT_WHALE_OIL, 1}, {IT_FIBER, 1}, {IT_SHARDS, 1}}, TOOL_NONE, "A wick in a shard of pot filled with oil: a bright, long light."},
     {"Beeswax", IT_BEESWAX, 2, {{IT_HONEYCOMB, 1}}, TOOL_NONE, "Squeeze the honey out of a comb; the wax is left."},
@@ -40,7 +41,7 @@ const Recipe RECIPES[] = {
     {"Waterskin", IT_SKIN_EMPTY, 1, {{IT_HIDE, 1}, {IT_SINEW, 1}}, TOOL_KNIFE, "A hide sewn with sinew: carries four drinks. Right-click water with it to fill it."},
     {"Lodestone compass", IT_COMPASS, 1, {{blockItem(B_MAGNETITE), 1}, {IT_CORDAGE, 1}}, TOOL_HAMMER, "Chip a sliver of lodestone and hang it on a cord: it turns to the north. Shows your heading on the band."},
     {"Map", IT_MAP, 1, {{IT_PAPER, 2}, {IT_CORDAGE, 1}}, TOOL_NONE, "A sketch map, rolled and tied. Marks where you started and where you left your things."},
-    {"Glow jar", blockItem(B_GLOW_JAR), 1, {{IT_GLOW_SAC, 3}, {IT_POT, 1}}, TOOL_NONE, "Glow sacs sealed in a fired pot: a cold light that never goes out."},
+    {"Glow jar", blockItem(B_GLOW_JAR), 1, {{IT_GLOW_SAC, 3}, {IT_POT, 1}}, TOOL_NONE, "Glow sacs sealed in a fired pot: a cold light that never goes out.", true},
 };
 const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 

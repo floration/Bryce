@@ -11,6 +11,7 @@ struct Recipe {
     Ingredient in[4];
     int tool;  // ToolKind needed in the pack (TOOL_NONE: none)
     const char* hint;
+    bool bench = false;  // made at a workbench (stations and other built things), not in the hand
 };
 extern const Recipe RECIPES[];
 extern const int RECIPE_COUNT;

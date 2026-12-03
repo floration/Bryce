@@ -512,3 +512,8 @@ v80: campfire, cooking and clean water
 - Waterskin (pack recipe: hide + sinew, with a knife). Right click water with it to fill it (four drinks, not from the sea); hold right click to drink. Its icon shows how full it is.
 - Heavy rain puts an open fire out after about 20 s: build it under a roof. A fire in a closed room with no gap to the sky fills it with smoke and the air bar drains, so leave a chimney or a doorway.
 Playtest: make a campfire at dusk, cook some meat, boil a pot of water, make a stew and a waterskin, then sit by the fire on a cold night and try one in a sealed hut.
+
+v81: stations are made at the workbench
+- The pack (E) now only makes simple things by hand: cordage, stone tools, planks and sticks, paper, the notebook, torches, thatch, candles, the campfire, the waterskin, compass and map, and the workbench itself.
+- The study table, potter's bench, drying rack, rough kiln, pot former, pin board, wattle and daub, glow jar and rendering blubber now need a workbench. Right click the workbench: the "Make" tab has these plus doors and ladders; "Cut and dress" has the slabs, stairs, walls, fences and stone bricks from v79.
+Playtest: start a new world, check the pack only shows hand recipes, then make a workbench and build the kiln from it.
