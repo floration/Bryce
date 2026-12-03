@@ -204,7 +204,7 @@ static void smokeSelfTest() {
 
 // ---------------- the frame ----------------
 static double g_prof[7], g_profRender, g_gpu[7];
-struct FrameSample { float total, sim, mesh, scene, render, fence; };
+struct FrameSample { float total, sim, mesh, scene, render, fence, pre, gap; };  // pre: input and menus; gap: the window messages and the end of the last frame
 static std::vector<FrameSample> g_frameLog;  // (smoke runs: every measured frame, for percentiles and hitches)
 static void logFrameStats() {
     if (g_frameLog.empty()) return;
@@ -222,7 +222,7 @@ static void logFrameStats() {
     std::vector<FrameSample> w = g_frameLog;
     std::sort(w.begin(), w.end(), [](const FrameSample& a, const FrameSample& b) { return a.total > b.total; });
     for (size_t i = 0; i < std::min<size_t>(8, w.size()); i++)
-        logf("  worst %zu: %.1f ms = sim %.1f  mesh %.1f  scene %.1f  render %.1f (fence %.1f)\n", i + 1, w[i].total, w[i].sim, w[i].mesh, w[i].scene, w[i].render, w[i].fence);
+        logf("  worst %zu: %.1f ms = pre %.1f  sim %.1f  mesh %.1f  scene %.1f  render %.1f (fence %.1f)  messages %.1f\n", i + 1, w[i].total, w[i].pre, w[i].sim, w[i].mesh, w[i].scene, w[i].render, w[i].fence, w[i].gap);
 }
 static size_t g_slotsDrawn;
 static void frame(float dt) {
@@ -576,7 +576,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             g_prof[0] += ms(p0, p1); g_prof[1] += ms(p1, p2); g_prof[2] += ms(p2, p3) - g_profRender;
             g_prof[3] += g_profRender; g_prof[4] += R.lastFenceMs; g_prof[5] += R.lastAcquireMs; g_prof[6] += g_slotsDrawn;
             for (int i = 0; i < 7; i++) g_gpu[i] += R.gpuMs[i];
-            g_frameLog.push_back({(float)(dtd * 1000.0), (float)ms(p0, p1), (float)ms(p1, p2), (float)(ms(p2, p3) - g_profRender), (float)g_profRender, (float)R.lastFenceMs});
+            static LARGE_INTEGER prevEnd = now;
+            g_frameLog.push_back({(float)(dtd * 1000.0), (float)ms(p0, p1), (float)ms(p1, p2), (float)(ms(p2, p3) - g_profRender), (float)g_profRender, (float)R.lastFenceMs, (float)ms(now, p0), (float)ms(prevEnd, now)});
+            QueryPerformanceCounter(&prevEnd);
         }
         memcpy(keysPrev, keys, sizeof keys);
         frameNo++;
