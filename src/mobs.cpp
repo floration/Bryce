@@ -3,7 +3,9 @@
 // around the player, moves them (walking with step-ups, swimming, flying), runs their behaviour (grazing, herding,
 // fleeing, hunting, fighting back), lets the player hit them and them hit the player, and builds their blocky models
 // (a body, a head and legs, animated as they walk) for the renderer.
-// Mobs are not saved: they despawn when far away and the world fills again as you move.
+// The creatures near the player are saved with the world (mobsSave/mobsLoad); farther ones despawn and the world
+// fills again as you move. Walkers find their way with short A* paths; predators hunt prey; groups move together;
+// each kind keeps its hours (day, night, dusk) and sleeps outside them; flyers keep under cave roofs.
 #include "bryce.h"
 #include "biomes.h"
 #include "mob_data.h"
@@ -12,6 +14,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <string>
+#include <unordered_map>
 
 // ---------------- what each kind looks like and how it acts ----------------
 enum Behave : uint8_t { BH_PASSIVE, BH_SKITTISH, BH_NEUTRAL, BH_HOSTILE };
@@ -147,6 +151,55 @@ int mobKindByIndex(int i) { return i; }
 const char* mobKindName(int kind) { return body(kind).name; }
 
 // ---------------- the live mobs ----------------
+// How a kind moves and lives, worked out once from its body and the roster (see kindInfo).
+enum Move : uint8_t { MV_WALK, MV_FLY, MV_SWIM };
+struct KindInfo {
+    uint8_t move;     // walking (with swimming at the surface), flying, or water-only swimming
+    bool amphib;      // at home in water and on land (otters, beavers, seals, crocodiles, turtles, frogs ...)
+    bool fowl;        // a walking bird: floats when it is on water
+    bool hunter;      // stalks prey of its own (wolves, big cats, raptors, sharks ...)
+    bool bat;         // hangs from a cave roof to sleep
+    uint8_t active;   // 1 day, 2 night, 3 dawn and dusk (and night), 7 any time
+    uint8_t call;     // its voice (SND_*: the sound it makes now and then), 255 silent
+    float callPitch;
+    bool flock;       // moves as one with its group (flocks, schools, swarms, herds)
+};
+static std::vector<KindInfo> g_info;
+static int voiceOf(const Body& b, int kind, float& pitch);
+static const KindInfo& kindInfo(int kind) {
+    if (g_info.empty()) {
+        g_info.resize(SPECIES_N);
+        for (int k = 0; k < SPECIES_N; k++) {
+            const Body& b = body(k);
+            const Species& S = SPECIES[k];
+            KindInfo& I = g_info[k];
+            bool water = S.plan == MP_FISH || S.plan == MP_SHARK || S.plan == MP_RAY || S.plan == MP_EEL || S.plan == MP_OCTOPUS || S.plan == MP_JELLY || S.plan == MP_DOLPHIN || S.plan == MP_WHALE;
+            I.move = b.plan == PN_FLYER ? MV_FLY : (b.aquatic && water) ? MV_SWIM : MV_WALK;
+            I.amphib = I.move == MV_WALK && (b.aquatic || S.way == MW_SWIM || S.plan == MP_SEAL || S.plan == MP_CROC || S.plan == MP_TURTLE || S.plan == MP_FROG);
+            I.fowl = b.plan == PN_BIRD;
+            I.hunter = (S.way == MW_HUNT || (b.behave == BH_HOSTILE && b.dmg >= 5)) && S.plan != MP_JELLY && b.dmg > 0;
+            I.bat = S.plan == MP_BAT;
+            I.active = (S.flags & MF_NIGHT) ? 2 : (S.flags & MF_DUSK) ? 3 : 1;
+            if (k >= SURFACE_SPECIES_N || I.move == MV_SWIM) I.active = 7;  // (underground and under water: no day)
+            I.flock = S.way == MW_FLOCK || S.way == MW_SCHOOL || S.way == MW_SWARM || S.way == MW_GRAZE || S.temper == MT_HERDING;
+            I.call = (uint8_t)voiceOf(b, k, I.callPitch);
+        }
+    }
+    return g_info[kind >= 0 && kind < SPECIES_N ? kind : 0];
+}
+static bool activeNow(const KindInfo& I) {
+    float t = g_tod;
+    bool day = t > 0.22f && t < 0.79f, dusk = (t > 0.19f && t < 0.33f) || (t > 0.7f && t < 0.84f);
+    switch (I.active) {
+    case 1: return day;
+    case 2: return !day || dusk;
+    case 3: return dusk || !day;
+    default: return true;
+    }
+}
+
+struct WP { int x, y, z; };
+constexpr int MOB_PATH_N = 24;
 struct MobE {
     int kind;
     dv3 p;           // feet centre (swimmers and flyers: body centre)
@@ -155,6 +208,24 @@ struct MobE {
     float wantYaw = 0, wantSpeed = 0, flyY = 0;
     bool onGround = false, inLiq = false, angry = false;
     uint32_t id = 0, group = 0;
+    // behaviour
+    uint32_t prey = 0;         // the creature it is hunting (id), 0 none
+    uint32_t fleeFrom = 0;     // a predator it is running from (id)
+    float hunger = 0;          // predators: 0 fed .. 1 hungry (they hunt from 0.6)
+    float rest = 0;            // seconds of rest left (eating a kill, giving up a chase)
+    float chase = 0;           // seconds into the current chase
+    float air = 12, stuck = 0, callT = 0, depth = 0.5f;
+    bool asleep = false, dead = false;
+    // the world around a flyer or swimmer (refreshed now and then): floor and roof, or water bottom and surface
+    float scanT = 0, floorY = 0, ceilY = 1e9f;
+    float alt = 6;             // flyers: cruising height over the floor
+    // a path (walkers): waypoints to a goal
+    WP path[MOB_PATH_N];
+    uint8_t pathN = 0, pathI = 0;
+    dv3 goal{0, 0, 0};
+    bool hasGoal = false;
+    float repath = 0, goalSpeed = 0;
+    dv3 lastP{0, 0, 0};
 };
 static std::vector<MobE> g_mobs;
 bool g_mobsInShots = false;
@@ -167,12 +238,17 @@ static bool loadedAt(int x, int z) { return W.chunk(fdiv(x, CS), fdiv(z, CS), fa
 static bool mobBoxHits(const MobE& m, dv3 p) {
     const Body& b = body(m.kind);
     float r = std::max(0.15f, std::min(b.wid, b.len) * 0.45f), h = std::max(0.2f, b.hgt);
+    if (kindInfo(m.kind).move == MV_FLY) r = std::min(r, 0.35f);  // (wings don't hit walls)
     return W.boxHits({p.x - r, p.y, p.z - r}, {p.x + r, p.y + h, p.z + r});
 }
 static bool liquidAt(dv3 p) { return isLiquid(W.get((int)std::floor(p.x), (int)std::floor(p.y), (int)std::floor(p.z))); }
+static bool waterish(BlockId b) { return isLiquid(b) || isWaterPlant(b); }
 
 int mobCount() { return (int)g_mobs.size(); }
 void mobsClear() { g_mobs.clear(); }
+
+// sounds from a creature (audio.cpp): its call, a hit, its death
+static void mobSound(const MobE& m, int snd, float vol, float pitch) { sndAt(snd, m.p + dv3{0, body(m.kind).hgt * 0.6, 0}, vol, pitch); }
 
 // ---------------- spawning ----------------
 static int budgetCount(int budget, bool aquatic) {
@@ -200,7 +276,7 @@ static void trySpawn() {
         int top = W.topSolid(x, z);
         y = top + 1;
         BlockId above = W.get(x, y, z);
-        if (isLiquid(above)) { water = true; int t = y; while (t < y + 40 && isLiquid(W.get(x, t + 1, z))) t++; y = (y + t) / 2; }
+        if (waterish(above)) { water = true; int t = y; while (t < y + 40 && waterish(W.get(x, t + 1, z))) t++; y = (y + t) / 2; }
         else if (W.solid(x, y, z) || W.solid(x, y + 1, z)) return;
     }
     if (std::abs(y - py) > 48) return;
@@ -216,9 +292,10 @@ static void trySpawn() {
     while (k < n - 1 && pick > opt[k].weight) { pick -= opt[k].weight; k++; }
     int kind = opt[k].mob;
     const Body& b = body(kind);
-    bool flyer = b.plan == PN_FLYER;
-    if (b.aquatic != water && !flyer && !(b.aquatic && b.plan != PN_FISH)) return;  // (amphibious kinds may start on land)
-    if (water && !b.aquatic && !flyer) return;
+    const KindInfo& I = kindInfo(kind);
+    bool flyer = I.move == MV_FLY;
+    if (I.move == MV_SWIM && !water) return;                       // fish only in water
+    if (water && I.move == MV_WALK && !I.amphib && !I.fowl) return;  // land animals not in it
     // budgets: few predators, a fair number of residents, more small ambient creatures
     static const int CAP[3] = {24, 18, 5};
     if (budgetCount(b.budget, b.aquatic) >= CAP[std::min<int>(b.budget, 2)]) return;
@@ -231,69 +308,382 @@ static void trySpawn() {
         m.id = g_nextId++;
         m.group = gid;
         m.p = {x + 0.5 + (frand() - 0.5) * 4, (double)y, z + 0.5 + (frand() - 0.5) * 4};
-        if (flyer) { m.p.y += 4 + frand() * 10; m.flyY = (float)m.p.y; }
+        if (flyer) { m.alt = underground ? 2 + frand() * 3 : 4 + frand() * 10; m.p.y += underground ? 1.5 : m.alt; m.flyY = (float)m.p.y; }
         if (mobBoxHits(m, m.p)) { m.p = {x + 0.5, (double)y, z + 0.5}; if (mobBoxHits(m, m.p) && !flyer && !water) continue; }
         m.hp = b.hp;
         m.yaw = m.wantYaw = frand() * 6.2831853f;
         m.t = frand() * 10;
+        m.hunger = frand();
+        m.depth = 0.2f + 0.6f * frand();
+        m.callT = 4 + frand() * 30;
+        m.lastP = m.p;
         g_mobs.push_back(m);
     }
 }
 
-// ---------------- behaviour and movement ----------------
+// ---------------- paths (walkers) ----------------
+// A* over the columns around the mob: a step is to a neighbouring column one block up, level, or up to three down,
+// with room for the body; water costs extra (land animals wade and swim only when they must), lava and fire never.
+// The search covers a 64 x 64 window and gives up after a budget of nodes, keeping the path to the node that got
+// closest to the goal (a goal it can't reach still gets it as near as it can).
+static int g_pathBudget = 0;
+static bool standAt(int x, int y, int z, int h, bool& wet) {
+    for (int i = 0; i < h; i++) {
+        BlockId b = W.get(x, y + i, z);
+        if (solidBlock(b) || isLava(b) || (isLiquid(b) && liquidDef(b).heat > 0)) return false;
+    }
+    BlockId f = W.get(x, y - 1, z);
+    if (isLava(f) || (isLiquid(f) && liquidDef(f).heat > 0)) return false;
+    BlockId here = W.get(x, y, z);
+    wet = waterish(here) || waterish(f);
+    return solidBlock(f) || wet;
+}
+static bool findPath(MobE& m, const Body& b, dv3 goal, int maxNodes, bool swimOk) {
+    constexpr int N = 64, H = N / 2;
+    struct Node { float g; int y; int16_t parent; uint8_t state; };  // state 0 new, 1 open, 2 closed
+    static Node nodes[N * N];
+    static uint32_t stamp[N * N], curStamp = 0;
+    curStamp++;
+    int sx = (int)std::floor(m.p.x), sz = (int)std::floor(m.p.z), sy = (int)std::floor(m.p.y + 0.01);
+    int gx = (int)std::floor(goal.x), gz = (int)std::floor(goal.z);
+    int h = std::max(1, std::min(3, (int)std::ceil(b.hgt - 0.05f)));
+    auto idx = [&](int x, int z) { return (z - sz + H) * N + (x - sx + H); };
+    auto inWin = [&](int x, int z) { return std::abs(x - sx) < H - 1 && std::abs(z - sz) < H - 1; };
+    auto heur = [&](int x, int z) { float dx = (float)std::abs(x - gx), dz = (float)std::abs(z - gz); return std::max(dx, dz) + 0.41f * std::min(dx, dz); };
+    struct QE { float f; int i; bool operator<(const QE& o) const { return f > o.f; } };
+    static std::vector<QE> heap;
+    heap.clear();
+    int s = idx(sx, sz);
+    stamp[s] = curStamp; nodes[s] = {0, sy, -1, 1};
+    heap.push_back({heur(sx, sz), s});
+    int best = s, expanded = 0;
+    float bestH = heur(sx, sz);
+    static const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DZ[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+    while (!heap.empty() && expanded < maxNodes) {
+        std::pop_heap(heap.begin(), heap.end());
+        QE q = heap.back(); heap.pop_back();
+        Node& c = nodes[q.i];
+        if (c.state == 2) continue;
+        c.state = 2;
+        expanded++;
+        int cx = q.i % N - H + sx, cz = q.i / N - H + sz;
+        float hh = heur(cx, cz);
+        if (hh < bestH) { bestH = hh; best = q.i; }
+        if (hh < 1.2f) { best = q.i; break; }
+        bool open[4] = {false, false, false, false};
+        int oy[4] = {0, 0, 0, 0};
+        for (int d = 0; d < 8; d++) {
+            int nx = cx + DX[d], nz = cz + DZ[d];
+            if (!inWin(nx, nz) || !loadedAt(nx, nz)) continue;
+            if (d >= 4) {  // diagonals only past two open sides at the same height (no corner cutting)
+                int a = DX[d] > 0 ? 0 : 1, bb = DZ[d] > 0 ? 2 : 3;
+                if (!open[a] || !open[bb] || oy[a] != c.y || oy[bb] != c.y) continue;
+            }
+            // the height it stands at in that column: a step up (with headroom here), level, or down to three
+            int ny = INT32_MIN;
+            bool wet = false;
+            static const int DY[5] = {0, 1, -1, -2, -3};
+            for (int k = 0; k < 5; k++) {
+                int y = c.y + DY[k];
+                if (DY[k] == 1 && solidBlock(W.get(cx, c.y + h, cz))) continue;
+                if (standAt(nx, y, nz, h, wet)) { ny = y; break; }
+            }
+            if (ny == INT32_MIN) continue;
+            if (d < 4) { open[d] = true; oy[d] = ny; }
+            if (wet && !swimOk) continue;
+            int ni = idx(nx, nz);
+            float cost = (d >= 4 ? 1.41f : 1.0f) + (ny > c.y ? 0.6f : 0) + (ny < c.y - 1 ? 0.8f : 0) + (wet ? 4.0f : 0);
+            float g = c.g + cost;
+            if (stamp[ni] != curStamp) { stamp[ni] = curStamp; nodes[ni] = {1e9f, ny, -1, 0}; }
+            Node& n = nodes[ni];
+            if (n.state == 2 || g >= n.g) continue;
+            n.g = g; n.y = ny; n.parent = (int16_t)q.i; n.state = 1;
+            heap.push_back({g + heur(nx, nz), ni});
+            std::push_heap(heap.begin(), heap.end());
+        }
+    }
+    if (best == s) { m.pathN = 0; return false; }
+    // walk back from the best node, then keep the first MOB_PATH_N turns (straight runs on one level merge)
+    static std::vector<int> rev;
+    rev.clear();
+    for (int i = best; i != s && i >= 0; i = nodes[i].parent) rev.push_back(i);
+    m.pathN = 0; m.pathI = 0;
+    int pdx = 99, pdz = 99, py = INT32_MIN;
+    for (int k = (int)rev.size() - 1; k >= 0 && m.pathN < MOB_PATH_N; k--) {
+        int i = rev[k], x = i % N - H + sx, z = i / N - H + sz, y = nodes[i].y;
+        int prev = k + 1 < (int)rev.size() ? rev[k + 1] : s;
+        int dx = x - (prev % N - H + sx), dz = z - (prev / N - H + sz);
+        if (m.pathN > 0 && dx == pdx && dz == pdz && y == py) m.path[m.pathN - 1] = {x, y, z};  // (same direction: extend)
+        else m.path[m.pathN++] = {x, y, z};
+        pdx = dx; pdz = dz; py = y;
+    }
+    return m.pathN > 0;
+}
+// Sets a goal for a walker: the next think steers along a path to it (searched when the budget allows).
+static void goTo(MobE& m, dv3 goal, float speed) {
+    m.goal = goal; m.hasGoal = true; m.goalSpeed = speed;
+    m.pathN = 0; m.repath = 0;
+}
+
+// ---------------- behaviour ----------------
 static void hurtPlayer(float dmg, const char* who) {
     if (g_spectator || PL.hp <= 0) return;
     PL.hp -= dmg;
     say(std::string("A ") + who + " attacks you!", false);
     if (PL.hp <= 0) { static char why[96]; snprintf(why, sizeof why, "You were killed by a %s.", who); killPlayer(why); }
 }
+static std::unordered_map<uint32_t, int> g_byId;
+static MobE* mobById(uint32_t id) { if (!id) return nullptr; auto it = g_byId.find(id); return it == g_byId.end() || g_mobs[it->second].dead ? nullptr : &g_mobs[it->second]; }
+static float dist2(const dv3& a, const dv3& b) { double dx = a.x - b.x, dz = a.z - b.z; return (float)(dx * dx + dz * dz); }
+static float yawTo(const dv3& from, const dv3& to) { return (float)std::atan2(to.x - from.x, -(to.z - from.z)); }
+// The leader of a group: its first member still alive (followers keep near it and move with it).
+static std::unordered_map<uint32_t, int> g_leader;
 
-static void think(MobE& m, const Body& b, float distP, v3 toP) {
-    // pick what to do next: graze/wander, follow the group, flee the player, or hunt them
-    m.think = 1.0f + frand() * 2.5f;
-    bool hunting = (b.behave == BH_HOSTILE || m.angry) && !g_spectator && PL.hp > 0 && distP < (m.angry ? 24 : 16);
-    bool fleeing = !hunting && (b.behave == BH_SKITTISH || (b.behave != BH_HOSTILE && m.hurt > 0)) && distP < 8 + 6 * m.alarm && !g_spectator;
-    if (hunting) { m.wantYaw = std::atan2(toP.x, -toP.z); m.wantSpeed = b.speed; m.think = 0.3f; return; }
-    if (fleeing) { m.wantYaw = std::atan2(-toP.x, toP.z) + (frand() - 0.5f); m.wantSpeed = b.speed * 1.2f; m.alarm = 1; m.think = 0.5f; return; }
-    m.alarm = std::max(0.0f, m.alarm - 0.3f);
-    // stay with the group: head toward the others when straying
-    if (m.group) {
-        double sx = 0, sz = 0; int n = 0;
-        for (auto& o : g_mobs) if (o.group == m.group && o.id != m.id) { sx += o.p.x; sz += o.p.z; n++; }
-        if (n) {
-            double cx = sx / n - m.p.x, cz = sz / n - m.p.z;
-            if (cx * cx + cz * cz > 64) { m.wantYaw = (float)std::atan2(cx, -cz); m.wantSpeed = b.speed * 0.5f; return; }
-        }
-    }
-    if (frand() < 0.45f) { m.wantSpeed = 0; return; }  // graze / rest
-    m.wantYaw = m.yaw + (frand() - 0.5f) * 2.5f;
-    m.wantSpeed = b.speed * (0.25f + 0.25f * frand());
+// Can predator P take creature Q? Smaller or about its size, not its own kind, not another hunter its size, on its
+// ground (land hunters on land, swimmers in water, raptors on small things in the open).
+static bool canPrey(const MobE& P, const Body& pb, const KindInfo& pi, const MobE& Q) {
+    if (Q.dead || Q.kind == P.kind || Q.hp <= 0) return false;
+    const Body& qb = body(Q.kind);
+    const KindInfo& qi = kindInfo(Q.kind);
+    if (qi.hunter && qb.hp >= pb.hp * 0.5f) return false;
+    if (qb.hp > pb.hp * 1.3f || qb.len > pb.len * 1.6f) return false;
+    if (pi.move == MV_SWIM) return qi.move == MV_SWIM || Q.inLiq;
+    if (pi.move == MV_FLY) return qb.len <= std::max(0.6f, pb.len * 0.8f) && qi.move != MV_SWIM;
+    if (qi.move != MV_WALK || (Q.inLiq && !pi.amphib)) return false;
+    return std::fabs((float)(Q.p.y - P.p.y)) < 6;
 }
 
-static void moveMob(MobE& m, const Body& b, float dt) {
+static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP) {
+    m.think = 0.8f + frand() * 1.6f;
+    const bool awake = activeNow(I) || m.alarm > 0 || m.angry || m.hurt > 0;
+    m.asleep = !awake && m.rest <= 0;
+    // 1. the player: hostile kinds hunt them (awake), the wary run, the provoked fight
+    bool canSee = !g_spectator && PL.hp > 0 && std::fabs(toP.y) < 12;
+    bool playerInReach = I.move == MV_SWIM ? PL.inWater : !PL.inWater || I.amphib || I.move == MV_FLY;
+    bool hunting = canSee && playerInReach && (((b.behave == BH_HOSTILE && awake) && distP < 16) || (m.angry && distP < 28));
+    if (m.angry && distP >= 28) m.angry = false;
+    if (hunting) {
+        m.prey = 0;
+        m.wantSpeed = b.speed * 1.15f;
+        m.think = 0.3f;
+        if (I.move == MV_WALK && distP > 2.5f) {
+            if (!m.hasGoal || dist2(m.goal, PL.pos) > 4 || m.pathN == 0) goTo(m, PL.pos, m.wantSpeed);
+        } else { m.hasGoal = false; m.wantYaw = std::atan2(toP.x, -toP.z); }
+        return;
+    }
+    // 2. running: from the player (the skittish, or anything hurt), or from a predator that is after it
+    MobE* threat = mobById(m.fleeFrom);
+    if (threat && (threat->prey != m.id && dist2(threat->p, m.p) > 18 * 18)) { threat = nullptr; m.fleeFrom = 0; }
+    bool fromPlayer = canSee && (b.behave == BH_SKITTISH || (b.behave != BH_HOSTILE && m.hurt > 0)) && distP < (m.asleep ? 5.0f : 8 + 6 * m.alarm);
+    if (fromPlayer || threat) {
+        dv3 from = threat ? threat->p : PL.pos;
+        float away = yawTo(from, m.p) + (frand() - 0.5f) * 0.8f;
+        m.wantSpeed = b.speed * 1.3f;
+        m.alarm = 1; m.asleep = false; m.rest = 0;
+        m.think = 0.6f;
+        if (I.move == MV_WALK) goTo(m, m.p + dv3{std::sin(away) * 14, 0, -std::cos(away) * 14}, m.wantSpeed);
+        else { m.hasGoal = false; m.wantYaw = away; }
+        // the herd hears it: the group nearby runs too
+        if (m.group) for (auto& o : g_mobs) if (o.group == m.group && o.id != m.id && !o.dead && dist2(o.p, m.p) < 20 * 20 && o.alarm < 0.5f) { o.alarm = 1; o.think = 0; if (threat) o.fleeFrom = threat->id; }
+        return;
+    }
+    m.alarm = std::max(0.0f, m.alarm - 0.35f);
+    // 3. resting: eating a kill, after a chase, or out of its hours (asleep: still, birds down, bats on the roof)
+    if (m.rest > 0 || m.asleep) { m.wantSpeed = 0; m.hasGoal = false; m.prey = 0; m.think = 1.5f + frand() * 2; return; }
+    // 4. predators: a hungry one picks a prey animal nearby and chases it down
+    if (I.hunter && m.hunger > 0.6f) {
+        MobE* q = mobById(m.prey);
+        if (q && (!canPrey(m, b, I, *q) || dist2(q->p, m.p) > 36 * 36 || m.chase > 25)) { m.prey = 0; q = nullptr; m.rest = 8; m.chase = 0; m.wantSpeed = 0; return; }
+        if (!q) {
+            float bd = 22 * 22;
+            for (auto& o : g_mobs) {
+                if (!canPrey(m, b, I, o)) continue;
+                float d = dist2(o.p, m.p);
+                if (d < bd) { bd = d; q = &o; }
+            }
+            if (q) { m.prey = q->id; m.chase = 0; }
+        }
+        if (q) {
+            m.wantSpeed = b.speed * (m.chase < 1.5f ? 0.6f : 1.25f);  // (a stalk, then the rush)
+            m.think = 0.3f;
+            if (dist2(q->p, m.p) < 36 * 36) { q->fleeFrom = m.id; if (q->think > 0.3f) q->think = 0.05f; }
+            if (I.move == MV_WALK && dist2(q->p, m.p) > 6) { if (!m.hasGoal || dist2(m.goal, q->p) > 4 || m.pathN == 0) goTo(m, q->p, m.wantSpeed); }
+            else { m.hasGoal = false; m.wantYaw = yawTo(m.p, q->p); }
+            return;
+        }
+    }
+    // 5. with the group: followers keep near the leader and go where it goes (flocks, schools, herds)
+    auto L = g_leader.find(m.group);
+    if (m.group && L != g_leader.end() && g_mobs[L->second].id != m.id) {
+        const MobE& ld = g_mobs[L->second];
+        uint32_t hsh = m.id * 2654435761u;
+        float spread = I.flock ? 1.2f + std::min(4.0f, b.len * 1.5f) : 4 + b.len * 2;
+        float oa = (hsh & 1023) / 1023.0f * 6.2831853f, orr = spread * (0.5f + ((hsh >> 10) & 255) / 255.0f);
+        dv3 spot = ld.p + dv3{std::cos(oa) * orr, 0, std::sin(oa) * orr};
+        float d = std::sqrt(dist2(spot, m.p));
+        if (I.move == MV_FLY) m.alt = ld.alt + (((hsh >> 18) & 7) - 3.5f) * 0.4f;
+        if (I.move == MV_SWIM) m.depth = ld.depth;
+        if (d > 2.5f) {
+            float sp = std::min(b.speed * 1.1f, std::max(ld.wantSpeed, b.speed * 0.45f) * (d > 8 ? 1.4f : 1.0f));
+            m.think = 0.5f;
+            if (I.move == MV_WALK && d > 6) { if (!m.hasGoal || dist2(m.goal, spot) > 9 || m.pathN == 0) goTo(m, spot, sp); }
+            else { m.hasGoal = false; m.wantYaw = yawTo(m.p, spot); m.wantSpeed = sp; }
+            return;
+        }
+        if (I.flock) { m.hasGoal = false; m.wantYaw = ld.yaw + (frand() - 0.5f) * 0.4f; m.wantSpeed = ld.wantSpeed; m.think = 0.4f; return; }
+    }
+    // 6. wander: graze or rest a while, or set off somewhere (a herd's leader now and then to a new pasture)
+    if (I.move != MV_FLY && frand() < 0.4f) { m.wantSpeed = 0; m.hasGoal = false; return; }
+    float a = m.yaw + (frand() - 0.5f) * 3.0f;
+    bool longWalk = I.flock && m.group && frand() < 0.2f;
+    float r = longWalk ? 20 + frand() * 25 : 4 + frand() * 10;
+    float sp = b.speed * (longWalk ? 0.45f : 0.25f + 0.25f * frand());
+    if (I.move == MV_WALK) goTo(m, m.p + dv3{std::sin(a) * r, 0, -std::cos(a) * r}, sp);
+    else { m.hasGoal = false; m.wantYaw = a; m.wantSpeed = sp; }
+    m.think = longWalk ? 6 + frand() * 6 : m.think;
+}
+
+// The open water around a swimmer, or the floor and roof around a flyer: scanned up and down from it.
+static void scanColumn(MobE& m, const KindInfo& I) {
+    int x = (int)std::floor(m.p.x), z = (int)std::floor(m.p.z), y = (int)std::floor(m.p.y);
+    if (I.move == MV_SWIM) {  // the water's bottom and surface
+        int lo = y, hi = y;
+        while (lo > y - 40 && waterish(W.get(x, lo - 1, z))) lo--;
+        while (hi < y + 40 && waterish(W.get(x, hi + 1, z))) hi++;
+        m.floorY = (float)lo; m.ceilY = (float)hi + 1;
+        return;
+    }
+    int lo = y;
+    while (lo > y - 48 && !W.solid(x, lo - 1, z) && !waterish(W.get(x, lo - 1, z))) lo--;
+    int hi = y + 1;
+    while (hi < y + 32 && !W.solid(x, hi, z)) hi++;
+    m.floorY = (float)lo;
+    m.ceilY = hi < y + 32 ? (float)hi : 1e9f;  // (no roof within 32: the open sky)
+}
+// The nearest dry bank for a land animal in the water: a column within 12 blocks with a solid top at or a block
+// above the water's surface and room over it.
+static bool findShore(const MobE& m, dv3& out) {
+    int x0 = (int)std::floor(m.p.x), z0 = (int)std::floor(m.p.z), y0 = (int)std::floor(m.p.y);
+    int surf = y0;
+    while (surf < y0 + 6 && waterish(W.get(x0, surf + 1, z0))) surf++;
+    for (int r = 2; r <= 12; r += 2)
+        for (int k = 0; k < 16; k++) {
+            float a = k / 16.0f * 6.2831853f + r;
+            int x = x0 + (int)std::lround(std::cos(a) * r), z = z0 + (int)std::lround(std::sin(a) * r);
+            if (!loadedAt(x, z)) continue;
+            for (int y = surf + 2; y >= surf - 1; y--) {
+                if (W.solid(x, y, z) && !W.solid(x, y + 1, z) && !W.solid(x, y + 2, z) && !waterish(W.get(x, y + 1, z))) { out = {x + 0.5, (double)y + 1, z + 0.5}; return true; }
+            }
+        }
+    return false;
+}
+
+static void moveMob(MobE& m, const Body& b, const KindInfo& I, float dt) {
+    // steering along the path: the next waypoint's centre, a hop when it is a block up
+    bool wantHop = false;
+    if (I.move == MV_WALK && m.hasGoal) {
+        if (m.pathN == 0 && m.repath <= 0 && g_pathBudget > 0) {
+            g_pathBudget--;
+            bool distant = dist2(m.p, PL.pos) > 64 * 64;
+            findPath(m, b, m.goal, distant ? 120 : 420, I.amphib || m.inLiq);
+            m.repath = m.pathN ? 1.5f + frand() : 0.6f;
+        }
+        if (m.pathN > 0 && m.pathI < m.pathN) {
+            const WP& w = m.path[m.pathI];
+            double dx = w.x + 0.5 - m.p.x, dz = w.z + 0.5 - m.p.z;
+            if (dx * dx + dz * dz < 0.45 * 0.45 + b.len * 0.05) { m.pathI++; }
+            else {
+                m.wantYaw = (float)std::atan2(dx, -dz);
+                if (w.y > (int)std::floor(m.p.y + 0.05) && dx * dx + dz * dz < 2.5) wantHop = true;
+            }
+            m.wantSpeed = m.goalSpeed;
+            if (m.pathI >= m.pathN) { m.pathN = 0; if (dist2(m.p, m.goal) < 4) { m.hasGoal = false; m.wantSpeed = 0; } else m.repath = 0; }
+        } else if (m.pathN == 0) {  // no path yet: head straight for it
+            m.wantYaw = yawTo(m.p, m.goal);
+            m.wantSpeed = m.goalSpeed;
+            if (dist2(m.p, m.goal) < 2) { m.hasGoal = false; m.wantSpeed = 0; }
+        }
+    }
     float dy = std::remainder(m.wantYaw - m.yaw, 6.2831853f);
-    m.yaw += std::max(-dt * 4, std::min(dt * 4, dy));
+    float turn = I.move == MV_FLY ? 2.5f : 5.0f;
+    m.yaw += std::max(-dt * turn, std::min(dt * turn, dy));
     v3 fwd{std::sin(m.yaw), 0, -std::cos(m.yaw)};
-    m.inLiq = liquidAt(m.p + dv3{0, 0.2, 0});
-    if (b.plan == PN_FLYER) {  // glide around a cruising height, with a slow bob
-        m.flyY += (frand() - 0.5f) * dt * 2;
-        int ground = W.topSolid((int)std::floor(m.p.x), (int)std::floor(m.p.z));
-        if (m.flyY < ground + 3) m.flyY = (float)ground + 3;
+    m.inLiq = waterish(W.get((int)std::floor(m.p.x), (int)std::floor(m.p.y + std::min(0.4f, b.hgt * 0.5f)), (int)std::floor(m.p.z)));
+    m.scanT -= dt;
+    if (I.move == MV_FLY) {
+        // flying: a height over the floor below it, kept under any roof (caves, overhangs, the canopy of a hollow)
+        if (m.scanT <= 0) { scanColumn(m, I); m.scanT = 0.4f + frand() * 0.3f; }
+        bool roofed = m.ceilY < 1e8f;
+        float lo = m.floorY + 0.6f, hi = roofed ? m.ceilY - std::max(0.4f, b.hgt) - 0.3f : m.floorY + 60;
+        float target;
         float sp = std::max(m.wantSpeed, b.speed * 0.6f);
-        m.v = fwd * sp;
-        m.v.y = ((m.flyY + std::sin(m.t * 1.3f)) - (float)m.p.y) * 1.5f;
-    } else if (b.aquatic && b.plan == PN_FISH) {  // swim: stay in the water, turn back at its edge
-        m.v = m.v * (1 - std::min(1.0f, dt * 2)) + fwd * (m.wantSpeed * dt * 2);
-        m.v.y += (frand() - 0.5f) * dt;
-        dv3 ahead = m.p + dv3{fwd.x * 1.2, m.v.y * 0.5, fwd.z * 1.2};
-        if (!liquidAt(ahead)) { m.wantYaw = m.yaw + 3.1416f; m.v = m.v * 0.2f; }
-        if (!m.inLiq) { m.v.y -= 20 * dt; }  // (stranded: flop back down)
-        else if (!liquidAt(m.p + dv3{0, 0.6, 0})) m.v.y = std::min(m.v.y, 0.0f);
-    } else {  // walk: gravity, step up one block, swim slowly in liquid
-        float sp = m.wantSpeed;
+        if (m.asleep || m.rest > 0) {
+            // asleep: bats hang from the roof, birds and insects settle on the ground
+            target = I.bat && roofed ? hi + 0.2f : m.floorY;
+            sp = 0;
+        } else {
+            target = m.floorY + m.alt + std::sin(m.t * 1.3f) * 0.6f;
+            if (MobE* q = mobById(m.prey)) target = (float)q->p.y + 0.3f;  // (a raptor's stoop)
+            if (roofed) target = std::min(target, (lo + hi) * 0.5f + (m.alt - 5) * 0.2f);
+        }
+        if (hi < lo) target = (lo + hi) * 0.5f;
+        else target = std::max(lo, std::min(hi + (m.asleep ? 0.3f : 0.0f), target));
+        m.flyY = target;
+        // a wall ahead: climb over it in the open, turn in a cave
+        if (sp > 0) {
+            dv3 ahead = m.p + dv3{fwd.x * 2.0, 0.3, fwd.z * 2.0};
+            if (W.solid((int)std::floor(ahead.x), (int)std::floor(ahead.y), (int)std::floor(ahead.z))) {
+                if (!roofed) m.alt += 3 * dt * 4;
+                else m.wantYaw = m.yaw + (frand() < 0.5f ? 1.6f : -1.6f);
+            }
+        }
+        if (!roofed) m.alt = std::max(2.0f, std::min(30.0f, m.alt + (frand() - 0.5f) * dt * 1.5f));
         m.v.x = fwd.x * sp; m.v.z = fwd.z * sp;
-        if (m.inLiq) { m.v.y = std::min(m.v.y + 14 * dt, 2.0f); m.v.x *= 0.5f; m.v.z *= 0.5f; }
-        else m.v.y -= 24 * dt;
+        m.v.y = std::max(-6.0f, std::min(6.0f, (m.flyY - (float)m.p.y) * 2.0f));
+    } else if (I.move == MV_SWIM) {  // swim: in the water between its bottom and surface, turning at its edges
+        if (m.scanT <= 0) { scanColumn(m, I); m.scanT = 0.5f + frand() * 0.3f; }
+        m.v.x += (fwd.x * m.wantSpeed - m.v.x) * std::min(1.0f, dt * 2);
+        m.v.z += (fwd.z * m.wantSpeed - m.v.z) * std::min(1.0f, dt * 2);
+        dv3 ahead = m.p + dv3{fwd.x * (0.6 + b.len * 0.6), 0, fwd.z * (0.6 + b.len * 0.6)};
+        if (!liquidAt(ahead) && !waterish(W.get((int)std::floor(ahead.x), (int)std::floor(ahead.y), (int)std::floor(ahead.z)))) { m.wantYaw = m.yaw + 2.5f + frand(); m.v.x *= 0.3f; m.v.z *= 0.3f; m.hasGoal = false; }
+        if (!m.inLiq) m.v.y -= 20 * dt;  // (stranded: it flops)
+        else {
+            float top = m.ceilY - std::max(0.3f, b.hgt) - 0.1f, bot = m.floorY + 0.2f;
+            float want = top < bot ? (top + bot) * 0.5f : bot + (top - bot) * m.depth;
+            if (MobE* q = mobById(m.prey)) want = (float)q->p.y;
+            else if (!g_spectator && m.angry && PL.inWater) want = (float)PL.pos.y;
+            m.v.y += ((want - (float)m.p.y) * 1.2f - m.v.y) * std::min(1.0f, dt * 2);
+        }
+    } else {  // walk: gravity, a hop up a block, and in water a swim at the surface (head above it)
+        float sp = m.wantSpeed;
+        if (m.inLiq) {
+            int x = (int)std::floor(m.p.x), z = (int)std::floor(m.p.z), y = (int)std::floor(m.p.y);
+            int surf = y;
+            while (surf < y + 8 && waterish(W.get(x, surf, z))) surf++;  // (the first block above the water)
+            // floating height: waterfowl ride high, swimmers (otters, crocodiles) low, the rest with the head out
+            float sink = I.fowl ? 0.25f : I.amphib ? 0.75f : 0.6f;
+            float want = (float)surf - b.hgt * sink;
+            if (I.amphib && (m.angry || m.alarm > 0.5f)) want -= 0.8f;  // (a croc or otter goes under)
+            m.v.y += ((want - (float)m.p.y) * 3.0f - m.v.y) * std::min(1.0f, dt * 4);
+            sp *= I.amphib ? 0.85f : I.fowl ? 0.5f : 0.45f;
+            if (!I.amphib && !I.fowl && m.prey == 0 && !m.angry) {  // land animals make for the bank
+                if ((!m.hasGoal || m.repath < -3) && m.scanT <= 0) {
+                    dv3 shore;
+                    if (findShore(m, shore)) goTo(m, shore, std::max(b.speed * 0.5f, m.wantSpeed));
+                    m.scanT = 2.0f;
+                }
+            }
+            // breath: under for long (a roof over the water), it drowns
+            if (waterish(W.get(x, (int)std::floor(m.p.y + b.hgt + 0.05), z)) && !I.amphib) {
+                m.air -= dt;
+                if (m.air < 0) m.hp -= 3 * dt;
+            } else m.air = std::min(12.0f, m.air + dt * 3);
+        } else {
+            m.v.y -= 24 * dt;
+            m.air = std::min(12.0f, m.air + dt * 3);
+        }
+        m.v.x = fwd.x * sp; m.v.z = fwd.z * sp;
+        if (wantHop && (m.onGround || m.inLiq)) m.v.y = std::max(m.v.y, 7.5f);
     }
     // move axis by axis against the blocks
     dv3 p = m.p;
@@ -306,21 +696,46 @@ static void moveMob(MobE& m, const Body& b, float dt) {
     m.onGround = false;
     if (!mobBoxHits(m, ny)) p = ny;
     else { if (m.v.y < 0) m.onGround = true; m.v.y = 0; }
-    if (blocked && b.plan != PN_FLYER && !(b.aquatic && b.plan == PN_FISH)) {
-        if (m.onGround && !mobBoxHits(m, p + dv3{0, 1.05, 0})) m.v.y = 7.5f;  // hop up a block
-        else if (m.onGround) m.wantYaw = m.yaw + 1.5f + frand();          // a wall: turn away
+    if (blocked && I.move == MV_WALK) {
+        if ((m.onGround || m.inLiq) && !mobBoxHits(m, p + dv3{0, 1.05, 0})) m.v.y = m.inLiq ? 6.5f : 7.5f;  // hop up a block (out of the water onto a bank)
+        else if (m.onGround && m.pathN == 0) m.wantYaw = m.yaw + 1.5f + frand();  // a wall and no path: turn away
     }
-    if (blocked && b.plan == PN_FLYER) { m.flyY += 2; m.wantYaw = m.yaw + 1.0f; }
-    // don't walk off cliffs or into deep water when calm
-    if (b.plan != PN_FLYER && !b.aquatic && m.onGround && m.alarm < 0.5f && !m.angry && m.wantSpeed > 0) {
+    // don't walk off cliffs or into deep water when calm (a path already chose its steps)
+    if (I.move == MV_WALK && !I.amphib && !I.fowl && m.onGround && m.alarm < 0.5f && !m.angry && m.prey == 0 && m.wantSpeed > 0 && m.pathN == 0) {
         int fx = (int)std::floor(p.x + fwd.x), fz = (int)std::floor(p.z + fwd.z), fy = (int)std::floor(p.y);
         bool drop = !W.solid(fx, fy - 1, fz) && !W.solid(fx, fy - 2, fz) && !W.solid(fx, fy - 3, fz);
         bool wet = isLiquid(W.get(fx, fy - 1, fz)) || isLiquid(W.get(fx, fy, fz));
-        if (drop || wet) { m.wantYaw = m.yaw + 3.1416f; m.wantSpeed *= 0.5f; }
+        if (drop || wet) { m.wantYaw = m.yaw + 3.1416f; m.wantSpeed *= 0.5f; m.hasGoal = false; }
     }
     float moved = (float)std::hypot(p.x - m.p.x, p.z - m.p.z);
-    m.anim += moved * 2.2f;
+    m.anim += moved * 2.2f + (m.inLiq && I.move == MV_WALK ? dt * 3 : 0);  // (legs paddle in water)
     m.p = p;
+    // stuck: trying to move but going nowhere for a while; drop the path and look again
+    if (m.wantSpeed > 0.3f && moved < m.wantSpeed * dt * 0.15f) m.stuck += dt; else m.stuck = std::max(0.0f, m.stuck - dt);
+    if (m.stuck > 1.2f) { m.stuck = 0; m.pathN = 0; m.repath = 0.3f; m.wantYaw = m.yaw + 2 + frand() * 2; if (!m.hasGoal) m.think = 0; }
+}
+
+// a predator's bite on its prey; the kill feeds it (and leaves bones and scraps where it happened)
+static void bitePrey(MobE& m, const Body& b, MobE& q) {
+    const Body& qb = body(q.kind);
+    q.hp -= std::max(4.0f, b.dmg);
+    q.hurt = 0.4f;
+    q.alarm = 1;
+    v3 d{(float)(q.p.x - m.p.x), 0, (float)(q.p.z - m.p.z)};
+    float l = std::max(0.01f, std::sqrt(d.x * d.x + d.z * d.z));
+    q.v.x += d.x / l * 3; q.v.z += d.z / l * 3;
+    m.atkCd = 1.0f;
+    if (q.hp <= 0) {
+        q.dead = true;
+        mobSound(q, SND_MOB_DIE, 0.8f, 1.6f - std::min(0.8f, qb.len * 0.3f));
+        if (dist2(q.p, PL.pos) < 64 * 64 && qb.len >= 0.5f && kindInfo(q.kind).move != MV_SWIM) {
+            g_drops.push_back({q.p + dv3{0, 0.3, 0}, IT_BONE, 1, 0});
+            if (qb.len >= 1.0f) g_drops.push_back({q.p + dv3{0.3, 0.3, 0}, IT_RAW_MEAT, 1, 0});
+        }
+        m.hunger = 0; m.prey = 0; m.chase = 0;
+        m.rest = 12 + frand() * 12;  // eating
+        m.wantSpeed = 0; m.hasGoal = false;
+    }
 }
 
 void updateMobs(float dt) {
@@ -328,23 +743,43 @@ void updateMobs(float dt) {
     // spawn a little at a time around the player
     g_spawnT -= dt;
     if (g_spawnT <= 0) { g_spawnT = 0.35f; for (int i = 0; i < 3; i++) trySpawn(); }
+    g_pathBudget = 3;
+    g_byId.clear();
+    g_leader.clear();
+    for (size_t i = 0; i < g_mobs.size(); i++) {
+        g_byId[g_mobs[i].id] = (int)i;
+        auto it = g_leader.find(g_mobs[i].group);
+        if (it == g_leader.end() || g_mobs[it->second].id > g_mobs[i].id) g_leader[g_mobs[i].group] = (int)i;
+    }
     for (size_t i = 0; i < g_mobs.size(); i++) {
         MobE& m = g_mobs[i];
+        if (m.dead) continue;
         const Body& b = body(m.kind);
+        const KindInfo& I = kindInfo(m.kind);
+        v3 toP{(float)(PL.pos.x - m.p.x), (float)(PL.pos.y - m.p.y), (float)(PL.pos.z - m.p.z)};
+        float distP = std::sqrt(toP.x * toP.x + toP.z * toP.z);
+        // despawn far away (and anything that fell out of the world); wait (frozen) where the world isn't loaded yet
+        if (distP > 110 || m.p.y < YMIN) { m.dead = true; continue; }
+        if (!loadedAt((int)std::floor(m.p.x), (int)std::floor(m.p.z))) continue;
         m.t += dt;
         m.hurt = std::max(0.0f, m.hurt - dt);
         m.atkCd = std::max(0.0f, m.atkCd - dt);
-        v3 toP{(float)(PL.pos.x - m.p.x), (float)(PL.pos.y - m.p.y), (float)(PL.pos.z - m.p.z)};
-        float distP = std::sqrt(toP.x * toP.x + toP.z * toP.z);
-        // despawn far away (and anything that fell out of the loaded world)
-        if (distP > 110 || !loadedAt((int)std::floor(m.p.x), (int)std::floor(m.p.z)) || m.p.y < YMIN) { g_mobs[i] = g_mobs.back(); g_mobs.pop_back(); i--; continue; }
+        m.rest = std::max(0.0f, m.rest - dt);
+        m.repath -= dt;
+        if (I.hunter) m.hunger = std::min(1.0f, m.hunger + dt / (100 + 60 * (m.id % 7) / 6.0f));
+        if (m.prey) m.chase += dt;
         m.think -= dt;
-        if (m.think <= 0) think(m, b, distP, toP);
-        moveMob(m, b, dt);
-        // biting: hunters close enough hit the player
-        if ((b.behave == BH_HOSTILE || m.angry) && b.dmg > 0 && m.atkCd <= 0) {
+        if (m.think <= 0) think(m, b, I, distP, toP);
+        moveMob(m, b, I, dt);
+        if (m.hp <= 0) { m.dead = true; continue; }  // (drowned)
+        // biting: hunters close enough hit the player, or their prey
+        if (b.dmg > 0 && m.atkCd <= 0) {
             float reach = 0.9f + b.len * 0.5f;
-            if (distP < reach && std::fabs(toP.y) < 1.8f + b.hgt) { hurtPlayer(b.dmg, b.name); m.atkCd = 1.2f; }
+            if ((b.behave == BH_HOSTILE || m.angry) && !m.asleep && distP < reach && std::fabs(toP.y) < 1.8f + b.hgt) { hurtPlayer(b.dmg, b.name); m.atkCd = 1.2f; mobSound(m, I.call, 0.9f, I.callPitch * 1.1f); }
+            else if (MobE* q = mobById(m.prey)) {
+                double dx = q->p.x - m.p.x, dz = q->p.z - m.p.z;
+                if (dx * dx + dz * dz < (reach + 0.3) * (reach + 0.3) && std::fabs(q->p.y - m.p.y) < 1.5 + b.hgt) bitePrey(m, b, *q);
+            }
         }
         // stinging jellies: touching one stings, whatever its mood (box jellies worst)
         if (m.kind >= 0 && m.kind < SPECIES_N && SPECIES[m.kind].plan == MP_JELLY && (SPECIES[m.kind].flags & MF_VENOM) && m.atkCd <= 0 && !g_spectator && PL.hp > 0
@@ -355,7 +790,91 @@ void updateMobs(float dt) {
             if (PL.hp <= 0) { static char why[96]; snprintf(why, sizeof why, "You were stung to death by a %s.", b.name); killPlayer(why); }
             m.atkCd = 2.0f;
         }
+        // its voice now and then (more often when alarmed or angry; night kinds at night ...)
+        m.callT -= dt * (m.alarm > 0.5f || m.angry || m.prey ? 4.0f : m.asleep ? 0.15f : 1.0f);
+        if (m.callT <= 0) {
+            m.callT = 10 + frand() * 35;
+            if (I.call != 255 && distP < 48) mobSound(m, I.call, 1.0f, I.callPitch * (0.92f + 0.16f * frand()));
+        }
     }
+    g_mobs.erase(std::remove_if(g_mobs.begin(), g_mobs.end(), [](const MobE& m) { return m.dead; }), g_mobs.end());
+}
+
+// A kind's voice and its pitch (smaller animals higher), by its body plan and name.
+static int voiceOf(const Body& b, int kind, float& pitch) {
+    const Species& S = SPECIES[kind];
+    auto has = [&](const char* w) { return strstr(b.name, w) != nullptr; };
+    pitch = std::max(0.55f, std::min(1.8f, 1.25f - 0.28f * std::log2(std::max(0.2f, b.len))));
+    if (S.plan == MP_WHALE || S.plan == MP_DOLPHIN) { pitch = S.plan == MP_DOLPHIN ? 2.2f : 0.8f; return SND_CALL_WHALE; }
+    if (S.plan == MP_FISH || S.plan == MP_SHARK || S.plan == MP_RAY || S.plan == MP_EEL || S.plan == MP_OCTOPUS || S.plan == MP_JELLY || S.plan == MP_CRAB || S.plan == MP_SLUG) return 255;
+    if (S.plan == MP_FROG) return has("salamander") || has("newt") || has("axolotl") ? 255 : SND_CALL_CROAK;
+    if (S.plan == MP_SNAKE || S.plan == MP_LIZARD || S.plan == MP_CROC || S.plan == MP_TURTLE) return S.plan == MP_TURTLE ? 255 : SND_CALL_HISS;
+    if (S.plan == MP_BUG || S.plan == MP_MOTH) {
+        if (has("cricket") || has("grasshopper") || has("cicada") || has("katydid") || has("locust")) { pitch = 1.0f; return SND_CALL_CHIRP; }
+        if (has("bee") || has("wasp") || has("hornet") || has("fly") || has("mosquito") || has("beetle")) { pitch = 1.0f; return SND_CALL_BUZZ; }
+        return 255;
+    }
+    if (S.plan == MP_BAT) { pitch = 1.4f; return SND_CALL_SQUEAK; }
+    if (S.plan == MP_BIRD || S.plan == MP_WADER || S.plan == MP_SOAR) {
+        if (has("owl")) return SND_CALL_HOOT;
+        if (has("crow") || has("raven") || has("gull") || has("magpie") || has("jay") || has("duck") || has("goose") || has("heron") || has("crane") || has("parrot") || has("macaw") || has("vulture") || has("albatross") || has("pelican") || has("penguin") || has("swan") || has("chicken") || has("turkey") || has("pheasant") || has("grouse") || has("emu") || has("ostrich") || has("cassowary")) return SND_CALL_CAW;
+        return SND_CALL_BIRD;
+    }
+    if (has("wolf") || has("coyote") || has("dingo") || has("jackal") || has("wild dog") || has("fox")) return SND_CALL_HOWL;
+    if (has("lion") || has("tiger") || has("leopard") || has("jaguar") || has("cougar") || has("puma") || has("bear") || has("lynx") || has("hyena") || has("stalker") || has("wolverine") || has("panther")) return SND_CALL_ROAR;
+    if (has("sheep") || has("goat") || has("ibex") || has("llama") || has("alpaca") || has("deer") || has("antelope") || has("gazelle") || has("saiga") || has("chamois") || has("mouflon") || has("reindeer") || has("caribou") || has("impala")) return SND_CALL_BLEAT;
+    if (has("boar") || has("pig") || has("hog") || has("peccary") || has("rhino") || has("tapir") || has("hippo") || has("walrus") || has("seal") || has("gorilla") || has("badger") || has("wombat")) return SND_CALL_GRUNT;
+    if (b.len >= 1.5f || has("cattle") || has("bison") || has("buffalo") || has("yak") || has("elk") || has("moose") || has("camel") || has("elephant") || has("mammoth") || has("ox") || has("horse") || has("zebra") || has("donkey")) return SND_CALL_LOW;
+    if (b.len < 0.9f) return SND_CALL_SQUEAK;
+    if (has("monkey") || has("chimp") || has("baboon") || has("lemur") || has("orangutan")) { pitch *= 1.3f; return SND_CALL_SQUEAK; }
+    return SND_CALL_GRUNT;
+}
+
+// ---------------- saving ----------------
+// The creatures around the player are kept with the world: each by its kind's name (the roster may grow and
+// reorder), where it is, its health, its group and mood.
+void mobsSave(FILE* f) {
+    uint32_t n = (uint32_t)g_mobs.size();
+    fwrite(&n, 4, 1, f);
+    for (auto& m : g_mobs) {
+        const char* nm = body(m.kind).name;
+        uint8_t l = (uint8_t)std::min<size_t>(255, strlen(nm));
+        fwrite(&l, 1, 1, f); fwrite(nm, 1, l, f);
+        fwrite(&m.p, sizeof m.p, 1, f);
+        float fl[5] = {m.yaw, m.hp, m.hunger, m.alt, m.depth};
+        fwrite(fl, sizeof fl, 1, f);
+        uint32_t ids[2] = {m.id, m.group};
+        fwrite(ids, sizeof ids, 1, f);
+        uint8_t mood = (m.angry ? 1 : 0);
+        fwrite(&mood, 1, 1, f);
+    }
+}
+bool mobsLoad(FILE* f) {
+    g_mobs.clear();
+    uint32_t n = 0;
+    if (fread(&n, 4, 1, f) != 1 || n > 4096) return false;
+    std::unordered_map<std::string, int> byName;
+    for (int k = 0; k < SPECIES_N; k++) byName.emplace(body(k).name, k);
+    for (uint32_t i = 0; i < n; i++) {
+        uint8_t l = 0;
+        char nm[256] = {};
+        MobE m{};
+        float fl[5];
+        uint32_t ids[2];
+        uint8_t mood;
+        if (fread(&l, 1, 1, f) != 1 || fread(nm, 1, l, f) != l || fread(&m.p, sizeof m.p, 1, f) != 1 || fread(fl, sizeof fl, 1, f) != 1 || fread(ids, sizeof ids, 1, f) != 1 || fread(&mood, 1, 1, f) != 1) return false;
+        auto it = byName.find(nm);
+        if (it == byName.end()) continue;  // (a kind no longer in the roster)
+        m.kind = it->second;
+        m.yaw = m.wantYaw = fl[0]; m.hp = fl[1]; m.hunger = fl[2]; m.alt = fl[3]; m.depth = fl[4];
+        m.id = ids[0]; m.group = ids[1];
+        m.angry = mood & 1;
+        m.flyY = (float)m.p.y; m.lastP = m.p;
+        m.callT = 4 + frand() * 30;
+        g_nextId = std::max(g_nextId, std::max(m.id, m.group) + 1);
+        if (m.hp > 0) g_mobs.push_back(m);
+    }
+    return true;
 }
 
 // ---------------- the player hitting them ----------------
@@ -461,8 +980,12 @@ void hitMob(int i, float dmg, v3 dir) {
         for (auto& o : g_mobs) if (o.group == m.group && body(o.kind).behave == BH_NEUTRAL) o.angry = true;
         m.angry = true;
     }
-    m.alarm = 1; m.think = 0;
+    m.alarm = 1; m.think = 0; m.rest = 0; m.asleep = false; m.prey = 0;
+    const KindInfo& I = kindInfo(m.kind);
+    mobSound(m, SND_HIT, 0.8f, 1.3f - std::min(0.6f, b.len * 0.15f));
+    if (m.hp > 0 && I.call != 255) mobSound(m, I.call, 0.9f, I.callPitch * 1.15f);
     if (m.hp <= 0) {
+        mobSound(m, SND_MOB_DIE, 1.0f, 1.6f - std::min(0.8f, b.len * 0.3f));
         say(std::string("You killed the ") + b.name + ".");
         mobDrops(m.kind, m.p, toolKind(heldItem()) == TOOL_KNIFE);
         g_mobs[i] = g_mobs.back();

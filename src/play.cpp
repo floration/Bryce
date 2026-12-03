@@ -35,7 +35,7 @@ static bool boxAt(dv3 p) {
     return W.boxHits({p.x - P_W / 2, p.y, p.z - P_W / 2}, {p.x + P_W / 2, p.y + P_H, p.z + P_W / 2});
 }
 
-bool g_spectator = true;
+bool g_spectator = false;  // a new world starts on foot (F6 flies)
 bool g_xray = false;  // the spectator's ore view (F7)
 bool g_caveView = false;  // the spectator's caves view (F8)
 float g_flySpeed = 12.0f;
@@ -161,6 +161,7 @@ static void breakBlock(int x, int y, int z) {
     dv3 c = blockCentre(x, y, z);
     if (isStation(b)) stationGone(x, y, z, b);
     W.set(x, y, z, B_AIR);
+    sndAt(SND_BREAK, c, 0.8f, isRock(b) || isHostRock(b) ? 1.3f : isLeaves(b) || isCover(b) ? 1.8f : 1.0f);
     if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);
     // Ground cover on top falls with it.
@@ -191,6 +192,7 @@ static bool placeBlock(int x, int y, int z, BlockId b) {
     if (solidBlock(b) && mx.x > x && mn.x < x + 1 && mx.y > y && mn.y < y + 1 && mx.z > z && mn.z < z + 1) return false;
     if (isCover(cur) && BLOCKS[cur].drop >= 0) giveOrDrop(BLOCKS[cur].drop, BLOCKS[cur].dropN, blockCentre(x, y, z));
     W.set(x, y, z, b);
+    sndAt(SND_PLACE, blockCentre(x, y, z), 0.7f, 0.9f + 0.2f * (float)((x * 7 + z * 3) & 3) / 3);
     if (isStation(b)) {
         float a = (float)std::atan2(PL.pos.x - (x + 0.5), (z + 0.5) - PL.pos.z);  // facing the player
         int f = ((int)std::floor((a + PI / 4) / (PI / 2)) % 4 + 4) % 4;

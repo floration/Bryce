@@ -544,7 +544,8 @@ static void hud(float W_, float H_, float dt) {
         float h = (float)W.gen.height((float)PL.pos.x, (float)PL.pos.z);
         seasonNow = Gen::seasonName(W.gen.seasonAt((float)PL.pos.x, (float)PL.pos.z, h, g_yearT).season);
     }
-    snprintf(tb, sizeof tb, "%s  %02d:%02d%s   %d fps", seasonNow, mins / 60, mins % 60, g_rain > 0.3f ? "  rain" : "", (int)(g_fps + 0.5f));
+    extern const char* weatherLabel();
+    snprintf(tb, sizeof tb, "%s  %02d:%02d%s   %d fps", seasonNow, mins / 60, mins % 60, weatherLabel(), (int)(g_fps + 0.5f));
     float tw = textW(tb, 15 * U);
     rect(W_ - tw - 22 * U, 9 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});  // readable over bright cloud
     text(W_ - tw - 14 * U, 14 * U, 15 * U, tb, A(C_PARCH, 0.95f));
@@ -600,7 +601,7 @@ void drawUI(float dt) {
     if (g_screen == SCR_PAUSE) {
         rect(0, 0, W_, H_, {0, 0, 0, 0.5f});
         float w = 340 * U, x = (W_ - w) / 2, y = H_ * 0.3f;
-        panel(x, y, w, 380 * U);
+        panel(x, y, w, 430 * U);
         textC(W_ / 2, y + 16 * U, 24 * U, "Bryce", C_BRASS);
         extern bool g_wantResume, g_wantNew, g_wantQuit;
         if (button(x + 20 * U, y + 60 * U, w - 40 * U, 40 * U, "Resume")) g_wantResume = true;
@@ -612,8 +613,11 @@ void drawUI(float dt) {
             g_viewChunks = (int)(vc + 0.5f);
             g_settingsDirty = true;
         }
-        if (button(x + 20 * U, y + 260 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
-        if (button(x + 20 * U, y + 310 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
+        extern float g_volume;
+        float vol = g_volume * 100;
+        if (slider(x + 20 * U, y + 260 * U, w - 40 * U, 40 * U, "Sound volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
+        if (button(x + 20 * U, y + 310 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
+        if (button(x + 20 * U, y + 360 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
     }
     g_click = g_rclick = false;
     g_wheelMenu = 0;

@@ -3,7 +3,7 @@
 #include <cstring>
 
 static const uint32_t MAGIC = 0x52595242;  // "BRYR"
-static const uint32_t VERSION = 4;  // 2: the tall world (Y -3071..+1024, sea at 0); 3: positions in doubles (the 2M-block world); 4: 2-byte block ids
+static const uint32_t VERSION = 5;  // 2: the tall world (Y -3071..+1024, sea at 0); 3: positions in doubles (the 2M-block world); 4: 2-byte block ids; 5: the creatures around the player
 
 template <class T> static void put(FILE* f, const T& v) { fwrite(&v, sizeof(T), 1, f); }
 template <class T> static bool get(FILE* f, T& v) { return fread(&v, sizeof(T), 1, f) == 1; }
@@ -39,6 +39,7 @@ bool saveGame() {
     for (auto& kv : g_facing) { put(f, kv.first); put(f, kv.second); }
     pot::save(f, g_pot);
     W.save(f);
+    mobsSave(f);
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -78,6 +79,7 @@ bool loadGame() {
             if (ok) g_facing[k] = v;
         }
         ok = ok && pot::load(f, g_pot) && W.load(f, ver);
+        if (ok && ver >= 5 && !mobsLoad(f)) { mobsClear(); logf("world.sav: the creatures could not be read (the world is fine)\n"); }
         PL.fallFrom = PL.pos.y;
         PL.sel = std::max(0, std::min(HOTBAR - 1, PL.sel));
         if (PL.hp <= 0) PL.hp = 100;

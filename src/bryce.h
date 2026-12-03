@@ -5,6 +5,7 @@
 #include "voxel.h"
 #include "recipes.h"
 #include "mob_models.h"
+#include <cstdio>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -144,7 +145,40 @@ void codexFoundBlock(BlockId b);
 const std::vector<std::string>& surveyLines();
 void codexSections(std::vector<CodexSection>& out);
 
+// ---------------- audio.cpp (all sound is synthesized: no files) ----------------
+enum Snd {
+    SND_STEP_GRASS, SND_STEP_STONE, SND_STEP_SAND, SND_STEP_SNOW, SND_STEP_WOOD, SND_STEP_WATER,
+    SND_SPLASH, SND_HIT, SND_HURT, SND_MOB_DIE, SND_THUNDER, SND_THUNDER_NEAR, SND_BREAK, SND_PLACE,
+    // creature voices
+    SND_CALL_LOW, SND_CALL_BLEAT, SND_CALL_HOWL, SND_CALL_ROAR, SND_CALL_GRUNT, SND_CALL_SQUEAK, SND_CALL_BIRD,
+    SND_CALL_CAW, SND_CALL_HOOT, SND_CALL_CROAK, SND_CALL_HISS, SND_CALL_BUZZ, SND_CALL_CHIRP, SND_CALL_WHALE,
+    SND_COUNT
+};
+// What the world around the player sounds like now, 0..1 each (weather.cpp fills it; the mixer fades between).
+struct Ambience {
+    float wind = 0, gust = 0;      // wind strength, and how harsh (storms, blizzards, sand)
+    float rain = 0, roof = 0;      // rain on open ground; rain heard from under a roof
+    float surf = 0, stream = 0;    // the sea's waves; running water (rivers, falls)
+    float cave = 0, lava = 0;      // underground: drips and the deep hum; lava near
+    float birds = 0, crickets = 0, cicadas = 0, frogs = 0, owls = 0;  // the living chorus
+    float under = 0;               // the head under water: everything muffled
+};
+extern float g_volume;  // master volume 0..1 (settings.ini, pause screen)
+void sndInit();
+void sndShutdown();
+void sndPlay(int snd, float vol = 1, float pitch = 1, float pan = 0, float delay = 0);
+void sndAt(int snd, dv3 at, float vol = 1, float pitch = 1, float delay = 0);  // from a place: quieter with distance, panned
+void sndAmbience(const Ambience& a);
+
+// ---------------- weather.cpp (weather by place, rain/snow/dust you can see, lightning, the ambience) ----------------
+void updateWeather(float dt);              // lightning, thunder, footsteps and the ambience for the mixer
+void weatherFrame(FrameUBO& U, float& fogDensity, float& daylight);  // fog, dust and flashes on this frame's sky
+void drawWeather();                        // rain streaks, snowflakes, blowing sand, lightning bolts
+const char* weatherLabel();                // "  rain", "  fog" ... for the clock line ("" in fair weather)
+
 // ---------------- save.cpp ----------------
+void mobsSave(FILE* f);
+bool mobsLoad(FILE* f);
 bool saveGame();
 bool loadGame();
 
