@@ -1083,7 +1083,7 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
 
 // Cuts into the land: fjords (sea inlets winding into coastal mountains), ravines (narrow, sheer, tens of blocks
 // deep) and sinkholes (round shafts; below the sea they fill as pools). Away from the start.
-struct RockColumn { int province; float tilt; uint32_t layerSeed; float p, v; int x, z; };  // (p, v: the province fields, for ragged contacts)
+struct RockColumn { int province; float tilt; uint32_t layerSeed; float p, v; int x, z; uint8_t setting; float uncY, dipx, dipz; };  // setting: 0 plain, 1 volcanic arc, 2 rift, 3 old craton; uncY: unconformity (old strata)  // (p, v: the province fields, for ragged contacts)
 static RockColumn rockColumn(const Gen& g, int x, int z);
 static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     const float d = 1e9f;  // (no special start area)
@@ -1763,8 +1763,34 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
 // ---------------- bedrock ----------------
 // Provinces a few kilometres across: granite; plain stone; sedimentary strata (sandstone, limestone, slate and
 // stone in layers 6-14 thick that dip across the land, so a cliff shows bands); and rare basalt fields.
+// The tectonic setting under a place decides its rock families (on a 64-block grid, cached): volcanic arcs lay
+// down tuff, basalt and cinder beds; rifts flood basalt; old craton cores show banded iron and greenstone; old
+// strata are cut by an unconformity (steeply tilted old beds planed off under flat younger ones).
+struct GeoNode { uint8_t setting; float hgt, age, dipx, dipz; };
+static GeoNode geoNode(const Gen& g, int gx, int gz) {
+    struct Slot { int gx = INT32_MIN, gz = 0; uint32_t key = 0; GeoNode n; };
+    static thread_local Slot cache[256];
+    Slot& sl = cache[(ghash(gx, gz, 87) >> 8) & 255];
+    if (sl.gx == gx && sl.gz == gz && sl.key == g.key()) return sl.n;
+    float x = gx * 64.0f, z = gz * 64.0f;
+    Gen::Tect t = g.tect(x, z);
+    float age = ageAt(g, x, z);
+    GeoNode n{};
+    n.setting = t.volcanic > 0.45f && t.rift < 0.4f ? 1 : t.rift > 0.45f ? 2 : (t.interior > 0.55f && age > 0.7f) ? 3 : 0;
+    n.hgt = std::max((float)SEA, g.landBase(x, z)); n.age = age;  // (not height: that reads the rock for sinkholes)
+    float a = vnoise(x / 3000.0f, z / 3000.0f, g.seed + 321) * 6.2832f;
+    n.dipx = std::cos(a) * 0.7f; n.dipz = std::sin(a) * 0.7f;
+    sl.gx = gx; sl.gz = gz; sl.key = g.key(); sl.n = n;
+    return n;
+}
 static RockColumn rockColumn(const Gen& g, int x, int z) {
     RockColumn r;
+    {
+        int jx = x + (int)((vnoise(x / 40.0f, z / 40.0f, g.seed + 323) - 0.5f) * 70), jz = z + (int)((vnoise(x / 40.0f + 4.4f, z / 40.0f, g.seed + 324) - 0.5f) * 70);
+        GeoNode n = geoNode(g, fdiv(jx + 32, 64), fdiv(jz + 32, 64));
+        r.setting = n.setting; r.dipx = n.dipx; r.dipz = n.dipz;
+        r.uncY = n.age > 0.6f ? n.hgt - 35 - 50 * vnoise(x / 300.0f, z / 300.0f, g.seed + 325) : -1e9f;
+    }
     float p = fbm(x / 2400.0f + 11.0f, z / 2400.0f - 5.0f, g.seed + 301, 2);
     float v = fbm(x / 1800.0f - 3.0f, z / 1800.0f + 9.0f, g.seed + 307, 2);
     r.province = v > 0.7f ? 3 : p < 0.4f ? 0 : p < 0.56f ? 1 : 2;  // 0 granite, 1 stone, 2 strata, 3 basalt
@@ -1782,11 +1808,38 @@ static uint8_t rockIn(const RockColumn& r, int y) {
         float p = r.p + j, v = r.v - j;
         prov = v > 0.7f ? 3 : p < 0.4f ? 0 : p < 0.56f ? 1 : 2;
     }
+    if (r.setting == 1 && prov != 0) {  // volcanic arc: beds of welded tuff, basalt flows and cinder
+        float yy = y + r.tilt * 0.3f;
+        int L = (int)std::floor(yy / 8.0f);
+        uint32_t hh = ghash(L, 17, r.layerSeed);
+        int k = hh % 20;
+        return k < 9 ? B_TUFF : k < 15 ? B_BASALT : k < 19 ? B_SCORIA : B_OBSIDIAN;
+    }
+    if (r.setting == 2 && prov != 0) {  // rift: flood basalts, flow on flow, a sandstone or ash bed between
+        int L = (int)std::floor((y + r.tilt * 0.15f) / 14.0f);
+        int k = ghash(L, 19, r.layerSeed) % 20;
+        return k < 15 ? B_BASALT : k < 18 ? B_SANDSTONE : B_TUFF;
+    }
+    if (r.setting == 3 && prov != 1 && prov != 3) {  // old craton core: banded iron in slate, greenstone belts
+        float g2 = vnoise3(r.x / 260.0f, y / 120.0f, r.z / 260.0f, r.layerSeed + 21);
+        if (g2 > 0.6f) return ghash((int)std::floor((y + r.tilt) / 9.0f), 23, r.layerSeed) % 3 ? B_SCHIST : B_SERPENTINITE;
+        if (g2 < 0.4f) {
+            int L = (int)std::floor((y + r.x * r.dipx * 0.3f + r.z * r.dipz * 0.3f) / 2.0f);
+            return ghash(L, 29, r.layerSeed) % 100 < 38 ? B_MAGNETITE : B_SLATE;
+        }
+    }
     switch (prov) {
     case 0: return B_GRANITE;
     case 1: return B_STONE;
     case 3: return B_BASALT;
     default: {
+        if (y < r.uncY) {  // under the unconformity: older beds tilted steeply, planed off at the old surface
+            float yy = y + r.x * r.dipx + r.z * r.dipz;
+            int L = (int)std::floor(yy / 7.0f);
+            static const uint8_t OLD[4] = {B_SLATE, B_SANDSTONE, B_SLATE, B_LIMESTONE};
+            return OLD[ghash(L, 31, r.layerSeed) % 4];
+        }
+        if (y >= (int)r.uncY - 1 && y <= (int)r.uncY + 1 && r.uncY > -1e8f) return B_GRAVEL;  // (the basal conglomerate)
         // layer boundaries every 6-14 blocks along the dipping bedding
         float yy = y + r.tilt;
         int L = (int)std::floor(yy / 10.0f);
@@ -1794,7 +1847,9 @@ static uint8_t rockIn(const RockColumn& r, int y) {
         float cut = 0.3f + 0.4f * ((ghash(L, 7, r.layerSeed) & 255) / 255.0f);  // uneven layer thicknesses
         int layer = L * 2 + (frac > cut);
         static const uint8_t KINDS[5] = {B_SANDSTONE, B_LIMESTONE, B_SLATE, B_STONE, B_LIMESTONE};
-        return KINDS[ghash(layer, 3, r.layerSeed) % 5];
+        uint32_t lh = ghash(layer, 3, r.layerSeed);
+        if (lh % 23 == 0 && frac > cut && frac < cut + 0.15f) return B_COAL_ORE;  // (a thin coal seam on top of some beds)
+        return KINDS[lh % 5];
     }
     }
 }
