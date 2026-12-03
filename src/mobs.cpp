@@ -590,8 +590,24 @@ void mobBoxes(std::vector<MobBox>& out) {
             break;
         }
         case PN_BIRD: {  // legs, a round body, a neck and head (long in the tall birds), a beak
-            float legH = H * (H > 1.0f ? 0.45f : 0.3f), lw = std::max(0.03f, L * 0.04f);
+            const bool tall = H > 1.0f;  // (ostrich, emu, flamingo, heron, stork: long pale legs and a long neck)
+            float legH = H * (tall ? 0.45f : 0.3f), lw = tall ? std::max(0.05f, H * 0.035f) : std::max(0.03f, L * 0.04f);
             float bodyY = legH + H * 0.15f;
+            if (tall) {
+                // a compact body on long legs, thighs, a slim neck rising well above it and a small head
+                box(0, bodyY, 0, std::min(Wd * 0.5f, H * 0.17f), H * 0.13f, L * 0.3f, c1);
+                box(0, bodyY + H * 0.06f, -L * 0.3f, Wd * 0.3f, H * 0.07f, L * 0.1f, c1);  // tail plumes
+                float headY = H * 0.93f, headS = std::max(0.07f, H * 0.045f), nw = std::max(0.04f, H * 0.03f);
+                box(0, (bodyY + headY) * 0.5f, L * 0.26f, nw, (headY - bodyY) * 0.5f, nw, c2);  // neck
+                box(0, headY, L * 0.27f, headS, headS, headS * 1.2f, c2);
+                box(0, headY - headS * 0.2f, L * 0.27f + headS * 1.6f, headS * 0.4f, headS * 0.25f, headS * 0.7f, v3{0.85f, 0.7f, 0.5f});  // beak
+                for (int i = 0; i < 2; i++) {
+                    float s = i ? 1.f : -1.f, swing = (i ? sw : -sw) * 0.6f;
+                    box(s * H * 0.07f, legH + H * 0.03f, 0, lw * 1.8f, H * 0.07f, lw * 1.8f, c1, swing);  // thigh
+                    box(s * H * 0.07f, legH * 0.5f, 0, lw, legH * 0.5f, lw, c2, swing);
+                }
+                break;
+            }
             box(0, bodyY, 0, Wd * 0.5f, H * 0.16f, L * 0.4f, c1);
             box(0, bodyY + H * 0.05f, -L * 0.42f, Wd * 0.35f, H * 0.08f, L * 0.1f, c1);  // tail
             float headY = H * 0.9f, headS = std::max(0.08f, Wd * 0.3f);

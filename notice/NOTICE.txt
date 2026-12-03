@@ -336,4 +336,5 @@ v62: every creature's own drop, more parts
 - Ant and termite mounds give clay.
 - New surface insects: cochineal bug, lac bug, silkworm moth.
 - New recipes: wool yarn, render blubber into whale oil (pot and knife), fish oil candle.
-Playtest: kill a few different animals and check each one leaves its own item with its own icon and name; try butchering with a knife.
+- Tall birds (ostrich, emu, flamingo, heron, stork) get a proper model: long pale legs with thighs, a compact body, a slim neck and a small head well above it.
+Playtest: kill a few different animals and check each one leaves its own item with its own icon and name; try butchering with a knife; look at an ostrich.
