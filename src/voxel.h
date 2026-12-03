@@ -171,7 +171,10 @@ struct Gen {
     Landmark landmark(float x, float z) const;
     // The nearest site of a rare kind to (x, z), searching out to maxDist blocks: true and its spot (y: the ground,
     // or the body's middle for the ores) if one is found. For checking placement; slow-ish over long distances.
-    enum SiteKind { SITE_HOT_SPRING, SITE_GEYSER, SITE_TAR_PIT, SITE_REACTOR, SITE_KIMBERLITE, SITE_SPODUMENE, SITE_BORAX, SITE_COUNT };
+    enum SiteKind { SITE_HOT_SPRING, SITE_GEYSER, SITE_TAR_PIT, SITE_REACTOR, SITE_KIMBERLITE, SITE_SPODUMENE, SITE_BORAX,
+        // rare natural sights, anywhere the ground suits (not biome-locked)
+        SITE_DINO, SITE_WHALE, SITE_MAMMOTH, SITE_AMMONITE, SITE_METEORITE, SITE_CRYSTAL, SITE_ARCH, SITE_GIANT_TREE, SITE_LIGHTNING_TREE, SITE_PETRIFIED, SITE_AMBER, SITE_ERRATIC,
+        SITE_COUNT };
     static const char* siteName(int kind);
     bool findSite(int kind, float x, float z, float maxDist, int& ox, int& oy, int& oz) const;
     // ---- seasons. The year: yearT 0 midwinter, 0.25 spring, 0.5 midsummer, 0.75 autumn (see yearAt for world time).

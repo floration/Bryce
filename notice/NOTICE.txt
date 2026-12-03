@@ -185,3 +185,24 @@ v55: landforms and biome fixes from the in-game screenshots
 - The odd purple ground block: it came from a block table shifted by 3 places (fixed in v49), which showed some ground features with the purple mushroom cap texture. Tell me if you still see it.
 - The river by the spawn always runs clear, not muddy.
 Playtest: a mesa district, a sand sea, a tepui in the tropics (look for a huge flat-topped wall over the jungle), rainbow hills, karst towers.
+
+v56: the animal roster
+- 167 kinds of animal, from every biome's description: deer, elk, bison, wolves, bears, boar, foxes, hares, beavers, monkeys, big cats, crocodiles, tortoises, frogs, snakes, lizards, birds of every kind (songbirds, waders, owls, eagles, vultures, parrots, penguins), bats, fish, sharks, rays, eels, octopus, dolphins, whales, seals, crabs, insects and more. Each has a body type, length and height, two colours, group size, speed, health, damage and a temper (passive, skittish, neutral, hostile, herding, burrowing, flying, swimming).
+- Spawn rules for all of them: by biome (common, uncommon, rare), land or water, day or night or dusk, summer-only kinds gone in the cold, and no hunters near the start.
+- The mob game itself (movement, behaviour, drawing, fighting) comes in a following update.
+- Correction to v55: the purple ground was muddy and hot-spring water reflecting the blue sky as a lilac colour. Brown, murky water now reflects much less and is more opaque.
+
+v57: rare natural sights (found anywhere the ground suits them, not tied to a biome; no ruins)
+- Dinosaur skeletons lying in the rock: a big two-legged hunter, a long-necked giant, or a frilled three-horn, on bared rock in dry country and on steep sedimentary slopes. More are sealed 10-30 blocks down in the rock for diggers.
+- Whale skeletons: bleached ribcages and jawbones on beaches and raised shores, and fossil ones far inland in old seabed rock.
+- Mammoth bones with curling ivory tusks, sticking out of a bank of frozen ground in cold country.
+- Ammonite beds: bared limestone or sandstone pavements full of ammonites, with giant coiled shells standing on edge.
+- Small fresh meteorite craters with a glassy floor, a thrown-up rim, and a lump of meteoric iron in the middle.
+- Giant crystal clusters (quartz, amethyst or selenite), prisms up to 20 blocks.
+- Natural arches of the local rock, 15-30 blocks across.
+- Giant trees of the local kind, 45-70 tall with buttress roots and a broad crown.
+- Lightning-struck trees: a charred split trunk on scorched ash, with glassy fulgurite tubes running off into the ground.
+- Petrified log fields, amber banks in dark shale (amber with insects inside), and huge erratic boulders of foreign granite or gneiss left by old ice.
+- 6 new blocks: bleached bone, fossil bone, mammoth ivory, ammonite stone, amber, meteoric iron.
+- Every kind is within 128 km of anywhere tested (usually 1-6 km). Gen::findSite finds the nearest of each kind.
+Playtest: wander dry sedimentary hills for a dinosaur, walk a beach for a whale, go to the tundra for a mammoth, and look out for arches, giant trees, crystal clusters and meteorite craters as you travel.

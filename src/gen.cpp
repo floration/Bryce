@@ -5001,6 +5001,414 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
         default: break;
     }
 }
+// ---------------- rare natural sights (v57) ----------------
+// Big, rare things found anywhere their ground suits, not tied to a biome: dinosaur skeletons weathering out of
+// dry sedimentary rock and cliffs (and more buried deeper), whale skeletons on beaches and raised shores and in old
+// seabed rock far inland, mammoth bones in frozen ground, ammonite beds, small fresh meteorite craters with the iron
+// still in them, giant crystal clusters, natural arches, giant trees, lightning-struck trees with fulgurites round
+// them, fields of petrified logs, amber banks with insects in the amber, and huge erratic boulders left by old ice.
+// Each kind has candidate spots in big cells (K a cell, each kept or not by the ground there); findSite finds them.
+struct RareSite { bool ok; int kind, x, z, g; int var; uint32_t h; };
+struct RareDef { float cell; int K; };
+static const RareDef RARE_DEF[Gen::SITE_COUNT - Gen::SITE_DINO] = {
+    {2600, 5}, {2400, 6}, {2600, 5}, {2000, 4}, {5000, 2}, {4000, 3}, {3000, 4}, {2500, 4}, {1200, 3}, {3000, 4}, {2500, 4}, {1500, 3}};
+static bool sedRock(BlockId b) { return b == B_LIMESTONE || b == B_SANDSTONE || b == B_SHALE || b == B_RED_SANDSTONE || b == B_CONGLOMERATE || b == B_DOLOSTONE; }
+static RareSite rareIn(const Gen& g, int kind, int i, int j, int k) {
+    RareSite s{};
+    const RareDef& d = RARE_DEF[kind - Gen::SITE_DINO];
+    s.kind = kind;
+    s.h = ghash(i * 8 + k, j, g.seed + 7100 + kind * 31);
+    s.x = (int)std::floor((i + 0.08f + 0.84f * ((s.h & 0xFFFF) / 65536.0f)) * d.cell);
+    s.z = (int)std::floor((j + 0.08f + 0.84f * (((s.h >> 16) & 0xFFFF) / 65536.0f)) * d.cell);
+    const float keep = (ghash(s.x, s.z, g.seed + 7101) & 0xFFFF) / 65536.0f;
+    s.var = (int)(ghash(s.x, s.z, g.seed + 7102) & 0xFFFF);
+    if (std::abs(s.x) > WORLD_R - 200 || std::abs(s.z) > WORLD_R - 200) return s;
+    s.g = g.surface(s.x, s.z);
+    if (s.g < SEA + 1) return s;
+    if (g.waterTop(s.x, s.z, s.g) >= s.g) return s;
+    v3 sp = g.spawnPoint();
+    if (std::hypot(sp.x - s.x, sp.z - s.z) < 80) return s;
+    float T, M;
+    climateAt(g, (float)s.x, (float)s.z, (float)s.g, T, M);
+    auto grade = [&](float R) {
+        float a = g.height(s.x + R, s.z) - g.height(s.x - R, s.z), b = g.height(s.x, s.z + R) - g.height(s.x, s.z - R);
+        return std::sqrt(a * a + b * b) / (2 * R);
+    };
+    auto seaNear = [&](int R) {
+        for (int a = 0; a < 8; a++) {
+            int px = s.x + (int)std::lround(R * std::cos(a * 0.785f)), pz = s.z + (int)std::lround(R * std::sin(a * 0.785f));
+            int gg = g.surface(px, pz);
+            if (gg < SEA && g.waterTop(px, pz, gg) >= SEA - 1) return true;
+        }
+        return false;
+    };
+    const BlockId rock = g.rockAt(s.x, s.g - 5, s.z);
+    switch (kind) {
+    case Gen::SITE_DINO:  // var bit 0..: exposed (on dry or steep sedimentary ground), else now and then buried
+        if (!sedRock(rock) || s.g < SEA + 6) return s;
+        if (M < 0.4f || (grade(5) > 0.9f && M < 0.6f)) { s.ok = keep < 0.8f; s.var &= ~1; }
+        else { s.ok = keep < 0.35f; s.var |= 1; }
+        break;
+    case Gen::SITE_WHALE:  // var bit 0: fossil in old seabed rock inland (else a bleached one on a shore)
+        if (s.g <= SEA + 12 && seaNear(s.g <= SEA + 4 ? 14 : 32)) { s.ok = keep < 0.85f; s.var &= ~1; }
+        else if (s.g > SEA + 25 && M < 0.45f && sedRock(rock)) { s.ok = keep < 0.4f; s.var |= 1; }
+        break;
+    case Gen::SITE_MAMMOTH: s.ok = T < 0.24f && grade(4) < 0.6f && keep < 0.85f; break;
+    case Gen::SITE_AMMONITE: s.ok = sedRock(rock) && M < 0.5f && keep < 0.8f; break;
+    case Gen::SITE_METEORITE: s.ok = grade(6) < 0.35f && keep < 0.9f; break;
+    case Gen::SITE_CRYSTAL: s.ok = s.g > SEA + 15 && keep < 0.75f; break;
+    case Gen::SITE_ARCH: s.ok = s.g > SEA + 5 && (M < 0.5f || sedRock(rock)) && keep < 0.8f; break;
+    case Gen::SITE_GIANT_TREE: case Gen::SITE_LIGHTNING_TREE: {
+        BlockId leaf;
+        float tc = g.treeChance((float)s.x, (float)s.z, (float)s.g, leaf);
+        s.ok = tc > (kind == Gen::SITE_GIANT_TREE ? 0.22f : 0.06f) && keep < 0.85f && grade(4) < 0.8f;
+        break;
+    }
+    case Gen::SITE_PETRIFIED: s.ok = M < 0.36f && grade(5) < 0.6f && keep < 0.85f; break;
+    case Gen::SITE_AMBER: s.ok = (sedRock(rock) || seaNear(20)) && keep < 0.75f; break;
+    case Gen::SITE_ERRATIC: s.ok = T < 0.55f && grade(6) < 0.4f && keep < 0.85f; break;
+    default: break;
+    }
+    return s;
+}
+static bool rareShows(const RareSite& s) { return s.ok && !(s.kind == Gen::SITE_DINO && (s.var & 1)); }  // (buried ones: not a sight)
+
+// Builds one rare site into a chunk, through put (world x, y, z, block, over) and ground (the ground height there).
+template <class Put, class Ground>
+static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& ground) {
+    uint32_t S = g.seed + 7200 + s.kind * 17;
+    // (a buried dinosaur: the same bones dropped well into the rock, over whatever is there)
+    const int drop = s.kind == Gen::SITE_DINO && (s.var & 1) ? 10 + (int)(rnd(s.x, s.z, S + 99) * 20) : 0;
+    auto put = [&](int x, int y, int z, BlockId b, bool over) { put0(x, y - drop, z, b, drop ? true : over); };
+    auto R = [&](int k) { return rnd(s.x + k * 31, s.z - k * 17, S + k); };
+    const float ang = R(0) * 6.2832f, ax = std::cos(ang), az = std::sin(ang);
+    const int gx = s.x, gz = s.z, g0 = s.g;
+    // local frame: u along the axis, w across it
+    auto W = [&](float u, float w, float y, BlockId b, bool over) {
+        put((int)std::floor(gx + u * ax - w * az), (int)std::floor(y), (int)std::floor(gz + u * az + w * ax), b, over);
+    };
+    auto ball = [&](float u, float w, float y, float r, BlockId b, bool over) {
+        int ri = (int)std::ceil(r);
+        for (int dy = -ri; dy <= ri; dy++) for (int dw = -ri; dw <= ri; dw++) for (int du = -ri; du <= ri; du++)
+            if (du * du + dw * dw + dy * dy <= r * r + 0.3f) W(u + du, w + dw, y + dy, b, over);
+    };
+    auto seg = [&](float u0, float w0, float y0, float u1, float w1, float y1, float r, BlockId b, bool over) {
+        float L = std::sqrt((u1 - u0) * (u1 - u0) + (w1 - w0) * (w1 - w0) + (y1 - y0) * (y1 - y0));
+        int n = std::max(1, (int)std::ceil(L * 2));
+        for (int k = 0; k <= n; k++) {
+            float t = (float)k / n, u = u0 + (u1 - u0) * t, w = w0 + (w1 - w0) * t, y = y0 + (y1 - y0) * t;
+            if (r < 0.75f) W(u, w, y, b, over); else ball(u, w, y, r, b, over);
+        }
+    };
+    // a ground height in the local frame
+    auto gl = [&](float u, float w) { return ground((int)std::floor(gx + u * ax - w * az), (int)std::floor(gz + u * az + w * ax)); };
+    // a skeleton: a spine from the tail (u 0) to the head (u L), ribs over [r0, r1]; upright (ribs hanging down to the
+    // ground on both sides) or lying on its side (ribs flat, fanned out on one side, half sunk in the ground)
+    struct Bones { float L, r0, r1, ribR, neckUp, skullL, skullW, skullH; int legs; float legL; bool upright; BlockId b; };
+    auto skeleton = [&](const Bones& k) {
+        const float base = k.upright ? g0 + k.ribR * 0.85f : g0 + 1.2f;  // (lying: on the bared rock, the rib ends sunk in it)
+        auto spineY = [&](float u) {
+            if (!k.upright) return base + (u > k.r1 ? std::min(k.neckUp, (u - k.r1) * 0.3f) : 0.0f);
+            float y = base;
+            if (u < k.r0) y = lerpf((float)g0 + 0.5f, base, smoothstepf(0, k.r0, u));  // (the tail drops to the ground)
+            if (u > k.r1) y = base + (u - k.r1) * k.neckUp / std::max(1.0f, k.L - k.skullL - k.r1);
+            return y;
+        };
+        // (lying: the neck thrown back in an arc, the death pose)
+        auto spineW = [&](float u) { return k.upright ? 0.0f : u > k.r1 ? -std::pow((u - k.r1) / std::max(1.0f, k.L - k.r1), 2.0f) * k.L * 0.25f : 0.0f; };
+        float pu = 0, pw = spineW(0), py = spineY(0);
+        for (float u = 0.5f; u <= k.L - k.skullL + 0.01f; u += 0.5f) {
+            float w = spineW(u), y = spineY(u);
+            seg(pu, pw, py, u, w, y, 0, k.b, true);
+            pu = u; pw = w; py = y;
+        }
+        // ribs every 2 blocks over the chest, biggest in the middle
+        for (float u = k.r0; u <= k.r1; u += 2) {
+            float m = std::sin(3.1416f * (u - k.r0 + 1) / (k.r1 - k.r0 + 2));
+            float rr = k.ribR * (0.55f + 0.45f * m);
+            float y0 = spineY(u);
+            for (int side = -1; side <= 1; side += 2) {
+                if (!k.upright && side < 0) continue;
+                float qu = u, qw = 0, qy = y0;
+                for (int q = 1; q <= 8; q++) {
+                    float th = q / 8.0f * 2.6f;
+                    float nw = side * rr * std::sin(th) * (k.upright ? 1.0f : 1.1f), nu = u + (k.upright ? 0 : rr * 0.35f * (1 - std::cos(th)));
+                    float ny = k.upright ? y0 - rr * (1 - std::cos(th)) * 0.95f : y0 - (q > 5 ? 1 : 0);
+                    if (k.upright && ny < gl(nu, nw) - 0.5f) break;  // (into the ground)
+                    seg(qu, qw, qy, nu, nw, ny, 0, k.b, true);
+                    qu = nu; qw = nw; qy = ny;
+                }
+            }
+        }
+        // legs (hips at r0, shoulders at r1): thigh and shin, splayed out flat or standing collapsed
+        for (int l = 0; l < k.legs; l++) {
+            float u = l < 2 ? k.r0 : k.r1, side = (l % 2) ? 1.0f : -1.0f;
+            if (!k.upright) side = 1;
+            float L = k.legL * (l < 2 ? 1.0f : (k.legs == 4 ? 0.85f : 0.4f));
+            float y = spineY(u);
+            float ku = u + (l % 2 ? 1.5f : -1.0f), kw = side * (k.ribR + L * 0.5f), ky = k.upright ? g0 + 1.0f : y;
+            float fu = ku + (l % 2 ? -1.5f : 1.5f), fw = side * (k.ribR + L), fy = k.upright ? g0 + 0.5f : y;
+            seg(u, 0, y, ku, kw, ky, 0, k.b, true);
+            seg(ku, kw, ky, fu, fw, fy, 0, k.b, true);
+        }
+        // the skull at the head end
+        float hu = k.L - k.skullL, hw = spineW(hu), hy = spineY(hu);
+        for (float u = 0; u <= k.skullL; u += 0.5f) {
+            float t = u / std::max(1.0f, k.skullL), hw2 = k.skullW * (1 - 0.5f * t) * 0.5f, hh = k.skullH * (1 - 0.4f * t);
+            for (float w = -hw2; w <= hw2 + 0.01f; w += 0.5f)
+                for (float y = 0; y < hh; y += 1) if (y == 0 || std::abs(w) >= hw2 - 0.5f || y >= hh - 1) W(hu + u, hw + w, hy + y - (k.upright ? hh * 0.5f : 0), k.b, true);
+        }
+    };
+    switch (s.kind) {
+    case Gen::SITE_DINO: {
+        const bool buried = s.var & 1;
+        int sp = (s.var >> 1) % 3;  // 0 a big two-legged hunter, 1 a long-necked giant, 2 a frilled three-horn
+        Bones k{};
+        k.b = B_FOSSIL_BONE; k.upright = false;
+        if (sp == 0) { k.L = 13 + R(2) * 5; k.r0 = k.L * 0.42f; k.r1 = k.L * 0.62f; k.ribR = 2.6f; k.neckUp = 0; k.skullL = 3.5f; k.skullW = 2; k.skullH = 2; k.legs = 4; k.legL = 5; }
+        else if (sp == 1) { k.L = 24 + R(2) * 8; k.r0 = k.L * 0.38f; k.r1 = k.L * 0.58f; k.ribR = 4.2f; k.neckUp = 0; k.skullL = 2; k.skullW = 1.5f; k.skullH = 1; k.legs = 4; k.legL = 6.5f; }
+        else { k.L = 9 + R(2) * 3; k.r0 = k.L * 0.35f; k.r1 = k.L * 0.68f; k.ribR = 3; k.neckUp = 0; k.skullL = 3; k.skullW = 3; k.skullH = 2; k.legs = 4; k.legL = 4; }
+        if (!buried) {
+        // the rock bared round it
+            BlockId rk = g.rockAt(gx, g0 - 5, gz);
+            for (float u = -3; u <= k.L + 3; u += 1) for (float w = -k.L * 0.3f - 2; w <= k.ribR + k.legL + 3; w += 1) {
+                float e = rnd((int)(u * 7), (int)(w * 5), S + 9);
+                if (e < 0.55f) { float y = gl(u, w); if (std::abs(y - g0) <= 2) W(u, w, y, rk, true); }
+            }
+        }
+        skeleton(k);
+        if (buried) break;  // (sealed in the rock a way down: only digging finds it)
+        if (sp == 2) {  // the frill and horns
+            float hu = k.L - k.skullL;
+            for (float a = -1.6f; a <= 1.6f; a += 0.15f) W(hu - 0.5f, 3.2f * std::sin(a), g0 + 0.2f + 1.5f * std::cos(a), k.b, true);
+            seg(k.L - 1, -0.8f, g0 + 1.5f, k.L + 1.5f, -1.2f, g0 + 2.5f, 0, k.b, true);
+            seg(k.L - 1, 0.8f, g0 + 1.5f, k.L + 1.5f, 1.2f, g0 + 2.5f, 0, k.b, true);
+        }
+        break;
+    }
+    case Gen::SITE_WHALE: {
+        const bool fossil = s.var & 1;
+        Bones k{};
+        k.L = 20 + R(2) * 10; k.r0 = k.L * 0.42f; k.r1 = k.L * 0.72f; k.ribR = fossil ? 3.5f : 3.6f + R(3) * 1.4f; k.neckUp = 0.5f;
+        k.skullL = k.L * 0.24f; k.skullW = 4; k.skullH = 2; k.legs = 0; k.upright = !fossil; k.b = fossil ? B_FOSSIL_BONE : B_BONE_BLOCK;
+        skeleton(k);
+        // the two great jawbones alongside the skull, bowed outward
+        float hu = k.L - k.skullL, hy = fossil ? g0 + 0.2f : g0 + 0.5f;
+        for (int side = -1; side <= 1; side += 2) {
+            float pu = hu - 1, pw = side * 1.5f;
+            for (int q = 1; q <= 8; q++) {
+                float t = q / 8.0f, nu = hu - 1 + (k.skullL + 2) * t, nw = side * (1.5f + 1.8f * std::sin(3.1416f * t));
+                seg(pu, pw, hy, nu, nw, hy, 0, k.b, true);
+                pu = nu; pw = nw;
+            }
+        }
+        if (!fossil) for (int q = 0; q < 10; q++) {  // loose vertebrae and flipper bones strewn about
+            float u = R(10 + q) * k.L, w = (R(30 + q) - 0.5f) * 10;
+            W(u, w, gl(u, w) + 1, k.b, false);
+        }
+        break;
+    }
+    case Gen::SITE_MAMMOTH: {
+        Bones k{};
+        k.L = 8 + R(2) * 2; k.r0 = 2.5f; k.r1 = 5.5f; k.ribR = 2.5f; k.neckUp = 0.5f; k.skullL = 2.5f; k.skullW = 3; k.skullH = 3; k.legs = 4; k.legL = 3;
+        k.upright = true; k.b = B_BONE_BLOCK;
+        // a bank of frozen ground the hind half still sticks out of
+        for (float u = -4; u <= 4; u += 1) for (float w = -5; w <= 5; w += 1) {
+            float q = (u * u) / 16 + (w * w) / 25;
+            if (q < 1) { float y0 = gl(u, w); int top = (int)(g0 + 3 * std::sqrt(1 - q)); for (int y = (int)y0; y <= top; y++) W(u, w, (float)y, B_PERMAFROST, true); }
+        }
+        skeleton(k);
+        // tusks: from the skull, out, down, up and curling in
+        float hu = k.L - 0.5f, hy = g0 + k.ribR * 0.85f + 0.5f;
+        for (int side = -1; side <= 1; side += 2) {
+            float pu = hu, pw = side * 1.0f, py = hy;
+            for (int q = 1; q <= 14; q++) {
+                float t = q / 14.0f;
+                float nu = hu + 5.5f * std::sin(t * 2.2f), nw = side * (1.0f + 2.6f * std::sin(t * 3.1416f) - 1.2f * t), ny = hy - 1.2f * std::sin(t * 3.1416f) + 3.5f * t * t;
+                seg(pu, pw, py, nu, nw, ny, 0, B_IVORY, true);
+                pu = nu; pw = nw; py = ny;
+            }
+        }
+        break;
+    }
+    case Gen::SITE_AMMONITE: {
+        float rad = 7 + R(2) * 5;
+        BlockId rk = g.rockAt(gx, g0 - 5, gz);
+        if (!sedRock(rk)) rk = B_LIMESTONE;
+        for (float u = -rad; u <= rad; u += 1) for (float w = -rad; w <= rad; w += 1) {
+            float d2 = (u * u + w * w) / (rad * rad) + (rnd((int)u, (int)w, S + 3) - 0.5f) * 0.4f;
+            if (d2 >= 1) continue;
+            float y = gl(u, w);
+            if (std::abs(y - g0) > 3) continue;
+            W(u, w, y, rnd((int)u + 99, (int)w, S + 4) < 0.3f ? B_AMMONITE : rk, true);
+            if (rnd((int)u, (int)w + 99, S + 5) < 0.2f) W(u, w, y - 1, B_AMMONITE, true);
+        }
+        int n = 2 + (int)(R(3) * 3);
+        for (int q = 0; q < n; q++) {  // giant coiled shells standing on edge, half sunk
+            float u = (R(10 + q) - 0.5f) * rad, w = (R(20 + q) - 0.5f) * rad, r = 1.5f + R(30 + q) * 1.8f, y = gl(u, w);
+            for (float a = -r; a <= r; a += 1) for (float b = -r; b <= r; b += 1)
+                if (a * a + b * b <= r * r + 0.3f) W(u + a, w, y + 0.5f + b, B_AMMONITE, true);
+        }
+        break;
+    }
+    case Gen::SITE_METEORITE: {
+        float rad = 5 + R(2) * 4, dep = rad * 0.45f;
+        int ri = (int)std::ceil(rad) + 2;
+        for (int dz = -ri; dz <= ri; dz++) for (int dx = -ri; dx <= ri; dx++) {
+            float d = std::sqrt((float)(dx * dx + dz * dz)) / rad;
+            int px = gx + dx, pz = gz + dz, gg = ground(px, pz);
+            if (d < 1) {
+                int floorY = g0 - (int)std::round(dep * (1 - d * d));
+                for (int y = floorY + 1; y <= std::max(gg, g0) + 3; y++) put(px, y, pz, B_AIR, true);
+                put(px, floorY, pz, rnd(px, pz, S + 6) < 0.4f ? B_IMPACT_GLASS : B_GRAVEL, true);
+            } else if (d < 1.35f) {  // the thrown-up rim
+                put(px, gg + 1, pz, rnd(px, pz, S + 7) < 0.25f ? B_IMPACT_GLASS : B_GRAVEL, true);
+                if (rnd(px, pz, S + 8) < 0.15f) put(px, gg + 2, pz, B_COBBLE, false);
+            }
+        }
+        float mr = 1.2f + R(3) * 1.2f;
+        ball(0, 0, g0 - dep + mr * 0.4f, mr, B_METEORITE, true);
+        break;
+    }
+    case Gen::SITE_CRYSTAL: {
+        float m = R(2);
+        BlockId cb = m < 0.6f ? B_CLEAR_QUARTZ : m < 0.85f ? B_AMETHYST : B_SELENITE;
+        int n = 5 + (int)(R(3) * 5);
+        for (int q = 0; q < n; q++) {
+            float a = R(10 + q) * 6.2832f, tilt = q == 0 ? 0.08f : 0.25f + R(20 + q) * 0.5f;
+            float L = q == 0 ? 12 + R(4) * 8 : 5 + R(30 + q) * 9, r = q == 0 ? 2.2f : 1 + R(40 + q) * 0.9f;
+            float bu = q == 0 ? 0 : std::cos(a) * 2, bw = q == 0 ? 0 : std::sin(a) * 2;
+            float du = std::cos(a) * std::sin(tilt), dw = std::sin(a) * std::sin(tilt), dy = std::cos(tilt);
+            for (float t = -2; t <= L; t += 0.5f) {
+                float rr = t > L * 0.65f ? r * (L - t) / (L * 0.35f) : r;
+                ball(bu + du * t, bw + dw * t, g0 + dy * t, std::max(0.0f, rr), cb, true);
+            }
+        }
+        for (int q = 0; q < 14; q++) { float u = (R(60 + q) - 0.5f) * 14, w = (R(80 + q) - 0.5f) * 14; W(u, w, gl(u, w) + 1, B_CRYSTAL_SHARD, false); }
+        break;
+    }
+    case Gen::SITE_ARCH: {
+        BlockId rk = g.rockAt(gx, g0 - 6, gz);
+        if (!isRock(rk) && !sedRock(rk)) rk = B_SANDSTONE;
+        float S2 = 7 + R(2) * 8, H = S2 * (0.9f + R(3) * 0.6f), th = 3 + R(4) * 2, dep = 2 + (int)(R(5) * 3);
+        float ao = S2 + th, bo = H + th;
+        for (float u = -ao - 1; u <= ao + 1; u += 1) for (float w = -dep; w <= dep; w += 1) {
+            float lo = gl(u, w) - 2;
+            for (float y = lo; y <= g0 + bo + 1; y += 1) {
+                float yy = y - g0;
+                float qo = (u * u) / (ao * ao) + (yy > 0 ? yy * yy / (bo * bo) : 0);
+                float qi = (u * u) / (S2 * S2) + (yy > 0 ? yy * yy / (H * H) : 0);
+                float e = (rnd3((int)u, (int)y, (int)w, S + 10) - 0.5f) * 0.12f;
+                if (qo < 1 + e && qi > 1 + e * 0.5f) W(u, w, y, rk, true);
+            }
+        }
+        break;
+    }
+    case Gen::SITE_GIANT_TREE: {
+        int bi = g.biome((float)gx, (float)gz, (float)g0);
+        BlockId leaf; g.treeChance((float)gx, (float)gz, (float)g0, leaf);
+        BlockId log = B_LOG;
+        int sp = treeSpeciesFor(bi, R(9));
+        if (sp >= 0) { log = TREE_SPECIES[sp].log; leaf = TREE_SPECIES[sp].leaf; }
+        if (leaf == B_PALM_LEAVES || leaf == B_COCONUT_FRONDS || leaf == B_MUSH_CAP_RED) { leaf = B_LEAVES; log = B_LOG; }
+        float Rt = 2.6f + R(2) * 1.2f; int Ht = std::min(46 + (int)(R(3) * 24), YMAX - g0 - 12);
+        for (int y = -3; y <= Ht; y++) {
+            float r = Rt * (1 - 0.4f * y / Ht);
+            int ri = (int)std::ceil(r);
+            for (int dz = -ri; dz <= ri; dz++) for (int dx = -ri; dx <= ri; dx++) if (dx * dx + dz * dz <= r * r + 0.5f) put(gx + dx, g0 + y, gz + dz, log, true);
+        }
+        int nr = 5 + (int)(R(4) * 3);
+        for (int q = 0; q < nr; q++) {  // buttress roots
+            float a = q * 6.2832f / nr + R(10 + q) * 0.5f, L = 6 + R(20 + q) * 4;
+            float eu = std::cos(a) * L, ew = std::sin(a) * L;
+            seg(std::cos(a) * Rt, std::sin(a) * Rt, g0 + 4, eu, ew, gl(eu, ew), 0.6f, log, true);
+        }
+        int nb = 5 + (int)(R(5) * 4);
+        auto crown = [&](float u, float w, float y, float r) {
+            int ri = (int)std::ceil(r);
+            for (int dy = -ri / 2; dy <= ri / 2 + 1; dy++) for (int dw = -ri; dw <= ri; dw++) for (int du = -ri; du <= ri; du++) {
+                float q = (du * du + dw * dw) / (r * r) + (dy * dy) / (r * r * 0.3f);
+                if (q < 1 - 0.3f * rnd3(du + (int)u, dy + (int)y, dw + (int)w, S + 11)) W(u + du, w + dw, y + dy, leaf, false);
+            }
+        };
+        for (int q = 0; q < nb; q++) {
+            float a = q * 2.4f + R(30 + q), y = g0 + Ht * (0.55f + 0.4f * q / nb), L = 7 + R(40 + q) * 6;
+            float eu = std::cos(a) * L, ew = std::sin(a) * L, ey = y + L * 0.5f;
+            seg(0, 0, y, eu, ew, ey, 0.6f, log, true);
+            crown(eu, ew, ey + 1, 4.5f + R(50 + q) * 2);
+        }
+        crown(0, 0, (float)(g0 + Ht + 1), 6.5f);
+        break;
+    }
+    case Gen::SITE_LIGHTNING_TREE: {
+        int H = 10 + (int)(R(2) * 7);
+        for (int y = -1; y < H; y++) {
+            put(gx, g0 + y, gz, B_CHARRED_LOG, true);
+            if (y < H - 3) { put(gx + 1, g0 + y, gz, B_CHARRED_LOG, true); put(gx, g0 + y, gz + 1, B_CHARRED_LOG, true); put(gx + 1, g0 + y, gz + 1, B_CHARRED_LOG, true); }
+        }
+        // a shattered top and two bare limbs; a third limb torn off and lying on the ground
+        seg(0, 0, (float)(g0 + H - 4), 3, 1, (float)(g0 + H), 0, B_CHARRED_LOG, true);
+        seg(0, 0, (float)(g0 + H - 6), -3, -2, (float)(g0 + H - 3), 0, B_CHARRED_LOG, true);
+        { float u = 4 + R(3) * 2, w = 2; seg(u, w, gl(u, w) + 1, u + 6, w + 1, gl(u + 6, w + 1) + 1, 0, B_CHARRED_LOG, true); }
+        for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) {  // scorched ground; grass gone
+            if (dx * dx + dz * dz > 16 * (0.6f + 0.6f * rnd(gx + dx, gz + dz, S + 12))) continue;
+            int gg = ground(gx + dx, gz + dz);
+            put(gx + dx, gg, gz + dz, B_ASH, true);
+            put(gx + dx, gg + 1, gz + dz, B_AIR, false);
+        }
+        int nf = 3 + (int)(R(4) * 4);
+        for (int q = 0; q < nf; q++) {  // fulgurites: glassy tubes run off through the ground where the strike went down
+            float a = R(10 + q) * 6.2832f, L = 4 + R(20 + q) * 4;
+            seg(0, 0, (float)g0, std::cos(a) * L, std::sin(a) * L, g0 - 1 - L * 0.5f, 0, B_FULGURITE, true);
+        }
+        break;
+    }
+    case Gen::SITE_PETRIFIED: {
+        int n = 3 + (int)(R(2) * 5);
+        for (int q = 0; q < n; q++) {
+            float a = ang + (R(10 + q) - 0.5f) * 0.9f, L = 8 + R(20 + q) * 12, r = 0.8f + R(30 + q) * 0.7f;  // (laid down together by one old flood)
+            float cu = (R(40 + q) - 0.5f) * 36, cw = (R(50 + q) - 0.5f) * 36;
+            float du = std::cos(a), dw = std::sin(a);
+            int gap = 3 + (int)(R(60 + q) * 3);
+            for (float t = -L / 2; t <= L / 2; t += 0.5f) {
+                if (((int)std::floor(t + L) % (gap + 1)) == gap) continue;  // broken into rounds
+                float u = cu + du * t, w = cw + dw * t;
+                ball(u, w, gl(u, w) + 0.3f, r, B_PETRIFIED_WOOD, true);
+            }
+        }
+        break;
+    }
+    case Gen::SITE_AMBER: {
+        float rad = 4 + R(2) * 3;
+        for (float u = -rad; u <= rad; u += 1) for (float w = -rad; w <= rad; w += 1) {
+            if (u * u + w * w > rad * rad) continue;
+            float y = gl(u, w);
+            for (int d = 0; d < 3; d++) {
+                float e = rnd3((int)u, d, (int)w, S + 13);
+                W(u, w, y - d, e < 0.18f ? B_AMBER : B_SHALE, true);
+            }
+        }
+        ball(0, 0, g0 + 0.6f, 1.3f, B_AMBER, true);
+        break;
+    }
+    case Gen::SITE_ERRATIC: {
+        BlockId rk = g.rockAt(gx, g0 - 5, gz) == B_GRANITE ? B_GNEISS : B_GRANITE;
+        float rx = 4 + R(2) * 5, ry = rx * (0.6f + R(3) * 0.2f), rz = rx * (0.7f + R(4) * 0.3f);
+        bool split = R(5) < 0.3f;
+        int ri = (int)std::ceil(std::max(rx, rz));
+        for (int dy = -1; dy <= (int)std::ceil(ry * 2); dy++) for (int dw = -ri; dw <= ri; dw++) for (int du = -ri; du <= ri; du++) {
+            float yy = dy - ry + 0.5f;
+            float q = du * du / (rx * rx) + dw * dw / (rz * rz) + yy * yy / (ry * ry);
+            if (q >= 1 - 0.18f * rnd3(du, dy, dw, S + 14)) continue;
+            if (split && du == 0) continue;
+            W((float)du, (float)dw, (float)(g0 + dy), rk, true);
+        }
+        break;
+    }
+    default: break;
+    }
+}
+
 void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
     constexpr int P = 3;  // heights around the chunk too (slopes, and how far down the open side of a cliff goes)
@@ -6534,6 +6942,21 @@ void Gen::column(Chunk& c) const {
                 }
             }
     }
+    // Rare natural sights (rareIn / buildRare) whose reach overlaps this chunk.
+    for (int kind = SITE_DINO; kind < SITE_COUNT; kind++) {
+        const RareDef& d = RARE_DEF[kind - SITE_DINO];
+        constexpr int REACH = 48;
+        for (int j = (int)std::floor((z0 - REACH) / d.cell); j <= (int)std::floor((z0 + CS + REACH) / d.cell); j++)
+            for (int i = (int)std::floor((x0 - REACH) / d.cell); i <= (int)std::floor((x0 + CS + REACH) / d.cell); i++)
+                for (int k = 0; k < d.K; k++) {
+                    // (where the spot falls, before anything slower)
+                    uint32_t hh = ghash(i * 8 + k, j, seed + 7100 + kind * 31);
+                    int sx = (int)std::floor((i + 0.08f + 0.84f * ((hh & 0xFFFF) / 65536.0f)) * d.cell), sz = (int)std::floor((j + 0.08f + 0.84f * (((hh >> 16) & 0xFFFF) / 65536.0f)) * d.cell);
+                    if (sx < x0 - REACH || sx >= x0 + CS + REACH || sz < z0 - REACH || sz >= z0 + CS + REACH) continue;
+                    RareSite s = rareIn(*this, kind, i, j, k);
+                    if (s.ok) buildRare(*this, s, put, gyAt2);
+                }
+    }
 }
 
 // Caves: worm tunnels where two smooth 3D noise fields both cross their middle value, and occasional rooms
@@ -7978,7 +8401,8 @@ void Gen::regionName(float x, float z, char* buf, int len) const {
 // Its name ("Mount ..", "The .. Crater") and where it is. Slow (hundreds of height samples): call it rarely.
 // ---------------- finding rare sites (for checks and tools) ----------------
 const char* Gen::siteName(int kind) {
-    static const char* N[SITE_COUNT] = {"hot spring", "geyser", "tar pit", "natural reactor", "kimberlite pipe", "spodumene pegmatite", "borax playa"};
+    static const char* N[SITE_COUNT] = {"hot spring", "geyser", "tar pit", "natural reactor", "kimberlite pipe", "spodumene pegmatite", "borax playa",
+        "dinosaur skeleton", "whale skeleton", "mammoth bones", "ammonite bed", "meteorite", "giant crystals", "natural arch", "giant tree", "lightning-struck tree", "petrified logs", "amber bank", "erratic boulder"};
     return kind >= 0 && kind < SITE_COUNT ? N[kind] : "?";
 }
 bool Gen::findSite(int kind, float x, float z, float maxDist, int& ox, int& oy, int& oz) const {
@@ -8030,7 +8454,14 @@ bool Gen::findSite(int kind, float x, float z, float maxDist, int& ox, int& oy, 
             });
             break;
         }
-        default: break;
+        default:
+            if (kind >= SITE_DINO && kind < SITE_COUNT) {
+                const RareDef& d = RARE_DEF[kind - SITE_DINO];
+                rings(d.cell, [&](int i, int j) {
+                    for (int k = 0; k < d.K; k++) { RareSite s = rareIn(*this, kind, i, j, k); if (rareShows(s)) take((float)s.x, (float)s.g, (float)s.z); }
+                });
+            }
+            break;
     }
     return found;
 }

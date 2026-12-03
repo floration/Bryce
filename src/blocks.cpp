@@ -431,6 +431,12 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Hanging moss", SH_CROSS, TX_HANGING_MOSS, TX_HANGING_MOSS, TX_HANGING_MOSS, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
     {"Sundews", SH_CROSS, TX_SUNDEW, TX_SUNDEW, TX_SUNDEW, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
     {"Pitcher plants", SH_CROSS, TX_PITCHER_PLANT, TX_PITCHER_PLANT, TX_PITCHER_PLANT, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Bleached bone", SH_CUBE, TX_BONE_BLOCK, TX_BONE_BLOCK, TX_BONE_BLOCK, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Fossil bone", SH_CUBE, TX_FOSSIL_BONE, TX_FOSSIL_BONE, TX_FOSSIL_BONE, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Mammoth ivory", SH_CUBE, TX_IVORY, TX_IVORY, TX_IVORY, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Ammonite stone", SH_CUBE, TX_AMMONITE, TX_AMMONITE, TX_AMMONITE, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Amber", SH_CUBE, TX_AMBER, TX_AMBER, TX_AMBER, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Meteoric iron", SH_CUBE, TX_METEORITE, TX_METEORITE, TX_METEORITE, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",

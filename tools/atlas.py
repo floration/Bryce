@@ -1092,8 +1092,42 @@ def build_blocks():
             for x in range(x0 - 1, x0 + 3):
                 if 0 <= x < 16: p[x, top] = C(cols[1])
         return img
+    def bone(cols, seed):  # porous bone: pale with pits and a darker growth seam
+        r = random.Random(seed)
+        img = pattern(cols[:3], lambda x, y: 1 + math.sin(x * 0.5 + y * 0.2) * 0.6 + r.random() * 0.9); p = img.load()
+        for k in range(10): p[r.randrange(16), r.randrange(16)] = C(cols[3])
+        for x in range(16): p[x, (5 + int(1.5 * math.sin(x * 0.6))) % 16] = C(cols[0])
+        return img
+    def ivory(cols, seed):  # fine curved growth lines
+        return pattern(cols[:3], lambda x, y: 1.4 + 1.2 * math.sin(math.hypot(x + 6, y - 22) * 1.3))
+    def ammonite(cols, seed):  # a coiled shell in grey stone
+        r = random.Random(seed)
+        img = pattern([cols[0], cols[1], cols[3]], lambda x, y: r.random() * 2.2); p = img.load()
+        for k in range(160):
+            a = k * 0.12; d = 0.9 + a * 0.62
+            x, y = int(7.5 + math.cos(a) * d * 0.9), int(7.5 + math.sin(a) * d * 0.9)
+            if 0 <= x < 16 and 0 <= y < 16 and d < 7.5:
+                p[x, y] = C(cols[2] if (k // 6) % 2 else cols[3])
+                if x + 1 < 16 and d > 2: p[x + 1, y] = C(cols[2])
+        return img
+    def amber(cols, seed):  # clear orange with a trapped insect
+        r = random.Random(seed)
+        img = pattern(cols[:3], lambda x, y: 1 + math.sin((x + y) * 0.45) * 0.8 + r.random() * 0.6); p = img.load()
+        for (x, y) in ((7, 6), (8, 6), (7, 7), (8, 7), (7, 8), (8, 8), (7, 9), (6, 7), (9, 7), (5, 6), (10, 6), (6, 9), (9, 9), (8, 5)): p[x, y] = C(cols[3])
+        for (x, y) in ((3, 3), (12, 11), (4, 12)): p[x, y] = C((250, 210, 120))
+        return img
+    def meteor(cols, seed):  # dark iron, thumbprint pits, a bright sawn fleck
+        r = random.Random(seed)
+        img = pattern(cols[:3], lambda x, y: 1 + 0.9 * math.sin(x * 1.1 + 2 * math.sin(y * 0.8)) + r.random() * 0.4); p = img.load()
+        for k in range(5):
+            cx, cy = r.randrange(2, 14), r.randrange(2, 14)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if (dx or dy) and r.random() < 0.7: p[(cx + dx) % 16, (cy + dy) % 16] = C(cols[0])
+        for k in range(6): p[r.randrange(16), r.randrange(16)] = C(cols[3])
+        return img
     for i, (n, _nm, shape, kind, cols) in enumerate(PL.FEATURE):
-        t[n] = {'strands': strands, 'rosette': rosette, 'pitcher': pitcher, 'comb': comb, 'paper': paper, 'mossyHole': mossyHole, 'speckle': speckle, 'nest': nest, 'woven': woven, 'mossyLog': mossyLog, 'hollowLog': hollowLog, 'hole': hole}[kind](cols, 600 + i)
+        t[n] = {'bone': bone, 'ivory': ivory, 'ammonite': ammonite, 'amber': amber, 'meteor': meteor, 'strands': strands, 'rosette': rosette, 'pitcher': pitcher, 'comb': comb, 'paper': paper, 'mossyHole': mossyHole, 'speckle': speckle, 'nest': nest, 'woven': woven, 'mossyLog': mossyLog, 'hollowLog': hollowLog, 'hole': hole}[kind](cols, 600 + i)
     return t
 
 # Order must match enum Tex in src/blocks.h.

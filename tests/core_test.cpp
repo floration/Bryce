@@ -249,6 +249,24 @@ static void testSeasonsSpawns() {
     CHECK(any > 0);
 }
 
+// Rare natural sights: every kind within 128 km of a far spot, and a meteorite's iron really in the world.
+static void testRareSights() {
+    static VoxelWorld w;
+    w.reset(1);
+    for (int k = Gen::SITE_DINO; k < Gen::SITE_COUNT; k++) {
+        int x, y, z;
+        bool f = w.gen.findSite(k, 300000, -200000, 128000, x, y, z);
+        CHECK(f);
+        if (!f) printf("  no %s within 128 km\n", Gen::siteName(k));
+    }
+    int x, y, z;
+    if (w.gen.findSite(Gen::SITE_METEORITE, 300000, -200000, 128000, x, y, z)) {
+        int n = 0;
+        for (int dy = -8; dy <= 3; dy++) for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) n += w.get(x + dx, y + dy, z + dz) == B_METEORITE;
+        CHECK(n > 0);
+    }
+}
+
 int main() {
     for (uint32_t seed : {1u, 2u, 3u, 1234u, 98765u}) testStart(seed);
     testWorld();
@@ -257,6 +275,7 @@ int main() {
     testCraftChain();
     testWorldEdge();
     testSeasonsSpawns();
+    testRareSights();
     printf("core tests: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

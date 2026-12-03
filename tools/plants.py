@@ -244,6 +244,13 @@ FEATURE = [
     ('HANGING_MOSS', 'Hanging moss', 'CROSS', 'strands', [(120, 140, 90), (150, 166, 110), (96, 114, 72)]),
     ('SUNDEW', 'Sundews', 'CROSS', 'rosette', [(176, 44, 44), (214, 90, 70), (90, 130, 50)]),
     ('PITCHER_PLANT', 'Pitcher plants', 'CROSS', 'pitcher', [(110, 146, 56), (168, 56, 56), (136, 166, 76)]),
+    # rare natural sights (v57): skeletons, fossil beds, meteorites
+    ('BONE_BLOCK', 'Bleached bone', 'CUBE', 'bone', [(196, 190, 172), (216, 210, 192), (232, 228, 214), (160, 150, 130)]),
+    ('FOSSIL_BONE', 'Fossil bone', 'CUBE', 'bone', [(110, 84, 62), (134, 104, 78), (156, 126, 96), (78, 58, 44)]),
+    ('IVORY', 'Mammoth ivory', 'CUBE', 'ivory', [(206, 190, 150), (222, 208, 170), (236, 224, 190), (170, 150, 110)]),
+    ('AMMONITE', 'Ammonite stone', 'CUBE', 'ammonite', [(120, 116, 106), (140, 136, 124), (204, 182, 140), (70, 64, 56)]),
+    ('AMBER', 'Amber', 'CUBE', 'amber', [(170, 90, 20), (206, 120, 30), (236, 160, 50), (40, 26, 16)]),
+    ('METEORITE', 'Meteoric iron', 'CUBE', 'meteor', [(44, 40, 38), (62, 58, 54), (90, 84, 78), (130, 120, 108)]),
 ]
 
 def tex_names():
