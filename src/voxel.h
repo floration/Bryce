@@ -150,6 +150,11 @@ struct Gen {
     // its name and where it stands. kind 9 crater .. 1 peak, 0 none. Slow: call it rarely (a few hundred height samples).
     struct Landmark { int x, y, z, kind; char name[40]; };
     Landmark landmark(float x, float z) const;
+    // The nearest site of a rare kind to (x, z), searching out to maxDist blocks: true and its spot (y: the ground,
+    // or the body's middle for the ores) if one is found. For checking placement; slow-ish over long distances.
+    enum SiteKind { SITE_HOT_SPRING, SITE_GEYSER, SITE_TAR_PIT, SITE_REACTOR, SITE_KIMBERLITE, SITE_SPODUMENE, SITE_BORAX, SITE_COUNT };
+    static const char* siteName(int kind);
+    bool findSite(int kind, float x, float z, float maxDist, int& ox, int& oy, int& oz) const;
     static const char* caveThemeName(int t);
     int caveTheme(int x, int y, int z) const;
     // Cave mob spawning: the type here, danger 0..1.5 (rises with depth; infested caves far more), a spawn-rate

@@ -86,3 +86,8 @@ v44b: small biome decorations
   - Boulders on rocky desert and scree.
 - The sea floor varies by biome: manganese nodules on nodule fields, thicker coral on reefs, seagrass beds and kelp beds, and pillow lava on ridges and seamounts.
 Playtest: find a termite plain, a petrified forest and a lavender field; look at the floor of a beech wood and a reed bed.
+
+v44c: rare sites check
+- Estuary flats now form at big river mouths (mangrove deltas in the tropics). All 230 biomes appear within 64 km of spawn.
+- New query Gen::findSite (with tools/site_check.cpp) finds the nearest hot spring, geyser, tar pit, natural reactor, kimberlite pipe, spodumene pegmatite and borax playa. It then generates the chunks there to confirm the block is placed. On seed 1 all seven are present, between 0.5 and 10 km from spawn.
+Playtest: nothing new to look at; this is a check.

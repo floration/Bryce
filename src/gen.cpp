@@ -6752,6 +6752,65 @@ void Gen::regionName(float x, float z, char* buf, int len) const {
 // The standout feature of a region (its landmark): the most striking thing found on a 24x24 survey of the region's
 // 2200 blocks: a crater, a volcano, a giant sinkhole, a blue hole, a volcanic neck, a dune sea, the highest peak.
 // Its name ("Mount ..", "The .. Crater") and where it is. Slow (hundreds of height samples): call it rarely.
+// ---------------- finding rare sites (for checks and tools) ----------------
+const char* Gen::siteName(int kind) {
+    static const char* N[SITE_COUNT] = {"hot spring", "geyser", "tar pit", "natural reactor", "kimberlite pipe", "spodumene pegmatite", "borax playa"};
+    return kind >= 0 && kind < SITE_COUNT ? N[kind] : "?";
+}
+bool Gen::findSite(int kind, float x, float z, float maxDist, int& ox, int& oy, int& oz) const {
+    float best = maxDist;
+    bool found = false;
+    auto take = [&](float px, float py, float pz) {
+        float d = std::hypot(px - x, pz - z);
+        if (d < best) { best = d; found = true; ox = (int)std::floor(px); oy = (int)std::floor(py); oz = (int)std::floor(pz); }
+    };
+    // ring by ring of cells outward, stopping once a ring lies beyond the best found
+    auto rings = [&](float C, auto&& visit) {
+        int ci = (int)std::floor(x / C), cj = (int)std::floor(z / C), R = (int)(maxDist / C) + 1;
+        for (int r = 0; r <= R; r++) {
+            if (found && (r - 1) * C > best) break;
+            for (int j = cj - r; j <= cj + r; j++)
+                for (int i = ci - r; i <= ci + r; i++)
+                    if (std::max(std::abs(i - ci), std::abs(j - cj)) == r) visit(i, j);
+        }
+    };
+    switch (kind) {
+        case SITE_HOT_SPRING: case SITE_GEYSER:
+            rings(MAGMA_CELL, [&](int i, int j) {
+                Magma m = magmaIn(*this, i, j);
+                if (!m.ok) return;
+                if (kind == SITE_HOT_SPRING) for (int k = 0; k < m.nPool; k++) take(m.pool[k].x, (float)m.pool[k].level, m.pool[k].z);
+                else for (int k = 0; k < m.nGey; k++) take((float)m.gey[k].x, (float)m.gey[k].top, (float)m.gey[k].z);
+            });
+            break;
+        case SITE_TAR_PIT:
+            rings((float)SEEP_CELL, [&](int i, int j) { Seep e = seepIn(*this, i, j); if (e.ok && e.tar) take(e.x, (float)e.level, e.z); });
+            break;
+        case SITE_REACTOR:
+            rings(9000.0f, [&](int i, int j) { Reactor r = reactorCell(*this, i, j); if (r.on) take(r.x, r.y, r.z); });
+            break;
+        case SITE_KIMBERLITE:
+            rings(2500.0f, [&](int i, int j) {
+                KPipe f[8];
+                int n = kimbField(*this, i, j, f);
+                for (int k = 0; k < n; k++) take(f[k].x, (float)surface((int)f[k].x, (int)f[k].z), f[k].z);
+            });
+            break;
+        case SITE_SPODUMENE: case SITE_BORAX: {
+            int dk = kind == SITE_SPODUMENE ? DK_PEGMATITE : DK_PLAYA;
+            rings(DEP[dk].cell, [&](int i, int j) {
+                DepBody b = depIn(*this, dk, i, j);
+                if (!b.ok) return;
+                if (kind == SITE_SPODUMENE ? (b.var & 3) != 0 : (b.var & 1) == 0) return;
+                take(b.x, b.y, b.z);
+            });
+            break;
+        }
+        default: break;
+    }
+    return found;
+}
+
 Gen::Landmark Gen::landmark(float x, float z) const {
     int cx = (int)std::floor(x / 2200.0f), cz = (int)std::floor(z / 2200.0f);
     Landmark lm{};
