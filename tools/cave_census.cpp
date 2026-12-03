@@ -57,5 +57,6 @@ int main(int argc, char** argv) {
         printf(" %7.1fkm  %d %d %d\n", std::sqrt(best) / 1000, bx, by, bz);
     }
     printf("%d of %d cave types present\n", Gen::CT_N - missing, Gen::CT_N);
+    fflush(stdout);
     return 0;
 }
