@@ -2225,11 +2225,11 @@ static int uriverCut(const URiver& r, int y) {
     if (y > top || y < bot) return 0;
     return y <= r.lvl ? 2 : 1;
 }
-// Faults: steep planes in cells of 900 blocks (more where the plates grind: tect fault and uplift), a few hundred
+// Faults: planes leaning 5-70 degrees off vertical (steep normal faults in rifts, low thrusts in mountain belts) and curving flatter with depth, in cells of 900 blocks (more where the plates grind: tect fault and uplift), a few hundred
 // to 1600 blocks long and tapering out at their ends. The rock on one side is dropped or lifted 12-75 blocks, so
 // the bands step across the fault; along the plane itself a zone of crushed rock and clay gouge with quartz veins
 // (galena and gold in them deep down).
-struct Fault { float px, pz, nx, nz, cot, T, half; bool on; };
+struct Fault { float px, pz, nx, nz, cot, lis, T, half; bool on; };
 static constexpr int FAULT_C = 900;
 static Fault faultCell(const Gen& g, int i, int j) {
     struct Slot { int i = INT32_MIN, j = 0; uint32_t key = 0; Fault f; };
@@ -2243,7 +2243,13 @@ static Fault faultCell(const Gen& g, int i, int j) {
     if (rnd(i, j, g.seed + 2503) < p) {
         float a = rnd(i, j, g.seed + 2504) * 3.14159f;
         f.px = px; f.pz = pz; f.nx = std::cos(a); f.nz = std::sin(a);
-        f.cot = (0.04f + 0.24f * rnd(i, j, g.seed + 2505)) * (rnd(i, j, g.seed + 2506) < 0.5f ? -1 : 1);
+        // lean off vertical (cot of the dip): rifts ~60 deg normal faults, collision belts low 20-40 deg thrusts,
+        // elsewhere 5-45 deg off vertical; never under 5 deg
+        float r5 = rnd(i, j, g.seed + 2505), cot = 0.09f + 0.91f * r5 * r5;
+        if (t.rift > 0.4f) cot = lerpf(cot, 0.45f + 0.3f * r5, std::min(1.f, (t.rift - 0.4f) * 2.5f));
+        if (t.uplift > 0.45f && t.rift < 0.3f && rnd(i, j, g.seed + 2510) < 0.6f) cot = 1.2f + 1.5f * r5;
+        f.cot = std::max(0.0875f, cot) * (rnd(i, j, g.seed + 2506) < 0.5f ? -1 : 1);
+        f.lis = 0.0003f + 0.0005f * rnd(i, j, g.seed + 2512);  // (listric: the plane flattens with depth)
         f.T = (25 + 115 * rnd(i, j, g.seed + 2507)) * (rnd(i, j, g.seed + 2508) < 0.5f ? -1 : 1);
         f.half = 250 + 550 * rnd(i, j, g.seed + 2509);
         f.on = true;
@@ -2251,7 +2257,7 @@ static Fault faultCell(const Gen& g, int i, int j) {
     sl.i = i; sl.j = j; sl.key = g.key(); sl.f = f;
     return f;
 }
-struct ColFaults { int n; float s0[6], k[6], T[6]; };  // (per column: the signed distance to each plane is s0 + k*y)
+struct ColFaults { int n; float s0[6], k[6], q[6], T[6]; };  // (per column: the signed distance to each plane is s0 + k*y - q*min(y,0)^2)
 static void colFaults(const Gen& g, int x, int z, ColFaults& cf) {
     cf.n = 0;
     int ci = fdiv(x, FAULT_C), cj = fdiv(z, FAULT_C);
@@ -2263,18 +2269,21 @@ static void colFaults(const Gen& g, int x, int z, ColFaults& cf) {
             float u = std::fabs(-f.nz * dx + f.nx * dz);
             if (u >= f.half) continue;
             float taper = smoothstepf(f.half, f.half * 0.55f, u);
-            cf.s0[cf.n] = dx * f.nx + dz * f.nz; cf.k[cf.n] = f.cot; cf.T[cf.n] = std::round(f.T * taper);
+            cf.s0[cf.n] = dx * f.nx + dz * f.nz; cf.k[cf.n] = f.cot; cf.q[cf.n] = f.cot < 0 ? -f.lis : f.lis; cf.T[cf.n] = std::round(f.T * taper);
             cf.n++;
         }
 }
 static int faultShift(const ColFaults& cf, int y, float& nearest) {
     float sh = 0; nearest = 1e9f;
     for (int i = 0; i < cf.n; i++) {
-        float d = cf.s0[i] + cf.k[i] * y;
-        if (d > 0) sh += cf.T[i];
-        if (cf.T[i] != 0) nearest = std::min(nearest, std::fabs(d));
+        float ym = (float)std::min(y, 0), d = cf.s0[i] + cf.k[i] * y - cf.q[i] * ym * ym;
+        // the throw dies out 450-850 blocks from the plane (drag), so a fault never ends in a wall where the 3x3
+        // cell window stops seeing it
+        float fade = smoothstepf(850.f, 450.f, std::fabs(d));
+        if (d > 0) sh += cf.T[i] * fade;
+        if (cf.T[i] != 0 && fade > 0) nearest = std::min(nearest, std::fabs(d));
     }
-    return (int)sh;
+    return (int)std::lround(sh);
 }
 static uint8_t faultGouge(const Gen& g, int x, int y, int z, int depth) {
     float r = rnd3(x, y, z, g.seed + 2511);

@@ -1,41 +1,13 @@
-v39: geodiversity pass (world generation)
+v40: tilted faults
 
-Lava
-- Lava share now matches the rule (5% more per 500 blocks below Y 0, +-3% per chunk) within about 2-3%.
-- It comes as bodies: big chambers 100-200 across, lakes, thick sheets, wide dikes, blobs. No more speckle.
-- The lava kind changes (every 900 down) sag and tilt up to 200 blocks across the land.
+Fault planes now lean 5 to 70 degrees off vertical (never straight up and down):
+- rifts: steep normal faults around 60 degrees from horizontal
+- mountain belts: low thrusts, 20 to 40 degrees
+- everywhere else: 5 to 45 degrees off vertical, each with its own lean and direction
+They also curve flatter with depth, and the offset dies away 450 to 850 blocks from the plane.
 
-Rock and structure
-- Folds: under mountain belts the band stack bends into broad arches and troughs.
-- Faults: steep planes step the bands 25-140 blocks, with crushed rock, clay gouge and quartz veins (galena, gold deep).
-- Intrusions: granite and gabbro plutons 200-600 across; pegmatite pods at their rims (feldspar, clear quartz, mica,
-  spodumene, tin, uraninite); skarn where they touch limestone or marble (garnet, magnetite, copper, scheelite);
-  tin and tungsten vein swarms around.
-- Rock by setting: volcanic arcs lay tuff, basalt and cinder beds; rifts flood basalt; old craton cores show
-  banded iron (magnetite) and greenstone; old strata are cut by an unconformity (tilted old beds under flat ones,
-  a gravel line between); coal seams and fossil beds in the strata.
-- Hydrothermal: over magma chambers, vein plumes (gold, silver, lead-zinc low; fluorite, quartz, sulfur high) and a
-  hot rock rind; black smoker chimneys of sulfide on sea-floor ridges.
-- Meteorite craters (rare, 100-440 across): rim, ejecta, central peak, breccia, impact glass, iron-nickel at the middle.
-- Diamond country: fields of kimberlite pipes on old cratons, with garnet grains and rare diamond pockets.
-- Soils: laterite and kaolin under old tropical ground, caliche in hot deserts, permafrost in the cold.
+Also fixed: straight vertical walls every 900 blocks where rock layers jumped. These came from faults dropping
+out of range all at once.
 
-Underground
-- Underground rivers and lakes 50-130 down, wide and many in limestone country (karst), which also has more caves.
-- Aquifers: soaked sandstone beds (sand and water) at the water table levels.
-- Megacaverns (very rare): 300-500 across, 120-220 tall, an underground sea on the floor and a glowing forest.
-- Obsidian where lava and water met.
-
-Life
-- Plant communities by climate, soil and biome edges: ferns, shrubs, berry bushes, flower meadows (patches of one
-  colour), heather, cactus, dead bush, succulents; lily pads on ponds; seagrass beds and coral reefs in the sea.
-- New trees: acacia (savanna), jungle (rainforest, with giants), willow (wetlands), palm (warm coasts).
-- Burn scars at different regrowth stages, old-growth patches, fairy rings of mushrooms.
-- Cave hints: over themed caves the surface shows it (mushrooms, snow, sulfur, ferns, bones, webs).
-- For the mob system: Gen::foodWeb(x,z) (feeding levels, endemism with island variants and sizes) and
-  Gen::regionName(x,z) (e.g. "Misty Limestone Karst").
-- 21 new blocks with textures (plants, coral, seagrass, four tree kinds).
-
-Playtest: look for new trees and flowers on the surface, then dig deep: faults and folds in cliffs and mines,
-plutons, underground rivers, and the lava. Press G and J for the survey readout and field guide.
-Pictures: bryce-shots/caves/mountain_slice.png, lava_bodies.png, pluton.png, crater.png, underground_rivers_map.png
+Playtest: dig or fly through a mountain belt and look at the rock layers. Crushed rock and gravel mark the
+faults, and the layers should step across them on a slant.
