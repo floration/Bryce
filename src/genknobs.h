@@ -92,7 +92,10 @@
     K(rain_geo, 1.0f, 0.0f, 1.5f)              /* 0 = moisture is pure noise, 1 = wet coasts, dry interiors, rain shadows */\
     K(clim_size_var, 1.0f, 0.0f, 1.0f)        /* 0 = climate zones all one size, 1 = some regions fine-grained */\
     K(ocean_temper, 1.0f, 0.0f, 1.0f)         /* the sea evens temperature: mild coasts, extreme interiors */ \
-    K(temp_lapse, 900.0f, 500.0f, 1500.0f)     /* blocks of climb per unit of cooling */
+    K(temp_lapse, 900.0f, 500.0f, 1500.0f)     /* blocks of climb per unit of cooling */ \
+    K(year_days, 32.0f, 8.0f, 120.0f)          /* world days in a year (four seasons) */ \
+    K(year_start, 0.3f, 0.0f, 1.0f)            /* where in the year a new world starts (0 midwinter, 0.25 spring, 0.5 midsummer) */ \
+    K(season_amp, 1.0f, 0.0f, 2.0f)            /* how strong the seasons are (0 none) */
 
 struct GenKnobs {
 #define GK_FIELD(n, d, lo, hi) float n = d;

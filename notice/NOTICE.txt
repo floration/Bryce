@@ -91,3 +91,16 @@ v44c: rare sites check
 - Estuary flats now form at big river mouths (mangrove deltas in the tropics). All 230 biomes appear within 64 km of spawn.
 - New query Gen::findSite (with tools/site_check.cpp) finds the nearest hot spring, geyser, tar pit, natural reactor, kimberlite pipe, spodumene pegmatite and borax playa. It then generates the chunks there to confirm the block is placed. On seed 1 all seven are present, between 0.5 and 10 km from spawn.
 Playtest: nothing new to look at; this is a check.
+
+v45: underground biomes (60 new cave types, 89 in all)
+- The underground now changes with depth, following the five hardness layers (about 680 blocks each):
+  - Layer 1, near the surface: aquifer caves, flooded karst, coal galleries (firedamp under the roof), clay pits, bone caves, tar seep caves, root labyrinths, bat roosts (guano floors).
+  - Layer 2: fungal forests (giant mushrooms), glowcap hollows, marble halls, schist slots, underground lakes and rivers, vein galleries (ore in quartz), salt halls (brine), gas pockets full of firedamp, warm spring caves (hot water).
+  - Layer 3: crystal depths, geode fields, selenite caverns, gneiss canyons, steam vents, magma-lit chambers (lava pools), obsidian halls, deep fungal forests (glowing), pegmatite pockets, ore caverns.
+  - Layer 4: lava sea shores, basalt column halls, serpentine galleries, chromite seams, sulfur vents (acid, sour gas), abyss chasms, infested depths, diamond pipes, hot-rock tunnels, buried petrified forests.
+  - Layer 5, over bedrock: magma ocean, bedrock shelves, mantle windows, deep crystal cathedrals, pressure caves, ancient voids, iron-nickel depths, ember fields.
+- 14 rare and strange ones: glow-worm grottos, frozen waterfall caves, hollow petrified trees, fallen-star caves (impact glass and meteoric iron), ribcage caves, upside-down caves (grass on the roof), mirror caves, clockwork caves (square slate rooms), rainbow pool caves, silent caves, floating-boulder caves, singing crystal caves, bubble caves, glass caves.
+- Light changes with depth: dark at the top, fungal glow in layers 2 and 3, lava glow below.
+- Danger rises a step with each layer; each type has its own creature mix for cave spawning.
+- Every type appears in the 128 km square around spawn (cave census: bryce-docs/cave-census.txt). Cave shapes are unchanged; only what lines them is new.
+Playtest: dig down past 700 and 1,400; press G in caves to see their types.

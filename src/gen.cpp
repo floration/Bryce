@@ -5699,11 +5699,95 @@ static bool inWaterTable(const Gen& g, int x, int y, int z, float off) {
 // depth, the rock, volcanism and salt. Plain caves stay the most common; infested ones are rare near the top and
 // grow more common with depth.
 static const char* const CAVE_THEME_NAMES[Gen::CT_N] = {
-    "plain", "moss grotto", "root cave", "vine cave", "glow-plant cave", "lichen cave",
-    "giant mushroom forest", "mycelium cave", "glowing fungus cave", "spore cave", "rot cave",
-    "glacier cave", "frost cave", "frozen lake cave", "sulfur cave", "dripstone cave", "salt cave", "fossil cave",
-    "shard cave", "rich cave", "barren cave", "nest", "lair", "blight", "geode", "lava tube", "water tube", "oil tube", "gas tube"};
+    "plain", "moss grotto", "root cave", "vine cave", "glow-plant cave", "lichen cave", "giant mushroom forest", "mycelium cave",
+    "glowing fungus cave", "spore cave", "rot cave", "glacier cave", "frost cave", "frozen lake cave", "sulfur cave", "dripstone cave",
+    "salt cave", "fossil cave", "shard cave", "rich cave", "barren cave", "nest", "lair", "blight",
+    "aquifer cave", "flooded karst", "coal gallery", "clay pit", "bone cave", "tar seep cave", "root labyrinth", "bat roost",
+    "fungal forest", "glowcap hollow", "marble hall", "schist slot", "underground lake", "underground river", "vein gallery", "salt hall",
+    "gas pocket", "warm spring cave", "crystal depths", "geode field", "selenite cavern", "gneiss canyon", "steam vent cave", "magma-lit chamber",
+    "obsidian hall", "deep fungal forest", "pegmatite pocket", "ore cavern", "lava sea shore", "basalt column hall", "serpentine gallery", "chromite seam",
+    "sulfur vent", "abyss chasm", "infested depths", "diamond pipe", "hot-rock tunnel", "buried petrified forest", "magma ocean", "bedrock shelf",
+    "mantle window", "deep crystal cathedral", "pressure cave", "ancient void", "iron-nickel depths", "ember field", "glow-worm grotto", "frozen waterfall cave",
+    "hollow-tree cave", "fallen-star cave", "ribcage cave", "upside-down cave", "mirror cave", "clockwork cave", "rainbow pool cave", "silent cave",
+    "floating-boulder cave", "singing crystal cave", "bubble cave", "glass cave", "geode", "lava tube", "water tube", "oil tube",
+    "gas tube"
+};
 const char* Gen::caveThemeName(int t) { return t >= 0 && t < CT_N ? CAVE_THEME_NAMES[t] : "?"; }
+// The deep underground types (CT_AQUIFER .. CT_EMBER_FIELD, in order): their layer, the blocks of their floor, walls
+// and ceiling (with the share of shell blocks taken), what lies on the floor and hangs from the roof, what their
+// water becomes (0 stays water, B_AIR drained), gas (1 under the roof, 2 filling it), lava pools on the floor, giant
+// mushrooms, how well each cave mob group fits, and the spawn-rate multiplier. ORE_B: an ore for the depth.
+static constexpr uint8_t ORE_B = 255;
+struct UGDef { const char* name; int layer; uint8_t fl; float pf; uint8_t wl; float pw; uint8_t ce; float pc; uint8_t fput; float pfp;
+               uint8_t cput; float pcp; int hang; uint8_t liq; int gasMode; uint8_t gas; float lava; bool giant; float fit[7]; float spawn; };
+static const UGDef UG[] = {
+    {"aquifer cave", 1, B_SAND, 0.6f, B_CLAY, 0.2f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.3f, 1.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.1f}, 1.0f},
+    {"flooded karst", 1, B_GRAVEL, 0.3f, B_CALCITE, 0.25f, B_DRIPSTONE, 0.2f, 0, 0, B_STALACTITE, 0.1f, 0, 0, 0, 0, 0.0f, false, {0.5f, 1.0f, 0.1f, 0.0f, 0.0f, 0.1f, 0.1f}, 1.0f},
+    {"coal gallery", 1, B_COAL_ORE, 0.25f, B_COAL_ORE, 0.45f, B_COAL_ORE, 0.3f, 0, 0, 0, 0, 0, 0, 1, B_METHANE, 0.0f, false, {0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f}, 0.6f},
+    {"clay pit", 1, B_CLAY, 0.8f, B_CLAY, 0.5f, B_KAOLIN, 0.1f, 0, 0, 0, 0, 0, B_MUDDY_WATER, 0, 0, 0.0f, false, {0.3f, 0.5f, 0.2f, 0.0f, 0.0f, 0.0f, 0.2f}, 1.0f},
+    {"bone cave", 1, B_GRAVEL, 0.3f, B_FOSSIL, 0.15f, 0, 0, B_BONES, 0.1f, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.4f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.8f}, 1.0f},
+    {"tar seep cave", 1, B_TAR, 0.3f, B_OIL_SAND, 0.4f, B_OIL_SAND, 0.2f, B_BONES, 0.01f, 0, 0, 0, B_TAR_POOL, 0, 0, 0.0f, false, {0.2f, 0.1f, 0.0f, 0.0f, 0.2f, 0.0f, 0.3f}, 0.8f},
+    {"root labyrinth", 1, B_DIRT, 0.5f, B_DIRT, 0.3f, B_DIRT, 0.2f, B_FALLEN_STICKS, 0.1f, B_HANGING_ROOTS, 0.45f, 5, 0, 0, 0, 0.0f, false, {0.9f, 0.2f, 0.4f, 0.1f, 0.0f, 0.0f, 0.4f}, 1.5f},
+    {"bat roost", 1, B_PHOSPHORITE, 0.5f, 0, 0, 0, 0, B_BONES, 0.01f, 0, 0, 0, 0, 0, 0, 0.0f, false, {1.0f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 0.2f}, 2.0f},
+    {"fungal forest", 2, B_MYCELIUM, 0.95f, B_MYCELIUM, 0.3f, 0, 0, B_MUSHROOMS, 0.1f, 0, 0, 0, 0, 0, 0, 0.0f, true, {0.4f, 0.2f, 1.0f, 0.0f, 0.0f, 0.0f, 0.3f}, 1.3f},
+    {"glowcap hollow", 2, B_MYCELIUM, 0.6f, B_GLOW_MOSS, 0.2f, B_GLOW_MOSS, 0.3f, B_GLOWCAP, 0.3f, B_GLOWCAP, 0.2f, 0, 0, 0, 0, 0.0f, false, {0.6f, 0.3f, 0.9f, 0.0f, 0.0f, 0.2f, 0.1f}, 1.3f},
+    {"marble hall", 2, B_MARBLE, 0.9f, B_MARBLE, 0.9f, B_MARBLE, 0.9f, B_STALACTITE, 0.03f, B_STALACTITE, 0.05f, 0, 0, 0, 0, 0.0f, false, {0.3f, 0.2f, 0.0f, 0.0f, 0.0f, 0.3f, 0.1f}, 0.5f},
+    {"schist slot", 2, B_GARNET, 0.03f, B_SCHIST, 0.7f, B_MICA, 0.1f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.2f, 0.0f, 0.0f, 0.0f, 0.1f, 0.6f, 0.2f}, 0.7f},
+    {"underground lake", 2, B_SAND, 0.5f, B_GRAVEL, 0.15f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.1f}, 1.0f},
+    {"underground river", 2, B_GRAVEL, 0.7f, B_COBBLE, 0.2f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.1f}, 1.0f},
+    {"vein gallery", 2, B_GRAVEL, 0.2f, B_QUARTZ, 0.3f, ORE_B, 0.15f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.3f, 0.0f, 0.0f, 0.0f, 0.1f, 0.5f, 0.4f}, 1.0f},
+    {"salt hall", 2, B_SALT, 0.5f, B_HALITE, 0.7f, B_POTASH, 0.1f, B_CRYSTAL_SHARD, 0.03f, 0, 0, 0, B_BRINE, 0, 0, 0.0f, false, {0.2f, 0.2f, 0.0f, 0.0f, 0.2f, 0.6f, 0.1f}, 0.7f},
+    {"gas pocket", 2, 0, 0, B_GAS_ROCK, 0.3f, B_GAS_ROCK, 0.3f, 0, 0, 0, 0, 0, 0, 2, B_METHANE, 0.0f, false, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.02f},
+    {"warm spring cave", 2, B_TRAVERTINE, 0.6f, B_TRAVERTINE, 0.3f, B_SULFUR, 0.05f, 0, 0, 0, 0, 0, B_HOT_WATER, 0, 0, 0.0f, false, {0.3f, 0.6f, 0.1f, 0.0f, 0.6f, 0.1f, 0.1f}, 1.0f},
+    {"crystal depths", 3, B_CLEAR_QUARTZ, 0.3f, B_CLEAR_QUARTZ, 0.3f, B_AMETHYST, 0.15f, B_CRYSTAL_SHARD, 0.2f, B_CRYSTAL_SHARD, 0.2f, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.2f, 1.0f, 0.1f}, 0.8f},
+    {"geode field", 3, B_CALCITE, 0.2f, B_AMETHYST, 0.2f, B_CALCITE, 0.2f, B_CRYSTAL_SHARD, 0.08f, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.1f, 1.0f, 0.0f}, 0.6f},
+    {"selenite cavern", 3, B_GYPSUM, 0.5f, B_SELENITE, 0.5f, B_SELENITE, 0.4f, B_CRYSTAL_SHARD, 0.05f, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.6f, 0.8f, 0.1f}, 0.6f},
+    {"gneiss canyon", 3, B_GRAVEL, 0.3f, B_GNEISS, 0.9f, B_GNEISS, 0.6f, B_LOOSE_STONES, 0.03f, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.3f, 0.0f, 0.0f, 0.0f, 0.3f, 0.2f, 0.4f}, 0.8f},
+    {"steam vent cave", 3, B_TRAVERTINE, 0.4f, B_SULFUR, 0.2f, 0, 0, B_SULFUR_CRYSTAL, 0.06f, 0, 0, 0, B_HOT_WATER, 0, 0, 0.0f, false, {0.1f, 0.3f, 0.0f, 0.0f, 1.0f, 0.1f, 0.1f}, 0.7f},
+    {"magma-lit chamber", 3, B_BASALT, 0.5f, B_OBSIDIAN, 0.1f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.25f, false, {0.2f, 0.0f, 0.0f, 0.0f, 1.0f, 0.2f, 0.3f}, 1.0f},
+    {"obsidian hall", 3, B_OBSIDIAN, 0.6f, B_OBSIDIAN, 0.8f, B_OBSIDIAN, 0.5f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.5f, 0.3f, 0.2f}, 0.6f},
+    {"deep fungal forest", 3, B_MYCELIUM, 0.95f, B_GLOW_MOSS, 0.25f, B_GLOW_MOSS, 0.2f, B_GLOWCAP, 0.15f, B_GLOWCAP, 0.1f, 0, 0, 0, 0, 0.0f, true, {0.4f, 0.2f, 1.0f, 0.0f, 0.1f, 0.0f, 0.3f}, 1.3f},
+    {"pegmatite pocket", 3, B_FELDSPAR, 0.4f, B_FELDSPAR, 0.4f, B_MICA, 0.15f, B_CRYSTAL_SHARD, 0.05f, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.2f, 0.9f, 0.1f}, 0.6f},
+    {"ore cavern", 3, ORE_B, 0.2f, ORE_B, 0.45f, ORE_B, 0.3f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.3f, 0.0f, 0.0f, 0.0f, 0.3f, 0.6f, 0.6f}, 1.5f},
+    {"lava sea shore", 4, B_BLACK_SAND, 0.6f, B_BASALT, 0.5f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.3f, false, {0.1f, 0.0f, 0.0f, 0.0f, 1.0f, 0.1f, 0.3f}, 1.0f},
+    {"basalt column hall", 4, B_BLACK_SAND, 0.5f, B_COLUMN_BASALT, 0.9f, B_COLUMN_BASALT, 0.6f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.2f, 0.0f, 0.0f, 0.0f, 0.6f, 0.1f, 0.3f}, 0.8f},
+    {"serpentine gallery", 4, B_SERPENTINITE, 0.6f, B_SERPENTINITE, 0.85f, B_MAGNESITE, 0.05f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.4f, 0.4f, 0.3f}, 0.7f},
+    {"chromite seam", 4, B_SERPENTINITE, 0.4f, B_CHROMITE, 0.3f, B_SERPENTINITE, 0.5f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.4f, 0.5f, 0.3f}, 0.7f},
+    {"sulfur vent", 4, B_SULFUR, 0.5f, B_SULFUR, 0.5f, 0, 0, B_SULFUR_CRYSTAL, 0.12f, 0, 0, 0, B_ACID, 1, B_SOUR_GAS, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 1.0f, 0.3f, 0.1f}, 0.6f},
+    {"abyss chasm", 4, B_GRAVEL, 0.4f, B_GABBRO, 0.6f, B_GABBRO, 0.4f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.5f, 0.0f, 0.0f, 0.0f, 0.3f, 0.0f, 0.5f}, 0.5f},
+    {"infested depths", 4, B_BLIGHT, 0.3f, B_RESIN, 0.2f, B_BLIGHT, 0.3f, B_EGGS, 0.1f, B_WEB, 0.2f, 0, 0, 0, 0, 0.0f, false, {0.8f, 0.0f, 0.6f, 0.0f, 0.3f, 0.0f, 1.0f}, 8.0f},
+    {"diamond pipe", 4, B_KIMBERLITE, 0.8f, B_KIMBERLITE, 0.8f, B_GARNET, 0.05f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.3f, 0.8f, 0.2f}, 0.6f},
+    {"hot-rock tunnel", 4, B_HOT_ROCK, 0.5f, B_HOT_ROCK, 0.7f, B_HOT_ROCK, 0.5f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 1.0f, 0.1f, 0.2f}, 0.6f},
+    {"buried petrified forest", 4, B_ASH, 0.5f, B_TUFF, 0.4f, B_PETRIFIED_WOOD, 0.1f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.2f, 0.0f, 0.1f, 0.0f, 0.4f, 0.1f, 0.3f}, 0.6f},
+    {"magma ocean", 5, B_BASALT, 0.6f, B_BASALT, 0.5f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5f, false, {0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.2f}, 0.8f},
+    {"bedrock shelf", 5, B_GABBRO, 0.7f, B_GABBRO, 0.7f, B_HOT_ROCK, 0.2f, 0, 0, 0, 0, 0, 0, 0, 0, 0.08f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.8f, 0.1f, 0.3f}, 0.6f},
+    {"mantle window", 5, B_SERPENTINITE, 0.6f, B_SERPENTINITE, 0.6f, B_HOT_ROCK, 0.2f, B_CRYSTAL_SHARD, 0.02f, 0, 0, 0, 0, 0, 0, 0.05f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.8f, 0.5f, 0.2f}, 0.6f},
+    {"deep crystal cathedral", 5, B_CLEAR_QUARTZ, 0.5f, B_CLEAR_QUARTZ, 0.5f, B_AMETHYST, 0.3f, B_CRYSTAL_SHARD, 0.3f, B_CRYSTAL_SHARD, 0.3f, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.3f, 1.0f, 0.1f}, 0.8f},
+    {"pressure cave", 5, B_COBBLE, 0.5f, B_COBBLE, 0.3f, B_GNEISS, 0.3f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.6f, 0.3f, 0.4f}, 0.6f},
+    {"ancient void", 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.02f},
+    {"iron-nickel depths", 5, B_MAGNETITE, 0.3f, B_MAGNETITE, 0.4f, B_PENTLANDITE, 0.2f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.7f, 0.4f, 0.3f}, 0.7f},
+    {"ember field", 5, B_SCORIA, 0.5f, B_HOT_ROCK, 0.3f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05f, false, {0.1f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.3f}, 0.8f},
+    // the rare and strange ones
+    {"glow-worm grotto", 1, B_MOSS, 0.3f, B_GLOW_MOSS, 0.15f, B_GLOW_MOSS, 0.3f, 0, 0, B_WEB, 0.15f, 3, 0, 0, 0, 0.0f, false, {0.7f, 0.4f, 0.3f, 0.0f, 0.0f, 0.1f, 0.1f}, 1.0f},
+    {"frozen waterfall cave", 1, B_ICE, 0.5f, B_BLUE_ICE, 0.4f, B_BLUE_ICE, 0.3f, B_FROST_CRYSTAL, 0.1f, B_ICICLE, 0.2f, 3, B_ICE, 0, 0, 0.0f, false, {0.1f, 0.3f, 0.0f, 1.0f, 0.0f, 0.3f, 0.2f}, 0.8f},
+    {"hollow-tree cave", 1, B_PETRIFIED_WOOD, 0.6f, B_PETRIFIED_WOOD, 0.9f, B_PETRIFIED_WOOD, 0.9f, B_MUSHROOMS, 0.05f, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.6f, 0.0f, 0.3f, 0.0f, 0.0f, 0.0f, 0.2f}, 1.0f},
+    {"fallen-star cave", 1, B_IMPACT_GLASS, 0.5f, B_PENTLANDITE, 0.15f, B_GLOW_MOSS, 0.1f, B_CRYSTAL_SHARD, 0.05f, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.2f, 0.0f, 0.0f, 0.0f, 0.3f, 0.6f, 0.2f}, 0.6f},
+    {"ribcage cave", 2, B_GRAVEL, 0.3f, B_FOSSIL, 0.5f, B_FOSSIL, 0.4f, B_BONES, 0.2f, B_BONES, 0.05f, 0, 0, 0, 0, 0.0f, false, {0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.9f}, 1.0f},
+    {"upside-down cave", 2, B_DRIPSTONE, 0.6f, B_MOSS, 0.3f, B_LUSH_GRASS, 0.7f, B_STALACTITE, 0.15f, B_TALLGRASS, 0.4f, 0, 0, 0, 0, 0.0f, false, {0.6f, 0.0f, 0.4f, 0.0f, 0.0f, 0.1f, 0.2f}, 1.0f},
+    {"mirror cave", 2, B_CALCITE, 0.4f, B_CALCITE, 0.3f, B_CALCITE, 0.2f, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.2f, 1.0f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f}, 0.5f},
+    {"clockwork cave", 2, B_SLATE, 0.95f, B_SLATE, 0.95f, B_SLATE, 0.95f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f, 0.1f}, 0.3f},
+    {"rainbow pool cave", 2, B_TRAVERTINE, 0.5f, B_MALACHITE, 0.2f, B_SULFUR, 0.2f, 0, 0, 0, 0, 0, B_HOT_WATER, 0, 0, 0.0f, false, {0.2f, 0.6f, 0.2f, 0.0f, 0.6f, 0.2f, 0.0f}, 0.8f},
+    {"silent cave", 2, B_ASH, 0.5f, B_TUFF, 0.8f, B_TUFF, 0.8f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.02f},
+    {"floating-boulder cave", 3, B_GRAVEL, 0.3f, B_AMETHYST, 0.12f, B_AMETHYST, 0.1f, B_CRYSTAL_SHARD, 0.1f, B_CRYSTAL_SHARD, 0.1f, 0, 0, 0, 0, 0.0f, false, {0.2f, 0.0f, 0.0f, 0.0f, 0.1f, 1.0f, 0.1f}, 0.6f},
+    {"singing crystal cave", 3, B_CLEAR_QUARTZ, 0.6f, B_CLEAR_QUARTZ, 0.6f, B_CLEAR_QUARTZ, 0.5f, B_CRYSTAL_SHARD, 0.25f, B_CRYSTAL_SHARD, 0.25f, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.1f, 1.0f, 0.0f}, 0.6f},
+    {"bubble cave", 3, B_OBSIDIAN, 0.3f, B_BASALT, 0.7f, B_PUMICE, 0.5f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.2f, 0.0f, 0.0f, 0.0f, 0.5f, 0.1f, 0.2f}, 0.6f},
+    {"glass cave", 3, B_IMPACT_GLASS, 0.7f, B_IMPACT_GLASS, 0.8f, B_OBSIDIAN, 0.5f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.4f, 0.5f, 0.1f}, 0.5f},
+};
+static constexpr int UG0 = Gen::CT_AQUIFER, UGN = sizeof(UG) / sizeof(UG[0]);
+static_assert(UG0 + UGN == Gen::CT_GEODE, "the deep cave table must match the CaveTheme ids");
+static const UGDef* ugDef(int t) { return t >= UG0 && t < UG0 + UGN ? &UG[t - UG0] : nullptr; }
+int Gen::caveLayer(int t) { const UGDef* u = ugDef(t); return u ? u->layer : 0; }
+
 static constexpr int CTH_X = 96, CTH_Y = 64;
 static int caveThemeCell(const Gen& g, int cx, int cy, int cz) {
     struct Slot { int x, y, z; uint32_t key; int t; bool used; };
@@ -5747,11 +5831,86 @@ static int caveThemeCell(const Gen& g, int cx, int cy, int cz) {
     w[Gen::CT_NEST] = inf * (1.0f + smoothstepf(0.5f, 0.8f, T));
     w[Gen::CT_LAIR] = inf * 0.8f;
     w[Gen::CT_BLIGHT] = inf * 0.7f * (1 + 0.6f * deepish);
+    // the deep layers' own types: each in its layer (by height, ragged a little, as the hardness layers), on the
+    // rock and ground around it
+    {
+        float age = ageAt(g, px, pz);
+        bool sedr = rock == B_SANDSTONE || rock == B_RED_SANDSTONE, marble = rock == B_MARBLE, schist = rock == B_SCHIST;
+        bool ultra = rock == B_GABBRO || rock == B_SERPENTINITE || rock == B_BASALT, craton = rockColumn(g, (int)px, (int)pz).setting == 3;
+        float dl = -py + (vnoise(px / 900.0f, pz / 900.0f, g.seed + 2121) - 0.5f) * 140;
+        auto UGW = [&](int L) {
+            float lo = (L - 1) * 680.0f, hi = L == 5 ? 1e9f : L * 680.0f;
+            float m = smoothstepf(lo - 60, lo + 60, dl) * (L == 5 ? 1.0f : smoothstepf(hi + 60, hi - 60, dl));
+            if (L == 1) m = smoothstepf(20, 60, depth) * smoothstepf(740, 620, dl);
+            return 0.55f * m;
+        };
+        w[Gen::CT_AQUIFER] = UGW(1) * (wet*(sedr?1.f:0.3f));
+        w[Gen::CT_FLOODED_KARST] = UGW(1) * (wet*(carb?1.f:0.08f));
+        w[Gen::CT_COAL_GALLERY] = UGW(1) * ((sed?1.f:0.1f)*smoothstepf(0.3f,0.6f,age));
+        w[Gen::CT_CLAY_PIT] = UGW(1) * (wet*(sed?1.f:0.2f)*smoothstepf(400,150,depth));
+        w[Gen::CT_BONE_CAVE] = UGW(1) * ((sed?1.f:0.2f)*smoothstepf(0.4f,0.7f,age));
+        w[Gen::CT_TAR_SEEP] = UGW(1) * ((sed?1.f:0.1f)*smoothstepf(0.45f,0.75f,age));
+        w[Gen::CT_ROOT_LABYRINTH] = UGW(1) * (smoothstepf(0.55f,0.8f,veg)*smoothstepf(160,60,depth));
+        w[Gen::CT_BAT_ROOST] = UGW(1) * (smoothstepf(300,80,depth)*(0.4f+mild));
+        w[Gen::CT_FUNGAL_FOREST] = UGW(2) * ((0.3f+fun)*(0.4f+wet));
+        w[Gen::CT_GLOWCAP_HOLLOW] = UGW(2) * (0.5f+wet);
+        w[Gen::CT_MARBLE_HALL] = UGW(2) * ((marble?2.f:carb?0.8f:0.1f));
+        w[Gen::CT_SCHIST_SLOT] = UGW(2) * ((schist?2.f:crys?0.6f:0.15f));
+        w[Gen::CT_UNDER_LAKE] = UGW(2) * (0.3f+wet);
+        w[Gen::CT_UNDER_RIVER] = UGW(2) * ((carb?1.f:0.4f)*(0.3f+wet));
+        w[Gen::CT_VEIN_GALLERY] = UGW(2) * (0.5f+(crys?0.4f:0));
+        w[Gen::CT_SALT_HALL] = UGW(2) * (smoothstepf(0.2f,0.6f,salt)+(sed?0.15f:0));
+        w[Gen::CT_GAS_POCKET] = UGW(2) * ((sed?0.6f:0.15f)*smoothstepf(0.3f,0.7f,age));
+        w[Gen::CT_WARM_SPRING] = UGW(2) * (smoothstepf(0.2f,0.6f,volc)+0.06f);
+        w[Gen::CT_CRYSTAL_DEPTHS] = UGW(3) * (crys?1.5f:0.3f);
+        w[Gen::CT_GEODE_FIELD] = UGW(3) * (0.3f+volc);
+        w[Gen::CT_SELENITE] = UGW(3) * ((sed?1.f:0.25f));
+        w[Gen::CT_GNEISS_CANYON] = UGW(3) * (crys?1.f:0.4f);
+        w[Gen::CT_STEAM_VENTS] = UGW(3) * (0.15f+volc);
+        w[Gen::CT_MAGMA_LIT] = UGW(3) * (0.6f+volc);
+        w[Gen::CT_OBSIDIAN_HALL] = UGW(3) * (0.3f+volc);
+        w[Gen::CT_DEEP_FUNGAL] = UGW(3) * ((0.3f+fun)*(0.3f+wet));
+        w[Gen::CT_PEGMATITE_POCKET] = UGW(3) * (crys?1.2f:0.2f);
+        w[Gen::CT_ORE_CAVERN] = UGW(3) * (0.6f);
+        w[Gen::CT_LAVA_SHORE] = UGW(4) * (0.8f+volc);
+        w[Gen::CT_BASALT_HALL] = UGW(4) * (0.6f+volc);
+        w[Gen::CT_SERPENTINE] = UGW(4) * (ultra?1.5f:0.5f);
+        w[Gen::CT_CHROMITE_SEAM] = UGW(4) * (ultra?1.2f:0.3f);
+        w[Gen::CT_SULFUR_VENT] = UGW(4) * (0.4f+volc);
+        w[Gen::CT_ABYSS] = UGW(4) * (0.5f);
+        w[Gen::CT_INFESTED_DEPTHS] = UGW(4) * (0.5f);
+        w[Gen::CT_DIAMOND_PIPE] = UGW(4) * (craton?1.5f:0.15f);
+        w[Gen::CT_HOT_ROCK_TUNNEL] = UGW(4) * (0.5f+volc);
+        w[Gen::CT_BURIED_FOREST] = UGW(4) * (0.25f+0.5f*volc);
+        w[Gen::CT_MAGMA_OCEAN] = UGW(5) * (1.f);
+        w[Gen::CT_BEDROCK_SHELF] = UGW(5) * (0.8f);
+        w[Gen::CT_MANTLE_WINDOW] = UGW(5) * (0.25f);
+        w[Gen::CT_CRYSTAL_CATHEDRAL] = UGW(5) * (0.12f);
+        w[Gen::CT_PRESSURE_CAVE] = UGW(5) * (0.8f);
+        w[Gen::CT_ANCIENT_VOID] = UGW(5) * (0.12f);
+        w[Gen::CT_IRON_NICKEL] = UGW(5) * (0.6f);
+        w[Gen::CT_EMBER_FIELD] = UGW(5) * (0.8f);
+        w[Gen::CT_GLOW_WORM] = UGW(1) * (0.06f+0.1f*wet);
+        w[Gen::CT_ICE_RIBBON] = UGW(1) * (0.02f+cold*0.6f);
+        w[Gen::CT_HOLLOW_TREE] = UGW(1) * (0.025f);
+        w[Gen::CT_FALLEN_STAR] = UGW(1) * (0.02f);
+        w[Gen::CT_RIBCAGE] = UGW(2) * (0.025f);
+        w[Gen::CT_UPSIDE_DOWN] = UGW(2) * (0.025f);
+        w[Gen::CT_MIRROR_LAKE] = UGW(2) * (0.025f);
+        w[Gen::CT_CLOCKWORK] = UGW(2) * (0.025f);
+        w[Gen::CT_RAINBOW_POOL] = UGW(2) * (0.02f+0.05f*volc);
+        w[Gen::CT_SILENT] = UGW(2) * (0.025f);
+        w[Gen::CT_FLOATING_BOULDERS] = UGW(3) * (0.025f);
+        w[Gen::CT_SINGING_CRYSTAL] = UGW(3) * (0.025f);
+        w[Gen::CT_BUBBLE] = UGW(3) * (0.02f+0.04f*volc);
+        w[Gen::CT_GLASS] = UGW(3) * (0.025f);
+    }
     float tot = 0;
     for (float& v : w) tot += (v = std::max(0.0f, v));
     float r = rnd3(cx, cy, cz, g.seed + 2101) * tot;
     int t = 0;
     for (; t < Gen::CT_GEODE - 1; t++) if ((r -= w[t]) < 0) break;
+    if (w[t] <= 0) t = Gen::CT_PLAIN;  // (rounding ran off the end)
     sl = {cx, cy, cz, g.key(), t, true};
     return t;
 }
@@ -5879,7 +6038,7 @@ static bool geodesIn(const Gen& g, int x0, int y0, int z0) {
 int Gen::caveTheme(int x, int y, int z) const { return caveThemeAt(*this, x, y, z); }
 
 Gen::CaveHab Gen::caveHabitat(int x, int y, int z) const {
-    static const float FIT[CT_N][CMOB_N] = {
+    static const float FIT[CT_N - UGN][CMOB_N] = {  // (the older types and tubes; the deep types: UG)
         //flyer aqua fungal cold heat crystal beast
         {0.6f, 0.3f, 0.2f, 0.1f, 0.1f, 0.1f, 0.3f},   // plain
         {0.8f, 0.5f, 0.3f, 0.1f, 0.1f, 0.0f, 0.3f},   // moss
@@ -5910,7 +6069,7 @@ Gen::CaveHab Gen::caveHabitat(int x, int y, int z) const {
         {0.0f, 1.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f},   // water tube
         {0.0f, 0.1f, 0.0f, 0.0f, 0.2f, 0.0f, 0.0f},   // oil tube
         {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}};  // gas tube
-    static const float SPAWN[CT_N] = {1, 1.5f, 1.5f, 1.6f, 1.5f, 1.2f, 1.3f, 1.3f, 1.3f, 1.1f, 1.4f, 0.8f, 0.8f, 0.8f, 0.6f, 1, 0.7f, 1,
+    static const float SPAWN[CT_N - UGN] = {1, 1.5f, 1.5f, 1.6f, 1.5f, 1.2f, 1.3f, 1.3f, 1.3f, 1.1f, 1.4f, 0.8f, 0.8f, 0.8f, 0.6f, 1, 0.7f, 1,
                                       0.8f, 1.2f, 0.08f, 6, 4, 7, 0.4f, 0.5f, 0.7f, 0.15f, 0.02f};
     CaveHab o{};
     float h = height((float)x, (float)z);
@@ -5925,11 +6084,14 @@ Gen::CaveHab Gen::caveHabitat(int x, int y, int z) const {
     }
     if (t < 0) t = caveThemeAt(*this, x, y, z);
     o.theme = (uint8_t)t;
-    bool inf = t == CT_NEST || t == CT_LAIR || t == CT_BLIGHT;
+    bool inf = t == CT_NEST || t == CT_LAIR || t == CT_BLIGHT || t == CT_INFESTED_DEPTHS;
+    const UGDef* ug = ugDef(t);
+    int ot = t < UG0 ? t : t - UGN;  // (index into the older types' tables)
     o.danger = clampf(0.1f + 0.8f * smoothstepf(0, 3000, o.depth) + (inf ? 0.5f : 0) + (t == CT_LAVA_TUBE || t == CT_SULFUR ? 0.15f : 0), 0, 1.5f);
-    o.spawn = SPAWN[t] * (inf ? 1 + smoothstepf(300, 2500, o.depth) : 1);  // (infested deep down: still more)
+    o.spawn = (ug ? ug->spawn : SPAWN[ot]) * (inf ? 1 + smoothstepf(300, 2500, o.depth) : 1);  // (infested deep down: still more)
     o.alpha = t == CT_LAIR ? 0.2f + 0.2f * smoothstepf(0, 2500, o.depth) : t == CT_NEST ? 0.08f : t == CT_BLIGHT ? 0.12f : 0.01f * o.danger;
-    for (int i = 0; i < CMOB_N; i++) o.fit[i] = FIT[t][i];
+    for (int i = 0; i < CMOB_N; i++) o.fit[i] = ug ? ug->fit[i] : FIT[ot][i];
+    if (ug) o.danger = std::min(1.5f, o.danger + 0.1f * (ug->layer - 1));  // (each layer down more dangerous)
     o.fit[CMOB_COLD] *= smoothstepf(900, 300, o.depth);  // (the deep is warm)
     o.fit[CMOB_HEAT] = std::min(1.0f, o.fit[CMOB_HEAT] + 0.6f * smoothstepf(800, 2600, o.depth) * (t == CT_GAS_TUBE || t == CT_BARREN ? 0.1f : 1));
     return o;
@@ -5971,6 +6133,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                     else if (t == Gen::CT_FROST && airUp && rnd3(wx, y, wz, S + 2402) < 0.7f) c = B_ICE;
                     else if (t == Gen::CT_SULFUR) c = B_ACID;
                     else if (t == Gen::CT_BARREN) c = B_AIR;
+                    else if (const UGDef* u = ugDef(t)) { if (u->liq) c = u->liq; }
                     if (c != B_AIR) continue;
                 }
                 if (c != B_AIR) continue;
@@ -6007,7 +6170,13 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                         case Gen::CT_BLIGHT: if (r < 0.6f) b = B_BLIGHT; break;
                         case Gen::CT_LAVA_TUBE: b = r < 0.8f ? B_BASALT : B_OBSIDIAN; break;
                         case Gen::CT_OIL_TUBE: if (r < 0.6f) b = B_OIL_SAND; break;
-                        default: break;
+                        default:
+                            if (const UGDef* u = ugDef(t)) {
+                                uint8_t nb = role == 0 ? u->fl : role == 1 ? u->ce : u->wl;
+                                float p = role == 0 ? u->pf : role == 1 ? u->pc : u->pw;
+                                if (nb && r < p) b = nb == ORE_B ? oreFor(colH[sz * CS + sx] - py, R(px, py, pz, 2420)) : nb;
+                            }
+                            break;
                     }
                 };
                 shell(x, ly - 1, z, 0);
@@ -6055,7 +6224,13 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                     case Gen::CT_LAIR: if (floor && r < 0.12f) put = B_BONES; else if (wall && r < 0.14f) put = B_WEB; break;
                     case Gen::CT_BLIGHT: if (floor && r < 0.05f) put = B_BONES; else if ((wall || ceil) && r < 0.09f) put = B_WEB; else if (floor && r < 0.13f) put = B_GLOWCAP; break;
                     case Gen::CT_LAVA_TUBE: if (floor && vnoise3(wx / 30.0f, y / 30.0f, wz / 30.0f, S + 2440) > 0.45f) put = lavaAt(S, wx, y, wz); break;  // (a lava river along the floor)
-                    default: break;
+                    default:
+                        if (const UGDef* u = ugDef(t)) {
+                            if (floor && u->lava > 0 && vnoise3(wx / 22.0f, y / 22.0f, wz / 22.0f, S + 2441) > 0.72f - 0.5f * u->lava) put = lavaAt(S, wx, y, wz);  // (lava pools: the light down there)
+                            else if (floor && u->fput && r < u->pfp) put = u->fput;
+                            else if (ceil && u->cput && r < u->pcp) { put = u->cput; hang = u->hang; }
+                        }
+                        break;
                 }
                 if (!put) continue;
                 out[i] = put;
@@ -6072,7 +6247,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
         for (int z = 3; z < CS - 3; z++)
             for (int x = 3; x < CS - 3; x++) {
                 int i = I(x, ly, z);
-                if (mk[i] != 1 + Gen::CT_GIANT_MUSH || (out[i] != B_AIR && out[i] != B_MUSHROOMS) || !solidBlock(out[I(x, ly - 1, z)])) continue;
+                if ((mk[i] != 1 + Gen::CT_GIANT_MUSH && !(ugDef(mk[i] - 1) && ugDef(mk[i] - 1)->giant)) || (out[i] != B_AIR && out[i] != B_MUSHROOMS) || !solidBlock(out[I(x, ly - 1, z)])) continue;
                 int wx = x0 + x, y = y0 + ly, wz = z0 + z;
                 if (rnd3(wx, y, wz, S + 2450) > 0.035f) continue;
                 int H = 4 + (int)(rnd3(wx, y, wz, S + 2451) * 6);
@@ -6092,15 +6267,18 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                         if (d2 >= Rc * Rc - 1) { uint8_t& rim = out[I(x + dx, ly + H - 1, z + dz)]; if (rim == B_AIR) rim = cap; }  // (the drooping rim)
                     }
             }
-    // sulfur caves: sour gas pooled under the ceiling
+    // gas: sour gas under the roof of sulfur caves and vents, firedamp in coal galleries, gas pockets full
     for (int ly = 0; ly < SH - 1; ly++)
         for (int z = 0; z < CS; z++)
             for (int x = 0; x < CS; x++) {
                 int i = I(x, ly, z);
-                if (mk[i] != 1 + Gen::CT_SULFUR || out[i] != B_AIR) continue;
+                if (!mk[i] || out[i] != B_AIR) continue;
+                const UGDef* u = ugDef(mk[i] - 1);
+                if (mk[i] != 1 + Gen::CT_SULFUR && !(u && u->gasMode)) continue;
+                if (u && u->gasMode == 2) { out[i] = u->gas; continue; }  // (a sealed pocket full of it)
                 bool near = false;  // (within three of the roof)
                 for (int k = 1; k <= 3 && ly + k < SH && !near; k++) near = solidBlock(out[I(x, ly + k, z)]);
-                if (near && rnd3(x0 + x, y0 + ly, z0 + z, S + 2460) < 0.85f) out[i] = B_SOUR_GAS;
+                if (near && rnd3(x0 + x, y0 + ly, z0 + z, S + 2460) < 0.85f) out[i] = u ? u->gas : B_SOUR_GAS;
             }
 }
 

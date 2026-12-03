@@ -134,6 +134,17 @@ struct Gen {
         CT_GLACIER, CT_FROST, CT_FROZEN,                                 // ice: glacier (blue ice), icicle/frost, frozen lake/permafrost
         CT_SULFUR, CT_DRIP, CT_SALT, CT_FOSSIL, CT_SHARD, CT_RICH, CT_BARREN,
         CT_NEST, CT_LAIR, CT_BLIGHT,                                     // infested: nest/hive, lair (bones, an alpha), blight
+        // the deep underground by layer (1 near .. 5 the floor; see Gen::caveLayer): docs/underground_biomes.md
+        CT_AQUIFER, CT_FLOODED_KARST, CT_COAL_GALLERY, CT_CLAY_PIT, CT_BONE_CAVE, CT_TAR_SEEP,
+        CT_ROOT_LABYRINTH, CT_BAT_ROOST, CT_FUNGAL_FOREST, CT_GLOWCAP_HOLLOW, CT_MARBLE_HALL, CT_SCHIST_SLOT,
+        CT_UNDER_LAKE, CT_UNDER_RIVER, CT_VEIN_GALLERY, CT_SALT_HALL, CT_GAS_POCKET, CT_WARM_SPRING,
+        CT_CRYSTAL_DEPTHS, CT_GEODE_FIELD, CT_SELENITE, CT_GNEISS_CANYON, CT_STEAM_VENTS, CT_MAGMA_LIT,
+        CT_OBSIDIAN_HALL, CT_DEEP_FUNGAL, CT_PEGMATITE_POCKET, CT_ORE_CAVERN, CT_LAVA_SHORE, CT_BASALT_HALL,
+        CT_SERPENTINE, CT_CHROMITE_SEAM, CT_SULFUR_VENT, CT_ABYSS, CT_INFESTED_DEPTHS, CT_DIAMOND_PIPE,
+        CT_HOT_ROCK_TUNNEL, CT_BURIED_FOREST, CT_MAGMA_OCEAN, CT_BEDROCK_SHELF, CT_MANTLE_WINDOW, CT_CRYSTAL_CATHEDRAL,
+        CT_PRESSURE_CAVE, CT_ANCIENT_VOID, CT_IRON_NICKEL, CT_EMBER_FIELD,
+        CT_GLOW_WORM, CT_ICE_RIBBON, CT_HOLLOW_TREE, CT_FALLEN_STAR, CT_RIBCAGE, CT_UPSIDE_DOWN, CT_MIRROR_LAKE,
+        CT_CLOCKWORK, CT_RAINBOW_POOL, CT_SILENT, CT_FLOATING_BOULDERS, CT_SINGING_CRYSTAL, CT_BUBBLE, CT_GLASS,
         CT_GEODE, CT_LAVA_TUBE, CT_WATER_TUBE, CT_OIL_TUBE, CT_GAS_TUBE,
         CT_N
     };
@@ -155,7 +166,39 @@ struct Gen {
     enum SiteKind { SITE_HOT_SPRING, SITE_GEYSER, SITE_TAR_PIT, SITE_REACTOR, SITE_KIMBERLITE, SITE_SPODUMENE, SITE_BORAX, SITE_COUNT };
     static const char* siteName(int kind);
     bool findSite(int kind, float x, float z, float maxDist, int& ox, int& oy, int& oz) const;
+    // ---- seasons. The year: yearT 0 midwinter, 0.25 spring, 0.5 midsummer, 0.75 autumn (see yearAt for world time).
+    // At a place: the season's name, the temperature on the same scale as the climate's (base + the season's swing;
+    // continental interiors swing most, coasts and the tropics least), snow lying, standing water frozen, the
+    // deciduous trees' stage, how fast plants grow, the length of daylight and the rain against the year's mean
+    // (the tropics have a wet and a dry season instead of a cold one).
+    enum { SEASON_WINTER, SEASON_SPRING, SEASON_SUMMER, SEASON_AUTUMN };
+    enum { LEAF_GREEN, LEAF_TURNING, LEAF_BARE, LEAF_BUDDING };
+    struct Season { int season; float temp, tempBase, swing; bool snow, frozen; int leaf; float growth, daylight, rain; };
+    float yearAt(double worldSeconds, float dayLen = 1440.0f) const;
+    Season seasonAt(float x, float z, float h, float yearT) const;
+    static const char* seasonName(int s);
+    // A tree's leaf block in a season: deciduous leaves turn (oak red-brown, birch and aspen gold) and fall; needles,
+    // jungle, palm and mushroom caps stay. Returns 0 (no leaves) when bare.
+    static uint8_t seasonalLeaf(uint8_t leaf, int leafStage, uint32_t h);
+    // ---- surface mob spawning rules. The kinds the game can put in the world, and where, when, how many.
+    enum Mob : uint8_t {
+        MOB_CHICKEN, MOB_RABBIT, MOB_DEER, MOB_BOAR, MOB_WOLF, MOB_FOX, MOB_RAT, MOB_BEAR, MOB_BEAVER, MOB_HERD,
+        MOB_GOAT, MOB_EAGLE, MOB_SNOW_LEOPARD, MOB_CROCODILE, MOB_CRAB, MOB_FISH, MOB_CAMEL, MOB_LIZARD, MOB_FROG, MOB_BAT,
+        MOB_CENTIPEDE, MOB_SALAMANDER, MOB_CAVE_SPIDER, MOB_FUNGAL_CRAWLER, MOB_ICE_BEETLE, MOB_MAGMA_SLUG, MOB_CRYSTAL_MITE, MOB_CAVE_STALKER,
+        MOB_N
+    };
+    // budget: 0 ambient (small, many, no threat), 1 resident wildlife, 2 predator (territorial; kept off the start);
+    // active: 1 day, 2 night, 3 dawn and dusk, 7 any time; aquatic: in water; seasons: bit per season it is about.
+    struct MobDef { const char* name; uint8_t budget, active; bool aquatic, hostile; uint8_t groupLo, groupHi; uint8_t seasons; };
+    static const MobDef& mobDef(int m);
+    // What may spawn at a spot: up to cap kinds with a weight each (0..1, how well it fits here and now) and a group
+    // size; nothing near the spawn point's first-night ground for predators. y below the ground: the cave rules
+    // (caveHabitat). tod: time of day 0..1 (0.25 sunrise, 0.5 noon). Spots: on solid ground with air above, or in water
+    // for aquatic kinds; the caller checks light, distance from the player and the budgets.
+    struct SpawnOption { uint8_t mob; float weight; uint8_t group; };
+    int spawnRules(int x, int y, int z, float yearT, float tod, SpawnOption* out, int cap) const;
     static const char* caveThemeName(int t);
+    static int caveLayer(int t);  // a cave type's layer: 0 any (the older types and tubes), 1..5 the deep layers
     int caveTheme(int x, int y, int z) const;
     // Cave mob spawning: the type here, danger 0..1.5 (rises with depth; infested caves far more), a spawn-rate
     // multiplier (infested 4-7x, barren and gas tubes near none), the chance a spawn is an alpha/queen, and how
