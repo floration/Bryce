@@ -413,7 +413,37 @@ v72: mesas you can see, and real autumns
 - Seasons: temperate forests now get a real autumn and winter, even on mild coasts. Leaves turn as the days shorten, the trees stand bare through midwinter, and they bud again in early spring. Winters are a little colder too, and inland they are clearly colder. The tropics keep their wet and dry seasons.
 Playtest: fly over mesa country and look for tiered tables. Then skip the clock ahead through autumn into winter in an oak or maple forest and watch the leaves turn and fall.
 
-v73: clearer creature models
+v73: creatures, weather and sound come alive
+- You start on foot now: every new world (and every start) is walking. F6 still flies.
+- Sound, for the first time (all synthesized, no files): wind (stronger up high and in storms), rain (duller under a
+  roof), waves at the sea, running water, cave drips with an echo, lava rumble; birdsong by day in leafy places (a
+  dawn chorus), crickets and frogs at night, cicadas on hot days, owls in night woods. Creature calls (lowing, bleats,
+  howls, roars, grunts, squeaks, birdcalls, caws, hoots, croaks, hisses, buzzing, whale song), footsteps by ground
+  (grass, stone, sand, snow, wood, water), splashes, hits, blocks breaking and placed, thunder after the flash.
+  Muffled under water. Volume slider on the pause screen (Esc).
+- Creatures:
+  - Find their way: walking animals take short paths around walls, trees and water instead of turning at walls.
+  - Water: land animals swim at the surface with their heads out and make for the bank; they can drown under a roof
+    of ice or rock. Ducks and other birds float. Otters, beavers, seals, crocodiles and frogs swim and climb out.
+  - Flyers keep under cave roofs and overhangs, climb over walls outside; bats hang from cave roofs by day, birds
+    settle on the ground at night.
+  - Predators hunt: a hungry wolf, big cat, fox, raptor or shark stalks, rushes and kills prey animals (the prey and
+    its herd bolt); it eats, rests, and the kill leaves a bone (and meat from big prey).
+  - Groups move as one: flocks, schools and herds follow a leader, and herds wander to new pastures.
+  - Their hours: night animals sleep by day and day animals by night (a sleeping animal only wakes if you get close).
+  - Saved: the creatures around you are kept with the world.
+- Weather by place:
+  - Fog in cloud forests, rainforests, moors and on cool coasts; monsoon downpours in the tropics' wet season;
+    sandstorms over dry sandy windy ground; thunderstorms mostly in warm weather.
+  - You can see it: rain streaks slanted by the wind, snowflakes (snow where it is freezing, blizzards in storms or
+    hard wind), blowing sand, thick grey fog or tan dust, lightning bolts with a flash. Nothing falls under a roof.
+  - Hail in some mild-weather thunderstorms: it hurts you under the open sky (get under a roof or a tree).
+  - Rain refills the sea, lakes, ponds and rivers where you dug or drained them, a block at a time from the bottom,
+    if the sky is open above.
+  - The clock line names the weather (rain, downpour, snow, blizzard, hail, thunderstorm, fog, sandstorm).
+Playtest: start a new world and walk; listen at dawn in a wood, at night by a pond and in a cave; watch a wolf pack
+or a fox near rabbits; dig a pit in a lake shore and wait for rain; sit out a thunderstorm in the open (hail).
+v74: clearer creature models
 - Hippo: a barrel body standing on short visible legs, and a huge wide muzzle. It no longer looks like a slab with a pink nose.
 - Water buffalo: big pale horns swept out to the sides and back in a crescent.
 - Pelican: squat and heavy on short legs, with a long bill and a big orange throat pouch.
