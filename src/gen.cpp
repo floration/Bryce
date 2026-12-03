@@ -2351,12 +2351,12 @@ int Gen::biome(float x, float z, float h) const {
     // ---- the coast
     if (h <= SEA + 10 && f.sea > 0.4f && v < 0.75f) {
         if (Ts < 0.12f) return done(BI_POLAR_COAST);
-        if (T < 0.31f) return done(pick(v, {{BI_COLD_KELP_COAST, 1}, {BI_COLD_COAST_HEATH, 1}, {BI_FJORDLAND, on(f.upl > 0.3f, 1.5f)}}));
-        if (M < 0.3f) return done(pick(v, {{BI_FOG_DESERT, 1}, {BI_SKELETON_COAST, on(T > 0.55f, 1)}, {BI_COASTAL_DUNES, 1}}));
-        if (Ts >= 0.8f) return done(pick(v, {{BI_TROPICAL_COAST, 2}, {BI_PALM_GROVE, 1}, {BI_MANGROVE_DELTA, on(M > 0.5f, 1)}, {BI_TROPICAL_LAGOON, 0.8f}, {BI_CORAL_ATOLL, on(f.sea > 0.8f, 1)}}));
-        if (Ts >= 0.66f) return done(pick(v, {{BI_WARM_COAST, 2}, {BI_LAGOON_COAST, 1}, {BI_MANGROVE, on(M > 0.55f, 1)}, {BI_ESTUARY_FLATS, 0.6f}}));
+        if (T < 0.31f) return done(pick(v, {{BI_COLD_KELP_COAST, 1}, {BI_COLD_COAST_HEATH, 1}, {BI_FJORDLAND, on(f.upl > 0.3f, 1.5f)}, {BI_SEA_STACK_COAST, 0.6f}}));
+        if (M < 0.36f) return done(pick(v, {{BI_FOG_DESERT, 1.5f}, {BI_SKELETON_COAST, on(T > 0.45f, 1.5f)}, {BI_COASTAL_DUNES, 1}, {BI_BLACK_SANDS, on(f.volc > 0.3f, 1)}}));
+        if (Ts >= 0.8f) return done(pick(v, {{BI_TROPICAL_COAST, 2}, {BI_PALM_GROVE, 1}, {BI_MANGROVE_DELTA, on(M > 0.5f, 1)}, {BI_TROPICAL_LAGOON, 0.8f}, {BI_CORAL_ATOLL, f.sea > 0.75f ? 1.5f : 0.6f}, {BI_ESTUARY_FLATS, 0.4f}}));
+        if (Ts >= 0.66f) return done(pick(v, {{BI_WARM_COAST, 2}, {BI_LAGOON_COAST, 1}, {BI_MANGROVE, on(M > 0.55f, 1)}, {BI_ESTUARY_FLATS, 1}, {BI_SEA_STACK_COAST, 0.5f}, {BI_CORAL_ATOLL, on(f.sea > 0.8f, 0.5f)}}));
         return done(pick(v, {{BI_COASTAL_DUNES, 1.2f}, {BI_SALT_MARSH, on(M > 0.45f, 1)}, {BI_MACHAIR, on(T < 0.5f, 0.7f)}, {BI_TEMPERATE_CLIFFS, 0.8f},
-                             {BI_SEA_STACK_COAST, 0.6f}, {BI_ESTUARY_FLATS, 0.4f}}));
+                             {BI_SEA_STACK_COAST, 1.2f}, {BI_ESTUARY_FLATS, 1}}));
     }
     // ---- wetlands: low and very wet
     if (M >= 0.68f && hb < 70) {
@@ -2435,7 +2435,7 @@ int Gen::biome(float x, float z, float h) const {
         if (M < 0.3f) return done(pick(u, {{BI_DESERT, 3}, {BI_DUNE_SEA, 1}, {BI_HAMADA, 1}, {BI_REG, 0.8f}, {BI_CACTUS_DESERT, 1.2f}, {BI_JOSHUA_SCRUB, on(hilly, 1)},
                                            {BI_SALT_FLAT, on(low, 0.6f)}, {BI_PLAYA, on(low, 0.5f)}, {BI_WADI, 0.5f}, {BI_RED_DESERT, 0.6f}, {BI_RED_ROCK, on(hilly, 0.8f)},
                                            {BI_CANYONLANDS, on(hilly, 0.8f)}, {BI_DESERT_CANYONS, on(hilly, 0.5f)}, {BI_SEMI_DESERT, on(M > 0.24f, 1.2f)},
-                                           {BI_OASIS, on(v > 0.93f, 6)}}));
+                                           {BI_OASIS, on(v > 0.93f, 6)}, {BI_BLACK_SANDS, on(f.volc > 0.3f, 1)}, {BI_FOG_DESERT, on(f.sea > 0.3f, 1)}, {BI_SKELETON_COAST, on(f.sea > 0.35f, 0.8f)}}));
         if (M < 0.48f) return done(pick(u, {{BI_SAVANNA, 2.5f}, {BI_MEDITERRANEAN, 1.2f}, {BI_CHAPARRAL, 1}, {BI_CORK_OAK, 0.6f}, {BI_OLIVE_HILLS, on(hilly, 1)},
                                             {BI_LAVENDER_FIELDS, 0.5f}, {BI_WILD_VINES, on(hilly, 0.6f)}, {BI_JUNIPER_WOODLAND, on(hilly, 0.8f)},
                                             {BI_PINE_SAVANNA, on(sandy > 0.5f, 0.8f)}, {BI_WARM_STEPPE, on(M < 0.38f, 1)}, {BI_SUBTROPICAL_GRASSLAND, on(M > 0.4f, 1)},
@@ -2446,7 +2446,7 @@ int Gen::biome(float x, float z, float h) const {
     }
     // tropical
     if (M < 0.3f) return done(pick(u, {{BI_DUNE_SEA, 2}, {BI_DESERT, 2}, {BI_HAMADA, 1}, {BI_REG, 1}, {BI_YARDANG_FIELD, 0.5f}, {BI_DESERT_BADLANDS, on(hilly, 0.8f)},
-                                       {BI_WHITE_SANDS, 0.25f}, {BI_BLACK_SANDS, on(f.volc > 0.4f, 1)}, {BI_SALT_LAKE, on(low, 0.6f)}, {BI_THORNBUSH, on(M > 0.24f, 1)},
+                                       {BI_WHITE_SANDS, 0.25f}, {BI_BLACK_SANDS, on(f.volc > 0.3f, 1.5f)}, {BI_FOG_DESERT, on(f.sea > 0.3f, 1)}, {BI_SKELETON_COAST, on(f.sea > 0.35f, 0.8f)}, {BI_SALT_LAKE, on(low, 0.6f)}, {BI_THORNBUSH, on(M > 0.24f, 1)},
                                        {BI_SEMI_DESERT, on(M > 0.22f, 1)}, {BI_DESERT_MESAS, on(hilly, 0.5f)}, {BI_OASIS, on(v > 0.93f, 6)}}));
     if (M < 0.48f) return done(pick(u, {{BI_SAVANNA, 2}, {BI_TREE_SAVANNA, 1.2f}, {BI_BAOBAB_SAVANNA, 0.8f}, {BI_TERMITE_PLAINS, 0.7f}, {BI_TROPICAL_GRASSLAND, 1},
                                         {BI_TROPICAL_DRY_FOREST, on(M > 0.4f, 1.2f)}, {BI_THORNBUSH, on(M < 0.38f, 0.8f)}}));
