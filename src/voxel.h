@@ -41,11 +41,40 @@ inline void unpackKey(int64_t k, int& x, int& y, int& z) {
 inline int fdiv(int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 
 struct Section {
-    std::vector<uint8_t> b;  // CS*SH*CS blocks, or empty when uniform
+    std::vector<uint8_t> b;   // CS*SH*CS blocks; or empty when uniform or packed
+    std::vector<uint8_t> pk;  // packed (16 kinds or fewer, as most deep rock is): a 16-entry palette, then 4 bits a block
     uint8_t uniform = B_AIR;
     bool edited = false;
-    uint8_t get(int x, int ly, int z) const { return b.empty() ? uniform : b[(ly * CS + z) * CS + x]; }
-    void expand() { if (b.empty()) b.assign(CS * SH * CS, uniform); }
+    bool isUniform() const { return b.empty() && pk.empty(); }
+    uint8_t get(int x, int ly, int z) const {
+        int i = (ly * CS + z) * CS + x;
+        if (!b.empty()) return b[i];
+        if (!pk.empty()) return pk[(pk[16 + (i >> 1)] >> ((i & 1) << 2)) & 15];
+        return uniform;
+    }
+    void expand() {
+        if (!b.empty()) return;
+        b.assign(CS * SH * CS, uniform);
+        if (!pk.empty()) {
+            for (int i = 0; i < CS * SH * CS; i++) b[i] = pk[(pk[16 + (i >> 1)] >> ((i & 1) << 2)) & 15];
+            std::vector<uint8_t>().swap(pk);
+        }
+    }
+    // after generating: one block all through becomes uniform; 16 kinds or fewer are packed to half the size
+    void compact() {
+        if (b.empty()) return;
+        uint8_t pal[16]; int np = 0; uint8_t idx[256]; bool seen[256] = {};
+        for (uint8_t v : b) {
+            if (seen[v]) continue;
+            if (np == 16) return;  // (too many kinds: keep it as it is)
+            seen[v] = true; idx[v] = (uint8_t)np; pal[np++] = v;
+        }
+        if (np == 1) { uniform = pal[0]; std::vector<uint8_t>().swap(b); return; }
+        pk.assign(16 + CS * SH * CS / 2, 0);
+        for (int i = 0; i < np; i++) pk[i] = pal[i];
+        for (int i = 0; i < CS * SH * CS; i++) pk[16 + (i >> 1)] |= (uint8_t)(idx[b[i]] << ((i & 1) << 2));
+        std::vector<uint8_t>().swap(b);
+    }
 };
 
 struct Chunk {
@@ -87,7 +116,7 @@ struct Gen {
     uint8_t rockAt(int x, int y, int z) const;     // the bedrock (named rock, in provinces and tilted strata)
     // The nearest river to a point: distance from its centre line, half width, water surface, the centre-line
     // point and the unit direction from it toward the point; d is huge where there is none.
-    struct River { float d, hw, level, cx, cz, nx, nz; float strength = 1; };
+    struct River { float d, hw, level, cx, cz, nx, nz; float strength = 1; float fallH = 0, fallD = 0, damH = 0, damX = 0; };  // damH: a landslide dam's height on this link (fallD then runs past the dam), damX: the lake's extra depth here  // fallH: a waterfall's drop on this link (0 none), fallD: blocks along the river past its lip
     River river(float x, float z) const;
     float rainfall(float x, float z) const;   // yearly rain here 0..1 (climate, windward slopes, forests feeding it)
     float windiness(float x, float z) const;

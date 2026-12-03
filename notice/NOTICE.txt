@@ -27,3 +27,11 @@ v41c: ore tune
 - Uranium sandstone back near the surface (25-260 down), as a sedimentary ore.
 - Gold and diamond gravel in streams more common, as surface hints.
 - The depth limits of the ore pockets wander from place to place instead of stopping on level lines.
+
+v42: waterfalls, dammed lakes, speed
+- Waterfalls: where a river drops 7 or more blocks, it falls over a lip as a water curtain into a deep plunge pool. Only on proper rivers, not creeks.
+- Landslide dams: some steep valleys are blocked by a hummocky heap of rubble (gravel, cobble, rock) with a long lake backed up behind it.
+- Fault-zone quartz thins out with depth (to about a quarter by 1,800 down).
+- World generation about 45% faster: per-column rock, fault, ore and climate work is done once per chunk instead of once per slice, and deposit lookups are reused down the chunk.
+- Memory: slices with 16 or fewer block kinds (most deep rock) are stored packed, half the size. Same world, block for block.
+Playtest: follow a big river into the hills to find a waterfall and its pool; look for a lake held back by a rubble heap in a steep valley; dig deep and watch memory and load speed.

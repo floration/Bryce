@@ -202,10 +202,10 @@ static void sectionZones(std::array<uint32_t, 24>& zc) {
 // Whether a section can show nothing: one block throughout, and every neighbouring section hides it.
 static bool sectionHidden(Chunk& c, int s, Chunk* side[4]) {
     Section* me = W.section(c, s);
-    if (!me->b.empty()) return false;
+    if (!me->isUniform()) return false;
     uint8_t u = me->uniform;
     if (u == B_AIR) return true;
-    auto hides = [&](Section* n) { return n->b.empty() && (opaqueBlock(n->uniform) || n->uniform == u); };
+    auto hides = [&](Section* n) { return n->isUniform() && (opaqueBlock(n->uniform) || n->uniform == u); };
     if (s > 0 && !hides(W.section(c, s - 1))) return false;
     if (s < NSEC - 1 && !hides(W.section(c, s + 1))) return false;
     for (int k = 0; k < 4; k++) if (!hides(W.section(*side[k], s))) return false;
@@ -397,7 +397,7 @@ static void buildChunk(Chunk& c) {
         // sections that aren't meshed: open air above the ground, solid below it, or one block throughout
         if (cand[s] && !sectionHidden(c, s, side)) { buildSection(c, s, nb, d); continue; }
         Section* sc = c.sec[s].get();
-        if (sc && sc->b.empty()) d.zi[s] = opaqueBlock(sc->uniform) ? ZONES_NONE : ZONES_ALL;
+        if (sc && sc->isUniform()) d.zi[s] = opaqueBlock(sc->uniform) ? ZONES_NONE : ZONES_ALL;
         else d.zi[s] = secY0(s) > c.maxTop ? ZONES_ALL : ZONES_NONE;
     }
     if (d.minY > d.maxY) d.minY = d.maxY = 0;
@@ -514,7 +514,7 @@ static uint32_t cameraZones(int ex, int ey, int ez) {
     int s = secOf(ey);
     Section* sc = W.section(*c, s);
     int lx0 = ex - c->cx * CS, ly0 = ey - secY0(s), lz0 = ez - c->cz * CS;
-    if (sc->b.empty() || opaqueBlock(sc->get(lx0, ly0, lz0))) return ZALL;
+    if (sc->isUniform() || opaqueBlock(sc->get(lx0, ly0, lz0))) return ZALL;
     static std::vector<uint8_t> seen;
     static std::vector<int> stack;
     seen.assign((size_t)CS * SH * CS, 0);

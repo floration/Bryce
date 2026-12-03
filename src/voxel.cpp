@@ -26,6 +26,7 @@ Section* VoxelWorld::section(Chunk& c, int s) {
     if (!c.sec[s]) {
         c.sec[s] = std::make_unique<Section>();
         if (!c.outside) gen.fill(c, s, *c.sec[s]);  // (outside: uniform air)
+        c.sec[s]->compact();  // (stored small: uniform, or packed when there are few kinds of block)
     }
     return c.sec[s].get();
 }

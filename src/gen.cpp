@@ -583,6 +583,17 @@ Gen::River Gen::river(float x, float z) const {
             if (d > 1e-3f) { best.nx = ex / d; best.nz = ez / d; } else { best.nx = -vz / L; best.nz = vx / L; }
             best.cx = x - best.nx * d; best.cz = z - best.nz * d;
             best.level = std::floor(lerpf(la, std::min(la, lb2), t));
+            best.fallH = 0; best.damH = 0; best.damX = 0;
+            // waterfalls: where a link drops steeply the river keeps its level to a ledge of hard rock and falls
+            // over it at once, into a plunge pool, rather than running down a long ramp
+            if (la - lb2 >= 7 && hw >= 2.0f) {
+                float tf = 0.35f + 0.3f * rnd(i, j, seed + 3601);
+                best.fallD = (t - tf) * L;
+                // (some are landslide dams instead: a heap of rubble across the valley with a lake behind it)
+                if (hw >= 2.0f && rnd(i, j, seed + 3602) < 0.3f) { best.damH = la - lb2; best.damX = (la - lb2) * std::min(t, tf); }
+                else best.fallH = la - lb2;
+                best.level = std::floor(best.fallD < 0 ? la : std::min(la, lb2));
+            }
             best.strength = 1 - smoothstepf(10, 80, coneAt(*this, x, z));
         }
     return best;
@@ -1998,6 +2009,15 @@ float Gen::height0(float x, float z) const {
     float cW = plateau > 1 ? (20 + plateau * 1.1f) * smoothstepf(0.5f, 2.0f, r.hw) : 0;
     if (r.d > r.hw + std::max(vw + 10, cW)) return base;
     float lvl = r.level, d = r.d, hw = r.hw;
+    if (r.damH > 0 && r.fallD < 0) lvl -= r.damX;  // (behind a landslide dam the valley floods: shaped to the old river, under the lake)
+    float damW = 0, mound = 0;
+    if (r.damH > 0 && r.fallD > -4 && r.fallD < 16 + hw * 2 && d < hw + 34 && base > SEA) {  // the dam: a hummocky heap of rubble
+        float Ld = 12 + hw * 2, q = clampf(r.fallD / Ld, 0, 1);
+        mound = r.level + r.damH + 2 - 6 * (2 * q - 1) * (2 * q - 1) + (fbm(x / 7.0f, z / 7.0f, seed + 3604, 2) - 0.5f) * 4;
+        mound = std::max(mound, base);
+        damW = smoothstepf(-4, 1, r.fallD) * smoothstepf(Ld + 4, Ld - 1, r.fallD) * smoothstepf(hw + 34, hw + 22, d);
+    }
+    auto damUp = [&](float hv) { return damW > 0 ? lerpf(hv, mound, damW) : hv; };
     // a creek in the hills runs in a shallow swale near the surface, not a deep slot cut down to the level of the
     // big rivers (it drops to them where it joins); its water shows where the ground dips to its level
     // (streams up to about 8 wide too: high above the valley's level they'd otherwise saw a deep dry slot down
@@ -2024,9 +2044,12 @@ float Gen::height0(float x, float z) const {
                   smoothstepf(0.4f, 0.55f, vnoise(x / 2500.0f, z / 2500.0f, seed + 3465));
     if (braid > 0 && d < hw * 0.9f) {
         float al = -r.nz * x + r.nx * z, ac = r.nx * x + r.nz * z;
-        if (fbm(al / 45.0f, ac / 9.0f, seed + 3466, 2) > 0.62f - 0.08f * braid) return lvl + 0.3f;
+        if (fbm(al / 45.0f, ac / 9.0f, seed + 3466, 2) > 0.62f - 0.08f * braid) return damUp(lvl + 0.3f);
     }
-    if (d < hw) return lerpf(base, std::min(bed, lvl - 0.6f), r.strength * smoothstepf(0.3f, 1.5f, hw));  // (even a trickle cuts a bed)
+    if (r.fallH > 0 && r.fallD >= 0 && r.fallD < 4 + hw * 2.5f && d < hw * 1.6f + 2)  // the plunge pool under a waterfall
+        bed = std::min(bed, lvl - 2 - std::min(9.0f, r.fallH * 0.45f) * (1 - r.fallD / (4 + hw * 2.5f)) * (1 - d / (hw * 1.6f + 2)));
+    if (d < hw || (r.fallH > 0 && r.fallD >= 0 && r.fallD < 4 + hw * 2.5f && d < hw * 1.6f + 2))
+        return damUp(lerpf(base, std::min(bed, lvl - 0.6f), r.strength * smoothstepf(0.3f, 1.5f, hw)));  // (even a trickle cuts a bed)
     // the floodplain beside it is bumpy: hummocks, little levees, scattered rocks
     float bank = lvl + 0.6f + (fbm(x / 20.0f, z / 20.0f, seed + 5, 2) - 0.5f) * 2.2f
                + (vnoise(x / 6.0f, z / 6.0f, seed + 355) - 0.5f) * 1.2f + smoothstepf(hw + 4, hw, d) * 0.8f;
@@ -2085,7 +2108,7 @@ float Gen::height0(float x, float z) const {
         float wall = lvl + 1 + std::min(base - lvl - 1, std::max(0.0f, Hs + talus)) + (fbm(x / 8.0f, z / 8.0f, seed + 363, 2) - 0.5f) * 1.5f;
         h = std::min(h, wall);
     }
-    return h;  // lower land beside the river floods to its level (see waterTop)
+    return damUp(h);  // lower land beside the river floods to its level (see waterTop)
 }
 
 // The ground, with the small basins cut last so their water levels hold: ponds (kettles, maars, cenotes) and the
@@ -2125,7 +2148,7 @@ int Gen::waterTop(int x, int z, int ground) const {
         if (ground < tarn) wt = std::max(wt, (int)tarn);
     }
     River r = river((float)x, (float)z);
-    if (r.d < r.hw + 31 && r.hw >= 1.0f && ground < (int)r.level) wt = std::max(wt, (int)r.level);
+    if (r.d < r.hw + 31 + (r.damH > 0 && r.fallD < 0 ? 50 : 0) && r.hw >= 1.0f && ground < (int)r.level) wt = std::max(wt, (int)r.level);  // (a dammed lake spreads wider)
     else if (r.d < r.hw && r.hw >= 0.5f && r.hw < 4.0f && ground >= (int)r.level && ground > SEA) {
         // a creek in its hillside swale runs above the valley's level: water in its bed, a block or two deep but
         // under the banks on either side
@@ -2790,9 +2813,11 @@ static int faultShift(const ColFaults& cf, int y, float& nearest) {
 }
 static uint8_t faultGouge(const Gen& g, int x, int y, int z, int depth) {
     float r = rnd3(x, y, z, g.seed + 2511);
+    float qz = 0.19f * (1 - 0.75f * smoothstepf(300, 1800, (float)depth));  // (quartz veining thins out deep down)
     if (r < 0.42f) return B_GRAVEL;
     if (r < 0.74f) return B_CLAY;
-    if (r < 0.93f) return B_QUARTZ;
+    if (r < 0.74f + qz) return B_QUARTZ;
+    if (r < 0.93f) return depth > 600 ? B_SCHIST : B_CLAY;  // (deep: sheared rock, mylonite)
     if (depth > 300 && r < 0.965f) return B_GALENA;
     if (depth > 500) return B_GOLD_ORE;
     return B_QUARTZ;
@@ -3108,6 +3133,7 @@ struct OreCol {
     bool coal, fe, flint, pz, natCu, cuAny;
     float coalTh, feTh, pzTh;
     int nb; CuBody b[3]; float foot[3];
+    float podJit[3];  // (the pod tiers' wandering depth windows, per column)
 };
 static OreCol oreCol(const Gen& g, int x, int z, const CuBody* bodies, int nbod) {
     OreCol o{};
@@ -3139,6 +3165,7 @@ static OreCol oreCol(const Gen& g, int x, int z, const CuBody* bodies, int nbod)
         if (f < 1.25f) { o.b[o.nb] = bodies[i]; o.foot[o.nb++] = f; }
     }
     o.cuAny = o.nb > 0;
+    for (int t = 0; t < 3; t++) o.podJit[t] = (vnoise(x / 300.0f, z / 300.0f, g.seed + 1917 + t) - 0.5f) * 160;
     return o;
 }
 
@@ -3149,7 +3176,7 @@ static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int 
     static const float CELL[3] = {9, 26, 70}, P[3] = {0.55f, 0.22f, 0.14f}, R0[3] = {1.2f, 3.0f, 7.0f}, RS[3] = {0.45f, 1.0f, 2.6f};
     static const int D0[3] = {3, 150, 800}, D1[3] = {300, 1100, 3060};
     // (the window's edges wander by column, so they don't stand as level lines)
-    float jit = (vnoise(x / 300.0f, z / 300.0f, g.seed + 1917 + tier) - 0.5f) * 160;
+    float jit = oc.podJit[tier];
     if (depth < D0[tier] + jit * (tier > 0) || depth > D1[tier] + jit) return host;
     int C = (int)CELL[tier];
     int cx = fdiv(x, C), cy = fdiv(y, C), cz = fdiv(z, C);
@@ -3442,7 +3469,37 @@ static float depReach(const DepBody& b) {
     default: return b.L * 0.65f + 6;
     }
 }
+static int depNear0(const Gen& g, float x0, float z0, float x1, float z1, int ylo, int yhi, DepBody* out, int cap);
+// (the bodies over an area, whatever their depth, are kept for the last few areas asked about: the sections down a
+// chunk all ask about the same one)
 static int depNear(const Gen& g, float x0, float z0, float x1, float z1, int ylo, int yhi, DepBody* out, int cap) {
+    struct Area { float x0, z0, x1, z1; uint32_t key; int n; DepBody b[128]; };
+    static thread_local std::unique_ptr<Area[]> areas;
+    static thread_local int next = 0;
+    if (!areas) { areas.reset(new Area[4]()); for (int i = 0; i < 4; i++) areas[i].n = -1; }
+    Area* A = nullptr;
+    for (int i = 0; i < 4; i++)
+        if (areas[i].n >= 0 && areas[i].x0 == x0 && areas[i].z0 == z0 && areas[i].x1 == x1 && areas[i].z1 == z1 && areas[i].key == g.key()) A = &areas[i];
+    if (!A) {
+        A = &areas[next]; next = (next + 1) & 3;
+        A->x0 = x0; A->z0 = z0; A->x1 = x1; A->z1 = z1; A->key = g.key();
+        A->n = depNear0(g, x0, z0, x1, z1, INT_MIN / 2, INT_MAX / 2, A->b, 128);
+    }
+    int n = 0;  // (then those reaching these depths)
+    for (int i = 0; i < A->n; i++) {
+        const DepBody& b = A->b[i];
+        const DepDef& D = DEP[b.kind];
+        float top, bot;
+        if (D.shape == DS_PIPE) { top = b.y + 2; bot = b.y - b.W; }
+        else if (D.shape == DS_CAP) { top = b.surf + 40; bot = b.surf - b.T - 60; }
+        else if (D.shape == DS_VEIN) { top = b.y + b.W * 0.6f + b.L * 0.3f; bot = b.y - b.W * 0.6f - b.L * 0.3f; }
+        else { top = b.y + b.T * 0.7f + b.L * 0.1f + 4; bot = b.y - b.T * 0.7f - b.L * 0.1f - 4; }
+        if (top < ylo || bot > yhi) continue;
+        if (n < cap) out[n++] = b;
+    }
+    return n;
+}
+static int depNear0(const Gen& g, float x0, float z0, float x1, float z1, int ylo, int yhi, DepBody* out, int cap) {
     int n = 0;
     for (int k = 0; k < DK_COUNT; k++) {
         float C = DEP[k].cell;
@@ -4254,6 +4311,7 @@ void Gen::column(Chunk& c) const {
         for (int i = 0; i < 6; i++) craterLvl = std::max(craterLvl, surface((int)(vc.x + std::cos(i * 1.047f) * rf), (int)(vc.z + std::sin(i * 1.047f) * rf)) + (vc.type == 2 ? 45 : 9));
     }
     c.minGround = YMAX; c.maxTop = YMIN;
+    int16_t fallTop[CS][CS]; bool anyFall = false;  // (a waterfall's lip level over the columns at its foot)
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
             Chunk::Col& k = c.col[z * CS + x];
@@ -4270,11 +4328,15 @@ void Gen::column(Chunk& c) const {
             if (h < craterLvl && std::hypot(wx - vc.x, wz - vc.z) < vc.r * vc.rcf) wt = std::max(wt, craterLvl);  // a crater lake
             River rv = river((float)wx, (float)wz);
             float d = rv.d, hw = rv.hw;
+            fallTop[z][x] = -1;
+            if (rv.fallH > 0 && d < hw && rv.fallD >= 0 && rv.fallD < 1.2f) { fallTop[z][x] = (int16_t)std::floor(rv.level + rv.fallH); anyFall = true; }
+            bool damRubble = rv.damH > 0 && rv.fallD >= 0 && rv.fallD < 12 + hw * 2 && d < hw + 24 + 6 * rnd(wx, wz, seed + 3605);
             bool under = wt > h, shore = !under && (h <= SEA + 1 || (d < hw + 32 && h <= std::max((float)SEA, rv.level) + 1));
             uint8_t top, sub;
             int soil;
             surfaceBlocks(wx, wz, h, slope, wt, top, sub, soil);
             uint8_t vs = volcSurface(*this, wx, wz, h, under, shore);
+            if (damRubble && !under && !vs) { float rr = rnd(wx, wz, seed + 3605); top = rr < 0.45f ? B_GRAVEL : rr < 0.8f ? B_COBBLE : rockAt(wx, h - 2, wz); sub = B_GRAVEL; soil = 4; }
             if (vs) { top = vs; sub = vs == B_LAVA ? B_BASALT : vs; soil = vs == B_BLACK_SAND ? 3 : vs == B_ASH ? 4 : 2; }
             else {
                 // the landforms' own ground
@@ -4684,6 +4746,14 @@ void Gen::column(Chunk& c) const {
                     }
                 }
         }
+        // waterfalls: a curtain of water from the lip down to the pool
+        if (anyFall)
+            for (int z = 0; z < CS; z++)
+                for (int x = 0; x < CS; x++)
+                    if (fallTop[z][x] >= 0) {
+                        const Chunk::Col& k = c.col[z * CS + x];
+                        for (int y = std::max((int)k.water, (int)k.ground) + 1; y <= fallTop[z][x]; y++) put(x0 + x, y, z0 + z, B_WATER, false);
+                    }
         // fulgurites: glassy tubes where lightning struck the dune crests, and whale falls on the deep floor
         for (int z = 0; z < CS; z++)
             for (int x = 0; x < CS; x++) {
@@ -5540,6 +5610,13 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
             }
 }
 
+// What fill works out per column (the same for every section of a chunk), kept for the last few chunks so the
+// next sections down the same columns don't redo it.
+struct FillCol {
+    RockColumn rc; RockBands rbs; ColFaults cfl; OreCol oc; Crater crt;
+    float crq, wtOff, vv, vTilt; int coneBase, lavaY, wthick; uint8_t wk; bool clim;
+};
+struct FillPre { int cx, cz; uint32_t key; bool used; FillCol col[CS * CS]; };
 void Gen::fill(const Chunk& c, int s, Section& out) const {
     int y0 = secY0(s), y1 = y0 + SH - 1;
     bool decoHere = false;
@@ -5657,18 +5734,47 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     // a volcano here: its cone is built of lava and ash beds, with obsidian masses in and under it
     Cone vc{}; float vcd = 0;
     bool vcNear = coneNear(*this, x0 + CS * 0.5f, z0 + CS * 0.5f, vc, vcd) && vcd < vc.r * 1.2f + CS;
+    static thread_local std::unique_ptr<FillPre[]> pres;
+    static thread_local int preNext = 0;
+    if (!pres) pres.reset(new FillPre[4]());
+    FillPre* pre = nullptr;
+    for (int i = 0; i < 4; i++) if (pres[i].used && pres[i].cx == c.cx && pres[i].cz == c.cz && pres[i].key == key()) pre = &pres[i];
+    if (!pre) {
+        pre = &pres[preNext]; preNext = (preNext + 1) & 3;
+        pre->cx = c.cx; pre->cz = c.cz; pre->key = key(); pre->used = true;
+        for (int z = 0; z < CS; z++)
+            for (int x = 0; x < CS; x++) {
+                FillCol& P = pre->col[z * CS + x];
+                int h = c.col[z * CS + x].ground, wx = x0 + x, wz = z0 + z;
+                P.rc = rockColumn(*this, wx, wz);
+                rockBands(*this, wx, wz, h, P.rbs);
+                colFaults(*this, wx, wz, P.cfl);
+                P.oc = oreCol(*this, wx, wz, cub, ncub);
+                P.crq = 9; P.crt = craterAt(*this, (float)wx, (float)wz, P.crq);
+                P.wtOff = (fbm(wx / 500.0f, wz / 500.0f, seed + 701, 2) - 0.5f) * 80;
+                float vv = P.vv = volcAt(*this, (float)wx, (float)wz);
+                P.coneBase = vcNear ? h - (int)coneAt(*this, (float)wx, (float)wz) : YMAX;
+                P.vTilt = vcNear ? (fbm(wx / 60.0f, wz / 60.0f, seed + 661, 2) - 0.5f) * 30 : 0;
+                int lavaY = vv < 0.3f ? YFLOOR : YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8;  // (volcanic country: lava pools much higher)
+                if (vv > 0.6f) lavaY = std::max(lavaY, (int)lerpf((float)lavaY, (float)(h - CAVE_DEPTH + (int)(std::max(0.0f, vv - 0.7f) / 0.3f * 110)), smoothstepf(0.6f, 0.85f, vv)) / 8 * 8);  // (rising smoothly toward the surface, no step)
+                P.lavaY = lavaY;
+                P.clim = false; P.wk = 0; P.wthick = 0;
+            }
+    }
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
             const Chunk::Col& k = c.col[z * CS + x];
             int h = k.ground;
             int wx = x0 + x, wz = z0 + z;
-            RockColumn rc = rockColumn(*this, wx, wz);
-            RockBands rbs; rockBands(*this, wx, wz, h, rbs);
-            ColFaults cfl; colFaults(*this, wx, wz, cfl);
+            FillCol& P = pre->col[z * CS + x];
+            const RockColumn& rc = P.rc;
+            const RockBands& rbs = P.rbs;
+            const ColFaults& cfl = P.cfl;
             // the weathered zone under the soil (by climate and age): laterite and kaolin in the old wet tropics,
             // a caliche hardpan in hot dry country, permafrost in the cold, broken regolith elsewhere
             int wthick = 0; uint8_t wk = 0;
-            if (y1 >= h - 40 && y0 <= h && k.water < h) {
+            if (y1 >= h - 40 && y0 <= h && k.water < h && P.clim) { wk = P.wk; wthick = P.wthick; }
+            else if (y1 >= h - 40 && y0 <= h && k.water < h) {
                 float T, M;
                 climateAt(*this, (float)wx, (float)wz, (float)std::max(h, (int)SEA), T, M);
                 float age = ageAt(*this, (float)wx, (float)wz);
@@ -5677,11 +5783,12 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 else if (T < 0.14f) { wk = 3; wthick = 6 + (int)(10 * (0.14f - T) / 0.14f); }
                 else if (T > 0.5f && M > 0.4f && age > 0.6f) { wk = 5; wthick = 4 + (int)(12 * (age - 0.6f) / 0.4f); }  // (old warm land: rock rotted soft in place)
                 else { wk = 4; wthick = 1 + (int)(4 * age); }
+                P.clim = true; P.wk = wk; P.wthick = wthick;
             }
             URiver urc = urv ? uriverAt(*this, wx, wz, h) : URiver{0, 1, false};
-            float crq = 9; Crater crt = craterAt(*this, (float)wx, (float)wz, crq);
+            float crq = P.crq; const Crater& crt = P.crt;
             uint8_t smk = 0; int smH = k.water - h > 25 && y1 > h ? smokerAt(*this, wx, wz, smk) : 0;
-            OreCol oc = oreCol(*this, wx, wz, cub, ncub);
+            const OreCol& oc = P.oc;
             DepBody cdb[8]; int ncdb = 0;  // (the bodies whose reach covers this column)
             for (int i = 0; i < ndbs && ncdb < 8; i++) {
                 float m = depReach(dbs[i]);
@@ -5689,15 +5796,16 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             }
             bool wet = k.water >= h;
             bool cliff = h - k.lowN >= 4 && !wet;  // a steep side: undercuts and overhangs
-            float wtOff = (fbm(wx / 500.0f, wz / 500.0f, seed + 701, 2) - 0.5f) * 80;
+            float wtOff = P.wtOff;
             bool floorWet = true;  // (the block under this one holds water up: rock or water)
             // underground lava: cave floors below this level hold lava; it lies deep in quiet country and
             // rises toward the surface where volcanism is high
-            float vv = volcAt(*this, (float)wx, (float)wz);
-            int coneBase = vcNear ? h - (int)coneAt(*this, (float)wx, (float)wz) : YMAX;
-            float vTilt = vcNear ? (fbm(wx / 60.0f, wz / 60.0f, seed + 661, 2) - 0.5f) * 30 : 0;
-            int lavaY = vv < 0.3f ? YFLOOR : YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8;  // (volcanic country: lava pools much higher)
-            if (vv > 0.6f) lavaY = std::max(lavaY, (int)lerpf((float)lavaY, (float)(h - CAVE_DEPTH + (int)(std::max(0.0f, vv - 0.7f) / 0.3f * 110)), smoothstepf(0.6f, 0.85f, vv)) / 8 * 8);  // (rising smoothly toward the surface, no step)
+            float vv = P.vv;
+            int coneBase = P.coneBase;
+            float vTilt = P.vTilt;
+            int lavaY = P.lavaY;
+            float sdBot[2];  // (each salt dome's ragged root, here)
+            for (int i = 0; i < nsdm; i++) sdBot[i] = sdm[i].top - 900 - 300 * vnoise(wx / 40.0f, wz / 40.0f, seed + 3586);
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
                 uint8_t b;
@@ -5720,7 +5828,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         if (cfl.n && depth > 8) if (uint8_t ob = ophioliteAt(cfl, y, wx, wz, seed + 3581)) b = ob;
                         for (int i = 0; i < nsdm; i++) {  // a salt dome: rock salt, its cap rock, oil on its flanks
                             const SaltDome& d = sdm[i];
-                            if (y > d.top + 12 || y < d.top - 900 - 300 * vnoise(wx / 40.0f, wz / 40.0f, seed + 3586)) continue;  // (rooted in the mother salt bed 1400 down)
+                            if (y > d.top + 12 || y < sdBot[i]) continue;  // (rooted in the mother salt bed 1400 down)
                             float rr = d.R * (1 + std::max(0.0f, d.top - y) * 0.0008f) * (0.9f + 0.2f * vnoise3(wx / 20.0f, y / 30.0f, wz / 20.0f, seed + 3582));
                             float dd = std::hypot(wx + 0.5f - d.x, wz + 0.5f - d.z);
                             if (dd < rr) {
