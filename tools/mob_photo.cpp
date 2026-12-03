@@ -25,9 +25,10 @@ int main(int argc, char** argv) {
     int N = argc > 2 ? atoi(argv[2]) : 256;
     int s0 = argc > 3 ? atoi(argv[3]) : 0, s1 = argc > 4 ? atoi(argv[4]) : SPECIES_N - 1;
     bool graze = argc > 5 && atoi(argv[5]);
-    const float camYaw = 0.75f + PI, camPitch = -0.30f;  // view from the front-left, a little above
+    const float camYaw = 0.75f + PI;  // view from the front-left, a little above (flyers from higher, to show the spread wings)
     for (int sp = s0; sp <= s1 && sp < SPECIES_N; sp++) {
         MobLook lk = speciesLook(sp);
+        const float camPitch = lk.plan == PN_FLYER ? -0.8f : -0.30f;
         MobPose pose{dv3{0, 0, 0}, 0, 1.0f, 0.4f, false, graze};
         std::vector<MobBox> bx;
         mobModel(lk, pose, bx);
