@@ -1,0 +1,250 @@
+# Biomes in the game now (seed 1): share of the 128 x 128 km square around the spawn, one sample per chunk
+
+**1. Polar and nival (32)**
+- Ice sheet — 0.109%
+- Polar desert — 0.050%
+- Frost-heave tundra — 0.099%
+- Tundra — 0.199%
+- Wet tundra — 0.051%
+- Shrub tundra — 0.029%
+- Tundra steppe — 0.046%
+- Lichen woodland — 0.006%
+- Pingo field — 0.026%
+- Thermokarst lakes — 0.021%
+- Glacier — 0.010%
+- Glacier forefield — 0.026%
+- Snowfield — 0.009%
+- Snowy peaks — 0.019%
+- Ice spikes — 0.019%
+- Frozen sea — 0.012%
+- Ice shelf — 0.021%
+- Iceberg sea — 0.914%
+- Polar coast — 0.015%
+- Nunatak range — 0.003%
+- Frozen bog — 0.021%
+- Permafrost forest — 0.011%
+- Cold desert dunes — 0.021%
+- Fjordland — 0.002%
+- Ice cave valley — 0.001%
+- Cryoconite fields — 0.002%
+- Rock glacier — 0.009%
+- Scree alpine — 0.031%
+- Alpine meadow — 0.081%
+- Alpine tundra — 0.027%
+- Rocky peaks — 0.021%
+- Frost-shattered summit — 0.010%
+
+**2. Boreal and cool (30)**
+- Taiga — 0.642%
+- Snowy taiga — 0.061%
+- Larch taiga — 0.072%
+- Pine barrens — 0.039%
+- Spruce-fir forest — 0.087%
+- Muskeg — 0.061%
+- String bog — 0.035%
+- Boreal lake district — 0.038%
+- Burned taiga — 0.010%
+- Aspen parkland — 0.041%
+- Birch forest — 0.143%
+- Old-growth taiga — 0.103%
+- Cool rainforest (temperate rainforest) — 0.018%
+- Cool fen — 0.034%
+- Cool heath — 0.031%
+- Moorland — 0.038%
+- Cool steppe — 0.127%
+- Cold mountain forest — 0.173%
+- Krummholz — 0.035%
+- Subalpine meadow — 0.027%
+- Boreal floodplain — 0.053%
+- Highland — 0.360%
+- Cold coast heath — 0.010%
+- Cold kelp coast — 0.018%
+- Boreal karst — 0.079%
+- Drumlin field — 0.006%
+- Esker forest — 0.032%
+- Erratic plain — 0.003%
+- Cold canyonlands — 0.023%
+- Frost hollow valley — 0.022%
+
+**3. Temperate (36)**
+- Meadow — 0.327%
+- Forest — 0.830%
+- Mixed forest — 0.426%
+- Beech forest — 0.187%
+- Oak savanna — 0.048%
+- Maple forest — 0.264%
+- Old-growth forest — 0.165%
+- Bluebell wood — 0.077%
+- Flower meadow — 0.153%
+- Tallgrass prairie — 0.055%
+- Shortgrass prairie — 0.156%
+- Heath — 0.367%
+- Chalk downland — 0.044%
+- Limestone pavement — 0.023%
+- Hedgerow country — 0.072%
+- Temperate rainforest — 0.193%
+- Fern gully — 0.053%
+- Mushroom woods — 0.455%
+- Fairy-ring meadow — 0.044%
+- Foothills — 0.083%
+- Temperate highland forest — 0.093%
+- River floodplain — 0.007%
+- Riparian woodland — 0.018%
+- Wild orchard — 0.046%
+- Loess hills — 0.012%
+- Badlands (temperate) — 0.040%
+- Coppice wood — 0.101%
+- Wet meadow — 0.126%
+- Fen — 0.106%
+- Marsh — 0.563%
+- Temperate swamp — 0.272%
+- Reed bed — 0.260%
+- Temperate coast cliffs — 0.101%
+- Salt marsh — 0.118%
+- Coastal dunes — 0.149%
+- Machair — 0.033%
+
+**4. Warm and subtropical (36)**
+- Warm forest — 0.783%
+- Mediterranean scrub — 0.062%
+- Chaparral — 0.080%
+- Cork oak woodland — 0.035%
+- Laurel forest — 0.182%
+- Subtropical evergreen forest — 0.312%
+- Bamboo forest — 0.264%
+- Cypress swamp — 0.210%
+- Bayou — 0.169%
+- Pine savanna — 0.023%
+- Subtropical grassland — 0.027%
+- Warm steppe — 0.018%
+- Red rock country — 0.004%
+- Mesa country — 0.242%
+- Canyonlands — 0.007%
+- Hoodoo valley — 0.006%
+- Juniper woodland — 0.008%
+- Oak-pine highlands — 0.052%
+- Cloud forest — 0.041%
+- Terraced hills — 0.015%
+- Karst towers — 0.147%
+- Warm floodplain — 0.027%
+- Olive hills — 0.012%
+- Wild vineyard slopes — 0.004%
+- Lavender fields — 0.026%
+- Sunflower plains — 0.014%
+- Warm heath — 0.007%
+- Warm coast — 0.085%
+- Lagoon coast — 0.046%
+- Mangrove forest — 0.019%
+- Estuary flats — **missing within 64 km**
+- Sea-stack coast — 0.000%
+- Warm reef shallows — 0.046%
+- Seagrass meadow — 0.468%
+- Kelp forest — 0.267%
+- Rocky intertidal — 0.107%
+
+**5. Tropical (30)**
+- Tropical rainforest — 0.158%
+- Lowland jungle — 0.255%
+- Flooded forest (varzea) — 0.190%
+- Tropical swamp forest — 0.170%
+- Monsoon forest — 0.113%
+- Tropical dry forest — 0.040%
+- Savanna — 0.293%
+- Tree savanna — 0.085%
+- Baobab savanna — 0.115%
+- Termite mound plains — 0.062%
+- Tropical grassland — 0.088%
+- Flooded grassland — 0.182%
+- Palm grove — 0.022%
+- Tropical coast — 0.036%
+- Coral atoll — **missing within 64 km**
+- Coral reef — 0.359%
+- Volcanic jungle — 0.069%
+- Tepui — 0.015%
+- Tropical highland — 0.043%
+- Paramo — 0.017%
+- Bamboo highland — 0.025%
+- Jungle river — 0.031%
+- Waterfall gorge — 0.014%
+- Cenote jungle — 0.036%
+- Karst jungle — 0.060%
+- Tropical heath (kerangas) — 0.033%
+- Mangrove delta — 0.015%
+- Tropical lagoon — 0.003%
+- Blue hole sea — 0.005%
+- Spice forest — 0.073%
+
+**6. Dry lands (26)**
+- Desert — 0.199%
+- Dune sea (erg) — 0.115%
+- Rocky desert (hamada) — 0.090%
+- Gravel desert (reg) — 0.076%
+- Cactus desert — 0.048%
+- Joshua scrub — 0.006%
+- Sagebrush steppe — 0.062%
+- Salt flat — 0.002%
+- Playa — 0.001%
+- Salt lake — 0.001%
+- Oasis — 0.017%
+- Wadi — 0.013%
+- Desert badlands — 0.005%
+- Yardang field — 0.021%
+- Desert mesas — 0.017%
+- Red desert — 0.014%
+- White sand desert — 0.016%
+- Black sand desert — 0.000%
+- Fog desert — 0.001%
+- Skeleton coast — 0.000%
+- Desert canyons — 0.004%
+- Semi-desert scrub — 0.070%
+- Thornbush — 0.033%
+- Steppe — 0.113%
+- Cold desert — 0.064%
+- Dust bowl plains — 0.046%
+
+**7. Volcanic and geothermal (12)**
+- Active volcano — 0.010%
+- Lava field — 0.103%
+- Ash plains — 0.180%
+- Volcanic highland — 0.135%
+- Geyser basin — 0.073%
+- Fumarole field — 0.069%
+- Mud pot flats — 0.030%
+- Caldera lake — 0.013%
+- Basalt columns — 0.107%
+- Obsidian fields — 0.063%
+- Volcanic island — 0.037%
+- Cinder cone field — 0.173%
+
+**8. Ocean (14)**
+- Shallow sea — 0.216%
+- Sandbar shoals — 0.104%
+- Continental shelf — 2.278%
+- Continental slope — 6.949%
+- Abyssal plain — 39.147%
+- Ocean trench — 4.630%
+- Mid-ocean ridge — 4.672%
+- Seamount — 5.991%
+- Nodule field — 7.550%
+- Cold seep — 3.168%
+- Submarine canyon — 2.252%
+- Warm ocean — 0.732%
+- Cold ocean — 0.995%
+- Whale-fall grounds — 1.550%
+
+**9. Rare and strange (14), each at most ~0.1-0.5% of land**
+- Weird rock spikes — 0.158%
+- Petrified forest — 0.073%
+- Crater field — 0.008%
+- Crystal flats — 0.014%
+- Glass desert — 0.001%
+- Giant sinkhole forest — 0.070%
+- Fossil badlands — 0.044%
+- Tar pit plain — 0.087%
+- Reactor valley — 0.009%
+- Bonsai cliffs — 0.130%
+- Floating-rock highlands — 0.035%
+- Glowing mushroom marsh — 0.118%
+- Rainbow hills — 0.089%
+- Giant tree grove — 0.077%
+

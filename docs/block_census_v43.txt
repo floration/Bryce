@@ -1,0 +1,202 @@
+seed 1: 734 chunks (300 random in a 32768 square, plus each biome's nearest spot and the landmarks)
+  Grass                                   26610
+  Dirt                                    75184
+  Stone                                46965395
+  Sand                                   511219
+  Gravel                                 557535
+  Clay                                   350070
+  Water                                 1655675
+  Oak log                                  1192
+  Oak leaves                               7052
+  Birch log                                 254
+  Birch leaves                             3141
+  Pine log                                  665
+  Pine needles                             7372
+  Bedrock                               1503232
+  Tall grass                              19166
+  Reeds                                    4483
+  Loose stones                             4271
+  Flint pebbles                              39
+  Fallen sticks                            3638
+  Packed snow                             14796
+  Granite                              68012680
+  Limestone                            12525553
+  Sandstone                            16081298
+  Slate                                48103723
+  Basalt                               32611310
+  Coal seam                              701230
+  Copper ore (chalcopyrite)              143714
+  Tin ore (cassiterite)                  146830
+  Iron ore (hematite)                    301954
+  Mud                                     36683
+  Dry grass                               15968
+  Autumn leaves                             580
+  Golden leaves                             337
+  Mushroom stem                            2315
+  Red mushroom cap                         8298
+  Brown mushroom cap                       7365
+  Mushrooms                               21324
+  Shelf fungus                               54
+  Lava                                  7364430
+  Obsidian                               292667
+  Black sand                                896
+  Ice                                     12143
+  Packed ice                              24455
+  Salt crust                               5821
+  Lush grass                              10329
+  Sandy grass                              6564
+  Peat                                     6355
+  Travertine                               1018
+  Sulfur crust                            85764
+  Scoria                                 207280
+  Tuff                                   734527
+  Volcanic ash                             1669
+  Rusty soil                                  6
+  Tar                                   1269266
+  Native copper                           57553
+  Malachite                                5087
+  Tin gravel                               1836
+  Bog iron                                42903
+  Magnetite                              317842
+  Fireclay                               198372
+  Flint nodules                           43179
+  Quartz                                 261920
+  Galena                                  36479
+  Sphalerite                              34594
+  Gold-bearing gravel                        37
+  Gold quartz                             26359
+  Silver ore                              12134
+  Nickel ore (pentlandite)                17107
+  Nickel laterite                         25941
+  Scheelite                                1611
+  Wolframite                               3833
+  Magnesite                                 672
+  Chromite                                 3105
+  Molybdenite                              1339
+  Spodumene                                1592
+  Rare-earth ore (bastnasite)               117
+  Monazite sand                              43
+  Ilmenite sand                             228
+  Rutile sand                                39
+  Uranium sandstone                        4668
+  Kaolin                                  15705
+  Mica                                     2991
+  Dolostone                                1995
+  Silica sand                               632
+  Feldspar                                 6542
+  Garnet schist                           19350
+  Rock salt                              202718
+  Fluorite                                  618
+  Gypsum                                     29
+  Potash                                  10258
+  Kimberlite                                141
+  Diamond-bearing gravel                     12
+  Oil-bearing rock                        91907
+  Brine-soaked rock                        2529
+  Geothermal hot rock                     17642
+  Clear quartz                           132584
+  Serpentinite                         22903522
+  Carbonatite                              1819
+  Methane pocket                         539673
+  Carbon dioxide pocket                  194856
+  Sour gas pocket                        692089
+  Schist                               53309898
+  Gneiss                               57557816
+  Marble                               25823649
+  Gabbro                               36438903
+  Hot lava                             24553746
+  White-hot lava                       41297513
+  Deep magma                           21589851
+  Moss                                   130091
+  Mycelium                               249269
+  Glowcap                                 61644
+  Hanging roots                            6246
+  Cave vines                              36405
+  Glow moss                              111226
+  Lichen                                  31169
+  Icicle                                   2658
+  Blue ice                                 8271
+  Permafrost                             155271
+  Frost crystals                           4024
+  Puffballs                                3319
+  Amethyst                               230639
+  Calcite                                491174
+  Crystal shard                           99527
+  Dripstone                               60585
+  Stalactite                              20280
+  Fossil                                 147085
+  Sulfur crystals                          5824
+  Acid pool                               16745
+  Cobweb                                  36394
+  Hive resin                              44218
+  Egg cluster                             11377
+  Bones                                    8958
+  Blight                                  69418
+  Fern                                     7279
+  Yellow flowers                           1814
+  Red flowers                              1355
+  Blue flowers                             2014
+  Heather                                  1712
+  Berry bush                                788
+  Shrub                                    2814
+  Dead bush                                 878
+  Cactus                                    458
+  Succulent                                 394
+  Lily pad                                  123
+  Seagrass bed                             1184
+  Red coral                                 553
+  Yellow coral                              810
+  Acacia log                                158
+  Acacia leaves                            1635
+  Jungle log                                246
+  Jungle leaves                            1831
+  Willow leaves                            4490
+  Palm log                                   62
+  Palm fronds                               170
+  Ropy lava rock                           3041
+  Clinker lava rock                        3438
+  Columnar basalt                          1320
+  Pillow basalt                           50835
+  Pumice                                    203
+  Petrified wood                             63
+  Fulgurite                                  89
+  Impact glass                             1122
+  Selenite                                   23
+  Manganese nodules                        4585
+  Hornfels                               410493
+  Saprolite                               51122
+  Red sandstone                         1013628
+  Septarian nodule                        22256
+  Sea water                             6141692
+  Brackish water                          49640
+  Muddy water                              2420
+  Mud pool                                   49
+  Brine                                     963
+  Slush                                     751
+  Quicksand                                  62
+  Loam                                    71422
+  Silt                                    15445
+  Clay soil                               55966
+  Shale                                 7405736
+  Conglomerate                          1328939
+  Quartzite                            11853675
+  Scree                                    8104
+  Regolith                                80838
+  Shells                                     27
+never generated:
+  Geyser vent
+  Bauxite
+  Manganese ore
+  Niobium ore (pyrochlore)
+  Rare-earth clay
+  Graphite
+  Borax
+  Phosphorite
+  Trona
+  Gas-bearing rock
+  Reactor ore
+  Tar pool
+  Crude oil
+  Hot spring water
+  Driftwood
+184 of 199 natural block kinds generated (15 never seen)
