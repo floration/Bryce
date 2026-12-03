@@ -286,3 +286,28 @@ v60: better animal models, with textures
   - bare skin on elephants, rhinos, hippos, whales, worms, frogs and slugs
   - fish scales, and shells on turtles and snails
 Playtest: find a deer, a bison, an elephant or a scorpion and look at it close up.
+
+v61: useful drops, crafted lights
+- Butchering by animal:
+  - Mammals give red meat (the muscle), organ meat, fat, guts, sinew, small bones, and large bones from the big ones, plus a hide.
+  - Reptiles give white and dark meat and scales instead of a hide. Hares and rabbits give white and dark meat too.
+  - Birds give white and dark meat, organ meat, feathers and a small bone.
+  - Fish give raw fish, scales and guts.
+  - Seals, sharks, dolphins and whales give lots of fat, and whales give large bones.
+- Insects and their kin:
+  - Every visible insect, spider and crab gives chitin.
+  - Spiders give silk. Bees give honeycomb and beeswax.
+  - Venomous kinds (scorpions, centipedes, wasps, venomous snakes and frogs) give a venom sac.
+  - Glowing ones (fireflies, glow-worms, crystal mites, ember wyrms) give a glow sac.
+- From the world:
+  - Wild bee nests and cliff honeycombs give honeycomb. Paper wasp nests give paper. Cobwebs give silk.
+  - Bleached bone gives small bones. Fossil bone, ivory, ammonite stone, amber and meteoric iron can be picked up and placed.
+- New recipes:
+  - silk cord, sinew cord and gut string (all count as cordage)
+  - beeswax from honeycomb
+  - a beeswax or tallow candle (wax or fat with plant fibre)
+  - split a large bone into small bones with a hammer
+  - a glow jar (3 glow sacs in a fired pot)
+- Candles and glow jars are the first lights you can place.
+- 18 new items with icons in total. There is still no eating or cooking: the meats are ready for that.
+Playtest: kill a spider for silk, take a wild bee nest for honeycomb, make candles, and light a cave with a glow jar.

@@ -251,7 +251,14 @@ FEATURE = [
     ('AMMONITE', 'Ammonite stone', 'CUBE', 'ammonite', [(120, 116, 106), (140, 136, 124), (204, 182, 140), (70, 64, 56)]),
     ('AMBER', 'Amber', 'CUBE', 'amber', [(170, 90, 20), (206, 120, 30), (236, 160, 50), (40, 26, 16)]),
     ('METEORITE', 'Meteoric iron', 'CUBE', 'meteor', [(44, 40, 38), (62, 58, 54), (90, 84, 78), (130, 120, 108)]),
+    # crafted lights (v61): glow sacs in a jar, a beeswax candle
+    ('GLOW_JAR', 'Glow jar', 'CROSS', 'jar', [(150, 110, 70), (200, 240, 120), (240, 255, 170), (90, 60, 40)]),
+    ('CANDLE', 'Beeswax candle', 'CROSS', 'candle', [(230, 200, 120), (250, 226, 150), (255, 200, 60), (60, 40, 20)]),
 ]
+# what the features above drop when broken (default: nothing); the rest of them drop themselves
+FEATURE_DROP = {'BONE_BLOCK': ('IT_BONE', 3), 'BEE_NEST': ('IT_HONEYCOMB', 2), 'CLIFF_HONEYCOMB': ('IT_HONEYCOMB', 3), 'BUMBLEBEE_NEST': ('IT_HONEYCOMB', 1), 'HANGING_HIVE': ('IT_PAPER', 2), 'GLOW_JAR': ('blockItem(B_GLOW_JAR)', 1), 'CANDLE': ('blockItem(B_CANDLE)', 1)}
+for _n in ('FOSSIL_BONE', 'IVORY', 'AMMONITE', 'AMBER', 'METEORITE'): FEATURE_DROP[_n] = ('blockItem(B_%s)' % _n, 1)
+FEATURE_EMIT = {'GLOW_JAR': 12, 'CANDLE': 11}
 
 def tex_names():
     return ([b[0] + '_BARK' for b in BARK] + [l[0] for l in LEAF] + [x[0] for x in SHRUB] + [f[0] for f in FLOWER] + [x[0] for x in SAPLING] +
@@ -289,14 +296,16 @@ def write_sources():
     for x in CAVE: rows.append('    {"%s", SH_%s, TX_%s, TX_%s, TX_%s, %s, TOOL_KNIFE, TOOL_NONE, -1, 0, false},' % (x[1], x[2], x[0], x[0], x[0], '1.0f' if x[2] == 'CUBE' else '0.1f'))
     for x in MUSHROOM: rows.append('    {"%s", SH_CROSS, TX_%s, TX_%s, TX_%s, 0.1f, TOOL_NONE, TOOL_NONE, blockItem(B_%s), 1, false},' % (x[1], x[0], x[0], x[0], x[0]))
     for x in GIANT_CAP: rows.append('    {"%s", SH_CUBE, TX_%s, TX_%s, TX_%s, 0.6f, TOOL_KNIFE, TOOL_NONE, -1, 0, true},' % (x[1], x[0], x[0], x[0]))
-    for x in FEATURE: rows.append('    {"%s", SH_%s, TX_%s, TX_%s, TX_%s, %s, %s, TOOL_NONE, %s, 1, true},' % (x[1], x[2], x[0], x[0], x[0], '2.0f' if x[2] == 'CUBE' else '0.3f', 'TOOL_AXE' if 'LOG' in x[0] or x[0] == 'BEAVER_DAM' else 'TOOL_NONE', 'IT_LOG' if 'LOG' in x[0] else ('IT_STICK' if x[0] in ('BEAVER_DAM', 'BIRD_NEST') else '-1')))
+    for x in FEATURE:
+        dr, dn = FEATURE_DROP.get(x[0], ('IT_LOG' if 'LOG' in x[0] else ('IT_STICK' if x[0] in ('BEAVER_DAM', 'BIRD_NEST') else '-1'), 1))
+        rows.append('    {"%s", SH_%s, TX_%s, TX_%s, TX_%s, %s, %s, TOOL_NONE, %s, %d, true},' % (x[1], x[2], x[0], x[0], x[0], '2.0f' if x[2] == 'CUBE' else '0.3f', 'TOOL_AXE' if 'LOG' in x[0] or x[0] == 'BEAVER_DAM' else 'TOOL_NONE', dr, dn))
     s = re.sub(r'    // plants \(tools/plants\.py\)\n(    \{[^\n]*\n)*', '', s)
     i = s.index('};', s.index('const BlockDef BLOCKS[B_COUNT]'))
     s = s[:i] + '\n'.join(rows) + '\n' + s[i:]
     open(p, 'w').write(s)
     # light: the glowing plants
     p = os.path.join(ROOT, 'src', 'blocks.h'); s = open(p).read()
-    glow = [(x[0], x[6]) for x in CAVE if x[6]] + [(x[0], x[5]) for x in MUSHROOM if x[5]] + [(x[0], x[3]) for x in GIANT_CAP if x[3]]
+    glow = [(x[0], x[6]) for x in CAVE if x[6]] + [(x[0], x[5]) for x in MUSHROOM if x[5]] + [(x[0], x[3]) for x in GIANT_CAP if x[3]] + sorted(FEATURE_EMIT.items())
     line = 'inline int plantEmit(BlockId b) { switch (b) { ' + ' '.join('case B_%s: return %d;' % g for g in glow) + ' default: return 0; } }  // (tools/plants.py)'
     s = re.sub(r'inline int plantEmit\(BlockId b\)[^\n]*\n', '', s)
     s = s.replace('inline int blockEmit(BlockId b) {', line + '\ninline int blockEmit(BlockId b) {\n    if (int e = plantEmit(b)) return e;', 1) if 'if (int e = plantEmit(b)) return e;' not in s else s.replace('inline int blockEmit(BlockId b) {', line + '\ninline int blockEmit(BlockId b) {', 1)

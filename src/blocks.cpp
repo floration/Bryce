@@ -149,7 +149,7 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Fossil", SH_CUBE, TX_FOSSIL, TX_FOSSIL, TX_FOSSIL, 10.0f, TOOL_HAMMER, TOOL_HAMMER, B_FOSSIL, 1, false},
     {"Sulfur crystals", SH_CROSS, TX_SULFUR_CRYSTAL, TX_SULFUR_CRYSTAL, TX_SULFUR_CRYSTAL, 0.3f, TOOL_NONE, TOOL_NONE, -1, 0, false},
     {"Acid pool", SH_LIQUID, TX_ACID, TX_ACID, TX_ACID, 0.0f, TOOL_NONE, TOOL_NONE, -1, 0, false},
-    {"Cobweb", SH_CROSS, TX_WEB, TX_WEB, TX_WEB, 0.5f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Cobweb", SH_CROSS, TX_WEB, TX_WEB, TX_WEB, 0.5f, TOOL_KNIFE, TOOL_NONE, IT_SILK, 1, false},
     {"Hive resin", SH_CUBE, TX_RESIN, TX_RESIN, TX_RESIN, 4.0f, TOOL_KNIFE, TOOL_NONE, B_RESIN, 1, false},
     {"Egg cluster", SH_CROSS, TX_EGGS, TX_EGGS, TX_EGGS, 0.2f, TOOL_NONE, TOOL_NONE, -1, 0, false},
     {"Bones", SH_CROSS, TX_BONES, TX_BONES, TX_BONES, 0.3f, TOOL_NONE, TOOL_NONE, -1, 0, false},
@@ -416,10 +416,10 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Blue glowing cap", SH_CUBE, TX_MUSH_CAP_BLUE, TX_MUSH_CAP_BLUE, TX_MUSH_CAP_BLUE, 0.6f, TOOL_KNIFE, TOOL_NONE, -1, 0, true},
     {"Purple cap", SH_CUBE, TX_MUSH_CAP_PURPLE, TX_MUSH_CAP_PURPLE, TX_MUSH_CAP_PURPLE, 0.6f, TOOL_KNIFE, TOOL_NONE, -1, 0, true},
     {"Pale cap", SH_CUBE, TX_MUSH_CAP_WHITE, TX_MUSH_CAP_WHITE, TX_MUSH_CAP_WHITE, 0.6f, TOOL_KNIFE, TOOL_NONE, -1, 0, true},
-    {"Wild bee nest", SH_CUBE, TX_BEE_NEST, TX_BEE_NEST, TX_BEE_NEST, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Paper hive", SH_CUBE, TX_HANGING_HIVE, TX_HANGING_HIVE, TX_HANGING_HIVE, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Bumblebee nest", SH_CUBE, TX_BUMBLEBEE_NEST, TX_BUMBLEBEE_NEST, TX_BUMBLEBEE_NEST, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Cliff honeycomb", SH_CUBE, TX_CLIFF_HONEYCOMB, TX_CLIFF_HONEYCOMB, TX_CLIFF_HONEYCOMB, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Wild bee nest", SH_CUBE, TX_BEE_NEST, TX_BEE_NEST, TX_BEE_NEST, 2.0f, TOOL_NONE, TOOL_NONE, IT_HONEYCOMB, 2, true},
+    {"Paper hive", SH_CUBE, TX_HANGING_HIVE, TX_HANGING_HIVE, TX_HANGING_HIVE, 2.0f, TOOL_NONE, TOOL_NONE, IT_PAPER, 2, true},
+    {"Bumblebee nest", SH_CUBE, TX_BUMBLEBEE_NEST, TX_BUMBLEBEE_NEST, TX_BUMBLEBEE_NEST, 2.0f, TOOL_NONE, TOOL_NONE, IT_HONEYCOMB, 1, true},
+    {"Cliff honeycomb", SH_CUBE, TX_CLIFF_HONEYCOMB, TX_CLIFF_HONEYCOMB, TX_CLIFF_HONEYCOMB, 2.0f, TOOL_NONE, TOOL_NONE, IT_HONEYCOMB, 3, true},
     {"Ant mound", SH_CUBE, TX_ANT_MOUND, TX_ANT_MOUND, TX_ANT_MOUND, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
     {"Bird nest", SH_FLAT, TX_BIRD_NEST, TX_BIRD_NEST, TX_BIRD_NEST, 0.3f, TOOL_NONE, TOOL_NONE, IT_STICK, 1, true},
     {"Beaver dam", SH_CUBE, TX_BEAVER_DAM, TX_BEAVER_DAM, TX_BEAVER_DAM, 2.0f, TOOL_AXE, TOOL_NONE, IT_STICK, 1, true},
@@ -431,17 +431,22 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Hanging moss", SH_CROSS, TX_HANGING_MOSS, TX_HANGING_MOSS, TX_HANGING_MOSS, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
     {"Sundews", SH_CROSS, TX_SUNDEW, TX_SUNDEW, TX_SUNDEW, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
     {"Pitcher plants", SH_CROSS, TX_PITCHER_PLANT, TX_PITCHER_PLANT, TX_PITCHER_PLANT, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Bleached bone", SH_CUBE, TX_BONE_BLOCK, TX_BONE_BLOCK, TX_BONE_BLOCK, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Fossil bone", SH_CUBE, TX_FOSSIL_BONE, TX_FOSSIL_BONE, TX_FOSSIL_BONE, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Mammoth ivory", SH_CUBE, TX_IVORY, TX_IVORY, TX_IVORY, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Ammonite stone", SH_CUBE, TX_AMMONITE, TX_AMMONITE, TX_AMMONITE, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Amber", SH_CUBE, TX_AMBER, TX_AMBER, TX_AMBER, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
-    {"Meteoric iron", SH_CUBE, TX_METEORITE, TX_METEORITE, TX_METEORITE, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Bleached bone", SH_CUBE, TX_BONE_BLOCK, TX_BONE_BLOCK, TX_BONE_BLOCK, 2.0f, TOOL_NONE, TOOL_NONE, IT_BONE, 3, true},
+    {"Fossil bone", SH_CUBE, TX_FOSSIL_BONE, TX_FOSSIL_BONE, TX_FOSSIL_BONE, 2.0f, TOOL_NONE, TOOL_NONE, blockItem(B_FOSSIL_BONE), 1, true},
+    {"Mammoth ivory", SH_CUBE, TX_IVORY, TX_IVORY, TX_IVORY, 2.0f, TOOL_NONE, TOOL_NONE, blockItem(B_IVORY), 1, true},
+    {"Ammonite stone", SH_CUBE, TX_AMMONITE, TX_AMMONITE, TX_AMMONITE, 2.0f, TOOL_NONE, TOOL_NONE, blockItem(B_AMMONITE), 1, true},
+    {"Amber", SH_CUBE, TX_AMBER, TX_AMBER, TX_AMBER, 2.0f, TOOL_NONE, TOOL_NONE, blockItem(B_AMBER), 1, true},
+    {"Meteoric iron", SH_CUBE, TX_METEORITE, TX_METEORITE, TX_METEORITE, 2.0f, TOOL_NONE, TOOL_NONE, blockItem(B_METEORITE), 1, true},
+    {"Glow jar", SH_CROSS, TX_GLOW_JAR, TX_GLOW_JAR, TX_GLOW_JAR, 0.3f, TOOL_NONE, TOOL_NONE, blockItem(B_GLOW_JAR), 1, true},
+    {"Beeswax candle", SH_CROSS, TX_CANDLE, TX_CANDLE, TX_CANDLE, 0.3f, TOOL_NONE, TOOL_NONE, blockItem(B_CANDLE), 1, true},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
                                   "Wet pot", "Leather-hard pot", "Dry pot", "Fired pot", "Pot of water", "Shards", "Pot former",
-                                  "Raw meat", "Hide", "Feather", "Bone", "Chitin", "Raw fish"};
+                                  "Red meat", "Hide", "Feather", "Small bone", "Chitin", "Raw fish",
+                                  "Spider silk", "Beeswax", "Honeycomb", "Venom sac", "Glow sac",
+                                  "Large bone", "Scales", "Guts", "Fat", "Sinew",
+                                  "White meat", "Dark meat", "Organ meat"};
 static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick"};
 
 bool validItem(int id) {
@@ -478,6 +483,7 @@ BlockId itemBlock(int id) {
     case B_GOLD_GRAVEL: case B_GOLD_ORE: case B_SILVER_ORE: case B_PENTLANDITE: case B_LATERITE: case B_SCHEELITE: case B_WOLFRAMITE: case B_BAUXITE: case B_MAGNESITE: case B_CHROMITE: case B_MANGANESE: case B_MOLYBDENITE: case B_SPODUMENE: case B_BASTNASITE: case B_PYROCHLORE: case B_MONAZITE_SAND: case B_REE_CLAY: case B_ILMENITE_SAND: case B_RUTILE: case B_URANINITE: case B_KAOLIN: case B_MICA: case B_DOLOSTONE: case B_SILICA_SAND: case B_FELDSPAR: case B_GARNET: case B_GRAPHITE: case B_HALITE: case B_BORAX: case B_PHOSPHORITE: case B_FLUORITE: case B_GYPSUM: case B_TRONA: case B_POTASH: case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: case B_CLEAR_QUARTZ: case B_SERPENTINITE: case B_CARBONATITE: case B_SCHIST: case B_GNEISS: case B_MARBLE: case B_GABBRO: case B_MOSS: case B_MYCELIUM: case B_GLOW_MOSS: case B_LICHEN: case B_BLUE_ICE: case B_PERMAFROST: case B_AMETHYST: case B_CALCITE: case B_CRYSTAL_SHARD: case B_DRIPSTONE: case B_FOSSIL: case B_RESIN: case B_BLIGHT: case B_CACTUS: case B_SEAGRASS_BED: case B_CORAL_RED: case B_CORAL_YELLOW:
     case B_PAHOEHOE: case B_AA: case B_COLUMN_BASALT: case B_PILLOW_BASALT: case B_PUMICE: case B_PETRIFIED_WOOD: case B_FULGURITE: case B_IMPACT_GLASS: case B_SELENITE: case B_NODULES: case B_HORNFELS: case B_SAPROLITE: case B_RED_SANDSTONE: case B_SEPTARIAN: case B_REACTOR_ORE:
     case B_LOAM: case B_SILT: case B_CLAY_SOIL: case B_SHALE: case B_CONGLOMERATE: case B_QUARTZITE: case B_SCREE: case B_REGOLITH: case B_SHELLS:
+    case B_FOSSIL_BONE: case B_IVORY: case B_AMMONITE: case B_AMBER: case B_METEORITE: case B_GLOW_JAR: case B_CANDLE:
         return (BlockId)itemBlockId(id);
     default: return B_AIR;
     }

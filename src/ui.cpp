@@ -126,6 +126,11 @@ static int iconOf(int item) {
     case IT_KILN: return ICON_KILN; case IT_PINBOARD: return ICON_PINBOARD;
     case IT_RAW_MEAT: return ICON_RAW_MEAT; case IT_HIDE: return ICON_HIDE; case IT_FEATHER: return ICON_FEATHER;
     case IT_BONE: return ICON_BONE; case IT_CHITIN: return ICON_CHITIN; case IT_RAW_FISH: return ICON_RAW_FISH;
+    case IT_SILK: return ICON_SILK; case IT_BEESWAX: return ICON_BEESWAX; case IT_HONEYCOMB: return ICON_HONEYCOMB;
+    case IT_VENOM: return ICON_VENOM; case IT_GLOW_SAC: return ICON_GLOW_SAC;
+    case IT_LARGE_BONE: return ICON_LARGE_BONE; case IT_SCALES: return ICON_SCALES; case IT_GUTS: return ICON_GUTS;
+    case IT_FAT: return ICON_FAT; case IT_SINEW: return ICON_SINEW;
+    case IT_WHITE_MEAT: return ICON_WHITE_MEAT; case IT_DARK_MEAT: return ICON_DARK_MEAT; case IT_ORGAN_MEAT: return ICON_ORGAN_MEAT;
     }
     if (isDocItem(item)) {
         pot::Doc* d = docOfItem(item);
@@ -146,7 +151,7 @@ static void tilePixels(int tile, float x, float y, float s, float shade, float a
 }
 static void drawIcon(int item, float x, float y, float s) {
     int ic = iconOf(item);
-    if (ic >= 0) { tilePixels(ICON_BASE + ic, x, y, s, 1); return; }
+    if (ic >= 0) { tilePixels(iconTile(ic), x, y, s, 1); return; }
     if (int b = itemBlockId(item)) {
         const BlockDef& d = BLOCKS[b];
         float in = s * 0.1f;
@@ -215,7 +220,7 @@ static void recipeList(float x, float y, float w, float h) {
         bool o = over(x + 6 * U, ry, w - 12 * U, row - 4 * U);
         rect(x + 6 * U, ry, w - 12 * U, row - 4 * U, o ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.16f, 0.12f, 0.09f, 0.9f});
         drawIcon(r.out == ID_NEW_NOTEBOOK ? -1 : r.out, x + 10 * U, ry + 4 * U, 34 * U);
-        if (r.out == ID_NEW_NOTEBOOK) tilePixels(ICON_BASE + ICON_NOTEBOOK, x + 10 * U, ry + 4 * U, 34 * U, 1);
+        if (r.out == ID_NEW_NOTEBOOK) tilePixels(iconTile(ICON_NOTEBOOK), x + 10 * U, ry + 4 * U, 34 * U, 1);
         std::string nm = r.name;
         if (r.outN > 1) nm += " x" + std::to_string(r.outN);
         text(x + 52 * U, ry + 4 * U, 16 * U, nm, why ? C_DIM : C_PARCH);

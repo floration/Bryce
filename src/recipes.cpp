@@ -18,6 +18,14 @@ const Recipe RECIPES[] = {
     {"Pot former", IT_FORMER, 1, {{IT_PLANKS, 1}}, TOOL_KNIFE, "Shape a batch of pots once you know the method."},
     {"Pin board", IT_PINBOARD, 1, {{IT_PLANKS, 2}, {IT_STICK, 2}}, TOOL_NONE, "Pin a page or book where it's needed."},
     {"Rawhide cord", IT_CORDAGE, 3, {{IT_HIDE, 1}}, TOOL_KNIFE, "Cut a hide into strong strips of cord."},
+    {"Silk cord", IT_CORDAGE, 4, {{IT_SILK, 2}}, TOOL_NONE, "Twist spider silk into fine, strong cord."},
+    {"Sinew cord", IT_CORDAGE, 3, {{IT_SINEW, 1}}, TOOL_NONE, "Dried sinew splits into tough threads."},
+    {"Gut string", IT_CORDAGE, 2, {{IT_GUTS, 1}}, TOOL_KNIFE, "Cleaned and twisted guts make a strong string."},
+    {"Tallow candle", blockItem(B_CANDLE), 2, {{IT_FAT, 1}, {IT_FIBER, 1}}, TOOL_NONE, "Rendered fat round a wick: a smoky little light."},
+    {"Split bone", IT_BONE, 3, {{IT_LARGE_BONE, 1}}, TOOL_HAMMER, "Crack a big bone into small pieces."},
+    {"Beeswax", IT_BEESWAX, 2, {{IT_HONEYCOMB, 1}}, TOOL_NONE, "Squeeze the honey out of a comb; the wax is left."},
+    {"Beeswax candle", blockItem(B_CANDLE), 2, {{IT_BEESWAX, 1}, {IT_FIBER, 1}}, TOOL_NONE, "A wick in wax: a small steady light."},
+    {"Glow jar", blockItem(B_GLOW_JAR), 1, {{IT_GLOW_SAC, 3}, {IT_POT, 1}}, TOOL_NONE, "Glow sacs sealed in a fired pot: a cold light that never goes out."},
 };
 const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 

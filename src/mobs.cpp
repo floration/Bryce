@@ -394,20 +394,40 @@ static void mobDrops(int kind, dv3 at) {
     const int big = std::min(12, 1 + (int)std::round(std::sqrt(mass) * 3));  // (1 for a hare, ~4 for a deer, 12 for a whale)
     switch (s.plan) {
     case MP_BIRD: case MP_WADER: case MP_SOAR:
-        drop(IT_RAW_MEAT, s.len >= 1.0f ? 2 : 1); drop(IT_FEATHER, 1 + (int)(frand() * 3)); break;
-    case MP_BAT: drop(IT_RAW_MEAT, s.len >= 0.5f ? 1 : 0); break;
-    case MP_FISH: case MP_EEL: case MP_RAY: drop(IT_RAW_FISH, std::max(1, big / 2)); break;
-    case MP_SHARK: case MP_DOLPHIN: case MP_WHALE: drop(IT_RAW_FISH, big); drop(IT_BONE, big / 3); break;
+        drop(IT_WHITE_MEAT, s.len >= 1.0f ? 2 : 1); drop(IT_DARK_MEAT, 1); drop(IT_ORGAN_MEAT, s.len >= 0.6f ? 1 : 0); drop(IT_FEATHER, 1 + (int)(frand() * 3)); drop(IT_BONE, s.len >= 0.5f ? 1 : 0); drop(IT_GUTS, s.len >= 0.8f ? 1 : 0); drop(IT_FAT, s.len >= 1.0f ? 1 : 0); break;
+    case MP_BAT: drop(IT_DARK_MEAT, s.len >= 0.3f ? 1 : 0); break;
+    case MP_FISH: case MP_EEL: case MP_RAY: drop(IT_RAW_FISH, std::max(1, big / 2)); drop(IT_SCALES, s.plan == MP_FISH ? 1 : 0); drop(IT_GUTS, s.len >= 0.8f ? 1 : 0); break;
+    case MP_SHARK: case MP_DOLPHIN: case MP_WHALE: drop(IT_RAW_FISH, big); drop(IT_FAT, s.plan == MP_SHARK ? 1 : big / 2); drop(IT_BONE, big / 4); drop(IT_LARGE_BONE, s.plan == MP_WHALE ? big / 3 : 0); drop(IT_GUTS, 1); break;
     case MP_OCTOPUS: drop(IT_RAW_FISH, 1); break;
-    case MP_SEAL: drop(IT_RAW_MEAT, big); drop(IT_HIDE, 1 + big / 4); drop(IT_BONE, big / 4); break;
-    case MP_BUG: case MP_CRAB: drop(IT_CHITIN, s.len >= 0.5f ? 1 + (int)(s.len * 1.5f) : 0); break;
-    case MP_MOTH: case MP_JELLY: case MP_SLUG: case MP_FROG: break;
-    case MP_SNAKE: drop(s.len >= 2 ? IT_RAW_MEAT : -1, 1 + (int)(s.len / 3)); drop(IT_HIDE, s.len >= 1 ? 1 : 0); break;
-    default:  // the four-legged, primates, reptiles
-        drop(IT_RAW_MEAT, big);
-        drop(IT_HIDE, s.len >= 0.6f ? 1 + big / 4 : 0);
-        drop(IT_BONE, s.len >= 1.0f ? 1 + big / 4 : 0);
+    case MP_SEAL: drop(IT_RAW_MEAT, big); drop(IT_ORGAN_MEAT, 1 + big / 6); drop(IT_FAT, 1 + big / 2); drop(IT_HIDE, 1 + big / 4); drop(IT_BONE, 1 + big / 4); drop(IT_LARGE_BONE, s.len >= 2.5f ? 1 : 0); drop(IT_GUTS, 1); break;
+    case MP_BUG: case MP_CRAB: case MP_MOTH: {  // insects, spiders, crabs: chitin, and by kind silk, wax and honey, venom, light
+        auto has = [&](const char* w) { return strstr(s.name, w) != nullptr; };
+        if (s.plan != MP_MOTH) drop(IT_CHITIN, s.len >= 0.25f ? 1 + (int)(s.len * 1.5f) : 0);
+        if (has("spider") || has("tarantula") || has("silkworm")) drop(IT_SILK, 1 + (int)(frand() * 2) + (int)s.len);
+        if (has("bee") && !has("beetle")) { drop(IT_HONEYCOMB, frand() < 0.5f ? 1 : 0); drop(IT_BEESWAX, frand() < 0.5f ? 1 : 0); }
+        if (s.flags & MF_VENOM) drop(IT_VENOM, 1);
+        if (s.flags & MF_GLOW) drop(IT_GLOW_SAC, 1);
         break;
+    }
+    case MP_JELLY: if (s.flags & MF_GLOW) drop(IT_GLOW_SAC, 1); break;
+    case MP_SLUG: if (s.flags & MF_GLOW) drop(IT_GLOW_SAC, 1); else if (strstr(s.name, "snail")) drop(IT_CHITIN, 1); break;
+    case MP_FROG: if (s.flags & MF_VENOM) drop(IT_VENOM, 1); else drop(IT_WHITE_MEAT, 1); break;
+    case MP_SNAKE: drop(s.len >= 1 ? IT_WHITE_MEAT : -1, 1 + (int)(s.len / 3)); drop(IT_SCALES, s.len >= 0.8f && !strstr(s.name, "worm") && !strstr(s.name, "wyrm") ? 1 + (int)(s.len / 2) : 0); drop(IT_BONE, s.len >= 1.5f && !strstr(s.name, "worm") ? 1 : 0); if (strstr(s.name, "wyrm")) { drop(IT_SCALES, 4); drop(IT_GLOW_SAC, 2); } if (s.flags & MF_VENOM) drop(IT_VENOM, 1); break;
+    default: {  // the four-legged, primates, reptiles: muscle (raw meat), fat, guts, sinew, small and large bones, and hide or scales
+        const bool scaly = s.plan == MP_LIZARD || s.plan == MP_CROC || s.plan == MP_TURTLE;
+        // (red meat from mammals; white and dark from reptiles and small game such as hares and rabbits)
+        const bool white = scaly || s.plan == MP_FROG || strstr(s.name, "hare") || strstr(s.name, "rabbit") || strstr(s.name, "squirrel");
+        if (white) { drop(IT_WHITE_MEAT, (big + 1) / 2); drop(IT_DARK_MEAT, big / 2); } else drop(IT_RAW_MEAT, big);
+        drop(IT_ORGAN_MEAT, s.len >= 0.4f ? 1 + big / 6 : 0);
+        drop(IT_FAT, s.len >= 0.6f ? (big + 1) / 3 : 0);
+        drop(IT_GUTS, s.len >= 0.5f ? 1 : 0);
+        drop(IT_SINEW, s.len >= 1.2f ? 1 + big / 6 : 0);
+        drop(IT_BONE, s.len >= 0.4f ? 1 + big / 4 : 0);
+        drop(IT_LARGE_BONE, s.len >= 1.4f ? 1 + big / 5 : 0);
+        if (scaly) drop(IT_SCALES, 1 + big / 3);
+        else drop(IT_HIDE, s.len >= 0.6f ? 1 + big / 4 : 0);
+        break;
+    }
     }
 }
 int mobKindAt(int i) { return i >= 0 && i < (int)g_mobs.size() ? g_mobs[i].kind : -1; }
