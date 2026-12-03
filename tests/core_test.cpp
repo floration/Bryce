@@ -200,6 +200,32 @@ static void testWorldEdge() {
     CHECK(worst < 40);
 }
 
+// seasons and spawn rules: winter colder than summer; no predators near the start; caves give cave kinds
+static void testSeasonsSpawns() {
+    VoxelWorld w;
+    w.reset(1);
+    v3 sp = w.gen.spawnPoint();
+    int h = w.gen.surface((int)sp.x, (int)sp.z);
+    Gen::Season win = w.gen.seasonAt(sp.x, sp.z, (float)h, 0.02f), sum = w.gen.seasonAt(sp.x, sp.z, (float)h, 0.52f);
+    CHECK(win.temp < sum.temp);
+    CHECK(win.season == Gen::SEASON_WINTER && sum.season == Gen::SEASON_SUMMER);
+    CHECK(w.gen.yearAt(0) == w.gen.k.year_start);
+    for (float tod : {0.1f, 0.5f})
+        for (float yt : {0.0f, 0.3f, 0.55f, 0.8f}) {
+            Gen::SpawnOption o[8];
+            int n = w.gen.spawnRules((int)sp.x + 20, w.gen.surface((int)sp.x + 20, (int)sp.z) + 1, (int)sp.z, yt, tod, o, 8);
+            for (int i = 0; i < n; i++) CHECK(Gen::mobDef(o[i].mob).budget != 2);
+        }
+    int any = 0;
+    for (int y : {-300, -900, -1500, -2100}) {
+        Gen::SpawnOption o[8];
+        int n = w.gen.spawnRules((int)sp.x + 300, y, (int)sp.z, 0.5f, 0.5f, o, 8);
+        any += n;
+        for (int i = 0; i < n; i++) CHECK(o[i].mob >= Gen::MOB_BAT || o[i].mob == Gen::MOB_FISH);
+    }
+    CHECK(any > 0);
+}
+
 int main() {
     for (uint32_t seed : {1u, 2u, 3u, 1234u, 98765u}) testStart(seed);
     testWorld();
@@ -207,6 +233,7 @@ int main() {
     testPack();
     testCraftChain();
     testWorldEdge();
+    testSeasonsSpawns();
     printf("core tests: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

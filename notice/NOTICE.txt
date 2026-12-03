@@ -104,3 +104,8 @@ v45: underground biomes (60 new cave types, 89 in all)
 - Danger rises a step with each layer; each type has its own creature mix for cave spawning.
 - Every type appears in the 128 km square around spawn (cave census: bryce-docs/cave-census.txt). Cave shapes are unchanged; only what lines them is new.
 Playtest: dig down past 700 and 1,400; press G in caves to see their types.
+
+v45b: seasons and spawn rules (generator side)
+- Gen::seasonAt gives each place's season through the year: temperature swing (big inland, small on coasts and in the tropics, which get wet and dry seasons instead), snow lying, still water frozen, deciduous leaves (green, turning, bare, budding), plant growth and daylight. Year length, start (spring) and strength are knobs.
+- Gen::spawnRules lists what may spawn at a spot and how many: 20 surface kinds (chicken, rabbit, deer, boar, wolf, fox, rat, bear, beaver, herds, goats, eagle, snow leopard, crocodile, crab, fish, camel, lizard, frog, bat) by habitat, biome, time of day and season (bears sleep through winter, herds follow the pasture, frogs in spring and summer), and 8 cave kinds by cave type and depth. No predators within 250 blocks of the start.
+- The game doesn't use these yet: it still needs a day counter, the snow and leaf changes, and the creatures themselves.

@@ -7051,3 +7051,182 @@ Gen::Landmark Gen::landmark(float x, float z) const {
     else std::snprintf(lm.name, sizeof lm.name, "%s %s", nm, KIND[lm.kind]);
     return lm;
 }
+
+// ---------------- seasons ----------------
+// The year turns the climate: each place's temperature swings around its yearly mean, most in continental
+// interiors, little on coasts and in the tropics (which get a wet and a dry season instead). The season lags the
+// sun a little (midsummer heat comes after the longest day). Snow lies and still water freezes where it is cold
+// enough; deciduous trees turn, drop and bud by the local temperature, not the calendar.
+float Gen::yearAt(double worldSeconds, float dayLen) const {
+    double days = worldSeconds / std::max(1.0f, dayLen);
+    double y = k.year_start + days / std::max(1.0f, k.year_days);
+    return (float)(y - std::floor(y));
+}
+const char* Gen::seasonName(int s) {
+    static const char* N[4] = {"winter", "spring", "summer", "autumn"};
+    return N[s & 3];
+}
+Gen::Season Gen::seasonAt(float x, float z, float h, float yt) const {
+    Season o{};
+    float T, M, sea = 0.5f;
+    climateAt(*this, x, z, std::max(h, (float)SEA), T, M);
+    wetAt(*this, x, z, &sea);
+    const float TWO_PI = 6.2831853f;
+    float inland = 1 - smoothstepf(0.05f, 0.55f, sea);
+    float tropic = smoothstepf(0.62f, 0.8f, T + std::max(0.0f, h - 80) / k.temp_lapse);
+    o.tempBase = T;
+    o.swing = k.season_amp * (0.08f + 0.14f * inland) * (1 - 0.85f * tropic);
+    float c = -std::cos(TWO_PI * (yt - 0.04f));  // -1 midwinter .. +1 midsummer (lagged)
+    bool rising = std::sin(TWO_PI * (yt - 0.04f)) > 0;
+    o.temp = T + o.swing * c;
+    o.season = (int)std::floor(std::fmod(yt + 0.125f, 1.0f) * 4) & 3;
+    o.snow = h > SEA && o.temp < 0.15f;
+    o.frozen = o.temp < 0.12f;
+    // the tropics: a wet season and a dry one (wetter lands keep more rain through the dry season)
+    float wd = std::sin(TWO_PI * (yt - 0.1f));
+    o.rain = clampf(1 + 0.7f * tropic * wd * (1 - 0.6f * smoothstepf(0.7f, 1.0f, M)) + 0.15f * (1 - tropic) * wd, 0.1f, 2);
+    o.growth = smoothstepf(0.15f, 0.4f, o.temp) * lerpf(1.0f, smoothstepf(0.15f, 0.55f, M * o.rain), tropic);
+    o.daylight = 0.5f + 0.18f * c * (1 - tropic);
+    if (T >= 0.66f) o.leaf = tropic > 0.5f && o.rain < 0.5f && M < 0.45f ? LEAF_TURNING : LEAF_GREEN;  // (dry-season browning)
+    else if (o.temp < 0.3f) o.leaf = rising && o.temp > 0.26f ? LEAF_BUDDING : LEAF_BARE;
+    else if (!rising && o.temp < 0.45f) o.leaf = LEAF_TURNING;
+    else if (rising && o.temp < 0.36f) o.leaf = LEAF_BUDDING;
+    else o.leaf = LEAF_GREEN;
+    return o;
+}
+uint8_t Gen::seasonalLeaf(uint8_t leaf, int st, uint32_t h) {
+    // the summer green of each kind (maple and larch are generated in their autumn colours)
+    uint8_t green = leaf == B_AUTUMN_LEAVES ? B_LEAVES : leaf == B_GOLD_LEAVES ? B_NEEDLES : leaf;
+    bool decid = leaf == B_LEAVES || leaf == B_BIRCH_LEAVES || leaf == B_AUTUMN_LEAVES || leaf == B_GOLD_LEAVES || leaf == B_WILLOW_LEAVES;
+    if (!decid) return leaf;  // (needles, jungle, palm, acacia, mushroom caps)
+    switch (st) {
+        case LEAF_TURNING:
+            if (leaf == B_AUTUMN_LEAVES || leaf == B_GOLD_LEAVES) return leaf;
+            if (leaf == B_LEAVES) return (h & 3) == 0 ? B_GOLD_LEAVES : B_AUTUMN_LEAVES;
+            return B_GOLD_LEAVES;  // (birch, willow)
+        case LEAF_BARE: return 0;
+        case LEAF_BUDDING: return h % 3 == 0 ? 0 : green;
+        default: return green;
+    }
+}
+
+// ---------------- surface mob spawning rules ----------------
+const Gen::MobDef& Gen::mobDef(int m) {
+    // name, budget (0 ambient, 1 resident, 2 predator), active (1 day, 2 night, 4 dawn/dusk), aquatic, hostile,
+    // group lo..hi, seasons (bit per season: 1 winter, 2 spring, 4 summer, 8 autumn)
+    static const MobDef D[MOB_N] = {
+        {"chicken", 1, 1 | 4, false, false, 3, 6, 15},
+        {"rabbit", 0, 4 | 2, false, false, 1, 4, 15},
+        {"deer", 1, 4 | 1, false, false, 2, 5, 15},
+        {"boar", 1, 4 | 2, false, false, 2, 6, 15},
+        {"wolf", 2, 2 | 4, false, true, 3, 6, 15},
+        {"fox", 1, 2 | 4, false, false, 1, 2, 15},
+        {"rat", 0, 2 | 4, false, false, 2, 5, 15},
+        {"bear", 2, 1 | 4, false, true, 1, 2, 2 | 4 | 8},
+        {"beaver", 1, 4 | 2, true, false, 2, 4, 15},
+        {"herd", 1, 1 | 4, false, false, 8, 20, 15},
+        {"mountain goat", 1, 1 | 4, false, false, 2, 6, 15},
+        {"eagle", 1, 1, false, false, 1, 1, 15},
+        {"snow leopard", 2, 2 | 4, false, true, 1, 1, 15},
+        {"crocodile", 2, 7, true, true, 1, 3, 15},
+        {"crab", 0, 2 | 4, false, false, 2, 6, 15},
+        {"fish", 0, 7, true, false, 3, 8, 15},
+        {"camel", 1, 1 | 4, false, false, 2, 6, 15},
+        {"lizard", 0, 1, false, false, 1, 2, 2 | 4 | 8},
+        {"frog", 0, 2 | 4, false, false, 2, 6, 2 | 4},
+        {"bat", 0, 2 | 4, false, false, 3, 10, 15},
+        {"centipede", 2, 7, false, true, 1, 1, 15},
+        {"cave salamander", 0, 7, true, false, 1, 3, 15},
+        {"cave spider", 2, 7, false, true, 2, 5, 15},
+        {"fungal crawler", 1, 7, false, true, 1, 3, 15},
+        {"ice beetle", 1, 7, false, true, 2, 4, 15},
+        {"magma slug", 1, 7, false, true, 1, 3, 15},
+        {"crystal mite", 0, 7, false, true, 3, 8, 15},
+        {"cave stalker", 2, 7, false, true, 1, 1, 15},
+    };
+    return D[m >= 0 && m < MOB_N ? m : 0];
+}
+int Gen::spawnRules(int x, int y, int z, float yt, float tod, SpawnOption* out, int cap) const {
+    float w[MOB_N] = {};
+    int h = surface(x, z);
+    uint32_t hs = ghash3(x, y, z, seed + 3901);
+    if (y < h - 6) {  // underground: the cave habitat
+        CaveHab ch = caveHabitat(x, y, z);
+        if (ch.spawn <= 0) return 0;
+        bool nest = ch.theme == CT_NEST || ch.theme == CT_INFESTED_DEPTHS;
+        w[MOB_BAT] = ch.fit[CMOB_FLYER] * smoothstepf(900, 300, ch.depth);
+        w[MOB_SALAMANDER] = ch.fit[CMOB_AQUATIC];
+        w[MOB_FISH] = ch.fit[CMOB_AQUATIC] * 0.5f;
+        w[MOB_FUNGAL_CRAWLER] = ch.fit[CMOB_FUNGAL];
+        w[MOB_ICE_BEETLE] = ch.fit[CMOB_COLD];
+        w[MOB_MAGMA_SLUG] = ch.fit[CMOB_HEAT];
+        w[MOB_CRYSTAL_MITE] = ch.fit[CMOB_CRYSTAL];
+        w[MOB_CAVE_STALKER] = ch.fit[CMOB_BEAST] * (0.3f + 0.7f * ch.danger);
+        w[MOB_CENTIPEDE] = ch.fit[CMOB_BEAST] * smoothstepf(200, 900, ch.depth) * 0.7f;
+        w[MOB_CAVE_SPIDER] = (nest ? 1.0f : 0.15f) * ch.fit[CMOB_BEAST];
+        for (float& v : w) v *= std::min(1.0f, ch.spawn);
+    } else {
+        Season se = seasonAt((float)x, (float)z, (float)h, yt);
+        float hab[WILD_N], rich = 0;
+        habitat((float)x, (float)z, hab, &rich);
+        int bb = biomeBase(biome((float)x, (float)z, (float)h));
+        float T = se.temp, sea = 0;
+        wetAt(*this, (float)x, (float)z, &sea);
+        bool water = waterTop(x, z, h) >= h + 1, shore = !water && h <= SEA + 3 && sea > 0.4f;
+        River rv = river((float)x, (float)z);
+        bool river = rv.d < rv.hw + 1;
+        if (water) {
+            w[MOB_FISH] = se.frozen ? 0.2f : 1.0f;
+            w[MOB_BEAVER] = river && T > 0.15f && T < 0.5f && h > SEA ? 0.4f : 0;
+            w[MOB_CROCODILE] = (river || hab[WILD_WET] > 0.5f) && T > 0.66f ? 0.5f : 0;
+            w[MOB_FROG] = hab[WILD_WET] * smoothstepf(0.3f, 0.45f, T) * 0.4f;
+        } else {
+            float graze = hab[WILD_GRAZE], forest = hab[WILD_FOREST], wet = hab[WILD_WET], mtn = hab[WILD_MOUNTAIN];
+            float edge = std::min(graze, forest) * 2 + 0.3f * rich;
+            float snowCut = se.snow ? 0.5f : 1.0f;  // (grazers thin out under snow)
+            auto band = [&](float lo, float hi) { return smoothstepf(lo - 0.05f, lo + 0.05f, T) * smoothstepf(hi + 0.05f, hi - 0.05f, T); };
+            w[MOB_CHICKEN] = (0.6f * graze + 0.8f * edge) * band(0.3f, 0.75f) * 0.7f;
+            w[MOB_RABBIT] = (graze + 0.5f * edge + 0.3f * hab[WILD_DESERT]) * band(0.1f, 0.8f) * snowCut;
+            w[MOB_DEER] = (forest * 0.8f + edge) * band(0.12f, 0.68f) * snowCut;
+            w[MOB_BOAR] = forest * band(0.3f, 0.85f);
+            w[MOB_WOLF] = (0.6f * forest + 0.4f * graze + 0.6f * hab[WILD_COLD]) * band(-0.2f, 0.6f) * 0.5f;
+            w[MOB_FOX] = (edge + 0.3f * hab[WILD_COLD]) * band(0.0f, 0.7f) * 0.5f;
+            w[MOB_RAT] = (0.3f + 0.5f * wet) * band(0.2f, 0.95f) * 0.4f;
+            w[MOB_BEAR] = forest * band(0.1f, 0.55f) * 0.35f;
+            // herds move with the year: summer pasture in the cold lands, winter or wet-season pasture in the warm
+            float herdSeason = T < 0.4f ? smoothstepf(0.0f, 0.5f, se.growth) : se.tempBase > 0.62f ? smoothstepf(0.6f, 1.2f, se.rain) : 1.0f;
+            w[MOB_HERD] = graze * (bb == BI_SAVANNA || bb == BI_MEADOW || bb == BI_TUNDRA ? 1.0f : 0.4f) * herdSeason * 0.6f;
+            w[MOB_GOAT] = mtn * band(0.0f, 0.6f);
+            w[MOB_EAGLE] = mtn * 0.3f;
+            w[MOB_SNOW_LEOPARD] = mtn * hab[WILD_COLD] * 0.5f + mtn * smoothstepf(0.3f, 0.1f, T) * 0.2f;
+            w[MOB_CAMEL] = hab[WILD_DESERT] * 0.5f;
+            w[MOB_LIZARD] = (hab[WILD_DESERT] + 0.5f * hab[WILD_TROPIC]) * smoothstepf(0.45f, 0.6f, T);
+            w[MOB_FROG] = wet * smoothstepf(0.3f, 0.45f, T) * (river ? 1.0f : 0.6f);
+            w[MOB_CRAB] = shore ? smoothstepf(0.3f, 0.55f, T) : 0;
+            if (hab[WILD_TROPIC] > 0.3f) { w[MOB_BOAR] += 0.4f * hab[WILD_TROPIC]; w[MOB_HERD] += 0.5f * hab[WILD_TROPIC] * herdSeason; }
+        }
+        // the time of day and the year: kinds out of their hours are seldom met; out of season, not at all
+        int now = tod > 0.27f && tod < 0.73f ? 1 : (tod < 0.21f || tod > 0.79f) ? 2 : 4;
+        for (int m = 0; m < MOB_N; m++) {
+            const MobDef& d = mobDef(m);
+            if (!(d.active & now)) w[m] *= 0.15f;
+            if (!(d.seasons & (1 << se.season))) w[m] = 0;
+        }
+        // the start is safe: no predators within 250 blocks of the spawn point
+        v3 sp = spawnPoint();
+        float ds = std::hypot(x - sp.x, z - sp.z);
+        if (ds < 250) for (int m = 0; m < MOB_N; m++) if (mobDef(m).budget == 2) w[m] = 0;
+    }
+    // the best few, each with its group size
+    int n = 0;
+    while (n < cap) {
+        int best = -1;
+        for (int m = 0; m < MOB_N; m++) if (w[m] > 0.03f && (best < 0 || w[m] > w[best])) best = m;
+        if (best < 0) break;
+        const MobDef& d = mobDef(best);
+        int g = d.groupLo + (int)((hs >> (n * 3)) % (uint32_t)(d.groupHi - d.groupLo + 1));
+        out[n++] = {(uint8_t)best, std::min(1.0f, w[best]), (uint8_t)g};
+        w[best] = 0;
+    }
+    return n;
+}
