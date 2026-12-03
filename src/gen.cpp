@@ -5755,6 +5755,14 @@ void Gen::column(Chunk& c) const {
                         if (nr < 0.05f && foodWeb((float)t.x, (float)t.z).pollinators > 0.35f) put(px, py - 1, pz, B_HANGING_HIVE, true);
                         else if (nr > 0.9f) put(px, py + 1, pz, B_BIRD_NEST, true);
                     }
+                    // beard lichen and Spanish moss: strands hanging under the branch tufts of damp-country conifers and swamp trees
+                    if ((t.sp == SP_SPRUCE || t.sp == SP_FIR || t.sp == SP_CYPRESS || t.sp == SP_REDWOOD || t.sp == SP_OAK || t.sp == SP_WILLOW) &&
+                        rnd(t.x + b, t.z, seed + 143) < 0.8f && wetAt(*this, (float)t.x, (float)t.z) > (t.sp == SP_OAK ? 0.75f : 0.55f))
+                        for (int q = 0; q < 3; q++) {
+                            int hx = px + (int)(rnd(t.x + q, t.z + b, seed + 144) * 5) - 2, hz = pz + (int)(rnd(t.x - q, t.z + b, seed + 145) * 5) - 2;
+                            int L = 1 + (int)(rnd(hx, hz, seed + 146) * 3);
+                            for (int k = 0; k < L; k++) put(hx, py - 1 - k, hz, B_HANGING_MOSS, false);
+                        }
                 }
             }
             for (int y = base; y < top; y++) put(y >= leanY ? t.x + lx : t.x, y, y >= leanY ? t.z + lz : t.z, log, true);

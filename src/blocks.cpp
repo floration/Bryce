@@ -426,6 +426,11 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Mossy log", SH_CUBE, TX_MOSSY_LOG, TX_MOSSY_LOG, TX_MOSSY_LOG, 2.0f, TOOL_AXE, TOOL_NONE, IT_LOG, 1, true},
     {"Hollow log", SH_CUBE, TX_HOLLOW_LOG, TX_HOLLOW_LOG, TX_HOLLOW_LOG, 2.0f, TOOL_AXE, TOOL_NONE, IT_LOG, 1, true},
     {"Burrow mouth", SH_FLAT, TX_BURROW, TX_BURROW, TX_BURROW, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Charred log", SH_CUBE, TX_CHARRED_LOG, TX_CHARRED_LOG, TX_CHARRED_LOG, 2.0f, TOOL_AXE, TOOL_NONE, IT_LOG, 1, true},
+    {"Watermelon snow", SH_CUBE, TX_WATERMELON_SNOW, TX_WATERMELON_SNOW, TX_WATERMELON_SNOW, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Hanging moss", SH_CROSS, TX_HANGING_MOSS, TX_HANGING_MOSS, TX_HANGING_MOSS, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Sundews", SH_CROSS, TX_SUNDEW, TX_SUNDEW, TX_SUNDEW, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Pitcher plants", SH_CROSS, TX_PITCHER_PLANT, TX_PITCHER_PLANT, TX_PITCHER_PLANT, 0.3f, TOOL_NONE, TOOL_NONE, -1, 1, true},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",

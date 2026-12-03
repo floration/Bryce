@@ -1064,8 +1064,36 @@ def build_blocks():
                 if d < 5: p[x, y] = C(cols[1] if d < 3.5 else cols[0])
                 elif d < 7.5 and r.random() < 0.5: p[x, y] = C(cols[2])
         return img
+    def strands(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(9):
+            x = r.randrange(1, 15); L = r.randrange(6, 16)
+            for y in range(L): p[x, y] = C(cols[(y + k) % 3])
+            if r.random() < 0.6 and x < 15: p[x + 1, r.randrange(0, L)] = C(cols[1])
+        return img
+    def rosette(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(7):
+            a = k * 0.9 + r.random() * 0.3
+            for d in range(1, 7):
+                x = int(7.5 + math.cos(a) * d * 0.9); y = int(14 - abs(math.sin(a)) * d * 0.7 - d * 0.5)
+                if 0 <= x < 16 and 0 <= y < 16: p[x, y] = C(cols[2] if d < 3 else cols[0])
+            x = int(7.5 + math.cos(a) * 6.3); y = int(14 - abs(math.sin(a)) * 4.4 - 3.1)
+            if 0 <= x < 16 and 0 <= y < 16: p[x, y] = C(cols[1])
+        return img
+    def pitcher(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k, x0 in enumerate((3, 7, 11)):
+            top = 4 + r.randrange(0, 4)
+            for y in range(top, 16):
+                w = 1 if y > 12 else 2 if y > top + 2 else 1
+                for x in range(x0 - w + 1, x0 + w + 1):
+                    if 0 <= x < 16: p[x, y] = C(cols[0] if (x + y) % 3 else cols[2])
+            for x in range(x0 - 1, x0 + 3):
+                if 0 <= x < 16: p[x, top] = C(cols[1])
+        return img
     for i, (n, _nm, shape, kind, cols) in enumerate(PL.FEATURE):
-        t[n] = {'comb': comb, 'paper': paper, 'mossyHole': mossyHole, 'speckle': speckle, 'nest': nest, 'woven': woven, 'mossyLog': mossyLog, 'hollowLog': hollowLog, 'hole': hole}[kind](cols, 600 + i)
+        t[n] = {'strands': strands, 'rosette': rosette, 'pitcher': pitcher, 'comb': comb, 'paper': paper, 'mossyHole': mossyHole, 'speckle': speckle, 'nest': nest, 'woven': woven, 'mossyLog': mossyLog, 'hollowLog': hollowLog, 'hole': hole}[kind](cols, 600 + i)
     return t
 
 # Order must match enum Tex in src/blocks.h.

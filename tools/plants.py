@@ -239,6 +239,11 @@ FEATURE = [
     ('MOSSY_LOG', 'Mossy log', 'CUBE', 'mossyLog', [(70, 56, 40), (92, 74, 54), (70, 120, 40), (90, 140, 50)]),
     ('HOLLOW_LOG', 'Hollow log', 'CUBE', 'hollowLog', [(80, 62, 44), (104, 82, 60), (128, 100, 74), (30, 22, 16)]),
     ('BURROW', 'Burrow mouth', 'FLAT', 'hole', [(40, 30, 22), (24, 18, 14), (90, 70, 50)]),
+    ('CHARRED_LOG', 'Charred log', 'CUBE', 'speckle', [(24, 22, 20), (36, 32, 30), (50, 46, 42), (14, 12, 12)]),
+    ('WATERMELON_SNOW', 'Watermelon snow', 'CUBE', 'speckle', [(236, 206, 210), (240, 176, 186), (250, 226, 230), (214, 130, 150)]),
+    ('HANGING_MOSS', 'Hanging moss', 'CROSS', 'strands', [(120, 140, 90), (150, 166, 110), (96, 114, 72)]),
+    ('SUNDEW', 'Sundews', 'CROSS', 'rosette', [(176, 44, 44), (214, 90, 70), (90, 130, 50)]),
+    ('PITCHER_PLANT', 'Pitcher plants', 'CROSS', 'pitcher', [(110, 146, 56), (168, 56, 56), (136, 166, 76)]),
 ]
 
 def tex_names():
