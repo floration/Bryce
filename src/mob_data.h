@@ -2347,6 +2347,13 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_WARM_FOREST, 203, 0.60f},  // koala
     {BI_FERN_GULLY, 203, 0.60f},  // koala
     {BI_SUBTROPICAL_EVERGREEN, 203, 0.60f},  // koala
+    {BI_ESTUARY_FLATS, 221, 0.60f},  // pelican
+    {BI_SALT_MARSH, 221, 0.60f},  // pelican
+    {BI_MANGROVE, 221, 0.60f},  // pelican
+    {BI_TROPICAL_COAST, 221, 0.60f},  // pelican
+    {BI_MANGROVE_DELTA, 221, 0.60f},  // pelican
+    {BI_LAGOON_COAST, 221, 0.60f},  // pelican
+    {BI_TROPICAL_LAGOON, 221, 0.60f},  // pelican
     {BI_FERN_GULLY, 204, 0.30f},  // platypus
     {BI_WARM_FOREST, 204, 0.30f},  // platypus
     {BI_RIPARIAN_WOODLAND, 204, 0.30f},  // platypus

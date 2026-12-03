@@ -4304,7 +4304,7 @@ static int treeSpeciesFor(int bi, float u) {
         case BI_PERMAFROST_FOREST: return pick({{SP_LARCH, 2}, {SP_SPRUCE, 1}});
         case BI_BURNED_TAIGA: return pick({{SP_PINE, 2}, {SP_SPRUCE, 1}, {SP_ASPEN, 0.5f}});
         case BI_COLD_MOUNTAIN_FOREST: return pick({{SP_FIR, 2}, {SP_SPRUCE, 2}, {SP_LARCH, 1}});
-        case BI_KRUMMHOLZ: case BI_SUBALPINE_MEADOW: return pick({{SP_FIR, 1}, {SP_LARCH, 1}, {SP_BRISTLECONE, 0.4f}});
+        case BI_KRUMMHOLZ: case BI_SUBALPINE_MEADOW: return pick({{SP_FIR, 1}, {SP_LARCH, 1}, {SP_BRISTLECONE, 1}});
         case BI_ESKER_FOREST: return pick({{SP_PINE, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}});
         case BI_BOREAL_LAKES: case BI_MUSKEG: case BI_BOREAL_KARST: return pick({{SP_SPRUCE, 2}, {SP_BIRCH, 1}, {SP_LARCH, 1}});
         case BI_BOREAL_FLOODPLAIN: return pick({{SP_ALDER, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}});
@@ -4337,7 +4337,7 @@ static int treeSpeciesFor(int bi, float u) {
         case BI_OLIVE_HILLS: return SP_OLIVE;
         case BI_CORK_OAK: return SP_CORK;
         case BI_CHAPARRAL: return pick({{SP_JUNIPER, 1}, {SP_OAK, 1}});
-        case BI_JUNIPER_WOODLAND: return pick({{SP_JUNIPER, 4}, {SP_BRISTLECONE, 1}});
+        case BI_JUNIPER_WOODLAND: return pick({{SP_JUNIPER, 3}, {SP_BRISTLECONE, 2}});
         case BI_SCREE_ALPINE: case BI_COLD_DESERT: return SP_BRISTLECONE;
         case BI_WILD_ORCHARD: return pick({{SP_APPLE, 3}, {SP_CHERRY, 2}, {SP_OAK, 0.5f}, {SP_WALNUT, 1}, {SP_CHESTNUT, 1}});
         case BI_TERRACED_HILLS: return pick({{SP_CHERRY, 1}, {SP_CEDAR, 1}, {SP_GINKGO, 0.6f}});
@@ -4415,8 +4415,10 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     }
     t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : leaf == B_ACACIA_LEAVES ? 4 : leaf == B_JUNGLE_LEAVES ? 5 : leaf == B_WILLOW_LEAVES ? 6 : leaf == B_PALM_LEAVES ? 7 : leaf == B_AUTUMN_LEAVES ? 0 : 2;  // (maple: an oak's shape; larch: a pine's)  oak, birch, pine, (3 mushroom), acacia, jungle, willow, palm
     t.log = t.kind == 0 || t.kind == 6 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : t.kind == 4 ? B_ACACIA_LOG : t.kind == 5 ? B_JUNGLE_LOG : t.kind == 7 ? B_PALM_LOG : B_PINE_LOG;
-    if (leaf == B_PALM_LEAVES && rnd(t.x, t.z, g.seed + 92) < 0.5f) { leaf = B_COCONUT_FRONDS; t.sp = SP_COCONUT; }
-    if (leaf != B_MUSH_CAP_RED && leaf != B_PALM_LEAVES && leaf != B_COCONUT_FRONDS) {  // each biome's own species (the tree roster)
+    if (leaf == B_PALM_LEAVES && (tbi == BI_OASIS || tbi == BI_WADI) && rnd(t.x, t.z, g.seed + 93) < 0.75f) {  // (desert palms are date palms)
+        leaf = B_DATE_PALM_FRONDS; t.log = B_DATE_PALM_LOG; t.sp = SP_DATE_PALM;
+    } else if (leaf == B_PALM_LEAVES && rnd(t.x, t.z, g.seed + 92) < 0.5f) { leaf = B_COCONUT_FRONDS; t.sp = SP_COCONUT; }
+    if (leaf != B_MUSH_CAP_RED && leaf != B_PALM_LEAVES && leaf != B_COCONUT_FRONDS && leaf != B_DATE_PALM_FRONDS) {  // each biome's own species (the tree roster)
         int sp = treeSpeciesFor(tbi, rnd(t.x, t.z, g.seed + 91));
         if (sp >= 0) { const TreeSpecies& d = TREE_SPECIES[sp]; leaf = d.leaf; t.log = d.log; t.kind = d.kind; t.sp = sp; }
     }
@@ -5417,7 +5419,7 @@ static void buildRare(const Gen& g, const RareSite& s, Put&& put0, Ground&& grou
         BlockId log = B_LOG;
         int sp = treeSpeciesFor(bi, R(9));
         if (sp >= 0) { log = TREE_SPECIES[sp].log; leaf = TREE_SPECIES[sp].leaf; }
-        if (leaf == B_PALM_LEAVES || leaf == B_COCONUT_FRONDS || leaf == B_MUSH_CAP_RED) { leaf = B_LEAVES; log = B_LOG; }
+        if (leaf == B_PALM_LEAVES || leaf == B_COCONUT_FRONDS || leaf == B_DATE_PALM_FRONDS || leaf == B_MUSH_CAP_RED) { leaf = B_LEAVES; log = B_LOG; }
         float Rt = 2.6f + R(2) * 1.2f; int Ht = std::min(46 + (int)(R(3) * 24), YMAX - g0 - 12);
         for (int y = -3; y <= Ht; y++) {
             float r = Rt * (1 - 0.4f * y / Ht);

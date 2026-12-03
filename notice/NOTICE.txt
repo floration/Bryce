@@ -453,3 +453,9 @@ v74: clearer creature models
 - Koala's nose is broader and darker. The African wild dog has bigger round ears. The donkey has longer ears and a pale muzzle.
 - Lizards (iguana, monitor, gila monster, chameleon, gecko and the rest) now stand clear of the ground on longer, darker legs, so they no longer read as snakes.
 Playtest: compare a hippo, a water buffalo and an iguana with how they looked before.
+
+v75: pelicans and date palms actually appear
+- Pelicans now live on estuary flats, salt marshes, mangroves, tropical coasts and lagoons. Before this they never spawned anywhere.
+- Oases and wadis now grow date palms. The general palm rule had been overriding them, so they never showed up.
+- Bristlecone pines are more common in juniper woodland and krummholz.
+Playtest: visit an oasis to see the date palms, and a tropical lagoon or estuary to see the pelicans.
