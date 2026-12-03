@@ -25,7 +25,7 @@ enum Tex : uint8_t {
     TX_SCHIST, TX_GNEISS, TX_MARBLE, TX_GABBRO,
     // (block tiles past the first 128 go after the item icons, from tile 160)
     TX_LAVA2 = 160, TX_LAVA3, TX_LAVA4,
-    TX_MOSS, TX_MYCELIUM, TX_GLOWCAP, TX_HANGING_ROOTS, TX_CAVE_VINES, TX_GLOW_MOSS, TX_LICHEN, TX_ICICLE, TX_BLUE_ICE, TX_PERMAFROST, TX_FROST_CRYSTAL, TX_PUFFBALL, TX_AMETHYST, TX_CALCITE, TX_CRYSTAL_SHARD, TX_DRIPSTONE, TX_STALACTITE, TX_FOSSIL, TX_SULFUR_CRYSTAL, TX_ACID, TX_WEB, TX_RESIN, TX_EGGS, TX_BONES, TX_BLIGHT, TX_FERN, TX_FLOWERS_Y, TX_FLOWERS_R, TX_FLOWERS_B, TX_HEATHER, TX_BERRY_BUSH, TX_SHRUB, TX_DEAD_BUSH, TX_CACTUS, TX_SUCCULENT, TX_LILY_PAD, TX_SEAGRASS_BED, TX_CORAL_RED, TX_CORAL_YELLOW, 
+    TX_MOSS, TX_MYCELIUM, TX_GLOWCAP, TX_HANGING_ROOTS, TX_CAVE_VINES, TX_GLOW_MOSS, TX_LICHEN, TX_ICICLE, TX_BLUE_ICE, TX_PERMAFROST, TX_FROST_CRYSTAL, TX_PUFFBALL, TX_AMETHYST, TX_CALCITE, TX_CRYSTAL_SHARD, TX_DRIPSTONE, TX_STALACTITE, TX_FOSSIL, TX_SULFUR_CRYSTAL, TX_ACID, TX_WEB, TX_RESIN, TX_EGGS, TX_BONES, TX_BLIGHT, TX_FERN, TX_FLOWERS_Y, TX_FLOWERS_R, TX_FLOWERS_B, TX_HEATHER, TX_BERRY_BUSH, TX_SHRUB, TX_DEAD_BUSH, TX_CACTUS, TX_SUCCULENT, TX_LILY_PAD, TX_SEAGRASS_BED, TX_CORAL_RED, TX_CORAL_YELLOW, TX_ACACIA_SIDE, TX_ACACIA_LEAVES, TX_JUNGLE_SIDE, TX_JUNGLE_LEAVES, TX_WILLOW_LEAVES, TX_PALM_SIDE, TX_PALM_LEAVES, 
     TX_COUNT
 };
 
@@ -70,6 +70,8 @@ enum Block : uint8_t {
     B_WEB, B_RESIN, B_EGGS, B_BONES, B_BLIGHT, 
     // plant communities (ground cover by climate, soil and biome edges) and water life
     B_FERN, B_FLOWERS_Y, B_FLOWERS_R, B_FLOWERS_B, B_HEATHER, B_BERRY_BUSH, B_SHRUB, B_DEAD_BUSH, B_CACTUS, B_SUCCULENT, B_LILY_PAD, B_SEAGRASS_BED, B_CORAL_RED, B_CORAL_YELLOW, 
+    // more trees: acacia (savanna), jungle (rainforest), willow (wetland), palm (warm coasts)
+    B_ACACIA_LOG, B_ACACIA_LEAVES, B_JUNGLE_LOG, B_JUNGLE_LEAVES, B_WILLOW_LEAVES, B_PALM_LOG, B_PALM_LEAVES, 
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -90,10 +92,10 @@ inline bool solidBlock(uint8_t b) { return b < B_COUNT && b != B_PILE && (BLOCKS
 // Anything the cursor can aim at: solid blocks, the belongings pile and ground cover.
 inline bool targetable(uint8_t b) { return b != B_AIR && b != B_WATER && b < B_COUNT && BLOCKS[b].shape != SH_NONE; }
 inline bool isGas(uint8_t b) { return b >= B_METHANE && b <= B_SOUR_GAS; }
-inline bool isLeavesId(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES || b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES; }
+inline bool isLeavesId(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES || b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES || b == B_ACACIA_LEAVES || b == B_JUNGLE_LEAVES || b == B_WILLOW_LEAVES || b == B_PALM_LEAVES; }
 inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
 inline bool isLeaves(uint8_t b) { return isLeavesId(b); }
-inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG; }
+inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG || b == B_ACACIA_LOG || b == B_JUNGLE_LOG || b == B_PALM_LOG; }
 inline bool isLava(uint8_t b) { return b == B_LAVA || (b >= B_LAVA2 && b <= B_LAVA4); }
 // 1 (B_LAVA, the top 900 blocks) .. 4 (the deepest); 0 if not lava
 inline int lavaKind(uint8_t b) { return b == B_LAVA ? 1 : b >= B_LAVA2 && b <= B_LAVA4 ? 2 + (b - B_LAVA2) : 0; }

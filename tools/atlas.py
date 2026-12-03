@@ -543,6 +543,13 @@ def build_blocks():
     t['SEAGRASS_BED'] = flecks(rc(load('sand'), [(120, 140, 80), (110, 130, 70), (130, 150, 90), (100, 124, 64), (140, 156, 100)]), [(50, 130, 60), (40, 110, 50), (70, 150, 70)], 212, 26)
     t['CORAL_RED'] = flecks(rc(load('gravel'), [(170, 50, 70), (190, 64, 84), (210, 84, 96), (230, 110, 120), (150, 40, 60)]), [(250, 160, 170), (110, 30, 40)], 213, 22)
     t['CORAL_YELLOW'] = flecks(rc(load('gravel'), [(200, 160, 40), (214, 176, 50), (226, 190, 70), (240, 206, 96), (180, 140, 34)]), [(250, 230, 150), (140, 100, 20)], 214, 22)
+    t['ACACIA_SIDE'] = recolor(load('log_side'), [(92, 80, 70), (120, 104, 90), (146, 126, 108)])
+    t['ACACIA_LEAVES'] = recolor(load('leaves'), [(70, 90, 30), (96, 118, 40), (120, 140, 52), (140, 156, 64), (160, 170, 80)])
+    t['JUNGLE_SIDE'] = recolor(load('log_side'), [(60, 44, 24), (84, 62, 34), (104, 80, 44)])
+    t['JUNGLE_LEAVES'] = recolor(load('leaves'), [(20, 70, 20), (30, 92, 28), (40, 112, 36), (52, 130, 44), (66, 148, 52)])
+    t['WILLOW_LEAVES'] = recolor(load('leaves'), [(90, 120, 50), (112, 142, 62), (134, 162, 76), (154, 180, 92), (172, 196, 110)])
+    t['PALM_SIDE'] = recolor(load('birch_side'), [(120, 96, 62), (150, 122, 80), (176, 148, 100), (200, 172, 124)])
+    t['PALM_LEAVES'] = recolor(load('leaves'), [(40, 110, 30), (56, 136, 40), (72, 156, 50), (92, 176, 62), (110, 190, 76)])
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -946,7 +953,7 @@ ICON_ORDER = ['STICK', 'FLINT', 'FIBER', 'CORDAGE', 'CLAY', 'REED', 'PAPER', 'PO
               'STUDY', 'POTBENCH', 'RACK', 'KILN', 'PINBOARD']
 ICON_BASE = 128  # atlas tile of the first icon (row 8)
 # Block tiles beyond the first 128 (must match the Tex enum values in src/blocks.h)
-EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187, 'FERN': 188, 'FLOWERS_Y': 189, 'FLOWERS_R': 190, 'FLOWERS_B': 191, 'HEATHER': 192, 'BERRY_BUSH': 193, 'SHRUB': 194, 'DEAD_BUSH': 195, 'CACTUS': 196, 'SUCCULENT': 197, 'LILY_PAD': 198, 'SEAGRASS_BED': 199, 'CORAL_RED': 200, 'CORAL_YELLOW': 201}
+EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187, 'FERN': 188, 'FLOWERS_Y': 189, 'FLOWERS_R': 190, 'FLOWERS_B': 191, 'HEATHER': 192, 'BERRY_BUSH': 193, 'SHRUB': 194, 'DEAD_BUSH': 195, 'CACTUS': 196, 'SUCCULENT': 197, 'LILY_PAD': 198, 'SEAGRASS_BED': 199, 'CORAL_RED': 200, 'CORAL_YELLOW': 201, 'ACACIA_SIDE': 202, 'ACACIA_LEAVES': 203, 'JUNGLE_SIDE': 204, 'JUNGLE_LEAVES': 205, 'WILLOW_LEAVES': 206, 'PALM_SIDE': 207, 'PALM_LEAVES': 208}
 
 def main():
     blocks = build_blocks()

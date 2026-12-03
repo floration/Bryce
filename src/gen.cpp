@@ -1901,6 +1901,7 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
     {   // the vegetation bands: none on bare ground or grassland, scattered, then forest, then dense old forest
         float v = vegAt(*this, x, z, h);
         mult *= smoothstepf(0.4f, 0.62f, v) * (0.7f + 0.8f * smoothstepf(0.62f, 0.85f, v));
+        if (bi == BI_SAVANNA) { mult = std::max(mult, 0.16f); dens = std::max(dens, 0.6f); }  // (savanna: lone acacias scattered over the grass)
         dens = std::max(dens, 0.85f * smoothstepf(0.74f, 0.94f, v));
     }
     static const float STAGE[6] = {1, 0, 0.02f, 0.15f, 0.7f, 1.15f};
@@ -3268,6 +3269,13 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
             p = std::max(p, 0.32f * smoothstepf(rv.hw + 30, rv.hw + 6, rv.d) * smoothstepf(0.2f, 0.35f, T2) * (1 - bareAt(g, (float)t.x, (float)t.z, (float)s)));
         }
     }
+    {   // palms along warm coasts
+        if (s >= SEA + 2 && s <= SEA + 9 && roll < 0.3f && g.landBase((float)t.x, (float)t.z) < SEA + 12) {
+            float T3, M3;
+            climateAt(g, (float)t.x, (float)t.z, (float)s, T3, M3);
+            if (T3 > 0.62f) { p = std::max(p, 0.22f); leaf = B_PALM_LEAVES; }
+        }
+    }
     t.ok = roll < p;
     if (!t.ok) return t;
     float tv = rnd(t.x, t.z, g.seed + 79);
@@ -3279,7 +3287,14 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
         float k = rnd(t.x, t.z, g.seed + 85) + (phAt(g, (float)t.x, (float)t.z, (float)s) - 0.5f) * 0.6f;
         leaf = k > 0.55f ? B_LEAVES : k > 0.25f || T > 0.55f ? B_BIRCH_LEAVES : B_NEEDLES;
     }
-    t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : 2;  // oak, birch, pine
+    // the warm and wet kinds: acacia on savanna, jungle trees in rainforest, willows in wetlands and by rivers
+    if (leaf != B_MUSH_CAP_RED && leaf != B_PALM_LEAVES) {
+        int bi = g.biome((float)t.x, (float)t.z, (float)s);
+        if (bi == BI_SAVANNA || (T > 0.62f && M < 0.4f && veg < 0.62f)) leaf = B_ACACIA_LEAVES;
+        else if (T > 0.7f && veg > 0.78f && leaf != B_BIRCH_LEAVES && rnd(t.x, t.z, g.seed + 88) < 0.75f) leaf = B_JUNGLE_LEAVES;
+        else if (T > 0.3f && (bi == BI_MARSH || wetAt(g, (float)t.x, (float)t.z) > 0.85f) && rnd(t.x, t.z, g.seed + 87) < 0.4f) leaf = B_WILLOW_LEAVES;
+    }
+    t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : leaf == B_ACACIA_LEAVES ? 4 : leaf == B_JUNGLE_LEAVES ? 5 : leaf == B_WILLOW_LEAVES ? 6 : leaf == B_PALM_LEAVES ? 7 : 2;  // oak, birch, pine, (3 mushroom), acacia, jungle, willow, palm
     t.leaf = leaf;
     // (autumn colours come with the seasons later, not from generation)
     // (now and then a giant mushroom among the trees where the fungi are richest, not only in mushroom woods)
@@ -3287,14 +3302,16 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     if (leaf == B_MUSH_CAP_RED) { t.kind = 3; t.leaf = tv < 0.55f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN; }
     // big trees: a tall spruce or a broad oak, more of them the lusher it is; in the lushest warm, wet land
     // (rainforest) giants stand over the canopy
-    t.size = (t.kind != 1 && t.kind != 3 && tv > lerpf(0.86f, 0.6f, smoothstepf(0.6f, 0.92f, veg))) ? 1 : 0;
-    if (t.size && t.kind == 0 && veg > 0.82f && T > 0.5f && tv > 0.8f) t.size = 2;
+    t.size = (t.kind != 1 && t.kind != 3 && t.kind != 4 && t.kind != 7 && tv > lerpf(0.86f, 0.6f, smoothstepf(0.6f, 0.92f, veg))) ? 1 : 0;
+    if (t.size && (t.kind == 0 || t.kind == 5) && veg > 0.82f && T > 0.5f && tv > (t.kind == 5 ? 0.65f : 0.8f)) t.size = 2;
     t.trunk = 4 + (int)((h >> 24) % 3) + (t.kind == 2 ? 2 : 0);
     if (t.size) t.trunk += t.kind == 2 ? 6 + (int)((h >> 28) % 6) : 3;
     if (t.size == 2) t.trunk = 15 + (int)((h >> 26) % 9);
     if (t.kind == 3) t.trunk = 5 + (int)((h >> 24) % 7);  // giant mushroom stem
+    if (t.kind == 7) t.trunk = 6 + (int)((h >> 24) % 5);  // palm
+    if (t.kind == 4) t.trunk = 4 + (int)((h >> 24) % 3);  // acacia
     t.base = s + 1;
-    if (g.waterTop(t.x, t.z, s) >= s - 1 || s <= SEA + 1) t.ok = false;  // not in or at the edge of water
+    if ((g.waterTop(t.x, t.z, s) >= s - 1 && t.kind != 6) || s <= SEA + 1) t.ok = false;  // not in or at the edge of water (willows may)
     if (s > 380 + (int)((h & 15) * 2)) t.ok = false;                       // treeline (ragged)
     Gen::River r = g.river((float)t.x, (float)t.z);
     if (r.d < r.hw + 3) t.ok = false;
@@ -3922,9 +3939,39 @@ void Gen::column(Chunk& c) const {
                 for (int y = base; y <= top; y++) put(t.x, y, t.z, B_MUSH_STEM, true);
                 continue;
             }
-            uint8_t log = t.kind == 0 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : B_PINE_LOG;
+            uint8_t log = t.kind == 0 || t.kind == 6 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : t.kind == 4 ? B_ACACIA_LOG : t.kind == 5 ? B_JUNGLE_LOG : t.kind == 7 ? B_PALM_LOG : B_PINE_LOG;
             uint8_t leaf = t.leaf;
             int top = base + t.trunk;
+            if (t.kind == 4 || t.kind == 7) {  // acacia: a trunk that forks and leans, a flat spread crown; palm: a curving bare trunk, a head of drooping fronds
+                static const int DIR[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                const int* d = DIR[(int)(rnd(t.x, t.z, seed + 98) * 4) & 3];
+                int bend = t.kind == 7 ? top - 2 - (int)(rnd(t.x, t.z, seed + 99) * 2) : base + t.trunk / 2;
+                for (int y = base; y < top; y++) {
+                    int o = y >= bend ? 1 + (t.kind == 7 && y >= top - 1 ? 1 : 0) : 0;
+                    put(t.x + d[0] * o, y, t.z + d[1] * o, log, true);
+                }
+                int ox = t.x + d[0] * (t.kind == 7 ? 2 : 1), oz = t.z + d[1] * (t.kind == 7 ? 2 : 1);
+                if (t.kind == 4) {
+                    for (int y = top; y <= top + 1; y++) {
+                        int r = y == top ? 3 : 2;
+                        for (int dz = -r; dz <= r; dz++)
+                            for (int dx = -r; dx <= r; dx++) {
+                                if (dx * dx + dz * dz > r * r + 1) continue;
+                                if (rnd(ox + dx * 7, y * 13 + dz, seed + 101) < 0.1f) continue;
+                                put(ox + dx, y, oz + dz, leaf, false);
+                            }
+                    }
+                    put(ox, top - 1, oz, log, true);
+                } else {
+                    put(ox, top, oz, leaf, false); put(ox, top + 1, oz, leaf, false);
+                    for (int q = 0; q < 8; q++) {  // fronds in eight directions, drooping at the tips
+                        int fx = q < 4 ? DIR[q][0] : (q & 1 ? 1 : -1), fz = q < 4 ? DIR[q][1] : (q & 2 ? 1 : -1);
+                        int L = q < 4 ? 3 : 2;
+                        for (int i = 1; i <= L; i++) put(ox + fx * i, top + (i < L ? 1 : 0), oz + fz * i, leaf, false);
+                    }
+                }
+                continue;
+            }
             if (t.size == 2) {  // a giant: a 2x2 trunk, bare to high up, a broad flat crown in uneven tiers, buttress roots
                 for (int y = top - 5; y <= top + 2; y++) {
                     int r = y >= top + 1 ? 3 : y >= top - 1 ? 5 : y >= top - 3 ? 4 : 2;
@@ -3971,6 +4018,16 @@ void Gen::column(Chunk& c) const {
                 static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                 const int* sd = SD[(int)(rnd(t.x, t.z, seed + 94) * 4) & 3];
                 put(t.x + sd[0], base + 1 + (int)(rnd(t.x, t.z, seed + 95) * 2), t.z + sd[1], B_SHELF_FUNGUS, false);
+            }
+            if (t.kind == 6) {  // willow: curtains of leaves trailing from the crown's rim
+                int r = t.size ? 3 : 2;
+                for (int dz = -r - 1; dz <= r + 1; dz++)
+                    for (int dx = -r - 1; dx <= r + 1; dx++) {
+                        int q = dx * dx + dz * dz;
+                        if (q < r * r || q > (r + 1) * (r + 1) + 1 || rnd(t.x + dx * 5, t.z + dz * 3, seed + 102) < 0.35f) continue;
+                        int L = 2 + (int)(rnd(t.x + dx, t.z + dz, seed + 103) * 4);
+                        for (int i = 0; i < L; i++) put(t.x + dx, top - 1 - i, t.z + dz, leaf, false);
+                    }
             }
             // dead wood under the canopy
             if (rnd(t.x, t.z, seed + 91) < 0.5f) {

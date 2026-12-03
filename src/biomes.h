@@ -53,7 +53,7 @@ inline const BiomeDef BIOME_RULES[] = {
     {BI_MEADOW, "meadow", 140, 200, 90, BI_ANY_LO, 0.66f, 0.33f, BI_ANY_HI, BI_ANY_LO, BI_ANY_HI, GATE_NONE, B_GRASS, B_DIRT, -1, 0.3f, 0, 0.45f, 0, true, true},
     {BI_HEATH, "heath", 150, 120, 150, BI_ANY_LO, 0.66f, BI_ANY_LO, BI_ANY_HI, BI_ANY_LO, BI_ANY_HI, GATE_NONE, B_GRASS, B_SAND, -1, 0.5f, B_NEEDLES, 0.14f, 0, true, true},
     {BI_DESERT, "desert", 230, 210, 140, BI_ANY_LO, BI_ANY_HI, BI_ANY_LO, 0.3f, BI_ANY_LO, BI_ANY_HI, GATE_NONE, B_SAND, B_SAND, 5, 0, 0, 0.26f, 0, true, false},
-    {BI_SAVANNA, "savanna", 200, 180, 90, BI_ANY_LO, BI_ANY_HI, BI_ANY_LO, 0.48f, BI_ANY_LO, BI_ANY_HI, GATE_NONE, B_DRY_GRASS, B_DIRT, -1, 0.2f, B_LEAVES, 0.32f, 0, false, false},
+    {BI_SAVANNA, "savanna", 200, 180, 90, BI_ANY_LO, BI_ANY_HI, BI_ANY_LO, 0.48f, BI_ANY_LO, BI_ANY_HI, GATE_NONE, B_DRY_GRASS, B_DIRT, -1, 0.2f, B_ACACIA_LEAVES, 0.32f, 0, false, false},
     {BI_WARM_FOREST, "warm forest", 30, 150, 60, BI_ANY_LO, BI_ANY_HI, BI_ANY_LO, BI_ANY_HI, BI_ANY_LO, BI_ANY_HI, GATE_NONE, B_GRASS, B_DIRT, -1, 1.2f, B_LEAVES, 0.26f, 0.012f, true, false},
 };
 constexpr int BIOME_RULE_COUNT = sizeof(BIOME_RULES) / sizeof(BIOME_RULES[0]);
