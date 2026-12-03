@@ -14,6 +14,8 @@
 #include <climits>
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <vector>
 
 static uint32_t ghash(int x, int y, uint32_t s) {
     uint32_t h = s * 0x9E3779B1u ^ (uint32_t)x * 0x85EBCA77u ^ (uint32_t)y * 0xC2B2AE3Du;
@@ -3692,6 +3694,66 @@ struct DeepField {
     }
 };
 
+// Lava everywhere underground: the share of the rock that is molten grows by 5% for every 500 blocks down (30%
+// near the floor), give or take 3% from place to place (on about a chunk's scale). It comes in every form: lakes
+// and big bodies, thin sheets (sills, lying flat-ish) and dikes (steep, tilted), vertical shafts, and small
+// floating blobs; which shapes dominate drifts across the land. The field is one value per block (higher: more
+// molten); the cut is set from a table of its own spread, so the share comes out as asked.
+static float lavaVal(const Gen& g, float x, float y, float z) {
+    float mx = vnoise(x / 900.0f, z / 900.0f, g.seed + 931), my = vnoise(x / 900.0f + 5.3f, z / 900.0f, g.seed + 932);
+    float lake = vnoise3(x / 38.0f, y / 20.0f, z / 38.0f, g.seed + 933);
+    float sill = 1 - 2 * std::fabs(vnoise3((x + 0.3f * y) / 140.0f, y / 16.0f, (z - 0.2f * y) / 140.0f, g.seed + 934) - 0.5f);
+    float dike = 1 - 2 * std::fabs(vnoise3((0.8f * x + 0.6f * z) / 11.0f + y / 90.0f, y / 160.0f, (-0.6f * x + 0.8f * z) / 120.0f, g.seed + 935) - 0.5f);
+    float shaft = vnoise(x / 26.0f, z / 26.0f, g.seed + 936) * (0.75f + 0.25f * vnoise3(x / 80.0f, y / 200.0f, z / 80.0f, g.seed + 937));
+    float blob = vnoise3(x / 9.0f, y / 8.0f, z / 9.0f, g.seed + 938);
+    return std::max(std::max(lake * (0.98f + 0.1f * mx), sill * (0.74f + 0.12f * my)),
+                    std::max(std::max(dike * (0.76f + 0.12f * (1 - my)), shaft * (0.88f + 0.1f * (1 - mx))), blob * 0.93f));
+}
+struct LavaField {  // (on the 4-block grid, like the caves)
+    static constexpr int NX = CS / 4 + 1, NY = SH / 4 + 1;
+    float f[NX][NY][NX];
+    void build(const Gen& g, int x0, int y0, int z0) {
+        for (int i = 0; i < NX; i++)
+            for (int j = 0; j < NY; j++)
+                for (int k = 0; k < NX; k++) f[i][j][k] = lavaVal(g, (float)(x0 + i * 4), (float)(y0 + j * 4), (float)(z0 + k * 4));
+    }
+    float maxv() const { float m = 0; for (auto& a : f) for (auto& b : a) for (float c : b) m = std::max(m, c); return m; }
+};
+struct LavaTable {
+    float q[201];  // q[i]: the value with i/200 of the field below it (sampled as the blocks get it, interpolated)
+    LavaTable(uint32_t seed) {
+        Gen g; g.seed = seed;
+        std::vector<float> v;
+        uint32_t r = 12345;
+        auto nx = [&]() { r = r * 1664525u + 1013904223u; return (int)(r >> 8) % 200000 - 100000; };
+        LavaField lf;
+        for (int n = 0; n < 160; n++) {
+            int x0 = nx() / CS * CS, z0 = nx() / CS * CS, y0 = -(int)((uint32_t)nx() % 3000u) / SH * SH;
+            lf.build(g, x0, y0, z0);
+            for (int ly = 0; ly < SH; ly += 3)
+                for (int z = 0; z < CS; z += 3)
+                    for (int x = 0; x < CS; x += 3) v.push_back(CaveField::at(lf.f, x, ly, z));
+        }
+        std::sort(v.begin(), v.end());
+        for (int i = 0; i <= 200; i++) q[i] = v[std::min((size_t)(i * (v.size() - 1) / 200), v.size() - 1)];
+    }
+    float cut(float share) const {  // the value above which this share of the field lies
+        float t = clampf(1 - share, 0, 1) * 200;
+        int i = std::min(199, (int)t);
+        return lerpf(q[i], q[i + 1], t - i);
+    }
+};
+static const LavaTable& lavaTable(const Gen& g) {
+    static thread_local uint32_t s = 0; static thread_local std::unique_ptr<LavaTable> t;
+    if (!t || s != g.seed) { t.reset(new LavaTable(g.seed)); s = g.seed; }
+    return *t;
+}
+static float lavaShare(const Gen& g, int x, int z, int depth) {
+    if (depth < 24) return 0;
+    float s = 0.05f * depth / 500.0f + 0.03f * (2 * vnoise(x / 40.0f, z / 40.0f, g.seed + 939) - 1);
+    return clampf(s, 0, 0.6f);
+}
+
 // Underground water: caves flood up to water tables in bands 96 blocks apart (each about 9 deep, tilting
 // gently across the land), where the band is active, so cave floors hold lakes and some passages are drowned.
 static bool inWaterTable(const Gen& g, int x, int y, int z, float off) {
@@ -3717,6 +3779,15 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     static thread_local DeepField df;
     bool deep = y0 <= maxG - 120 && y1 > YFLOOR + 16;
     if (deep) { df.build(*this, x0, y0, z0, (float)(c.minGround - y1), (float)(maxG - y0)); deep = df.any; }
+    // lava: molten rock through everything under the top few dozen blocks
+    static thread_local LavaField lf;
+    bool lava = y0 <= maxG - 24 && y1 > YFLOOR;
+    const LavaTable& ltab = lavaTable(*this);
+    if (lava) {
+        lf.build(*this, x0, y0, z0);
+        float smax = 0.05f * std::max(0, maxG - y0) / 500.0f + 0.031f;  // (the most share anywhere in this section)
+        lava = lf.maxv() > ltab.cut(std::min(0.6f, smax));
+    }
     // magma pockets (and geyser pipes) reaching this section
     Magma mg[6];
     int nmg = magmaNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), mg, 6), nm = 0;
@@ -3742,7 +3813,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     // deposit bodies reaching this section
     DepBody dbs[32];
     int ndbs = depNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), y0, y1, dbs, 32);
-    if (!decoHere && !deep && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
+    if (!decoHere && !deep && !lava && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
         uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
         if (u) { out.uniform = u; return; }
     }
@@ -3792,10 +3863,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             float vv = volcAt(*this, (float)wx, (float)wz);
             int coneBase = vcNear ? h - (int)coneAt(*this, (float)wx, (float)wz) : YMAX;
             float vTilt = vcNear ? (fbm(wx / 60.0f, wz / 60.0f, seed + 661, 2) - 0.5f) * 30 : 0;
-            // (everywhere the deepest caverns floor out in lava, from a few hundred blocks over the bedrock, its level
-            // rolling across the land; under volcanic country the molten rock rises far higher)
-            int lavaY = YFLOOR + 260 + (int)(vnoise(wx / 2500.0f, wz / 2500.0f, seed + 669) * 520) / 4 * 4;
-            if (vv >= 0.3f) lavaY = std::max(lavaY, YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8);
+            int lavaY = vv < 0.3f ? YFLOOR : YFLOOR + 40 + (int)(smoothstepf(0.3f, 0.85f, vv) * 1400) / 8 * 8;  // (volcanic country: lava pools much higher)
             if (vv > 0.7f) lavaY = std::max(lavaY, h - CAVE_DEPTH + (int)((vv - 0.7f) / 0.3f * 110));
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
@@ -3840,6 +3908,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         float fade = smoothstepf(120, 220, (float)depth) * smoothstepf((float)YFLOOR + 16, (float)YFLOOR + 70, (float)y);
                         if (fade > 0 && df.open(x, ly, z, fade, (float)depth)) cave = true;
                     }
+                    if (lava && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth))) { b = B_LAVA; cave = false; }
                     if (cave) {
                         if (y < lavaY && floorWet) b = B_LAVA;
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
