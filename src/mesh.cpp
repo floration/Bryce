@@ -807,6 +807,16 @@ void drawModels() {
         int tile = b != B_AIR ? BLOCKS[b].side : -1;
         DL.opaque[MESH_CUBE].push_back(inst(M, tile >= 0 ? v3{1, 1, 1} : v3{0.75f, 0.6f, 0.4f}, 1, light, tile >= 0 ? 100.0f + tile : 0));
     }
+    // mobs: boxes in each mob's frame (+Z ahead), lit by the light where it stands
+    {
+        static std::vector<MobBox> boxes;
+        mobBoxes(boxes);
+        for (auto& b : boxes) {
+            int light = lightAt((int)std::floor(b.p.x), (int)std::floor(b.p.y + 0.5), (int)std::floor(b.p.z));
+            m4 M = translate(rel(b.p)) * rotY(b.yaw + 3.14159265f) * translate(b.off) * rotX(b.pitch) * scale(b.half);
+            DL.opaque[MESH_CUBE].push_back(inst(M, b.col, 1, light, 0));
+        }
+    }
     // the block being broken: a dark shell that thickens
     if (g_breakProg > 0 && g_breakY > -999) {
         v3 c = rel(blockCentre(g_breakX, g_breakY, g_breakZ));

@@ -209,6 +209,29 @@ void updateInteract(float dt, bool lmb, bool rmb) {
         if (isStation(b)) stationHint(x, y, z, b);
         else g_hint = BLOCKS[b].name;
     }
+    // A creature in the way (nearer than the block): hold the left button to strike it.
+    {
+        static float atkCd = 0;
+        atkCd = std::max(0.0f, atkCd - dt);
+        float tMob = REACH;
+        int mi = mobAimed(g_eye, g_fwd, REACH, &tMob);
+        if (mi >= 0) {
+            dv3 bc = hit ? blockCentre(x, y, z) : g_eye;
+            double bd = hit ? std::sqrt((bc.x - g_eye.x) * (bc.x - g_eye.x) + (bc.y - g_eye.y) * (bc.y - g_eye.y) + (bc.z - g_eye.z) * (bc.z - g_eye.z)) - 0.5 : 1e9;
+            if (tMob < bd) {
+                g_hint = mobName(mi);
+                if (lmb && atkCd <= 0 && !g_spectator) {
+                    int t = toolKind(heldItem());
+                    float dmg = t == TOOL_AXE ? 9 : t == TOOL_HAMMER ? 8 : t == TOOL_KNIFE ? 7 : t == TOOL_DIGGER ? 5 : 3;
+                    hitMob(mi, dmg, g_fwd);
+                    atkCd = 0.45f;
+                }
+                g_breakProg = 0;
+                g_breakY = -999;
+                lmb = false;
+            }
+        }
+    }
     // Breaking: hold the left button.
     if (lmb && hit) {
         if (x != g_breakX || y != g_breakY || z != g_breakZ) { g_breakX = x; g_breakY = y; g_breakZ = z; g_breakProg = 0; }
@@ -275,6 +298,7 @@ void killPlayer(const char* why) {
 void newWorld(uint32_t seed, bool fixture) {
     freeAllMeshes();
     W.reset(seed);
+    mobsClear();
     g_pot.clear();
     g_store.clear();
     g_facing.clear();

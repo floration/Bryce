@@ -16,7 +16,7 @@
 
 bool g_survey = false;
 static uint32_t s_seed = 0xFFFFFFFFu;
-static std::set<int> s_blocks, s_biomes, s_caves;
+static std::set<int> s_blocks, s_biomes, s_caves, s_mobs;
 static bool s_dirty = false;
 static float s_saveT = 0, s_lookT = 0, s_oreT = 0;
 static std::vector<std::string> s_lines;
@@ -44,13 +44,14 @@ static void save() {
     for (int b : s_blocks) fprintf(f, "block %s\n", BLOCKS[b].name);
     for (int b : s_biomes) fprintf(f, "biome %s\n", biomeDef(b).name);
     for (int c : s_caves) fprintf(f, "cave %s\n", Gen::caveThemeName(c));
+    for (int m : s_mobs) fprintf(f, "creature %s\n", mobKindName(m));
     fclose(f);
     s_dirty = false;
 }
 static void load(uint32_t seed) {
     if (s_dirty) save();
     s_seed = seed;
-    s_blocks.clear(); s_biomes.clear(); s_caves.clear();
+    s_blocks.clear(); s_biomes.clear(); s_caves.clear(); s_mobs.clear();
     FILE* f = fopen(path(seed).c_str(), "r");
     if (!f) return;
     char line[256];
@@ -62,6 +63,7 @@ static void load(uint32_t seed) {
         // (stored by name so ids can move without losing finds)
         if ((v = is("block ")) != "\x01") { for (int b = 0; b < B_COUNT; b++) if (codexNatural(b) && v == BLOCKS[b].name) s_blocks.insert(b); }
         else if ((v = is("biome ")) != "\x01") { for (int b = 0; b < BI_COUNT; b++) if (v == biomeDef(b).name) { s_biomes.insert(b); break; } }
+        else if ((v = is("creature ")) != "\x01") { for (int i = 0; i < mobKindCount(); i++) if (v == mobKindName(mobKindByIndex(i))) { s_mobs.insert(mobKindByIndex(i)); break; } }
         else if ((v = is("cave ")) != "\x01") { for (int c = 0; c < Gen::CT_N; c++) if (v == Gen::caveThemeName(c)) s_caves.insert(c); }
     }
     fclose(f);
@@ -131,6 +133,11 @@ void codexUpdate(float dt) {
         s_caves.insert(theme);
         found(std::string(Gen::caveThemeName(theme)) + " cave");
     }
+    {  // creatures seen up close
+        static std::vector<int> nearKinds;
+        mobsNear(16, nearKinds);
+        for (int k : nearKinds) if (!s_mobs.count(k)) { s_mobs.insert(k); found(mobKindName(k)); }
+    }
     if (!g_survey) return;
     s_oreT -= 0.25f;
     if (s_oreT <= 0) { s_oreT = 1.0f; scanOre(); }
@@ -186,5 +193,7 @@ void codexSections(std::vector<CodexSection>& out) {
     for (int b : biomeIds()) { bool f = s_biomes.count(b) > 0; bi.items.push_back({f ? biomeDef(b).name : "???", f}); bi.total++; bi.found += f; }
     CodexSection c{"Cave types", {}, 0, 0};
     for (int t = 0; t < Gen::CT_N; t++) { bool f = s_caves.count(t) > 0; c.items.push_back({f ? Gen::caveThemeName(t) : "???", f}); c.total++; c.found += f; }
-    out.push_back(a); out.push_back(bi); out.push_back(c);
+    CodexSection mb{"Creatures", {}, 0, 0};
+    for (int i = 0; i < mobKindCount(); i++) { int k = mobKindByIndex(i); bool f = s_mobs.count(k) > 0; mb.items.push_back({f ? mobKindName(k) : "???", f}); mb.total++; mb.found += f; }
+    out.push_back(a); out.push_back(bi); out.push_back(c); out.push_back(mb);
 }

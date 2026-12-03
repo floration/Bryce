@@ -375,6 +375,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     // A screenshot holds the camera still where it starts (no walking, falling or self-test), and is taken once
     // the world around has finished meshing (or at the frame limit).
     bool shotMode = !shotPath.empty();
+    extern bool g_mobsInShots;
+    g_mobsInShots = strstr(cmdLine, "-mobs") != nullptr;  // (shots with mobs: they spawn and move while the shot waits)
     bool shotNear = strstr(cmdLine, "-near") != nullptr;  // (a shot that only needs the chunks around it: no wait for the far terrain)
     dv3 shotPos = PL.pos;
     if (const char* t = strstr(cmdLine, "-at ")) {  // a shot somewhere else: -at X Z (standing on the ground there)
@@ -505,6 +507,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateDrops(dt);
             updateStations(dt);
             if (!shotMode) codexUpdate(dt);
+            if (!shotMode || g_mobsInShots) updateMobs(dt);
         }
         mouseRPrev = mouseR;
         if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }
@@ -535,9 +538,26 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (frameNo == 60) smokeStart = (double)now.QuadPart / freq.QuadPart;
             if (loaded && frameNo > loadedAt) { fpsAcc += dtd; fpsN++; }
             // a smoke run measures smokeFrames frames once loaded; a shot waits 30 frames after loading
-            int measure = shotMode ? 30 : smokeFrames;
+            int measure = shotMode ? (g_mobsInShots ? 900 : 30) : smokeFrames;  // (with mobs: 15 s for them to spawn and wander)
             bool end = (loaded && fpsN >= measure) || frameNo - shotStart >= (shotMode ? smokeFrames : smokeFrames + 20000);
             if (shotMode) {
+                static int mobcamWait = -1;
+                if (end && !shotTaken && mobcamWait < 0 && g_mobsInShots && strstr(cmdLine, "-mobcam")) {  // (frame the nearest mob from 5 blocks off)
+                    extern bool mobNearest(dv3 from, int nth, dv3& at, const char*& name);
+                    dv3 at; const char* nm = "";
+                    const char* mc = strstr(cmdLine, "-mobcam");
+                    int nth = mc ? atoi(mc + 7) : 0;
+                    if (mobNearest(PL.pos, nth, at, nm)) {
+                        PL.pos = at + dv3{-3.5, 2.5, 3.5};
+                        shotPos = PL.pos;
+                        v3 d{(float)(at.x - PL.pos.x), (float)(at.y + 0.5 - PL.pos.y - P_EYE), (float)(at.z - PL.pos.z)};
+                        PL.yaw = std::atan2(d.x, -d.z);
+                        PL.pitch = std::atan2(d.y, std::sqrt(d.x * d.x + d.z * d.z));
+                        logf("mobcam: framing a %s at %.0f %.0f %.0f\n", nm, at.x, at.y, at.z);
+                    }
+                    mobcamWait = 20;  // (a few frames for the new view to mesh before the capture)
+                }
+                if (mobcamWait > 0) { mobcamWait--; end = false; }
                 if (end && !shotTaken) { R.capturePath = shotPath; shotTaken = true; if (shotTod >= 0) g_tod = shotTod; }  // (daylight even if the frame limit came first)
                 end = shotTaken && ++shotWait > 2;  // the capture happens in the next render
                 if (end && shotIdx + 1 < shotList.size()) {  // the next shot of the list: move the camera, same world
@@ -553,7 +573,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             }
             if (end) {
                 if (!loaded) logf("world not fully meshed by frame %d\n", frameNo);
-                logf("smoke test ok: %d frames, %.1f fps, %zu chunks\n", frameNo, fpsN ? fpsN / fpsAcc : 0.0, W.chunks.size());
+                logf("smoke test ok: %d frames, %.1f fps, %zu chunks, %d mobs\n", frameNo, fpsN ? fpsN / fpsAcc : 0.0, W.chunks.size(), mobCount());
                 double n = std::max(1, fpsN);
                 logf("frame ms: sim %.3f  mesh %.3f  scene %.3f  render %.3f (fence wait %.3f, acquire %.3f)  terrain draws %.0f\n",
                      g_prof[0] / n, g_prof[1] / n, g_prof[2] / n, g_prof[3] / n, g_prof[4] / n, g_prof[5] / n, g_prof[6] / n);

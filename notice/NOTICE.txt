@@ -1,3 +1,26 @@
+v53: mobs are alive
+
+The 167 animals of the roster (from the biome descriptions) and the 9 cave creatures now spawn, move and act:
+- Spawning: around you, 24-72 blocks out on the surface (12-40 in caves), from each biome's animal list, the season
+  and the time of day; groups and herds spawn together. Caps keep it to about 70 at once (few predators, more small
+  creatures). Nothing hostile within 250 blocks of the start. They despawn past ~110 blocks.
+- Moving: walking with hops up single blocks, no walking off cliffs or into deep water when calm, swimming (fish,
+  whales, seals, sharks...), flying (birds, bats, bees, butterflies at a cruising height).
+- Behaviour: grazers wander and rest and stay with their herd; skittish animals flee when you come close; neutral ones
+  (bears, boars, bison, elephants...) fight back when hit, and their group joins in; hostile ones (wolves, big cats,
+  crocodiles, cave stalkers...) hunt you within ~16 blocks and bite.
+- Fighting: look at a creature and hold left click to strike (knife 7, hammer 8, axe 9, hand 3). They show red when hurt
+  and get knocked back. Their bites hurt you; you can be killed.
+- Models: blocky bodies by body plan (four-legged, big four-legged, birds, fliers with flapping wings, fish with fins,
+  lizards and crocodiles, snakes, insects with six legs, slugs and jellies, crabs, frogs), the roster's own colours,
+  legs that swing as they walk.
+- Field guide (J): a new Creatures section; a creature counts once it comes within 16 blocks.
+- Note: spectator mode (F6) is on by default; in it, animals don't flee or attack. Press F6 to walk.
+- Not yet: drops (meat, hides, feathers), breeding, sounds, saving mobs (they respawn as you move).
+
+Playtest: press F6 to walk, go into a meadow or savanna and watch the herds; walk up to deer (they bolt); hit a boar
+(it fights back); go somewhere wild after dark for wolves.
+
 v41: geodiversity round 2 (all generated with the world, no block ticking)
 
 New landforms:

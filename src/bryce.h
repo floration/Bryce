@@ -119,6 +119,21 @@ extern int g_wheelMenu;
 extern bool g_spectator;        // free flight through blocks, no gravity or harm (F6 toggles)
 extern float g_flySpeed;        // spectator speed, blocks a second (scroll wheel)
 
+// ---------------- mobs.cpp ----------------
+struct MobBox { dv3 p; v3 off, half; float yaw, pitch; v3 col; };  // a model box: mob position, offset in its frame (+Z ahead)
+void updateMobs(float dt);
+void mobBoxes(std::vector<MobBox>& out);
+int mobAimed(dv3 eye, v3 dir, float maxT, float* tHit);  // index of the mob in the line of sight, or -1
+void hitMob(int i, float dmg, v3 dir);
+const char* mobName(int i);
+int mobKindAt(int i);
+void mobsNear(float r, std::vector<int>& kinds);  // kinds of the mobs within r blocks
+int mobCount();
+void mobsClear();
+int mobKindCount();             // every creature kind (roster species, then cave creatures)
+int mobKindByIndex(int i);
+const char* mobKindName(int kind);
+
 // ---------------- codex.cpp (field guide J, survey readout G) ----------------
 struct CodexItem { std::string name; bool found; };
 struct CodexSection { std::string title; std::vector<CodexItem> items; int found, total; };
