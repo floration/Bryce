@@ -2045,7 +2045,7 @@ def main():
     for i, n in enumerate(TEX_ORDER):
         atlas.paste(blocks[n], ((i % 16) * 16, (i // 16) * 16))
     import plants as PL
-    for i, n in enumerate(PL.tex_names()): EXTRA_TILES[n] = PL.PLANT_TILE0 + i
+    for i, n in enumerate(PL.tex_names()): EXTRA_TILES[n] = PL.tile_of(i)
     top = max(top, max(EXTRA_TILES.values()))
     H = max(256, (top // 16 + 1) * 16)
     atlas2 = Image.new('RGBA', (256, H), (0, 0, 0, 0)); atlas2.paste(atlas, (0, 0)); atlas = atlas2
