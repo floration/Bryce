@@ -205,6 +205,11 @@ struct Gen {
     // for aquatic kinds; the caller checks light, distance from the player and the budgets.
     struct SpawnOption { uint8_t mob; float weight; uint8_t group; };
     int spawnRules(int x, int y, int z, float yearT, float tod, SpawnOption* out, int cap) const;
+    // The full roster (src/mob_data.h, from the biome descriptions): what may spawn at a surface spot, as species
+    // indexes into SPECIES[] in SpawnOption::mob, with a weight 0..1 and a group size. Land kinds on dry ground, water
+    // kinds where there is water over the spot, fliers anywhere; by the time of day, the season, rarity; no
+    // predators within 250 blocks of the start. Returns 0 underground (use spawnRules for caves).
+    int spawnSpecies(int x, int y, int z, float yearT, float tod, SpawnOption* out, int cap) const;
     static const char* caveThemeName(int t);
     static int caveLayer(int t);  // a cave type's layer: 0 any (the older types and tubes), 1..5 the deep layers
     int caveTheme(int x, int y, int z) const;

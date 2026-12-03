@@ -70,8 +70,11 @@ void main() {
         if (u.cam.y < wp.y) N = -N;
         float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
         vec3 env = skyColor(reflect(-V, N), false);
-        col = mix(col, env * max(day, 0.15), clamp(0.02 + 0.7 * fres, 0.0, 0.85));  // mostly its own colour; reflection at grazing angles
-        a = mix(0.6, 0.95, clamp(fres * 2.0 + 0.2, 0.0, 1.0));
+        // murky liquids (muddy, mud pools, hot springs: browner than blue) reflect little and hide their bed; the blue sky
+        // over brown water read as a lilac ground from above
+        float clear = clamp((base.b - base.r) * 6.0 + 0.5, 0.0, 1.0);
+        col = mix(col, env * max(day, 0.15), clamp(0.02 + 0.7 * fres, 0.0, 0.85) * mix(0.25, 1.0, clear));  // mostly its own colour; reflection at grazing angles
+        a = mix(mix(0.88, 0.6, clear), 0.95, clamp(fres * 2.0 + 0.2, 0.0, 1.0));
     }
     col += base * mat.z * 2.2;  // glow (kiln fire)
     col = applyFog(col, wp);

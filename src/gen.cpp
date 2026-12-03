@@ -10,6 +10,7 @@
 // Chunks are generated a column at a time (heights, surface blocks, cover, trees) and their 32-tall sections
 // are filled only when something reads them.
 #include "biome_detail.h"
+#include "mob_data.h"
 #include <mutex>
 #include "voxel.h"
 #include <cstring>
@@ -8192,6 +8193,52 @@ const Gen::MobDef& Gen::mobDef(int m) {
         {"cave stalker", 2, 7, false, true, 1, 1, 15},
     };
     return D[m >= 0 && m < MOB_N ? m : 0];
+}
+int Gen::spawnSpecies(int x, int y, int z, float yt, float tod, SpawnOption* out, int cap) const {
+    static std::vector<std::vector<const BiomeMob*>> byBiome;
+    static std::once_flag once;
+    std::call_once(once, [] {
+        byBiome.resize(BI_COUNT);
+        for (const BiomeMob& m : BIOME_MOBS) if (m.biome >= 0 && m.biome < BI_COUNT && m.species < SPECIES_N) byBiome[m.biome].push_back(&m);
+    });
+    int h = surface(x, z);
+    if (y < h - 6) return 0;
+    int bi = biome((float)x, (float)z, (float)h);
+    if (bi < 0 || bi >= BI_COUNT) return 0;
+    const bool water = waterTop(x, z, h) >= h + 1;
+    Season se = seasonAt((float)x, (float)z, (float)h, yt);
+    const bool day = tod > 0.27f && tod < 0.73f, dusk = !day && (tod > 0.21f && tod < 0.79f);
+    v3 sp = spawnPoint();
+    const bool nearStart = std::hypot(x - sp.x, z - sp.z) < 250;
+    uint32_t hs = ghash3(x, y, z, seed + 3907);
+    float w[SPECIES_N] = {};
+    for (const BiomeMob* m : byBiome[bi]) {
+        const Species& s = SPECIES[m->species];
+        bool aqua = s.temper == MT_SWIMMING || ((s.flags & MF_AQUATIC) && (s.plan == MP_FISH || s.plan == MP_SHARK || s.plan == MP_RAY || s.plan == MP_EEL ||
+                    s.plan == MP_OCTOPUS || s.plan == MP_JELLY || s.plan == MP_DOLPHIN || s.plan == MP_WHALE));
+        bool flier = s.temper == MT_FLYING;
+        if (aqua && !water) continue;
+        if (!aqua && !flier && water && s.plan != MP_SEAL && s.plan != MP_CROC && s.plan != MP_TURTLE && s.way != MW_SWIM) continue;  // (land kinds on land; swimmers of both)
+        float v = m->weight / 3.0f;
+        if (s.flags & MF_RARE) v *= 0.3f;
+        if (s.flags & MF_NIGHT) v *= day ? 0.1f : 1.0f;
+        else if (s.flags & MF_DUSK) v *= day ? 0.6f : dusk ? 1.0f : 0.3f;
+        else if (!day && !dusk && s.plan != MP_FISH) v *= 0.25f;  // (day kinds asleep at night)
+        if ((s.flags & MF_SUMMER) && (se.snow || se.frozen || se.temp < 0.3f)) v = 0;
+        if (nearStart && (s.temper == MT_HOSTILE || s.way == MW_HUNT)) v = 0;
+        w[m->species] = std::max(w[m->species], v);
+    }
+    int n = 0;
+    while (n < cap) {
+        int best = -1;
+        for (int i = 0; i < SPECIES_N; i++) if (w[i] > 0.02f && (best < 0 || w[i] > w[best])) best = i;
+        if (best < 0) break;
+        const Species& s = SPECIES[best];
+        int g = s.groupLo + (int)((hs >> ((n * 5) & 31)) % (uint32_t)(s.groupHi - s.groupLo + 1));
+        out[n++] = {(uint8_t)best, std::min(1.0f, w[best]), (uint8_t)g};
+        w[best] = 0;
+    }
+    return n;
 }
 int Gen::spawnRules(int x, int y, int z, float yt, float tod, SpawnOption* out, int cap) const {
     float w[MOB_N] = {};
