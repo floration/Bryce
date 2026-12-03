@@ -393,13 +393,9 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     if (rec.at[6] > rec.at[0] || rec.cut1 > rec.cut0) d.secs.push_back(rec);
 }
 
-static void buildChunk(Chunk& c) {
-    Chunk* nb[3][3];
-    for (int dz = -1; dz <= 1; dz++)
-        for (int dx = -1; dx <= 1; dx++) nb[dz + 1][dx + 1] = (dx || dz) ? W.chunk(c.cx + dx, c.cz + dz) : &c;
-    Chunk* side[4] = {nb[1][2], nb[1][0], nb[2][1], nb[0][1]};
-    // Candidate sections: the generated surface band, anything changed from the generated world, and next to it.
-    bool cand[NSEC] = {};
+// Candidate sections of a chunk (with its neighbours in nb): the generated surface band, anything changed from
+// the generated world, and next to it; near the player (g_deep) the caves under it too.
+static void chunkCands(Chunk& c, Chunk* side[4], bool cand[NSEC]) {
     // (down to the lowest neighbouring ground: a hillside shows faces down to the valley next to it)
     int lowG = c.minGround;
     for (int k = 0; k < 4; k++) lowG = std::min(lowG, side[k]->outside ? c.minGround - 64 : side[k]->minGround);  // (at the world's edge: a crust 64 deep shows)
@@ -428,6 +424,37 @@ static void buildChunk(Chunk& c) {
             for (int s = std::max(0, ps - DEEP_SECS); s <= std::min(sd - 1, ps + DEEP_SECS); s++) cand[s] = true;
         }
     }
+}
+
+// Whether everything meshing the chunk reads has been generated (its neighbours' columns, and the sections
+// around every candidate section in all nine columns); what's missing is asked of the background generator.
+static bool chunkReady(Chunk& c) {
+    Chunk* nb[3][3];
+    bool ok = true;
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) {
+            if (!dx && !dz) { nb[1][1] = &c; continue; }
+            if (!streamColumn(c.cx + dx, c.cz + dz)) ok = false;
+            nb[dz + 1][dx + 1] = W.chunk(c.cx + dx, c.cz + dz, false);
+        }
+    if (!ok) return false;
+    Chunk* side[4] = {nb[1][2], nb[1][0], nb[2][1], nb[0][1]};
+    bool cand[NSEC] = {}, need[NSEC] = {};
+    chunkCands(c, side, cand);
+    for (int s = 0; s < NSEC; s++)
+        if (cand[s]) for (int q = std::max(0, s - 1); q <= std::min(NSEC - 1, s + 1); q++) need[q] = true;
+    for (int dz = 0; dz < 3; dz++)
+        for (int dx = 0; dx < 3; dx++) if (!streamSections(*nb[dz][dx], need)) ok = false;
+    return ok;
+}
+
+static void buildChunk(Chunk& c) {
+    Chunk* nb[3][3];
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) nb[dz + 1][dx + 1] = (dx || dz) ? W.chunk(c.cx + dx, c.cz + dz) : &c;
+    Chunk* side[4] = {nb[1][2], nb[1][0], nb[2][1], nb[0][1]};
+    bool cand[NSEC] = {};
+    chunkCands(c, side, cand);
     ChunkDraw& d = g_draw[colKey(c.cx, c.cz)];
     d.c = &c;
     d.sKey = seasonKey(c, &g_meshLeaf, &g_meshSnow, &g_meshFrozen);
@@ -485,10 +512,12 @@ bool meshChunks(float budgetMs) {
         lastSecY = psy;
         lastX = INT32_MIN;
     }
+    streamPump(pcx, pcz, r + 3);
     bool settled = pcx == lastX && pcz == lastZ && r == lastR && W.edits == lastEdits;
     if (!settled) {
         auto t0 = std::chrono::steady_clock::now();
-        bool done = true;
+        bool done = true;      // (within the time budget)
+        bool complete = true;  // (nothing waiting on the generator)
         // two passes: what's changed first (the surface loads quickly), then the caves under the near chunks
         for (int pass = 0; pass < 2; pass++)
         for (int ring = 0; ring <= (pass ? std::min(r, DEEP_RING) : r) && done; ring++)
@@ -496,7 +525,8 @@ bool meshChunks(float budgetMs) {
                 for (int dx = -ring; dx <= ring && done; dx++) {
                     if (std::max(std::abs(dx), std::abs(dz)) != ring) continue;
                     if (dx * dx + dz * dz > r * r) continue;  // round: the full-detail area is a sphere
-                    Chunk* c = W.chunk(pcx + dx, pcz + dz);
+                    if (!streamColumn(pcx + dx, pcz + dz)) { complete = false; continue; }
+                    Chunk* c = W.chunk(pcx + dx, pcz + dz, false);
                     if (c->outside) continue;  // beyond the world's edge: nothing to mesh
                     bool deepStale = false;  // (down among the deep caverns, the sections meshed follow the player)
                     if (pass == 1 && ring <= DEEP_RING && c->meshDeep) {
@@ -506,11 +536,12 @@ bool meshChunks(float budgetMs) {
                     if (!c->meshDirty && !deepStale && (pass == 0 || ring > DEEP_RING || c->meshDeep)) continue;
                     g_keepLight = ring <= 6;
                     g_deep = ring <= DEEP_RING && (pass == 1 || c->meshDeep);  // (an edit keeps the caves)
+                    if (!chunkReady(*c)) { complete = false; continue; }
                     buildChunk(*c);
                     if (std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count() > budgetMs) done = false;
                 }
-        if (done) { lastX = pcx; lastZ = pcz; lastR = r; lastEdits = W.edits; }
-        settled = done;
+        if (done && complete) { lastX = pcx; lastZ = pcz; lastR = r; lastEdits = W.edits; }
+        settled = done && complete;
     }
     // forget chunks well outside the view (edited ones stay in memory for saving)
     static int tick = 0;

@@ -259,8 +259,9 @@ struct VoxelWorld {
     Gen gen;
     std::unordered_map<int64_t, std::unique_ptr<Chunk>> chunks;
     uint64_t edits = 0;  // counts block changes (the mesher skips its scan while nothing changed)
+    uint32_t epoch = 0;  // bumped by reset: background generation started before it is thrown away (stream.cpp)
 
-    void reset(uint32_t seed) { chunks.clear(); gen.seed = seed; }
+    void reset(uint32_t seed) { chunks.clear(); gen.seed = seed; epoch++; }
     Chunk* chunk(int cx, int cz, bool create = true);
     Section* section(Chunk& c, int s);  // generates on demand
     BlockId get(int x, int y, int z);

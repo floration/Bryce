@@ -203,6 +203,26 @@ static void smokeSelfTest() {
 
 // ---------------- the frame ----------------
 static double g_prof[7], g_profRender, g_gpu[7];
+struct FrameSample { float total, sim, mesh, scene, render, fence; };
+static std::vector<FrameSample> g_frameLog;  // (smoke runs: every measured frame, for percentiles and hitches)
+static void logFrameStats() {
+    if (g_frameLog.empty()) return;
+    std::vector<float> t;
+    for (auto& f : g_frameLog) t.push_back(f.total);
+    std::sort(t.begin(), t.end());
+    auto pct = [&](double p) { return t[std::min(t.size() - 1, (size_t)(p * (t.size() - 1) + 0.5))]; };
+    double sum = 0; for (float v : t) sum += v;
+    float med = pct(0.5);
+    int h33 = 0, h50 = 0, h2x = 0;
+    for (float v : t) { h33 += v > 33.3f; h50 += v > 50.0f; h2x += v > 2 * med; }
+    logf("frame time ms: avg %.2f  p50 %.2f  p90 %.2f  p99 %.2f  p99.9 %.2f  max %.2f   1%% low fps %.1f\n",
+         sum / t.size(), med, pct(0.9), pct(0.99), pct(0.999), t.back(), 1000.0 / pct(0.99));
+    logf("hitches: %d frames > 2x median, %d > 33 ms, %d > 50 ms (of %zu)\n", h2x, h33, h50, t.size());
+    std::vector<FrameSample> w = g_frameLog;
+    std::sort(w.begin(), w.end(), [](const FrameSample& a, const FrameSample& b) { return a.total > b.total; });
+    for (size_t i = 0; i < std::min<size_t>(8, w.size()); i++)
+        logf("  worst %zu: %.1f ms = sim %.1f  mesh %.1f  scene %.1f  render %.1f (fence %.1f)\n", i + 1, w[i].total, w[i].sim, w[i].mesh, w[i].scene, w[i].render, w[i].fence);
+}
 static size_t g_slotsDrawn;
 static void frame(float dt) {
     // camera
@@ -350,6 +370,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 80; g_weatherForce = 0; }  // shots compare across builds: standard view, FOV 80 (120 bends the edges), clear weather
     if (const char* t = strstr(cmdLine, "-view ")) g_viewChunks = std::max(4, std::min(32, atoi(t + 6)));  // (shots: a nearer view to load faster)
     if (g_smoke) { R.vsync = false; g_spectator = false; }
+    float benchFly = 0;  // -fly N (with -smoke): fly straight at N blocks a second over the land (streaming benchmark)
+    if (const char* t = strstr(cmdLine, "-fly ")) benchFly = (float)atof(t + 5);
     if (strstr(cmdLine, "-xray")) g_spectator = g_xray = true;      // start in the ore view
     if (strstr(cmdLine, "-caveview")) g_spectator = g_caveView = true;  // start in the caves view
     if (strstr(cmdLine, "-nightvision")) g_spectator = true;        // (shots: spectator's sight in the dark)
@@ -511,6 +533,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (shotMode) g_screen = SCR_NONE;  // (nothing may open a screen over a shot)
             if (shotMode || (g_smoke && !loaded)) {  // held still (a smoke run waits for the world to load)
                 PL.pos = shotPos; PL.vel = {0, 0, 0}; PL.air = 10;
+            } else if (g_smoke && benchFly > 0) {  // straight across the land, 24 blocks over the ground
+                PL.pitch = -0.12f;
+                PL.pos.x += std::sin(PL.yaw) * benchFly * dt; PL.pos.z -= std::cos(PL.yaw) * benchFly * dt;
+                Chunk* fc = W.chunk(fdiv((int)std::floor(PL.pos.x), CS), fdiv((int)std::floor(PL.pos.z), CS));
+                double gy = std::max(0, fc->maxTop) + 24.0;
+                PL.pos.y += (gy - PL.pos.y) * std::min(1.0f, dt * 2.0f);
+                PL.vel = {0, 0, 0}; PL.air = 10;
             } else if (g_smoke) {
                 PL.yaw += dt * 0.4f;
                 updatePlayer(dt, true, false, false, false, frameNo % 90 < 10, false, false);
@@ -541,6 +570,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             g_prof[0] += ms(p0, p1); g_prof[1] += ms(p1, p2); g_prof[2] += ms(p2, p3) - g_profRender;
             g_prof[3] += g_profRender; g_prof[4] += R.lastFenceMs; g_prof[5] += R.lastAcquireMs; g_prof[6] += g_slotsDrawn;
             for (int i = 0; i < 7; i++) g_gpu[i] += R.gpuMs[i];
+            g_frameLog.push_back({(float)(dtd * 1000.0), (float)ms(p0, p1), (float)ms(p1, p2), (float)(ms(p2, p3) - g_profRender), (float)g_profRender, (float)R.lastFenceMs});
         }
         memcpy(keysPrev, keys, sizeof keys);
         frameNo++;
@@ -594,6 +624,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                      g_prof[0] / n, g_prof[1] / n, g_prof[2] / n, g_prof[3] / n, g_prof[4] / n, g_prof[5] / n, g_prof[6] / n);
                 logf("gpu ms: sky %.3f  sky+distant %.3f  terrain %.3f  objects %.3f  sky composite %.3f  transparent %.3f  hud %.3f\n",
                      g_gpu[0] / n, g_gpu[1] / n, g_gpu[2] / n, g_gpu[3] / n, g_gpu[4] / n, g_gpu[5] / n, g_gpu[6] / n);
+                logFrameStats();
                 (void)smokeStart;
                 break;
             }
@@ -601,6 +632,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     }
     if (!g_smoke) saveGame();
     codexShutdown();
+    streamShutdown();
     lodShutdown();
     freeAllMeshes();
     R.shutdown();

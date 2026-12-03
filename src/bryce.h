@@ -100,6 +100,14 @@ void pinboardTake();
 void lodUpdate(int pcx, int pcz, int r);  // distant terrain rings (lod.cpp)
 void lodSlots(std::vector<TDraw>& out, const m4& vpFar);  // the distant tiles in view
 void lodShutdown();
+// Background world generation (stream.cpp): chunk columns and their sections are generated on worker threads,
+// nearest the player first, and handed to the world by streamPump on the main thread. The mesher only builds a
+// chunk once everything it reads is there, so walking never waits on the generator.
+void streamPump(int pcx, int pcz, int keepR);  // main thread, once a frame: install finished work, drop far requests
+bool streamColumn(int cx, int cz);              // the chunk is in the world (else it is asked for)
+bool streamSections(Chunk& c, const bool need[NSEC]);  // all needed sections exist (else the missing are asked for)
+int streamBusy();                               // requests queued or running
+void streamShutdown();
 float lodReach();
 bool lodReady();                           // every level built and nothing pending                          // blocks
 bool meshChunks(float budgetMs);    // build meshes for dirty chunks near the player, up to budgetMs of work; true: all built
