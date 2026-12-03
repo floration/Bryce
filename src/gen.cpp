@@ -2305,13 +2305,14 @@ int Gen::biome(float x, float z, float h) const {
     // height zone, jittered so the zones don't follow the contours exactly
     float hb = h + (vnoise(x / 70.0f, z / 70.0f, seed + 243) - 0.5f) * 50.0f;
     FormNode f = formAt(*this, x, z);
-    // districts: warped cells (big about 1.4 km, small about 500 blocks), each with a uniform draw
+    // districts: warped cells, each with a uniform draw
     auto district = [&](float S, uint32_t sd) {
         float wx = x + (fbm(x / (S * 0.8f), z / (S * 0.8f), seed + sd + 1, 2) - 0.5f) * S * 1.1f;
         float wz = z + (fbm(x / (S * 0.8f) + 5.3f, z / (S * 0.8f), seed + sd + 2, 2) - 0.5f) * S * 1.1f;
         return rnd((int)std::floor(wx / S), (int)std::floor(wz / S), seed + sd);
     };
-    const float u = district(2000.0f, 4401), v = district(850.0f, 4411);
+    // (sized so each biome reads as a place of its own from the air: about 3.5 km and 1.6 km districts)
+    const float u = district(3500.0f, 4401), v = district(1600.0f, 4411);
     auto pick = [](float r, std::initializer_list<std::pair<int, float>> L) {
         float s = 0;
         for (auto& p : L) s += p.second;

@@ -402,3 +402,8 @@ v70: 54 more animals (266 -> 320 kinds)
 - Small mammals: mouse, vole, weasel/stoat, marmot, prairie dog. Farm and herd animals: pig, yak, water buffalo, donkey.
 - They live where their biomes describe them, with extra placements for the ones the descriptions never named (gorillas in cloud forest, koalas in eucalyptus woods, yaks on high plateaus, hippos on warm floodplains, and so on). Each has its own drop.
 Playtest: visit a warm floodplain for hippos, a cloud forest for gorillas, and a cold river for salmon.
+
+v71: texture fix for v68-v70, and bigger biomes
+- Fix: the new rocks, gems, ores and trees from v68 and v69 shared texture slots with the creature skins and some item icons, so some of them showed the wrong picture. They now have tiles of their own.
+- Biomes now cover much larger areas, roughly 1.6 to 3.5 km across instead of 0.85 to 2 km. From the air a forest, a heath or a steppe reads as one place of its own rather than a patchwork of four or five at once.
+Playtest: fly up high over the countryside and see whether each biome reads as its own region; check that a ruby, a jade block and an ash log show their own textures.

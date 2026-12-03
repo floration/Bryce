@@ -4,6 +4,10 @@
 import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLANT_TILE0 = 256
+# (tiles 484-943 hold the mob textures and icons, so the names from N_TILE1 on start again at PLANT_TILE2)
+N_TILE1 = 228
+PLANT_TILE2 = 944
+def tile_of(i): return PLANT_TILE0 + i if i < N_TILE1 else PLANT_TILE2 + i - N_TILE1
 
 # bark: (id, name, base texture 'log' or 'birch', colour ramp dark..light)
 BARK = [
@@ -366,7 +370,7 @@ def write_sources():
     names = tex_names()
     # Tex enum
     p = os.path.join(ROOT, 'src', 'blocks.h'); s = open(p).read()
-    tx = '    // plants (tools/plants.py)\n    ' + ', '.join('TX_%s%s' % (n, ' = %d' % PLANT_TILE0 if i == 0 else '') for i, n in enumerate(names)) + ',\n'
+    tx = '    // plants (tools/plants.py)\n    ' + ', '.join('TX_%s%s' % (n, ' = %d' % tile_of(i) if i in (0, N_TILE1) else '') for i, n in enumerate(names)) + ',\n'
     s = re.sub(r'    // plants \(tools/plants\.py\)\n    TX_[^\n]*\n', '', s)
     s = s.replace('    TX_COUNT\n', tx + '    TX_COUNT\n', 1)
     bl = '    // plants (tools/plants.py): each kind a contiguous run (see the B_*_FIRST / _LAST marks after B_COUNT)\n'
@@ -409,7 +413,8 @@ def write_sources():
     s = re.sub(r'inline int plantEmit\(BlockId b\)[^\n]*\n', '', s)
     s = s.replace('inline int blockEmit(BlockId b) {', line + '\ninline int blockEmit(BlockId b) {\n    if (int e = plantEmit(b)) return e;', 1) if 'if (int e = plantEmit(b)) return e;' not in s else s.replace('inline int blockEmit(BlockId b) {', line + '\ninline int blockEmit(BlockId b) {', 1)
     open(p, 'w').write(s)
-    print('plants: %d blocks, tiles %d-%d' % (len(names), PLANT_TILE0, PLANT_TILE0 + len(names) - 1))
+    assert tile_of(len(names) - 1) <= 1023, 'atlas full'
+    print('plants: %d blocks, tiles %d-%d and %d-%d' % (len(names), PLANT_TILE0, tile_of(N_TILE1 - 1), PLANT_TILE2, tile_of(len(names) - 1)))
 
 if __name__ == '__main__':
     write_sources()
