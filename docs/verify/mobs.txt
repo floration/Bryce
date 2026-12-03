@@ -1,0 +1,250 @@
+seed 1, 131 km square around the spawn, a spot every 384 blocks, 4 seasons x 3 times of day
+  moose                           19334 offers, nearest    2.3 km at -43625 3090
+  elk                             14496 offers, nearest    0.5 km at -43625 1170
+  red deer                        19481 offers, nearest    0.9 km at -44009 402
+  roe deer                        12315 offers, nearest    0.5 km at -42857 1170
+  white-tailed deer               11481 offers, nearest    0.3 km at -43241 1170
+  deer                            20430 offers, nearest    0.5 km at -43241 402
+  mule deer                        5513 offers, nearest    1.6 km at -42089 -365
+  muntjac                          7040 offers, nearest    0.8 km at -42473 1170
+  reindeer                         6738 offers, nearest    5.4 km at -39785 5010
+  musk ox                           468 offers, nearest    6.6 km at -40553 6930
+  bison                            7585 offers, nearest    0.5 km at -43625 786
+  cattle                           7690 offers, nearest    1.5 km at -44393 18
+  sheep                           14738 offers, nearest    0.9 km at -44009 402
+  mountain goat                   13102 offers, nearest    0.8 km at -42473 1170
+  pronghorn                       10519 offers, nearest    0.5 km at -43625 786
+  saiga                           18336 offers, nearest    0.7 km at -42473 786
+  wildebeest                       4428 offers, nearest    2.0 km at -42473 2706
+  zebra                            5568 offers, nearest    2.0 km at -42473 2706
+  wild horse                       7288 offers, nearest    0.7 km at -42473 786
+  camel                            2584 offers, nearest    1.5 km at -41705 786
+  giraffe                          5440 offers, nearest    2.0 km at -42473 2706
+  elephant                         3144 offers, nearest    2.2 km at -41321 1938
+  mammoth                          1664 offers, nearest    2.8 km at -40553 18
+  woolly rhinoceros                 468 offers, nearest    6.6 km at -40553 6930
+  tapir                            1248 offers, nearest    6.1 km at -48233 4242
+  llama                        MISSING
+  capybara                         4240 offers, nearest    0.7 km at -42473 786
+  wild boar                       26723 offers, nearest    0.8 km at -44009 786
+  rabbit                          15463 offers, nearest    0.1 km at -43241 786
+  hare                            32542 offers, nearest    0.1 km at -43241 786
+  squirrel                        47985 offers, nearest    0.5 km at -42857 1170
+  ground squirrel                 29909 offers, nearest    0.5 km at -43625 786
+  pika                             3208 offers, nearest    2.0 km at -43241 -1133
+  lemming                         24326 offers, nearest    0.8 km at -42473 1170
+  beaver                          21823 offers, nearest    2.2 km at -41321 -365
+  muskrat                         14503 offers, nearest    2.2 km at -41321 -365
+  otter                             828 offers, nearest    8.7 km at -45545 9234
+  badger                          12616 offers, nearest    0.5 km at -42857 1170
+  hedgehog                         1695 offers, nearest    0.8 km at -44009 786
+  porcupine                        3134 offers, nearest    1.6 km at -41705 1554
+  armadillo                        9168 offers, nearest    0.7 km at -42473 786
+  raccoon                         19336 offers, nearest    0.3 km at -43241 1170
+  marten                          16787 offers, nearest    1.3 km at -44393 1170
+  skunk                        MISSING
+  aardvark                         1648 offers, nearest    0.7 km at -42473 786
+  kangaroo                          836 offers, nearest    3.9 km at -39785 -1133
+  meerkat                          4988 offers, nearest    2.0 km at -42473 2706
+  hyrax                            1896 offers, nearest    3.5 km at -44777 -2285
+  tree shrew                       4683 offers, nearest    2.5 km at -45545 1554
+  monkey                          22692 offers, nearest    1.5 km at -43241 2322
+  golden monkey                     288 offers, nearest    0.8 km at -42473 1170
+  proboscis monkey                 2108 offers, nearest    8.1 km at -39785 -6509
+  sloth                            4808 offers, nearest    6.1 km at -48233 4242
+  giant ground sloth                112 offers, nearest   17.4 km at -49769 16914
+  wolf                            21767 offers, nearest    1.4 km at -42089 18
+  coyote                          12953 offers, nearest    0.5 km at -43625 1170
+  fox                             31729 offers, nearest    0.5 km at -43625 786
+  arctic fox                       4176 offers, nearest    5.4 km at -39785 5010
+  bear                             4775 offers, nearest    0.8 km at -44009 786
+  brown bear                      12146 offers, nearest    1.9 km at -43625 2706
+  black bear                      15087 offers, nearest    0.3 km at -43241 1170
+  polar bear                        372 offers, nearest   25.9 km at -67817 -7277
+  panda                              12 offers, nearest   53.4 km at 10134 3090
+  red panda                        2804 offers, nearest    2.2 km at -45161 18
+  lynx                            18859 offers, nearest    1.3 km at -44393 1170
+  cougar                           3626 offers, nearest    0.3 km at -43241 1170
+  wolverine                        2078 offers, nearest    3.6 km at -42089 4242
+  snow leopard                      488 offers, nearest    3.2 km at -42473 -2285
+  leopard                           512 offers, nearest    2.2 km at -41321 1938
+  jaguar                            312 offers, nearest    2.4 km at -41321 2322
+  tiger                              67 offers, nearest   46.6 km at 2838 -6509
+  lion                             1906 offers, nearest    0.3 km at -43241 1170
+  cheetah                          1476 offers, nearest    2.0 km at -42473 2706
+  hyena                            2140 offers, nearest    2.0 km at -42473 2706
+  saber-toothed cat                 100 offers, nearest   17.4 km at -49769 16914
+  grouse                          53894 offers, nearest    0.5 km at -43241 402
+  white ptarmigan                  3188 offers, nearest    5.7 km at -39785 5394
+  golden pheasant                  5680 offers, nearest    2.0 km at -45161 786
+  peacock                          2076 offers, nearest    2.2 km at -41321 1938
+  turkey                           9058 offers, nearest    0.3 km at -43241 1170
+  chicken                         14412 offers, nearest    0.8 km at -42473 402
+  duck                              888 offers, nearest    8.5 km at -39785 -6893
+  goose                           17136 offers, nearest    2.2 km at -41321 -365
+  swan                               96 offers, nearest   21.9 km at -60521 14226
+  penguin                      MISSING
+  emperor penguin              MISSING
+  ostrich                         13998 offers, nearest    0.7 km at -42473 786
+  bustard                          6037 offers, nearest    0.7 km at -42473 786
+  roadrunner                       2036 offers, nearest    2.0 km at -45161 1170
+  lyrebird                          559 offers, nearest    8.5 km at -45929 8850
+  hoatzin                          2604 offers, nearest    6.6 km at -36713 1938
+  heron                           49151 offers, nearest    0.9 km at -44009 402
+  flamingo                          640 offers, nearest    8.0 km at -38633 -5741
+  white stork                      2687 offers, nearest    1.6 km at -44777 1170
+  eagle                           21931 offers, nearest    0.5 km at -43625 786
+  vulture                          3636 offers, nearest    1.6 km at -44777 1170
+  hawk                            37772 offers, nearest    0.5 km at -43625 786
+  owl                             34789 offers, nearest    0.1 km at -43241 786
+  snowy owl                        4572 offers, nearest    5.4 km at -39785 5010
+  raven                           45665 offers, nearest    0.3 km at -43241 1170
+  seabird                        158944 offers, nearest    1.5 km at -43241 2322
+  puffin                           4076 offers, nearest    3.6 km at -44393 4242
+  songbird                        78849 offers, nearest    0.1 km at -43241 786
+  woodpecker                      20340 offers, nearest    0.3 km at -43241 1170
+  kingfisher                       4862 offers, nearest    2.4 km at -45545 786
+  hummingbird                      1874 offers, nearest    0.3 km at -43241 1170
+  parrot                           5856 offers, nearest    1.6 km at -41705 1554
+  toucan                          12564 offers, nearest    1.6 km at -41705 1554
+  bird of paradise                 1060 offers, nearest    2.6 km at -40553 1170
+  bat                              9302 offers, nearest    1.2 km at -42089 402
+  lizard                          30979 offers, nearest    0.5 km at -43625 786
+  iguana                            824 offers, nearest    2.4 km at -41321 2322
+  monitor lizard                   4224 offers, nearest    2.4 km at -45545 786
+  gila monster                 MISSING
+  tortoise                         1980 offers, nearest    1.9 km at -41321 402
+  turtle                           5200 offers, nearest    1.0 km at -42473 1554
+  sea turtle                     100848 offers, nearest    1.9 km at -41321 1170
+  snake                           45294 offers, nearest    0.3 km at -43241 1170
+  anaconda                         1504 offers, nearest    6.6 km at -36713 1938
+  crocodile                        3884 offers, nearest    2.7 km at -40553 1554
+  alligator                       11040 offers, nearest    1.7 km at -41705 18
+  frog                            40523 offers, nearest    1.3 km at -42473 1938
+  poison dart frog             MISSING
+  salamander                      15974 offers, nearest    2.5 km at -41321 -749
+  giant salamander                 1344 offers, nearest    2.0 km at -45161 786
+  fish                          1130844 offers, nearest    2.3 km at -40937 1554
+  reef fish                       21840 offers, nearest    1.9 km at -41321 1170
+  clownfish                       15468 offers, nearest    1.9 km at -41321 1170
+  piranha                           200 offers, nearest    8.5 km at -39785 -6893
+  arapaima                           32 offers, nearest   22.1 km at -58601 -14957
+  tuna                            84996 offers, nearest    4.5 km at -46697 -1901
+  shark                          152016 offers, nearest    1.9 km at -41321 1170
+  great shark                    129264 offers, nearest    3.8 km at -43625 4626
+  ray                            101976 offers, nearest    1.9 km at -41321 1170
+  moray eel                       15540 offers, nearest    1.9 km at -41321 1170
+  octopus                        888696 offers, nearest    1.9 km at -41321 1170
+  squid                          125424 offers, nearest    2.3 km at -40937 1554
+  giant squid                     44536 offers, nearest    4.7 km at -39401 -1901
+  jellyfish                    MISSING
+  dolphin                         34848 offers, nearest    2.6 km at -43241 3474
+  river dolphin                     108 offers, nearest   22.1 km at -58601 -14957
+  orca                            14064 offers, nearest    5.7 km at -45161 6162
+  whale                          154932 offers, nearest    2.3 km at -40937 1554
+  narwhal                           156 offers, nearest   25.8 km at -67817 -6893
+  manatee                          8976 offers, nearest    3.4 km at -43241 4242
+  seal                            66288 offers, nearest    2.6 km at -43241 3474
+  walrus                          14136 offers, nearest   10.5 km at -34409 -4973
+  sea otter                        3960 offers, nearest    8.5 km at -42473 -7661
+  crab                             6710 offers, nearest    2.3 km at -40937 402
+  coconut crab                      612 offers, nearest    6.6 km at -49769 786
+  lobster                        102324 offers, nearest    2.3 km at -40937 1170
+  shrimp                         908832 offers, nearest    3.4 km at -43241 4242
+  sea cucumber                      128 offers, nearest    5.9 km at -37481 -749
+  anglerfish                     709464 offers, nearest    2.3 km at -40937 1554
+  seahorse                         8976 offers, nearest    3.4 km at -43241 4242
+  slug                             9247 offers, nearest    2.5 km at -41321 -749
+  snail                           14347 offers, nearest    1.2 km at -42089 402
+  leech                            3539 offers, nearest    2.2 km at -45161 18
+  beetle                          46386 offers, nearest    0.1 km at -43241 786
+  scorpion                         1752 offers, nearest    3.5 km at -45929 3090
+  tarantula                         748 offers, nearest    2.0 km at -45161 1170
+  army ants                        4672 offers, nearest    3.8 km at -40169 3090
+  butterfly                       23374 offers, nearest    0.1 km at -43241 786
+  bee                             11813 offers, nearest    0.5 km at -42857 1170
+  dragonfly                       16091 offers, nearest    1.5 km at -41705 786
+  mosquito                        18372 offers, nearest    1.7 km at -41705 18
+  firefly                         10018 offers, nearest    0.1 km at -43241 786
+  mole                           116041 offers, nearest    0.1 km at -43241 786
+  star-nosed mole                346337 offers, nearest    0.1 km at -43241 786
+  naked mole-rat                 345529 offers, nearest    0.1 km at -43241 786
+  badger                         108303 offers, nearest    0.1 km at -43241 786
+  cave rat                       678224 offers, nearest    0.1 km at -43241 786
+  earthworm                       93523 offers, nearest    0.1 km at -43241 786
+  giant earthworm                266645 offers, nearest    0.1 km at -43241 786
+  cave cricket                   523226 offers, nearest    0.1 km at -43241 786
+  giant pill bug                 244588 offers, nearest    0.5 km at -43625 786
+  giant millipede                192463 offers, nearest    0.6 km at -43625 402
+  horseshoe bat                  197139 offers, nearest    0.1 km at -43241 786
+  long-eared bat                 290171 offers, nearest    0.1 km at -43241 786
+  blind cave fish                189698 offers, nearest    0.1 km at -43241 786
+  cave salamander                115480 offers, nearest    0.5 km at -43625 786
+  ice beetle                       1203 offers, nearest    3.9 km at -46697 -749
+  giant dung beetle              476126 offers, nearest    0.1 km at -43241 786
+  giant rhinoceros beetle        416925 offers, nearest    0.1 km at -43241 786
+  giant stag beetle               24023 offers, nearest    0.1 km at -43241 786
+  bombardier beetle              574280 offers, nearest    0.1 km at -43241 786
+  giant ant worker               125138 offers, nearest    0.1 km at -43241 786
+  giant ant soldier               39790 offers, nearest    0.3 km at -43241 1170
+  cave spider                     30189 offers, nearest    0.3 km at -42857 786
+  giant centipede                 14021 offers, nearest    0.8 km at -43625 1554
+  giant scorpion                 470039 offers, nearest    0.1 km at -43241 786
+  glow-worm                      218092 offers, nearest    0.6 km at -43625 402
+  olm                             57046 offers, nearest    0.5 km at -42857 1170
+  fungal crawler                 143759 offers, nearest    0.5 km at -42857 1170
+  crystal mite                   219385 offers, nearest    0.1 km at -43241 786
+  cave stalker                     7040 offers, nearest    1.4 km at -44393 1554
+  giant cave mantis               90462 offers, nearest    0.5 km at -42857 1170
+  giant cockroach                522423 offers, nearest    0.1 km at -43241 786
+  rock worm                      845877 offers, nearest    0.1 km at -43241 786
+  crystal beetle                 287760 offers, nearest    0.1 km at -43241 786
+  spore moth                     400522 offers, nearest    0.1 km at -43241 786
+  giant tick                   MISSING
+  giant leech                        86 offers, nearest    4.6 km at -45545 -3053
+  magma slug                     735036 offers, nearest    0.1 km at -43241 786
+  giant termite soldier           96811 offers, nearest    0.1 km at -43241 786
+  giant termite queen             12431 offers, nearest    0.3 km at -42857 786
+  lava beetle                    782686 offers, nearest    0.1 km at -43241 786
+  ash crawler                    303236 offers, nearest    0.1 km at -43241 786
+  deep stalker                   325636 offers, nearest    0.1 km at -43241 786
+  giant cave snail               154112 offers, nearest    0.5 km at -42857 1170
+  blind cave crab                 50558 offers, nearest    0.8 km at -42857 1554
+  ember wyrm                     304184 offers, nearest    0.1 km at -43241 786
+  obsidian beetle                606756 offers, nearest    0.1 km at -43241 786
+  magma eel                      492239 offers, nearest    0.1 km at -43241 786
+  ancient giant mole             305163 offers, nearest    0.1 km at -43241 786
+  deep crystal mite              328496 offers, nearest    0.1 km at -43241 786
+  grasshopper                     26716 offers, nearest    0.1 km at -43241 786
+  field cricket                   35055 offers, nearest    0.1 km at -43241 786
+  ladybird                        14687 offers, nearest    0.5 km at -42857 1170
+  ground beetle                   45258 offers, nearest    0.1 km at -43241 786
+  stag beetle                      2532 offers, nearest    0.8 km at -42857 1554
+  rhinoceros beetle                4088 offers, nearest    3.0 km at -40169 786
+  scarab beetle                    6917 offers, nearest    0.1 km at -43241 786
+  dung beetle                      7013 offers, nearest    0.1 km at -43241 786
+  praying mantis                   5858 offers, nearest    0.5 km at -42857 1170
+  stick insect                     4107 offers, nearest    2.0 km at -41321 18
+  wolf spider                     41968 offers, nearest    0.1 km at -43241 786
+  ant column                      14498 offers, nearest    0.1 km at -43241 786
+  desert scorpion                  3920 offers, nearest    1.5 km at -41705 786
+  jungle centipede                 5632 offers, nearest    1.3 km at -42089 1554
+  millipede                       10026 offers, nearest    0.8 km at -42857 1554
+  woodlouse                       26077 offers, nearest    0.5 km at -42857 1170
+  earwig                          26699 offers, nearest    0.3 km at -43241 1170
+  garden snail                    21011 offers, nearest    0.8 km at -42857 1554
+  bumblebee                        5523 offers, nearest    0.7 km at -43241 1554
+  hornet                           1303 offers, nearest    0.1 km at -43241 786
+  dragonfly                        2908 offers, nearest    3.6 km at -44393 4242
+  locust swarm                      176 offers, nearest    5.2 km at -44393 -4205
+  cicada                            466 offers, nearest    4.0 km at -40169 3474
+  paper wasp                       1296 offers, nearest    0.8 km at -43241 18
+  water strider                    1701 offers, nearest    3.6 km at -44393 4242
+  termite column                    116 offers, nearest    4.0 km at -40169 3474
+  giant beetle                      112 offers, nearest   13.7 km at -56681 3090
+  giant ant                          10 offers, nearest   17.0 km at -49769 16530
+  giant mantis                       28 offers, nearest   31.4 km at -61673 -24557
+  giant centipede              MISSING
+  giant desert scorpion              32 offers, nearest    5.2 km at -44393 -4205
+  giant dragonfly                    65 offers, nearest   31.4 km at -61673 -24557
+239 of 248 roster species (surface and underground) can spawn in the area
