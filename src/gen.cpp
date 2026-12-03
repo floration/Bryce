@@ -1956,6 +1956,51 @@ static uint8_t plutonAt(const Gen& g, const Pluton* ps, int n, int x, int y, int
     }
     return host;
 }
+// Underground rivers: winding water-cut tunnels at a level 50-130 under the ground (smoothed over the land, so
+// they keep level and run on), wide and many in karst (the layered strata, where limestone dissolves), narrower
+// and in some regions only elsewhere. The lower part carries water; above it an air gap to the arched roof.
+// They cut through the caves on their level, so the cave systems connect along them.
+struct RiverNode { float lvl, karst; };
+static RiverNode riverNode(const Gen& g, int gx, int gz) {
+    struct Slot { int gx = INT32_MIN, gz = 0; uint32_t key = 0; RiverNode n; };
+    static thread_local Slot cache[256];
+    Slot& sl = cache[(ghash(gx, gz, 83) >> 8) & 255];
+    if (sl.gx == gx && sl.gz == gz && sl.key == g.key()) return sl.n;
+    float x = gx * 64.0f, z = gz * 64.0f;
+    float h = g.height(x, z);
+    sl.n.lvl = h - 50 - 80 * vnoise(x / 900.0f, z / 900.0f, g.seed + 2701);
+    sl.n.karst = rockColumn(g, (int)x, (int)z).province == 2 ? 1.0f : 0.0f;
+    sl.gx = gx; sl.gz = gz; sl.key = g.key();
+    return sl.n;
+}
+struct URiver { float lvl, t; bool on; };  // (per column: the water level and how far from the channel's middle 0..1)
+static URiver uriverAt(const Gen& g, int x, int z, int h) {
+    URiver r{0, 1, false};
+    int gx = fdiv(x, 64), gz = fdiv(z, 64);
+    float fx = (x - gx * 64) / 64.0f, fz = (z - gz * 64) / 64.0f;
+    RiverNode a = riverNode(g, gx, gz), b = riverNode(g, gx + 1, gz), c = riverNode(g, gx, gz + 1), d = riverNode(g, gx + 1, gz + 1);
+    float karst = lerpf(lerpf(a.karst, b.karst, fx), lerpf(c.karst, d.karst, fx), fz);
+    float reg = smoothstepf(0.58f, 0.66f, vnoise(x / 1500.0f, z / 1500.0f, g.seed + 2702));
+    float on = std::max(karst, reg);
+    if (on <= 0) return r;
+    float wx = x + (vnoise(x / 90.0f, z / 90.0f, g.seed + 2703) - 0.5f) * 50, wz = z + (vnoise(x / 90.0f + 3.1f, z / 90.0f, g.seed + 2704) - 0.5f) * 50;
+    float n = vnoise(wx / 280.0f, wz / 280.0f, g.seed + 2705);
+    float w = (0.009f + 0.012f * karst) * on;
+    float t = std::fabs(n - 0.5f) / w;
+    if (t >= 1) return r;
+    r.lvl = std::floor(lerpf(lerpf(a.lvl, b.lvl, fx), lerpf(c.lvl, d.lvl, fx), fz));
+    if (r.lvl > h - 14) return r;  // (keep under the ground)
+    r.t = t; r.on = true;
+    return r;
+}
+// the river tunnel at height y over a column: 0 rock, 1 air, 2 water
+static int uriverCut(const URiver& r, int y) {
+    if (!r.on) return 0;
+    float c = 1 - r.t * r.t;
+    float top = r.lvl + 1 + 6 * c, bot = r.lvl - 1 - 3 * c;
+    if (y > top || y < bot) return 0;
+    return y <= r.lvl ? 2 : 1;
+}
 // Faults: steep planes in cells of 900 blocks (more where the plates grind: tect fault and uplift), a few hundred
 // to 1600 blocks long and tapering out at their ends. The rock on one side is dropped or lifted 12-75 blocks, so
 // the bands step across the fault; along the plane itself a zone of crushed rock and clay gouge with quartz veins
@@ -4388,9 +4433,17 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     bool tubes = y0 <= maxG - 20 && y1 > YFLOOR + 16;
     if (tubes) { tf.build(*this, x0, y0, z0); tubes = tf.any; }
     bool geo = y0 <= maxG - 30 && geodesIn(*this, x0, y0, z0);
+    bool urv = false;  // underground rivers on this section's level?
+    if (y0 <= maxG - 30) {
+        for (int gz = fdiv(z0, 64); gz <= fdiv(z0 + CS, 64) + 1 && !urv; gz++)
+            for (int gx = fdiv(x0, 64); gx <= fdiv(x0 + CS, 64) + 1 && !urv; gx++) {
+                float l = riverNode(*this, gx, gz).lvl;
+                if (l + 8 >= y0 && l - 5 <= y1) urv = true;
+            }
+    }
     Pluton plu[4];
     int nplu = y0 <= maxG - 40 ? plutonsNear(*this, x0, y0, z0, x0 + CS, y1, z0 + CS, plu, 4) : 0;
-    if (!decoHere && !deep && !lava && !tubes && !geo && !nplu && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
+    if (!decoHere && !deep && !lava && !tubes && !geo && !nplu && !urv && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
         uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
         if (u) { out.uniform = u; return; }
     }
@@ -4431,6 +4484,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             RockColumn rc = rockColumn(*this, wx, wz);
             RockBands rbs; rockBands(*this, wx, wz, h, rbs);
             ColFaults cfl; colFaults(*this, wx, wz, cfl);
+            URiver urc = urv ? uriverAt(*this, wx, wz, h) : URiver{0, 1, false};
             OreCol oc = oreCol(*this, wx, wz, cub, ncub);
             DepBody cdb[8]; int ncdb = 0;  // (the bodies whose reach covers this column)
             for (int i = 0; i < ndbs && ncdb < 8; i++) {
@@ -4488,12 +4542,16 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     // caves: from 6 under the ground (14 under water) down to CAVE_DEPTH, thinning with depth
                     if (caves && depth >= (wet ? 14 : 6) && depth <= CAVE_DEPTH) {
                         float fade = std::min(1.0f, (depth - 5) / 12.0f) * std::min(1.0f, (CAVE_DEPTH - depth) / 30.0f);
-                        if (cf.open(x, ly, z, fade)) cave = true;
+                        if (cf.open(x, ly, z, fade * (rc.province == 2 ? 1.35f : 1.0f))) cave = true;  // (karst: limestone strata are riddled)
                     }
                     // deep caverns
                     if (deep && !cave && depth >= 120) {
                         float fade = smoothstepf(120, 220, (float)depth) * smoothstepf((float)YFLOOR + 16, (float)YFLOOR + 70, (float)y);
                         if (fade > 0 && df.open(x, ly, z, fade, (float)depth)) cave = true;
+                    }
+                    if (urc.on && !cave && b != B_BEDROCK) {
+                        int rc2 = uriverCut(urc, y);
+                        if (rc2) { b = rc2 == 2 ? B_WATER : B_AIR; cave = rc2 == 1; if (rc2 == 2) { mk[(ly * CS + z) * CS + x] = 1; anyMark = true; } }
                     }
                     uint8_t mark = cave ? 1 : 0;
                     // tubes, then geodes, in the solid rock
