@@ -256,7 +256,7 @@ FEATURE = [
     ('CANDLE', 'Beeswax candle', 'CROSS', 'candle', [(230, 200, 120), (250, 226, 150), (255, 200, 60), (60, 40, 20)]),
 ]
 # what the features above drop when broken (default: nothing); the rest of them drop themselves
-FEATURE_DROP = {'BONE_BLOCK': ('IT_BONE', 3), 'BEE_NEST': ('IT_HONEYCOMB', 2), 'CLIFF_HONEYCOMB': ('IT_HONEYCOMB', 3), 'BUMBLEBEE_NEST': ('IT_HONEYCOMB', 1), 'HANGING_HIVE': ('IT_PAPER', 2), 'GLOW_JAR': ('blockItem(B_GLOW_JAR)', 1), 'CANDLE': ('blockItem(B_CANDLE)', 1)}
+FEATURE_DROP = {'BONE_BLOCK': ('IT_BONE', 3), 'ANT_MOUND': ('IT_CLAY', 3), 'BEE_NEST': ('IT_HONEYCOMB', 2), 'CLIFF_HONEYCOMB': ('IT_HONEYCOMB', 3), 'BUMBLEBEE_NEST': ('IT_HONEYCOMB', 1), 'HANGING_HIVE': ('IT_PAPER', 2), 'GLOW_JAR': ('blockItem(B_GLOW_JAR)', 1), 'CANDLE': ('blockItem(B_CANDLE)', 1)}
 for _n in ('FOSSIL_BONE', 'IVORY', 'AMMONITE', 'AMBER', 'METEORITE'): FEATURE_DROP[_n] = ('blockItem(B_%s)' % _n, 1)
 FEATURE_EMIT = {'GLOW_JAR': 12, 'CANDLE': 11}
 

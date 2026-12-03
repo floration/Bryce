@@ -323,3 +323,17 @@ v61: useful drops, crafted lights
 - Candles and glow jars are the first lights you can place.
 - 18 new items with icons in total. There is still no eating or cooking: the meats are ready for that.
 Playtest: kill a spider for silk, take a wild bee nest for honeycomb, make candles, and light a cave with a glow jar.
+
+v62: every creature's own drop, more parts
+- Signature drops:
+  - Each of the 248 creatures now drops an item of its own on top of the shared meat, fat, bones and skins.
+  - Examples: moose palm antler, wolf fang, castoreum (beaver), qiviut (musk ox), saber tooth, peacock plume, goose quill, ostrich egg, crocodile tooth, octopus ink sac, baleen, narwhal tusk, cave pearl (giant cave snail), firefly lantern, royal jelly (bee), silk cocoon (silkworm moth), carmine (cochineal), ember heart (ember wyrm).
+  - Each has a use (tool, armour, dye, medicine, light, trophy, lure, craft or food) and a one-line description. Recipes that use them come later.
+  - Big, rare and underground creatures always drop theirs. Small common ones drop it half the time.
+  - Every one has its own icon: a shared shape (claw, tooth, horn, antler, pelt, plume, scale, shell, gland, egg, cocoon, vial, wing...) in that creature's colours.
+- More shared parts: horn, antler, wool, fur pelts (from the furred animals), blubber, whale and fish oil, turtle shells, ivory from hippos and walruses, insect mandibles, stingers and wings, formic acid from ants, grubs, red dye from cochineal and shellac from lac bugs.
+- Butchering with a knife in hand gives half as much meat again and more skins.
+- Ant and termite mounds give clay.
+- New surface insects: cochineal bug, lac bug, silkworm moth.
+- New recipes: wool yarn, render blubber into whale oil (pot and knife), fish oil candle.
+Playtest: kill a few different animals and check each one leaves its own item with its own icon and name; try butchering with a knife.

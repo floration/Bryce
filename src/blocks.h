@@ -218,15 +218,19 @@ enum Item : int {
     IT_SILK, IT_BEESWAX, IT_HONEYCOMB, IT_VENOM, IT_GLOW_SAC,           // (from insects and spiders)
     IT_LARGE_BONE, IT_SCALES, IT_GUTS, IT_FAT, IT_SINEW,                 // (butchering)
     IT_WHITE_MEAT, IT_DARK_MEAT, IT_ORGAN_MEAT,
-    IT_LAST_MATERIAL,
+    IT_HORN, IT_ANTLER, IT_WOOL, IT_WHALE_OIL, IT_MANDIBLE, IT_STINGER, IT_WING, IT_FORMIC_ACID, IT_GRUB, IT_RED_DYE, IT_SHELLAC,
+    IT_LAST_MATERIAL,  // (= 300: the tools start here, so further materials go in the second run below)
     IT_KNIFE = 300, IT_AXE, IT_HAMMER, IT_DIGGER, IT_LAST_TOOL,
+    IT_MAT2 = 320, IT_FUR_PELT = IT_MAT2, IT_BLUBBER, IT_TURTLE_SHELL, IT_FISH_OIL, IT_LAST_MATERIAL2,
 };
 constexpr int ID_DOC = 1000, MAX_DOCS = 999;
 constexpr int ID_BLOCK_HI = 2000;
+constexpr int ID_UNIQUE = 4000, MAX_UNIQUE = 1000;  // each creature's own drop: ID_UNIQUE + its index in UNIQUE_DROPS (unique_data.h)
 constexpr int blockItem(int b) { return b < 256 ? b : ID_BLOCK_HI + b; }  // the item id of a block (use it in drops of blocks 256 and up)
 inline int itemBlockId(int id) { return id > 0 && id < 256 ? (id < B_COUNT ? id : 0) : id >= ID_BLOCK_HI + 256 && id < ID_BLOCK_HI + B_COUNT ? id - ID_BLOCK_HI : 0; }  // 0: not a block's item
 constexpr int ID_NEW_NOTEBOOK = ID_DOC + MAX_DOCS;  // recipe result: a fresh notebook is made when it is crafted
 inline bool isDocItem(int id) { return id >= ID_DOC && id <= ID_NEW_NOTEBOOK; }
+bool isUniqueItem(int id);
 inline bool isToolItem(int id) { return id >= IT_KNIFE && id < IT_LAST_TOOL; }
 inline bool isLogItem(int id) { return id == IT_LOG || id == IT_BIRCH_LOG || id == IT_PINE_LOG; }
 bool validItem(int id);

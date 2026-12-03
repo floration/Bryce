@@ -130,6 +130,10 @@ static int iconOf(int item) {
     case IT_VENOM: return ICON_VENOM; case IT_GLOW_SAC: return ICON_GLOW_SAC;
     case IT_LARGE_BONE: return ICON_LARGE_BONE; case IT_SCALES: return ICON_SCALES; case IT_GUTS: return ICON_GUTS;
     case IT_FAT: return ICON_FAT; case IT_SINEW: return ICON_SINEW;
+    case IT_HORN: return ICON_HORN; case IT_ANTLER: return ICON_ANTLER; case IT_WOOL: return ICON_WOOL; case IT_WHALE_OIL: return ICON_WHALE_OIL;
+    case IT_MANDIBLE: return ICON_MANDIBLE; case IT_STINGER: return ICON_STINGER; case IT_WING: return ICON_WING; case IT_FORMIC_ACID: return ICON_FORMIC_ACID;
+    case IT_FUR_PELT: return ICON_FUR_PELT; case IT_BLUBBER: return ICON_BLUBBER; case IT_TURTLE_SHELL: return ICON_TURTLE_SHELL; case IT_FISH_OIL: return ICON_FISH_OIL;
+    case IT_GRUB: return ICON_GRUB; case IT_RED_DYE: return ICON_RED_DYE; case IT_SHELLAC: return ICON_SHELLAC;
     case IT_WHITE_MEAT: return ICON_WHITE_MEAT; case IT_DARK_MEAT: return ICON_DARK_MEAT; case IT_ORGAN_MEAT: return ICON_ORGAN_MEAT;
     }
     if (isDocItem(item)) {
@@ -152,6 +156,7 @@ static void tilePixels(int tile, float x, float y, float s, float shade, float a
 static void drawIcon(int item, float x, float y, float s) {
     int ic = iconOf(item);
     if (ic >= 0) { tilePixels(iconTile(ic), x, y, s, 1); return; }
+    if (isUniqueItem(item)) { tilePixels(UNIQUE_ICON_BASE + (item - ID_UNIQUE), x, y, s, 1); return; }
     if (int b = itemBlockId(item)) {
         const BlockDef& d = BLOCKS[b];
         float in = s * 0.1f;

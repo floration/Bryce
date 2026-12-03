@@ -1,0 +1,3474 @@
+[
+{
+"name": "Moose palm antler",
+"shape": "antler",
+"c1": [
+74,
+58,
+42
+],
+"c2": [
+46,
+34,
+24
+]
+},
+{
+"name": "Elk ivory tooth",
+"shape": "tooth",
+"c1": [
+138,
+106,
+70
+],
+"c2": [
+74,
+52,
+36
+]
+},
+{
+"name": "Red deer crown",
+"shape": "antler",
+"c1": [
+140,
+90,
+54
+],
+"c2": [
+216,
+192,
+160
+]
+},
+{
+"name": "Roe buck antler",
+"shape": "antler",
+"c1": [
+160,
+106,
+64
+],
+"c2": [
+240,
+232,
+216
+]
+},
+{
+"name": "White tail",
+"shape": "tail",
+"c1": [
+154,
+112,
+80
+],
+"c2": [
+244,
+236,
+224
+]
+},
+{
+"name": "Deer antler tine",
+"shape": "antler",
+"c1": [
+154,
+112,
+80
+],
+"c2": [
+240,
+232,
+216
+]
+},
+{
+"name": "Mule deer ear",
+"shape": "sac",
+"c1": [
+138,
+122,
+102
+],
+"c2": [
+232,
+224,
+208
+]
+},
+{
+"name": "Muntjac tusk",
+"shape": "tooth",
+"c1": [
+160,
+96,
+46
+],
+"c2": [
+224,
+200,
+160
+]
+},
+{
+"name": "Reindeer velvet",
+"shape": "pelt",
+"c1": [
+138,
+128,
+112
+],
+"c2": [
+232,
+228,
+220
+]
+},
+{
+"name": "Qiviut",
+"shape": "pelt",
+"c1": [
+58,
+44,
+34
+],
+"c2": [
+200,
+184,
+152
+]
+},
+{
+"name": "Bison hump",
+"shape": "heart",
+"c1": [
+74,
+48,
+32
+],
+"c2": [
+42,
+28,
+20
+]
+},
+{
+"name": "Cow horn",
+"shape": "horn",
+"c1": [
+122,
+74,
+42
+],
+"c2": [
+240,
+232,
+224
+]
+},
+{
+"name": "Fleece",
+"shape": "pelt",
+"c1": [
+224,
+216,
+200
+],
+"c2": [
+106,
+90,
+74
+]
+},
+{
+"name": "Goat beard",
+"shape": "pelt",
+"c1": [
+240,
+236,
+228
+],
+"c2": [
+106,
+94,
+80
+]
+},
+{
+"name": "Pronghorn sheath",
+"shape": "horn",
+"c1": [
+192,
+138,
+80
+],
+"c2": [
+248,
+244,
+236
+]
+},
+{
+"name": "Saiga nose",
+"shape": "sac",
+"c1": [
+200,
+154,
+96
+],
+"c2": [
+244,
+236,
+216
+]
+},
+{
+"name": "Wildebeest mane",
+"shape": "pelt",
+"c1": [
+90,
+86,
+80
+],
+"c2": [
+42,
+42,
+40
+]
+},
+{
+"name": "Zebra hide",
+"shape": "pelt",
+"c1": [
+244,
+244,
+240
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Horsehair",
+"shape": "tail",
+"c1": [
+160,
+122,
+74
+],
+"c2": [
+58,
+42,
+30
+]
+},
+{
+"name": "Camel hump fat",
+"shape": "heart",
+"c1": [
+192,
+160,
+112
+],
+"c2": [
+138,
+112,
+80
+]
+},
+{
+"name": "Giraffe ossicone",
+"shape": "horn",
+"c1": [
+216,
+160,
+88
+],
+"c2": [
+122,
+74,
+36
+]
+},
+{
+"name": "Elephant tusk",
+"shape": "tooth",
+"c1": [
+138,
+133,
+128
+],
+"c2": [
+106,
+101,
+96
+]
+},
+{
+"name": "Mammoth tusk",
+"shape": "tooth",
+"c1": [
+106,
+74,
+44
+],
+"c2": [
+58,
+40,
+22
+]
+},
+{
+"name": "Woolly rhino horn",
+"shape": "horn",
+"c1": [
+122,
+90,
+58
+],
+"c2": [
+74,
+52,
+32
+]
+},
+{
+"name": "Tapir snout",
+"shape": "sac",
+"c1": [
+58,
+58,
+58
+],
+"c2": [
+216,
+216,
+208
+]
+},
+{
+"name": "Llama fibre",
+"shape": "pelt",
+"c1": [
+200,
+160,
+112
+],
+"c2": [
+240,
+232,
+216
+]
+},
+{
+"name": "Capybara hide",
+"shape": "pelt",
+"c1": [
+138,
+100,
+66
+],
+"c2": [
+106,
+74,
+48
+]
+},
+{
+"name": "Boar tusk",
+"shape": "tooth",
+"c1": [
+74,
+58,
+48
+],
+"c2": [
+42,
+32,
+24
+]
+},
+{
+"name": "Rabbit foot",
+"shape": "hoof",
+"c1": [
+138,
+118,
+96
+],
+"c2": [
+240,
+236,
+228
+]
+},
+{
+"name": "Hare fur",
+"shape": "pelt",
+"c1": [
+154,
+128,
+96
+],
+"c2": [
+232,
+224,
+208
+]
+},
+{
+"name": "Squirrel tail",
+"shape": "tail",
+"c1": [
+176,
+90,
+42
+],
+"c2": [
+240,
+224,
+200
+]
+},
+{
+"name": "Seed cache",
+"shape": "egg",
+"c1": [
+160,
+128,
+80
+],
+"c2": [
+232,
+216,
+184
+]
+},
+{
+"name": "Pika haypile",
+"shape": "cocoon",
+"c1": [
+154,
+138,
+114
+],
+"c2": [
+200,
+184,
+160
+]
+},
+{
+"name": "Lemming pelt",
+"shape": "pelt",
+"c1": [
+138,
+106,
+74
+],
+"c2": [
+216,
+200,
+176
+]
+},
+{
+"name": "Castoreum",
+"shape": "sac",
+"c1": [
+106,
+68,
+40
+],
+"c2": [
+58,
+36,
+22
+]
+},
+{
+"name": "Musk gland",
+"shape": "sac",
+"c1": [
+106,
+74,
+48
+],
+"c2": [
+74,
+52,
+32
+]
+},
+{
+"name": "Otter pelt",
+"shape": "pelt",
+"c1": [
+90,
+62,
+40
+],
+"c2": [
+160,
+138,
+112
+]
+},
+{
+"name": "Badger brush hair",
+"shape": "pelt",
+"c1": [
+154,
+154,
+152
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Hedgehog spines",
+"shape": "quill",
+"c1": [
+122,
+102,
+80
+],
+"c2": [
+200,
+184,
+160
+]
+},
+{
+"name": "Porcupine quill",
+"shape": "quill",
+"c1": [
+74,
+64,
+56
+],
+"c2": [
+200,
+192,
+176
+]
+},
+{
+"name": "Armadillo shell",
+"shape": "shell",
+"c1": [
+138,
+122,
+106
+],
+"c2": [
+106,
+90,
+74
+]
+},
+{
+"name": "Raccoon tail",
+"shape": "tail",
+"c1": [
+122,
+112,
+104
+],
+"c2": [
+42,
+38,
+34
+]
+},
+{
+"name": "Marten sable",
+"shape": "pelt",
+"c1": [
+106,
+64,
+38
+],
+"c2": [
+232,
+216,
+184
+]
+},
+{
+"name": "Skunk scent",
+"shape": "sac",
+"c1": [
+26,
+26,
+26
+],
+"c2": [
+240,
+240,
+240
+]
+},
+{
+"name": "Aardvark claw",
+"shape": "claw",
+"c1": [
+122,
+106,
+90
+],
+"c2": [
+58,
+48,
+40
+]
+},
+{
+"name": "Kangaroo tail",
+"shape": "tail",
+"c1": [
+176,
+90,
+52
+],
+"c2": [
+232,
+208,
+176
+]
+},
+{
+"name": "Meerkat claw",
+"shape": "claw",
+"c1": [
+176,
+154,
+112
+],
+"c2": [
+74,
+58,
+42
+]
+},
+{
+"name": "Hyraceum",
+"shape": "sac",
+"c1": [
+122,
+106,
+88
+],
+"c2": [
+74,
+64,
+54
+]
+},
+{
+"name": "Shrew whisker",
+"shape": "quill",
+"c1": [
+138,
+106,
+74
+],
+"c2": [
+200,
+176,
+144
+]
+},
+{
+"name": "Monkey tail",
+"shape": "tail",
+"c1": [
+106,
+84,
+64
+],
+"c2": [
+200,
+176,
+144
+]
+},
+{
+"name": "Golden mantle",
+"shape": "pelt",
+"c1": [
+216,
+144,
+42
+],
+"c2": [
+106,
+138,
+168
+]
+},
+{
+"name": "Proboscis nose",
+"shape": "sac",
+"c1": [
+200,
+122,
+58
+],
+"c2": [
+232,
+216,
+192
+]
+},
+{
+"name": "Sloth claw",
+"shape": "claw",
+"c1": [
+122,
+106,
+82
+],
+"c2": [
+74,
+64,
+52
+]
+},
+{
+"name": "Ground sloth claw",
+"shape": "claw",
+"c1": [
+106,
+80,
+48
+],
+"c2": [
+74,
+56,
+32
+]
+},
+{
+"name": "Wolf fang",
+"shape": "tooth",
+"c1": [
+122,
+122,
+120
+],
+"c2": [
+224,
+220,
+212
+]
+},
+{
+"name": "Coyote pelt",
+"shape": "pelt",
+"c1": [
+160,
+133,
+96
+],
+"c2": [
+232,
+220,
+200
+]
+},
+{
+"name": "Fox brush",
+"shape": "tail",
+"c1": [
+200,
+100,
+42
+],
+"c2": [
+244,
+236,
+224
+]
+},
+{
+"name": "Arctic fox fur",
+"shape": "pelt",
+"c1": [
+236,
+234,
+228
+],
+"c2": [
+154,
+150,
+144
+]
+},
+{
+"name": "Bear claw",
+"shape": "claw",
+"c1": [
+90,
+60,
+36
+],
+"c2": [
+58,
+38,
+22
+]
+},
+{
+"name": "Grizzly claw",
+"shape": "claw",
+"c1": [
+106,
+68,
+38
+],
+"c2": [
+74,
+46,
+24
+]
+},
+{
+"name": "Bear gall",
+"shape": "sac",
+"c1": [
+30,
+26,
+24
+],
+"c2": [
+138,
+122,
+106
+]
+},
+{
+"name": "Polar bear pelt",
+"shape": "pelt",
+"c1": [
+240,
+236,
+224
+],
+"c2": [
+200,
+192,
+176
+]
+},
+{
+"name": "Panda pelt",
+"shape": "pelt",
+"c1": [
+244,
+240,
+232
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Red panda tail",
+"shape": "tail",
+"c1": [
+184,
+74,
+30
+],
+"c2": [
+42,
+26,
+20
+]
+},
+{
+"name": "Lynx ear tufts",
+"shape": "pelt",
+"c1": [
+176,
+138,
+96
+],
+"c2": [
+240,
+228,
+208
+]
+},
+{
+"name": "Cougar claw",
+"shape": "claw",
+"c1": [
+184,
+138,
+88
+],
+"c2": [
+232,
+220,
+200
+]
+},
+{
+"name": "Wolverine fur",
+"shape": "pelt",
+"c1": [
+58,
+42,
+30
+],
+"c2": [
+160,
+128,
+96
+]
+},
+{
+"name": "Snow leopard pelt",
+"shape": "pelt",
+"c1": [
+224,
+220,
+208
+],
+"c2": [
+74,
+74,
+72
+]
+},
+{
+"name": "Leopard pelt",
+"shape": "pelt",
+"c1": [
+216,
+160,
+80
+],
+"c2": [
+42,
+32,
+24
+]
+},
+{
+"name": "Jaguar fang",
+"shape": "tooth",
+"c1": [
+216,
+160,
+64
+],
+"c2": [
+30,
+26,
+20
+]
+},
+{
+"name": "Tiger stripe pelt",
+"shape": "pelt",
+"c1": [
+224,
+128,
+48
+],
+"c2": [
+26,
+20,
+16
+]
+},
+{
+"name": "Lion mane",
+"shape": "pelt",
+"c1": [
+200,
+154,
+88
+],
+"c2": [
+122,
+80,
+40
+]
+},
+{
+"name": "Cheetah claw",
+"shape": "claw",
+"c1": [
+224,
+176,
+96
+],
+"c2": [
+42,
+32,
+24
+]
+},
+{
+"name": "Hyena jaw",
+"shape": "jaw",
+"c1": [
+160,
+138,
+98
+],
+"c2": [
+58,
+48,
+36
+]
+},
+{
+"name": "Saber tooth",
+"shape": "tooth",
+"c1": [
+176,
+136,
+80
+],
+"c2": [
+90,
+64,
+36
+]
+},
+{
+"name": "Grouse fan",
+"shape": "plume",
+"c1": [
+122,
+96,
+64
+],
+"c2": [
+200,
+176,
+144
+]
+},
+{
+"name": "Ptarmigan foot",
+"shape": "hoof",
+"c1": [
+244,
+242,
+236
+],
+"c2": [
+138,
+122,
+98
+]
+},
+{
+"name": "Golden plume",
+"shape": "plume",
+"c1": [
+216,
+42,
+26
+],
+"c2": [
+240,
+192,
+48
+]
+},
+{
+"name": "Peacock plume",
+"shape": "plume",
+"c1": [
+32,
+80,
+168
+],
+"c2": [
+48,
+160,
+96
+]
+},
+{
+"name": "Turkey fan",
+"shape": "plume",
+"c1": [
+58,
+42,
+30
+],
+"c2": [
+168,
+48,
+32
+]
+},
+{
+"name": "Egg",
+"shape": "egg",
+"c1": [
+184,
+74,
+36
+],
+"c2": [
+240,
+208,
+64
+]
+},
+{
+"name": "Duck down",
+"shape": "plume",
+"c1": [
+106,
+90,
+64
+],
+"c2": [
+58,
+122,
+64
+]
+},
+{
+"name": "Goose quill",
+"shape": "quill",
+"c1": [
+138,
+128,
+112
+],
+"c2": [
+30,
+30,
+30
+]
+},
+{
+"name": "Swan down",
+"shape": "plume",
+"c1": [
+248,
+248,
+244
+],
+"c2": [
+224,
+160,
+48
+]
+},
+{
+"name": "Penguin egg",
+"shape": "egg",
+"c1": [
+26,
+26,
+30
+],
+"c2": [
+244,
+244,
+240
+]
+},
+{
+"name": "Emperor plume",
+"shape": "plume",
+"c1": [
+26,
+26,
+30
+],
+"c2": [
+240,
+192,
+64
+]
+},
+{
+"name": "Ostrich egg",
+"shape": "egg",
+"c1": [
+42,
+36,
+34
+],
+"c2": [
+232,
+224,
+216
+]
+},
+{
+"name": "Bustard plume",
+"shape": "plume",
+"c1": [
+176,
+144,
+90
+],
+"c2": [
+232,
+220,
+200
+]
+},
+{
+"name": "Roadrunner feather",
+"shape": "plume",
+"c1": [
+122,
+106,
+80
+],
+"c2": [
+58,
+90,
+106
+]
+},
+{
+"name": "Lyre feather",
+"shape": "plume",
+"c1": [
+106,
+74,
+48
+],
+"c2": [
+74,
+52,
+32
+]
+},
+{
+"name": "Hoatzin crest",
+"shape": "plume",
+"c1": [
+154,
+106,
+64
+],
+"c2": [
+200,
+80,
+32
+]
+},
+{
+"name": "Heron plume",
+"shape": "plume",
+"c1": [
+154,
+156,
+160
+],
+"c2": [
+240,
+240,
+236
+]
+},
+{
+"name": "Flamingo feather",
+"shape": "plume",
+"c1": [
+240,
+138,
+160
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Stork bill",
+"shape": "spike",
+"c1": [
+244,
+244,
+240
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Eagle talon",
+"shape": "claw",
+"c1": [
+74,
+52,
+36
+],
+"c2": [
+216,
+200,
+168
+]
+},
+{
+"name": "Vulture quill",
+"shape": "quill",
+"c1": [
+42,
+36,
+32
+],
+"c2": [
+216,
+200,
+184
+]
+},
+{
+"name": "Hawk feather",
+"shape": "plume",
+"c1": [
+122,
+90,
+58
+],
+"c2": [
+232,
+216,
+192
+]
+},
+{
+"name": "Owl feather",
+"shape": "plume",
+"c1": [
+138,
+120,
+96
+],
+"c2": [
+232,
+224,
+208
+]
+},
+{
+"name": "Snowy owl plume",
+"shape": "plume",
+"c1": [
+248,
+246,
+240
+],
+"c2": [
+42,
+42,
+42
+]
+},
+{
+"name": "Raven feather",
+"shape": "plume",
+"c1": [
+26,
+26,
+30
+],
+"c2": [
+58,
+58,
+68
+]
+},
+{
+"name": "Seabird egg",
+"shape": "egg",
+"c1": [
+244,
+244,
+240
+],
+"c2": [
+106,
+110,
+116
+]
+},
+{
+"name": "Puffin beak",
+"shape": "spike",
+"c1": [
+26,
+26,
+30
+],
+"c2": [
+240,
+128,
+32
+]
+},
+{
+"name": "Songbird feather",
+"shape": "plume",
+"c1": [
+122,
+106,
+80
+],
+"c2": [
+200,
+168,
+112
+]
+},
+{
+"name": "Woodpecker crest",
+"shape": "plume",
+"c1": [
+26,
+26,
+26
+],
+"c2": [
+216,
+32,
+32
+]
+},
+{
+"name": "Kingfisher feather",
+"shape": "plume",
+"c1": [
+42,
+128,
+192
+],
+"c2": [
+224,
+120,
+48
+]
+},
+{
+"name": "Hummingbird gorget",
+"shape": "plume",
+"c1": [
+42,
+160,
+96
+],
+"c2": [
+208,
+32,
+96
+]
+},
+{
+"name": "Parrot plume",
+"shape": "plume",
+"c1": [
+42,
+176,
+64
+],
+"c2": [
+224,
+48,
+42
+]
+},
+{
+"name": "Toucan bill",
+"shape": "spike",
+"c1": [
+26,
+26,
+26
+],
+"c2": [
+240,
+160,
+32
+]
+},
+{
+"name": "Paradise plume",
+"shape": "plume",
+"c1": [
+58,
+42,
+26
+],
+"c2": [
+240,
+208,
+64
+]
+},
+{
+"name": "Bat wing",
+"shape": "wing",
+"c1": [
+58,
+46,
+40
+],
+"c2": [
+90,
+74,
+64
+]
+},
+{
+"name": "Lizard tail",
+"shape": "tail",
+"c1": [
+138,
+138,
+80
+],
+"c2": [
+90,
+90,
+48
+]
+},
+{
+"name": "Iguana spines",
+"shape": "quill",
+"c1": [
+74,
+138,
+58
+],
+"c2": [
+138,
+138,
+80
+]
+},
+{
+"name": "Monitor hide",
+"shape": "scale",
+"c1": [
+90,
+90,
+64
+],
+"c2": [
+58,
+58,
+40
+]
+},
+{
+"name": "Gila venom",
+"shape": "vial",
+"c1": [
+224,
+112,
+64
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Tortoise scute",
+"shape": "shell",
+"c1": [
+122,
+106,
+74
+],
+"c2": [
+74,
+64,
+48
+]
+},
+{
+"name": "Turtle egg",
+"shape": "egg",
+"c1": [
+74,
+90,
+58
+],
+"c2": [
+138,
+122,
+80
+]
+},
+{
+"name": "Tortoiseshell",
+"shape": "shell",
+"c1": [
+90,
+106,
+58
+],
+"c2": [
+200,
+176,
+128
+]
+},
+{
+"name": "Snake skin",
+"shape": "scale",
+"c1": [
+106,
+90,
+58
+],
+"c2": [
+200,
+176,
+128
+]
+},
+{
+"name": "Anaconda hide",
+"shape": "scale",
+"c1": [
+74,
+90,
+42
+],
+"c2": [
+26,
+26,
+20
+]
+},
+{
+"name": "Crocodile tooth",
+"shape": "tooth",
+"c1": [
+74,
+80,
+48
+],
+"c2": [
+122,
+122,
+74
+]
+},
+{
+"name": "Gator hide",
+"shape": "scale",
+"c1": [
+42,
+46,
+34
+],
+"c2": [
+90,
+90,
+64
+]
+},
+{
+"name": "Frog legs",
+"shape": "tail",
+"c1": [
+74,
+122,
+42
+],
+"c2": [
+200,
+192,
+112
+]
+},
+{
+"name": "Dart poison",
+"shape": "vial",
+"c1": [
+32,
+160,
+224
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Salamander skin",
+"shape": "scale",
+"c1": [
+42,
+42,
+42
+],
+"c2": [
+224,
+160,
+32
+]
+},
+{
+"name": "Giant salamander slime",
+"shape": "vial",
+"c1": [
+74,
+62,
+48
+],
+"c2": [
+42,
+36,
+32
+]
+},
+{
+"name": "Fish roe",
+"shape": "egg",
+"c1": [
+138,
+154,
+160
+],
+"c2": [
+216,
+224,
+224
+]
+},
+{
+"name": "Reef scale",
+"shape": "scale",
+"c1": [
+42,
+138,
+216
+],
+"c2": [
+240,
+208,
+48
+]
+},
+{
+"name": "Clownfish scale",
+"shape": "scale",
+"c1": [
+240,
+112,
+32
+],
+"c2": [
+248,
+248,
+248
+]
+},
+{
+"name": "Piranha jaw",
+"shape": "jaw",
+"c1": [
+138,
+138,
+144
+],
+"c2": [
+208,
+48,
+32
+]
+},
+{
+"name": "Arapaima scale",
+"shape": "scale",
+"c1": [
+74,
+90,
+74
+],
+"c2": [
+192,
+48,
+32
+]
+},
+{
+"name": "Tuna belly",
+"shape": "heart",
+"c1": [
+42,
+58,
+90
+],
+"c2": [
+200,
+208,
+216
+]
+},
+{
+"name": "Shark tooth",
+"shape": "tooth",
+"c1": [
+122,
+128,
+136
+],
+"c2": [
+232,
+236,
+232
+]
+},
+{
+"name": "Great shark jaw",
+"shape": "jaw",
+"c1": [
+106,
+112,
+120
+],
+"c2": [
+224,
+228,
+224
+]
+},
+{
+"name": "Ray barb",
+"shape": "spike",
+"c1": [
+58,
+62,
+68
+],
+"c2": [
+232,
+232,
+232
+]
+},
+{
+"name": "Moray skin",
+"shape": "scale",
+"c1": [
+106,
+106,
+42
+],
+"c2": [
+58,
+58,
+24
+]
+},
+{
+"name": "Ink sac",
+"shape": "vial",
+"c1": [
+176,
+74,
+58
+],
+"c2": [
+224,
+138,
+106
+]
+},
+{
+"name": "Squid ink",
+"shape": "vial",
+"c1": [
+208,
+128,
+112
+],
+"c2": [
+240,
+192,
+176
+]
+},
+{
+"name": "Giant squid beak",
+"shape": "jaw",
+"c1": [
+192,
+80,
+64
+],
+"c2": [
+240,
+176,
+160
+]
+},
+{
+"name": "Jelly bell",
+"shape": "sac",
+"c1": [
+224,
+192,
+240
+],
+"c2": [
+240,
+224,
+248
+]
+},
+{
+"name": "Dolphin tooth",
+"shape": "tooth",
+"c1": [
+106,
+116,
+128
+],
+"c2": [
+216,
+220,
+224
+]
+},
+{
+"name": "River dolphin tooth",
+"shape": "tooth",
+"c1": [
+232,
+160,
+168
+],
+"c2": [
+240,
+200,
+200
+]
+},
+{
+"name": "Orca tooth",
+"shape": "tooth",
+"c1": [
+26,
+26,
+30
+],
+"c2": [
+244,
+244,
+240
+]
+},
+{
+"name": "Baleen",
+"shape": "quill",
+"c1": [
+58,
+68,
+80
+],
+"c2": [
+200,
+204,
+208
+]
+},
+{
+"name": "Narwhal tusk",
+"shape": "spike",
+"c1": [
+216,
+216,
+208
+],
+"c2": [
+122,
+122,
+120
+]
+},
+{
+"name": "Manatee rib",
+"shape": "horn",
+"c1": [
+122,
+122,
+120
+],
+"c2": [
+90,
+90,
+88
+]
+},
+{
+"name": "Seal skin",
+"shape": "pelt",
+"c1": [
+106,
+106,
+106
+],
+"c2": [
+168,
+168,
+160
+]
+},
+{
+"name": "Walrus tusk",
+"shape": "tooth",
+"c1": [
+154,
+106,
+74
+],
+"c2": [
+240,
+232,
+216
+]
+},
+{
+"name": "Sea otter pelt",
+"shape": "pelt",
+"c1": [
+74,
+58,
+42
+],
+"c2": [
+200,
+184,
+160
+]
+},
+{
+"name": "Crab claw",
+"shape": "claw",
+"c1": [
+192,
+74,
+42
+],
+"c2": [
+232,
+138,
+96
+]
+},
+{
+"name": "Coconut crab claw",
+"shape": "claw",
+"c1": [
+58,
+58,
+160
+],
+"c2": [
+208,
+112,
+48
+]
+},
+{
+"name": "Lobster tail",
+"shape": "tail",
+"c1": [
+58,
+42,
+90
+],
+"c2": [
+192,
+64,
+32
+]
+},
+{
+"name": "Shrimp paste",
+"shape": "vial",
+"c1": [
+240,
+176,
+160
+],
+"c2": [
+224,
+138,
+122
+]
+},
+{
+"name": "Trepang",
+"shape": "sac",
+"c1": [
+138,
+58,
+58
+],
+"c2": [
+208,
+138,
+138
+]
+},
+{
+"name": "Angler lure",
+"shape": "sac",
+"c1": [
+58,
+42,
+42
+],
+"c2": [
+106,
+90,
+90
+]
+},
+{
+"name": "Dried seahorse",
+"shape": "tail",
+"c1": [
+224,
+176,
+64
+],
+"c2": [
+192,
+138,
+48
+]
+},
+{
+"name": "Slug slime",
+"shape": "vial",
+"c1": [
+232,
+208,
+64
+],
+"c2": [
+160,
+138,
+32
+]
+},
+{
+"name": "Snail shell",
+"shape": "shell",
+"c1": [
+160,
+128,
+96
+],
+"c2": [
+106,
+80,
+64
+]
+},
+{
+"name": "Leech",
+"shape": "sac",
+"c1": [
+42,
+42,
+30
+],
+"c2": [
+74,
+58,
+40
+]
+},
+{
+"name": "Beetle wing case",
+"shape": "shell",
+"c1": [
+42,
+36,
+24
+],
+"c2": [
+74,
+58,
+40
+]
+},
+{
+"name": "Scorpion tail",
+"shape": "spike",
+"c1": [
+138,
+106,
+58
+],
+"c2": [
+90,
+68,
+40
+]
+},
+{
+"name": "Tarantula hairs",
+"shape": "pelt",
+"c1": [
+58,
+42,
+32
+],
+"c2": [
+138,
+90,
+58
+]
+},
+{
+"name": "Ant jaws",
+"shape": "jaw",
+"c1": [
+106,
+42,
+20
+],
+"c2": [
+58,
+26,
+10
+]
+},
+{
+"name": "Butterfly wing",
+"shape": "wing",
+"c1": [
+240,
+160,
+32
+],
+"c2": [
+58,
+42,
+30
+]
+},
+{
+"name": "Royal jelly",
+"shape": "vial",
+"c1": [
+232,
+176,
+32
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Dragonfly wing",
+"shape": "wing",
+"c1": [
+58,
+138,
+208
+],
+"c2": [
+42,
+90,
+138
+]
+},
+{
+"name": "Mosquito proboscis",
+"shape": "spike",
+"c1": [
+42,
+42,
+42
+],
+"c2": [
+74,
+74,
+74
+]
+},
+{
+"name": "Firefly lantern",
+"shape": "sac",
+"c1": [
+224,
+240,
+96
+],
+"c2": [
+160,
+192,
+48
+]
+},
+{
+"name": "Mole claw",
+"shape": "claw",
+"c1": [
+58,
+52,
+54
+],
+"c2": [
+200,
+154,
+138
+]
+},
+{
+"name": "Star nose",
+"shape": "sac",
+"c1": [
+42,
+36,
+38
+],
+"c2": [
+224,
+122,
+138
+]
+},
+{
+"name": "Mole-rat incisor",
+"shape": "tooth",
+"c1": [
+224,
+168,
+160
+],
+"c2": [
+192,
+136,
+128
+]
+},
+{
+"name": "Cave rat tail",
+"shape": "tail",
+"c1": [
+90,
+78,
+68
+],
+"c2": [
+160,
+138,
+122
+]
+},
+{
+"name": "Worm castings",
+"shape": "cocoon",
+"c1": [
+192,
+122,
+106
+],
+"c2": [
+160,
+90,
+78
+]
+},
+{
+"name": "Giant worm hearts",
+"shape": "heart",
+"c1": [
+192,
+120,
+106
+],
+"c2": [
+138,
+78,
+68
+]
+},
+{
+"name": "Cricket leg",
+"shape": "spike",
+"c1": [
+176,
+154,
+112
+],
+"c2": [
+106,
+90,
+64
+]
+},
+{
+"name": "Pill bug plate",
+"shape": "shell",
+"c1": [
+122,
+122,
+128
+],
+"c2": [
+74,
+74,
+82
+]
+},
+{
+"name": "Millipede repellent",
+"shape": "vial",
+"c1": [
+58,
+30,
+20
+],
+"c2": [
+192,
+96,
+32
+]
+},
+{
+"name": "Bat guano",
+"shape": "cocoon",
+"c1": [
+106,
+84,
+68
+],
+"c2": [
+138,
+112,
+88
+]
+},
+{
+"name": "Bat ear",
+"shape": "sac",
+"c1": [
+138,
+106,
+80
+],
+"c2": [
+168,
+138,
+112
+]
+},
+{
+"name": "Cave fish eye",
+"shape": "eye",
+"c1": [
+240,
+216,
+208
+],
+"c2": [
+224,
+176,
+176
+]
+},
+{
+"name": "Pale salamander skin",
+"shape": "scale",
+"c1": [
+230,
+192,
+192
+],
+"c2": [
+240,
+154,
+154
+]
+},
+{
+"name": "Frost shell",
+"shape": "shell",
+"c1": [
+153,
+204,
+242
+],
+"c2": [
+76,
+115,
+153
+]
+},
+{
+"name": "Dung ball",
+"shape": "egg",
+"c1": [
+42,
+36,
+32
+],
+"c2": [
+74,
+58,
+42
+]
+},
+{
+"name": "Beetle horn",
+"shape": "horn",
+"c1": [
+58,
+36,
+20
+],
+"c2": [
+106,
+74,
+42
+]
+},
+{
+"name": "Stag jaw",
+"shape": "jaw",
+"c1": [
+74,
+36,
+22
+],
+"c2": [
+138,
+74,
+36
+]
+},
+{
+"name": "Bombardier gland",
+"shape": "sac",
+"c1": [
+208,
+122,
+32
+],
+"c2": [
+26,
+42,
+58
+]
+},
+{
+"name": "Ant larva",
+"shape": "cocoon",
+"c1": [
+106,
+42,
+20
+],
+"c2": [
+58,
+26,
+10
+]
+},
+{
+"name": "Soldier ant head",
+"shape": "jaw",
+"c1": [
+122,
+32,
+16
+],
+"c2": [
+42,
+14,
+6
+]
+},
+{
+"name": "Spider silk gland",
+"shape": "sac",
+"c1": [
+46,
+40,
+40
+],
+"c2": [
+140,
+26,
+26
+]
+},
+{
+"name": "Centipede fang",
+"shape": "spike",
+"c1": [
+138,
+42,
+16
+],
+"c2": [
+224,
+160,
+48
+]
+},
+{
+"name": "Giant scorpion pincer",
+"shape": "claw",
+"c1": [
+106,
+74,
+36
+],
+"c2": [
+42,
+26,
+16
+]
+},
+{
+"name": "Glow thread",
+"shape": "sac",
+"c1": [
+96,
+224,
+160
+],
+"c2": [
+160,
+240,
+192
+]
+},
+{
+"name": "Olm skin",
+"shape": "scale",
+"c1": [
+240,
+200,
+192
+],
+"c2": [
+224,
+144,
+144
+]
+},
+{
+"name": "Spore pod",
+"shape": "egg",
+"c1": [
+140,
+102,
+153
+],
+"c2": [
+102,
+230,
+178
+]
+},
+{
+"name": "Mite crystal",
+"shape": "gem",
+"c1": [
+191,
+140,
+242
+],
+"c2": [
+230,
+217,
+255
+]
+},
+{
+"name": "Stalker eye",
+"shape": "eye",
+"c1": [
+38,
+38,
+46
+],
+"c2": [
+178,
+217,
+242
+]
+},
+{
+"name": "Mantis blade",
+"shape": "spike",
+"c1": [
+176,
+200,
+184
+],
+"c2": [
+106,
+138,
+122
+]
+},
+{
+"name": "Roach wing",
+"shape": "wing",
+"c1": [
+106,
+58,
+26
+],
+"c2": [
+160,
+106,
+48
+]
+},
+{
+"name": "Rock worm grit",
+"shape": "gem",
+"c1": [
+106,
+100,
+96
+],
+"c2": [
+74,
+68,
+64
+]
+},
+{
+"name": "Crystal shell",
+"shape": "gem",
+"c1": [
+160,
+128,
+224
+],
+"c2": [
+224,
+208,
+255
+]
+},
+{
+"name": "Spore dust",
+"shape": "vial",
+"c1": [
+160,
+144,
+112
+],
+"c2": [
+224,
+208,
+160
+]
+},
+{
+"name": "Tick blood",
+"shape": "vial",
+"c1": [
+74,
+42,
+32
+],
+"c2": [
+138,
+90,
+64
+]
+},
+{
+"name": "Leech saliva",
+"shape": "vial",
+"c1": [
+42,
+42,
+30
+],
+"c2": [
+106,
+58,
+40
+]
+},
+{
+"name": "Magma slime",
+"shape": "vial",
+"c1": [
+51,
+30,
+26
+],
+"c2": [
+255,
+115,
+25
+]
+},
+{
+"name": "Termite jaw",
+"shape": "jaw",
+"c1": [
+224,
+200,
+144
+],
+"c2": [
+122,
+58,
+16
+]
+},
+{
+"name": "Queen egg",
+"shape": "egg",
+"c1": [
+240,
+224,
+192
+],
+"c2": [
+160,
+106,
+48
+]
+},
+{
+"name": "Lava shell",
+"shape": "shell",
+"c1": [
+42,
+26,
+20
+],
+"c2": [
+255,
+106,
+16
+]
+},
+{
+"name": "Ash plate",
+"shape": "shell",
+"c1": [
+90,
+84,
+80
+],
+"c2": [
+160,
+154,
+144
+]
+},
+{
+"name": "Deep stalker fang",
+"shape": "tooth",
+"c1": [
+26,
+26,
+32
+],
+"c2": [
+160,
+208,
+240
+]
+},
+{
+"name": "Cave pearl",
+"shape": "pearl",
+"c1": [
+176,
+168,
+144
+],
+"c2": [
+106,
+90,
+72
+]
+},
+{
+"name": "Pale claw",
+"shape": "claw",
+"c1": [
+240,
+236,
+224
+],
+"c2": [
+208,
+192,
+176
+]
+},
+{
+"name": "Ember heart",
+"shape": "heart",
+"c1": [
+58,
+26,
+16
+],
+"c2": [
+255,
+122,
+32
+]
+},
+{
+"name": "Obsidian shell",
+"shape": "shell",
+"c1": [
+26,
+20,
+30
+],
+"c2": [
+106,
+74,
+160
+]
+},
+{
+"name": "Magma eel skin",
+"shape": "scale",
+"c1": [
+42,
+20,
+16
+],
+"c2": [
+255,
+138,
+32
+]
+},
+{
+"name": "Ancient claw",
+"shape": "claw",
+"c1": [
+42,
+36,
+38
+],
+"c2": [
+224,
+138,
+138
+]
+},
+{
+"name": "Deep crystal",
+"shape": "gem",
+"c1": [
+192,
+144,
+255
+],
+"c2": [
+255,
+255,
+255
+]
+},
+{
+"name": "Grasshopper leg",
+"shape": "spike",
+"c1": [
+106,
+154,
+58
+],
+"c2": [
+160,
+192,
+96
+]
+},
+{
+"name": "Cricket wing",
+"shape": "wing",
+"c1": [
+42,
+36,
+32
+],
+"c2": [
+106,
+74,
+42
+]
+},
+{
+"name": "Ladybird shell",
+"shape": "shell",
+"c1": [
+208,
+42,
+26
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Beetle leg",
+"shape": "spike",
+"c1": [
+42,
+30,
+58
+],
+"c2": [
+90,
+58,
+122
+]
+},
+{
+"name": "Stag beetle jaw",
+"shape": "jaw",
+"c1": [
+74,
+42,
+22
+],
+"c2": [
+138,
+74,
+36
+]
+},
+{
+"name": "Rhino beetle horn",
+"shape": "horn",
+"c1": [
+58,
+36,
+20
+],
+"c2": [
+122,
+80,
+48
+]
+},
+{
+"name": "Scarab",
+"shape": "gem",
+"c1": [
+42,
+122,
+74
+],
+"c2": [
+160,
+208,
+112
+]
+},
+{
+"name": "Dung pellet",
+"shape": "egg",
+"c1": [
+26,
+26,
+26
+],
+"c2": [
+58,
+48,
+32
+]
+},
+{
+"name": "Mantis egg case",
+"shape": "cocoon",
+"c1": [
+106,
+160,
+74
+],
+"c2": [
+160,
+208,
+112
+]
+},
+{
+"name": "Stick insect",
+"shape": "tail",
+"c1": [
+122,
+106,
+58
+],
+"c2": [
+90,
+122,
+58
+]
+},
+{
+"name": "Spider fang",
+"shape": "spike",
+"c1": [
+90,
+74,
+58
+],
+"c2": [
+138,
+122,
+96
+]
+},
+{
+"name": "Ant eggs",
+"shape": "egg",
+"c1": [
+122,
+42,
+20
+],
+"c2": [
+58,
+26,
+10
+]
+},
+{
+"name": "Scorpion venom",
+"shape": "vial",
+"c1": [
+192,
+160,
+96
+],
+"c2": [
+106,
+80,
+48
+]
+},
+{
+"name": "Centipede plate",
+"shape": "shell",
+"c1": [
+160,
+42,
+20
+],
+"c2": [
+224,
+160,
+48
+]
+},
+{
+"name": "Millipede ring",
+"shape": "shell",
+"c1": [
+42,
+30,
+26
+],
+"c2": [
+138,
+74,
+32
+]
+},
+{
+"name": "Woodlouse plate",
+"shape": "shell",
+"c1": [
+106,
+106,
+112
+],
+"c2": [
+154,
+154,
+160
+]
+},
+{
+"name": "Earwig pincers",
+"shape": "claw",
+"c1": [
+106,
+58,
+26
+],
+"c2": [
+160,
+106,
+48
+]
+},
+{
+"name": "Escargot",
+"shape": "shell",
+"c1": [
+160,
+128,
+96
+],
+"c2": [
+192,
+168,
+136
+]
+},
+{
+"name": "Bumblebee fuzz",
+"shape": "pelt",
+"c1": [
+232,
+176,
+32
+],
+"c2": [
+26,
+26,
+26
+]
+},
+{
+"name": "Hornet paper",
+"shape": "cocoon",
+"c1": [
+208,
+160,
+32
+],
+"c2": [
+106,
+42,
+16
+]
+},
+{
+"name": "Dried locusts",
+"shape": "wing",
+"c1": [
+176,
+160,
+96
+],
+"c2": [
+122,
+106,
+58
+]
+},
+{
+"name": "Cicada shell",
+"shape": "shell",
+"c1": [
+90,
+106,
+58
+],
+"c2": [
+154,
+176,
+112
+]
+},
+{
+"name": "Wasp comb",
+"shape": "cocoon",
+"c1": [
+224,
+192,
+32
+],
+"c2": [
+58,
+42,
+16
+]
+},
+{
+"name": "Strider leg",
+"shape": "spike",
+"c1": [
+74,
+74,
+58
+],
+"c2": [
+138,
+138,
+106
+]
+},
+{
+"name": "Termite clay",
+"shape": "cocoon",
+"c1": [
+224,
+208,
+176
+],
+"c2": [
+160,
+106,
+48
+]
+},
+{
+"name": "Carmine",
+"shape": "vial",
+"c1": [
+232,
+224,
+224
+],
+"c2": [
+160,
+16,
+32
+]
+},
+{
+"name": "Lac resin",
+"shape": "vial",
+"c1": [
+176,
+74,
+32
+],
+"c2": [
+224,
+144,
+64
+]
+},
+{
+"name": "Silk cocoon",
+"shape": "cocoon",
+"c1": [
+240,
+236,
+224
+],
+"c2": [
+192,
+184,
+160
+]
+},
+{
+"name": "Giant wing case",
+"shape": "shell",
+"c1": [
+42,
+42,
+58
+],
+"c2": [
+106,
+90,
+138
+]
+},
+{
+"name": "Giant ant jaw",
+"shape": "jaw",
+"c1": [
+106,
+26,
+10
+],
+"c2": [
+42,
+10,
+4
+]
+},
+{
+"name": "Giant mantis blade",
+"shape": "spike",
+"c1": [
+90,
+154,
+58
+],
+"c2": [
+160,
+208,
+112
+]
+},
+{
+"name": "Giant stinger",
+"shape": "spike",
+"c1": [
+192,
+160,
+96
+],
+"c2": [
+106,
+80,
+48
+]
+},
+{
+"name": "Giant dragonfly wing",
+"shape": "wing",
+"c1": [
+42,
+138,
+176
+],
+"c2": [
+106,
+192,
+224
+]
+}
+]

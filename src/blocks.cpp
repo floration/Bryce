@@ -1,4 +1,5 @@
 #include "blocks.h"
+#include "unique_data.h"
 
 // name, shape, top, side, bottom, hardness, tool, needs, drop, count, flammable
 const BlockDef BLOCKS[B_COUNT] = {
@@ -420,7 +421,7 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Paper hive", SH_CUBE, TX_HANGING_HIVE, TX_HANGING_HIVE, TX_HANGING_HIVE, 2.0f, TOOL_NONE, TOOL_NONE, IT_PAPER, 2, true},
     {"Bumblebee nest", SH_CUBE, TX_BUMBLEBEE_NEST, TX_BUMBLEBEE_NEST, TX_BUMBLEBEE_NEST, 2.0f, TOOL_NONE, TOOL_NONE, IT_HONEYCOMB, 1, true},
     {"Cliff honeycomb", SH_CUBE, TX_CLIFF_HONEYCOMB, TX_CLIFF_HONEYCOMB, TX_CLIFF_HONEYCOMB, 2.0f, TOOL_NONE, TOOL_NONE, IT_HONEYCOMB, 3, true},
-    {"Ant mound", SH_CUBE, TX_ANT_MOUND, TX_ANT_MOUND, TX_ANT_MOUND, 2.0f, TOOL_NONE, TOOL_NONE, -1, 1, true},
+    {"Ant mound", SH_CUBE, TX_ANT_MOUND, TX_ANT_MOUND, TX_ANT_MOUND, 2.0f, TOOL_NONE, TOOL_NONE, IT_CLAY, 3, true},
     {"Bird nest", SH_FLAT, TX_BIRD_NEST, TX_BIRD_NEST, TX_BIRD_NEST, 0.3f, TOOL_NONE, TOOL_NONE, IT_STICK, 1, true},
     {"Beaver dam", SH_CUBE, TX_BEAVER_DAM, TX_BEAVER_DAM, TX_BEAVER_DAM, 2.0f, TOOL_AXE, TOOL_NONE, IT_STICK, 1, true},
     {"Mossy log", SH_CUBE, TX_MOSSY_LOG, TX_MOSSY_LOG, TX_MOSSY_LOG, 2.0f, TOOL_AXE, TOOL_NONE, IT_LOG, 1, true},
@@ -446,12 +447,20 @@ static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "C
                                   "Red meat", "Hide", "Feather", "Small bone", "Chitin", "Raw fish",
                                   "Spider silk", "Beeswax", "Honeycomb", "Venom sac", "Glow sac",
                                   "Large bone", "Scales", "Guts", "Fat", "Sinew",
-                                  "White meat", "Dark meat", "Organ meat"};
+                                  "White meat", "Dark meat", "Organ meat",
+                                  "Horn", "Antler", "Wool", "Whale oil", "Mandible", "Stinger", "Insect wing", "Formic acid", "Grubs", "Red dye", "Shellac"};
+static const char* MAT2_NAMES[] = {"Fur pelt", "Blubber", "Turtle shell", "Fish oil"};
+static_assert(IT_LAST_MATERIAL <= IT_KNIFE, "materials run into the tools");
+static_assert(sizeof(MAT_NAMES) / sizeof(*MAT_NAMES) == IT_LAST_MATERIAL - IT_STICK && sizeof(MAT2_NAMES) / sizeof(*MAT2_NAMES) == IT_LAST_MATERIAL2 - IT_MAT2, "item names");
 static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick"};
 
+bool isUniqueItem(int id) { return id >= ID_UNIQUE && id < ID_UNIQUE + UNIQUE_N; }
+
 bool validItem(int id) {
+    if (isUniqueItem(id)) return true;
     if (int b = itemBlockId(id)) return itemBlock(id) != B_AIR || b == B_GRASS;
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return true;
+    if (id >= IT_MAT2 && id < IT_LAST_MATERIAL2) return true;
     if (isToolItem(id)) return true;
     return isDocItem(id);
 }
@@ -459,8 +468,10 @@ bool validItem(int id) {
 const char* itemName(int id) {
     if (int b = itemBlockId(id)) return BLOCKS[b].name;
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return MAT_NAMES[id - IT_STICK];
+    if (id >= IT_MAT2 && id < IT_LAST_MATERIAL2) return MAT2_NAMES[id - IT_MAT2];
     if (isToolItem(id)) return TOOL_NAMES[id - IT_KNIFE];
     if (isDocItem(id)) return "Written document";
+    if (isUniqueItem(id)) return UNIQUE_DROPS[id - ID_UNIQUE].name;
     return "?";
 }
 

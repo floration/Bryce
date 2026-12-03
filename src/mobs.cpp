@@ -7,6 +7,7 @@
 #include "bryce.h"
 #include "biomes.h"
 #include "mob_data.h"
+#include "unique_data.h"
 #include "atlas_data.h"
 #include <algorithm>
 #include <cmath>
@@ -386,46 +387,65 @@ int mobAimed(dv3 eye, v3 dir, float maxT, float* tHit) {
 const char* mobName(int i) { return i >= 0 && i < (int)g_mobs.size() ? body(g_mobs[i].kind).name : ""; }
 // What a creature leaves when killed: meat, hide and bone from mammals and reptiles (more from bigger ones), meat and
 // feathers from birds, fish from fish, chitin from insects, spiders and crabs.
-static void mobDrops(int kind, dv3 at) {
+static void mobDrops(int kind, dv3 at, bool knife) {
     if (kind < 0 || kind >= SPECIES_N) return;
     const Species& s = SPECIES[kind];
     const float mass = s.len * std::max(s.height, 0.1f) * std::max(std::min(s.len, s.height), 0.1f);
     auto drop = [&](int item, int n) { if (item >= 0 && n > 0) g_drops.push_back({at + dv3{(frand() - 0.5) * 0.6, 0.3, (frand() - 0.5) * 0.6}, item, n, 0}); };
     const int big = std::min(12, 1 + (int)std::round(std::sqrt(mass) * 3));  // (1 for a hare, ~4 for a deer, 12 for a whale)
+    // its own signature drop (unique_data.h): always from the big, rare and underground ones, half the time from small common ones
+    { const UniqueDrop& u = UNIQUE_DROPS[UNIQUE_OF[kind]]; if (frand() < u.chance) drop(ID_UNIQUE + UNIQUE_OF[kind], 1); }
     switch (s.plan) {
     case MP_BIRD: case MP_WADER: case MP_SOAR:
         drop(IT_WHITE_MEAT, s.len >= 1.0f ? 2 : 1); drop(IT_DARK_MEAT, 1); drop(IT_ORGAN_MEAT, s.len >= 0.6f ? 1 : 0); drop(IT_FEATHER, 1 + (int)(frand() * 3)); drop(IT_BONE, s.len >= 0.5f ? 1 : 0); drop(IT_GUTS, s.len >= 0.8f ? 1 : 0); drop(IT_FAT, s.len >= 1.0f ? 1 : 0); break;
     case MP_BAT: drop(IT_DARK_MEAT, s.len >= 0.3f ? 1 : 0); break;
-    case MP_FISH: case MP_EEL: case MP_RAY: drop(IT_RAW_FISH, std::max(1, big / 2)); drop(IT_SCALES, s.plan == MP_FISH ? 1 : 0); drop(IT_GUTS, s.len >= 0.8f ? 1 : 0); break;
-    case MP_SHARK: case MP_DOLPHIN: case MP_WHALE: drop(IT_RAW_FISH, big); drop(IT_FAT, s.plan == MP_SHARK ? 1 : big / 2); drop(IT_BONE, big / 4); drop(IT_LARGE_BONE, s.plan == MP_WHALE ? big / 3 : 0); drop(IT_GUTS, 1); break;
+    case MP_FISH: case MP_EEL: case MP_RAY: drop(IT_RAW_FISH, std::max(1, big / 2) + (knife ? 1 : 0)); drop(IT_FISH_OIL, s.len >= 1.0f ? 1 : 0); drop(IT_SCALES, s.plan == MP_FISH ? 1 : 0); drop(IT_GUTS, s.len >= 0.8f ? 1 : 0); break;
+    case MP_SHARK: case MP_DOLPHIN: case MP_WHALE: drop(IT_RAW_FISH, big); drop(IT_FAT, s.plan == MP_SHARK ? 1 : big / 2); drop(IT_BONE, big / 4); drop(IT_LARGE_BONE, s.plan == MP_WHALE ? big / 3 : 0); drop(IT_GUTS, 1); drop(IT_WHALE_OIL, s.plan == MP_WHALE ? 2 + big / 3 : 0); drop(IT_BLUBBER, s.plan == MP_SHARK ? 0 : 1 + big / 3); drop(IT_FISH_OIL, s.plan == MP_SHARK ? 1 : 0); break;
     case MP_OCTOPUS: drop(IT_RAW_FISH, 1); break;
-    case MP_SEAL: drop(IT_RAW_MEAT, big); drop(IT_ORGAN_MEAT, 1 + big / 6); drop(IT_FAT, 1 + big / 2); drop(IT_HIDE, 1 + big / 4); drop(IT_BONE, 1 + big / 4); drop(IT_LARGE_BONE, s.len >= 2.5f ? 1 : 0); drop(IT_GUTS, 1); break;
-    case MP_BUG: case MP_CRAB: case MP_MOTH: {  // insects, spiders, crabs: chitin, and by kind silk, wax and honey, venom, light
+    case MP_SEAL: drop(IT_RAW_MEAT, big); drop(IT_ORGAN_MEAT, 1 + big / 6); drop(IT_BLUBBER, 1 + big / 2); drop(blockItem(B_IVORY), strstr(s.name, "walrus") ? 1 : 0); drop(IT_HIDE, 1 + big / 4); drop(IT_BONE, 1 + big / 4); drop(IT_LARGE_BONE, s.len >= 2.5f ? 1 : 0); drop(IT_GUTS, 1); break;
+    case MP_BUG: case MP_CRAB: case MP_MOTH: {  // insects, spiders, crabs: chitin, and by kind silk, wax and honey, venom, light, jaws, stings, wings, acid, grubs, dye, lac
         auto has = [&](const char* w) { return strstr(s.name, w) != nullptr; };
         if (s.plan != MP_MOTH) drop(IT_CHITIN, s.len >= 0.25f ? 1 + (int)(s.len * 1.5f) : 0);
         if (has("spider") || has("tarantula") || has("silkworm")) drop(IT_SILK, 1 + (int)(frand() * 2) + (int)s.len);
         if (has("bee") && !has("beetle")) { drop(IT_HONEYCOMB, frand() < 0.5f ? 1 : 0); drop(IT_BEESWAX, frand() < 0.5f ? 1 : 0); }
         if (s.flags & MF_VENOM) drop(IT_VENOM, 1);
         if (s.flags & MF_GLOW) drop(IT_GLOW_SAC, 1);
+        if (s.len >= 0.9f && (has("ant") || has("beetle") || has("termite") || has("mantis") || has("centipede"))) drop(IT_MANDIBLE, 1 + (s.len >= 1.5f ? 1 : 0));  // (big jaws: blades)
+        if (has("scorpion") || has("wasp") || has("hornet") || (has("bee") && !has("beetle"))) drop(IT_STINGER, s.len >= 0.5f ? 1 : frand() < 0.5f ? 1 : 0);
+        if (s.plan == MP_MOTH && s.len >= 0.4f) drop(IT_WING, s.len >= 1.0f ? 2 : 1);
+        if (has("ant") && !has("mantis")) drop(IT_FORMIC_ACID, 1);
+        if (has("beetle") || has("termite") || has("cricket") || has("grasshopper") || has("locust") || has("silkworm")) drop(IT_GRUB, frand() < 0.4f ? 1 : 0);
+        if (has("cochineal")) drop(IT_RED_DYE, 1 + (int)(frand() * 2));
+        if (has("lac bug")) drop(IT_SHELLAC, 1);
         break;
     }
     case MP_JELLY: if (s.flags & MF_GLOW) drop(IT_GLOW_SAC, 1); break;
     case MP_SLUG: if (s.flags & MF_GLOW) drop(IT_GLOW_SAC, 1); else if (strstr(s.name, "snail")) drop(IT_CHITIN, 1); break;
     case MP_FROG: if (s.flags & MF_VENOM) drop(IT_VENOM, 1); else drop(IT_WHITE_MEAT, 1); break;
-    case MP_SNAKE: drop(s.len >= 1 ? IT_WHITE_MEAT : -1, 1 + (int)(s.len / 3)); drop(IT_SCALES, s.len >= 0.8f && !strstr(s.name, "worm") && !strstr(s.name, "wyrm") ? 1 + (int)(s.len / 2) : 0); drop(IT_BONE, s.len >= 1.5f && !strstr(s.name, "worm") ? 1 : 0); if (strstr(s.name, "wyrm")) { drop(IT_SCALES, 4); drop(IT_GLOW_SAC, 2); } if (s.flags & MF_VENOM) drop(IT_VENOM, 1); break;
+    case MP_SNAKE: drop(s.len >= 1 ? IT_WHITE_MEAT : -1, 1 + (int)(s.len / 3)); drop(IT_SCALES, s.len >= 0.8f && !strstr(s.name, "worm") && !strstr(s.name, "wyrm") ? 1 + (int)(s.len / 2) : 0); drop(IT_BONE, s.len >= 1.5f && !strstr(s.name, "worm") ? 1 : 0); if (strstr(s.name, "wyrm")) { drop(IT_SCALES, 4); drop(IT_GLOW_SAC, 2); } else if (strstr(s.name, "worm")) drop(IT_GRUB, 1 + (int)(s.len / 1.5f)); if (s.flags & MF_VENOM) drop(IT_VENOM, 1); break;
     default: {  // the four-legged, primates, reptiles: muscle (raw meat), fat, guts, sinew, small and large bones, and hide or scales
         const bool scaly = s.plan == MP_LIZARD || s.plan == MP_CROC || s.plan == MP_TURTLE;
         // (red meat from mammals; white and dark from reptiles and small game such as hares and rabbits)
         const bool white = scaly || s.plan == MP_FROG || strstr(s.name, "hare") || strstr(s.name, "rabbit") || strstr(s.name, "squirrel");
-        if (white) { drop(IT_WHITE_MEAT, (big + 1) / 2); drop(IT_DARK_MEAT, big / 2); } else drop(IT_RAW_MEAT, big);
+        const int meat = knife ? big + (big + 1) / 2 : big;  // (butchered with a knife: half as much again)
+        if (white) { drop(IT_WHITE_MEAT, (meat + 1) / 2); drop(IT_DARK_MEAT, meat / 2); } else drop(IT_RAW_MEAT, meat);
         drop(IT_ORGAN_MEAT, s.len >= 0.4f ? 1 + big / 6 : 0);
         drop(IT_FAT, s.len >= 0.6f ? (big + 1) / 3 : 0);
         drop(IT_GUTS, s.len >= 0.5f ? 1 : 0);
         drop(IT_SINEW, s.len >= 1.2f ? 1 + big / 6 : 0);
         drop(IT_BONE, s.len >= 0.4f ? 1 + big / 4 : 0);
         drop(IT_LARGE_BONE, s.len >= 1.4f ? 1 + big / 5 : 0);
-        if (scaly) drop(IT_SCALES, 1 + big / 3);
-        else drop(IT_HIDE, s.len >= 0.6f ? 1 + big / 4 : 0);
+        auto has = [&](const char* w) { return strstr(s.name, w) != nullptr; };
+        // the skin: scales, a turtle's shell, a fur pelt from the furred, a hide from the rest (a knife gets more)
+        const bool furred = !scaly && (has("bear") || has("wolf") || has("fox") || has("lynx") || has("leopard") || has("tiger") || has("lion") || has("jaguar") || has("cougar") || has("cat") || has("beaver") || has("otter") || has("mink") || has("marten") || has("sable") || has("ermine") || has("weasel") || has("rabbit") || has("hare") || has("squirrel") || has("raccoon") || has("badger") || has("wolverine") || has("mole") || has("monkey") || has("musk ox") || has("yak") || has("coyote") || has("jackal") || has("hyena") || has("panda"));
+        const int skins = s.len >= 0.3f ? (knife ? 2 + big / 3 : 1 + big / 4) : 0;
+        if (s.plan == MP_TURTLE) drop(IT_TURTLE_SHELL, 1);
+        else if (scaly) drop(IT_SCALES, 1 + big / 3);
+        else drop(furred ? IT_FUR_PELT : IT_HIDE, skins);
+        if (has("deer") || has("elk") || has("moose") || has("caribou") || has("reindeer") || has("wapiti")) drop(IT_ANTLER, frand() < 0.6f ? 1 : 0);
+        if (has("bison") || has("buffalo") || has("cattle") || has("ox") || has("yak") || has("goat") || has("ibex") || has("sheep") || has("mouflon") || has("antelope") || has("gazelle") || has("oryx") || has("rhino") || has("wildebeest") || has("saiga") || has("kudu") || has("eland")) drop(IT_HORN, has("rhino") ? 1 : 2);
+        if (has("sheep") || has("mouflon") || has("goat") || has("yak") || has("musk ox") || has("alpaca") || has("llama") || has("vicu")) drop(IT_WOOL, 1 + big / 3 + (knife ? 1 : 0));
+        if (has("elephant") || has("mammoth") || has("walrus") || has("narwhal") || has("hippo")) drop(blockItem(B_IVORY), 1);
         break;
     }
     }
@@ -445,7 +465,7 @@ void hitMob(int i, float dmg, v3 dir) {
     m.alarm = 1; m.think = 0;
     if (m.hp <= 0) {
         say(std::string("You killed the ") + b.name + ".");
-        mobDrops(m.kind, m.p);
+        mobDrops(m.kind, m.p, toolKind(heldItem()) == TOOL_KNIFE);
         g_mobs[i] = g_mobs.back();
         g_mobs.pop_back();
     }

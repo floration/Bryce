@@ -1850,8 +1850,33 @@ o32o............
 ................
 ................""", {'o': (60, 14, 20), '2': (130, 36, 44), '3': (180, 80, 90)}),
 }
+# Icons drawn from the shared shapes in tools/uniques.py (also used for each creature's own drop, below).
+import json as _json, uniques as _uq
+def shape_icon(shape, pal): return sprite(_uq.SHAPES[shape], pal)
+def _p(o, one, two, three): return {'o': o, '1': one, '2': two, '3': three}
+ICONS.update({
+    'HORN': shape_icon('horn', _p((50, 40, 30), (110, 90, 66), (80, 64, 48), (180, 160, 128))),
+    'ANTLER': shape_icon('antler', _p((80, 66, 48), (176, 150, 112), (120, 100, 74), (226, 208, 176))),
+    'WOOL': shape_icon('cocoon', _p((150, 140, 120), (232, 226, 210), (210, 200, 184), (252, 250, 244))),
+    'WHALE_OIL': shape_icon('vial', _p((40, 46, 56), (214, 170, 70), (120, 86, 54), (244, 220, 150))),
+    'MANDIBLE': shape_icon('jaw', _p((40, 30, 20), (110, 80, 50), (80, 56, 36), (170, 130, 90))),
+    'STINGER': shape_icon('spike', _p((30, 24, 20), (60, 48, 36), (200, 160, 40), (140, 120, 90))),
+    'WING': shape_icon('wing', _p((90, 100, 110), (200, 214, 224), (150, 160, 170), (232, 240, 248))),
+    'FORMIC_ACID': shape_icon('vial', _p((40, 46, 56), (210, 220, 170), (120, 86, 54), (240, 246, 220))),
+    'GRUB': shape_icon('cocoon', _p((150, 130, 100), (238, 226, 196), (200, 180, 150), (252, 246, 232))),
+    'RED_DYE': shape_icon('vial', _p((40, 46, 56), (176, 20, 40), (120, 86, 54), (230, 90, 100))),
+    'SHELLAC': shape_icon('vial', _p((40, 46, 56), (200, 116, 30), (120, 86, 54), (240, 180, 90))),
+    'FUR_PELT': shape_icon('pelt', _p((60, 40, 26), (130, 92, 60), (176, 140, 100), (180, 140, 100))),
+    'BLUBBER': shape_icon('heart', _p((140, 110, 100), (236, 220, 206), (200, 160, 150), (252, 244, 236))),
+    'TURTLE_SHELL': shape_icon('shell', _p((40, 46, 24), (100, 110, 56), (70, 60, 36), (150, 160, 90))),
+    'FISH_OIL': shape_icon('vial', _p((40, 46, 56), (230, 210, 90), (120, 86, 54), (250, 240, 170))),
+})
+# Each creature's own drop (tools/mobs.py writes the list): one icon each, the shape in the creature's colours.
+UNIQUE_ICONS = _json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'unique_icons.json')))
+UNIQUE_ICON_BASE = 544
 # A second run of icons (ICON2_BASE on), past the block tiles.
-ICON_ORDER2 = ['SILK', 'BEESWAX', 'HONEYCOMB', 'VENOM', 'GLOW_SAC', 'LARGE_BONE', 'SCALES', 'GUTS', 'FAT', 'SINEW', 'WHITE_MEAT', 'DARK_MEAT', 'ORGAN_MEAT']
+ICON_ORDER2 = ['SILK', 'BEESWAX', 'HONEYCOMB', 'VENOM', 'GLOW_SAC', 'LARGE_BONE', 'SCALES', 'GUTS', 'FAT', 'SINEW', 'WHITE_MEAT', 'DARK_MEAT', 'ORGAN_MEAT',
+               'HORN', 'ANTLER', 'WOOL', 'WHALE_OIL', 'MANDIBLE', 'STINGER', 'WING', 'FORMIC_ACID', 'GRUB', 'RED_DYE', 'SHELLAC', 'FUR_PELT', 'BLUBBER', 'TURTLE_SHELL', 'FISH_OIL']
 ICON2_BASE = 512
 # Order must match ICON_* in src/icons.h (written below).
 ICON_ORDER = ['STICK', 'FLINT', 'FIBER', 'CORDAGE', 'CLAY', 'REED', 'PAPER', 'POT_WET', 'POT_LEATHER', 'POT_DRY', 'POT',
@@ -1948,6 +1973,14 @@ def main():
     for i, n in enumerate(ICON_ORDER2):
         t = ICON2_BASE + i
         atlas.paste(ICONS[n], ((t % 16) * 16, (t // 16) * 16))
+    assert ICON2_BASE + len(ICON_ORDER2) <= UNIQUE_ICON_BASE
+    top = max(top, UNIQUE_ICON_BASE + len(UNIQUE_ICONS) - 1)
+    H = max(H, (top // 16 + 1) * 16)
+    if atlas.size[1] < H:
+        a3 = Image.new('RGBA', (256, H), (0, 0, 0, 0)); a3.paste(atlas, (0, 0)); atlas = a3
+    for i, u in enumerate(UNIQUE_ICONS):
+        t = UNIQUE_ICON_BASE + i
+        atlas.paste(shape_icon(u['shape'], _uq.palette(u['name'], u['shape'], tuple(u['c1']), tuple(u['c2']))), ((t % 16) * 16, (t // 16) * 16))
     for i, n in enumerate(ICON_ORDER):
         t = ICON_BASE + i
         atlas.paste(ICONS[n], ((t % 16) * 16, (t // 16) * 16))
@@ -1958,6 +1991,7 @@ def main():
            'constexpr int ATLAS_H = %d;  // pixel rows (16 a row of tiles)' % H,
            'enum IconId { ' + ', '.join('ICON_' + n for n in ICON_ORDER + ICON_ORDER2) + ', ICON_COUNT };',
            'constexpr int ICON2_BASE = %d, ICON_N1 = %d;  // (icons from ICON_N1 on sit at ICON2_BASE on)' % (ICON2_BASE, len(ICON_ORDER)),
+           'constexpr int UNIQUE_ICON_BASE = %d;  // (tile of each creature\'s own drop, in UNIQUE_DROPS order)' % UNIQUE_ICON_BASE,
            'inline int iconTile(int ic) { return ic < ICON_N1 ? ICON_BASE + ic : ICON2_BASE + (ic - ICON_N1); }',
            'enum MobTex { ' + ', '.join('MT_TEX_%s = %d' % (n, MOB_TEX0 + k) for k, n in enumerate(MOB_TEX)) + ' };  // (creature textures, tinted)',
            '// The pixels are compiled once, in atlas.cpp (which defines ATLAS_PIXELS before including this).',

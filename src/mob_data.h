@@ -254,6 +254,9 @@ inline const Species SPECIES[] = {
     {"paper wasp", MP_MOTH, MW_SWARM, 0.25f, 0.12f, {224, 192, 32}, {58, 42, 16}, 2, 6, 152, 2.5f, 2, 3, MT_NEUTRAL},
     {"water strider", MP_BUG, MW_SMALL, 0.30f, 0.06f, {74, 74, 58}, {138, 138, 106}, 2, 6, 128, 2.1f, 1, 0, MT_SKITTISH},
     {"termite column", MP_BUG, MW_SWARM, 0.15f, 0.08f, {224, 208, 176}, {160, 106, 48}, 10, 30, 0, 1.8f, 1, 1, MT_NEUTRAL},
+    {"cochineal bug", MP_BUG, MW_SMALL, 0.25f, 0.12f, {232, 224, 224}, {160, 16, 32}, 3, 8, 0, 2.0f, 1, 0, MT_PASSIVE},
+    {"lac bug", MP_BUG, MW_SMALL, 0.25f, 0.12f, {176, 74, 32}, {224, 144, 64}, 3, 8, 0, 2.0f, 1, 0, MT_PASSIVE},
+    {"silkworm moth", MP_MOTH, MW_SWARM, 0.40f, 0.20f, {240, 236, 224}, {192, 184, 160}, 1, 3, 1, 2.5f, 2, 0, MT_FLYING},
     {"giant beetle", MP_BUG, MW_SMALL, 1.40f, 0.70f, {42, 42, 58}, {106, 90, 138}, 1, 1, 40, 4.3f, 40, 8, MT_NEUTRAL},
     {"giant ant", MP_BUG, MW_HUNT, 1.20f, 0.60f, {106, 26, 10}, {42, 10, 4}, 3, 6, 36, 3.9f, 25, 7, MT_HOSTILE},
     {"giant mantis", MP_BUG, MW_HUNT, 1.80f, 1.40f, {90, 154, 58}, {160, 208, 112}, 1, 1, 36, 5.1f, 45, 12, MT_HOSTILE},
@@ -261,7 +264,7 @@ inline const Species SPECIES[] = {
     {"giant desert scorpion", MP_BUG, MW_HUNT, 1.60f, 0.60f, {192, 160, 96}, {106, 80, 48}, 1, 1, 52, 4.7f, 40, 12, MT_HOSTILE},
     {"giant dragonfly", MP_MOTH, MW_SWARM, 1.50f, 0.30f, {42, 138, 176}, {106, 192, 224}, 1, 1, 32, 2.5f, 10, 2, MT_FLYING},
 };
-constexpr int SPECIES_N = 248;
+constexpr int SPECIES_N = 251;
 constexpr int SURFACE_SPECIES_N = 167;  // (then the underground ones, CAVE_MOBS)
 struct BiomeMob { int16_t biome; uint16_t species; float weight; };
 inline const BiomeMob BIOME_MOBS[] = {
@@ -2240,11 +2243,14 @@ inline const SurfaceBug SURFACE_BUGS[] = {
     {239, 0.35f, 0.95f, 0.10f, 0.80f},  // paper wasp
     {240, 0.30f, 0.95f, 0.75f, 1.00f},  // water strider
     {241, 0.70f, 1.00f, 0.20f, 0.90f},  // termite column
-    {242, 0.40f, 1.00f, 0.30f, 1.00f},  // giant beetle
-    {243, 0.45f, 1.00f, 0.10f, 0.90f},  // giant ant
-    {244, 0.55f, 1.00f, 0.40f, 1.00f},  // giant mantis
-    {245, 0.65f, 1.00f, 0.50f, 1.00f},  // giant centipede
-    {246, 0.65f, 1.00f, 0.00f, 0.30f},  // giant desert scorpion
-    {247, 0.40f, 1.00f, 0.70f, 1.00f},  // giant dragonfly
+    {242, 0.60f, 1.00f, 0.00f, 0.40f},  // cochineal bug
+    {243, 0.65f, 1.00f, 0.40f, 1.00f},  // lac bug
+    {244, 0.45f, 0.85f, 0.40f, 0.90f},  // silkworm moth
+    {245, 0.40f, 1.00f, 0.30f, 1.00f},  // giant beetle
+    {246, 0.45f, 1.00f, 0.10f, 0.90f},  // giant ant
+    {247, 0.55f, 1.00f, 0.40f, 1.00f},  // giant mantis
+    {248, 0.65f, 1.00f, 0.50f, 1.00f},  // giant centipede
+    {249, 0.65f, 1.00f, 0.00f, 0.30f},  // giant desert scorpion
+    {250, 0.40f, 1.00f, 0.70f, 1.00f},  // giant dragonfly
 };
-constexpr int SURFACE_BUGS_N = 32;
+constexpr int SURFACE_BUGS_N = 35;
