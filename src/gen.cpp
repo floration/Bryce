@@ -1843,6 +1843,17 @@ static const BandNode& bandNode(const Gen& g, int gx, int gz) {
     float ref = 20 + 0.45f * upl * g.k.mount_height + (fbm(x / 1100.0f, z / 1100.0f, g.seed + 881, 2) - 0.5f) * (160 + 560 * upl);
     // (contacts between the rocks of a band lean, by a regional angle)
     sl.n.lean = (vnoise(x / 3000.0f, z / 3000.0f, g.seed + 883) - 0.5f) * 2 * (0.0007f + 0.0022f * upl);
+    // folds: where the crust is squeezed (mountain belts) the whole stack buckles into anticlines and synclines,
+    // trains of them along a regional axis, a few hundred blocks apart, the axis plunging and wandering
+    {
+        float ang = vnoise(x / 4000.0f, z / 4000.0f, g.seed + 891) * 6.2832f;
+        float ax = std::cos(ang), az = std::sin(ang);
+        float lam = 320 + 380 * vnoise(x / 2500.0f, z / 2500.0f, g.seed + 892);
+        float along = (-az * x + ax * z);
+        float ph = (x * ax + z * az) / lam * 6.2832f + (vnoise(along / 900.0f, 0.5f, g.seed + 893) - 0.5f) * 5;
+        float amp = (25 + 190 * smoothstepf(0.15f, 0.7f, upl)) * (0.6f + 0.4f * std::sin(along / 700.0f));  // (fold axes plunge: tighter and looser along their length)
+        ref += amp * std::sin(ph);
+    }
     float y = ref;
     for (int j = 0; j < NBAND; j++) {
         float n = clampf((vnoise(x / 1400.0f + j * 3.1f, z / 1400.0f, g.seed + 820 + j * 5) - 0.5f) * 2.2f + 0.5f, 0, 1);
@@ -1881,6 +1892,66 @@ static int bandAt(const Gen& g, const RockBands& rb, int x, int y, int z) {
     }
     return j;
 }
+// Faults: steep planes in cells of 900 blocks (more where the plates grind: tect fault and uplift), a few hundred
+// to 1600 blocks long and tapering out at their ends. The rock on one side is dropped or lifted 12-75 blocks, so
+// the bands step across the fault; along the plane itself a zone of crushed rock and clay gouge with quartz veins
+// (galena and gold in them deep down).
+struct Fault { float px, pz, nx, nz, cot, T, half; bool on; };
+static constexpr int FAULT_C = 900;
+static Fault faultCell(const Gen& g, int i, int j) {
+    struct Slot { int i = INT32_MIN, j = 0; uint32_t key = 0; Fault f; };
+    static thread_local Slot cache[64];
+    Slot& sl = cache[(ghash(i, j, 79) >> 8) & 63];
+    if (sl.i == i && sl.j == j && sl.key == g.key()) return sl.f;
+    Fault f{};
+    float px = (i + 0.2f + 0.6f * rnd(i, j, g.seed + 2501)) * FAULT_C, pz = (j + 0.2f + 0.6f * rnd(i, j, g.seed + 2502)) * FAULT_C;
+    Gen::Tect t = g.tect(px, pz);
+    float p = 0.3f + 0.45f * t.fault + 0.3f * t.uplift + 0.2f * t.rift;
+    if (rnd(i, j, g.seed + 2503) < p) {
+        float a = rnd(i, j, g.seed + 2504) * 3.14159f;
+        f.px = px; f.pz = pz; f.nx = std::cos(a); f.nz = std::sin(a);
+        f.cot = (0.04f + 0.24f * rnd(i, j, g.seed + 2505)) * (rnd(i, j, g.seed + 2506) < 0.5f ? -1 : 1);
+        f.T = (12 + 63 * rnd(i, j, g.seed + 2507)) * (rnd(i, j, g.seed + 2508) < 0.5f ? -1 : 1);
+        f.half = 250 + 550 * rnd(i, j, g.seed + 2509);
+        f.on = true;
+    }
+    sl.i = i; sl.j = j; sl.key = g.key(); sl.f = f;
+    return f;
+}
+struct ColFaults { int n; float s0[6], k[6], T[6]; };  // (per column: the signed distance to each plane is s0 + k*y)
+static void colFaults(const Gen& g, int x, int z, ColFaults& cf) {
+    cf.n = 0;
+    int ci = fdiv(x, FAULT_C), cj = fdiv(z, FAULT_C);
+    for (int i = ci - 1; i <= ci + 1; i++)
+        for (int j = cj - 1; j <= cj + 1 && cf.n < 6; j++) {
+            Fault f = faultCell(g, i, j);
+            if (!f.on) continue;
+            float dx = x + 0.5f - f.px, dz = z + 0.5f - f.pz;
+            float u = std::fabs(-f.nz * dx + f.nx * dz);
+            if (u >= f.half) continue;
+            float taper = smoothstepf(f.half, f.half * 0.55f, u);
+            cf.s0[cf.n] = dx * f.nx + dz * f.nz; cf.k[cf.n] = f.cot; cf.T[cf.n] = std::round(f.T * taper);
+            cf.n++;
+        }
+}
+static int faultShift(const ColFaults& cf, int y, float& nearest) {
+    float sh = 0; nearest = 1e9f;
+    for (int i = 0; i < cf.n; i++) {
+        float d = cf.s0[i] + cf.k[i] * y;
+        if (d > 0) sh += cf.T[i];
+        if (cf.T[i] != 0) nearest = std::min(nearest, std::fabs(d));
+    }
+    return (int)sh;
+}
+static uint8_t faultGouge(const Gen& g, int x, int y, int z, int depth) {
+    float r = rnd3(x, y, z, g.seed + 2511);
+    if (r < 0.42f) return B_GRAVEL;
+    if (r < 0.74f) return B_CLAY;
+    if (r < 0.93f) return B_QUARTZ;
+    if (depth > 300 && r < 0.965f) return B_GALENA;
+    if (depth > 500) return B_GOLD_ORE;
+    return B_QUARTZ;
+}
 // which rock band j is at this block: the contacts between one rock and the next lean (alternately one way and
 // the other band by band), ragged, and dithered over a few blocks
 static float bandKv(const Gen& g, const RockBands& rb, int j, int x, int y, int z) {
@@ -1906,15 +1977,23 @@ static uint8_t bandRock(const Gen& g, const RockBands& rb, int j, const RockColu
 // a whole section in one band of one rock? (for the deep fast path; 0 if not)
 static uint8_t uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0, int y1) {
     RockBands rb;
+    ColFaults cf;
+    float n0, n1;
+    colFaults(g, x0, z0, cf);
+    int s00 = faultShift(cf, y0, n0);
     rockBands(g, x0, z0, ch.col[0].ground, rb);
-    int j = bandIndex(rb, y1 + 12.0f);
+    int j = bandIndex(rb, y1 + s00 + 12.0f);
     if (j == 0) return 0;
     uint8_t k = 255;
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
+            colFaults(g, x0 + x, z0 + z, cf);
+            int sa = faultShift(cf, y0, n0), sb = faultShift(cf, y1, n1);
+            if (sa != sb || n0 < 10 || n1 < 10) return 0;  // (a fault through here)
+            int ya = y0 + sa, yb = y1 + sa;
             rockBands(g, x0 + x, z0 + z, ch.col[z * CS + x].ground, rb);
-            if (!(rb.bot[j] <= y0 - 12 && rb.bot[j - 1] > y1 + 12)) return 0;
-            float ka = bandKv(g, rb, j, x0 + x, y0, z0 + z), kb = bandKv(g, rb, j, x0 + x, y1, z0 + z);  // (linear in y)
+            if (!(rb.bot[j] <= ya - 12 && rb.bot[j - 1] > yb + 12)) return 0;
+            float ka = bandKv(g, rb, j, x0 + x, ya, z0 + z), kb = bandKv(g, rb, j, x0 + x, yb, z0 + z);  // (linear in y)
             float lo = std::min(ka, kb) - BAND_DITHER, hi = std::max(ka, kb) + BAND_DITHER;
             auto idx = [](float v) { return std::min(2, std::max(0, (int)(v * 3))); };
             uint8_t b = bandPick(j, lo);
@@ -4285,6 +4364,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             int wx = x0 + x, wz = z0 + z;
             RockColumn rc = rockColumn(*this, wx, wz);
             RockBands rbs; rockBands(*this, wx, wz, h, rbs);
+            ColFaults cfl; colFaults(*this, wx, wz, cfl);
             OreCol oc = oreCol(*this, wx, wz, cub, ncub);
             DepBody cdb[8]; int ncdb = 0;  // (the bodies whose reach covers this column)
             for (int i = 0; i < ndbs && ncdb < 8; i++) {
@@ -4312,11 +4392,14 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     else if (depth < k.soil) b = k.sub;
                     else {
                         // (the named rock of the provinces is the skin over the deep bands)
-                        int bj = bandAt(*this, rbs, wx, y, wz);
+                        float fnear;
+                        int ys = y + faultShift(cfl, y, fnear);  // (the bands as faulting moved them)
+                        int bj = bandAt(*this, rbs, wx, ys, wz);
                         bool deepRock = bj > 0;
-                        b = deepRock ? bandRock(*this, rbs, bj, rc, wx, y, wz) : rockIn(rc, y);
+                        b = deepRock ? bandRock(*this, rbs, bj, rc, wx, ys, wz) : rockIn(rc, ys);
                         uint8_t lb = lumpAt(*this, wx, y, wz, depth, bj, b);
                         b = lb != b ? lb : oreAt(*this, rc, oc, wx, y, wz, depth, b);
+                        if (fnear < 4 && depth > 6 && fnear < 1.2f + 2.6f * vnoise3(wx / 9.0f, y / 9.0f, wz / 9.0f, seed + 2512)) b = faultGouge(*this, wx, y, wz, depth);
                         if (vcNear && !deepRock) {
                             if (y > coneBase) {  // the cone's own beds: thick lava flows between ash and cinder layers
                                 float yy = y + vTilt + (vnoise3(wx / 23.0f, y / 9.0f, wz / 23.0f, seed + 664) - 0.5f) * 5;
