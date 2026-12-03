@@ -265,3 +265,24 @@ v59b: fossils you can see
 - Dinosaurs are bigger (the hunter 17-23 blocks long, the three-horn 12-15 with a raised frill and horns).
 - Ammonite beds are bigger (20-30 blocks across), with denser shells and bigger coiled giants, and plants cleared off the pavement.
 Playtest: the nearest dinosaur and whale to the start of seed 1 are about 0.4 km and 1.9 km away.
+
+v60: better animal models, with textures
+- Four-legged animals:
+  - Each has a neck and a head with a snout, nose, eyes and ears. Hares get long ears, bears round ones, elephants big flaps.
+  - Antlers on deer, elk, reindeer and moose (wide palms on the moose). Horns that curve up on cattle and bison, sweep back on antelope and goats, and curl on sheep. One horn on rhinos.
+  - Trunks and tusks on elephants and mammoths, tusks on boars and walruses.
+  - Humps on camels and bison, manes on lions, horses and zebras, stripes on zebras and tigers.
+  - Hooves or paws, and tails by kind: long on cats and monkeys, bushy on foxes, stubby on deer and bears.
+  - They lower their heads to graze when standing calm.
+- Insects:
+  - Each has a head, thorax and abdomen, and antennae.
+  - Spiders have eight legs. Centipedes and millipedes are segmented with legs all along.
+  - Stag beetles have their jaws and rhinoceros beetles their horn. Ants and termites have mandibles.
+  - Mantises hold up their forelegs. Scorpions have pincers and a raised stinger tail.
+- Worms are ringed and segmented, crawling in a wave; ember wyrms have glowing jaws. Snakes have more segments and eyes.
+- Textures, tinted with each creature's colours:
+  - fur, or short hair on deer, horses, cattle and antelope
+  - feathers on birds, scales on reptiles, chitin on insects and crabs
+  - bare skin on elephants, rhinos, hippos, whales, worms, frogs and slugs
+  - fish scales, and shells on turtles and snails
+Playtest: find a deer, a bison, an elephant or a scorpion and look at it close up.

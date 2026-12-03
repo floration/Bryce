@@ -814,7 +814,7 @@ void drawModels() {
         for (auto& b : boxes) {
             int light = lightAt((int)std::floor(b.p.x), (int)std::floor(b.p.y + 0.5), (int)std::floor(b.p.z));
             m4 M = translate(rel(b.p)) * rotY(b.yaw + 3.14159265f) * translate(b.off) * rotX(b.pitch) * scale(b.half);
-            DL.opaque[MESH_CUBE].push_back(inst(M, b.col, 1, light, 0));
+            DL.opaque[MESH_CUBE].push_back(inst(M, b.col, 1, light, b.tex >= 0 ? 100.0f + b.tex : 0));
         }
     }
     // the block being broken: a dark shell that thickens

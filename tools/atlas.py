@@ -1635,6 +1635,63 @@ ICON_BASE = 128  # atlas tile of the first icon (row 8)
 # Block tiles beyond the first 128 (must match the Tex enum values in src/blocks.h)
 EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187, 'FERN': 188, 'FLOWERS_Y': 189, 'FLOWERS_R': 190, 'FLOWERS_B': 191, 'HEATHER': 192, 'BERRY_BUSH': 193, 'SHRUB': 194, 'DEAD_BUSH': 195, 'CACTUS': 196, 'SUCCULENT': 197, 'LILY_PAD': 198, 'SEAGRASS_BED': 199, 'CORAL_RED': 200, 'CORAL_YELLOW': 201, 'ACACIA_SIDE': 202, 'ACACIA_LEAVES': 203, 'JUNGLE_SIDE': 204, 'JUNGLE_LEAVES': 205, 'WILLOW_LEAVES': 206, 'PALM_SIDE': 207, 'PALM_LEAVES': 208, 'PAHOEHOE': 209, 'AA': 210, 'COLUMN_BASALT_TOP': 211, 'COLUMN_BASALT': 212, 'PILLOW_BASALT': 213, 'PUMICE': 214, 'PETRIFIED_WOOD': 215, 'FULGURITE': 216, 'IMPACT_GLASS': 217, 'SELENITE': 218, 'NODULES': 219, 'HORNFELS': 220, 'SAPROLITE': 221, 'RED_SANDSTONE': 222, 'SEPTARIAN': 223, 'REACTOR_ORE': 224, 'SALT_WATER': 225, 'BRACKISH_WATER': 226, 'MUDDY_WATER': 227, 'MUD_POOL': 228, 'TAR_POOL': 229, 'CRUDE_OIL': 230, 'BRINE': 231, 'SLUSH': 232, 'HOT_WATER': 233, 'QUICKSAND': 234, 'LOAM': 235, 'SILT': 236, 'CLAY_SOIL': 237, 'SHALE': 238, 'CONGLOMERATE': 239, 'QUARTZITE': 240, 'SCREE': 241, 'REGOLITH': 242, 'SHELLS': 243, 'DRIFTWOOD': 244}
 
+# Mob textures (v60): light, near-white patterns the renderer tints with each creature's colours. Tiles MOB_TEX0 on.
+MOB_TEX0 = 500
+MOB_TEX = ['FUR', 'SHORTHAIR', 'FEATHER', 'SCALE', 'CHITIN', 'SKIN', 'FISH', 'SHELL']
+def mob_textures():
+    import math
+    def g(v): v = max(0, min(255, int(v))); return (v, v, v, 255)
+    out = {}
+    r = random.Random(900)
+    img = Image.new('RGBA', (16, 16)); p = img.load()  # fur: soft strands running down
+    for y in range(16):
+        for x in range(16): p[x, y] = g(215 + 25 * math.sin(x * 1.9 + y * 0.35 + r.random()) + r.random() * 15)
+    for k in range(22):
+        x, y = r.randrange(16), r.randrange(14)
+        for d in range(3): p[x, (y + d) % 16] = g(175 + r.random() * 20)
+    out['FUR'] = img
+    img = Image.new('RGBA', (16, 16)); p = img.load()  # short hair: fine speckle
+    for y in range(16):
+        for x in range(16): p[x, y] = g(222 + r.random() * 30 - (12 if (x + y * 3) % 7 == 0 else 0))
+    out['SHORTHAIR'] = img
+    img = Image.new('RGBA', (16, 16)); p = img.load()  # feathers: overlapping scallops in rows
+    for y in range(16):
+        for x in range(16):
+            row = y // 4; xx = (x + (2 if row % 2 else 0)) % 4; yy = y % 4
+            edge = yy == 3 or (yy >= 2 and (xx == 0 or xx == 3))
+            p[x, y] = g(178 if edge else 238 - yy * 8 + r.random() * 8)
+    out['FEATHER'] = img
+    img = Image.new('RGBA', (16, 16)); p = img.load()  # reptile scales: a staggered grid of plates
+    for y in range(16):
+        for x in range(16):
+            row = y // 3; xx = (x + (2 if row % 2 else 0)) % 4
+            p[x, y] = g(170 if (y % 3 == 2 or xx == 0) else 235 + r.random() * 15)
+    out['SCALE'] = img
+    img = Image.new('RGBA', (16, 16)); p = img.load()  # chitin: shiny plates with a sheen and seams
+    for y in range(16):
+        for x in range(16):
+            v = 205 + 40 * math.exp(-((x - 5) ** 2 + (y - 4) ** 2) / 10.0)
+            if y % 5 == 4 or x == 8: v = 160
+            p[x, y] = g(v + r.random() * 6)
+    out['CHITIN'] = img
+    img = Image.new('RGBA', (16, 16)); p = img.load()  # bare skin: wrinkles
+    for y in range(16):
+        for x in range(16): p[x, y] = g(228 + 18 * math.sin(y * 1.3 + 1.5 * math.sin(x * 0.7)) + r.random() * 8)
+    out['SKIN'] = img
+    img = Image.new('RGBA', (16, 16)); p = img.load()  # fish scales: small arcs, a paler belly line
+    for y in range(16):
+        for x in range(16):
+            row = y // 2; xx = (x + (1 if row % 2 else 0)) % 3
+            v = 182 if (y % 2 == 1 and xx == 0) else 236 + r.random() * 12
+            if y >= 13: v += 15
+            p[x, y] = g(v)
+    out['FISH'] = img
+    img = Image.new('RGBA', (16, 16)); p = img.load()  # shell: growth rings
+    for y in range(16):
+        for x in range(16): p[x, y] = g(222 + 22 * math.sin(math.hypot(x - 7.5, y - 7.5) * 1.6) + r.random() * 6)
+    out['SHELL'] = img
+    return out
+
 def main():
     blocks = build_blocks()
     top = max([len(TEX_ORDER) - 1, ICON_BASE + len(ICON_ORDER) - 1] + list(EXTRA_TILES.values()))
@@ -1650,6 +1707,14 @@ def main():
     atlas2 = Image.new('RGBA', (256, H), (0, 0, 0, 0)); atlas2.paste(atlas, (0, 0)); atlas = atlas2
     for n, i in EXTRA_TILES.items():  # (block tiles past 128, after the icons)
         atlas.paste(blocks[n], ((i % 16) * 16, (i // 16) * 16))
+    MT = mob_textures()
+    top = max(top, MOB_TEX0 + len(MOB_TEX) - 1)
+    H = max(H, (top // 16 + 1) * 16)
+    if atlas.size[1] < H:
+        a3 = Image.new('RGBA', (256, H), (0, 0, 0, 0)); a3.paste(atlas, (0, 0)); atlas = a3
+    for k, n in enumerate(MOB_TEX):
+        t = MOB_TEX0 + k
+        atlas.paste(MT[n], ((t % 16) * 16, (t // 16) * 16))
     for i, n in enumerate(ICON_ORDER):
         t = ICON_BASE + i
         atlas.paste(ICONS[n], ((t % 16) * 16, (t // 16) * 16))
@@ -1659,6 +1724,7 @@ def main():
            'constexpr int ICON_BASE = %d;' % ICON_BASE,
            'constexpr int ATLAS_H = %d;  // pixel rows (16 a row of tiles)' % H,
            'enum IconId { ' + ', '.join('ICON_' + n for n in ICON_ORDER) + ', ICON_COUNT };',
+           'enum MobTex { ' + ', '.join('MT_TEX_%s = %d' % (n, MOB_TEX0 + k) for k, n in enumerate(MOB_TEX)) + ' };  // (creature textures, tinted)',
            '// The pixels are compiled once, in atlas.cpp (which defines ATLAS_PIXELS before including this).',
            'extern const uint8_t ATLAS_RGBA[256 * ATLAS_H * 4];',
            '#ifdef ATLAS_PIXELS',
