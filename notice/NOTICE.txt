@@ -35,3 +35,8 @@ v42: waterfalls, dammed lakes, speed
 - World generation about 45% faster: per-column rock, fault, ore and climate work is done once per chunk instead of once per slice, and deposit lookups are reused down the chunk.
 - Memory: slices with 16 or fewer block kinds (most deep rock) are stored packed, half the size. Same world, block for block.
 Playtest: follow a big river into the hills to find a waterfall and its pool; look for a lake held back by a rubble heap in a steep valley; dig deep and watch memory and load speed.
+
+v42b: liquid settling, landmark picks
+- Liquid settling as the world generates: underground water hanging over air or open to a cave drains away, so pools sink to their lowest opening with flat tops; lava open to air chills to a basalt crust in place. Hanging liquid in a test area: about 6,100 blocks down to about 500, all at chunk and slice edges. Costs about 5% more generation time.
+- Landmarks only name what you can see: volcanoes need a real cone above the sea (named at the summit), craters a dry rim, great sinkholes a 25+ block deep pit (named at the bottom), needles a 30+ block rise (named at the top), dune seas dunes of 8+ blocks.
+Playtest: explore caves for floating water or lava sheets; check that G survey landmarks are worth the trip.

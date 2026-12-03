@@ -5984,6 +5984,38 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 }
     }
     if (anyMark) caveDecor(*this, x0, y0, z0, colH, out.b.data(), mk);
+    // settle the liquids underground, so none is left hanging when the player arrives: water over air or open to a
+    // cave at its side drains away (and the water next to it then gets the same test, so a pool sinks to the level of
+    // its lowest opening, flat-topped); lava open to air chills to a basalt crust where it stands, keeping its body.
+    // (Within the section: what lies past its edges is taken as solid. Surface water above the ground is left alone.)
+    {
+        uint8_t* B = out.b.data();
+        auto I = [](int x, int ly, int z) { return (ly * CS + z) * CS + x; };
+        static thread_local int q[CS * SH * CS];
+        static thread_local uint8_t inq[CS * SH * CS];
+        std::memset(inq, 0, sizeof inq);
+        int qh = 0, qt = 0, qn = 0;  // (a ring; each cell in it at most once)
+        const int QN = CS * SH * CS;
+        for (int ly = 0; ly < SH; ly++)
+            for (int z = 0; z < CS; z++)
+                for (int x = 0; x < CS; x++) {
+                    uint8_t b = B[I(x, ly, z)];
+                    if ((b == B_WATER || isLava(b)) && y0 + ly <= colH[z * CS + x]) { q[qt] = I(x, ly, z); qt = (qt + 1) % QN; qn++; inq[I(x, ly, z)] = 1; }
+                }
+        while (qn > 0) {
+            int i = q[qh]; qh = (qh + 1) % QN; qn--; inq[i] = 0;
+            uint8_t b = B[i];
+            int x = i % CS, z = (i / CS) % CS, ly = i / (CS * CS);
+            if (!(b == B_WATER || isLava(b)) || y0 + ly > colH[z * CS + x]) continue;
+            bool open = (ly > 0 && B[i - CS * CS] == B_AIR) || (x > 0 && B[i - 1] == B_AIR) || (x + 1 < CS && B[i + 1] == B_AIR) ||
+                        (z > 0 && B[i - CS] == B_AIR) || (z + 1 < CS && B[i + CS] == B_AIR);
+            if (!open) continue;
+            if (isLava(b)) { B[i] = B_BASALT; continue; }
+            B[i] = B_AIR;
+            const int nb[5] = {ly + 1 < SH ? i + CS * CS : -1, x > 0 ? i - 1 : -1, x + 1 < CS ? i + 1 : -1, z > 0 ? i - CS : -1, z + 1 < CS ? i + CS : -1};
+            for (int j : nb) if (j >= 0 && B[j] == B_WATER && !inq[j]) { q[qt] = j; qt = (qt + 1) % QN; qn++; inq[j] = 1; }
+        }
+    }
     for (auto& d : c.deco) {
         if (d.y < y0 || d.y > y1) continue;
         uint8_t& cur = out.b[((d.y - y0) * CS + d.lz) * CS + d.lx];
@@ -6230,6 +6262,11 @@ Gen::Landmark Gen::landmark(float x, float z) const {
     int cx = (int)std::floor(x / 2200.0f), cz = (int)std::floor(z / 2200.0f);
     Landmark lm{};
     int bestRank = -1; float bestH = -1e9f;
+    // (only what can be seen: above the sea, with real relief round it)
+    auto relief = [&](float px, float pz, float R, float& lo, float& hi) {
+        lo = 1e9f; hi = -1e9f;
+        for (int a = 0; a < 8; a++) { float hv = height(px + R * std::cos(a * 0.785f), pz + R * std::sin(a * 0.785f)); lo = std::min(lo, hv); hi = std::max(hi, hv); }
+    };
     for (int j = 0; j < 24; j++)
         for (int i = 0; i < 24; i++) {
             float px = cx * 2200 + (i + 0.5f) * (2200 / 24.0f), pz = cz * 2200 + (j + 0.5f) * (2200 / 24.0f);
@@ -6238,14 +6275,37 @@ Gen::Landmark Gen::landmark(float x, float z) const {
             int rank = 0;
             float cq; Crater cr = craterAt(*this, px, pz, cq);
             Cone cn{}; float cd = 0;
-            if (cr.on && cq < 0.3f) rank = 9;
-            else if (coneNear(*this, px, pz, cn, cd) && cd < cn.r * 0.15f) rank = 8;
-            else if (fk == FK_TIANKENG) rank = 7;
-            else if (fk == FK_BLUEHOLE) rank = 6;
-            else if (fk == FK_NECK) rank = 5;
-            else if (fk == FK_CIRQUE || fk == FK_SLOT) rank = 4;
-            else if (fk == FK_DUNE && h > SEA + 30) rank = 3;
-            else if (h > SEA + 40) rank = 1;
+            float lo, hi;
+            if (cr.on && cq < 0.3f && h > SEA + 2) { relief(cr.x, cr.z, cr.R, lo, hi); if (lo > SEA + 4 && hi - h > 15) { rank = 9; px = cr.x; pz = cr.z; h = height(px, pz); } }
+            if (!rank && coneNear(*this, px, pz, cn, cd) && cd < cn.r * 0.3f) {
+                float top = height(cn.x, cn.z);
+                relief(cn.x, cn.z, cn.r * 0.8f, lo, hi);
+                if (top > SEA + 40 && top - lo > 40) { rank = 8; px = cn.x; pz = cn.z; h = top; }  // (the summit)
+            }
+            if (!rank && fk == FK_TIANKENG && h > SEA) {
+                // (find the bottom of the pit nearby)
+                for (int dz = -40; dz <= 40; dz += 4) for (int dx = -40; dx <= 40; dx += 4) {
+                    float hv = height(px + dx, pz + dz);
+                    if (hv < h && formKindAt(*this, (int)(px + dx), (int)(pz + dz)) == FK_TIANKENG) { h = hv; px += dx; pz += dz; dx = dz = -44; }
+                }
+                relief(px, pz, 40, lo, hi);
+                if (lo - h > 25 && h > SEA - 40) rank = 7;
+            }
+            if (!rank && fk == FK_BLUEHOLE) rank = 6;
+            if (!rank && fk == FK_NECK && h > SEA + 10) {
+                for (int dz = -24; dz <= 24; dz += 3) for (int dx = -24; dx <= 24; dx += 3) {
+                    float hv = height(px + dx, pz + dz);
+                    if (hv > h) { h = hv; px += dx; pz += dz; dx = dz = -27; }
+                }
+                relief(px, pz, 30, lo, hi);
+                if (h - hi > 30) rank = 5;
+            }
+            if (!rank && (fk == FK_CIRQUE || fk == FK_SLOT) && h > SEA + 5) rank = 4;
+            if (!rank && fk == FK_DUNE && h > SEA + 20) {
+                float l1, h1; relief(px, pz, 25, l1, h1);
+                if (std::max(h1, h) - l1 >= 8) rank = 3;  // (dunes you can see)
+            }
+            if (!rank && h > SEA + 40) rank = 1;
             if (rank > bestRank || (rank == bestRank && h > bestH)) {
                 bestRank = rank; bestH = h;
                 lm.x = (int)px; lm.z = (int)pz; lm.y = (int)std::floor(h); lm.kind = rank;
