@@ -387,3 +387,8 @@ v68: 40 new rocks, soils, gemstones and ores
 - Gemstones, each in its real rock: ruby and lapis in marble, emerald in schist, aquamarine, topaz and tourmaline in pegmatite, agate and sapphire in basalt, jade in serpentinite, opal in sandstone near the surface, turquoise in weathered volcanic rock. Gem gravel collects in stream bars below volcanic and old rock.
 - New ores alongside their usual companions: cinnabar round hot springs, stibnite with gold, cobalt with nickel, platinum grains in the chromite rock, barite with fluorite, and bismuth with tungsten and tin.
 Playtest: dig into a basalt or marble cliff and look for gem pockets; check the soil colour under the turf on a prairie and in a taiga.
+
+v69: 13 more trees, and more trees change colour in autumn
+- New trees: ash, elm and linden in the broadleaf woods and hedgerows; chestnut and walnut in old woods and wild orchards; yew in old woods and cool rainforest; hemlock in the rainforests and mixed woods; ginkgo in the terraced hills and warm evergreen woods; monkey puzzle in the highland forests and on tepuis; banyan in the monsoon and dry tropical forests; date palms at oases and wadis; gnarled bristlecone pines on the high scree and cold desert; ebony in the rainforests and spice forests.
+- Hazel, poplar, alder, apple and the new broadleaves now turn and drop their leaves in autumn (chestnut and apple go red, elm, walnut and alder gold or red, ginkgo and ash gold).
+Playtest: walk through a hedgerow or an old wood in autumn, and visit an oasis for the date palms.

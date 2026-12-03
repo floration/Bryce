@@ -619,9 +619,9 @@ def build_blocks():
 
     # the plant roster (tools/plants.py): bark, foliage, shrubs and flowers
     import plants as PL
-    for (n, _nm, base, ramp) in PL.BARK:
+    for (n, _nm, base, ramp) in PL.BARK + PL.BARK2:
         t[n + '_BARK'] = recolor(load('log_side' if base == 'log' else 'birch_side'), ramp)
-    for (n, _nm, base, ramp) in PL.LEAF:
+    for (n, _nm, base, ramp) in PL.LEAF + PL.LEAF2:
         img = recolor(load(base), ramp)
         if n == 'CHERRY_BLOSSOM': img = flecks(img, [(90, 130, 60), (110, 70, 60)], 330, 10)
         if n == 'JOSHUA_LEAVES' or n == 'DRAGON_LEAVES': img = flecks(img, [ramp[0]], 331, 14)
@@ -985,7 +985,7 @@ def build_blocks():
                 for x in range(x0 + dy, x0 + w - dy):
                     if 0 <= x < 16: p[x, y0 + dy] = C(cap[dy % 2])
         return img
-    for i, (n, _nm, leafc, stemc) in enumerate(PL.SAPLING): t[n] = sapling(leafc, stemc, 400 + i)
+    for i, (n, _nm, leafc, stemc) in enumerate(PL.SAPLING + PL.SAPLING2): t[n] = sapling(leafc, stemc, 400 + i)
     for i, (n, _nm, kind, cols, dots) in enumerate(PL.GRASS):
         sd = 450 + i
         t[n] = {'short': lambda: short(cols, sd), 'tall': lambda: tall(cols, sd), 'tallTop': lambda: tall(cols, sd, True, dots), 'tussock': lambda: tussock(cols, sd),

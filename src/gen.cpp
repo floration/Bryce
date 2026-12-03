@@ -4250,7 +4250,8 @@ struct TreeSpot { int x, z, kind, trunk, base, size; BlockId leaf, log; bool ok;
 // 4 acacia, 5 jungle, 6 willow, 7 palm), and which biomes grow which.
 enum TreeSp { SP_OAK, SP_BIRCH, SP_PINE, SP_ACACIA, SP_JUNGLE, SP_WILLOW, SP_SPRUCE, SP_FIR, SP_LARCH, SP_CEDAR, SP_REDWOOD, SP_CYPRESS,
               SP_MAPLE, SP_RED_MAPLE, SP_BEECH, SP_CHERRY, SP_OLIVE, SP_CORK, SP_EUCALYPTUS, SP_BAOBAB, SP_MANGROVE, SP_JOSHUA, SP_DRAGON,
-              SP_MAHOGANY, SP_ASPEN, SP_JUNIPER, SP_TREE_FERN, SP_LAUREL, SP_RUBBER, SP_TEAK, SP_KAPOK, SP_BANANA, SP_POPLAR, SP_ALDER, SP_APPLE, SP_HAZEL, SP_COCONUT, SP_PALM, SP_COUNT };
+              SP_MAHOGANY, SP_ASPEN, SP_JUNIPER, SP_TREE_FERN, SP_LAUREL, SP_RUBBER, SP_TEAK, SP_KAPOK, SP_BANANA, SP_POPLAR, SP_ALDER, SP_APPLE, SP_HAZEL, SP_COCONUT, SP_PALM,
+              SP_ASH, SP_ELM, SP_LINDEN, SP_CHESTNUT, SP_WALNUT, SP_YEW, SP_HEMLOCK, SP_GINKGO, SP_MONKEY_PUZZLE, SP_BANYAN, SP_DATE_PALM, SP_BRISTLECONE, SP_EBONY, SP_COUNT };
 struct TreeSpecies { BlockId log, leaf; int kind; };
 static const TreeSpecies TREE_SPECIES[SP_COUNT] = {
     {B_LOG, B_LEAVES, 0}, {B_BIRCH_LOG, B_BIRCH_LEAVES, 1}, {B_PINE_LOG, B_NEEDLES, 2}, {B_ACACIA_LOG, B_ACACIA_LEAVES, 4},
@@ -4263,6 +4264,10 @@ static const TreeSpecies TREE_SPECIES[SP_COUNT] = {
     {B_RUBBER_LOG, B_RUBBER_LEAVES, 5}, {B_TEAK_LOG, B_TEAK_LEAVES, 0}, {B_KAPOK_LOG, B_JUNGLE_LEAVES, 5}, {B_BANANA_LOG, B_BANANA_LEAVES, 7},
     {B_POPLAR_LOG, B_POPLAR_LEAVES, 1}, {B_ALDER_LOG, B_ALDER_LEAVES, 0}, {B_APPLE_LOG, B_APPLE_LEAVES, 0}, {B_HAZEL_LOG, B_HAZEL_LEAVES, 0},
     {B_PALM_LOG, B_COCONUT_FRONDS, 7}, {B_PALM_LOG, B_PALM_LEAVES, 7},
+    {B_ASH_LOG, B_ASH_LEAVES, 0}, {B_ELM_LOG, B_ELM_LEAVES, 0}, {B_LINDEN_LOG, B_LINDEN_LEAVES, 0}, {B_CHESTNUT_LOG, B_CHESTNUT_LEAVES, 0},
+    {B_WALNUT_LOG, B_WALNUT_LEAVES, 0}, {B_YEW_LOG, B_YEW_NEEDLES, 0}, {B_HEMLOCK_LOG, B_HEMLOCK_NEEDLES, 2}, {B_GINKGO_LOG, B_GINKGO_LEAVES, 1},
+    {B_MONKEY_PUZZLE_LOG, B_MONKEY_PUZZLE_LEAVES, 2}, {B_BANYAN_LOG, B_BANYAN_LEAVES, 5}, {B_DATE_PALM_LOG, B_DATE_PALM_FRONDS, 7},
+    {B_BRISTLECONE_LOG, B_BRISTLECONE_NEEDLES, 4}, {B_EBONY_LOG, B_EBONY_LEAVES, 5},
 };
 // each species' sapling
 static const BlockId SAPLING_OF[SP_COUNT] = {
@@ -4271,6 +4276,8 @@ static const BlockId SAPLING_OF[SP_COUNT] = {
     B_OLIVE_SAPLING, B_CORK_SAPLING, B_EUCALYPTUS_SAPLING, B_BAOBAB_SAPLING, B_MANGROVE_SAPLING, B_JOSHUA_SAPLING, B_DRAGON_SAPLING, B_MAHOGANY_SAPLING,
     B_ASPEN_SAPLING, B_JUNIPER_SAPLING, B_TREE_FERN_SAPLING, B_OAK_SAPLING, B_RUBBER_SAPLING, B_TEAK_SAPLING, B_KAPOK_SAPLING, B_BANANA_SAPLING,
     B_POPLAR_SAPLING, B_ALDER_SAPLING, B_APPLE_SAPLING, B_HAZEL_SAPLING, B_COCONUT_SAPLING, B_PALM_SAPLING,
+    B_ASH_SAPLING, B_ELM_SAPLING, B_LINDEN_SAPLING, B_CHESTNUT_SAPLING, B_WALNUT_SAPLING, B_YEW_SAPLING, B_HEMLOCK_SAPLING, B_GINKGO_SAPLING,
+    B_MONKEY_PUZZLE_SAPLING, B_BANYAN_SAPLING, B_DATE_PALM_SAPLING, B_BRISTLECONE_SAPLING, B_EBONY_SAPLING,
 };
 static int speciesOfLeaf(BlockId leaf) {
     for (int i = 0; i < SP_COUNT; i++) if (TREE_SPECIES[i].leaf == leaf) return i;
@@ -4293,26 +4300,26 @@ static int treeSpeciesFor(int bi, float u) {
         case BI_PERMAFROST_FOREST: return pick({{SP_LARCH, 2}, {SP_SPRUCE, 1}});
         case BI_BURNED_TAIGA: return pick({{SP_PINE, 2}, {SP_SPRUCE, 1}, {SP_ASPEN, 0.5f}});
         case BI_COLD_MOUNTAIN_FOREST: return pick({{SP_FIR, 2}, {SP_SPRUCE, 2}, {SP_LARCH, 1}});
-        case BI_KRUMMHOLZ: case BI_SUBALPINE_MEADOW: return pick({{SP_FIR, 1}, {SP_LARCH, 1}});
+        case BI_KRUMMHOLZ: case BI_SUBALPINE_MEADOW: return pick({{SP_FIR, 1}, {SP_LARCH, 1}, {SP_BRISTLECONE, 0.4f}});
         case BI_ESKER_FOREST: return pick({{SP_PINE, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}});
         case BI_BOREAL_LAKES: case BI_MUSKEG: case BI_BOREAL_KARST: return pick({{SP_SPRUCE, 2}, {SP_BIRCH, 1}, {SP_LARCH, 1}});
         case BI_BOREAL_FLOODPLAIN: return pick({{SP_ALDER, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}});
         case BI_LICHEN_WOODLAND: return pick({{SP_SPRUCE, 3}, {SP_LARCH, 1}});
         case BI_FJORDLAND: return pick({{SP_SPRUCE, 2}, {SP_BIRCH, 1}, {SP_FIR, 1}});
         case BI_ASPEN_PARKLAND: return SP_ASPEN;
-        case BI_FOREST: return pick({{SP_OAK, 3}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_BEECH, 1}, {SP_HAZEL, 0.3f}, {SP_POPLAR, 0.3f}, {SP_APPLE, 0.15f}});
-        case BI_MIXED_FOREST: return pick({{SP_OAK, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_PINE, 1}, {SP_ALDER, 0.2f}});
-        case BI_OLD_FOREST: return pick({{SP_OAK, 3}, {SP_BEECH, 2}, {SP_MAPLE, 1}});
+        case BI_FOREST: return pick({{SP_OAK, 3}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_BEECH, 1}, {SP_HAZEL, 0.3f}, {SP_POPLAR, 0.3f}, {SP_APPLE, 0.15f}, {SP_ASH, 0.8f}, {SP_ELM, 0.5f}, {SP_LINDEN, 0.5f}});
+        case BI_MIXED_FOREST: return pick({{SP_OAK, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_PINE, 1}, {SP_ALDER, 0.2f}, {SP_ASH, 0.5f}, {SP_LINDEN, 0.5f}, {SP_HEMLOCK, 0.6f}});
+        case BI_OLD_FOREST: return pick({{SP_OAK, 3}, {SP_BEECH, 2}, {SP_MAPLE, 1}, {SP_YEW, 0.6f}, {SP_CHESTNUT, 0.6f}, {SP_LINDEN, 0.6f}});
         case BI_BEECH_FOREST: return SP_BEECH;
         case BI_MAPLE_FOREST: return pick({{SP_RED_MAPLE, 2}, {SP_MAPLE, 1}});
         case BI_BLUEBELL_WOOD: return pick({{SP_BEECH, 2}, {SP_OAK, 1}});
         case BI_COPPICE_WOOD: return pick({{SP_HAZEL, 2}, {SP_OAK, 1}, {SP_BEECH, 1}});
-        case BI_HEDGEROW: return pick({{SP_OAK, 2}, {SP_HAZEL, 1}, {SP_APPLE, 0.4f}, {SP_CHERRY, 0.3f}});
-        case BI_TEMPERATE_RAINFOREST: return pick({{SP_SPRUCE, 2}, {SP_CEDAR, 2}, {SP_REDWOOD, 1}});
-        case BI_COOL_RAINFOREST: return pick({{SP_CEDAR, 2}, {SP_SPRUCE, 2}, {SP_FIR, 1}});
+        case BI_HEDGEROW: return pick({{SP_OAK, 2}, {SP_HAZEL, 1}, {SP_APPLE, 0.4f}, {SP_CHERRY, 0.3f}, {SP_ELM, 0.8f}, {SP_ASH, 0.6f}, {SP_WALNUT, 0.3f}});
+        case BI_TEMPERATE_RAINFOREST: return pick({{SP_SPRUCE, 2}, {SP_CEDAR, 2}, {SP_REDWOOD, 1}, {SP_HEMLOCK, 2}});
+        case BI_COOL_RAINFOREST: return pick({{SP_CEDAR, 2}, {SP_SPRUCE, 2}, {SP_FIR, 1}, {SP_HEMLOCK, 2}, {SP_YEW, 0.4f}});
         case BI_GIANT_TREE_GROVE: return SP_REDWOOD;
         case BI_LAUREL_FOREST: return pick({{SP_LAUREL, 3}, {SP_TREE_FERN, 1}, {SP_DRAGON, 0.2f}});
-        case BI_TEMPERATE_HIGHLAND_FOREST: return pick({{SP_FIR, 1}, {SP_BEECH, 1}, {SP_MAPLE, 1}});
+        case BI_TEMPERATE_HIGHLAND_FOREST: return pick({{SP_FIR, 1}, {SP_BEECH, 1}, {SP_MAPLE, 1}, {SP_MONKEY_PUZZLE, 0.6f}, {SP_GINKGO, 0.3f}});
         case BI_OAK_PINE_HIGHLANDS: return pick({{SP_OAK, 1}, {SP_PINE, 1}});
         case BI_PINE_BARRENS: case BI_PINE_SAVANNA: return SP_PINE;
         case BI_RIPARIAN_WOODLAND: return pick({{SP_WILLOW, 2}, {SP_POPLAR, 1}, {SP_ALDER, 1}, {SP_OAK, 0.5f}});
@@ -4326,21 +4333,23 @@ static int treeSpeciesFor(int bi, float u) {
         case BI_OLIVE_HILLS: return SP_OLIVE;
         case BI_CORK_OAK: return SP_CORK;
         case BI_CHAPARRAL: return pick({{SP_JUNIPER, 1}, {SP_OAK, 1}});
-        case BI_JUNIPER_WOODLAND: return SP_JUNIPER;
-        case BI_WILD_ORCHARD: return pick({{SP_APPLE, 3}, {SP_CHERRY, 2}, {SP_OAK, 0.5f}});
-        case BI_TERRACED_HILLS: return pick({{SP_CHERRY, 1}, {SP_CEDAR, 1}});
-        case BI_SUBTROPICAL_EVERGREEN: return pick({{SP_LAUREL, 1}, {SP_EUCALYPTUS, 1}, {SP_OAK, 1}});
+        case BI_JUNIPER_WOODLAND: return pick({{SP_JUNIPER, 4}, {SP_BRISTLECONE, 1}});
+        case BI_SCREE_ALPINE: case BI_COLD_DESERT: return SP_BRISTLECONE;
+        case BI_WILD_ORCHARD: return pick({{SP_APPLE, 3}, {SP_CHERRY, 2}, {SP_OAK, 0.5f}, {SP_WALNUT, 1}, {SP_CHESTNUT, 1}});
+        case BI_TERRACED_HILLS: return pick({{SP_CHERRY, 1}, {SP_CEDAR, 1}, {SP_GINKGO, 0.6f}});
+        case BI_SUBTROPICAL_EVERGREEN: return pick({{SP_LAUREL, 1}, {SP_EUCALYPTUS, 1}, {SP_OAK, 1}, {SP_GINKGO, 0.5f}});
         case BI_WARM_FOREST: case BI_WARM_HEATH: return pick({{SP_EUCALYPTUS, 2}, {SP_OAK, 1}});
-        case BI_SPICE_FOREST: return pick({{SP_JUNGLE, 2}, {SP_MAHOGANY, 1}});
-        case BI_MONSOON_FOREST: return pick({{SP_TEAK, 2}, {SP_MAHOGANY, 1}, {SP_JUNGLE, 1}});
-        case BI_TROPICAL_DRY_FOREST: return pick({{SP_ACACIA, 1}, {SP_TEAK, 1}, {SP_MAHOGANY, 0.5f}, {SP_BAOBAB, 0.2f}});
+        case BI_SPICE_FOREST: return pick({{SP_JUNGLE, 2}, {SP_MAHOGANY, 1}, {SP_EBONY, 1}});
+        case BI_MONSOON_FOREST: return pick({{SP_TEAK, 2}, {SP_MAHOGANY, 1}, {SP_JUNGLE, 1}, {SP_BANYAN, 0.6f}});
+        case BI_TROPICAL_DRY_FOREST: return pick({{SP_ACACIA, 1}, {SP_TEAK, 1}, {SP_MAHOGANY, 0.5f}, {SP_BAOBAB, 0.2f}, {SP_BANYAN, 0.4f}, {SP_EBONY, 0.3f}});
         case BI_TROPICAL_RAINFOREST: case BI_LOWLAND_JUNGLE: case BI_KARST_JUNGLE: case BI_CENOTE_JUNGLE:
-            return pick({{SP_JUNGLE, 3}, {SP_MAHOGANY, 1}, {SP_RUBBER, 1}, {SP_KAPOK, 0.5f}, {SP_TREE_FERN, 0.4f}});
+            return pick({{SP_JUNGLE, 3}, {SP_MAHOGANY, 1}, {SP_RUBBER, 1}, {SP_KAPOK, 0.5f}, {SP_TREE_FERN, 0.4f}, {SP_EBONY, 0.4f}, {SP_BANYAN, 0.3f}});
         case BI_JUNGLE_RIVER: case BI_VOLCANIC_JUNGLE: return pick({{SP_JUNGLE, 2}, {SP_BANANA, 1}, {SP_RUBBER, 0.5f}});
-        case BI_PALM_GROVE: case BI_OASIS: case BI_TROPICAL_COAST: return pick({{SP_COCONUT, 1}, {SP_PALM, 1}, {SP_BANANA, 0.3f}});
+        case BI_PALM_GROVE: case BI_TROPICAL_COAST: return pick({{SP_COCONUT, 1}, {SP_PALM, 1}, {SP_BANANA, 0.3f}});
+        case BI_OASIS: case BI_WADI: return pick({{SP_DATE_PALM, 3}, {SP_PALM, 1}});
         case BI_CLOUD_FOREST: return pick({{SP_TREE_FERN, 2}, {SP_JUNGLE, 1}, {SP_MAHOGANY, 1}});
         case BI_FERN_GULLY: return pick({{SP_TREE_FERN, 3}, {SP_EUCALYPTUS, 1}});
-        case BI_TROPICAL_HIGHLAND: case BI_TEPUI: return pick({{SP_TREE_FERN, 1}, {SP_CEDAR, 1}});
+        case BI_TROPICAL_HIGHLAND: case BI_TEPUI: return pick({{SP_TREE_FERN, 1}, {SP_CEDAR, 1}, {SP_MONKEY_PUZZLE, 0.5f}});
         case BI_SINKHOLE_FOREST: case BI_WATERFALL_GORGE: return pick({{SP_TREE_FERN, 1}, {SP_JUNGLE, 1}, {SP_CEDAR, 1}});
         case BI_BAOBAB_SAVANNA: return pick({{SP_BAOBAB, 1}, {SP_ACACIA, 2}});
         case BI_SAVANNA: case BI_TREE_SAVANNA: return pick({{SP_ACACIA, 6}, {SP_BAOBAB, 0.3f}});
@@ -8682,13 +8691,16 @@ BlockId Gen::seasonalLeaf(BlockId leaf, int st, uint32_t h) {
     // the summer green of each kind (maple and larch are generated in their autumn colours)
     BlockId green = leaf == B_AUTUMN_LEAVES ? B_LEAVES : leaf == B_GOLD_LEAVES ? B_NEEDLES : leaf;
     bool decid = leaf == B_LEAVES || leaf == B_BIRCH_LEAVES || leaf == B_AUTUMN_LEAVES || leaf == B_GOLD_LEAVES || leaf == B_WILLOW_LEAVES ||
-                 leaf == B_MAPLE_LEAVES || leaf == B_BEECH_LEAVES || leaf == B_ASPEN_LEAVES || leaf == B_CHERRY_BLOSSOM || leaf == B_LARCH_NEEDLES;
+                 leaf == B_MAPLE_LEAVES || leaf == B_BEECH_LEAVES || leaf == B_ASPEN_LEAVES || leaf == B_CHERRY_BLOSSOM || leaf == B_LARCH_NEEDLES ||
+                 leaf == B_HAZEL_LEAVES || leaf == B_POPLAR_LEAVES || leaf == B_ALDER_LEAVES || leaf == B_APPLE_LEAVES ||
+                 leaf == B_ASH_LEAVES || leaf == B_ELM_LEAVES || leaf == B_LINDEN_LEAVES || leaf == B_CHESTNUT_LEAVES || leaf == B_WALNUT_LEAVES || leaf == B_GINKGO_LEAVES;
     if (!decid) return leaf;  // (needles, jungle, palm, acacia, mushroom caps)
     switch (st) {
         case LEAF_TURNING:
             if (leaf == B_AUTUMN_LEAVES || leaf == B_GOLD_LEAVES) return leaf;
             if (leaf == B_LEAVES) return (h & 3) == 0 ? B_GOLD_LEAVES : B_AUTUMN_LEAVES;
-            if (leaf == B_MAPLE_LEAVES || leaf == B_CHERRY_BLOSSOM) return B_AUTUMN_LEAVES;
+            if (leaf == B_MAPLE_LEAVES || leaf == B_CHERRY_BLOSSOM || leaf == B_CHESTNUT_LEAVES || leaf == B_APPLE_LEAVES) return B_AUTUMN_LEAVES;
+            if (leaf == B_ELM_LEAVES || leaf == B_WALNUT_LEAVES || leaf == B_ALDER_LEAVES) return (h & 1) ? B_GOLD_LEAVES : B_AUTUMN_LEAVES;
             return B_GOLD_LEAVES;  // (birch, willow)
         case LEAF_BARE: return 0;
         case LEAF_BUDDING: return h % 3 == 0 ? 0 : green;

@@ -311,13 +311,56 @@ GEO = [
     ('BISMUTH', 'Bismuth ore', 'ore', [(130, 126, 122), (150, 146, 140), (200, 150, 210), (120, 210, 200)], 9.0, 'HAMMER'),
 ]
 
+# more trees (v69): appended as runs of their own so the earlier ids stay put
+BARK2 = [
+    ('ASH', 'Ash log', 'birch', [(110, 110, 104), (132, 132, 124), (150, 150, 142), (168, 168, 160)]),
+    ('ELM', 'Elm log', 'log', [(70, 58, 48), (92, 78, 64), (114, 98, 82)]),
+    ('LINDEN', 'Linden log', 'log', [(84, 76, 66), (106, 98, 86), (128, 120, 106)]),
+    ('CHESTNUT', 'Chestnut log', 'log', [(78, 56, 40), (100, 74, 54), (122, 92, 68)]),
+    ('WALNUT', 'Walnut log', 'log', [(52, 42, 36), (70, 58, 48), (90, 76, 64)]),
+    ('YEW', 'Yew log', 'log', [(110, 50, 38), (140, 70, 52), (166, 92, 70)]),
+    ('HEMLOCK', 'Hemlock log', 'log', [(76, 52, 42), (98, 70, 56), (118, 88, 70)]),
+    ('GINKGO', 'Ginkgo log', 'log', [(96, 90, 80), (118, 112, 100), (140, 134, 120)]),
+    ('MONKEY_PUZZLE', 'Monkey puzzle log', 'log', [(90, 80, 72), (112, 100, 90), (134, 122, 110)]),
+    ('BANYAN', 'Banyan log', 'birch', [(120, 116, 100), (142, 138, 120), (160, 156, 138), (176, 172, 154)]),
+    ('DATE_PALM', 'Date palm log', 'log', [(110, 84, 54), (138, 108, 70), (162, 130, 88)]),
+    ('BRISTLECONE', 'Bristlecone pine log', 'birch', [(150, 120, 90), (178, 150, 116), (204, 180, 146), (222, 204, 176)]),
+    ('EBONY', 'Ebony log', 'log', [(30, 26, 24), (44, 38, 34), (60, 52, 46)]),
+]
+LEAF2 = [
+    ('ASH_LEAVES', 'Ash leaves', 'leaves', [(54, 100, 40), (68, 120, 50), (84, 138, 62), (102, 154, 76), (120, 170, 90)]),
+    ('ELM_LEAVES', 'Elm leaves', 'leaves', [(44, 90, 30), (56, 108, 38), (70, 126, 48), (86, 142, 60), (102, 156, 74)]),
+    ('LINDEN_LEAVES', 'Linden leaves', 'leaves', [(70, 120, 40), (88, 140, 50), (108, 158, 62), (128, 174, 76), (156, 190, 96)]),
+    ('CHESTNUT_LEAVES', 'Chestnut leaves', 'leaves', [(40, 84, 26), (52, 102, 34), (66, 120, 44), (82, 136, 56), (150, 160, 80)]),
+    ('WALNUT_LEAVES', 'Walnut leaves', 'leaves', [(50, 96, 34), (64, 114, 44), (80, 132, 56), (98, 148, 70), (116, 162, 86)]),
+    ('YEW_NEEDLES', 'Yew needles', 'needles', [(14, 40, 24), (20, 54, 32), (28, 68, 40), (36, 80, 48)]),
+    ('HEMLOCK_NEEDLES', 'Hemlock needles', 'needles', [(22, 60, 40), (30, 76, 50), (40, 92, 60), (54, 108, 72)]),
+    ('GINKGO_LEAVES', 'Ginkgo leaves', 'leaves', [(120, 150, 50), (146, 170, 60), (170, 188, 74), (194, 204, 92), (214, 218, 110)]),
+    ('MONKEY_PUZZLE_LEAVES', 'Monkey puzzle scales', 'needles', [(26, 70, 36), (36, 88, 44), (48, 106, 54), (62, 122, 66)]),
+    ('BANYAN_LEAVES', 'Banyan leaves', 'leaves', [(28, 84, 30), (36, 102, 38), (46, 120, 48), (60, 136, 60), (76, 150, 74)]),
+    ('DATE_PALM_FRONDS', 'Date palm fronds', 'leaves', [(80, 110, 70), (98, 130, 84), (118, 148, 98), (138, 164, 114), (158, 178, 130)]),
+    ('BRISTLECONE_NEEDLES', 'Bristlecone needles', 'needles', [(30, 64, 50), (40, 80, 62), (52, 96, 74), (66, 112, 88)]),
+    ('EBONY_LEAVES', 'Ebony leaves', 'leaves', [(24, 70, 30), (32, 88, 38), (42, 106, 48), (54, 122, 60), (68, 138, 74)]),
+]
+SAPLING2 = [
+    ('ASH_SAPLING', 'Ash sapling', (84, 138, 62), (150, 150, 142)), ('ELM_SAPLING', 'Elm sapling', (70, 126, 48), (92, 78, 64)),
+    ('LINDEN_SAPLING', 'Linden sapling', (108, 158, 62), (106, 98, 86)), ('CHESTNUT_SAPLING', 'Chestnut sapling', (66, 120, 44), (100, 74, 54)),
+    ('WALNUT_SAPLING', 'Walnut sapling', (80, 132, 56), (70, 58, 48)), ('YEW_SAPLING', 'Yew sapling', (28, 68, 40), (140, 70, 52)),
+    ('HEMLOCK_SAPLING', 'Hemlock sapling', (40, 92, 60), (98, 70, 56)), ('GINKGO_SAPLING', 'Ginkgo sapling', (170, 188, 74), (118, 112, 100)),
+    ('MONKEY_PUZZLE_SAPLING', 'Monkey puzzle sapling', (48, 106, 54), (112, 100, 90)), ('BANYAN_SAPLING', 'Banyan sapling', (46, 120, 48), (142, 138, 120)),
+    ('DATE_PALM_SAPLING', 'Date palm sprout', (118, 148, 98), (138, 108, 70)), ('BRISTLECONE_SAPLING', 'Bristlecone sapling', (52, 96, 74), (178, 150, 116)),
+    ('EBONY_SAPLING', 'Ebony sapling', (42, 106, 48), (44, 38, 34)),
+]
+
 def tex_names():
     return ([b[0] + '_BARK' for b in BARK] + [l[0] for l in LEAF] + [x[0] for x in SHRUB] + [f[0] for f in FLOWER] + [x[0] for x in SAPLING] +
-            [x[0] for x in GRASS] + [x[0] for x in CROP] + [x[0] for x in WATER] + [x[0] for x in CAVE] + [x[0] for x in MUSHROOM] + [x[0] for x in GIANT_CAP] + [x[0] for x in FEATURE] + [x[0] for x in GEO])
+            [x[0] for x in GRASS] + [x[0] for x in CROP] + [x[0] for x in WATER] + [x[0] for x in CAVE] + [x[0] for x in MUSHROOM] + [x[0] for x in GIANT_CAP] + [x[0] for x in FEATURE] + [x[0] for x in GEO] +
+            [b[0] + '_BARK' for b in BARK2] + [l[0] for l in LEAF2] + [x[0] for x in SAPLING2])
 def runs():  # the enum runs, in order: (first..last ids of each)
     return [('LOGS', ['%s_LOG' % b[0] for b in BARK]), ('LEAVES', [l[0] for l in LEAF]), ('SHRUBS', [x[0] for x in SHRUB]), ('FLOWERS', [f[0] for f in FLOWER]),
             ('SAPLINGS', [x[0] for x in SAPLING]), ('GRASSES', [x[0] for x in GRASS]), ('CROPS', [x[0] for x in CROP]), ('WATER_PLANTS', [x[0] for x in WATER]),
-            ('CAVE_PLANTS', [x[0] for x in CAVE]), ('MUSHROOMS', [x[0] for x in MUSHROOM]), ('GIANT_CAPS', [x[0] for x in GIANT_CAP]), ('FEATURES', [x[0] for x in FEATURE]), ('GEO_ROCKS', [x[0] for x in GEO[:16]]), ('SOILS', [x[0] for x in GEO[16:21]]), ('GEMS', [x[0] for x in GEO[21:34]]), ('GEO_ORES', [x[0] for x in GEO[34:]])]
+            ('CAVE_PLANTS', [x[0] for x in CAVE]), ('MUSHROOMS', [x[0] for x in MUSHROOM]), ('GIANT_CAPS', [x[0] for x in GIANT_CAP]), ('FEATURES', [x[0] for x in FEATURE]), ('GEO_ROCKS', [x[0] for x in GEO[:16]]), ('SOILS', [x[0] for x in GEO[16:21]]), ('GEMS', [x[0] for x in GEO[21:34]]), ('GEO_ORES', [x[0] for x in GEO[34:]]),
+            ('LOGS2', ['%s_LOG' % b[0] for b in BARK2]), ('LEAVES2', [l[0] for l in LEAF2]), ('SAPLINGS2', [x[0] for x in SAPLING2])]
 
 def write_sources():
     names = tex_names()
@@ -352,6 +395,9 @@ def write_sources():
         rows.append('    {"%s", SH_%s, TX_%s, TX_%s, TX_%s, %s, %s, TOOL_NONE, %s, %d, true},' % (x[1], x[2], x[0], x[0], x[0], '2.0f' if x[2] == 'CUBE' else '0.3f', 'TOOL_AXE' if 'LOG' in x[0] or x[0] == 'BEAVER_DAM' else 'TOOL_NONE', dr, dn))
     for x in GEO:
         rows.append('    {"%s", SH_CUBE, TX_%s, TX_%s, TX_%s, %.1ff, TOOL_%s, TOOL_%s, blockItem(B_%s), 1, %s},' % (x[1], x[0], x[0], x[0], x[4], x[5], x[5] if x[5] == 'HAMMER' else 'NONE', x[0], 'true' if x[0] == 'LIGNITE' else 'false'))
+    for b in BARK2: rows.append('    {"%s", SH_CUBE, TX_LOG_TOP, TX_%s_BARK, TX_LOG_TOP, 9.0f, TOOL_AXE, TOOL_AXE, IT_LOG, 1, true},' % (b[1], b[0]))
+    for l in LEAF2: rows.append('    {"%s", SH_CUBE, TX_%s, TX_%s, TX_%s, 0.4f, TOOL_KNIFE, TOOL_NONE, IT_STICK, 1, true},' % (l[1], l[0], l[0], l[0]))
+    for x in SAPLING2: rows.append('    {"%s", SH_CROSS, TX_%s, TX_%s, TX_%s, 0.1f, TOOL_NONE, TOOL_NONE, blockItem(B_%s), 1, true},' % (x[1], x[0], x[0], x[0], x[0]))
     s = re.sub(r'    // plants \(tools/plants\.py\)\n(    \{[^\n]*\n)*', '', s)
     i = s.index('};', s.index('const BlockDef BLOCKS[B_COUNT]'))
     s = s[:i] + '\n'.join(rows) + '\n' + s[i:]
