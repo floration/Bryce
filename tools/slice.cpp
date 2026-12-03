@@ -21,6 +21,15 @@ static RGB colourOf(uint8_t b, int y) {
     case B_SLATE: return {80, 85, 100};
     case B_BASALT: return {55, 55, 60};
     case B_BEDROCK: return {20, 20, 20};
+    case B_SCHIST: return {120, 135, 120};
+    case B_GNEISS: return {150, 140, 150};
+    case B_MARBLE: return {225, 225, 230};
+    case B_GABBRO: return {40, 50, 45};
+    case B_SERPENTINITE: return {60, 100, 70};
+    case B_DOLOSTONE: return {190, 175, 160};
+    case B_CARBONATITE: return {170, 160, 120};
+    case B_METHANE: case B_CO2: case B_SOUR_GAS: return {0, 255, 255};  // gas pockets: bright cyan-white
+    case B_OIL_SAND: return {150, 70, 10};
     case B_DIRT: case B_GRASS: case B_MUD: return {110, 80, 50};
     case B_SAND: case B_GRAVEL: return {220, 205, 150};
     case B_SNOW: case B_ICE: case B_PACKED_ICE: return {240, 245, 255};
@@ -74,7 +83,7 @@ int main(int argc, char** argv) {
                     Section* s2 = ccx == cx ? sec : W.section(*W.chunk(ccx, cz, true), ssi);
                     uint8_t q = s2 ? s2->get(xx - ccx * CS, (yy - YMIN) % SH, lz) : B_AIR;
                     if (dx == 0 && dy == 0) b = q;
-                    bool res = solidBlock(q) && !isRock(q) && !isLeaves(q) && !isLog(q) && q != B_STONE && q != B_COBBLE && q != B_DIRT &&
+                    bool res = solidBlock(q) && !isHostRock(q) && !isLeaves(q) && !isLog(q) && q != B_STONE && q != B_COBBLE && q != B_DIRT &&
                                q != B_GRASS && q != B_SAND && q != B_GRAVEL && q != B_SNOW && q != B_BEDROCK && q != B_MUD;
                     if (res) { pick = q; break; }
                 }
