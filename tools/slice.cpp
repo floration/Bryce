@@ -13,7 +13,17 @@ static RGB colourOf(uint8_t b, int y) {
     switch (b) {
     case B_AIR: return y > 0 ? RGB{150, 190, 230} : RGB{12, 12, 14};  // sky above sea level; caves dark
     case B_WATER: return {40, 90, 200};
-    case B_LAVA: return {255, 90, 20};
+    case B_LAVA: return {255, 140, 20};   // four kinds of lava by depth: orange to deep red to white-hot
+    case B_LAVA2: return {255, 70, 10};
+    case B_LAVA3: return {200, 20, 20};
+    case B_LAVA4: return {255, 240, 200};
+    case B_MOSS: case B_GLOW_MOSS: case B_LICHEN: case B_HANGING_ROOTS: case B_CAVE_VINES: return {120, 230, 60};  // vegetated caves
+    case B_MYCELIUM: case B_GLOWCAP: case B_PUFFBALL: return {180, 120, 255};                                    // mushroom caves
+    case B_ICICLE: case B_BLUE_ICE: case B_PERMAFROST: case B_FROST_CRYSTAL: return {160, 220, 255};              // ice caves
+    case B_AMETHYST: case B_CRYSTAL_SHARD: case B_CALCITE: return {230, 90, 255};                                // geodes, shards
+    case B_DRIPSTONE: case B_STALACTITE: case B_FOSSIL: return {235, 225, 200};
+    case B_SULFUR_CRYSTAL: case B_ACID: return {230, 255, 0};
+    case B_WEB: case B_RESIN: case B_EGGS: case B_BONES: case B_BLIGHT: return {255, 60, 160};                   // infested caves
     case B_STONE: case B_COBBLE: return {118, 118, 118};
     case B_GRANITE: return {160, 120, 110};
     case B_LIMESTONE: return {200, 195, 170};
@@ -83,6 +93,7 @@ int main(int argc, char** argv) {
                     Section* s2 = ccx == cx ? sec : W.section(*W.chunk(ccx, cz, true), ssi);
                     uint8_t q = s2 ? s2->get(xx - ccx * CS, (yy - YMIN) % SH, lz) : B_AIR;
                     if (dx == 0 && dy == 0) b = q;
+                    if (q >= B_MOSS && q <= B_BLIGHT) { pick = q; break; }  // cave decor (some of it not solid)
                     bool res = solidBlock(q) && !isHostRock(q) && !isLeaves(q) && !isLog(q) && q != B_STONE && q != B_COBBLE && q != B_DIRT &&
                                q != B_GRASS && q != B_SAND && q != B_GRAVEL && q != B_SNOW && q != B_BEDROCK && q != B_MUD;
                     if (res) { pick = q; break; }

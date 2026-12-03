@@ -442,6 +442,48 @@ static void genMapPanel(float W_, float H_) {
     text(x0, y0 + sz + 6 * U, 13 * U, b, C_DIM);
 }
 
+// ---------------- field guide (J) and survey (G) ----------------
+static int g_codexScroll = 0;
+static void codexScreen(float W_, float H_) {
+    rect(0, 0, W_, H_, {0, 0, 0, 0.45f});
+    float w = std::min(W_ - 40 * U, 1100 * U), h = H_ - 80 * U, x = (W_ - w) / 2, y = 40 * U;
+    panel(x, y, w, h);
+    std::vector<CodexSection> secs;
+    codexSections(secs);
+    int f = 0, t = 0;
+    for (auto& s : secs) { f += s.found; t += s.total; }
+    char b[160];
+    snprintf(b, sizeof b, "Field guide: %d of %d found (%d%%)", f, t, t ? f * 100 / t : 0);
+    text(x + 18 * U, y + 12 * U, 21 * U, b, C_BRASS);
+    textC(x + w - 120 * U, y + 16 * U, 13 * U, "scroll to read, J or Esc to close", C_DIM);
+    float cw = (w - 36 * U) / secs.size(), top = y + 52 * U, bottom = y + h - 16 * U, lh = 18 * U;
+    g_codexScroll = std::max(0, g_codexScroll - g_wheelMenu * 3);
+    for (size_t i = 0; i < secs.size(); i++) {
+        auto& s = secs[i];
+        float cx = x + 18 * U + i * cw;
+        snprintf(b, sizeof b, "%s  %d/%d", s.title.c_str(), s.found, s.total);
+        text(cx, top, 16 * U, b, C_PARCH);
+        rect(cx, top + 22 * U, cw - 20 * U, 4 * U, {0, 0, 0, 0.4f});
+        rect(cx, top + 22 * U, (cw - 20 * U) * (s.total ? (float)s.found / s.total : 0), 4 * U, C_BRASS);
+        float cy = top + 34 * U - g_codexScroll * lh;
+        for (auto& it : s.items) {
+            if (cy >= top + 30 * U && cy + lh < bottom) text(cx, cy, 14 * U, it.name, it.found ? C_PARCH : C_DIM);
+            cy += lh;
+        }
+    }
+}
+static void surveyPanel(float W_, float H_) {
+    if (!g_survey) return;
+    auto& L = surveyLines();
+    if (L.empty()) return;
+    float w = 0;
+    for (auto& s : L) w = std::max(w, textW(s.c_str(), 14 * U));
+    float x = 14 * U, y = H_ * 0.42f, lh = 19 * U;
+    rect(x - 6 * U, y - 28 * U, w + 16 * U, L.size() * lh + 36 * U, A(C_PANEL, 0.8f));
+    text(x, y - 24 * U, 15 * U, "Survey (G)", C_BRASS);
+    for (size_t i = 0; i < L.size(); i++) text(x, y + i * lh, 14 * U, L[i], C_PARCH);
+}
+
 static void hud(float W_, float H_, float dt) {
     // crosshair
     float cx = W_ / 2, cy = H_ / 2;
@@ -492,6 +534,7 @@ static void hud(float W_, float H_, float dt) {
     rect(W_ - tw - 22 * U, 38 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});
     text(W_ - tw - 14 * U, 43 * U, 15 * U, tb, A(C_PARCH, 0.95f));
     genMapPanel(W_, H_);
+    surveyPanel(W_, H_);
 }
 
 void drawUI(float dt) {
@@ -533,6 +576,7 @@ void drawUI(float dt) {
         }
     }
     if (g_screen == SCR_READ) reader(W_, H_);
+    if (g_screen == SCR_CODEX) codexScreen(W_, H_);
     if (g_screen == SCR_PAUSE) {
         rect(0, 0, W_, H_, {0, 0, 0, 0.5f});
         float w = 340 * U, x = (W_ - w) / 2, y = H_ * 0.3f;

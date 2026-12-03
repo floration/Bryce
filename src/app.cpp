@@ -419,6 +419,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (g_screen == SCR_NONE) g_screen = SCR_PACK;
             else { if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
+        if (pressed('J') && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
         if (pressed(VK_F11)) toggleFullscreen();
         if (g_wantResume) { g_wantResume = false; g_screen = SCR_NONE; }
         if (g_wantNew) { g_wantNew = false; newWorld((uint32_t)GetTickCount(), false); g_screen = SCR_NONE; }
@@ -457,6 +458,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 away = !away;
                 PL.vel = {0, 0, 0};
             }
+            if (pressed('G')) { g_survey = !g_survey; say(g_survey ? "Survey on: rock, depth, cave and ore readout (G to hide)" : "Survey off"); }
             if (pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
             if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you
                 int it = heldItem();
@@ -494,6 +496,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu);
             updateDrops(dt);
             updateStations(dt);
+            if (!shotMode) codexUpdate(dt);
         }
         mouseRPrev = mouseR;
         if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }
@@ -554,6 +557,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
     }
     if (!g_smoke) saveGame();
+    codexShutdown();
     lodShutdown();
     freeAllMeshes();
     R.shutdown();
