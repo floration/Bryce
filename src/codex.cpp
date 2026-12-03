@@ -26,7 +26,7 @@ static std::string s_ore = "none in sight";
 bool codexNatural(int b) {
     if (b <= B_AIR || b >= B_COUNT) return false;
     if (b == B_PLANKS || b == B_COBBLE || (b >= B_STUDY && b <= B_PINBOARD)) return false;
-    if (b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES || isGas((uint8_t)b)) return false;
+    if (b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES || isGas((BlockId)b)) return false;
     return true;
 }
 static std::vector<int> biomeIds() {  // distinct biomes in the table
@@ -71,7 +71,7 @@ static void found(const std::string& what) {
     s_dirty = true;
     say("New in your field guide: " + what + " (J)");
 }
-void codexFoundBlock(uint8_t b) {
+void codexFoundBlock(BlockId b) {
     if (!codexNatural(b) || s_blocks.count(b)) return;
     s_blocks.insert(b);
     found(BLOCKS[b].name);
@@ -88,14 +88,14 @@ static const char* compass(float dx, float dz) {
 static void scanOre() {
     int px = (int)std::floor(PL.pos.x), py = (int)std::floor(PL.pos.y), pz = (int)std::floor(PL.pos.z);
     const int R = 24;
-    int best = 1 << 30; uint8_t bb = 0; int bx = 0, by = 0, bz = 0;
+    int best = 1 << 30; BlockId bb = 0; int bx = 0, by = 0, bz = 0;
     for (int y = py - R; y <= py + R; y++) {
         if (y < YMIN || y > YMAX) continue;
         for (int z = pz - R; z <= pz + R; z++)
             for (int x = px - R; x <= px + R; x++) {
                 int d = (x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz);
                 if (d >= best) continue;
-                uint8_t b = W.get(x, y, z);
+                BlockId b = W.get(x, y, z);
                 if (!isDeposit(b)) continue;
                 best = d; bb = b; bx = x; by = y; bz = z;
             }
@@ -138,7 +138,7 @@ void codexUpdate(float dt) {
     s_lines.clear();
     char t[200];
     if (aim) {
-        uint8_t b = W.get(x, y, z);
+        BlockId b = W.get(x, y, z);
         float hard = BLOCKS[b].hardness;
         if (hard >= 0 && hard < 1e8f) {
             hard += depthHardness(b, x, y, z);

@@ -116,3 +116,10 @@ v46: biome detail pass
 - Baobab trees in baobab savanna; hedge lines along a field grid in hedgerow country.
 - Look-alike audit: biomes with a near twin dropped from 134 to 72.
 Playtest: fly over a desert, a glacier, a swamp and a reef. Look for baobabs in dry tropical grassland.
+
+v47: room for more blocks (engine)
+- Block ids are now 2 bytes: up to 65,536 block kinds (was 256, with 208 used). Saves are version 4; version 2 and 3 saves still load.
+- The texture atlas can grow to 1,024 tiles (was 256); the terrain and far-terrain shaders read 10-bit tile numbers. Rebuild the shaders (build.bat does it).
+- Blocks with ids of 256 and up use item ids 2000 + id, so items, tools and documents keep their numbers.
+- Nothing looks different yet: this makes room for the plant expansion (trees, shrubs, flowers) coming next.
+Playtest: load an existing save and check your edits and inventory are intact; place and break a few blocks; look at far terrain.

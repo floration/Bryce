@@ -40,7 +40,7 @@ static float rnd3(int x, int y, int z, uint32_t s) { return (ghash3(x, y, z, s) 
 // The kind of lava at a depth: a new kind every 900 blocks down from Y 0, each hotter and slower than the one
 // above (B_LAVA above Y -900, then B_LAVA2, B_LAVA3, and B_LAVA4 from Y -2700 to the floor); the changes are ragged.
 static float vnoise3(float x, float y, float z, uint32_t s);
-static uint8_t lavaAt(uint32_t seed, int x, int y, int z) {
+static BlockId lavaAt(uint32_t seed, int x, int y, int z) {
     if (y > -660) return B_LAVA;
     float d = -y + (vnoise3(x / 900.0f, 0.5f, z / 900.0f, seed + 953) - 0.5f) * 420  // (the changes tilt and sag across the land)
               + (vnoise3(x / 23.0f, y / 11.0f, z / 23.0f, seed + 951) - 0.5f) * 30 + (rnd3(x, y, z, seed + 952) - 0.5f) * 8;
@@ -786,7 +786,7 @@ static bool coneNear(const Gen& g, float x, float z, Cone& out, float& d) {
 // The volcanic surface at a column: 0 ordinary, else the block (lava flow, basalt field, obsidian, black sand).
 // A live cone has a lava crater, glowing streaks and lava rivers down its ribs, cinders near the top; a dormant
 // one has cooled: a crater lake (see column), old basalt and tuff showing through grass on ashy soil.
-static uint8_t volcSurface(const Gen& g, int x, int z, int h, bool wet, bool shore) {
+static BlockId volcSurface(const Gen& g, int x, int z, int h, bool wet, bool shore) {
     float v = volcAt(g, (float)x, (float)z);
     if (v < 0.4f) return 0;
     bool crater;
@@ -1154,7 +1154,7 @@ static int kimbNear(const Gen& g, int x0, int z0, int x1, int z1, KPipe* out, in
         }
     return n;
 }
-static uint8_t kimbAt(const Gen& g, const KPipe* ps, int n, int x, int y, int z, int depth, uint8_t host) {
+static BlockId kimbAt(const Gen& g, const KPipe* ps, int n, int x, int y, int z, int depth, BlockId host) {
     for (int i = 0; i < n; i++) {
         const KPipe& k = ps[i];
         float ax = k.x + k.lx * y, az = k.z + k.lz * y;
@@ -2459,7 +2459,7 @@ int Gen::biome(float x, float z, float h) const {
                          {BI_CENOTE_JUNGLE, on(f.karst > 0.5f, 1.5f)}, {BI_KARST_JUNGLE, on(f.karst > 0.5f, 0.8f)}, {BI_BAMBOO_FOREST, 0.5f}}));
 }
 
-void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const {
+void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, BlockId& top, BlockId& sub, int& soil) const {
     bool under = water > h, shore = !under && (h <= SEA + 1 || [&] {
         River r = river((float)x, (float)z);
         return r.d < r.hw + 32 && h <= std::max((float)SEA, r.level) + 1;
@@ -2583,7 +2583,7 @@ static int disturbAt(const Gen& g, float x, float z) {
     if (M > 0.62f || T < 0.25f) return 0;  // (wet or cold country seldom burns)
     return 1 + (int)(rnd(cx, cz, g.seed + 3306) * 4);
 }
-float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
+float Gen::treeChance(float x, float z, float h, BlockId& leaf) const {
     int bi = biome(x, z, h);
     float dens = std::min(1.0f, std::max(0.0f, (fbm(x / 120.0f, z / 120.0f, seed + 31, 3) - 0.38f) * 2.2f));
     float kn = vnoise(x / 70.0f, z / 70.0f, seed + 41);
@@ -2644,7 +2644,7 @@ static RockColumn rockColumn(const Gen& g, int x, int z) {
     r.red = vnoise(x / 6000.0f, z / 6000.0f, g.seed + 3531) > 0.55f;  // (red beds: laid down in a hot dry age)
     return r;
 }
-static uint8_t rockIn(const RockColumn& r, int y) {
+static BlockId rockIn(const RockColumn& r, int y) {
     // near a contact between provinces the boundary leans with depth and interfingers, rather than standing
     // as a sheer wall under the ground
     int prov = r.province;
@@ -2681,7 +2681,7 @@ static uint8_t rockIn(const RockColumn& r, int y) {
         if (y < r.uncY) {  // under the unconformity: older beds tilted steeply, planed off at the old surface
             float yy = y + r.x * r.dipx + r.z * r.dipz;
             int L = (int)std::floor(yy / 7.0f);
-            static const uint8_t OLD[4] = {B_SLATE, B_SANDSTONE, B_SLATE, B_LIMESTONE};
+            static const BlockId OLD[4] = {B_SLATE, B_SANDSTONE, B_SLATE, B_LIMESTONE};
             return OLD[ghash(L, 31, r.layerSeed) % 4];
         }
         if (y >= (int)r.uncY - 1 && y <= (int)r.uncY + 1 && r.uncY > -1e8f) return B_CONGLOMERATE;  // (the basal conglomerate)
@@ -2691,15 +2691,15 @@ static uint8_t rockIn(const RockColumn& r, int y) {
         float frac = yy / 10.0f - L;
         float cut = 0.3f + 0.4f * ((ghash(L, 7, r.layerSeed) & 255) / 255.0f);  // uneven layer thicknesses
         int layer = L * 2 + (frac > cut);
-        static const uint8_t KINDS[7] = {B_SANDSTONE, B_LIMESTONE, B_SHALE, B_SLATE, B_STONE, B_LIMESTONE, B_SHALE};
+        static const BlockId KINDS[7] = {B_SANDSTONE, B_LIMESTONE, B_SHALE, B_SLATE, B_STONE, B_LIMESTONE, B_SHALE};
         uint32_t lh = ghash(layer, 3, r.layerSeed);
         if (lh % 19 == 4) return B_CONGLOMERATE;  // (now and then a pebble bed: an old river channel)
         if (lh % 23 == 0 && frac > cut && frac < cut + 0.15f) return B_COAL_ORE;  // (a thin coal seam on top of some beds)
         if (lh % 13 == 1 && rnd3(r.x, y, r.z, r.layerSeed + 41) < 0.06f) return B_FOSSIL;  // (fossil beds: shells and bones through some layers)
-        uint8_t k = KINDS[lh % 7];
+        BlockId k = KINDS[lh % 7];
         if (k == B_SANDSTONE) {
             // red beds, and cross-bedding: thin laminae slanting across each bed (old dunes and river bars)
-            uint8_t other = r.red ? B_SANDSTONE : B_RED_SANDSTONE;
+            BlockId other = r.red ? B_SANDSTONE : B_RED_SANDSTONE;
             if (r.red) k = B_RED_SANDSTONE;
             float a = ((lh >> 8) & 255) / 255.0f * 6.2832f;
             float lam = (r.x * std::cos(a) + r.z * std::sin(a)) * 0.5f + yy * 1.3f;
@@ -2715,7 +2715,7 @@ static uint8_t rockIn(const RockColumn& r, int y) {
     }
     }
 }
-uint8_t Gen::rockAt(int x, int y, int z) const { return rockIn(rockColumn(*this, x, z), y); }
+BlockId Gen::rockAt(int x, int y, int z) const { return rockIn(rockColumn(*this, x, z), y); }
 
 // ---------------- deep rock bands ----------------
 // Under the named rock of the surface provinces (band 0, the skin) the crust goes down in bands, each 200-300
@@ -2726,8 +2726,8 @@ uint8_t Gen::rockAt(int x, int y, int z) const { return rockIn(rockColumn(*this,
 // belts. Which rock a band is varies across the land too, from a short list for its depth (consecutive lists
 // share no rock, so two bands never merge into one). Contacts between bands are warped and dithered.
 static const int NBAND = 20;
-static const uint8_t BAND_LAYERED = 0;  // (a band of bedded sediments: sandstone, slate, limestone, stone)
-static const uint8_t BAND_ROCKS[][3] = {  // (the middle one is the most common)
+static const BlockId BAND_LAYERED = 0;  // (a band of bedded sediments: sandstone, slate, limestone, stone)
+static const BlockId BAND_ROCKS[][3] = {  // (the middle one is the most common)
     {0, 0, 0},                                    // 0: the skin (the provinces)
     {B_SANDSTONE, BAND_LAYERED, B_STONE},         // 1
     {B_SLATE, B_LIMESTONE, B_SLATE},              // 2
@@ -2817,7 +2817,7 @@ static int bandAt(const Gen& g, const RockBands& rb, int x, int y, int z) {
 // the outer rind carries pegmatite pods (feldspar, clear quartz, mica, spodumene, tin, uraninite); around them,
 // carbonate rock is cooked into skarn (garnet, magnetite, copper, scheelite) and other rock is shot with quartz
 // veins carrying tin and tungsten.
-struct Pluton { float x, y, z, R, Rv; uint8_t rock; bool on; };
+struct Pluton { float x, y, z, R, Rv; BlockId rock; bool on; };
 static constexpr int PLU_C = 1500;
 static Pluton plutonCell(const Gen& g, int i, int j) {
     struct Slot { int i = INT32_MIN, j = 0; uint32_t key = 0; Pluton p; };
@@ -2851,7 +2851,7 @@ static int plutonsNear(const Gen& g, int x0, int y0, int z0, int x1, int y1, int
         }
     return n;
 }
-static uint8_t plutonAt(const Gen& g, const Pluton* ps, int n, int x, int y, int z, uint8_t host) {
+static BlockId plutonAt(const Gen& g, const Pluton* ps, int n, int x, int y, int z, BlockId host) {
     for (int i = 0; i < n; i++) {
         const Pluton& p = ps[i];
         float dx = (x + 0.5f - p.x) / p.R, dy = (y + 0.5f - p.y) / p.Rv, dz = (z + 0.5f - p.z) / p.R;
@@ -2879,7 +2879,7 @@ static uint8_t plutonAt(const Gen& g, const Pluton* ps, int n, int x, int y, int
 }
 // Black smokers: on deep sea floor along spreading ridges (and some volcanic seas), chimneys of sulfide ore a few
 // to a dozen blocks tall in small fields, standing on a mound of the same.
-static int smokerAt(const Gen& g, int x, int z, uint8_t& core) {
+static int smokerAt(const Gen& g, int x, int z, BlockId& core) {
     int cx = fdiv(x, 40), cz = fdiv(z, 40);
     if (rnd(cx, cz, g.seed + 2811) > 0.5f) return 0;
     float px = cx * 40 + 8 + rnd(cx, cz, g.seed + 2812) * 24, pz = cz * 40 + 8 + rnd(cx, cz, g.seed + 2813) * 24;
@@ -2999,7 +2999,7 @@ static int faultShift(const ColFaults& cf, int y, float& nearest) {
     }
     return (int)std::lround(sh);
 }
-static uint8_t faultGouge(const Gen& g, int x, int y, int z, int depth) {
+static BlockId faultGouge(const Gen& g, int x, int y, int z, int depth) {
     float r = rnd3(x, y, z, g.seed + 2511);
     float qz = 0.19f * (1 - 0.75f * smoothstepf(300, 1800, (float)depth));  // (quartz veining thins out deep down)
     if (r < 0.42f) return B_GRAVEL;
@@ -3016,20 +3016,20 @@ static float bandKv(const Gen& g, const RockBands& rb, int j, int x, int y, int 
     float lean = (j & 1) ? rb.lean : -rb.lean;
     return rb.kv[j] + (y - rb.bot[j]) * lean + (vnoise3(x / 11.0f, y / 9.0f, z / 11.0f, g.seed + 861 + j * 3) - 0.5f) * 0.035f;  // (3D: blobby, no vertical comb)
 }
-static uint8_t bandPick(int j, float kv) { return BAND_ROCKS[bandList(j)][std::min(2, std::max(0, (int)(kv * 3)))]; }
+static BlockId bandPick(int j, float kv) { return BAND_ROCKS[bandList(j)][std::min(2, std::max(0, (int)(kv * 3)))]; }
 static const float BAND_DITHER = 0.014f;
-static uint8_t bandKind(const Gen& g, const RockBands& rb, int j, int x, int y, int z) {
+static BlockId bandKind(const Gen& g, const RockBands& rb, int j, int x, int y, int z) {
     return bandPick(j, bandKv(g, rb, j, x, y, z) + (rnd3(x, y, z, g.seed + 862 + j) - 0.5f) * 2 * BAND_DITHER);
 }
-static uint8_t bandRock(const Gen& g, const RockBands& rb, int j, const RockColumn& rc, int x, int y, int z) {
-    uint8_t k = bandKind(g, rb, j, x, y, z);
+static BlockId bandRock(const Gen& g, const RockBands& rb, int j, const RockColumn& rc, int x, int y, int z) {
+    BlockId k = bandKind(g, rb, j, x, y, z);
     if (k != BAND_LAYERED) return k;
     // bedded sediments, beds 12-28 thick along the dipping bedding
     float yy = y + rc.tilt * 0.6f + (vnoise3(x / 40.0f, y / 20.0f, z / 40.0f, g.seed + 873) - 0.5f) * 6;
     int L = (int)std::floor(yy / 20.0f);
     float cut = 0.3f + 0.4f * ((ghash(L, 9, g.seed + 874) & 255) / 255.0f);
     int layer = L * 2 + (yy / 20.0f - L > cut);
-    static const uint8_t KINDS[9] = {B_SANDSTONE, B_SHALE, B_LIMESTONE, B_STONE, B_SLATE, B_SANDSTONE, B_SHALE, B_LIMESTONE, B_CONGLOMERATE};
+    static const BlockId KINDS[9] = {B_SANDSTONE, B_SHALE, B_LIMESTONE, B_STONE, B_SLATE, B_SANDSTONE, B_SHALE, B_LIMESTONE, B_CONGLOMERATE};
     return KINDS[ghash(layer, 5, g.seed + 875) % 9];
 }
 // ---------------- rock detail (round 2) ----------------
@@ -3078,7 +3078,7 @@ static const CrystalCave& crystalCell(const Gen& g, int i, int j) {
     c.on = true;
     return c;
 }
-static uint8_t crystalAt(const CrystalCave& c, int x, int y, int z) {
+static BlockId crystalAt(const CrystalCave& c, int x, int y, int z) {
     float dx = (x + 0.5f - c.x) / c.R, dy = (y + 0.5f - c.y) / c.Ry, dz = (z + 0.5f - c.z) / c.R;
     float q = dx * dx + dy * dy + dz * dz;
     if (q > 1.35f) return 0;
@@ -3105,7 +3105,7 @@ static Reactor reactorCell(const Gen& g, int i, int j) {
 }
 // Ophiolites: along the low thrust faults of old collision belts, a slice of ocean crust pushed up onto the land:
 // serpentinite with chromite pods at the sole, gabbro, then pillow basalt (0: none here)
-static uint8_t ophioliteAt(const ColFaults& cf, int y, int x, int z, uint32_t sd) {
+static BlockId ophioliteAt(const ColFaults& cf, int y, int x, int z, uint32_t sd) {
     for (int i = 0; i < cf.n; i++) {
         if (std::fabs(cf.k[i]) < 1.1f || cf.T[i] <= 0) continue;
         float ym = (float)std::min(y, 0), d = cf.s0[i] + cf.k[i] * y - cf.q[i] * ym * ym;
@@ -3120,7 +3120,7 @@ static uint8_t ophioliteAt(const ColFaults& cf, int y, int x, int z, uint32_t sd
     return 0;
 }
 // a whole section in one band of one rock? (for the deep fast path; 0 if not)
-static uint8_t uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0, int y1) {
+static BlockId uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0, int y1) {
     RockBands rb;
     ColFaults cf;
     float n0, n1;
@@ -3129,7 +3129,7 @@ static uint8_t uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0
     rockBands(g, x0, z0, ch.col[0].ground, rb);
     int j = bandIndex(rb, y1 + s00 + 12.0f);
     if (j == 0) return 0;
-    uint8_t k = 255;
+    BlockId k = 0xFFFF;
     for (int z = 0; z < CS; z++)
         for (int x = 0; x < CS; x++) {
             colFaults(g, x0 + x, z0 + z, cf);
@@ -3141,8 +3141,8 @@ static uint8_t uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0
             float ka = bandKv(g, rb, j, x0 + x, ya, z0 + z), kb = bandKv(g, rb, j, x0 + x, yb, z0 + z);  // (linear in y)
             float lo = std::min(ka, kb) - BAND_DITHER - 0.035f, hi = std::max(ka, kb) + BAND_DITHER + 0.035f;  // (the 3D wobble can swing either way between the ends)
             auto idx = [](float v) { return std::min(2, std::max(0, (int)(v * 3))); };
-            uint8_t b = bandPick(j, lo);
-            if (b == BAND_LAYERED || idx(lo) != idx(hi) || (k != 255 && b != k)) return 0;
+            BlockId b = bandPick(j, lo);
+            if (b == BAND_LAYERED || idx(lo) != idx(hi) || (k != 0xFFFF && b != k)) return 0;
             k = b;
         }
     return k;
@@ -3155,7 +3155,7 @@ static uint8_t uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0
 static const int LUMP_CELL[3] = {72, 28, 12};
 static const float LUMP_P[3] = {0.55f, 0.4f, 0.09f};
 static const float LUMP_R0[3] = {10, 3, 1.0f}, LUMP_R1[3] = {20, 7.5f, 2.5f};
-static uint8_t lumpAt(const Gen& g, int x, int y, int z, int depth, int bj, uint8_t host) {
+static BlockId lumpAt(const Gen& g, int x, int y, int z, int depth, int bj, BlockId host) {
     if (!isRock(host) || depth < 8) return host;
     for (int t = 0; t < 3; t++) {
         int C = LUMP_CELL[t];
@@ -3176,9 +3176,9 @@ static uint8_t lumpAt(const Gen& g, int x, int y, int z, int depth, int bj, uint
         float q = (m & 1023) / 1023.0f;
         int cd = depth + (int)((y + 0.5f) - oy);  // (the depth of its centre: one lump, one stuff)
         bool shallow = cd < 700, mid = cd < 1500, deep = cd > 1800;
-        auto otherRock = [&]() -> uint8_t {
+        auto otherRock = [&]() -> BlockId {
             int jj = std::max(1, std::min(NBAND - 1, bj + (((m >> 12) & 1) ? 1 : -1)));
-            uint8_t k = BAND_ROCKS[bandList(jj)][(m >> 14) % 3];
+            BlockId k = BAND_ROCKS[bandList(jj)][(m >> 14) % 3];
             return k == BAND_LAYERED ? B_SANDSTONE : k == host ? (host == B_STONE ? B_GRANITE : B_STONE) : k;
         };
         if (t == 0) {  // large: other rock mostly; sand, gravel and clay bodies in the upper layers; magma deep down
@@ -3360,7 +3360,7 @@ static OreCol oreCol(const Gen& g, int x, int z, const CuBody* bodies, int nbod)
 // Common pockets: bodies of the everyday ores scattered all through the rock. Near the top they are many and
 // small; the deeper, the rarer but bigger (three tiers: small pockets in the top ~250, larger bodies down to ~1000,
 // a few big masses below). Richer in their districts.
-static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int depth, uint8_t host, int tier) {
+static BlockId podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int depth, BlockId host, int tier) {
     static const float CELL[3] = {9, 26, 70}, P[3] = {0.55f, 0.22f, 0.14f}, R0[3] = {1.2f, 3.0f, 7.0f}, RS[3] = {0.45f, 1.0f, 2.6f};
     static const int D0[3] = {3, 150, 800}, D1[3] = {300, 1100, 3060};
     // (the window's edges wander by column, so they don't stand as level lines)
@@ -3376,7 +3376,7 @@ static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int 
     fade *= 1 - 0.7f * smoothstepf(500, 2200, (float)depth);  // (the everyday ores thin out with depth)
     if (r > P[tier] * (0.55f + 0.9f * dist) * fade) return host;
     bool strata = host == B_SANDSTONE || host == B_SLATE || host == B_SHALE || host == B_LIMESTONE || host == B_DOLOSTONE;
-    uint8_t ore;
+    BlockId ore;
     switch (kind) {
     case 0: if (!strata && host != B_STONE) return host; ore = B_COAL_ORE; break;
     case 2: ore = depth < 14 ? B_MALACHITE : (host == B_GABBRO || host == B_SERPENTINITE) && ((h >> 29) & 1) ? B_PENTLANDITE : (h >> 30) ? B_COPPER_ORE : B_NATIVE_COPPER; break;  // (nickel with the copper in the deep dark rock)
@@ -3443,16 +3443,16 @@ static bool podsIn(const Gen& g, int x0, int y0, int z0, int minG, int maxG) {
     }
     return false;
 }
-static uint8_t podAt(const Gen& g, const OreCol& oc, int x, int y, int z, int depth, uint8_t host) {
-    for (int t = 0; t < 3; t++) { uint8_t b = podTier(g, oc, x, y, z, depth, host, t); if (b != host) return b; }
+static BlockId podAt(const Gen& g, const OreCol& oc, int x, int y, int z, int depth, BlockId host) {
+    for (int t = 0; t < 3; t++) { BlockId b = podTier(g, oc, x, y, z, depth, host, t); if (b != host) return b; }
     return host;
 }
-static uint8_t oreAt0(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, uint8_t host);
-static uint8_t oreAt(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, uint8_t host) {
-    uint8_t b = oreAt0(g, rc, oc, x, y, z, depth, host);
+static BlockId oreAt0(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, BlockId host);
+static BlockId oreAt(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, BlockId host) {
+    BlockId b = oreAt0(g, rc, oc, x, y, z, depth, host);
     return b == host ? podAt(g, oc, x, y, z, depth, host) : b;
 }
-static uint8_t oreAt0(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, uint8_t host) {
+static BlockId oreAt0(const Gen& g, const RockColumn& rc, const OreCol& oc, int x, int y, int z, int depth, BlockId host) {
     // copper stockworks (any host) and the malachite cap over them
     for (int i = 0; i < oc.nb; i++) {
         const CuBody& b = oc.b[i];
@@ -3748,7 +3748,7 @@ static float depZone(const Gen& g, const DepBody& b, int x, int y, int z, int de
     }
 }
 // What fills a body at a zone (and where it varies inside it); 0: leave the host
-static uint8_t depFill(const Gen& g, const DepBody& b, float t, int x, int y, int z, uint8_t host) {
+static BlockId depFill(const Gen& g, const DepBody& b, float t, int x, int y, int z, BlockId host) {
     float n = rnd3(x, y, z, g.seed + 2151 + b.kind);
     float rel = (y + 0.5f - b.y) / std::max(1.0f, b.T * 0.5f);  // -1 bottom .. 1 top (lenses)
     switch (b.kind) {
@@ -3808,7 +3808,7 @@ static uint8_t depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     }
     return 0;
 }
-static uint8_t depositAt(const Gen& g, const DepBody* bs, int nb, int x, int y, int z, int depth, uint8_t b) {
+static BlockId depositAt(const Gen& g, const DepBody* bs, int nb, int x, int y, int z, int depth, BlockId b) {
     if (b == B_AIR || isLiquid(b) || b == B_BEDROCK || isLava(b)) return b;
     for (int i = 0; i < nb; i++) {
         const DepBody& d = bs[i];
@@ -3816,7 +3816,7 @@ static uint8_t depositAt(const Gen& g, const DepBody* bs, int nb, int x, int y, 
         if (d.kind >= DK_GAS_COAL && depth < 6) continue;  // (gas pockets stay sealed under a roof of rock)
         float t = depZone(g, d, x, y, z, depth);
         if (t < 0) continue;
-        uint8_t f = depFill(g, d, t, x, y, z, b);
+        BlockId f = depFill(g, d, t, x, y, z, b);
         if (f) return f;
     }
     return b;
@@ -4127,14 +4127,14 @@ static int slideMark(const Gen& g, const Slide& s, float x, float z, float& d) {
     return 0;
 }
 // A shallow ore body (iron or copper) under a 12-cell: its centre, depth under the ground and whether there is one.
-struct TreeSpot { int x, z, kind, trunk, base, size; uint8_t leaf; bool ok; };  // size 0 ordinary, 1 big
+struct TreeSpot { int x, z, kind, trunk, base, size; BlockId leaf; bool ok; };  // size 0 ordinary, 1 big
 static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float spawnZ) {
     TreeSpot t{};
     uint32_t h = ghash(cellX, cellZ, g.seed + 77);
     t.x = cellX * 7 + (int)(h % 7);  // anywhere in the cell, so dense forest isn't a planted grid
     t.z = cellZ * 7 + (int)((h >> 8) % 7);
     int s = g.surface(t.x, t.z);
-    uint8_t leaf;
+    BlockId leaf;
     float p = std::min(0.8f, g.treeChance((float)t.x, (float)t.z, (float)s, leaf));  // (gaps even in thick forest)
     float sx = t.x - spawnX, sz = t.z - spawnZ;
     if (sx * sx + sz * sz < 40 * 40) p = std::max(p, 0.53f);  // wood within reach of the start
@@ -4266,7 +4266,7 @@ static void iceAt(const Gen& g, int x, int z, int h, int wt, float T, Chunk::Col
     }
 }
 
-bool Gen::iceRun(int x, int z, int h, int water, int& lo, int& hi, uint8_t& block) const {
+bool Gen::iceRun(int x, int z, int h, int water, int& lo, int& hi, BlockId& block) const {
     float T, M;
     climateAt(*this, (float)x, (float)z, (float)std::max(h, (int)SEA), T, M);
     Chunk::Col k{};
@@ -4372,8 +4372,8 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
     const float pp = 0.3f + 1.4f * vnoise(x / 11.0f, z / 11.0f, S + 3802);  // (patches, not even scatter)
     const float big = vnoise(x / 23.0f, z / 23.0f, S + 3804);
     // each biome's own ground: a mix of a few blocks in patches (R_ the local bedrock), over the generic ground
-    constexpr uint8_t R_ = 254;
-    auto mix = [&](float sc, std::initializer_list<std::pair<uint8_t, float>> L) -> uint8_t {
+    constexpr BlockId R_ = 0xFFFE;
+    auto mix = [&](float sc, std::initializer_list<std::pair<BlockId, float>> L) -> BlockId {
         float v = 0.75f * vnoise(x / sc, z / sc, S + 3811) + 0.25f * vnoise(x / (sc * 0.3f), z / (sc * 0.3f), S + 3812) + (rnd(x, z, S + 3813) - 0.5f) * 0.08f;
         v = clampf(0.5f + (v - 0.5f) * 2.3f, 0, 0.9999f);  // (smooth noise bunches in the middle: stretch it to about even shares)
         float tot = 0;
@@ -4385,7 +4385,7 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
     if (under) {
         bool floor = k.top == B_SAND || k.top == B_GRAVEL || k.top == B_MUD || k.top == B_CLAY || k.top == B_NODULES || k.top == B_SILT || isRock(k.top);
         if (!floor) return;
-        uint8_t nb = 0;
+        BlockId nb = 0;
         switch (bi) {
             case BI_NODULE_FIELD: nb = mix(6, {{B_NODULES, 0.6f}, {B_CLAY, 0.4f}}); break;
             case BI_ABYSSAL_PLAIN: nb = mix(14, {{B_CLAY, 0.8f}, {B_NODULES, 0.2f}}); break;
@@ -4415,7 +4415,7 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
     }
     if (k.cover != B_AIR && k.cover != B_TALLGRASS) return;
     {   // the land's ground mix by biome (not on special ground: pools, springs, cliffs, quicksand, salt crust)
-        uint8_t t0 = k.top;
+        BlockId t0 = k.top;
         bool soft0 = t0 == B_GRASS || t0 == B_LUSH_GRASS || t0 == B_DRY_GRASS || t0 == B_SANDY_GRASS || t0 == B_DIRT || t0 == B_MOSS || t0 == B_PEAT ||
                      t0 == B_MUD || t0 == B_CLAY || t0 == B_SILT || t0 == B_LICHEN || t0 == B_LOAM || t0 == B_REGOLITH;
         bool grit0 = t0 == B_SAND || t0 == B_GRAVEL;
@@ -4424,7 +4424,7 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
         bool gritOk = bb == BI_DESERT || bb == BI_TUNDRA || bb == BI_ROCKY_PEAKS || bb == BI_SNOWY_PEAKS || bb == BI_ALPINE || k.ground > SEA + 3;
         bool snowy = bb == BI_SNOWY_PEAKS || bb == BI_TUNDRA || bb == BI_ROCKY_PEAKS || bi == BI_PARAMO || bi == BI_ALPINE_TUNDRA;
         if ((soft0 || (grit0 && gritOk) || (cold0 && snowy)) && k.cover != B_REEDS) {
-            uint8_t nb = 0;
+            BlockId nb = 0;
             switch (bi) {
                 // ice and snow
                 case BI_SNOWY_PEAKS: nb = mix(9, {{B_SNOW, 0.75f}, {R_, 0.25f}}); break;
@@ -4523,12 +4523,12 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
             }
         }
     }
-    const uint8_t t = k.top;
+    const BlockId t = k.top;
     const bool turf = t == B_GRASS || t == B_LUSH_GRASS || t == B_DRY_GRASS || t == B_SANDY_GRASS;
     const bool soft = turf || t == B_PEAT || t == B_MOSS || t == B_LICHEN || t == B_DIRT || t == B_LOAM || t == B_MUD || t == B_SILT || t == B_CLAY_SOIL || t == B_MYCELIUM;
     const bool grit = t == B_SAND || t == B_GRAVEL || t == B_GYPSUM || t == B_BLACK_SAND || t == B_CLAY || t == B_SILT || t == B_REGOLITH || t == B_SCREE || isRock(t);
     const bool ice = t == B_SNOW || t == B_PACKED_ICE || t == B_BLUE_ICE || t == B_ICE;
-    auto C = [&](float p, uint8_t b) { if (r < p) { k.cover = b; return true; } return false; };
+    auto C = [&](float p, BlockId b) { if (r < p) { k.cover = b; return true; } return false; };
     auto flowers = [&]() { float c = vnoise(x / 25.0f, z / 25.0f, S + 3805); return c < 0.4f ? B_FLOWERS_B : c < 0.62f ? B_FLOWERS_Y : B_FLOWERS_R; };
     switch (bi) {
         // meadows and grassland
@@ -4805,10 +4805,10 @@ void Gen::column(Chunk& c) const {
             if (rv.fallH > 0 && d < hw && rv.fallD >= 0 && rv.fallD < 1.2f) { fallTop[z][x] = (int16_t)std::floor(rv.level + rv.fallH); anyFall = true; }
             bool damRubble = rv.damH > 0 && rv.fallD >= 0 && rv.fallD < 12 + hw * 2 && d < hw + 24 + 6 * rnd(wx, wz, seed + 3605);
             bool under = wt > h, shore = !under && (h <= SEA + 1 || (d < hw + 32 && h <= std::max((float)SEA, rv.level) + 1));
-            uint8_t top, sub;
+            BlockId top, sub;
             int soil;
             surfaceBlocks(wx, wz, h, slope, wt, top, sub, soil);
-            uint8_t vs = volcSurface(*this, wx, wz, h, under, shore);
+            BlockId vs = volcSurface(*this, wx, wz, h, under, shore);
             if (damRubble && !under && !vs) { float rr = rnd(wx, wz, seed + 3605); top = rr < 0.45f ? B_GRAVEL : rr < 0.8f ? B_COBBLE : rockAt(wx, h - 2, wz); sub = B_GRAVEL; soil = 4; }
             if (vs) { top = vs; sub = vs == B_LAVA ? B_BASALT : vs; soil = vs == B_BLACK_SAND ? 3 : vs == B_ASH ? 4 : 2; }
             else {
@@ -5056,7 +5056,7 @@ void Gen::column(Chunk& c) const {
                 if (t < 0) continue;
                 if (!cap && rnd(wx, wz, seed + 1971) > 0.55f) continue;
                 if (cap && vnoise(wx / 6.0f, wz / 6.0f, seed + 1973) < 0.45f) continue;  // (caps: soil and grass over much of it)
-                uint8_t f = depFill(*this, db, t, wx, h - 1, wz, k.top);
+                BlockId f = depFill(*this, db, t, wx, h - 1, wz, k.top);
                 if (!f || f == B_GAS_ROCK || f == B_OIL_SAND || f == B_BRINE_ROCK || f == B_HOT_ROCK || isGas(f)) continue;
                 k.top = f;
                 if (k.cover == B_TALLGRASS || k.cover == B_MUSHROOMS || k.cover == B_FALLEN_STICKS) k.cover = B_AIR;
@@ -5117,7 +5117,7 @@ void Gen::column(Chunk& c) const {
     c.deco.clear();
     v3 sp = spawnPoint();
     float spawnX = sp.x, spawnZ = sp.z;
-    auto put = [&](int wx, int wy, int wz, uint8_t b, bool over) {
+    auto put = [&](int wx, int wy, int wz, BlockId b, bool over) {
         int lx = wx - x0, lz = wz - z0;
         if (lx < 0 || lz < 0 || lx >= CS || lz >= CS || wy <= YFLOOR || wy > YMAX) return;
         c.deco.push_back({(uint8_t)lx, (uint8_t)lz, b, (uint8_t)over, (int16_t)wy});
@@ -5136,7 +5136,7 @@ void Gen::column(Chunk& c) const {
             if (ox < x0 - 4 || ox >= x0 + CS + 4 || oz < z0 - 4 || oz >= z0 + CS + 4) continue;
             int lx = ox - x0, lz = oz - z0;
             int gy = (lx >= -P && lz >= -P && lx < CS + P && lz < CS + P) ? hs[lz + P][lx + P] : surface(ox, oz);
-            uint8_t rock = rockAt(ox, gy - 4, oz);
+            BlockId rock = rockAt(ox, gy - 4, oz);
             float rx = 0.9f + 1.6f * (((hh >> 20) & 255) / 255.0f), ry = rx * 0.8f, rz = rx * (0.7f + 0.5f * rnd(j, (int)sd.x, seed + 1477));
             int R = (int)std::ceil(std::max(rx, rz));
             for (int dz = -R; dz <= R; dz++)
@@ -5177,7 +5177,7 @@ void Gen::column(Chunk& c) const {
             int lx = ox - x0, lz = oz - z0;
             return (lx >= -P && lz >= -P && lx < CS + P && lz < CS + P) ? hs[lz + P][lx + P] : surface(ox, oz);
         };
-        auto blob = [&](int ox, int gy, int oz, float rx, float ry, float rz, uint8_t b, uint32_t sd) {
+        auto blob = [&](int ox, int gy, int oz, float rx, float ry, float rz, BlockId b, uint32_t sd) {
             int R = (int)std::ceil(std::max(rx, rz));
             for (int dz = -R; dz <= R; dz++)
                 for (int dx = -R; dx <= R; dx++)
@@ -5187,7 +5187,7 @@ void Gen::column(Chunk& c) const {
                     }
         };
         if (cgl > 0.35f) {
-            static const uint8_t ERR[5] = {B_GRANITE, B_GNEISS, B_BASALT, B_MARBLE, B_SCHIST};
+            static const BlockId ERR[5] = {B_GRANITE, B_GNEISS, B_BASALT, B_MARBLE, B_SCHIST};
             for (int bz = fdiv(z0 - 6, 48); bz <= fdiv(z0 + CS + 6, 48); bz++)
                 for (int bx = fdiv(x0 - 6, 48); bx <= fdiv(x0 + CS + 6, 48); bx++) {
                     if (rnd(bx, bz, seed + 3491) > 0.3f * cgl) continue;
@@ -5211,7 +5211,7 @@ void Gen::column(Chunk& c) const {
                 bool desert = dryAt(af) > 0.4f && gy > SEA + 4, sea = gy < SEA - 1 && gy > SEA - 12 && af.sea > 0.2f && af.sea < 0.8f;
                 if (!desert && !sea) continue;
                 if (sea) gy = SEA - 3;
-                uint8_t rock = desert ? (vnoise(ox / 300.0f, oz / 300.0f, seed + 3508) > 0.45f ? B_RED_SANDSTONE : B_SANDSTONE) : rockAt(ox, gy - 6, oz);
+                BlockId rock = desert ? (vnoise(ox / 300.0f, oz / 300.0f, seed + 3508) > 0.45f ? B_RED_SANDSTONE : B_SANDSTONE) : rockAt(ox, gy - 6, oz);
                 float a = rnd(ax, az, seed + 3509) * 3.1416f, ca = std::cos(a), sa = std::sin(a);
                 int R = (int)std::ceil(A + W + 1);
                 for (int dz = -R; dz <= R; dz++)
@@ -5300,8 +5300,8 @@ void Gen::column(Chunk& c) const {
                 for (int y = base; y <= top; y++) put(t.x, y, t.z, B_MUSH_STEM, true);
                 continue;
             }
-            uint8_t log = t.kind == 0 || t.kind == 6 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : t.kind == 4 ? B_ACACIA_LOG : t.kind == 5 ? B_JUNGLE_LOG : t.kind == 7 ? B_PALM_LOG : B_PINE_LOG;
-            uint8_t leaf = t.leaf;
+            BlockId log = t.kind == 0 || t.kind == 6 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : t.kind == 4 ? B_ACACIA_LOG : t.kind == 5 ? B_JUNGLE_LOG : t.kind == 7 ? B_PALM_LOG : B_PINE_LOG;
+            BlockId leaf = t.leaf;
             int top = base + t.trunk;
             if (t.kind == 4 || t.kind == 7) {  // acacia: a trunk that forks and leans, a flat spread crown; palm: a curving bare trunk, a head of drooping fronds
                 static const int DIR[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -5426,7 +5426,7 @@ void Gen::column(Chunk& c) const {
                 int ry = h - 1 - (int)(rnd(cx, cz, seed + 1503) * std::min(drop - 3, 12));  // root a way down the face
                 if (surface(tx + dx, tz + dz) >= ry) continue;
                 bool pine = T < 0.35f || h > 260;
-                uint8_t log = pine ? B_PINE_LOG : B_LOG, lf = pine ? B_NEEDLES : B_LEAVES;
+                BlockId log = pine ? B_PINE_LOG : B_LOG, lf = pine ? B_NEEDLES : B_LEAVES;
                 int out = 1 + (int)(rnd(cx, cz, seed + 1505) * 2.5f), up = 2 + (int)(rnd(cx, cz, seed + 1507) * 3);
                 int px = tx, py = ry, pz = tz;
                 for (int i = 0; i < out; i++) { px += dx; pz += dz; if (i > 0) py++; put(px, py, pz, log, true); }  // (leaning out)
@@ -5482,7 +5482,7 @@ void Gen::column(Chunk& c) const {
             float bush = 0.11f * smoothstepf(0.22f, 0.4f, veg) * smoothstepf(0.92f, 0.65f, veg) * (0.3f + 1.4f * vnoise(tx / 40.0f, tz / 40.0f, seed + 1647));
             float logp = 0.012f * smoothstepf(0.6f, 0.8f, veg);
             if (roll < rocky) {
-                uint8_t rock = rockAt(tx, h - 3, tz);
+                BlockId rock = rockAt(tx, h - 3, tz);
                 if (rock == B_STONE && rnd(cx, cz, seed + 1625) < 0.4f) rock = B_COBBLE;
                 float rx = 0.7f + 1.5f * std::pow(rnd(cx, cz, seed + 1627), 2.0f), ry = rx * (0.6f + 0.4f * rnd(cx, cz, seed + 1629)), rz = rx * (0.7f + 0.5f * rnd(cx, cz, seed + 1631));
                 int R = (int)std::ceil(std::max(rx, rz));
@@ -5493,7 +5493,7 @@ void Gen::column(Chunk& c) const {
                             if (q < 1 - 0.3f * rnd3(tx + dx, h + dy, tz + dz, seed + 1633)) put(tx + dx, h + dy, tz + dz, rock, true);
                         }
             } else if (roll < rocky + bush) {
-                uint8_t lf;
+                BlockId lf;
                 treeChance((float)tx, (float)tz, (float)h, lf);
                 if (lf == B_MUSH_CAP_RED || lf == B_MUSH_CAP_BROWN) lf = B_LEAVES;
                 float r = 0.8f + 0.9f * rnd(cx, cz, seed + 1635);
@@ -5509,7 +5509,7 @@ void Gen::column(Chunk& c) const {
                 // a fallen log along the ground, a bracket fungus on it now and then
                 bool alongX = rnd(cx, cz, seed + 1639) < 0.5f;
                 int len = 3 + (int)(rnd(cx, cz, seed + 1641) * 4);
-                uint8_t log = vegAt(*this, (float)tx, (float)tz, (float)h) > 0 && rnd(cx, cz, seed + 1643) < 0.3f ? B_BIRCH_LOG : B_LOG;
+                BlockId log = vegAt(*this, (float)tx, (float)tz, (float)h) > 0 && rnd(cx, cz, seed + 1643) < 0.3f ? B_BIRCH_LOG : B_LOG;
                 for (int i = 0; i < len; i++) {
                     int px = tx + (alongX ? i : 0), pz = tz + (alongX ? 0 : i);
                     int qx = px - x0, qz = pz - z0;
@@ -5556,14 +5556,14 @@ void Gen::column(Chunk& c) const {
             float veg = vegAt(*this, (float)tx, (float)tz, (float)h);
             {   // the biomes' own small structures
                 const int sbi = biome((float)tx, (float)tz, (float)h);
-                auto blob = [&](int bx, int by, int bz, float r, uint8_t b) {  // a rough rounded boulder
+                auto blob = [&](int bx, int by, int bz, float r, BlockId b) {  // a rough rounded boulder
                     int R = (int)std::ceil(r);
                     for (int dz = -R; dz <= R; dz++)
                         for (int dx = -R; dx <= R; dx++)
                             for (int dy = 0; dy <= R; dy++)
                                 if ((dx * dx + dz * dz + dy * dy * 1.6f) / (r * r) < 1 - 0.25f * rnd3(bx + dx, by + dy, bz + dz, seed + 3721)) put(bx + dx, by + 1 + dy, bz + dz, b, true);
                 };
-                auto spike = [&](float hgt, float r0, uint8_t b) {  // a tapering spire
+                auto spike = [&](float hgt, float r0, BlockId b) {  // a tapering spire
                     int H = (int)hgt;
                     for (int y = 0; y < H; y++) {
                         float rr = r0 * (1 - (float)y / H) + 0.45f;
@@ -5609,7 +5609,7 @@ void Gen::column(Chunk& c) const {
                         if (rnd(px, pz, seed + 3743) < 0.6f) put(px, gy + 2, pz, B_LEAVES, false);
                     }
                 } else if ((sbi == BI_ERRATIC_PLAIN || sbi == BI_DRUMLIN_FIELD || sbi == BI_GLACIER_FOREFIELD) && roll < 0.035f) {  // erratics
-                    static const uint8_t ROCK[4] = {B_GRANITE, B_GNEISS, B_BASALT, B_SCHIST};
+                    static const BlockId ROCK[4] = {B_GRANITE, B_GNEISS, B_BASALT, B_SCHIST};
                     blob(tx, h - 1, tz, 1.3f + 1.4f * rnd(cx, cz, seed + 3723), ROCK[hh % 4]);
                 } else if (sbi == BI_ROCK_SPIKES && roll < 0.12f) {  // stone spikes
                     spike(5 + 12 * rnd(cx, cz, seed + 3724), 0.6f + 1.4f * rnd(cx, cz, seed + 3725), rockAt(tx, h - 2, tz));
@@ -5885,9 +5885,9 @@ const char* Gen::caveThemeName(int t) { return t >= 0 && t < CT_N ? CAVE_THEME_N
 // and ceiling (with the share of shell blocks taken), what lies on the floor and hangs from the roof, what their
 // water becomes (0 stays water, B_AIR drained), gas (1 under the roof, 2 filling it), lava pools on the floor, giant
 // mushrooms, how well each cave mob group fits, and the spawn-rate multiplier. ORE_B: an ore for the depth.
-static constexpr uint8_t ORE_B = 255;
-struct UGDef { const char* name; int layer; uint8_t fl; float pf; uint8_t wl; float pw; uint8_t ce; float pc; uint8_t fput; float pfp;
-               uint8_t cput; float pcp; int hang; uint8_t liq; int gasMode; uint8_t gas; float lava; bool giant; float fit[7]; float spawn; };
+static constexpr BlockId ORE_B = 0xFFFF;
+struct UGDef { const char* name; int layer; BlockId fl; float pf; BlockId wl; float pw; BlockId ce; float pc; BlockId fput; float pfp;
+               BlockId cput; float pcp; int hang; BlockId liq; int gasMode; BlockId gas; float lava; bool giant; float fit[7]; float spawn; };
 static const UGDef UG[] = {
     {"aquifer cave", 1, B_SAND, 0.6f, B_CLAY, 0.2f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.3f, 1.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.1f}, 1.0f},
     {"flooded karst", 1, B_GRAVEL, 0.3f, B_CALCITE, 0.25f, B_DRIPSTONE, 0.2f, 0, 0, B_STALACTITE, 0.1f, 0, 0, 0, 0, 0.0f, false, {0.5f, 1.0f, 0.1f, 0.0f, 0.0f, 0.1f, 0.1f}, 1.0f},
@@ -5967,7 +5967,7 @@ static int caveThemeCell(const Gen& g, int cx, int cy, int cz) {
     float T, M;
     climateAt(g, px, pz, std::max(h, (float)SEA), T, M);
     float veg = vegAt(g, px, pz, h), fun = fungiAt(g, px, pz, h), volc = volcAt(g, px, pz), salt = saltAt(g, px, pz, h);
-    uint8_t rock = g.rockAt((int)px, (int)py, (int)pz);
+    BlockId rock = g.rockAt((int)px, (int)py, (int)pz);
     bool carb = rock == B_LIMESTONE || rock == B_DOLOSTONE || rock == B_MARBLE, sed = carb || rock == B_SANDSTONE || rock == B_SLATE || rock == B_SHALE || rock == B_CONGLOMERATE;
     bool crys = rock == B_GRANITE || rock == B_GNEISS || rock == B_SCHIST;
     float wet = smoothstepf(0.4f, 0.75f, M), dry = smoothstepf(0.4f, 0.2f, M), mild = smoothstepf(0.15f, 0.3f, T);
@@ -6141,7 +6141,7 @@ static int tubeKind(const Gen& g, int x, int y, int z, float depth, float volc) 
     float r = rnd3(cx, cy, cz, g.seed + 2213) * (wl + ww + wo + wg);
     return r < wl ? Gen::CT_LAVA_TUBE : r < wl + ww ? Gen::CT_WATER_TUBE : r < wl + ww + wo ? Gen::CT_OIL_TUBE : Gen::CT_GAS_TUBE;
 }
-static uint8_t tubeFill(const Gen& g, int kind, int x, int y, int z, float depth, float volc) {
+static BlockId tubeFill(const Gen& g, int kind, int x, int y, int z, float depth, float volc) {
     switch (kind) {
         case Gen::CT_LAVA_TUBE:  // still full in stretches, elsewhere drained to a river along the floor
             if (vnoise3(x / 60.0f, y / 50.0f, z / 60.0f, g.seed + 2215) > 0.6f) return lavaAt(g.seed, x, y, z);
@@ -6176,7 +6176,7 @@ static Geode geodeCell(const Gen& g, int i, int j, int k) {
     sl = {i, j, k, g.key(), d, true};
     return d;
 }
-static uint8_t geodeAt(const Gen& g, int x, int y, int z) {
+static BlockId geodeAt(const Gen& g, int x, int y, int z) {
     auto fl = [](int v) { return v >= 0 ? v / GEO_C : -((-v + GEO_C - 1) / GEO_C); };
     Geode d = geodeCell(g, fl(x), fl(y), fl(z));
     if (!d.on) return 0;
@@ -6268,9 +6268,9 @@ Gen::CaveHab Gen::caveHabitat(int x, int y, int z) const {
 // The themed decoration of a section's caves, after the rock is cut: floors, walls and ceilings take the cave
 // type's blocks, and its plants, fungi, crystals and debris go in the open cells. mk: per cell, 0 not cave, else
 // 1 + theme (tubes and geodes already set; plain cave cells get their theme here).
-static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uint8_t* out, uint8_t* mk) {
+static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, BlockId* out, uint8_t* mk) {
     auto I = [](int x, int ly, int z) { return (ly * CS + z) * CS + x; };
-    auto host = [](uint8_t b) { return isHostRock(b) || b == B_DIRT || b == B_GRAVEL || b == B_CLAY || b == B_SAND || b == B_COBBLE || b == B_MUD; };
+    auto host = [](BlockId b) { return isHostRock(b) || b == B_DIRT || b == B_GRAVEL || b == B_CLAY || b == B_SAND || b == B_COBBLE || b == B_MUD; };
     const uint32_t S = g.seed;
     for (int ly = 0; ly < SH; ly++)
         for (int z = 0; z < CS; z++)
@@ -6278,11 +6278,11 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                 uint8_t& m = mk[I(x, ly, z)];
                 if (m == 1) m = (uint8_t)(1 + caveThemeAt(g, x0 + x, y0 + ly, z0 + z));
             }
-    auto oreFor = [&](int depth, float r) -> uint8_t {
-        static const uint8_t T0[] = {B_COAL_ORE, B_COAL_ORE, B_IRON_ORE, B_COPPER_ORE}, T1[] = {B_IRON_ORE, B_COPPER_ORE, B_TIN_ORE, B_GALENA, B_SILVER_ORE},
+    auto oreFor = [&](int depth, float r) -> BlockId {
+        static const BlockId T0[] = {B_COAL_ORE, B_COAL_ORE, B_IRON_ORE, B_COPPER_ORE}, T1[] = {B_IRON_ORE, B_COPPER_ORE, B_TIN_ORE, B_GALENA, B_SILVER_ORE},
                              T2[] = {B_GOLD_ORE, B_SILVER_ORE, B_MAGNETITE, B_GALENA, B_GARNET}, T3[] = {B_GOLD_ORE, B_URANINITE, B_GARNET, B_MAGNETITE, B_GOLD_ORE};
         if (depth < 300) return T0[(int)(r * 4) & 3];
-        const uint8_t* t = depth < 900 ? T1 : depth < 1800 ? T2 : T3;
+        const BlockId* t = depth < 900 ? T1 : depth < 1800 ? T2 : T3;
         return t[std::min(4, (int)(r * 5))];
     };
     for (int ly = 0; ly < SH; ly++)
@@ -6291,7 +6291,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                 int i = I(x, ly, z);
                 if (!mk[i]) continue;
                 int t = mk[i] - 1, wx = x0 + x, y = y0 + ly, wz = z0 + z, depth = colH[z * CS + x] - y;
-                uint8_t& c = out[i];
+                BlockId& c = out[i];
                 auto R = [&](int px, int py, int pz, uint32_t k) { return rnd3(px, py, pz, S + k); };
                 // the cave's water first
                 if (c == B_WATER) {
@@ -6308,7 +6308,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                 // the shell: floor, ceiling and walls
                 auto shell = [&](int sx, int sly, int sz, int role) {  // role 0 floor, 1 ceiling, 2 wall
                     if (sx < 0 || sx >= CS || sz < 0 || sz >= CS || sly < 0 || sly >= SH) return;
-                    uint8_t& b = out[I(sx, sly, sz)];
+                    BlockId& b = out[I(sx, sly, sz)];
                     if (!host(b)) return;
                     int py = y0 + sly, px = x0 + sx, pz = z0 + sz;
                     float r = R(px, py, pz, 2410 + role);
@@ -6340,7 +6340,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                         case Gen::CT_OIL_TUBE: if (r < 0.6f) b = B_OIL_SAND; break;
                         default:
                             if (const UGDef* u = ugDef(t)) {
-                                uint8_t nb = role == 0 ? u->fl : role == 1 ? u->ce : u->wl;
+                                BlockId nb = role == 0 ? u->fl : role == 1 ? u->ce : u->wl;
                                 float p = role == 0 ? u->pf : role == 1 ? u->pc : u->pw;
                                 if (nb && r < p) b = nb == ORE_B ? oreFor(colH[sz * CS + sx] - py, R(px, py, pz, 2420)) : nb;
                             }
@@ -6359,7 +6359,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                 int i = I(x, ly, z);
                 if (!mk[i] || out[i] != B_AIR) continue;
                 int t = mk[i] - 1, wx = x0 + x, y = y0 + ly, wz = z0 + z;
-                uint8_t below = ly > 0 ? out[I(x, ly - 1, z)] : B_AIR, above = ly + 1 < SH ? out[I(x, ly + 1, z)] : B_AIR;
+                BlockId below = ly > 0 ? out[I(x, ly - 1, z)] : B_AIR, above = ly + 1 < SH ? out[I(x, ly + 1, z)] : B_AIR;
                 bool floor = solidBlock(below), ceil = solidBlock(above);
                 bool wall = false;
                 if (x > 0 && solidBlock(out[I(x - 1, ly, z)])) wall = true;
@@ -6367,7 +6367,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                 if (z > 0 && solidBlock(out[I(x, ly, z - 1)])) wall = true;
                 if (z + 1 < CS && solidBlock(out[I(x, ly, z + 1)])) wall = true;
                 float r = rnd3(wx, y, wz, S + 2430);
-                uint8_t put = 0;
+                BlockId put = 0;
                 int hang = 0;  // (a hanging plant: how far down it trails)
                 switch (t) {
                     case Gen::CT_MOSS: if (ceil && r < 0.04f) { put = B_CAVE_VINES; hang = 2; } break;
@@ -6404,7 +6404,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                 out[i] = put;
                 for (int k = 1; k <= hang && ly - k >= 0; k++) {  // trailing down, uneven lengths
                     if (rnd3(wx, y - k, wz, S + 2431) < 0.25f) break;
-                    uint8_t& d = out[I(x, ly - k, z)];
+                    BlockId& d = out[I(x, ly - k, z)];
                     if (d != B_AIR || !mk[I(x, ly - k, z)]) break;
                     if (ly - k > 0 && solidBlock(out[I(x, ly - k - 1, z)])) break;  // (not to the floor)
                     d = put;
@@ -6421,18 +6421,18 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, uin
                 int H = 4 + (int)(rnd3(wx, y, wz, S + 2451) * 6);
                 if (ly + H + 1 >= SH) continue;
                 bool room = true;
-                for (int k = 0; k <= H + 1 && room; k++) { uint8_t b = out[I(x, ly + k, z)]; room = b == B_AIR || b == B_MUSHROOMS || b == B_GLOWCAP; }
+                for (int k = 0; k <= H + 1 && room; k++) { BlockId b = out[I(x, ly + k, z)]; room = b == B_AIR || b == B_MUSHROOMS || b == B_GLOWCAP; }
                 if (!room) continue;
                 for (int k = 0; k < H; k++) out[I(x, ly + k, z)] = B_MUSH_STEM;
-                uint8_t cap = rnd3(wx, y, wz, S + 2452) < 0.5f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN;
+                BlockId cap = rnd3(wx, y, wz, S + 2452) < 0.5f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN;
                 int Rc = 2 + (rnd3(wx, y, wz, S + 2453) < 0.5f);
                 for (int dz = -Rc; dz <= Rc; dz++)
                     for (int dx = -Rc; dx <= Rc; dx++) {
                         int d2 = dx * dx + dz * dz;
                         if (d2 > Rc * Rc + 1) continue;
-                        uint8_t& top = out[I(x + dx, ly + H, z + dz)];
+                        BlockId& top = out[I(x + dx, ly + H, z + dz)];
                         if (top == B_AIR || top == B_MUSHROOMS) top = cap;
-                        if (d2 >= Rc * Rc - 1) { uint8_t& rim = out[I(x + dx, ly + H - 1, z + dz)]; if (rim == B_AIR) rim = cap; }  // (the drooping rim)
+                        if (d2 >= Rc * Rc - 1) { BlockId& rim = out[I(x + dx, ly + H - 1, z + dz)]; if (rim == B_AIR) rim = cap; }  // (the drooping rim)
                     }
             }
     // gas: sour gas under the roof of sulfur caves and vents, firedamp in coal galleries, gas pockets full
@@ -6542,7 +6542,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     Reactor rx = reactorCell(*this, fdiv(x0 + 8, 9000), fdiv(z0 + 8, 9000));
     bool rxh = rx.on && std::fabs(x0 + 8 - rx.x) < 24 && std::fabs(z0 + 8 - rx.z) < 24 && y1 > rx.y - 8 && y0 < rx.y + 8;
     if (!decoHere && !deep && !lava && !tubes && !geo && !nplu && !nkp && !nmgc && !urv && !nm && !ncis && !ndbs && !nsdm && !xcv && !rxh && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
-        uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
+        BlockId u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
         if (u) { out.uniform = u; return; }
     }
     out.b.resize(CS * SH * CS);
@@ -6627,7 +6627,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             }
             URiver urc = urv ? uriverAt(*this, wx, wz, h) : URiver{0, 1, false};
             float crq = P.crq; const Crater& crt = P.crt;
-            uint8_t smk = 0; int smH = k.water - h > 25 && y1 > h ? smokerAt(*this, wx, wz, smk) : 0;
+            BlockId smk = 0; int smH = k.water - h > 25 && y1 > h ? smokerAt(*this, wx, wz, smk) : 0;
             const OreCol& oc = P.oc;
             DepBody cdb[8]; int ncdb = 0;  // (the bodies whose reach covers this column)
             for (int i = 0; i < ndbs && ncdb < 8; i++) {
@@ -6648,7 +6648,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             for (int i = 0; i < nsdm; i++) sdBot[i] = sdm[i].top - 900 - 300 * vnoise(wx / 40.0f, wz / 40.0f, seed + 3586);
             for (int ly = 0; ly < SH; ly++) {
                 int y = y0 + ly;
-                uint8_t b;
+                BlockId b;
                 if (y <= YFLOOR) b = B_BEDROCK;
                 else if (y <= h) {
                     int depth = h - y;
@@ -6661,11 +6661,11 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         int bj = bandAt(*this, rbs, wx, ys, wz);
                         bool deepRock = bj > 0;
                         b = deepRock ? bandRock(*this, rbs, bj, rc, wx, ys, wz) : rockIn(rc, ys);
-                        uint8_t lb = lumpAt(*this, wx, y, wz, depth, bj, b);
+                        BlockId lb = lumpAt(*this, wx, y, wz, depth, bj, b);
                         b = lb != b ? lb : oreAt(*this, rc, oc, wx, y, wz, depth, b);
                         if (nplu) b = plutonAt(*this, plu, nplu, wx, y, wz, b);
                         if (nkp) b = kimbAt(*this, kp, nkp, wx, y, wz, depth, b);
-                        if (cfl.n && depth > 8) if (uint8_t ob = ophioliteAt(cfl, y, wx, wz, seed + 3581)) b = ob;
+                        if (cfl.n && depth > 8) if (BlockId ob = ophioliteAt(cfl, y, wx, wz, seed + 3581)) b = ob;
                         for (int i = 0; i < nsdm; i++) {  // a salt dome: rock salt, its cap rock, oil on its flanks
                             const SaltDome& d = sdm[i];
                             if (y > d.top + 12 || y < sdBot[i]) continue;  // (rooted in the mother salt bed 1400 down)
@@ -6739,15 +6739,15 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         mark = (uint8_t)(1 + tk);
                     }
                     if (!mark && geo && depth >= 30)
-                        if (uint8_t gb = geodeAt(*this, wx, y, wz)) { b = gb; if (gb == B_AIR || gb == B_CRYSTAL_SHARD) mark = 1 + CT_GEODE; }
+                        if (BlockId gb = geodeAt(*this, wx, y, wz)) { b = gb; if (gb == B_AIR || gb == B_CRYSTAL_SHARD) mark = 1 + CT_GEODE; }
                     bool inXtal = false;
-                    if (xcv && depth > 20) if (uint8_t cb = crystalAt(*xcv, wx, y, wz)) { b = cb; cave = false; mark = 0; inXtal = true; }
+                    if (xcv && depth > 20) if (BlockId cb = crystalAt(*xcv, wx, y, wz)) { b = cb; cave = false; mark = 0; inXtal = true; }
                     if (lava && !inMega && !inXtal && b != B_BEDROCK && !isLiquid(b) && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth, y))) { b = lavaAt(seed, wx, y, wz); cave = false; mark = 0; }
                     if (cave) {
                         if (y < lavaY && floorWet) { b = lavaAt(seed, wx, y, wz); mark = 0; }
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
                     }
-                    const uint8_t markedB = b;
+                    const BlockId markedB = b;
                     if (ncis && ciDist[z][x] < 5.0f && y >= ciBot[z][x]) {  // a cave-in shaft: wandering, widening like a bell on the way down
                         const CaveIn& q = cis[ciIdx[z][x]];
                         float t = smoothstepf((float)h, (float)ciBot[z][x], (float)y);
@@ -6810,12 +6810,12 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
         }
     // where lava met water as the world formed, it chilled to obsidian
     if (lava || nm || tubes) {
-        uint8_t* B = out.b.data();
+        BlockId* B = out.b.data();
         auto I = [](int x, int ly, int z) { return (ly * CS + z) * CS + x; };
         for (int ly = 0; ly < SH; ly++)
             for (int z = 0; z < CS; z++)
                 for (int x = 0; x < CS; x++) {
-                    uint8_t& c0 = B[I(x, ly, z)];
+                    BlockId& c0 = B[I(x, ly, z)];
                     if (!isLava(c0)) continue;
                     bool w = (ly + 1 < SH && isWaterLike(B[I(x, ly + 1, z)])) || (ly > 0 && isWaterLike(B[I(x, ly - 1, z)])) ||
                              (x > 0 && isWaterLike(B[I(x - 1, ly, z)])) || (x + 1 < CS && isWaterLike(B[I(x + 1, ly, z)])) ||
@@ -6829,7 +6829,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     // its lowest opening, flat-topped); lava open to air chills to a basalt crust where it stands, keeping its body.
     // (Within the section: what lies past its edges is taken as solid. Surface water above the ground is left alone.)
     {
-        uint8_t* B = out.b.data();
+        BlockId* B = out.b.data();
         auto I = [](int x, int ly, int z) { return (ly * CS + z) * CS + x; };
         static thread_local int q[CS * SH * CS];
         static thread_local uint8_t inq[CS * SH * CS];
@@ -6839,12 +6839,12 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
         for (int ly = 0; ly < SH; ly++)
             for (int z = 0; z < CS; z++)
                 for (int x = 0; x < CS; x++) {
-                    uint8_t b = B[I(x, ly, z)];
+                    BlockId b = B[I(x, ly, z)];
                     if (((isLiquid(b) && liquidDef(b).flow) || isLava(b)) && y0 + ly <= colH[z * CS + x]) { q[qt] = I(x, ly, z); qt = (qt + 1) % QN; qn++; inq[I(x, ly, z)] = 1; }
                 }
         while (qn > 0) {
             int i = q[qh]; qh = (qh + 1) % QN; qn--; inq[i] = 0;
-            uint8_t b = B[i];
+            BlockId b = B[i];
             int x = i % CS, z = (i / CS) % CS, ly = i / (CS * CS);
             if (!((isLiquid(b) && liquidDef(b).flow) || isLava(b)) || y0 + ly > colH[z * CS + x]) continue;
             bool open = (ly > 0 && B[i - CS * CS] == B_AIR) || (x > 0 && B[i - 1] == B_AIR) || (x + 1 < CS && B[i + 1] == B_AIR) ||
@@ -6858,11 +6858,11 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     }
     for (auto& d : c.deco) {
         if (d.y < y0 || d.y > y1) continue;
-        uint8_t& cur = out.b[((d.y - y0) * CS + d.lz) * CS + d.lx];
+        BlockId& cur = out.b[((d.y - y0) * CS + d.lz) * CS + d.lx];
         if (d.over || cur == B_AIR || isCover(cur)) cur = d.b;
     }
-    uint8_t first = out.b[0];
-    for (uint8_t v : out.b) if (v != first) return;
+    BlockId first = out.b[0];
+    for (BlockId v : out.b) if (v != first) return;
     out.uniform = first;  // all one block after all (a section of sea, say)
     out.b.clear();
 }
@@ -7262,9 +7262,9 @@ Gen::Season Gen::seasonAt(float x, float z, float h, float yt) const {
     else o.leaf = LEAF_GREEN;
     return o;
 }
-uint8_t Gen::seasonalLeaf(uint8_t leaf, int st, uint32_t h) {
+BlockId Gen::seasonalLeaf(BlockId leaf, int st, uint32_t h) {
     // the summer green of each kind (maple and larch are generated in their autumn colours)
-    uint8_t green = leaf == B_AUTUMN_LEAVES ? B_LEAVES : leaf == B_GOLD_LEAVES ? B_NEEDLES : leaf;
+    BlockId green = leaf == B_AUTUMN_LEAVES ? B_LEAVES : leaf == B_GOLD_LEAVES ? B_NEEDLES : leaf;
     bool decid = leaf == B_LEAVES || leaf == B_BIRCH_LEAVES || leaf == B_AUTUMN_LEAVES || leaf == B_GOLD_LEAVES || leaf == B_WILLOW_LEAVES;
     if (!decid) return leaf;  // (needles, jungle, palm, acacia, mushroom caps)
     switch (st) {

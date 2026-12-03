@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
         for (int z = ccz * 16 - 16; z < ccz * 16 + 32; z++)
             for (int x = ccx * 16 - 16; x < ccx * 16 + 32; x++) {
                 int top = W.topSolid(x, z);
-                uint8_t t = W.get(x, top, z), c = W.get(x, top + 1, z);
+                BlockId t = W.get(x, top, z), c = W.get(x, top + 1, z);
                 if (isLeaves(t) || isLog(t)) {  // a tree: count it, then find the ground under it
                     mix[b][1000 + t] += 1;
                     int y = top;

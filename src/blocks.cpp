@@ -217,14 +217,14 @@ static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "C
 static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick"};
 
 bool validItem(int id) {
-    if (id > 0 && id < B_COUNT) return itemBlock(id) != B_AIR || id == B_GRASS;
+    if (int b = itemBlockId(id)) return itemBlock(id) != B_AIR || b == B_GRASS;
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return true;
     if (isToolItem(id)) return true;
     return isDocItem(id);
 }
 
 const char* itemName(int id) {
-    if (id > 0 && id < B_COUNT) return BLOCKS[id].name;
+    if (int b = itemBlockId(id)) return BLOCKS[b].name;
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return MAT_NAMES[id - IT_STICK];
     if (isToolItem(id)) return TOOL_NAMES[id - IT_KNIFE];
     if (isDocItem(id)) return "Written document";
@@ -239,8 +239,8 @@ int stackMax(int id) {
     return 64;
 }
 
-uint8_t itemBlock(int id) {
-    switch (id) {
+BlockId itemBlock(int id) {
+    switch (itemBlockId(id)) {
     case IT_DIRT: case IT_SAND: case IT_GRAVEL: case IT_LOG: case IT_BIRCH_LOG: case IT_PINE_LOG:
     case IT_COBBLE: case IT_PLANKS: case IT_STUDY: case IT_POTBENCH: case IT_RACK: case IT_KILN: case IT_PINBOARD:
     case B_GRANITE: case B_LIMESTONE: case B_SANDSTONE: case B_SLATE: case B_BASALT:
@@ -250,7 +250,7 @@ uint8_t itemBlock(int id) {
     case B_GOLD_GRAVEL: case B_GOLD_ORE: case B_SILVER_ORE: case B_PENTLANDITE: case B_LATERITE: case B_SCHEELITE: case B_WOLFRAMITE: case B_BAUXITE: case B_MAGNESITE: case B_CHROMITE: case B_MANGANESE: case B_MOLYBDENITE: case B_SPODUMENE: case B_BASTNASITE: case B_PYROCHLORE: case B_MONAZITE_SAND: case B_REE_CLAY: case B_ILMENITE_SAND: case B_RUTILE: case B_URANINITE: case B_KAOLIN: case B_MICA: case B_DOLOSTONE: case B_SILICA_SAND: case B_FELDSPAR: case B_GARNET: case B_GRAPHITE: case B_HALITE: case B_BORAX: case B_PHOSPHORITE: case B_FLUORITE: case B_GYPSUM: case B_TRONA: case B_POTASH: case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: case B_CLEAR_QUARTZ: case B_SERPENTINITE: case B_CARBONATITE: case B_SCHIST: case B_GNEISS: case B_MARBLE: case B_GABBRO: case B_MOSS: case B_MYCELIUM: case B_GLOW_MOSS: case B_LICHEN: case B_BLUE_ICE: case B_PERMAFROST: case B_AMETHYST: case B_CALCITE: case B_CRYSTAL_SHARD: case B_DRIPSTONE: case B_FOSSIL: case B_RESIN: case B_BLIGHT: case B_CACTUS: case B_SEAGRASS_BED: case B_CORAL_RED: case B_CORAL_YELLOW:
     case B_PAHOEHOE: case B_AA: case B_COLUMN_BASALT: case B_PILLOW_BASALT: case B_PUMICE: case B_PETRIFIED_WOOD: case B_FULGURITE: case B_IMPACT_GLASS: case B_SELENITE: case B_NODULES: case B_HORNFELS: case B_SAPROLITE: case B_RED_SANDSTONE: case B_SEPTARIAN: case B_REACTOR_ORE:
     case B_LOAM: case B_SILT: case B_CLAY_SOIL: case B_SHALE: case B_CONGLOMERATE: case B_QUARTZITE: case B_SCREE: case B_REGOLITH: case B_SHELLS:
-        return (uint8_t)id;
+        return (BlockId)itemBlockId(id);
     default: return B_AIR;
     }
 }
@@ -265,14 +265,14 @@ int toolKind(int id) {
     }
 }
 
-float toolSpeed(int id, uint8_t b) {
+float toolSpeed(int id, BlockId b) {
     if (b >= B_COUNT) return 1;
     int k = toolKind(id);
     if (k != TOOL_NONE && k == BLOCKS[b].tool) return k == TOOL_AXE ? 4.5f : k == TOOL_HAMMER ? 3.0f : 3.0f;
     return 1;
 }
 
-bool canHarvest(int id, uint8_t b) {
+bool canHarvest(int id, BlockId b) {
     if (b >= B_COUNT) return false;
     return BLOCKS[b].needs == TOOL_NONE || toolKind(id) == BLOCKS[b].needs;
 }

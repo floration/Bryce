@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
                     Section* s = W.section(*c, si);
                     if (!s || s->isUniform()) continue;
                     for (int i = 0; i < CS * SH * CS; i++) {
-                        uint8_t b = s->get(i % CS, i / (CS * CS), (i / CS) % CS);
+                        BlockId b = s->get(i % CS, i / (CS * CS), (i / CS) % CS);
                         if (isDeposit(b) || isGas(b) || b == B_CRUDE_OIL || b == B_REACTOR_ORE) seen[b]++;
                     }
                 }

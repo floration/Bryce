@@ -8,7 +8,7 @@ std::unordered_map<int64_t, std::vector<Slot>> g_store;
 std::unordered_map<int64_t, uint8_t> g_facing;
 int g_screen = SCR_NONE;
 int64_t g_openKey = -1;
-uint8_t g_openBlock = B_AIR;
+BlockId g_openBlock = B_AIR;
 int g_readDoc = -1;
 int64_t g_readBoardKey = -1;
 
@@ -42,7 +42,7 @@ const char* methodSourceAt(dv3 at) {
     for (auto& kv : g_store) {
         int x, y, z;
         unpackKey(kv.first, x, y, z);
-        uint8_t b = W.get(x, y, z);
+        BlockId b = W.get(x, y, z);
         if (b != B_PINBOARD && b != B_STUDY) continue;
         if (len(blockCentre(x, y, z) - at) > pot::T.copyRange) continue;
         for (auto& sl : kv.second) {
@@ -55,7 +55,7 @@ const char* methodSourceAt(dv3 at) {
     return found;
 }
 
-void stationGone(int x, int y, int z, uint8_t b) {
+void stationGone(int x, int y, int z, BlockId b) {
     int64_t k = blockKey(x, y, z);
     dv3 c = blockCentre(x, y, z);
     if (b == B_RACK) {
@@ -76,14 +76,14 @@ void stationGone(int x, int y, int z, uint8_t b) {
     if (g_readBoardKey == k) { g_readBoardKey = -1; if (g_screen == SCR_READ) g_screen = SCR_NONE; }
 }
 
-static void open(int64_t k, uint8_t b) {
+static void open(int64_t k, BlockId b) {
     g_openKey = k;
     g_openBlock = b;
     g_screen = SCR_STATION;
 }
 
 bool stationUse(int x, int y, int z) {
-    uint8_t b = W.get(x, y, z);
+    BlockId b = W.get(x, y, z);
     if (!isStation(b)) return false;
     int64_t k = blockKey(x, y, z);
     int held = heldItem();
@@ -180,7 +180,7 @@ bool potFill() {
     for (float t = 0.3f; t < REACH; t += 0.2f) {
         dv3 q = g_eye + d * t;
         int x = (int)std::floor(q.x), y = (int)std::floor(q.y), z = (int)std::floor(q.z);
-        uint8_t b = W.get(x, y, z);
+        BlockId b = W.get(x, y, z);
         if (solidBlock(b)) return false;
         if (!isWaterLike(b)) continue;
         if (!takeHeld(1)) return true;
@@ -245,7 +245,7 @@ void deathPile(dv3 at) {
     if (all.empty()) return;
     int x = (int)std::floor(at.x), y = (int)std::floor(at.y + 0.2f), z = (int)std::floor(at.z);
     for (int k = 0; k < 20; k++, y++) {
-        uint8_t b = W.get(x, y, z);
+        BlockId b = W.get(x, y, z);
         if (b == B_PILE || b == B_AIR || isCover(b) || b == B_WATER) break;
     }
     int64_t k = blockKey(x, y, z);
@@ -256,7 +256,7 @@ void deathPile(dv3 at) {
 }
 
 // ---------------- hints ----------------
-void stationHint(int x, int y, int z, uint8_t b) {
+void stationHint(int x, int y, int z, BlockId b) {
     int64_t k = blockKey(x, y, z);
     char s[200];
     s[0] = 0;

@@ -149,7 +149,7 @@ static void smokeSelfTest() {
     int bx = (int)std::floor(sp.x) + 2, bz = (int)std::floor(sp.z);
     int placed = 0;
     int ys[5];
-    uint8_t st[5] = {B_STUDY, B_POTBENCH, B_RACK, B_KILN, B_PINBOARD};
+    BlockId st[5] = {B_STUDY, B_POTBENCH, B_RACK, B_KILN, B_PINBOARD};
     for (int i = 0; i < 5; i++) {
         int x = bx + i, z = bz + 2;
         int y = W.topSolid(x, z) + 1;
@@ -244,7 +244,7 @@ static void frame(float dt) {
     extern float g_overcast;
     U.sun = V4(sunDir.y > 0 ? sunDir : moonDir, 0);
     U.atmo = {g_tod, night, 0.45f, (float)g_time};
-    uint8_t eyeB = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z));
+    BlockId eyeB = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z));
     bool under = isLiquid(eyeB);
     if (under) {  // (under the surface: the fog takes the liquid's colour, thick and dark in mud or tar)
         LiquidDef L = liquidDef(eyeB);

@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
                 auto& k = c.col[ci];
                 if (k.water >= k.ground) continue;  // (under water)
                 land++;
-                uint8_t t = k.top;
+                BlockId t = k.top;
                 int lx = ci % CS, lz = ci / CS, slope = 0;
                 const int D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                 for (auto& d : D) {

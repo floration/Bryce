@@ -10,7 +10,7 @@
 #include <vector>
 #include <string>
 
-static bool isResource(uint8_t b) {
+static bool isResource(BlockId b) {
     if (isOre(b)) return true;
     switch (b) {
     case B_AIR: case B_WATER: case B_STONE: case B_DIRT: case B_GRASS: case B_SAND: case B_GRAVEL: case B_SNOW: case B_BEDROCK:
@@ -45,13 +45,13 @@ int main(int argc, char** argv) {
                 total[yb] += CS * CS;
                 if (!sec) continue;
                 if (sec->isUniform()) {
-                    uint8_t u = sec->uniform;
+                    BlockId u = sec->uniform;
                     if (isResource(u)) { auto& v = cnt[u]; if (v.empty()) v.assign(nb, 0); v[yb] += CS * CS; }
                     continue;
                 }
                 for (int lz = 0; lz < CS; lz++)
                     for (int lx = 0; lx < CS; lx++) {
-                        uint8_t b = sec->get(lx, ly, lz);
+                        BlockId b = sec->get(lx, ly, lz);
                         if (!isResource(b)) continue;
                         auto& v = cnt[b];
                         if (v.empty()) v.assign(nb, 0);

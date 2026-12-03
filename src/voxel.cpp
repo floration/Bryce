@@ -31,7 +31,7 @@ Section* VoxelWorld::section(Chunk& c, int s) {
     return c.sec[s].get();
 }
 
-uint8_t VoxelWorld::get(int x, int y, int z) {
+BlockId VoxelWorld::get(int x, int y, int z) {
     if (y < YMIN) return B_BEDROCK;
     if (y > YMAX) return B_AIR;
     Chunk* c = chunk(fdiv(x, CS), fdiv(z, CS));
@@ -40,7 +40,7 @@ uint8_t VoxelWorld::get(int x, int y, int z) {
     return sc->get(x - c->cx * CS, y - secY0(s), z - c->cz * CS);
 }
 
-static void lightBlockerChanged(VoxelWorld& w, Chunk& c, int lx, int y, int lz, uint8_t b) {
+static void lightBlockerChanged(VoxelWorld& w, Chunk& c, int lx, int y, int lz, BlockId b) {
     int& top = c.skyTop[lz * CS + lx];
     int x = c.cx * CS + lx, z = c.cz * CS + lz;
     if (opaqueBlock(b)) { if (y > top) top = y; return; }
@@ -50,7 +50,7 @@ static void lightBlockerChanged(VoxelWorld& w, Chunk& c, int lx, int y, int lz, 
     top = yy;
 }
 
-void VoxelWorld::set(int x, int y, int z, uint8_t b) {
+void VoxelWorld::set(int x, int y, int z, BlockId b) {
     if (y <= YFLOOR || y > YMAX || !inWorld(x, z)) return;
     int cx = fdiv(x, CS), cz = fdiv(z, CS);
     Chunk* c = chunk(cx, cz);
@@ -121,7 +121,7 @@ bool VoxelWorld::raycast(dv3 o, v3 d, float maxDist, int& hx, int& hy, int& hz, 
     double t = 0;
     while (t <= maxDist) {
         if (!inWorld(x, z)) return false;  // the world's edge: nothing to aim at past it
-        uint8_t b = get(x, y, z);
+        BlockId b = get(x, y, z);
         if (cover ? targetable(b) : solidBlock(b)) { hx = x; hy = y; hz = z; return true; }
         if (tx < ty && tx < tz) { t = tx; tx += tdx; x += sx; nx = -sx; ny = nz = 0; }
         else if (ty < tz) { t = ty; ty += tdy; y += sy; ny = -sy; nx = nz = 0; }
@@ -138,7 +138,8 @@ bool VoxelWorld::boxHits(dv3 mn, dv3 mx) {
     return false;
 }
 
-// Edited sections, run-length encoded: count, then (cx, cz, section, runs...). Format version is the game save's.
+// Edited sections, run-length encoded: count, then (cx, cz, section, runs...). Format version is the game save's:
+// from version 4 a run is block (2 bytes) and length (2 bytes); before, block (1 byte) and length (2 bytes).
 void VoxelWorld::save(FILE* f) {
     uint32_t n = 0;
     for (auto& kv : chunks)
@@ -155,10 +156,10 @@ void VoxelWorld::save(FILE* f) {
             const int N = CS * SH * CS;
             int i = 0;
             while (i < N) {
-                uint8_t b = sc->get(i % CS, i / (CS * CS), (i / CS) % CS);
+                BlockId b = sc->get(i % CS, i / (CS * CS), (i / CS) % CS);
                 int r = 1;
                 while (i + r < N && r < 65535 && sc->get((i + r) % CS, (i + r) / (CS * CS), ((i + r) / CS) % CS) == b) r++;
-                out.push_back(b); out.push_back((uint8_t)(r & 255)); out.push_back((uint8_t)(r >> 8));
+                out.push_back((uint8_t)(b & 255)); out.push_back((uint8_t)(b >> 8)); out.push_back((uint8_t)(r & 255)); out.push_back((uint8_t)(r >> 8));
                 i += r;
             }
             uint32_t len = (uint32_t)out.size();
@@ -168,22 +169,24 @@ void VoxelWorld::save(FILE* f) {
     }
 }
 
-bool VoxelWorld::load(FILE* f) {
+bool VoxelWorld::load(FILE* f, uint32_t ver) {
+    const uint32_t RB = ver >= 4 ? 4 : 3;  // bytes a run
     uint32_t n = 0;
     if (fread(&n, 4, 1, f) != 1 || n > 10000000) return false;
     std::vector<Chunk*> touched;
     for (uint32_t k = 0; k < n; k++) {
         int32_t h[3];
         uint32_t len;
-        if (fread(h, 4, 3, f) != 3 || h[2] < 0 || h[2] >= NSEC || fread(&len, 4, 1, f) != 1 || len > CS * SH * CS * 3u) return false;
+        if (fread(h, 4, 3, f) != 3 || h[2] < 0 || h[2] >= NSEC || fread(&len, 4, 1, f) != 1 || len > CS * SH * CS * RB) return false;
         std::vector<uint8_t> in(len);
         if (fread(in.data(), 1, len, f) != len) return false;
         auto sc = std::make_unique<Section>();
         sc->b.resize(CS * SH * CS);
         int i = 0, N = CS * SH * CS;
-        for (uint32_t p = 0; p + 2 < len && i < N; p += 3) {
-            int r = in[p + 1] | (in[p + 2] << 8);
-            uint8_t b = in[p] < B_COUNT ? in[p] : B_AIR;
+        for (uint32_t p = 0; p + RB - 1 < len && i < N; p += RB) {
+            int id = RB == 4 ? in[p] | (in[p + 1] << 8) : in[p];
+            int r = in[p + RB - 2] | (in[p + RB - 1] << 8);
+            BlockId b = id < B_COUNT ? (BlockId)id : (BlockId)B_AIR;
             for (int q = 0; q < r && i < N; q++) sc->b[i++] = b;
         }
         if (i != N) return false;

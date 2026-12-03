@@ -41,48 +41,56 @@ inline void unpackKey(int64_t k, int& x, int& y, int& z) {
 inline int fdiv(int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 
 struct Section {
-    std::vector<uint8_t> b;   // CS*SH*CS blocks; or empty when uniform or packed
-    std::vector<uint8_t> pk;  // packed (16 kinds or fewer, as most deep rock is): a 16-entry palette, then 4 bits a block
-    uint8_t uniform = B_AIR;
+    std::vector<BlockId> b;   // CS*SH*CS blocks; or empty when uniform or packed
+    std::vector<uint8_t> pk;  // packed (16 kinds or fewer, as most deep rock is): 4 bits a block into pal
+    BlockId pal[16] = {};
+    BlockId uniform = B_AIR;
     bool edited = false;
     bool isUniform() const { return b.empty() && pk.empty(); }
-    uint8_t get(int x, int ly, int z) const {
+    BlockId get(int x, int ly, int z) const {
         int i = (ly * CS + z) * CS + x;
         if (!b.empty()) return b[i];
-        if (!pk.empty()) return pk[(pk[16 + (i >> 1)] >> ((i & 1) << 2)) & 15];
+        if (!pk.empty()) return pal[(pk[i >> 1] >> ((i & 1) << 2)) & 15];
         return uniform;
     }
     void expand() {
         if (!b.empty()) return;
         b.assign(CS * SH * CS, uniform);
         if (!pk.empty()) {
-            for (int i = 0; i < CS * SH * CS; i++) b[i] = pk[(pk[16 + (i >> 1)] >> ((i & 1) << 2)) & 15];
+            for (int i = 0; i < CS * SH * CS; i++) b[i] = pal[(pk[i >> 1] >> ((i & 1) << 2)) & 15];
             std::vector<uint8_t>().swap(pk);
         }
     }
-    // after generating: one block all through becomes uniform; 16 kinds or fewer are packed to half the size
+    // after generating: one block all through becomes uniform; 16 kinds or fewer are packed to a quarter the size
     void compact() {
         if (b.empty()) return;
-        uint8_t pal[16]; int np = 0; uint8_t idx[256]; bool seen[256] = {};
-        for (uint8_t v : b) {
-            if (seen[v]) continue;
-            if (np == 16) return;  // (too many kinds: keep it as it is)
-            seen[v] = true; idx[v] = (uint8_t)np; pal[np++] = v;
+        BlockId P[16]; int np = 0;
+        auto find = [&](BlockId v) { for (int j = 0; j < np; j++) if (P[j] == v) return j; return -1; };
+        BlockId last = b[0]; int li = -1;
+        for (BlockId v : b) {
+            if (li >= 0 && v == last) continue;
+            int j = find(v);
+            if (j < 0) { if (np == 16) return; j = np; P[np++] = v; }  // (too many kinds: keep it as it is)
+            last = v; li = j;
         }
-        if (np == 1) { uniform = pal[0]; std::vector<uint8_t>().swap(b); return; }
-        pk.assign(16 + CS * SH * CS / 2, 0);
-        for (int i = 0; i < np; i++) pk[i] = pal[i];
-        for (int i = 0; i < CS * SH * CS; i++) pk[16 + (i >> 1)] |= (uint8_t)(idx[b[i]] << ((i & 1) << 2));
-        std::vector<uint8_t>().swap(b);
+        if (np == 1) { uniform = P[0]; std::vector<BlockId>().swap(b); return; }
+        for (int j = 0; j < 16; j++) pal[j] = j < np ? P[j] : 0;
+        pk.assign(CS * SH * CS / 2, 0);
+        li = -1;
+        for (int i = 0; i < CS * SH * CS; i++) {
+            if (li < 0 || b[i] != last) { last = b[i]; li = find(last); }
+            pk[i >> 1] |= (uint8_t)(li << ((i & 1) << 2));
+        }
+        std::vector<BlockId>().swap(b);
     }
 };
 
 struct Chunk {
     int cx = 0, cz = 0;
     std::unique_ptr<Section> sec[NSEC];  // null: not generated yet
-    struct Col { int16_t ground, water, lowN; uint8_t top, sub, soil, clay, cover, liq = B_WATER; int16_t iceLo = 1, iceHi = 0; uint8_t ice = 0; };  // lowN: lowest ground within 3; ice: a run of ice blocks (sea ice, shelves, bergs, spikes)
+    struct Col { int16_t ground, water, lowN; BlockId top, sub; uint8_t soil, clay; BlockId cover, liq = B_WATER; int16_t iceLo = 1, iceHi = 0; BlockId ice = 0; };  // lowN: lowest ground within 3; ice: a run of ice blocks (sea ice, shelves, bergs, spikes)
     Col col[CS * CS];      // generated ground top, water top (< ground: none), surface blocks and ground cover
-    struct Deco { uint8_t lx, lz, b, over; int16_t y; };
+    struct Deco { uint8_t lx, lz; BlockId b; uint8_t over; int16_t y; };
     std::vector<Deco> deco;  // trees and anything else laid over the ground, in placement order
     int skyTop[CS * CS];   // highest light-blocking block per column (kept up to date with edits)
     int minGround = 0, maxTop = 0;  // generated range: lowest ground, highest ground/water/tree top
@@ -109,11 +117,11 @@ struct Gen {
     uint32_t key() const { return seed ^ ver * 0x9E3779B1u; }
     int biome(float x, float z, float h) const;    // climate (temperature, moisture, height) -> biome
     // The blocks at a column's surface: top block, the soil under it and how deep that soil goes.
-    void surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top, uint8_t& sub, int& soil) const;
+    void surfaceBlocks(int x, int z, int h, int slope, int water, BlockId& top, BlockId& sub, int& soil) const;
     // Ice standing on the ground or the water here (sea ice, shelves, bergs, spikes): its block and run lo..hi, or false.
-    bool iceRun(int x, int z, int h, int water, int& lo, int& hi, uint8_t& block) const;
-    float treeChance(float x, float z, float h, uint8_t& leaf) const;  // 0..1 forest cover, and its leaves
-    uint8_t rockAt(int x, int y, int z) const;     // the bedrock (named rock, in provinces and tilted strata)
+    bool iceRun(int x, int z, int h, int water, int& lo, int& hi, BlockId& block) const;
+    float treeChance(float x, float z, float h, BlockId& leaf) const;  // 0..1 forest cover, and its leaves
+    BlockId rockAt(int x, int y, int z) const;     // the bedrock (named rock, in provinces and tilted strata)
     // The nearest river to a point: distance from its centre line, half width, water surface, the centre-line
     // point and the unit direction from it toward the point; d is huge where there is none.
     struct River { float d, hw, level, cx, cz, nx, nz; float strength = 1; float fallH = 0, fallD = 0, damH = 0, damX = 0; };  // damH: a landslide dam's height on this link (fallD then runs past the dam), damX: the lake's extra depth here  // fallH: a waterfall's drop on this link (0 none), fallD: blocks along the river past its lip
@@ -179,7 +187,7 @@ struct Gen {
     static const char* seasonName(int s);
     // A tree's leaf block in a season: deciduous leaves turn (oak red-brown, birch and aspen gold) and fall; needles,
     // jungle, palm and mushroom caps stay. Returns 0 (no leaves) when bare.
-    static uint8_t seasonalLeaf(uint8_t leaf, int leafStage, uint32_t h);
+    static BlockId seasonalLeaf(BlockId leaf, int leafStage, uint32_t h);
     // ---- surface mob spawning rules. The kinds the game can put in the world, and where, when, how many.
     enum Mob : uint8_t {
         MOB_CHICKEN, MOB_RABBIT, MOB_DEER, MOB_BOAR, MOB_WOLF, MOB_FOX, MOB_RAT, MOB_BEAR, MOB_BEAVER, MOB_HERD,
@@ -243,8 +251,8 @@ struct VoxelWorld {
     void reset(uint32_t seed) { chunks.clear(); gen.seed = seed; }
     Chunk* chunk(int cx, int cz, bool create = true);
     Section* section(Chunk& c, int s);  // generates on demand
-    uint8_t get(int x, int y, int z);
-    void set(int x, int y, int z, uint8_t b);  // marks meshes dirty (with neighbours at borders)
+    BlockId get(int x, int y, int z);
+    void set(int x, int y, int z, BlockId b);  // marks meshes dirty (with neighbours at borders)
     bool solid(int x, int y, int z) { return solidBlock(get(x, y, z)); }
     int topSolid(int x, int z);   // highest solid block, scanning down from the generated top
     int skyTop(int x, int z);     // highest light-blocking block
@@ -256,5 +264,5 @@ struct VoxelWorld {
     bool boxHits(dv3 mn, dv3 mx);  // (the world's edge counts as solid)
 
     void save(FILE* f);  // edited sections only
-    bool load(FILE* f);
+    bool load(FILE* f, uint32_t ver);
 };

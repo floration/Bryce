@@ -14,7 +14,7 @@ int main(int argc, char** argv) {
     VoxelWorld W;
     W.reset(seed);
     v3 sp = W.gen.spawnPoint();
-    static const uint8_t SIG[Gen::SITE_COUNT] = {B_HOT_WATER, B_GEYSER, B_TAR_POOL, B_REACTOR_ORE, B_DIAMOND_GRAVEL, B_SPODUMENE, B_BORAX};
+    static const BlockId SIG[Gen::SITE_COUNT] = {B_HOT_WATER, B_GEYSER, B_TAR_POOL, B_REACTOR_ORE, B_DIAMOND_GRAVEL, B_SPODUMENE, B_BORAX};
     int bad = 0;
     for (int k = 0; k < Gen::SITE_COUNT; k++) {
         int x, y, z;

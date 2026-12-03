@@ -81,7 +81,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     if (left) want -= r;
     if (dot(want, want) > 0) want = norm(want);
     int fx = (int)std::floor(PL.pos.x), fz = (int)std::floor(PL.pos.z);
-    uint8_t bodyLiq = W.get(fx, (int)std::floor(PL.pos.y + 0.4f), fz);
+    BlockId bodyLiq = W.get(fx, (int)std::floor(PL.pos.y + 0.4f), fz);
     PL.inWater = isLiquid(bodyLiq);
     PL.headInWater = isLiquid(W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)));
     LiquidDef LQ = liquidDef(bodyLiq);  // (each liquid drags its own way: mud, tar and quicksand hold you fast)
@@ -155,7 +155,7 @@ bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz) {
 }
 
 static void breakBlock(int x, int y, int z) {
-    uint8_t b = W.get(x, y, z);
+    BlockId b = W.get(x, y, z);
     const BlockDef& d = BLOCKS[b];
     dv3 c = blockCentre(x, y, z);
     if (isStation(b)) stationGone(x, y, z, b);
@@ -163,7 +163,7 @@ static void breakBlock(int x, int y, int z) {
     if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);
     // Ground cover on top falls with it.
-    uint8_t up = W.get(x, y + 1, z);
+    BlockId up = W.get(x, y + 1, z);
     if (isCover(up) || up == B_PILE) {
         if (up == B_PILE) return;  // the pile stays (it floats until emptied)
         W.set(x, y + 1, z, B_AIR);
@@ -174,14 +174,14 @@ static void breakBlock(int x, int y, int z) {
     if (!isLiquid(b)) {
         static const int D[5][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
         for (auto& o : D) {
-            uint8_t n = W.get(x + o[0], y + o[1], z + o[2]);
+            BlockId n = W.get(x + o[0], y + o[1], z + o[2]);
             if (isLiquid(n) && liquidDef(n).flow) { W.set(x, y, z, n); break; }
         }
     }
 }
 
-static bool placeBlock(int x, int y, int z, uint8_t b) {
-    uint8_t cur = W.get(x, y, z);
+static bool placeBlock(int x, int y, int z, BlockId b) {
+    BlockId cur = W.get(x, y, z);
     if (cur != B_AIR && !isLiquid(cur) && !isCover(cur)) return false;
     if (y <= YFLOOR || y >= YMAX) return false;
     // Not inside the player.
@@ -204,14 +204,14 @@ void updateInteract(float dt, bool lmb, bool rmb) {
     int x, y, z, nx, ny, nz;
     bool hit = aimBlock(x, y, z, nx, ny, nz);
     if (hit) {
-        uint8_t b = W.get(x, y, z);
+        BlockId b = W.get(x, y, z);
         if (isStation(b)) stationHint(x, y, z, b);
         else g_hint = BLOCKS[b].name;
     }
     // Breaking: hold the left button.
     if (lmb && hit) {
         if (x != g_breakX || y != g_breakY || z != g_breakZ) { g_breakX = x; g_breakY = y; g_breakZ = z; g_breakProg = 0; }
-        uint8_t b = W.get(x, y, z);
+        BlockId b = W.get(x, y, z);
         float hard = BLOCKS[b].hardness;
         if (hard >= 0) {
             hard += depthHardness(b, x, y, z);  // (deep rock is harder)
@@ -229,7 +229,7 @@ void updateInteract(float dt, bool lmb, bool rmb) {
     if (held == IT_POT && potFill()) return;
     if (held == IT_POT_WATER) { potPour(); return; }
     if (isDocItem(held)) { g_readDoc = held; g_readBoardKey = -1; g_screen = SCR_READ; return; }
-    uint8_t pb = itemBlock(held);
+    BlockId pb = itemBlock(held);
     if (pb != B_AIR && hit) {
         int px = x + nx, py = y + ny, pz = z + nz;
         if (isCover(W.get(x, y, z))) { px = x; py = y; pz = z; }  // placing onto grass replaces it

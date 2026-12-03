@@ -7,8 +7,8 @@
 
 // ---------------- textures ----------------
 // 16x16 tiles in a 256x256 atlas (16 x 16 tiles), filled by atlas.cpp from tools/atlas.py.
-enum Tex : uint8_t {
-    TX_NONE = 255,
+enum Tex : uint16_t {
+    TX_NONE = 0xFFFF,
     TX_GRASS_TOP = 0, TX_GRASS_SIDE, TX_DIRT, TX_STONE, TX_SAND, TX_GRAVEL, TX_CLAY, TX_COBBLE,
     TX_LOG_SIDE, TX_LOG_TOP, TX_BIRCH_SIDE, TX_PINE_SIDE, TX_LEAVES, TX_BIRCH_LEAVES, TX_NEEDLES, TX_PLANKS,
     TX_BEDROCK, TX_WATER, TX_TALLGRASS, TX_REEDS, TX_LOOSE_STONES, TX_FLINT_PEBBLES, TX_STICKS, TX_SNOW,
@@ -34,7 +34,8 @@ enum Tex : uint8_t {
 };
 
 // ---------------- blocks ----------------
-enum Block : uint8_t {
+using BlockId = uint16_t;  // (2 bytes: room for 65,536 kinds)
+enum Block : uint16_t {
     B_AIR, B_GRASS, B_DIRT, B_STONE, B_SAND, B_GRAVEL, B_CLAY, B_WATER,
     B_LOG, B_LEAVES, B_BIRCH_LOG, B_BIRCH_LEAVES, B_PINE_LOG, B_NEEDLES, B_COBBLE, B_PLANKS, B_BEDROCK,
     // ground cover: no collision, drawn as crossed sprites or flat on the ground
@@ -93,7 +94,7 @@ enum ToolKind : uint8_t { TOOL_NONE, TOOL_AXE, TOOL_HAMMER, TOOL_DIGGER, TOOL_KN
 struct BlockDef {
     const char* name;
     Shape shape;
-    uint8_t top, side, bottom;  // Tex
+    uint16_t top, side, bottom;  // Tex
     float hardness;             // seconds to break with the bare hand
     uint8_t tool;               // tool that speeds it up
     uint8_t needs;              // tool needed to get anything at all (TOOL_NONE: the hand works)
@@ -101,24 +102,24 @@ struct BlockDef {
     bool flammable;
 };
 extern const BlockDef BLOCKS[B_COUNT];
-inline bool solidBlock(uint8_t b) { return b < B_COUNT && b != B_PILE && (BLOCKS[b].shape == SH_CUBE || BLOCKS[b].shape == SH_MODEL); }
+inline bool solidBlock(BlockId b) { return b < B_COUNT && b != B_PILE && (BLOCKS[b].shape == SH_CUBE || BLOCKS[b].shape == SH_MODEL); }
 // Anything the cursor can aim at: solid blocks, the belongings pile and ground cover.
-inline bool targetable(uint8_t b) { return b != B_AIR && b != B_WATER && b < B_COUNT && BLOCKS[b].shape != SH_NONE; }
-inline bool isGas(uint8_t b) { return b >= B_METHANE && b <= B_SOUR_GAS; }
-inline bool isLeavesId(uint8_t b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES || b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES || b == B_ACACIA_LEAVES || b == B_JUNGLE_LEAVES || b == B_WILLOW_LEAVES || b == B_PALM_LEAVES; }
-inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
-inline bool isLeaves(uint8_t b) { return isLeavesId(b); }
-inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG || b == B_ACACIA_LOG || b == B_JUNGLE_LOG || b == B_PALM_LOG; }
-inline bool isLava(uint8_t b) { return b == B_LAVA || (b >= B_LAVA2 && b <= B_LAVA4); }
+inline bool targetable(BlockId b) { return b != B_AIR && b != B_WATER && b < B_COUNT && BLOCKS[b].shape != SH_NONE; }
+inline bool isGas(BlockId b) { return b >= B_METHANE && b <= B_SOUR_GAS; }
+inline bool isLeavesId(BlockId b) { return b == B_LEAVES || b == B_BIRCH_LEAVES || b == B_NEEDLES || b == B_AUTUMN_LEAVES || b == B_GOLD_LEAVES || b == B_ACACIA_LEAVES || b == B_JUNGLE_LEAVES || b == B_WILLOW_LEAVES || b == B_PALM_LEAVES; }
+inline bool opaqueBlock(BlockId b) { return b < B_COUNT && BLOCKS[b].shape == SH_CUBE && !isLeavesId(b); }
+inline bool isLeaves(BlockId b) { return isLeavesId(b); }
+inline bool isLog(BlockId b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG || b == B_ACACIA_LOG || b == B_JUNGLE_LOG || b == B_PALM_LOG; }
+inline bool isLava(BlockId b) { return b == B_LAVA || (b >= B_LAVA2 && b <= B_LAVA4); }
 // The liquids drawn as a surface (water and its kin, acid, mud, tar, oil, brine, slush, quicksand); lava is a glowing cube.
-inline bool isLiquid(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_LIQUID; }
+inline bool isLiquid(BlockId b) { return b < B_COUNT && BLOCKS[b].shape == SH_LIQUID; }
 // Water you swim in, of any kind (fresh, salt, brackish, muddy, brine, slush, hot)
-inline bool isWaterLike(uint8_t b) { return b == B_WATER || b == B_SALT_WATER || b == B_BRACKISH_WATER || b == B_MUDDY_WATER || b == B_BRINE || b == B_SLUSH || b == B_HOT_WATER; }
+inline bool isWaterLike(BlockId b) { return b == B_WATER || b == B_SALT_WATER || b == B_BRACKISH_WATER || b == B_MUDDY_WATER || b == B_BRINE || b == B_SLUSH || b == B_HOT_WATER; }
 // How each liquid looks and acts. colour/alpha: the surface; drag: how much it slows you (1 none .. 0 stuck); density
 // against water (oil floats, brine sinks); heat: damage per second; swim: you can swim up in it; drink: fresh to drink;
 // flow: whether it runs into a gap next to it (thick ones don't); burns: catches fire.
 struct LiquidDef { float r, g, b, alpha, drag, density, heat; bool swim, drink, flow, burns; };
-inline LiquidDef liquidDef(uint8_t b) {
+inline LiquidDef liquidDef(BlockId b) {
     switch (b) {
     case B_WATER:           return {0.22f, 0.42f, 0.62f, 0.80f, 0.60f, 1.00f, 0.0f, true, true, true, false};
     case B_SALT_WATER:      return {0.16f, 0.36f, 0.58f, 0.82f, 0.60f, 1.03f, 0.0f, true, false, true, false};
@@ -136,22 +137,22 @@ inline LiquidDef liquidDef(uint8_t b) {
     }
 }
 // 1 (B_LAVA, the top 900 blocks) .. 4 (the deepest); 0 if not lava
-inline int lavaKind(uint8_t b) { return b == B_LAVA ? 1 : b >= B_LAVA2 && b <= B_LAVA4 ? 2 + (b - B_LAVA2) : 0; }
+inline int lavaKind(BlockId b) { return b == B_LAVA ? 1 : b >= B_LAVA2 && b <= B_LAVA4 ? 2 + (b - B_LAVA2) : 0; }
 // For the fluid and damage code: how hot each kind is (relative: damage, setting things alight, what it melts) and
 // how slowly it flows (game ticks per step it spreads). Deeper is hotter and slower.
-inline float lavaHeat(uint8_t b) { static const float H[5] = {0, 1.0f, 1.6f, 2.4f, 3.5f}; return H[lavaKind(b)]; }
-inline int lavaFlowTicks(uint8_t b) { static const int T[5] = {0, 10, 16, 26, 40}; return T[lavaKind(b)]; }
-inline int blockEmit(uint8_t b) {
+inline float lavaHeat(BlockId b) { static const float H[5] = {0, 1.0f, 1.6f, 2.4f, 3.5f}; return H[lavaKind(b)]; }
+inline int lavaFlowTicks(BlockId b) { static const int T[5] = {0, 10, 16, 26, 40}; return T[lavaKind(b)]; }
+inline int blockEmit(BlockId b) {
     if (isLava(b)) return 15;
     switch (b) { case B_GLOWCAP: return 10; case B_GLOW_MOSS: return 8; case B_FROST_CRYSTAL: return 3; case B_AMETHYST: return 4; case B_CRYSTAL_SHARD: return 6; case B_SULFUR_CRYSTAL: return 3; case B_ACID: return 2; case B_EGGS: return 1; case B_BLIGHT: return 2; case B_REACTOR_ORE: return 7; case B_SELENITE: return 2; default: return 0; }
 }
-inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
-inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }
-inline bool isOre(uint8_t b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
+inline bool isCover(BlockId b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
+inline bool isStation(BlockId b) { return b >= B_STUDY && b <= B_PINBOARD; }
+inline bool isOre(BlockId b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
 // Every ore or mined mineral deposit (the first four ores plus the named deposits), and its tile in the ore view.
 // (isOre is kept to the first four, whose ore-view tiles are contiguous.)
-inline bool isDeposit(uint8_t b) { return isOre(b) || (b >= B_NATIVE_COPPER && b <= B_CARBONATITE && b != B_DOLOSTONE && b != B_SERPENTINITE); }  // (host rocks are not)
-inline uint8_t depositXrayTex(uint8_t b) {
+inline bool isDeposit(BlockId b) { return isOre(b) || (b >= B_NATIVE_COPPER && b <= B_CARBONATITE && b != B_DOLOSTONE && b != B_SERPENTINITE); }  // (host rocks are not)
+inline uint16_t depositXrayTex(BlockId b) {
     switch (b) {
     case B_COAL_ORE: return TX_XRAY_COAL;
     case B_COPPER_ORE: case B_NATIVE_COPPER: case B_MALACHITE: return TX_XRAY_COPPER;
@@ -163,9 +164,9 @@ inline uint8_t depositXrayTex(uint8_t b) {
     default: return TX_XRAY_MINERAL;  // fireclay, flint, quartz
     }
 }
-inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT) || (b >= B_SCHIST && b <= B_GABBRO) || b == B_RED_SANDSTONE || b == B_HORNFELS || (b >= B_SHALE && b <= B_QUARTZITE); }
+inline bool isRock(BlockId b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT) || (b >= B_SCHIST && b <= B_GABBRO) || b == B_RED_SANDSTONE || b == B_HORNFELS || (b >= B_SHALE && b <= B_QUARTZITE); }
 // Host rocks the deposit pass makes (not resources in themselves, but quarried like rock)
-inline bool isHostRock(uint8_t b) { return isRock(b) || b == B_DOLOSTONE || b == B_SERPENTINITE || b == B_CARBONATITE; }
+inline bool isHostRock(BlockId b) { return isRock(b) || b == B_DOLOSTONE || b == B_SERPENTINITE || b == B_CARBONATITE; }
 // Rock is harder the deeper it lies (squeezed and recrystallised), in five layers: each step down adds 4 to the
 // time to break it. Four layers about 680 deep, then a thinner last one (~350) over the bedrock floor; edges tilted
 // across the land and dithered, not at flat levels.
@@ -176,12 +177,13 @@ inline int hardnessLayer(int x, int y, int z) {
     float d = -y + tilt + ((h & 15) - 7.5f) * 1.2f;
     return d < 680 ? 0 : d < 1360 ? 1 : d < 2040 ? 2 : d < 2720 ? 3 : 4;
 }
-inline float depthHardness(uint8_t b, int x, int y, int z) { return isHostRock(b) ? 4.0f * hardnessLayer(x, y, z) : 0.0f; }
+inline float depthHardness(BlockId b, int x, int y, int z) { return isHostRock(b) ? 4.0f * hardnessLayer(x, y, z) : 0.0f; }
 // Blocks the player can stand inside (air, water, ground cover).
-inline bool passable(uint8_t b) { return !solidBlock(b); }
+inline bool passable(BlockId b) { return !solidBlock(b); }
 
 // ---------------- items ----------------
-// One id space: placeable blocks use their block id (< 256), other items 256 and up, written documents 1000+.
+// One id space: placeable blocks use their block id (< 256), other items 256 and up, written documents 1000+,
+// and blocks with ids of 256 and up 2000 + their id (blockItem). (Slots hold 16 bits: blocks up to about 30,000.)
 enum Item : int {
     IT_GRASS = B_GRASS, IT_DIRT = B_DIRT, IT_SAND = B_SAND, IT_GRAVEL = B_GRAVEL,
     IT_LOG = B_LOG, IT_BIRCH_LOG = B_BIRCH_LOG, IT_PINE_LOG = B_PINE_LOG,
@@ -193,6 +195,9 @@ enum Item : int {
     IT_KNIFE = 300, IT_AXE, IT_HAMMER, IT_DIGGER, IT_LAST_TOOL,
 };
 constexpr int ID_DOC = 1000, MAX_DOCS = 999;
+constexpr int ID_BLOCK_HI = 2000;
+constexpr int blockItem(int b) { return b < 256 ? b : ID_BLOCK_HI + b; }  // the item id of a block (use it in drops of blocks 256 and up)
+inline int itemBlockId(int id) { return id > 0 && id < 256 ? (id < B_COUNT ? id : 0) : id >= ID_BLOCK_HI + 256 && id < ID_BLOCK_HI + B_COUNT ? id - ID_BLOCK_HI : 0; }  // 0: not a block's item
 constexpr int ID_NEW_NOTEBOOK = ID_DOC + MAX_DOCS;  // recipe result: a fresh notebook is made when it is crafted
 inline bool isDocItem(int id) { return id >= ID_DOC && id <= ID_NEW_NOTEBOOK; }
 inline bool isToolItem(int id) { return id >= IT_KNIFE && id < IT_LAST_TOOL; }
@@ -200,7 +205,7 @@ inline bool isLogItem(int id) { return id == IT_LOG || id == IT_BIRCH_LOG || id 
 bool validItem(int id);
 const char* itemName(int id);  // documents: "Written document" (the game names them from their contents)
 int stackMax(int id);
-uint8_t itemBlock(int id);     // block placed by this item, B_AIR if none
+BlockId itemBlock(int id);     // block placed by this item, B_AIR if none
 int toolKind(int id);          // ToolKind of a tool item
-float toolSpeed(int id, uint8_t block);  // break speed multiplier with this item in hand (1 = bare hand)
-bool canHarvest(int id, uint8_t block);  // whether breaking it with this in hand gives its drop
+float toolSpeed(int id, BlockId block);  // break speed multiplier with this item in hand (1 = bare hand)
+bool canHarvest(int id, BlockId block);  // whether breaking it with this in hand gives its drop

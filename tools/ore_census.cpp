@@ -13,7 +13,7 @@
 #include <string>
 #include <cstring>
 
-static bool isResource(uint8_t b) {
+static bool isResource(BlockId b) {
     if (isOre(b)) return true;
     // anything that is not plain host rock, soil, air or water counts (so new resource blocks show up here
     // without editing this tool)
@@ -60,7 +60,7 @@ int main(int argc, char** argv) {
                     if (band >= 5) continue;
                     for (int lz = 0; lz < CS; lz++)
                         for (int lx = 0; lx < CS; lx++) {
-                            uint8_t b = sec->get(lx, ly, lz);
+                            BlockId b = sec->get(lx, ly, lz);
                             if (!solidBlock(b)) continue;
                             if (y >= c->col[lz * CS + lx].ground - 1) continue;  // (underground only: no trees, grass or topsoil)
                             solid[band]++;

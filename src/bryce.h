@@ -72,7 +72,7 @@ dv3 blockCentre(int x, int y, int z);
 enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX };
 extern int g_screen;
 extern int64_t g_openKey;  // station open in SCR_STATION
-extern uint8_t g_openBlock;
+extern BlockId g_openBlock;
 extern int g_readDoc;      // document item shown in SCR_READ
 extern int64_t g_readBoardKey;
 pot::Doc* docOfItem(int item);
@@ -80,14 +80,14 @@ std::string itemLabel(int item);  // documents get their real name
 pot::Doc* carriedNotebook();
 const char* methodSourceAt(dv3 at);
 bool stationUse(int x, int y, int z);      // RMB on a station: true if handled
-void stationGone(int x, int y, int z, uint8_t b);  // a station was broken: contents come out exactly once
+void stationGone(int x, int y, int z, BlockId b);  // a station was broken: contents come out exactly once
 void stationShiftClick(Slot& s);           // shift-click in the pack while a station is open
 void stationShape(int n);
 bool potFill();                            // RMB with a fired pot aimed at water
 void potPour();
 void updateStations(float dt);
 void resultsSeen();
-void stationHint(int x, int y, int z, uint8_t b);
+void stationHint(int x, int y, int z, BlockId b);
 void deathPile(dv3 at);
 void studyNow();
 void copyEntry(int entry);
@@ -125,7 +125,7 @@ struct CodexSection { std::string title; std::vector<CodexItem> items; int found
 extern bool g_survey;
 void codexUpdate(float dt);
 void codexShutdown();
-void codexFoundBlock(uint8_t b);
+void codexFoundBlock(BlockId b);
 const std::vector<std::string>& surveyLines();
 void codexSections(std::vector<CodexSection>& out);
 

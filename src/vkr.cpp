@@ -1,5 +1,6 @@
 // Vulkan renderer: swapchain, pipelines, procedural meshes, font atlas, per-frame drawing.
 #include "vkr.h"
+#include "atlas_data.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdarg>
@@ -1535,14 +1536,20 @@ void Renderer::drawTerrain(VkCommandBuffer cmd, const std::vector<TDraw>& draws)
 }
 
 // ---------------- block texture atlas: painted on the CPU (textures.cpp), uploaded once ----------------
-// The block textures go to the GPU as an array of 256 layers of 16x16 texels with a full mip chain, so each
+// The block textures go to the GPU as an array of layers (one a tile, 256 to 1024) of 16x16 texels with a full mip chain, so each
 // texture repeats on its own (merged faces span several blocks) and distant faces sample smaller copies
 // instead of shimmering, with no bleeding between neighbouring textures.
 static float srgbToLin(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); }
 static float linToSrgb(float c) { return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1 / 2.4f) - 0.055f; }
 void Renderer::createAtlas() {
-    const int A = 256, T = 16, LAYERS = 256, MIPS = 5;  // 16x16 tiles of 16x16 texels; mips 16, 8, 4, 2, 1
-    std::vector<uint8_t> px(A * A * 4, 128);
+    const int A = 256, T = 16, MIPS = 5;  // rows of 16 tiles of 16x16 texels; mips 16, 8, 4, 2, 1
+    int LAYERS = ATLAS_H;  // (16 tiles a row of 16 pixels)
+    {
+        VkPhysicalDeviceProperties pr;
+        vkGetPhysicalDeviceProperties(phys, &pr);
+        if ((uint32_t)LAYERS > pr.limits.maxImageArrayLayers) { logf("GPU allows %u texture layers of %d; tiles past it go blank\n", pr.limits.maxImageArrayLayers, LAYERS); LAYERS = (int)pr.limits.maxImageArrayLayers; }
+    }
+    std::vector<uint8_t> px((size_t)A * ATLAS_H * 4, 128);
     paintBlockAtlas(px);  // textures.cpp
     blockPx = px;
     // The GPU copy holds the true sRGB colours (the painted atlas is halved) in an sRGB image, so sampling

@@ -14,7 +14,7 @@ layout(location = 4) out float alpha;
 layout(location = 5) out vec3 tuv;
 layout(location = 6) out vec3 lnrm;
 void main() {
-    float uu = float(pk & 31u), vv = float((pk >> 5) & 63u), tile = float((pk >> 11) & 255u);
+    float uu = float(pk & 31u), vv = float((pk >> 5) & 63u), tile = float(((pk >> 11) & 255u) | (((pk >> 30) & 3u) << 8));
     float sky = float((pk >> 19) & 15u), blk = float((pk >> 23) & 15u);
     uint si = (pk >> 27) & 7u;
     // si: the face direction 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z; 6 sprites and flat cover

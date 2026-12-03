@@ -22,7 +22,7 @@ std::string exeDir();
 
 struct Vertex { float px, py, pz, nx, ny, nz, r, g, b, u = 0, v = 0, tile = 0; };
 // Terrain vertex, 16 bytes: position and one packed word: u 0-4, v 5-10, tile 11-18, sky light 19-22,
-// block light 23-26, face shade index 27-29 (terrain.vert unpacks it).
+// block light 23-26, face shade index 27-29, tile top bits 30-31 (terrain.vert unpacks it).
 struct TVertex { float x, y, z; uint32_t p; };  // tile: atlas index + 1 (0 = untextured)
 // One terrain draw: quads [first, first + quads) of a terrain mesh (quads ~0u: to its end). Terrain meshes hold
 // positions local to their chunk or tile; ox, oy, oz place it relative to the render origin (a push constant).
@@ -45,7 +45,7 @@ enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL
             // connected glass: TL_GLASS_CT + mask of borders still drawn (1 top, 2 bottom, 4 left, 8 right)
             TL_GLASS_CT, TL_GLASS_CT_END = TL_GLASS_CT + 15,
             TL_RED_SAND, TL_REDWOOD_SIDE, TL_PALM_SIDE, TL_SMOKED_WOOD, TL_TNT_SIDE, TL_TNT_TOP, TL_LAVA, TL_COUNT };
-// Paint every tile of the 256x256 block atlas (textures.cpp).
+// Paint every tile of the block atlas (256 x ATLAS_H; atlas.cpp).
 void paintBlockAtlas(std::vector<uint8_t>& px);
 // mat: x = gloss (0..1), y = reflectivity, z = emissive, w = material type (0 solid, 1 water, 2 terrain)
 struct Instance { float m[16]; float col[4]; float mat[4]; };
@@ -176,7 +176,7 @@ struct Renderer {
     VkImageView atlasView{};
     VkSampler atlasSampler{};
     bool aniso = false;  // anisotropic filtering available (and enabled)
-    std::vector<uint8_t> blockPx;  // CPU copy of the block atlas (256x256 RGBA, 16x16 tiles, 128 = 1.0) for HUD icons
+    std::vector<uint8_t> blockPx;  // CPU copy of the block atlas (256 x ATLAS_H RGBA, 16 tiles a row, 128 = 1.0) for HUD icons
     void createAtlas();
     VkImage fontImg{};
     VkDeviceMemory fontMem{};

@@ -9,7 +9,7 @@ static int passed = 0, failed = 0;
 #define CHECK(c) do { if (c) passed++; else { failed++; printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
 
 // Nearest block of a kind to (x, z) within r columns (any height); distance in blocks, -1 if none.
-static float nearest(VoxelWorld& w, int x0, int z0, int r, uint8_t want) {
+static float nearest(VoxelWorld& w, int x0, int z0, int r, BlockId want) {
     float best = -1;
     for (int z = z0 - r; z <= z0 + r; z++)
         for (int x = x0 - r; x <= x0 + r; x++) {
@@ -64,8 +64,31 @@ static void testSaveLoad() {
     rewind(f);
     VoxelWorld b;
     b.reset(5);
-    CHECK(b.load(f));
+    CHECK(b.load(f, 4));
     fclose(f);
+    {   // a version-3 save (1-byte block ids) still loads
+        FILE* g = tmpfile();
+        uint32_t n = 1, len = 3; int32_t h[3] = {40, 41, 20};
+        const int N = CS * SH * CS;
+        uint8_t run[3] = {(uint8_t)B_PLANKS, (uint8_t)(N & 255), (uint8_t)(N >> 8)};
+        fwrite(&n, 4, 1, g); fwrite(h, 4, 3, g); fwrite(&len, 4, 1, g); fwrite(run, 1, 3, g);
+        rewind(g);
+        VoxelWorld o;
+        o.reset(5);
+        CHECK(o.load(g, 3));
+        fclose(g);
+        CHECK(o.get(40 * CS + 3, secY0(20) + 5, 41 * CS + 7) == B_PLANKS);
+    }
+    {   // sections hold 2-byte block ids, packed or not
+        Section sc;
+        sc.b.assign(CS * SH * CS, (BlockId)300);
+        sc.b[5] = 301; sc.b[777] = 4000;
+        sc.compact();
+        CHECK(!sc.pk.empty() && sc.get(5, 0, 0) == 301 && sc.get(777 % CS, 777 / (CS * CS), (777 / CS) % CS) == 4000 && sc.get(1, 0, 0) == 300);
+        sc.expand();
+        CHECK(sc.get(5, 0, 0) == 301 && sc.get(2, 3, 4) == 300);
+        CHECK(blockItem(B_PLANKS) == B_PLANKS && blockItem(300) == ID_BLOCK_HI + 300 && itemBlockId(IT_STICK) == 0 && itemBlockId(B_COBBLE) == B_COBBLE);
+    }
     CHECK(b.chunks.size() == 2);
     CHECK(b.get(3, 60, 4) == B_PLANKS && b.get(-20, gy, -33) == B_AIR);
     CHECK(b.get(7, -2500, 9) == B_AIR && b.get(7, -2501, 9) == w.get(7, -2501, 9) && b.get(7, YFLOOR, 9) == B_BEDROCK);
@@ -98,7 +121,7 @@ static void testWorld() {
     w.set(x, top + 5, z, B_AIR);
     CHECK(w.skyTop(x, z) <= top);
     // the deep world is solid rock (in bands) until the floor
-    auto rocky = [](uint8_t b) { return solidBlock(b) || isLiquid(b) || b == B_LAVA || isGas(b); };
+    auto rocky = [](BlockId b) { return solidBlock(b) || isLiquid(b) || b == B_LAVA || isGas(b); };
     CHECK(rocky(w.get(x, -1500, z)) && rocky(w.get(x, YFLOOR + 1, z)) && w.get(x, YFLOOR, z) == B_BEDROCK);
     // deep down it is rock all through, apart from caves and pockets
     {

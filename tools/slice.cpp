@@ -10,7 +10,7 @@
 #include <vector>
 
 struct RGB { unsigned char r, g, b; };
-static RGB colourOf(uint8_t b, int y) {
+static RGB colourOf(BlockId b, int y) {
     switch (b) {
     case B_AIR: return y > 0 ? RGB{150, 190, 230} : RGB{12, 12, 14};  // sky above sea level; caves dark
     case B_WATER: return {40, 90, 200};
@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
             int y = YMAX - j * sy;
             int si = (y - YMIN) / SH;
             // the pixel covers sx x sy blocks: show an ore or resource if any is in it, else the first block
-            uint8_t b = B_AIR, pick = 0;
+            BlockId b = B_AIR, pick = 0;
             for (int dy = 0; dy < sy && !pick; dy++) {
                 int yy = y - dy, ssi = (yy - YMIN) / SH;
                 if (ssi < 0) break;
@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
                 for (int dx = 0; dx < sx; dx++) {
                     int xx = x + dx, ccx = (int)std::floor((double)xx / CS);
                     Section* s2 = ccx == cx ? sec : W.section(*W.chunk(ccx, cz, true), ssi);
-                    uint8_t q = s2 ? s2->get(xx - ccx * CS, (yy - YMIN) % SH, lz) : B_AIR;
+                    BlockId q = s2 ? s2->get(xx - ccx * CS, (yy - YMIN) % SH, lz) : B_AIR;
                     if (dx == 0 && dy == 0) b = q;
                     if (q >= B_MOSS && q <= B_BLIGHT) { pick = q; break; }  // cave decor (some of it not solid)
                     bool plainRock = q == B_PAHOEHOE || q == B_AA || q == B_COLUMN_BASALT || q == B_PILLOW_BASALT || q == B_PUMICE || q == B_HORNFELS || q == B_SAPROLITE || q == B_RED_SANDSTONE;

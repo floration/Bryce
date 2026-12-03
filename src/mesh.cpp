@@ -13,7 +13,7 @@
 // meshed section. A chunk is one mesh, built from only the sections that can show anything (the surface band,
 // plus wherever something was dug or built); each section is lit on its own with sunlight seeded from the
 // column's sky top, so a 4096-block-tall world costs no more than the few sections near the ground.
-struct WaterRect { float x0, z0, x1, z1, y; int light; int side; uint8_t liq; };  // side: -1 top, else 0..3 (+x -x +z -z)
+struct WaterRect { float x0, z0, x1, z1, y; int light; int side; BlockId liq; };  // side: -1 top, else 0..3 (+x -x +z -z)
 struct ChunkDraw {
     std::vector<WaterRect> water;
     std::vector<int> models;  // packed local x, z, world y (see drawModels)
@@ -53,7 +53,8 @@ static std::unordered_map<int64_t, ChunkDraw> g_draw;
 static const int PW = CS + 2, PH = SH + 2;  // padded grid: one cell all round
 static inline int pidx(int x, int y, int z) { return (y * PW + z) * PW + x; }
 
-static std::vector<uint8_t> T, OPQ, EMIT, SKY, BLK;
+static std::vector<BlockId> T;
+static std::vector<uint8_t> OPQ, EMIT, SKY, BLK;
 static std::vector<TVertex> VS, VC, VO, VK;  // solid faces, cut-out sprites, ore faces (ore view), cave faces (caves view)
 static std::vector<TVertex>* V = &VS;
 static int g_faceDir = -1;  // the face direction of the quads being emitted (greedy meshing), -1 unknown
@@ -65,15 +66,15 @@ static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int 
     uint32_t us[4] = {0, 0, (uint32_t)uw, (uint32_t)uw}, vs[4] = {(uint32_t)vh, 0, 0, (uint32_t)vh};
     // face direction code (see terrain.vert): from the greedy mesher when it's set, else guessed from the shade
     uint32_t si = g_faceDir >= 0 ? (uint32_t)g_faceDir : shade > 0.95f ? 2 : shade > 0.82f ? 6 : shade > 0.7f ? 4 : shade > 0.55f ? 0 : 3;
-    uint32_t L = (uint32_t)(sky * 15 + 0.5f) << 19 | (uint32_t)(blk * 15 + 0.5f) << 23 | si << 27 | (uint32_t)(tile & 255) << 11;
+    uint32_t L = (uint32_t)(sky * 15 + 0.5f) << 19 | (uint32_t)(blk * 15 + 0.5f) << 23 | si << 27 | (uint32_t)(tile & 255) << 11 | (uint32_t)((tile >> 8) & 3) << 30;  // (tile: 10 bits, the top two at 30)
     for (int i = 0; i < 4; i++) V->push_back({p[i].x, p[i].y, p[i].z, us[i] | vs[i] << 5 | L});
 }
 
-static inline int faceTile(uint8_t b, int dir) {
+static inline int faceTile(BlockId b, int dir) {
     const BlockDef& d = BLOCKS[b];
     return dir == 2 ? d.top : dir == 3 ? d.bottom : d.side;
 }
-static inline bool drawFace(uint8_t a, uint8_t n) {
+static inline bool drawFace(BlockId a, BlockId n) {
     if (opaqueBlock(n)) return false;
     if (isLeaves(a) && n == a) return false;
     return true;
@@ -97,13 +98,13 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
         mask.assign((size_t)nu * nv, 0);
         for (int s = 0; s < dims[axis]; s++) {
             int sl = lo[axis] + s;
-            // build the mask: key = tile+1 | sky << 8 | block << 12 (0: no face)
+            // build the mask: key = tile+1 | sky << 11 | block << 15 (0: no face)
             for (int v = 0; v < nv; v++)
                 for (int u = 0; u < nu; u++) {
                     int c[3];
                     c[axis] = sl; c[du] = lo[du] + u; c[dv] = lo[dv] + v;
                     int x = c[0], y = c[1], z = c[2];
-                    uint8_t b = T[pidx(x + 1, y, z + 1)];
+                    BlockId b = T[pidx(x + 1, y, z + 1)];
                     uint32_t key = 0;
                     if (BLOCKS[b].shape == SH_CUBE) {
                         int n[3] = {x, y, z};
@@ -114,7 +115,7 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                             // Connected grass: a grass side above more grass one step down (a slope) is
                             // grassed all over, so slopes read as continuous turf.
                             if ((b == B_GRASS || b == B_DRY_GRASS) && axis != 1 && T[pidx(n[0] + 1, n[1] - 1, n[2] + 1)] == b) tile = BLOCKS[b].top;
-                            key = (uint32_t)(tile + 1) | ((uint32_t)SKY[ni] << 8) | ((uint32_t)BLK[ni] << 12);
+                            key = (uint32_t)(tile + 1) | ((uint32_t)SKY[ni] << 11) | ((uint32_t)BLK[ni] << 15);
                         }
                     }
                     mask[v * nu + u] = key;
@@ -145,8 +146,8 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                         p[du] += uu; p[dv] += vv;
                         return v3{p[0], p[1], p[2]};
                     };
-                    int tile = (int)(k & 255) - 1;
-                    float sky = ((k >> 8) & 15) / 15.0f, blk = ((k >> 12) & 15) / 15.0f;
+                    int tile = (int)(k & 2047) - 1;
+                    float sky = ((k >> 11) & 15) / 15.0f, blk = ((k >> 15) & 15) / 15.0f;
                     g_faceDir = dir;
                     float fw = (float)w, fh = (float)h;
                     if (axis == 1) {  // top / bottom: u = x, v = z
@@ -203,7 +204,7 @@ static void sectionZones(std::array<uint32_t, 24>& zc) {
 static bool sectionHidden(Chunk& c, int s, Chunk* side[4]) {
     Section* me = W.section(c, s);
     if (!me->isUniform()) return false;
-    uint8_t u = me->uniform;
+    BlockId u = me->uniform;
     if (u == B_AIR) return true;
     auto hides = [&](Section* n) { return n->isUniform() && (opaqueBlock(n->uniform) || n->uniform == u); };
     if (s > 0 && !hides(W.section(c, s - 1))) return false;
@@ -214,7 +215,7 @@ static bool sectionHidden(Chunk& c, int s, Chunk* side[4]) {
 
 // The six faces of the block at grid (x, y, z), each where the neighbour isn't the same kind (for the caves
 // view, the same kind is the same block and also below the sea), at full light.
-static void cubeFaces(int x, int y, int z, int ox, int oy, int oz, uint8_t b, int tile) {
+static void cubeFaces(int x, int y, int z, int ox, int oy, int oz, BlockId b, int tile) {
     auto same = [&](int gx, int gy, int gz) {
         if (T[pidx(gx, gy, gz)] != b) return false;
         return isOre(b) || oy + gy < SEA;
@@ -287,7 +288,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
     for (int y = 1; y <= SH; y++)
         for (int z = 0; z < CS; z++)
             for (int x = 0; x < CS; x++) {
-                uint8_t b = T[pidx(x + 1, y, z + 1)];
+                BlockId b = T[pidx(x + 1, y, z + 1)];
                 if (isOre(b)) { V = &VO; cubeFaces(x, y, z, 0, oy, 0, b, TX_XRAY_COAL + (b - B_COAL_ORE)); }
                 if (below && oy + y < SEA && (b == B_AIR || isWaterLike(b))) {
                     V = &VK;
@@ -301,7 +302,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
         for (int z = 0; z < CS; z++)
             for (int x = 0; x < CS; x++) {
                 int li = pidx(x + 1, y, z + 1);
-                uint8_t b = T[li];
+                BlockId b = T[li];
                 if (b == B_AIR || BLOCKS[b].shape == SH_NONE) continue;  // (air, and gas: nothing to draw)
                 V = &VS;
                 Shape sh = BLOCKS[b].shape;
@@ -323,7 +324,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                     d.models.push_back(x | (z << 4) | ((oy + y + YBIAS) << 8));
                 } else if (sh == SH_LIQUID) {
                     float WX = (float)(ox + x), WZ = (float)(oz + z);  // water rects: world (whole blocks, exact)
-                    uint8_t up = T[pidx(x + 1, y + 1, z + 1)];
+                    BlockId up = T[pidx(x + 1, y + 1, z + 1)];
                     if (up != b && !opaqueBlock(up)) {
                         int la = pidx(x + 1, y + 1, z + 1);
                         int light = (SKY[la] << 4) | BLK[la];
@@ -338,7 +339,7 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                     static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                     for (int k = 0; k < 4; k++) {
                         int ni = pidx(x + 1 + SD[k][0], y, z + 1 + SD[k][1]);
-                        uint8_t nbk = T[ni];
+                        BlockId nbk = T[ni];
                         if (isLiquid(nbk) || opaqueBlock(nbk) || !isLiquid(T[pidx(x + 1 + SD[k][0], y - 1, z + 1 + SD[k][1])])) continue;
                         d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y, (SKY[ni] << 4) | BLK[ni], k, b});
                     }
@@ -699,7 +700,7 @@ static void box(v3 mn, v3 mx, v3 col, int light, int tile = -1, float glow = 0) 
 }
 
 // Model blocks, in a local frame facing 'f' (0: front towards -z ... ) within the unit cell.
-static void stationModel(int x, int y, int z, uint8_t b) {
+static void stationModel(int x, int y, int z, BlockId b) {
     int light = lightAt(x, y, z);
     int64_t k = blockKey(x, y, z);
     auto fi = g_facing.find(k);
@@ -802,7 +803,7 @@ void drawModels() {
         int light = lightAt((int)std::floor(d.p.x), (int)std::floor(d.p.y), (int)std::floor(d.p.z));
         float bob = std::sin(d.age * 2.5f) * 0.06f;
         m4 M = translate(rel(d.p) + v3{0, 0.25f + bob, 0}) * rotY(d.age * 1.4f) * scale({0.15f, 0.15f, 0.15f});
-        uint8_t b = d.item < B_COUNT ? itemBlock(d.item) : B_AIR;
+        BlockId b = itemBlock(d.item);
         int tile = b != B_AIR ? BLOCKS[b].side : -1;
         DL.opaque[MESH_CUBE].push_back(inst(M, tile >= 0 ? v3{1, 1, 1} : v3{0.75f, 0.6f, 0.4f}, 1, light, tile >= 0 ? 100.0f + tile : 0));
     }
@@ -814,7 +815,7 @@ void drawModels() {
     // aimed block outline: thin dark edges
     int x, y, z, nx, ny, nz;
     if (g_screen == SCR_NONE && aimBlock(x, y, z, nx, ny, nz)) {
-        uint8_t b = W.get(x, y, z);
+        BlockId b = W.get(x, y, z);
         float h = BLOCKS[b].shape == SH_FLAT ? 0.06f : 1.0f;
         v3 mn = relBlock(x, y, z), mx{mn.x + 1.0f, mn.y + h, mn.z + 1.0f};
         const float t = 0.012f;

@@ -16,7 +16,7 @@ layout(location = 5) out vec3 tuv;
 layout(location = 6) out vec3 lnrm;
 void main() {
     uint face = (pk >> 18) & 3u, var = (pk >> 16) & 3u;
-    float tile = float(face == 0u ? (pk & 255u) : ((pk >> 8) & 255u));
+    float tile = float(face == 0u ? ((pk & 255u) | (((pk >> 24) & 3u) << 8)) : (((pk >> 8) & 255u) | (((pk >> 26) & 3u) << 8)));  // (10-bit tiles: the top bits at 24 and 26)
     float cell = float(2u << ((pk >> 20) & 7u));
     vec2 uv = face == 0u ? pos.xz : face == 1u ? vec2(pos.x, -pos.y) : vec2(pos.z, -pos.y);
     float shade = face == 0u ? 1.0 : face == 1u ? 0.8 : 0.6;

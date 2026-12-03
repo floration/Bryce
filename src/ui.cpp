@@ -145,8 +145,8 @@ static void tilePixels(int tile, float x, float y, float s, float shade, float a
 static void drawIcon(int item, float x, float y, float s) {
     int ic = iconOf(item);
     if (ic >= 0) { tilePixels(ICON_BASE + ic, x, y, s, 1); return; }
-    if (item > 0 && item < B_COUNT) {
-        const BlockDef& d = BLOCKS[item];
+    if (int b = itemBlockId(item)) {
+        const BlockDef& d = BLOCKS[b];
         float in = s * 0.1f;
         tilePixels(d.side, x + in, y + in, s - 2 * in, 1);
         frame(x + in, y + in, s - 2 * in, s - 2 * in, {0, 0, 0, 0.35f}, 1);

@@ -112,7 +112,7 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
             int wt = gen.waterTop((int)std::floor(x), (int)std::floor(z), g);
             ground[i] = h;
             int ilo, ihi;
-            uint8_t ib;
+            BlockId ib;
             if (gen.iceRun((int)std::floor(x), (int)std::floor(z), g, wt, ilo, ihi, ib) && ihi >= std::max(g, wt)) {
                 // ice on the water or the ground (sea ice, shelves, bergs, spikes): its top, in ice colours
                 L.top[i] = std::round((float)(ihi + 1) / c) * c; wet[i] = ib == B_ICE ? 4 : 5;
@@ -127,22 +127,23 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
             float dx = (ground[(size_t)iz * NS + std::min(NS - 1, ix + 1)] - ground[(size_t)iz * NS + std::max(0, ix - 1)]) / (2.0f * c);
             float dz = (ground[(size_t)std::min(NS - 1, iz + 1) * NS + ix] - ground[(size_t)std::max(0, iz - 1) * NS + ix]) / (2.0f * c);
             float slope = std::sqrt(dx * dx + dz * dz);
-            // per column: top tile | side tile << 8 | variety << 16 (3: water)
+            // per column: top tile | side tile << 8 | variety << 16 (3: water) | the tiles' top bits << 24 and << 26
+            auto tiles = [](uint32_t tt, uint32_t ts) { return (tt & 255) | (ts & 255) << 8 | ((tt >> 8) & 3) << 24 | ((ts >> 8) & 3) << 26; };
             uint32_t col;
-            if (wet[i] >= 4) col = (wet[i] == 4 ? TX_ICE | TX_ICE << 8 : TX_PACKED_ICE | TX_PACKED_ICE << 8);
-            else if (wet[i]) col = TX_WATER | TX_WATER << 8 | 3u << 16;
+            if (wet[i] >= 4) col = (wet[i] == 4 ? tiles(TX_ICE, TX_ICE) : tiles(TX_PACKED_ICE, TX_PACKED_ICE));
+            else if (wet[i]) col = tiles(TX_WATER, TX_WATER) | 3u << 16;
             else {
                 // the generator's own surface block (biome, cliffs, snow), under the forest's canopy
                 float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
                 int xi = (int)std::floor(x), zi = (int)std::floor(z), g = (int)std::floor(h);
-                uint8_t top, sub, leaf;
+                BlockId top, sub, leaf;
                 int soil;
                 gen.surfaceBlocks(xi, zi, g, slope > 1.1f ? 3 : 0, g - 1, top, sub, soil);
                 int tt = BLOCKS[top].top, ts = BLOCKS[top].side;
                 // under forest, the canopy's leaves on top, dithered by how thick the forest is
                 float trees = gen.treeChance(x, z, h, leaf);
                 if (trees > 0 && rnd01(x0 + ix * c, z0 + iz * c) < std::min(0.9f, trees * 1.4f)) tt = ts = BLOCKS[leaf].top;
-                col = (uint32_t)tt | (uint32_t)ts << 8;
+                col = tiles((uint32_t)tt, (uint32_t)ts);
             }
             // a little variety column to column, like the speckle of block textures (three steps, so
             // neighbouring tops still merge often)
@@ -158,7 +159,7 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
     int c = cellSize(k);
     int x0 = w.cx[k] - (G / 2) * c, z0 = w.cz[k] - (G / 2) * c;  // corner of column 0
     auto T = [&](int ix, int iz) { return L.top[(size_t)(iz + 1) * NS + (ix + 1)]; };
-    auto C = [&](int ix, int iz) { return L.col[(size_t)(iz + 1) * NS + (ix + 1)] & 0xFFFFFF; };
+    auto C = [&](int ix, int iz) { return L.col[(size_t)(iz + 1) * NS + (ix + 1)] & 0x0F03FFFFu; };
     // the hole: level 0 a circle of chunks; others the extent of the level inside
     int hcx = fdiv(w.cx[0], CS), hcz = fdiv(w.cz[0], CS), hr = w.holeR;
     int hx0 = 0, hz0 = 0, hx1 = 0, hz1 = 0;
@@ -187,7 +188,7 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
         int mnY = 1 << 30, mxY = -(1 << 30);
         // vertices are local to the tile's corner (lodSlots places it relative to the render origin)
         int tbx = x0 + tx * TC * c, tbz = z0 + tz * TC * c;
-        // packed: tiles and variety (from the column) | face << 18 | level << 20
+        // packed: tiles and variety (from the column, with the tiles' top bits at 24-27) | face << 18 | level << 20 | side << 23
         auto put = [&](float x, float y, float z, uint32_t tiles, uint32_t face) { out.v.push_back({x - tbx, y, z - tbz, tiles | (face & 3) << 18 | (uint32_t)k << 20 | (face >> 5) << 23}); };
         for (int iz = tz * TC; iz < (tz + 1) * TC; iz++) {
             float Z0 = (float)(z0 + iz * c), Z1 = Z0 + c;
