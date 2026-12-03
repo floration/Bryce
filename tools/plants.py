@@ -260,13 +260,64 @@ FEATURE_DROP = {'BONE_BLOCK': ('IT_BONE', 3), 'ANT_MOUND': ('IT_CLAY', 3), 'BEE_
 for _n in ('FOSSIL_BONE', 'IVORY', 'AMMONITE', 'AMBER', 'METEORITE'): FEATURE_DROP[_n] = ('blockItem(B_%s)' % _n, 1)
 FEATURE_EMIT = {'GLOW_JAR': 12, 'CANDLE': 11}
 
+# geodiversity round 3 (v68): the rocks, soils, gemstones and ores the world still lacked.
+# (id, name, kind, colours, hardness, tool) kinds: rock, porph (fine rock with crystals), grain (coarse crystals),
+# layer (thin beds), soil, gem (crystals in host rock), vein, ore (metallic grains), shells, nodules, gravel
+GEO = [
+    # igneous: the volcanic arc's andesite, dacite and rhyolite; diorite, mantle peridotite, pegmatite dikes
+    ('ANDESITE', 'Andesite', 'porph', [(92, 90, 92), (106, 104, 106), (120, 118, 118), (196, 192, 184)], 12.0, 'HAMMER'),
+    ('DACITE', 'Dacite', 'porph', [(140, 132, 124), (156, 148, 140), (170, 162, 154), (236, 232, 222)], 12.0, 'HAMMER'),
+    ('RHYOLITE', 'Rhyolite', 'porph', [(176, 128, 116), (192, 146, 132), (206, 162, 148), (240, 220, 206)], 12.0, 'HAMMER'),
+    ('DIORITE', 'Diorite', 'grain', [(40, 40, 42), (190, 190, 186), (226, 226, 222), (100, 100, 100)], 13.0, 'HAMMER'),
+    ('PERIDOTITE', 'Peridotite', 'grain', [(70, 96, 52), (96, 124, 64), (124, 150, 76), (40, 44, 36)], 14.0, 'HAMMER'),
+    ('PEGMATITE', 'Pegmatite', 'grain', [(226, 196, 186), (240, 236, 228), (56, 52, 50), (200, 160, 150)], 13.0, 'HAMMER'),
+    # sedimentary: chalk, chert, mudstone, siltstone, marl, coquina, banded iron, lignite, anthracite, oil shale
+    ('CHALK', 'Chalk', 'rock', [(222, 220, 210), (232, 230, 222), (242, 240, 234), (210, 206, 194)], 2.5, 'HAMMER'),
+    ('CHERT', 'Chert', 'nodules', [(70, 62, 58), (96, 84, 76), (124, 110, 98), (150, 136, 122)], 14.0, 'HAMMER'),
+    ('MUDSTONE', 'Mudstone', 'rock', [(98, 86, 76), (110, 98, 86), (122, 110, 98), (88, 76, 68)], 4.0, 'HAMMER'),
+    ('SILTSTONE', 'Siltstone', 'layer', [(142, 128, 104), (156, 142, 116), (170, 156, 130), (124, 112, 92)], 5.0, 'HAMMER'),
+    ('MARL', 'Marl', 'layer', [(176, 170, 146), (190, 184, 160), (204, 198, 176), (150, 146, 126)], 3.0, 'HAMMER'),
+    ('COQUINA', 'Coquina', 'shells', [(196, 172, 128), (214, 192, 146), (232, 214, 172), (160, 136, 98)], 4.0, 'HAMMER'),
+    ('BANDED_IRON', 'Banded iron', 'layer', [(150, 40, 36), (60, 56, 60), (180, 60, 48), (110, 106, 110)], 13.0, 'HAMMER'),
+    ('LIGNITE', 'Lignite (brown coal)', 'layer', [(64, 46, 30), (80, 58, 38), (96, 72, 48), (52, 38, 26)], 4.0, 'HAMMER'),
+    ('ANTHRACITE', 'Anthracite', 'ore', [(22, 22, 26), (32, 32, 38), (44, 44, 52), (150, 150, 166)], 10.0, 'HAMMER'),
+    ('OIL_SHALE', 'Oil shale', 'layer', [(60, 50, 40), (74, 62, 50), (88, 74, 60), (48, 40, 32)], 5.0, 'HAMMER'),
+    # soils: loess, black earth, podzol, caliche hardpan, terra rossa
+    ('LOESS', 'Loess', 'soil', [(196, 170, 122), (208, 182, 134), (220, 196, 148), (182, 156, 110)], 0.7, 'DIGGER'),
+    ('CHERNOZEM', 'Black earth', 'soil', [(36, 30, 26), (46, 38, 32), (58, 48, 40), (72, 60, 48)], 0.8, 'DIGGER'),
+    ('PODZOL', 'Podzol', 'soil', [(92, 64, 38), (108, 76, 46), (124, 90, 56), (170, 160, 150)], 0.8, 'DIGGER'),
+    ('CALICHE', 'Caliche', 'rock', [(206, 196, 176), (218, 208, 190), (230, 222, 206), (190, 178, 156)], 3.0, 'HAMMER'),
+    ('TERRA_ROSSA', 'Terra rossa', 'soil', [(150, 58, 34), (170, 72, 42), (188, 88, 54), (130, 48, 28)], 0.8, 'DIGGER'),
+    # gemstones, each in its host rock (host colours first, then the crystal's)
+    ('RUBY', 'Ruby in marble', 'gem', [(214, 214, 208), (230, 230, 224), (190, 20, 50), (240, 80, 110)], 16.0, 'HAMMER'),
+    ('SAPPHIRE', 'Sapphire in basalt', 'gem', [(54, 54, 58), (70, 70, 74), (30, 60, 190), (100, 140, 240)], 16.0, 'HAMMER'),
+    ('EMERALD', 'Emerald in schist', 'gem', [(104, 110, 104), (128, 134, 124), (20, 150, 80), (90, 220, 140)], 16.0, 'HAMMER'),
+    ('AQUAMARINE', 'Aquamarine in pegmatite', 'gem', [(230, 210, 200), (244, 240, 232), (90, 190, 210), (170, 236, 244)], 15.0, 'HAMMER'),
+    ('TOPAZ', 'Topaz in pegmatite', 'gem', [(230, 210, 200), (244, 240, 232), (220, 150, 50), (250, 200, 110)], 15.0, 'HAMMER'),
+    ('TOURMALINE', 'Tourmaline in pegmatite', 'gem', [(230, 210, 200), (244, 240, 232), (210, 60, 130), (60, 160, 90)], 15.0, 'HAMMER'),
+    ('OPAL', 'Opal in sandstone', 'vein', [(186, 140, 96), (204, 160, 112), (120, 220, 230), (250, 160, 200)], 8.0, 'HAMMER'),
+    ('JADE', 'Jade', 'rock', [(40, 120, 70), (60, 146, 88), (86, 170, 110), (130, 200, 150)], 15.0, 'HAMMER'),
+    ('LAPIS', 'Lapis lazuli', 'vein', [(214, 214, 208), (30, 50, 150), (40, 70, 180), (220, 190, 90)], 12.0, 'HAMMER'),
+    ('TURQUOISE', 'Turquoise', 'vein', [(150, 100, 70), (176, 124, 88), (60, 180, 170), (110, 220, 200)], 9.0, 'HAMMER'),
+    ('AGATE', 'Agate in basalt', 'gem', [(54, 54, 58), (70, 70, 74), (200, 120, 70), (236, 220, 200)], 14.0, 'HAMMER'),
+    ('JASPER', 'Jasper', 'nodules', [(150, 40, 30), (176, 56, 40), (200, 80, 56), (120, 30, 24)], 14.0, 'HAMMER'),
+    ('GEM_GRAVEL', 'Gem-bearing gravel', 'gravel', [(120, 116, 110), (146, 140, 132), (200, 40, 70), (60, 100, 220)], 1.2, 'DIGGER'),
+    # ores the catalog lacked: mercury, antimony, cobalt, platinum, barium, bismuth
+    ('CINNABAR', 'Cinnabar (mercury ore)', 'vein', [(170, 150, 130), (190, 170, 150), (190, 30, 30), (230, 60, 50)], 9.0, 'HAMMER'),
+    ('STIBNITE', 'Stibnite (antimony ore)', 'ore', [(140, 136, 130), (160, 156, 150), (90, 94, 104), (190, 196, 210)], 9.0, 'HAMMER'),
+    ('COBALTITE', 'Cobaltite (cobalt ore)', 'ore', [(110, 110, 116), (130, 130, 136), (200, 190, 200), (220, 120, 180)], 12.0, 'HAMMER'),
+    ('PLATINUM', 'Native platinum', 'ore', [(70, 96, 52), (96, 124, 64), (190, 190, 196), (240, 240, 246)], 14.0, 'HAMMER'),
+    ('BARITE', 'Barite', 'grain', [(220, 214, 206), (236, 230, 224), (200, 180, 170), (250, 248, 244)], 7.0, 'HAMMER'),
+    ('BISMUTH', 'Bismuth ore', 'ore', [(130, 126, 122), (150, 146, 140), (200, 150, 210), (120, 210, 200)], 9.0, 'HAMMER'),
+]
+
 def tex_names():
     return ([b[0] + '_BARK' for b in BARK] + [l[0] for l in LEAF] + [x[0] for x in SHRUB] + [f[0] for f in FLOWER] + [x[0] for x in SAPLING] +
-            [x[0] for x in GRASS] + [x[0] for x in CROP] + [x[0] for x in WATER] + [x[0] for x in CAVE] + [x[0] for x in MUSHROOM] + [x[0] for x in GIANT_CAP] + [x[0] for x in FEATURE])
+            [x[0] for x in GRASS] + [x[0] for x in CROP] + [x[0] for x in WATER] + [x[0] for x in CAVE] + [x[0] for x in MUSHROOM] + [x[0] for x in GIANT_CAP] + [x[0] for x in FEATURE] + [x[0] for x in GEO])
 def runs():  # the enum runs, in order: (first..last ids of each)
     return [('LOGS', ['%s_LOG' % b[0] for b in BARK]), ('LEAVES', [l[0] for l in LEAF]), ('SHRUBS', [x[0] for x in SHRUB]), ('FLOWERS', [f[0] for f in FLOWER]),
             ('SAPLINGS', [x[0] for x in SAPLING]), ('GRASSES', [x[0] for x in GRASS]), ('CROPS', [x[0] for x in CROP]), ('WATER_PLANTS', [x[0] for x in WATER]),
-            ('CAVE_PLANTS', [x[0] for x in CAVE]), ('MUSHROOMS', [x[0] for x in MUSHROOM]), ('GIANT_CAPS', [x[0] for x in GIANT_CAP]), ('FEATURES', [x[0] for x in FEATURE])]
+            ('CAVE_PLANTS', [x[0] for x in CAVE]), ('MUSHROOMS', [x[0] for x in MUSHROOM]), ('GIANT_CAPS', [x[0] for x in GIANT_CAP]), ('FEATURES', [x[0] for x in FEATURE]), ('GEO_ROCKS', [x[0] for x in GEO[:16]]), ('SOILS', [x[0] for x in GEO[16:21]]), ('GEMS', [x[0] for x in GEO[21:34]]), ('GEO_ORES', [x[0] for x in GEO[34:]])]
 
 def write_sources():
     names = tex_names()
@@ -299,6 +350,8 @@ def write_sources():
     for x in FEATURE:
         dr, dn = FEATURE_DROP.get(x[0], ('IT_LOG' if 'LOG' in x[0] else ('IT_STICK' if x[0] in ('BEAVER_DAM', 'BIRD_NEST') else '-1'), 1))
         rows.append('    {"%s", SH_%s, TX_%s, TX_%s, TX_%s, %s, %s, TOOL_NONE, %s, %d, true},' % (x[1], x[2], x[0], x[0], x[0], '2.0f' if x[2] == 'CUBE' else '0.3f', 'TOOL_AXE' if 'LOG' in x[0] or x[0] == 'BEAVER_DAM' else 'TOOL_NONE', dr, dn))
+    for x in GEO:
+        rows.append('    {"%s", SH_CUBE, TX_%s, TX_%s, TX_%s, %.1ff, TOOL_%s, TOOL_%s, blockItem(B_%s), 1, %s},' % (x[1], x[0], x[0], x[0], x[4], x[5], x[5] if x[5] == 'HAMMER' else 'NONE', x[0], 'true' if x[0] == 'LIGNITE' else 'false'))
     s = re.sub(r'    // plants \(tools/plants\.py\)\n(    \{[^\n]*\n)*', '', s)
     i = s.index('};', s.index('const BlockDef BLOCKS[B_COUNT]'))
     s = s[:i] + '\n'.join(rows) + '\n' + s[i:]

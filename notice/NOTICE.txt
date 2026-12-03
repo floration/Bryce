@@ -379,3 +379,11 @@ Playtest: find a chicken, a bat cave and a spider and see if they read on sight.
 v67: rare creatures in crowded biomes now spawn
 - Each spawn used to choose only from a spot's six most common kinds. In busy places like warm seas, the rarer kinds never got a turn. It now draws by weight, so tiger sharks, makos, whale sharks, Portuguese man o' war, gila monsters and giant centipedes turn up (rarely), and the same goes for rare cave creatures.
 Playtest: swim in a warm ocean for a while and look for the bigger sharks and the purple man o' war.
+
+v68: 40 new rocks, soils, gemstones and ores
+- Volcanic arcs are now mostly andesite, with dacite and rhyolite domes. Granite has pegmatite dikes (big pink and white crystals) and diorite toward its margins. Peridotite comes up with the serpentinite in greenstone belts and deep down.
+- Layered rock varies by basin: chalk seas (white chalk full of flint and chert), muddy shelves (mudstone, siltstone, marl), shell banks (coquina) and beds of oil shale. Old cratons show red and black banded iron with jasper. Coal comes as brown lignite, ordinary coal or black anthracite, depending on the basin.
+- Soils: podzol under northern conifers and heath, black earth under the prairies and steppes, deep yellow loess on the loess hills, red terra rossa in Mediterranean country, a white caliche hardpan in the dry scrub, and thin turf over chalk on the downs.
+- Gemstones, each in its real rock: ruby and lapis in marble, emerald in schist, aquamarine, topaz and tourmaline in pegmatite, agate and sapphire in basalt, jade in serpentinite, opal in sandstone near the surface, turquoise in weathered volcanic rock. Gem gravel collects in stream bars below volcanic and old rock.
+- New ores alongside their usual companions: cinnabar round hot springs, stibnite with gold, cobalt with nickel, platinum grains in the chromite rock, barite with fluorite, and bismuth with tungsten and tin.
+Playtest: dig into a basalt or marble cliff and look for gem pockets; check the soil colour under the turf on a prairie and in a taiga.

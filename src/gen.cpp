@@ -2587,6 +2587,26 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, BlockId& top,
                 else if (mq < 0.22f - 0.08f * smoothstepf(0.6f, 0.3f, M)) top = biomeBase(bi) == BI_HEATH ? B_SANDY_GRASS : B_LUSH_GRASS;  // (heath: thin sandy turf)
             }
             if (biomeBase(bi) == BI_MARSH && vnoise(x / 7.0f, z / 7.0f, seed + 33) < 0.45f) top = B_MUD;
+            // the soil under the turf: grey-brown podzol under the northern conifers and heaths, black earth under
+            // the prairies and steppes, loess on the loess hills, red terra rossa over Mediterranean limestone,
+            // and a white caliche hardpan under the dry scrublands
+            BlockId zs = 0;
+            if (bi == BI_CHALK_DOWNS) { sub = B_CHALK; soil = std::min(soil, 2); }  // (thin turf on the chalk)
+            switch (bi) {
+                case BI_TAIGA: case BI_OLD_TAIGA: case BI_LARCH_TAIGA: case BI_SPRUCE_FIR: case BI_ESKER_FOREST: case BI_BOREAL_LAKES: case BI_PINE_BARRENS:
+                case BI_HEATH: case BI_COOL_HEATH: case BI_MOORLAND: case BI_COLD_MOUNTAIN_FOREST: zs = B_PODZOL; break;
+                case BI_TALLGRASS_PRAIRIE: case BI_SHORTGRASS_PRAIRIE: case BI_STEPPE: case BI_COOL_STEPPE: case BI_WARM_STEPPE: case BI_SUNFLOWER_PLAINS:
+                case BI_ASPEN_PARKLAND: case BI_FLOWER_MEADOW: case BI_TUNDRA_STEPPE: zs = B_CHERNOZEM; break;
+                case BI_LOESS_HILLS: case BI_DUST_BOWL: zs = B_LOESS; break;
+                case BI_MEDITERRANEAN: case BI_OLIVE_HILLS: case BI_LAVENDER_FIELDS: case BI_LIMESTONE_PAVEMENT: case BI_CORK_OAK: case BI_WILD_VINES: zs = B_TERRA_ROSSA; break;
+                case BI_SEMI_DESERT: case BI_SAGEBRUSH: case BI_JOSHUA_SCRUB: case BI_CHAPARRAL: case BI_CACTUS_DESERT: case BI_THORNBUSH: zs = B_CALICHE; break;
+                default: break;
+            }
+            if (zs && (sub == B_DIRT || sub == B_LOAM || sub == B_SILT || sub == B_CLAY_SOIL || (zs == B_CALICHE && (sub == B_SAND || sub == B_GRAVEL)) || (zs == B_LOESS && sub != B_CLAY))) {
+                sub = zs;
+                if (zs == B_CALICHE) soil = std::min(soil, 2);
+                if (zs == B_LOESS) soil = std::max(soil, 6);  // (loess lies deep)
+            }
             if (biomeBase(bi) == BI_ROCKY_PEAKS || (biomeBase(bi) == BI_HIGHLAND && vnoise(x / 11.0f, z / 11.0f, seed + 35) < 0.2f)) top = B_GRAVEL;
         }
     }
@@ -2689,12 +2709,12 @@ static BlockId rockIn(const RockColumn& r, int y) {
         float p = r.p + j, v = r.v - j;
         prov = v > 0.7f ? 3 : p < 0.4f ? 0 : p < 0.56f ? 1 : 2;
     }
-    if (r.setting == 1 && prov != 0) {  // volcanic arc: beds of welded tuff, basalt flows and cinder
+    if (r.setting == 1 && prov != 0) {  // volcanic arc: andesite flows (the arc's own lava), welded tuff, dacite and rhyolite domes, basalt, cinder
         float yy = y + r.tilt * 0.3f;
         int L = (int)std::floor(yy / 8.0f);
         uint32_t hh = ghash(L, 17, r.layerSeed);
         int k = hh % 20;
-        return k < 9 ? B_TUFF : k < 15 ? B_BASALT : k < 19 ? B_SCORIA : B_OBSIDIAN;
+        return k < 6 ? B_ANDESITE : k < 11 ? B_TUFF : k < 13 ? B_DACITE : k < 15 ? B_RHYOLITE : k < 17 ? B_BASALT : k < 19 ? B_SCORIA : B_OBSIDIAN;
     }
     if (r.setting == 2 && prov != 0) {  // rift: flood basalts, flow on flow, a sandstone or ash bed between
         int L = (int)std::floor((y + r.tilt * 0.15f) / 14.0f);
@@ -2703,14 +2723,21 @@ static BlockId rockIn(const RockColumn& r, int y) {
     }
     if (r.setting == 3 && prov != 1 && prov != 3) {  // old craton core: banded iron in slate, greenstone belts
         float g2 = vnoise3(r.x / 260.0f, y / 120.0f, r.z / 260.0f, r.layerSeed + 21);
-        if (g2 > 0.6f) return ghash((int)std::floor((y + r.tilt) / 9.0f), 23, r.layerSeed) % 3 ? B_SCHIST : B_SERPENTINITE;
-        if (g2 < 0.4f) {
+        if (g2 > 0.6f) { int k = ghash((int)std::floor((y + r.tilt) / 9.0f), 23, r.layerSeed) % 6; return k < 3 ? B_SCHIST : k < 5 ? B_SERPENTINITE : B_PERIDOTITE; }  // (greenstone: schist, serpentinite, slivers of mantle peridotite)
+        if (g2 < 0.4f) {  // banded iron formation: red jasper-hematite and black magnetite in thin bands
             int L = (int)std::floor((y + r.x * r.dipx * 0.3f + r.z * r.dipz * 0.3f) / 2.0f);
-            return ghash(L, 29, r.layerSeed) % 100 < 38 ? B_MAGNETITE : B_SLATE;
+            int k = ghash(L, 29, r.layerSeed) % 100;
+            return k < 30 ? B_MAGNETITE : k < 72 ? B_BANDED_IRON : k < 80 ? B_JASPER : B_SLATE;
         }
     }
     switch (prov) {
-    case 0: return B_GRANITE;
+    case 0: {
+        // pegmatite dikes cutting the granite (thin sheets, coarse crystals), and diorite toward the margins
+        float dk = vnoise3((r.x * 0.8f + y * 0.3f) / 22.0f, y / 60.0f, (r.z * 0.8f - y * 0.2f) / 22.0f, r.layerSeed + 51);
+        if (std::fabs(dk - 0.5f) < 0.012f) return B_PEGMATITE;
+        if (r.p > 0.36f && vnoise3(r.x / 90.0f, y / 90.0f, r.z / 90.0f, r.layerSeed + 53) > 0.55f) return B_DIORITE;
+        return B_GRANITE;
+    }
     case 1: return B_STONE;
     case 3: return B_BASALT;
     default: {
@@ -2727,12 +2754,19 @@ static BlockId rockIn(const RockColumn& r, int y) {
         float frac = yy / 10.0f - L;
         float cut = 0.3f + 0.4f * ((ghash(L, 7, r.layerSeed) & 255) / 255.0f);  // uneven layer thicknesses
         int layer = L * 2 + (frac > cut);
-        static const BlockId KINDS[7] = {B_SANDSTONE, B_LIMESTONE, B_SHALE, B_SLATE, B_STONE, B_LIMESTONE, B_SHALE};
+        // (each basin its own sea: chalk seas in some, muddy shelves in others)
+        static const BlockId KINDS[3][7] = {{B_SANDSTONE, B_LIMESTONE, B_SHALE, B_SLATE, B_STONE, B_LIMESTONE, B_SHALE},
+                                            {B_SANDSTONE, B_MUDSTONE, B_SILTSTONE, B_SHALE, B_MARL, B_LIMESTONE, B_MUDSTONE},
+                                            {B_CHALK, B_CHALK, B_MARL, B_CHALK, B_LIMESTONE, B_SHALE, B_CHALK}};
+        float basin = vnoise(r.x / 3000.0f, r.z / 3000.0f, r.layerSeed + 57);
+        int bk = basin < 0.42f ? 0 : basin < 0.66f ? 1 : 2;
         uint32_t lh = ghash(layer, 3, r.layerSeed);
         if (lh % 19 == 4) return B_CONGLOMERATE;  // (now and then a pebble bed: an old river channel)
-        if (lh % 23 == 0 && frac > cut && frac < cut + 0.15f) return B_COAL_ORE;  // (a thin coal seam on top of some beds)
+        if (lh % 23 == 0 && frac > cut && frac < cut + 0.15f) return y > -40 ? B_LIGNITE : y < -260 || r.setting == 3 ? B_ANTHRACITE : B_COAL_ORE;  // (a thin coal seam on top of some beds: brown coal near the top, anthracite deep)
+        if (lh % 29 == 7) return B_OIL_SHALE;  // (a bed of oil shale)
+        if (lh % 31 == 11 && bk != 2) return B_COQUINA;  // (a shell bank)
         if (lh % 13 == 1 && rnd3(r.x, y, r.z, r.layerSeed + 41) < 0.06f) return B_FOSSIL;  // (fossil beds: shells and bones through some layers)
-        BlockId k = KINDS[lh % 7];
+        BlockId k = KINDS[bk][lh % 7];
         if (k == B_SANDSTONE) {
             // red beds, and cross-bedding: thin laminae slanting across each bed (old dunes and river bars)
             BlockId other = r.red ? B_SANDSTONE : B_RED_SANDSTONE;
@@ -2740,8 +2774,10 @@ static BlockId rockIn(const RockColumn& r, int y) {
             float a = ((lh >> 8) & 255) / 255.0f * 6.2832f;
             float lam = (r.x * std::cos(a) + r.z * std::sin(a)) * 0.5f + yy * 1.3f;
             if (lam - 4 * std::floor(lam / 4) < (r.red ? 1.0f : 0.6f)) k = other;
-        } else if (k == B_LIMESTONE) {
-            if (rnd3(r.x, y, r.z, r.layerSeed + 43) < 0.006f) return B_FLINT_BAND;  // (flint nodules)
+        } else if (k == B_LIMESTONE || k == B_CHALK) {
+            float c = rnd3(r.x, y, r.z, r.layerSeed + 43);
+            if (c < (k == B_CHALK ? 0.02f : 0.006f)) return B_FLINT_BAND;  // (flint nodules: thick in the chalk)
+            if (c < 0.009f) return B_CHERT;                                // (chert lenses)
         } else if (k == B_SLATE || k == B_SHALE) {
             float c = rnd3(r.x, y, r.z, r.layerSeed + 44);
             if (c < 0.003f) return B_SEPTARIAN;      // (septarian concretions)
@@ -2770,14 +2806,14 @@ static const BlockId BAND_ROCKS[][3] = {  // (the middle one is the most common)
     {B_QUARTZITE, B_SCHIST, B_GNEISS},            // 3 (quartzite: the sandstone baked hard)
     {B_SLATE, B_STONE, B_GRANITE},                // 4
     {B_MARBLE, B_SCHIST, B_GNEISS},               // 5
-    {B_GRANITE, B_STONE, B_GABBRO},               // 6
+    {B_GRANITE, B_DIORITE, B_GABBRO},             // 6
     {B_SCHIST, B_GNEISS, B_MARBLE},               // 7
     {B_GRANITE, B_GABBRO, B_BASALT},              // 8
     {B_SCHIST, B_GNEISS, B_SERPENTINITE},         // 9
     {B_GRANITE, B_GABBRO, B_BASALT},              // 10
     {B_GNEISS, B_SERPENTINITE, B_SCHIST},         // 11
     {B_BASALT, B_GABBRO, B_GRANITE},              // 12
-    {B_SERPENTINITE, B_GNEISS, B_SERPENTINITE},   // 13
+    {B_SERPENTINITE, B_PERIDOTITE, B_SERPENTINITE},  // 13 (the mantle's peridotite, half turned to serpentinite)
     {B_GABBRO, B_BASALT, B_GABBRO},               // 14 (and on down, alternating with 13)
 };
 static int bandList(int j) { return j <= 14 ? j : 13 + ((j - 13) & 1); }
@@ -3241,6 +3277,37 @@ static BlockId lumpAt(const Gen& g, int x, int y, int z, int depth, int bj, Bloc
     }
     return host;
 }
+// Gem pockets: small clusters of crystals, each gem in the rock it forms in (ruby and lapis in marble, emerald in
+// schist, aquamarine, topaz and tourmaline in pegmatite, agate and sapphire in basalt, jade in serpentinite and
+// peridotite, opal in sandstone near the surface, turquoise in the weathered top of the porphyry volcanics).
+// One pocket at most in each 10-block cell, a few blocks across, speckled through its host.
+static BlockId gemAt(const Gen& g, int x, int y, int z, int depth, BlockId host) {
+    float P;
+    BlockId a, b = 0;
+    switch (host) {
+    case B_MARBLE: P = 0.05f; a = B_RUBY; b = B_LAPIS; break;
+    case B_SCHIST: P = 0.03f; a = B_EMERALD; break;
+    case B_PEGMATITE: P = 0.3f; a = B_AQUAMARINE; b = B_TOPAZ; break;
+    case B_GRANITE: P = 0.004f; a = B_TOPAZ; b = B_TOURMALINE; break;
+    case B_BASALT: P = 0.035f; a = B_AGATE; b = B_SAPPHIRE; break;
+    case B_SERPENTINITE: case B_PERIDOTITE: P = 0.04f; a = B_JADE; break;
+    case B_SANDSTONE: case B_RED_SANDSTONE: if (depth > 90) return host; P = 0.02f; a = B_OPAL; break;
+    case B_ANDESITE: case B_DACITE: case B_RHYOLITE: if (depth > 150) return host; P = 0.06f; a = B_TURQUOISE; b = B_AGATE; break;
+    default: return host;
+    }
+    const int C = 10;
+    int cx = fdiv(x, C), cy = fdiv(y, C), cz = fdiv(z, C);
+    uint32_t h = ghash3(cx, cy, cz, g.seed + 3971);
+    if ((h & 1023) / 1024.0f >= P) return host;
+    float ox = cx * C + 3 + (int)((h >> 10) & 3), oy = cy * C + 3 + (int)((h >> 12) & 3), oz = cz * C + 3 + (int)((h >> 14) & 3);  // (int: unsigned would wrap below zero)
+    float r = 1.3f + ((h >> 16) & 7) * 0.15f;
+    float dx = x + 0.5f - ox, dy = y + 0.5f - oy, dz = z + 0.5f - oz;
+    if (dx * dx + dy * dy + dz * dz > r * r) return host;
+    if (rnd3(x, y, z, g.seed + 3973) > 0.6f) return host;
+    BlockId gem = b && ((h >> 20) & 3) == 0 ? b : a;
+    if (host == B_PEGMATITE && ((h >> 22) & 3) == 1) gem = B_TOURMALINE;
+    return gem;
+}
 // (could any lump reach this section? conservative)
 static bool lumpsIn(const Gen& g, int x0, int y0, int z0) {
     int y1 = y0 + SH - 1;
@@ -3537,7 +3604,10 @@ static BlockId oreAt0(const Gen& g, const RockColumn& rc, const OreCol& oc, int 
     int L = (int)std::floor(yy / 10.0f);
     float in = yy - L * 10.0f;  // 0..10 up through this bedding unit
     if (oc.coal && depth >= 6 && depth <= 175 && (ghash(L, 23, g.seed + 1875) & 3) == 0) {
-        if (in < oc.coalTh) return B_COAL_ORE;
+        if (in < oc.coalTh) {  // the coal's rank by basin: young brown lignite, ordinary bituminous coal, old anthracite
+            float rank = vnoise(x / 5000.0f, z / 5000.0f, g.seed + 1879);
+            return rank > 0.72f ? B_ANTHRACITE : rank < 0.25f ? B_LIGNITE : B_COAL_ORE;
+        }
     }
     if (oc.coal && depth >= 3 && depth <= 175 && (ghash(L + 1, 23, g.seed + 1875) & 3) == 0 && in > 10 - 1.5f - oc.coalTh * 0.25f)
         return B_FIRECLAY;  // (seat earth under the seam above)
@@ -3788,24 +3858,26 @@ static BlockId depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     float n = rnd3(x, y, z, g.seed + 2151 + b.kind);
     float rel = (y + 0.5f - b.y) / std::max(1.0f, b.T * 0.5f);  // -1 bottom .. 1 top (lenses)
     switch (b.kind) {
-    case DK_GOLD_LODE: return vnoise3(x / 5.0f, y / 5.0f, z / 5.0f, g.seed + 2161) > 0.7f ? B_GOLD_ORE : B_QUARTZ;  // (rich shoots in the quartz)
+    case DK_GOLD_LODE: return vnoise3(x / 5.0f, y / 5.0f, z / 5.0f, g.seed + 2161) > 0.7f ? B_GOLD_ORE : n > 0.9f ? B_STIBNITE : B_QUARTZ;  // (rich shoots in the quartz; stibnite with it)
     case DK_SILVER: return t < 0.6f ? B_SILVER_ORE : (n < 0.5f ? B_GALENA : B_QUARTZ);
     case DK_ULTRAMAFIC: {
         if (std::fabs(vnoise3(x / 30.0f, y / 6.0f, z / 30.0f, g.seed + 2163) - 0.5f) < 0.03f) return B_CHROMITE;  // chromite bands
         if (std::fabs(vnoise3(x / 18.0f, y / 18.0f, z / 18.0f, g.seed + 2165) - 0.5f) < 0.012f) return B_MAGNESITE;  // magnesite veins
         if (rel < -0.55f && vnoise3(x / 12.0f, y / 6.0f, z / 12.0f, g.seed + 2167) > 0.6f) return B_PENTLANDITE;  // nickel along the base
+        if (n > 0.996f) return B_PLATINUM;  // (platinum grains in the chromite-bearing rock)
+        if (n < 0.25f) return B_PERIDOTITE;  // (fresh peridotite not yet turned to serpentinite)
         return B_SERPENTINITE;
     }
-    case DK_NICKEL: case DK_DEEP_NICKEL: return n < 0.55f + 0.3f * (1 - t) ? B_PENTLANDITE : B_SERPENTINITE;
+    case DK_NICKEL: case DK_DEEP_NICKEL: return n > 0.95f ? B_COBALTITE : n < 0.55f + 0.3f * (1 - t) ? B_PENTLANDITE : B_SERPENTINITE;  // (cobalt with the nickel)
     case DK_LATERITE: return t < 0.15f ? B_GOSSAN : B_LATERITE;  // (an iron crust on top)
     case DK_SCHEELITE: return n < 0.65f ? B_SCHEELITE : 0;
-    case DK_WOLFRAMITE: return t < 0.5f ? B_WOLFRAMITE : B_QUARTZ;
+    case DK_WOLFRAMITE: return t < 0.5f ? B_WOLFRAMITE : n > 0.93f ? B_BISMUTH : B_QUARTZ;  // (bismuth in the tungsten veins)
     case DK_BAUXITE: case DK_BAUXITE_KARST: return B_BAUXITE;
     case DK_MAGNESITE: return B_MAGNESITE;
     case DK_MANGANESE: return ((int)std::floor(y + 0.5f * x * 0.0f) & 3) != 0 ? B_MANGANESE : 0;  // (bands)
     case DK_PEGMATITE: {
         bool li = (b.var & 3) == 0, clear = (b.var & 12) == 0;
-        if (t < 0.22f) return clear ? B_CLEAR_QUARTZ : B_QUARTZ;
+        if (t < 0.22f) return n > 0.9f ? ((b.var & 16) ? B_TOPAZ : (b.var & 32) ? B_TOURMALINE : B_AQUAMARINE) : clear ? B_CLEAR_QUARTZ : B_QUARTZ;  // (gem pockets in the quartz core)
         if (t < 0.5f) return li ? B_SPODUMENE : B_FELDSPAR;
         return n < 0.3f ? B_MICA : B_FELDSPAR;
     }
@@ -3822,18 +3894,18 @@ static BlockId depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     case DK_EVAPORITE: return rel < -0.45f && (b.var & 1) ? B_POTASH : rel > 0.5f ? B_GYPSUM : B_HALITE;  // (salt, potash under it in some, gypsum on top)
     case DK_PLAYA: return ((b.var & 1) != 0) == (rel > 0) ? B_BORAX : B_TRONA;  // (a layer of each, borax on top in half of them)
     case DK_PHOSPHORITE: return n < 0.75f ? B_PHOSPHORITE : 0;
-    case DK_FLUORITE: return t < 0.7f ? B_FLUORITE : B_QUARTZ;
+    case DK_FLUORITE: return t < 0.7f ? B_FLUORITE : n < 0.5f ? B_BARITE : B_QUARTZ;  // (barite in the gangue)
     case DK_SULFUR: return B_SULFUR;
     case DK_KIMBERLITE: return B_KIMBERLITE;
     case DK_OIL: return rel > 0.55f && (b.var & 1) ? B_GAS_ROCK : rel > -0.2f && n < 0.3f ? B_CRUDE_OIL : B_OIL_SAND;  // (a gas cap on some; pools of crude in the richest sand)
     case DK_GAS: return B_GAS_ROCK;
     case DK_BRINE: return n < 0.3f ? B_BRINE : B_BRINE_ROCK;  // (pockets of the brine itself)
-    case DK_HOTROCK: return B_HOT_ROCK;
+    case DK_HOTROCK: return t < 0.12f && n < 0.3f ? B_CINNABAR : B_HOT_ROCK;  // (mercury ore where the hot water rose)
     case DK_DOLOSTONE: return B_DOLOSTONE;
     case DK_REE_CLAY: return B_REE_CLAY;
     case DK_DEEP_IRON: return vnoise3(x / 20.0f, y / 8.0f, z / 20.0f, g.seed + 2169) > 0.62f ? B_MAGNETITE : B_IRON_ORE;
     case DK_DEEP_CU: return n < 0.35f + 0.4f * (1 - t) ? B_COPPER_ORE : (n > 0.97f ? B_MOLYBDENITE : 0);
-    case DK_DEEP_TIN: return t < 0.45f ? ((b.var & 1) ? B_WOLFRAMITE : B_TIN_ORE) : B_QUARTZ;
+    case DK_DEEP_TIN: return t < 0.45f ? ((b.var & 1) ? B_WOLFRAMITE : B_TIN_ORE) : n > 0.95f ? B_BISMUTH : B_QUARTZ;
     case DK_FIRECLAY: return B_FIRECLAY;
     case DK_GAS_COAL: case DK_GAS_DEEP: return B_METHANE;
     case DK_GAS_CO2: return B_CO2;
@@ -4616,7 +4688,8 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
     {   // the land's ground mix by biome (not on special ground: pools, springs, cliffs, quicksand, salt crust)
         BlockId t0 = k.top;
         bool soft0 = t0 == B_GRASS || t0 == B_LUSH_GRASS || t0 == B_DRY_GRASS || t0 == B_SANDY_GRASS || t0 == B_DIRT || t0 == B_MOSS || t0 == B_PEAT ||
-                     t0 == B_MUD || t0 == B_CLAY || t0 == B_SILT || t0 == B_LICHEN || t0 == B_LOAM || t0 == B_REGOLITH;
+                     t0 == B_MUD || t0 == B_CLAY || t0 == B_SILT || t0 == B_LICHEN || t0 == B_LOAM || t0 == B_REGOLITH ||
+                     t0 == B_PODZOL || t0 == B_CHERNOZEM || t0 == B_LOESS || t0 == B_TERRA_ROSSA;
         bool grit0 = t0 == B_SAND || t0 == B_GRAVEL;
         bool cold0 = t0 == B_SNOW || t0 == B_PACKED_ICE;
         int bb = biomeBase(bi);
@@ -4653,7 +4726,7 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
                 case BI_SKELETON_COAST: nb = mix(8, {{B_SAND, 0.6f}, {B_GRAVEL, 0.3f}, {B_BLACK_SAND, 0.1f}}); break;
                 case BI_HAMADA: nb = mix(6, {{R_, 0.5f}, {B_GRAVEL, 0.3f}, {B_COBBLE, 0.2f}}); break;
                 case BI_REG: nb = mix(9, {{B_GRAVEL, 0.7f}, {B_SAND, 0.3f}}); break;
-                case BI_SEMI_DESERT: nb = mix(7, {{B_GRAVEL, 0.4f}, {B_SAND, 0.3f}, {B_DRY_GRASS, 0.3f}}); break;
+                case BI_SEMI_DESERT: nb = mix(7, {{B_GRAVEL, 0.35f}, {B_SAND, 0.25f}, {B_DRY_GRASS, 0.25f}, {B_CALICHE, 0.15f}}); break;
                 case BI_JOSHUA_SCRUB: nb = mix(7, {{B_SAND, 0.5f}, {B_GRAVEL, 0.3f}, {B_REGOLITH, 0.2f}}); break;
                 case BI_SALT_FLAT: nb = mix(12, {{B_SALT, 0.8f}, {B_CLAY, 0.2f}}); break;
                 case BI_PLAYA: nb = mix(12, {{B_CLAY, 0.7f}, {B_SILT, 0.3f}}); break;
@@ -4676,10 +4749,12 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
                 case BI_DRUMLIN_FIELD: nb = mix(9, {{B_GRASS, 0.7f}, {B_GRAVEL, 0.15f}, {B_DIRT, 0.15f}}); break;
                 case BI_FOOTHILLS: nb = mix(10, {{B_GRASS, 0.6f}, {B_DRY_GRASS, 0.2f}, {B_GRAVEL, 0.2f}}); break;
                 case BI_MEADOW: nb = mix(10, {{B_GRASS, 0.6f}, {B_LUSH_GRASS, 0.4f}}); break;
-                case BI_SAGEBRUSH: nb = mix(8, {{B_DRY_GRASS, 0.5f}, {B_SILT, 0.3f}, {B_GRAVEL, 0.2f}}); break;
-                case BI_LAVENDER_FIELDS: nb = mix(10, {{B_DRY_GRASS, 0.6f}, {B_LIMESTONE, 0.2f}, {B_LOAM, 0.2f}}); break;
+                case BI_SAGEBRUSH: nb = mix(8, {{B_DRY_GRASS, 0.45f}, {B_SILT, 0.25f}, {B_GRAVEL, 0.15f}, {B_CALICHE, 0.15f}}); break;
+                case BI_LOESS_HILLS: nb = mix(9, {{B_DRY_GRASS, 0.45f}, {B_GRASS, 0.25f}, {B_LOESS, 0.3f}}); break;
+                case BI_MEDITERRANEAN: nb = mix(8, {{B_DRY_GRASS, 0.5f}, {B_TERRA_ROSSA, 0.3f}, {B_LIMESTONE, 0.2f}}); break;
+                case BI_LAVENDER_FIELDS: nb = mix(10, {{B_DRY_GRASS, 0.6f}, {B_LIMESTONE, 0.15f}, {B_TERRA_ROSSA, 0.25f}}); break;
                 case BI_CORK_OAK: nb = mix(9, {{B_DRY_GRASS, 0.5f}, {B_SAND, 0.3f}, {B_CLAY_SOIL, 0.2f}}); break;
-                case BI_OLIVE_HILLS: nb = mix(8, {{B_DRY_GRASS, 0.6f}, {B_LIMESTONE, 0.2f}, {B_REGOLITH, 0.2f}}); break;
+                case BI_OLIVE_HILLS: nb = mix(8, {{B_DRY_GRASS, 0.5f}, {B_LIMESTONE, 0.2f}, {B_TERRA_ROSSA, 0.3f}}); break;
                 case BI_JUNIPER_WOODLAND: nb = mix(8, {{B_DRY_GRASS, 0.5f}, {B_REGOLITH, 0.3f}, {B_GRAVEL, 0.2f}}); break;
                 case BI_WILD_VINES: nb = mix(8, {{B_GRASS, 0.5f}, {B_CLAY_SOIL, 0.3f}, {B_REGOLITH, 0.2f}}); break;
                 case BI_TROPICAL_DRY_FOREST: nb = mix(9, {{B_DRY_GRASS, 0.6f}, {B_CLAY_SOIL, 0.2f}, {B_LATERITE, 0.2f}}); break;
@@ -4689,8 +4764,8 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
                 // woods
                 case BI_FOREST: nb = mix(10, {{B_GRASS, 0.7f}, {B_LUSH_GRASS, 0.2f}, {B_DIRT, 0.1f}}); break;
                 case BI_MIXED_FOREST: nb = mix(9, {{B_GRASS, 0.6f}, {B_DIRT, 0.2f}, {B_MOSS, 0.2f}}); break;
-                case BI_TAIGA: nb = mix(8, {{B_GRASS, 0.5f}, {B_MOSS, 0.3f}, {B_PEAT, 0.2f}}); break;
-                case BI_OLD_TAIGA: nb = mix(8, {{B_MOSS, 0.5f}, {B_PEAT, 0.3f}, {B_DIRT, 0.2f}}); break;
+                case BI_TAIGA: nb = mix(8, {{B_GRASS, 0.4f}, {B_MOSS, 0.25f}, {B_PEAT, 0.1f}, {B_PODZOL, 0.25f}}); break;
+                case BI_OLD_TAIGA: nb = mix(8, {{B_MOSS, 0.45f}, {B_PEAT, 0.25f}, {B_PODZOL, 0.3f}}); break;
                 case BI_OLD_FOREST: nb = mix(8, {{B_MOSS, 0.5f}, {B_DIRT, 0.3f}, {B_LUSH_GRASS, 0.2f}}); break;
                 case BI_LAUREL_FOREST: nb = mix(8, {{B_MOSS, 0.7f}, {B_LUSH_GRASS, 0.3f}}); break;
                 case BI_GIANT_TREE_GROVE: nb = mix(9, {{B_MOSS, 0.5f}, {B_DIRT, 0.3f}, {B_PEAT, 0.2f}}); break;
@@ -4717,14 +4792,15 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
             }
             if (nb && nb != t0) {
                 k.top = nb;
-                bool plantable = nb == B_GRASS || nb == B_LUSH_GRASS || nb == B_DRY_GRASS || nb == B_SANDY_GRASS || nb == B_MOSS || nb == B_PEAT || nb == B_DIRT || nb == B_MUD || nb == B_LOAM || nb == B_CLAY_SOIL || nb == B_SILT;
+                bool plantable = nb == B_GRASS || nb == B_LUSH_GRASS || nb == B_DRY_GRASS || nb == B_SANDY_GRASS || nb == B_MOSS || nb == B_PEAT || nb == B_DIRT || nb == B_MUD || nb == B_LOAM || nb == B_CLAY_SOIL || nb == B_SILT || nb == B_PODZOL || nb == B_LOESS || nb == B_TERRA_ROSSA || nb == B_CHERNOZEM;
                 if (!plantable && k.cover != B_LOOSE_STONES) k.cover = B_AIR;
             }
         }
     }
     const BlockId t = k.top;
     const bool turf = t == B_GRASS || t == B_LUSH_GRASS || t == B_DRY_GRASS || t == B_SANDY_GRASS;
-    const bool soft = turf || t == B_PEAT || t == B_MOSS || t == B_LICHEN || t == B_DIRT || t == B_LOAM || t == B_MUD || t == B_SILT || t == B_CLAY_SOIL || t == B_MYCELIUM;
+    const bool soft = turf || t == B_PEAT || t == B_MOSS || t == B_LICHEN || t == B_DIRT || t == B_LOAM || t == B_MUD || t == B_SILT || t == B_CLAY_SOIL || t == B_MYCELIUM ||
+                      t == B_PODZOL || t == B_CHERNOZEM || t == B_LOESS || t == B_TERRA_ROSSA;
     const bool grit = t == B_SAND || t == B_GRAVEL || t == B_GYPSUM || t == B_BLACK_SAND || t == B_CLAY || t == B_SILT || t == B_REGOLITH || t == B_SCREE || isRock(t);
     const bool ice = t == B_SNOW || t == B_PACKED_ICE || t == B_BLUE_ICE || t == B_ICE;
     auto C = [&](float p, BlockId b) { if (r < p) { k.cover = b; return true; } return false; };
@@ -5809,6 +5885,11 @@ void Gen::column(Chunk& c) const {
                     float st = vnoise(wx / 5.0f, wz / 11.0f, seed + 1961) * 0.6f + vnoise(wx / 60.0f, wz / 60.0f, seed + 1963) * 0.4f;
                     bool dia = od.kimb > od.gold;
                     if (st > (dia ? 0.8f : 0.74f) - 0.1f * std::max(od.gold, od.kimb)) { k.top = dia ? B_DIAMOND_GRAVEL : B_GOLD_GRAVEL; k.sub = B_GRAVEL; k.cover = B_AIR; }
+                }
+                // gem gravels: sapphire, ruby and garnet washed out of the old and volcanic rock into the stream bars
+                else if (d < hw + 3 && hw >= 0.6f && (under || k.top == B_GRAVEL || k.top == B_SAND) && (od.mafic > 0.25f || od.volc > 0.25f)) {
+                    float st = vnoise(wx / 6.0f, wz / 12.0f, seed + 1965) * 0.6f + vnoise(wx / 70.0f, wz / 70.0f, seed + 1967) * 0.4f;
+                    if (st > 0.78f - 0.1f * std::max(od.mafic, od.volc)) { k.top = B_GEM_GRAVEL; k.sub = B_GRAVEL; k.cover = B_AIR; }
                 }
                 // heavy-mineral sands: dark streaks along beaches of the heavy-mineral coasts
                 if (od.coast > 0.2f && k.top == B_SAND && h <= SEA + 4 && h >= SEA - 6) {
@@ -7981,6 +8062,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         if (nplu) b = plutonAt(*this, plu, nplu, wx, y, wz, b);
                         if (nkp) b = kimbAt(*this, kp, nkp, wx, y, wz, depth, b);
                         if (cfl.n && depth > 8) if (BlockId ob = ophioliteAt(cfl, y, wx, wz, seed + 3581)) b = ob;
+                        if (depth > 3) b = gemAt(*this, wx, y, wz, depth, b);
                         for (int i = 0; i < nsdm; i++) {  // a salt dome: rock salt, its cap rock, oil on its flanks
                             const SaltDome& d = sdm[i];
                             if (y > d.top + 12 || y < sdBot[i]) continue;  // (rooted in the mother salt bed 1400 down)

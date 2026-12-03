@@ -1450,6 +1450,12 @@ inline const DetailRow DETAIL_ROWS[] = {
     R(BI_VOLCANIC_HIGHLAND, DK_CRATER, DW_DRY, 0.002f, B_SCORIA, 0, 6, 3),            // grassed-over craters
     R(BI_GEYSER_BASIN, DK_POOL, DW_DRY, 0.10f, B_HOT_WATER, B_TRAVERTINE, 3, 2),      // scalding pools
     R(BI_GEYSER_BASIN, DK_STONE, DW_DRY, 0.04f, B_GEYSER, 0, 1, 0),                   // spouters
+    R(BI_GEYSER_BASIN, DK_PATCH, DW_DRY, 0.03f, B_CINNABAR, 0, 2, 0),                 // red mercury ore round the vents
+    R(BI_FUMAROLE_FIELD, DK_PATCH, DW_DRY, 0.04f, B_CINNABAR, 0, 2, 0),
+    R(BI_RED_DESERT, DK_STONE, DW_DRY, 0.008f, B_OPAL, 0, 1, 0),                      // opal float on the gibber plain
+    R(BI_DESERT_CANYONS, DK_STONE, DW_DRY, 0.006f, B_TURQUOISE, 0, 1, 0),             // turquoise nuggets
+    R(BI_CHALK_DOWNS, DK_PATCH, DW_DRY, 0.12f, B_CHALK, 0, 4, 0),                     // chalk showing through the turf
+    R(BI_VOLCANIC_HIGHLAND, DK_STONE, DW_DRY, 0.03f, B_ANDESITE, 0, 2, 0),            // andesite blocks
     R(BI_GEYSER_BASIN, DK_PATCH, DW_DRY, 0.40f, B_TRAVERTINE, 0, 5, 0),               // sinter terraces
     R(BI_GEYSER_BASIN, DK_MOUND, DW_DRY, 0.02f, B_TRAVERTINE, 0, 3, 2),               // geyser cones
     R(BI_GEYSER_BASIN, DK_LOG, DW_DRY, 0.02f, B_PETRIFIED_WOOD, 0, 4, 0),             // sinter-encrusted logs

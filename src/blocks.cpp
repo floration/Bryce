@@ -440,6 +440,46 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Meteoric iron", SH_CUBE, TX_METEORITE, TX_METEORITE, TX_METEORITE, 2.0f, TOOL_NONE, TOOL_NONE, blockItem(B_METEORITE), 1, true},
     {"Glow jar", SH_CROSS, TX_GLOW_JAR, TX_GLOW_JAR, TX_GLOW_JAR, 0.3f, TOOL_NONE, TOOL_NONE, blockItem(B_GLOW_JAR), 1, true},
     {"Beeswax candle", SH_CROSS, TX_CANDLE, TX_CANDLE, TX_CANDLE, 0.3f, TOOL_NONE, TOOL_NONE, blockItem(B_CANDLE), 1, true},
+    {"Andesite", SH_CUBE, TX_ANDESITE, TX_ANDESITE, TX_ANDESITE, 12.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_ANDESITE), 1, false},
+    {"Dacite", SH_CUBE, TX_DACITE, TX_DACITE, TX_DACITE, 12.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_DACITE), 1, false},
+    {"Rhyolite", SH_CUBE, TX_RHYOLITE, TX_RHYOLITE, TX_RHYOLITE, 12.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_RHYOLITE), 1, false},
+    {"Diorite", SH_CUBE, TX_DIORITE, TX_DIORITE, TX_DIORITE, 13.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_DIORITE), 1, false},
+    {"Peridotite", SH_CUBE, TX_PERIDOTITE, TX_PERIDOTITE, TX_PERIDOTITE, 14.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_PERIDOTITE), 1, false},
+    {"Pegmatite", SH_CUBE, TX_PEGMATITE, TX_PEGMATITE, TX_PEGMATITE, 13.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_PEGMATITE), 1, false},
+    {"Chalk", SH_CUBE, TX_CHALK, TX_CHALK, TX_CHALK, 2.5f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_CHALK), 1, false},
+    {"Chert", SH_CUBE, TX_CHERT, TX_CHERT, TX_CHERT, 14.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_CHERT), 1, false},
+    {"Mudstone", SH_CUBE, TX_MUDSTONE, TX_MUDSTONE, TX_MUDSTONE, 4.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_MUDSTONE), 1, false},
+    {"Siltstone", SH_CUBE, TX_SILTSTONE, TX_SILTSTONE, TX_SILTSTONE, 5.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_SILTSTONE), 1, false},
+    {"Marl", SH_CUBE, TX_MARL, TX_MARL, TX_MARL, 3.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_MARL), 1, false},
+    {"Coquina", SH_CUBE, TX_COQUINA, TX_COQUINA, TX_COQUINA, 4.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_COQUINA), 1, false},
+    {"Banded iron", SH_CUBE, TX_BANDED_IRON, TX_BANDED_IRON, TX_BANDED_IRON, 13.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_BANDED_IRON), 1, false},
+    {"Lignite (brown coal)", SH_CUBE, TX_LIGNITE, TX_LIGNITE, TX_LIGNITE, 4.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_LIGNITE), 1, true},
+    {"Anthracite", SH_CUBE, TX_ANTHRACITE, TX_ANTHRACITE, TX_ANTHRACITE, 10.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_ANTHRACITE), 1, false},
+    {"Oil shale", SH_CUBE, TX_OIL_SHALE, TX_OIL_SHALE, TX_OIL_SHALE, 5.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_OIL_SHALE), 1, false},
+    {"Loess", SH_CUBE, TX_LOESS, TX_LOESS, TX_LOESS, 0.7f, TOOL_DIGGER, TOOL_NONE, blockItem(B_LOESS), 1, false},
+    {"Black earth", SH_CUBE, TX_CHERNOZEM, TX_CHERNOZEM, TX_CHERNOZEM, 0.8f, TOOL_DIGGER, TOOL_NONE, blockItem(B_CHERNOZEM), 1, false},
+    {"Podzol", SH_CUBE, TX_PODZOL, TX_PODZOL, TX_PODZOL, 0.8f, TOOL_DIGGER, TOOL_NONE, blockItem(B_PODZOL), 1, false},
+    {"Caliche", SH_CUBE, TX_CALICHE, TX_CALICHE, TX_CALICHE, 3.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_CALICHE), 1, false},
+    {"Terra rossa", SH_CUBE, TX_TERRA_ROSSA, TX_TERRA_ROSSA, TX_TERRA_ROSSA, 0.8f, TOOL_DIGGER, TOOL_NONE, blockItem(B_TERRA_ROSSA), 1, false},
+    {"Ruby in marble", SH_CUBE, TX_RUBY, TX_RUBY, TX_RUBY, 16.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_RUBY), 1, false},
+    {"Sapphire in basalt", SH_CUBE, TX_SAPPHIRE, TX_SAPPHIRE, TX_SAPPHIRE, 16.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_SAPPHIRE), 1, false},
+    {"Emerald in schist", SH_CUBE, TX_EMERALD, TX_EMERALD, TX_EMERALD, 16.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_EMERALD), 1, false},
+    {"Aquamarine in pegmatite", SH_CUBE, TX_AQUAMARINE, TX_AQUAMARINE, TX_AQUAMARINE, 15.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_AQUAMARINE), 1, false},
+    {"Topaz in pegmatite", SH_CUBE, TX_TOPAZ, TX_TOPAZ, TX_TOPAZ, 15.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_TOPAZ), 1, false},
+    {"Tourmaline in pegmatite", SH_CUBE, TX_TOURMALINE, TX_TOURMALINE, TX_TOURMALINE, 15.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_TOURMALINE), 1, false},
+    {"Opal in sandstone", SH_CUBE, TX_OPAL, TX_OPAL, TX_OPAL, 8.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_OPAL), 1, false},
+    {"Jade", SH_CUBE, TX_JADE, TX_JADE, TX_JADE, 15.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_JADE), 1, false},
+    {"Lapis lazuli", SH_CUBE, TX_LAPIS, TX_LAPIS, TX_LAPIS, 12.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_LAPIS), 1, false},
+    {"Turquoise", SH_CUBE, TX_TURQUOISE, TX_TURQUOISE, TX_TURQUOISE, 9.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_TURQUOISE), 1, false},
+    {"Agate in basalt", SH_CUBE, TX_AGATE, TX_AGATE, TX_AGATE, 14.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_AGATE), 1, false},
+    {"Jasper", SH_CUBE, TX_JASPER, TX_JASPER, TX_JASPER, 14.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_JASPER), 1, false},
+    {"Gem-bearing gravel", SH_CUBE, TX_GEM_GRAVEL, TX_GEM_GRAVEL, TX_GEM_GRAVEL, 1.2f, TOOL_DIGGER, TOOL_NONE, blockItem(B_GEM_GRAVEL), 1, false},
+    {"Cinnabar (mercury ore)", SH_CUBE, TX_CINNABAR, TX_CINNABAR, TX_CINNABAR, 9.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_CINNABAR), 1, false},
+    {"Stibnite (antimony ore)", SH_CUBE, TX_STIBNITE, TX_STIBNITE, TX_STIBNITE, 9.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_STIBNITE), 1, false},
+    {"Cobaltite (cobalt ore)", SH_CUBE, TX_COBALTITE, TX_COBALTITE, TX_COBALTITE, 12.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_COBALTITE), 1, false},
+    {"Native platinum", SH_CUBE, TX_PLATINUM, TX_PLATINUM, TX_PLATINUM, 14.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_PLATINUM), 1, false},
+    {"Barite", SH_CUBE, TX_BARITE, TX_BARITE, TX_BARITE, 7.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_BARITE), 1, false},
+    {"Bismuth ore", SH_CUBE, TX_BISMUTH, TX_BISMUTH, TX_BISMUTH, 9.0f, TOOL_HAMMER, TOOL_HAMMER, blockItem(B_BISMUTH), 1, false},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
@@ -484,6 +524,7 @@ int stackMax(int id) {
 }
 
 BlockId itemBlock(int id) {
+    if (int b = itemBlockId(id); b >= B_GEO_ROCKS_FIRST && b <= B_GEO_ORES_LAST) return (BlockId)b;  // (the rocks, soils, gems and ores of v68)
     switch (itemBlockId(id)) {
     case IT_DIRT: case IT_SAND: case IT_GRAVEL: case IT_LOG: case IT_BIRCH_LOG: case IT_PINE_LOG:
     case IT_COBBLE: case IT_PLANKS: case IT_STUDY: case IT_POTBENCH: case IT_RACK: case IT_KILN: case IT_PINBOARD:

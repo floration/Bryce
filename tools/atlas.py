@@ -1145,6 +1145,99 @@ def build_blocks():
         return img
     for i, (n, _nm, shape, kind, cols) in enumerate(PL.FEATURE):
         t[n] = {'jar': jar, 'candle': candle, 'bone': bone, 'ivory': ivory, 'ammonite': ammonite, 'amber': amber, 'meteor': meteor, 'strands': strands, 'rosette': rosette, 'pitcher': pitcher, 'comb': comb, 'paper': paper, 'mossyHole': mossyHole, 'speckle': speckle, 'nest': nest, 'woven': woven, 'mossyLog': mossyLog, 'hollowLog': hollowLog, 'hole': hole}[kind](cols, 600 + i)
+    # geodiversity round 3 (plants.GEO)
+    def g_base(c2, rr, blot=1.0):  # a stone ground from the first two colours, softly blotched
+        img = blank(); p = img.load()
+        bl = [[rr.random() for _ in range(5)] for _ in range(5)]
+        for y in range(16):
+            for x in range(16):
+                v = bl[y // 4][x // 4] * blot + rr.random() * 0.8
+                p[x, y] = C(c2[1] if v > 0.9 else c2[0])
+        return img, p
+    def g_rock(cols, seed):
+        rr = random.Random(seed)
+        return pattern(cols[:3], lambda x, y: 1 + (rr.random() - 0.5) * 1.6 + 0.6 * math.sin(x * 0.7 + y * 0.4 + seed))
+    def g_porph(cols, seed):
+        rr = random.Random(seed); img, p = g_base(cols[:3][::2], rr)
+        for _ in range(11):
+            x, y = rr.randrange(16), rr.randrange(16); p[x, y] = C(cols[3])
+            if rr.random() < 0.4: p[(x + 1) % 16, y] = C(cols[3])
+        return img
+    def g_grain(cols, seed):  # coarse interlocking crystals, 2-3 pixels each
+        rr = random.Random(seed); img = blank(); p = img.load()
+        for by in range(0, 16, 2):
+            for bx in range(0, 16, 2):
+                c = rr.choices(cols, weights=[4, 3, 2, 1])[0]
+                w = 2 + (rr.random() < 0.3)
+                for y in range(by, min(16, by + 2)):
+                    for x in range(bx, min(16, bx + w)): p[x, y] = C(c)
+        return img
+    def g_layer(cols, seed):
+        rr = random.Random(seed); rows = []
+        k = 0
+        while len(rows) < 16:
+            n = rr.randrange(1, 4); rows += [cols[k % 4]] * n; k += 1 + (rr.random() < 0.3)
+        img = blank(); p = img.load()
+        for y in range(16):
+            for x in range(16):
+                c = rows[y]
+                if rr.random() < 0.12: c = cols[(cols.index(c) + 1) % 4]
+                p[x, y] = C(c)
+        return img
+    def g_soil(cols, seed):
+        rr = random.Random(seed)
+        return pattern(cols, lambda x, y: rr.random() * 3.2 + (0.6 if rr.random() < 0.08 else 0))
+    def g_gem(cols, seed):  # host rock with two or three bright crystals
+        rr = random.Random(seed); img, p = g_base(cols[:2], rr)
+        for k in range(3):
+            cx, cy = 3 + rr.randrange(10), 3 + rr.randrange(10)
+            hgt = rr.randrange(2, 4)
+            for d in range(-hgt, hgt + 1):
+                wdt = hgt - abs(d) if abs(d) > 0 else hgt
+                for e in range(-max(0, wdt - 1), max(0, wdt - 1) + 1):
+                    x, y = (cx + e) % 16, (cy + d) % 16
+                    p[x, y] = C(cols[3] if (e < 0 or d < 0) and rr.random() < 0.7 else cols[2])
+            p[cx % 16, (cy - hgt) % 16] = C((255, 255, 255))
+        return img
+    def g_vein(cols, seed):  # host with branching veins (and gold flecks for lapis)
+        rr = random.Random(seed); img, p = g_base(cols[:2], rr)
+        for k in range(3):
+            x, y = rr.randrange(16), rr.randrange(16)
+            for step in range(14):
+                p[x % 16, y % 16] = C(cols[2] if step % 3 else cols[3])
+                if rr.random() < 0.5: p[(x + 1) % 16, y % 16] = C(cols[2])
+                x += rr.choice((-1, 0, 1, 1)); y += rr.choice((0, 1, 1))
+        return img
+    def g_ore(cols, seed):
+        rr = random.Random(seed); img, p = g_base(cols[:2], rr)
+        for _ in range(9):
+            x, y = rr.randrange(16), rr.randrange(16)
+            for dx, dy in ((0, 0), (1, 0), (0, 1)):
+                if rr.random() < 0.8: p[(x + dx) % 16, (y + dy) % 16] = C(cols[2] if (dx + dy) else cols[3])
+        return img
+    def g_shells(cols, seed):
+        rr = random.Random(seed); img, p = g_base(cols[:2], rr)
+        for _ in range(10):
+            x, y = rr.randrange(16), rr.randrange(16)
+            for dx in range(3): p[(x + dx) % 16, y] = C(cols[2])
+            p[(x + 1) % 16, (y + 1) % 16] = C(cols[3])
+        return img
+    def g_nodules(cols, seed):
+        rr = random.Random(seed); img, p = g_base(cols[1:3], rr, 1.6)
+        for _ in range(3):
+            cx, cy, r0 = rr.randrange(16), rr.randrange(16), 2 + rr.random() * 2
+            for y in range(16):
+                for x in range(16):
+                    if math.hypot(x - cx, y - cy) < r0: p[x, y] = C(cols[0] if math.hypot(x - cx, y - cy) < r0 - 1 else cols[3])
+        return img
+    def g_gravel(cols, seed):
+        rr = random.Random(seed); img = blank(); p = img.load()
+        for y in range(16):
+            for x in range(16): p[x, y] = C(cols[(x // 3 + y // 3 + rr.randrange(2)) % 2])
+        for _ in range(5): p[rr.randrange(16), rr.randrange(16)] = C(cols[2 + rr.randrange(2)])
+        return img
+    for i, (n, _nm, kind, cols, _h, _tool) in enumerate(PL.GEO):
+        t[n] = {'rock': g_rock, 'porph': g_porph, 'grain': g_grain, 'layer': g_layer, 'soil': g_soil, 'gem': g_gem, 'vein': g_vein, 'ore': g_ore, 'shells': g_shells, 'nodules': g_nodules, 'gravel': g_gravel}[kind]([tuple(c) for c in cols], 700 + i)
     return t
 
 # Order must match enum Tex in src/blocks.h.
