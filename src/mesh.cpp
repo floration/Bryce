@@ -13,7 +13,7 @@
 // meshed section. A chunk is one mesh, built from only the sections that can show anything (the surface band,
 // plus wherever something was dug or built); each section is lit on its own with sunlight seeded from the
 // column's sky top, so a 4096-block-tall world costs no more than the few sections near the ground.
-struct WaterRect { float x0, z0, x1, z1, y; int light; int side; };  // side: -1 top, else 0..3 (+x -x +z -z)
+struct WaterRect { float x0, z0, x1, z1, y; int light; int side; uint8_t liq; };  // side: -1 top, else 0..3 (+x -x +z -z)
 struct ChunkDraw {
     std::vector<WaterRect> water;
     std::vector<int> models;  // packed local x, z, world y (see drawModels)
@@ -289,9 +289,9 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
             for (int x = 0; x < CS; x++) {
                 uint8_t b = T[pidx(x + 1, y, z + 1)];
                 if (isOre(b)) { V = &VO; cubeFaces(x, y, z, 0, oy, 0, b, TX_XRAY_COAL + (b - B_COAL_ORE)); }
-                if (below && oy + y < SEA && (b == B_AIR || b == B_WATER)) {
+                if (below && oy + y < SEA && (b == B_AIR || isWaterLike(b))) {
                     V = &VK;
-                    cubeFaces(x, y, z, 0, oy, 0, b, b == B_WATER ? TX_XRAY_WATER : TX_XRAY_CAVE);
+                    cubeFaces(x, y, z, 0, oy, 0, b, isWaterLike(b) ? TX_XRAY_WATER : TX_XRAY_CAVE);
                 }
             }
     V = &VS;
@@ -324,23 +324,23 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 } else if (sh == SH_LIQUID) {
                     float WX = (float)(ox + x), WZ = (float)(oz + z);  // water rects: world (whole blocks, exact)
                     uint8_t up = T[pidx(x + 1, y + 1, z + 1)];
-                    if (up != B_WATER && !opaqueBlock(up)) {
+                    if (up != b && !opaqueBlock(up)) {
                         int la = pidx(x + 1, y + 1, z + 1);
                         int light = (SKY[la] << 4) | BLK[la];
                         // merge along x with the previous rect when it continues it
                         if (!d.water.empty()) {
                             WaterRect& w = d.water.back();
-                            if (w.side < 0 && w.y == Y + 0.88f && w.z0 == WZ && w.x1 == WX && w.light == light) { w.x1 = WX + 1; continue; }
+                            if (w.side < 0 && w.liq == b && w.y == Y + 0.88f && w.z0 == WZ && w.x1 == WX && w.light == light) { w.x1 = WX + 1; continue; }
                         }
-                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y + 0.88f, light, -1});
+                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y + 0.88f, light, -1, b});
                     }
                     // where the river steps down, the higher water shows its edge
                     static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                     for (int k = 0; k < 4; k++) {
                         int ni = pidx(x + 1 + SD[k][0], y, z + 1 + SD[k][1]);
                         uint8_t nbk = T[ni];
-                        if (nbk == B_WATER || opaqueBlock(nbk) || T[pidx(x + 1 + SD[k][0], y - 1, z + 1 + SD[k][1])] != B_WATER) continue;
-                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y, (SKY[ni] << 4) | BLK[ni], k});
+                        if (isLiquid(nbk) || opaqueBlock(nbk) || !isLiquid(T[pidx(x + 1 + SD[k][0], y - 1, z + 1 + SD[k][1])])) continue;
+                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y, (SKY[ni] << 4) | BLK[ni], k, b});
                     }
                 }
             }
@@ -781,9 +781,11 @@ void drawModels() {
             stationModel(x, y, z, W.get(x, y, z));
         }
         for (auto& w : kv.second.water) {
+            LiquidDef L = liquidDef(w.liq);
+            v3 col{L.r, L.g, L.b};
             if (w.side < 0) {
                 v3 c{(w.x0 - OX + w.x1 - OX) * 0.5f, w.y, (w.z0 - OZ + w.z1 - OZ) * 0.5f};
-                DL.blend[MESH_QUAD].push_back(inst(translate(c) * scale({(w.x1 - w.x0) * 0.5f, 1, (w.z1 - w.z0) * 0.5f}), {0.22f, 0.42f, 0.62f}, 0.8f, w.light, 1));
+                DL.blend[MESH_QUAD].push_back(inst(translate(c) * scale({(w.x1 - w.x0) * 0.5f, 1, (w.z1 - w.z0) * 0.5f}), col, L.alpha, w.light, 1));
                 continue;
             }
             // an upright face on the cell's edge, from its floor to the water surface
@@ -792,7 +794,7 @@ void drawModels() {
             m4 M;
             if (w.side < 2) M = translate(c + v3{w.side == 0 ? 0.5f : -0.5f, 0, 0}) * rotZ(ANG[w.side]) * scale({0.44f, 1, 0.5f});
             else M = translate(c + v3{0, 0, w.side == 2 ? 0.5f : -0.5f}) * rotX(w.side == 2 ? 1.5707963f : -1.5707963f) * scale({0.5f, 1, 0.44f});
-            DL.blend[MESH_QUAD].push_back(inst(M, {0.22f, 0.42f, 0.62f}, 0.8f, w.light, 1));
+            DL.blend[MESH_QUAD].push_back(inst(M, col, L.alpha, w.light, 1));
         }
     }
     // items on the ground: a small spinning block or a flat icon card

@@ -577,6 +577,19 @@ def build_blocks():
     t['RED_SANDSTONE'] = pattern([(150, 70, 44), (170, 86, 54), (186, 100, 64), (200, 116, 76)], lambda x, y: 1.5 + 1.2 * math.sin(y * 1.1 + x * 0.15) + rnd.random() * 0.8)
     t['SEPTARIAN'] = pattern([(110, 100, 86), (140, 128, 110), (210, 170, 90), (230, 200, 120)], lambda x, y: (3 if (abs((x * 3 + y * 5) % 11 - 5) < 1 or abs((x * 5 - y * 3) % 13 - 6) < 1) else 0) + rnd.random() * 1.6)
     t['REACTOR_ORE'] = flecks(rc(load('sand'), [(150, 140, 90), (160, 150, 96), (140, 130, 84)]), [(120, 255, 120), (60, 220, 90), (200, 255, 160)], 308, 22)
+    def liquid(c0, c1, c2, sd):
+        rr = random.Random(sd)
+        return pattern([c0, c1, c2], lambda x, y: 1 + 0.9 * math.sin(x * 0.8 + y * 0.35 + sd) + rr.random() * 0.6)
+    t['SALT_WATER'] = liquid((36, 82, 140), (46, 96, 158), (70, 124, 184), 1)
+    t['BRACKISH_WATER'] = liquid((50, 90, 100), (62, 104, 112), (84, 126, 130), 2)
+    t['MUDDY_WATER'] = liquid((96, 80, 52), (112, 94, 62), (134, 114, 80), 3)
+    t['MUD_POOL'] = liquid((66, 48, 32), (80, 60, 40), (98, 76, 52), 4)
+    t['TAR_POOL'] = liquid((14, 12, 12), (22, 20, 20), (44, 42, 46), 5)
+    t['CRUDE_OIL'] = liquid((24, 18, 12), (36, 28, 18), (70, 56, 80), 6)
+    t['BRINE'] = liquid((84, 112, 108), (100, 128, 122), (190, 200, 196), 7)
+    t['SLUSH'] = liquid((170, 186, 200), (190, 204, 216), (220, 230, 240), 8)
+    t['HOT_WATER'] = liquid((70, 140, 150), (86, 160, 166), (150, 200, 200), 9)
+    t['QUICKSAND'] = flecks(rc(load('sand'), [(150, 130, 88), (164, 144, 98), (178, 158, 110)]), [(120, 100, 70)], 309, 18)
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -980,7 +993,7 @@ ICON_ORDER = ['STICK', 'FLINT', 'FIBER', 'CORDAGE', 'CLAY', 'REED', 'PAPER', 'PO
               'STUDY', 'POTBENCH', 'RACK', 'KILN', 'PINBOARD']
 ICON_BASE = 128  # atlas tile of the first icon (row 8)
 # Block tiles beyond the first 128 (must match the Tex enum values in src/blocks.h)
-EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187, 'FERN': 188, 'FLOWERS_Y': 189, 'FLOWERS_R': 190, 'FLOWERS_B': 191, 'HEATHER': 192, 'BERRY_BUSH': 193, 'SHRUB': 194, 'DEAD_BUSH': 195, 'CACTUS': 196, 'SUCCULENT': 197, 'LILY_PAD': 198, 'SEAGRASS_BED': 199, 'CORAL_RED': 200, 'CORAL_YELLOW': 201, 'ACACIA_SIDE': 202, 'ACACIA_LEAVES': 203, 'JUNGLE_SIDE': 204, 'JUNGLE_LEAVES': 205, 'WILLOW_LEAVES': 206, 'PALM_SIDE': 207, 'PALM_LEAVES': 208, 'PAHOEHOE': 209, 'AA': 210, 'COLUMN_BASALT_TOP': 211, 'COLUMN_BASALT': 212, 'PILLOW_BASALT': 213, 'PUMICE': 214, 'PETRIFIED_WOOD': 215, 'FULGURITE': 216, 'IMPACT_GLASS': 217, 'SELENITE': 218, 'NODULES': 219, 'HORNFELS': 220, 'SAPROLITE': 221, 'RED_SANDSTONE': 222, 'SEPTARIAN': 223, 'REACTOR_ORE': 224}
+EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187, 'FERN': 188, 'FLOWERS_Y': 189, 'FLOWERS_R': 190, 'FLOWERS_B': 191, 'HEATHER': 192, 'BERRY_BUSH': 193, 'SHRUB': 194, 'DEAD_BUSH': 195, 'CACTUS': 196, 'SUCCULENT': 197, 'LILY_PAD': 198, 'SEAGRASS_BED': 199, 'CORAL_RED': 200, 'CORAL_YELLOW': 201, 'ACACIA_SIDE': 202, 'ACACIA_LEAVES': 203, 'JUNGLE_SIDE': 204, 'JUNGLE_LEAVES': 205, 'WILLOW_LEAVES': 206, 'PALM_SIDE': 207, 'PALM_LEAVES': 208, 'PAHOEHOE': 209, 'AA': 210, 'COLUMN_BASALT_TOP': 211, 'COLUMN_BASALT': 212, 'PILLOW_BASALT': 213, 'PUMICE': 214, 'PETRIFIED_WOOD': 215, 'FULGURITE': 216, 'IMPACT_GLASS': 217, 'SELENITE': 218, 'NODULES': 219, 'HORNFELS': 220, 'SAPROLITE': 221, 'RED_SANDSTONE': 222, 'SEPTARIAN': 223, 'REACTOR_ORE': 224, 'SALT_WATER': 225, 'BRACKISH_WATER': 226, 'MUDDY_WATER': 227, 'MUD_POOL': 228, 'TAR_POOL': 229, 'CRUDE_OIL': 230, 'BRINE': 231, 'SLUSH': 232, 'HOT_WATER': 233, 'QUICKSAND': 234}
 
 def main():
     blocks = build_blocks()

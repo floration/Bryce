@@ -81,9 +81,11 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     if (left) want -= r;
     if (dot(want, want) > 0) want = norm(want);
     int fx = (int)std::floor(PL.pos.x), fz = (int)std::floor(PL.pos.z);
-    PL.inWater = W.get(fx, (int)std::floor(PL.pos.y + 0.4f), fz) == B_WATER;
-    PL.headInWater = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)) == B_WATER;
-    float speed = PL.inWater ? 2.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f;
+    uint8_t bodyLiq = W.get(fx, (int)std::floor(PL.pos.y + 0.4f), fz);
+    PL.inWater = isLiquid(bodyLiq);
+    PL.headInWater = isLiquid(W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)));
+    LiquidDef LQ = liquidDef(bodyLiq);  // (each liquid drags its own way: mud, tar and quicksand hold you fast)
+    float speed = PL.inWater ? 2.6f * LQ.drag / 0.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f;
     float accel = PL.onGround ? 14.0f : PL.inWater ? 6.0f : 3.5f;
     v3 hv{PL.vel.x, 0, PL.vel.z};
     v3 dv = want * speed - hv;
@@ -91,10 +93,11 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     PL.vel.x += dv.x * k;
     PL.vel.z += dv.z * k;
     if (PL.inWater) {
-        PL.vel.y -= 8.0f * dt;
-        PL.vel.y *= std::pow(0.2f, dt);
-        if (jump) PL.vel.y = std::min(PL.vel.y + 22.0f * dt, 3.2f);
+        PL.vel.y -= (LQ.swim ? 8.0f : 3.0f) * dt;  // (the thick ones: you sink slowly and can barely climb out)
+        PL.vel.y *= std::pow(LQ.swim ? 0.2f : 0.02f, dt);
+        if (jump) PL.vel.y = std::min(PL.vel.y + (LQ.swim ? 22.0f : 9.0f) * dt, LQ.swim ? 3.2f : 1.2f);
         PL.fallFrom = PL.pos.y;
+        if (LQ.heat > 0) { PL.hp -= LQ.heat * 4.0f * dt; if (PL.hp <= 0) killPlayer(bodyLiq == B_ACID ? "You dissolved." : "You were scalded."); }
     } else {
         PL.vel.y -= 28.0f * dt;
         if (jump && PL.onGround) PL.vel.y = 8.4f;  // clears 1.25 blocks
@@ -166,17 +169,20 @@ static void breakBlock(int x, int y, int z) {
         W.set(x, y + 1, z, B_AIR);
         if (BLOCKS[up].drop >= 0) giveOrDrop(BLOCKS[up].drop, BLOCKS[up].dropN, c + v3{0, 1, 0});
     }
-    // Water flows into the gap from a side or from above, once (no endless sources).
-    if (b != B_WATER) {
+    // A runny liquid flows into the gap from a side or from above, once (no endless sources); mud, tar, slush and
+    // quicksand stay put.
+    if (!isLiquid(b)) {
         static const int D[5][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
-        for (auto& o : D)
-            if (W.get(x + o[0], y + o[1], z + o[2]) == B_WATER) { W.set(x, y, z, B_WATER); break; }
+        for (auto& o : D) {
+            uint8_t n = W.get(x + o[0], y + o[1], z + o[2]);
+            if (isLiquid(n) && liquidDef(n).flow) { W.set(x, y, z, n); break; }
+        }
     }
 }
 
 static bool placeBlock(int x, int y, int z, uint8_t b) {
     uint8_t cur = W.get(x, y, z);
-    if (cur != B_AIR && cur != B_WATER && !isCover(cur)) return false;
+    if (cur != B_AIR && !isLiquid(cur) && !isCover(cur)) return false;
     if (y <= YFLOOR || y >= YMAX) return false;
     // Not inside the player.
     if (!inWorld(x, z)) return false;

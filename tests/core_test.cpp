@@ -87,7 +87,7 @@ static void testWorld() {
     for (int z = -6000; z <= 6000 && !sea; z += 400)
         for (int x = -6000; x <= 6000 && !sea; x += 400) {
             int g = w.gen.surface(x, z);
-            if (g < -4) { sea = w.get(x, 0, z) == B_WATER && w.get(x, 1, z) != B_WATER; printf("sea at %d,%d floor %d\n", x, z, g); }
+            if (g < -4) { sea = isWaterLike(w.get(x, 0, z)) && !isWaterLike(w.get(x, 1, z)); printf("sea at %d,%d floor %d\n", x, z, g); }
         }
     CHECK(sea);
     // sky tops follow edits: dig a shaft and roof it
@@ -98,7 +98,7 @@ static void testWorld() {
     w.set(x, top + 5, z, B_AIR);
     CHECK(w.skyTop(x, z) <= top);
     // the deep world is solid rock (in bands) until the floor
-    auto rocky = [](uint8_t b) { return solidBlock(b) || b == B_WATER || b == B_LAVA || isGas(b); };
+    auto rocky = [](uint8_t b) { return solidBlock(b) || isLiquid(b) || b == B_LAVA || isGas(b); };
     CHECK(rocky(w.get(x, -1500, z)) && rocky(w.get(x, YFLOOR + 1, z)) && w.get(x, YFLOOR, z) == B_BEDROCK);
     // deep down it is rock all through, apart from caves and pockets
     {

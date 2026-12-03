@@ -182,7 +182,7 @@ bool potFill() {
         int x = (int)std::floor(q.x), y = (int)std::floor(q.y), z = (int)std::floor(q.z);
         uint8_t b = W.get(x, y, z);
         if (solidBlock(b)) return false;
-        if (b != B_WATER) continue;
+        if (!isWaterLike(b)) continue;
         if (!takeHeld(1)) return true;
         giveOrDrop(IT_POT_WATER, 1, PL.pos);
         pot::Result r = pot::waterTest(g_pot, carriedNotebook());

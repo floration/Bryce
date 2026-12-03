@@ -27,6 +27,7 @@ enum Tex : uint8_t {
     TX_LAVA2 = 160, TX_LAVA3, TX_LAVA4,
     TX_MOSS, TX_MYCELIUM, TX_GLOWCAP, TX_HANGING_ROOTS, TX_CAVE_VINES, TX_GLOW_MOSS, TX_LICHEN, TX_ICICLE, TX_BLUE_ICE, TX_PERMAFROST, TX_FROST_CRYSTAL, TX_PUFFBALL, TX_AMETHYST, TX_CALCITE, TX_CRYSTAL_SHARD, TX_DRIPSTONE, TX_STALACTITE, TX_FOSSIL, TX_SULFUR_CRYSTAL, TX_ACID, TX_WEB, TX_RESIN, TX_EGGS, TX_BONES, TX_BLIGHT, TX_FERN, TX_FLOWERS_Y, TX_FLOWERS_R, TX_FLOWERS_B, TX_HEATHER, TX_BERRY_BUSH, TX_SHRUB, TX_DEAD_BUSH, TX_CACTUS, TX_SUCCULENT, TX_LILY_PAD, TX_SEAGRASS_BED, TX_CORAL_RED, TX_CORAL_YELLOW, TX_ACACIA_SIDE, TX_ACACIA_LEAVES, TX_JUNGLE_SIDE, TX_JUNGLE_LEAVES, TX_WILLOW_LEAVES, TX_PALM_SIDE, TX_PALM_LEAVES, 
     TX_PAHOEHOE, TX_AA, TX_COLUMN_BASALT_TOP, TX_COLUMN_BASALT, TX_PILLOW_BASALT, TX_PUMICE, TX_PETRIFIED_WOOD, TX_FULGURITE, TX_IMPACT_GLASS, TX_SELENITE, TX_NODULES, TX_HORNFELS, TX_SAPROLITE, TX_RED_SANDSTONE, TX_SEPTARIAN, TX_REACTOR_ORE,
+    TX_SALT_WATER, TX_BRACKISH_WATER, TX_MUDDY_WATER, TX_MUD_POOL, TX_TAR_POOL, TX_CRUDE_OIL, TX_BRINE, TX_SLUSH, TX_HOT_WATER, TX_QUICKSAND,
     TX_COUNT
 };
 
@@ -76,6 +77,8 @@ enum Block : uint8_t {
     // geodiversity round 2: lava rock, basalt columns and pillows, ash and glass, crystals, sea floor nodules,
     // baked and rotted rock, red beds, concretions, natural reactor ore
     B_PAHOEHOE, B_AA, B_COLUMN_BASALT, B_PILLOW_BASALT, B_PUMICE, B_PETRIFIED_WOOD, B_FULGURITE, B_IMPACT_GLASS, B_SELENITE, B_NODULES, B_HORNFELS, B_SAPROLITE, B_RED_SANDSTONE, B_SEPTARIAN, B_REACTOR_ORE,
+    // liquids: sea and brackish water, muddy water, mud, tar, crude oil, brine, slush, hot spring water, quicksand
+    B_SALT_WATER, B_BRACKISH_WATER, B_MUDDY_WATER, B_MUD_POOL, B_TAR_POOL, B_CRUDE_OIL, B_BRINE, B_SLUSH, B_HOT_WATER, B_QUICKSAND,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -101,6 +104,31 @@ inline bool opaqueBlock(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH
 inline bool isLeaves(uint8_t b) { return isLeavesId(b); }
 inline bool isLog(uint8_t b) { return b == B_LOG || b == B_BIRCH_LOG || b == B_PINE_LOG || b == B_ACACIA_LOG || b == B_JUNGLE_LOG || b == B_PALM_LOG; }
 inline bool isLava(uint8_t b) { return b == B_LAVA || (b >= B_LAVA2 && b <= B_LAVA4); }
+// The liquids drawn as a surface (water and its kin, acid, mud, tar, oil, brine, slush, quicksand); lava is a glowing cube.
+inline bool isLiquid(uint8_t b) { return b < B_COUNT && BLOCKS[b].shape == SH_LIQUID; }
+// Water you swim in, of any kind (fresh, salt, brackish, muddy, brine, slush, hot)
+inline bool isWaterLike(uint8_t b) { return b == B_WATER || b == B_SALT_WATER || b == B_BRACKISH_WATER || b == B_MUDDY_WATER || b == B_BRINE || b == B_SLUSH || b == B_HOT_WATER; }
+// How each liquid looks and acts. colour/alpha: the surface; drag: how much it slows you (1 none .. 0 stuck); density
+// against water (oil floats, brine sinks); heat: damage per second; swim: you can swim up in it; drink: fresh to drink;
+// flow: whether it runs into a gap next to it (thick ones don't); burns: catches fire.
+struct LiquidDef { float r, g, b, alpha, drag, density, heat; bool swim, drink, flow, burns; };
+inline LiquidDef liquidDef(uint8_t b) {
+    switch (b) {
+    case B_WATER:           return {0.22f, 0.42f, 0.62f, 0.80f, 0.60f, 1.00f, 0.0f, true, true, true, false};
+    case B_SALT_WATER:      return {0.16f, 0.36f, 0.58f, 0.82f, 0.60f, 1.03f, 0.0f, true, false, true, false};
+    case B_BRACKISH_WATER:  return {0.22f, 0.40f, 0.46f, 0.84f, 0.60f, 1.01f, 0.0f, true, false, true, false};
+    case B_MUDDY_WATER:     return {0.40f, 0.34f, 0.22f, 0.92f, 0.55f, 1.05f, 0.0f, true, false, true, false};
+    case B_MUD_POOL:        return {0.30f, 0.22f, 0.14f, 0.98f, 0.25f, 1.60f, 0.0f, false, false, false, false};
+    case B_TAR_POOL:        return {0.06f, 0.05f, 0.05f, 0.99f, 0.08f, 1.10f, 0.0f, false, false, false, true};
+    case B_CRUDE_OIL:       return {0.10f, 0.08f, 0.05f, 0.97f, 0.40f, 0.85f, 0.0f, true, false, true, true};
+    case B_BRINE:           return {0.34f, 0.46f, 0.44f, 0.86f, 0.50f, 1.20f, 0.0f, true, false, true, false};
+    case B_SLUSH:           return {0.70f, 0.78f, 0.84f, 0.90f, 0.35f, 0.95f, 0.0f, true, true, false, false};
+    case B_HOT_WATER:       return {0.30f, 0.56f, 0.62f, 0.78f, 0.60f, 1.00f, 0.5f, true, false, true, false};
+    case B_QUICKSAND:       return {0.62f, 0.54f, 0.36f, 1.00f, 0.12f, 1.80f, 0.0f, false, false, false, false};
+    case B_ACID:            return {0.48f, 0.74f, 0.18f, 0.85f, 0.55f, 1.05f, 2.0f, true, false, true, false};
+    default:                return {0.22f, 0.42f, 0.62f, 0.80f, 0.60f, 1.00f, 0.0f, true, false, true, false};
+    }
+}
 // 1 (B_LAVA, the top 900 blocks) .. 4 (the deepest); 0 if not lava
 inline int lavaKind(uint8_t b) { return b == B_LAVA ? 1 : b >= B_LAVA2 && b <= B_LAVA4 ? 2 + (b - B_LAVA2) : 0; }
 // For the fluid and damage code: how hot each kind is (relative: damage, setting things alight, what it melts) and

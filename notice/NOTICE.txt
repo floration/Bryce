@@ -40,3 +40,9 @@ v42b: liquid settling, landmark picks
 - Liquid settling as the world generates: underground water hanging over air or open to a cave drains away, so pools sink to their lowest opening with flat tops; lava open to air chills to a basalt crust in place. Hanging liquid in a test area: about 6,100 blocks down to about 500, all at chunk and slice edges. Costs about 5% more generation time.
 - Landmarks only name what you can see: volcanoes need a real cone above the sea (named at the summit), craters a dry rim, great sinkholes a 25+ block deep pit (named at the bottom), needles a 30+ block rise (named at the top), dune seas dunes of 8+ blocks.
 Playtest: explore caves for floating water or lava sheets; check that G survey landmarks are worth the trip.
+
+v43: liquids
+- Ten new liquids, each with its own colour, drag and effect: sea water (all seas, not drinkable), brackish water (river mouths), muddy water (big lowland rivers, marshes), mud pools (mud pots in hot ground, shallow marsh pools), tar pits (the old tar seeps, now liquid and sticky), crude oil (pools inside oil reservoirs), brine (pockets in brine bodies, lakes in hot deserts), slush (cold lakes and rivers, between sea floes), hot spring water (scalds), quicksand (patches in river bars, sandy shores, desert washes).
+- Mud, tar and quicksand hold you: slow to move, you sink and can barely climb out. Hot water and acid hurt. Under any liquid the view takes its colour.
+- Runny liquids still fill a gap once when you dig beside them; thick ones stay put. The settling pass handles all the runny ones.
+Playtest: walk into quicksand on a river bar, swim a river mouth (brackish), find a tar pit and a mud pot, dig into an oil reservoir deep down.

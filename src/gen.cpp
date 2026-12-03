@@ -3601,9 +3601,9 @@ static uint8_t depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     case DK_FLUORITE: return t < 0.7f ? B_FLUORITE : B_QUARTZ;
     case DK_SULFUR: return B_SULFUR;
     case DK_KIMBERLITE: return B_KIMBERLITE;
-    case DK_OIL: return rel > 0.55f && (b.var & 1) ? B_GAS_ROCK : B_OIL_SAND;  // (a gas cap on some)
+    case DK_OIL: return rel > 0.55f && (b.var & 1) ? B_GAS_ROCK : rel > -0.2f && n < 0.3f ? B_CRUDE_OIL : B_OIL_SAND;  // (a gas cap on some; pools of crude in the richest sand)
     case DK_GAS: return B_GAS_ROCK;
-    case DK_BRINE: return B_BRINE_ROCK;
+    case DK_BRINE: return n < 0.3f ? B_BRINE : B_BRINE_ROCK;  // (pockets of the brine itself)
     case DK_HOTROCK: return B_HOT_ROCK;
     case DK_DOLOSTONE: return B_DOLOSTONE;
     case DK_REE_CLAY: return B_REE_CLAY;
@@ -3621,7 +3621,7 @@ static uint8_t depFill(const Gen& g, const DepBody& b, float t, int x, int y, in
     return 0;
 }
 static uint8_t depositAt(const Gen& g, const DepBody* bs, int nb, int x, int y, int z, int depth, uint8_t b) {
-    if (b == B_AIR || b == B_WATER || b == B_BEDROCK || isLava(b)) return b;
+    if (b == B_AIR || isLiquid(b) || b == B_BEDROCK || isLava(b)) return b;
     for (int i = 0; i < nb; i++) {
         const DepBody& d = bs[i];
         if (DEP[d.kind].shape != DS_CAP && depth < 1) continue;
@@ -4464,7 +4464,23 @@ void Gen::column(Chunk& c) const {
                 if (k.cover == B_CACTUS) c.maxTop = std::max(c.maxTop, h + 4);
                 if (under && wt > SEA && wt - h <= 3 && k.liq == B_WATER) c.maxTop = std::max(c.maxTop, wt + 1);  // (room for lily pads)
                 if (k.top == B_PACKED_ICE || k.sub == B_PACKED_ICE) k.cover = B_AIR;  // (a glacier: see surfaceBlocks)
+                // what the water is: salt in the sea, brackish where a river meets it, muddy in the big lowland
+                // rivers and the marshes (mud in the shallowest marsh pools), brine in the lakes of hot dry country
+                if (under && k.liq == B_WATER) {
+                    bool riv = rv.hw >= 1 && rv.d < rv.hw + 3;
+                    if (wt <= SEA) k.liq = rv.hw >= 2 && rv.d < rv.hw + 30 && rv.level <= SEA + 4 ? B_BRACKISH_WATER : B_SALT_WATER;
+                    else if (riv && rv.hw >= 2.5f && wt < SEA + 60 && (M > 0.35f || rv.hw >= 5) && vnoise(wx / 1500.0f, wz / 1500.0f, seed + 3611) > 0.3f) k.liq = B_MUDDY_WATER;
+                    else if (bi == BI_MARSH) k.liq = wt - h <= 1 && vnoise(wx / 8.0f, wz / 8.0f, seed + 3612) > 0.6f ? B_MUD_POOL : B_MUDDY_WATER;
+                    else if (!riv && M < 0.22f && T > 0.5f) k.liq = B_BRINE;
+                }
+                // quicksand: waterlogged sand in river bars, sandy shores and desert washes, in patches
+                if (!under && !vs && k.top == B_SAND && slope <= 1 && vnoise(wx / 13.0f, wz / 13.0f, seed + 3613) > 0.74f &&
+                    ((rv.hw >= 1 && rv.d < rv.hw + 6 && h <= rv.level + 2) || (h <= SEA + 1 && h >= SEA - 1) || (M < 0.25f && formKindAt(*this, wx, wz) == FK_FAN)))
+                    { k.top = k.sub = B_QUICKSAND; k.soil = 3; k.cover = B_AIR; }
                 iceAt(*this, wx, wz, h, wt, T, k);
+                // slush: half-frozen water on cold lakes and rivers, and between the floes on a cold sea
+                if (!k.ice && under && T < 0.17f && isWaterLike(k.liq) && (wt > SEA || (T < 0.12f && vnoise(wx / 25.0f, wz / 25.0f, seed + 3614) > 0.55f)))
+                    { k.ice = B_SLUSH; k.iceLo = k.iceHi = (int16_t)wt; }
                 if (k.ice) {
                     if (k.iceLo <= h + 1 && k.iceHi > h) k.cover = B_AIR;
                     c.maxTop = std::max(c.maxTop, (int)k.iceHi);
@@ -4477,7 +4493,7 @@ void Gen::column(Chunk& c) const {
                     if (under) { k.top = rr < 0.5f ? B_GRAVEL : B_CLAY; k.sub = B_GRAVEL; }
                     else { k.top = rr < 0.45f ? B_GRAVEL : rr < 0.8f ? rockAt(wx, h - 1, wz) : B_COBBLE; k.sub = B_GRAVEL; k.cover = rr > 0.85f ? B_LOOSE_STONES : B_AIR; }
                 }
-                else if (sk == 2) { k.top = k.sub = B_TAR; k.soil = 4; k.cover = B_AIR; }
+                else if (sk == 2) { k.top = k.sub = B_TAR_POOL; k.soil = 3; k.cover = B_AIR; }  // (a tar pit: liquid tar a few deep)
                 else if (!under) {
                     bool tarry = sk == 5;
                     if (sk == 3) { k.top = tarry ? B_TAR : B_MUD; k.sub = tarry ? B_DIRT : B_CLAY; k.cover = tarry ? B_AIR : rr < 0.5f ? B_REEDS : B_AIR; }
@@ -4589,7 +4605,7 @@ void Gen::column(Chunk& c) const {
                 }
                 uint8_t hm = hotMark[z][x];
                 float rr = rnd(wx, wz, seed + 1323);
-                if (poolLvl[z][x] >= 0) { k.top = k.sub = B_TRAVERTINE; k.soil = 2; k.cover = B_AIR; k.liq = B_WATER; }
+                if (poolLvl[z][x] >= 0) { k.top = k.sub = B_TRAVERTINE; k.soil = 2; k.cover = B_AIR; k.liq = B_HOT_WATER; }
                 else if (hm) { k.top = hm == 3 ? B_GEYSER : B_TRAVERTINE; k.sub = B_TRAVERTINE; k.soil = 3; k.cover = B_AIR; }
                 else if (!under && (heat > 0.25f || apron > 0)) {
                     float hot = heat + (vnoise(wx / 7.0f, wz / 7.0f, seed + 1325) - 0.5f) * 0.35f + (rr - 0.5f) * 0.2f;
@@ -4601,7 +4617,7 @@ void Gen::column(Chunk& c) const {
                         k.top = hot > 0.5f ? B_GRAVEL : B_GRASS; k.sub = B_DIRT; k.soil = 2; k.cover = B_AIR;
                     }
                     if (apron > 0 && rr < apron * 0.85f) { k.top = B_TRAVERTINE; k.sub = B_TRAVERTINE; k.cover = B_AIR; }
-                    else if (hot > 0.85f && slope <= 1 && patch(3.5f, 1327) > 0.8f) { k.top = B_MUD; k.sub = B_MUD; k.cover = B_AIR; }  // mud pots
+                    else if (hot > 0.85f && slope <= 1 && patch(3.5f, 1327) > 0.8f) { k.top = B_MUD_POOL; k.sub = B_MUD; k.soil = 2; k.cover = B_AIR; }  // mud pots: bubbling liquid mud
                     else if (hot > 0.8f && patch(5.0f, 1329) > 0.7f) { k.top = B_SULFUR; k.sub = B_TRAVERTINE; k.cover = B_AIR; }
                     else if (hot > 0.62f && patch(9.0f, 1331) > 0.58f) { k.top = B_TRAVERTINE; k.sub = B_TRAVERTINE; k.cover = B_AIR; }
                     else if (hot > 0.42f && (k.top == B_GRASS || k.top == B_LUSH_GRASS || k.top == B_SANDY_GRASS || k.top == B_PEAT)) {
@@ -4752,7 +4768,7 @@ void Gen::column(Chunk& c) const {
                 for (int x = 0; x < CS; x++)
                     if (fallTop[z][x] >= 0) {
                         const Chunk::Col& k = c.col[z * CS + x];
-                        for (int y = std::max((int)k.water, (int)k.ground) + 1; y <= fallTop[z][x]; y++) put(x0 + x, y, z0 + z, B_WATER, false);
+                        for (int y = std::max((int)k.water, (int)k.ground) + 1; y <= fallTop[z][x]; y++) put(x0 + x, y, z0 + z, isWaterLike(k.liq) ? k.liq : B_WATER, false);
                     }
         // fulgurites: glassy tubes where lightning struck the dune crests, and whale falls on the deep floor
         for (int z = 0; z < CS; z++)
@@ -5902,7 +5918,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         if (uint8_t gb = geodeAt(*this, wx, y, wz)) { b = gb; if (gb == B_AIR || gb == B_CRYSTAL_SHARD) mark = 1 + CT_GEODE; }
                     bool inXtal = false;
                     if (xcv && depth > 20) if (uint8_t cb = crystalAt(*xcv, wx, y, wz)) { b = cb; cave = false; mark = 0; inXtal = true; }
-                    if (lava && !inMega && !inXtal && b != B_BEDROCK && b != B_WATER && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth, y))) { b = lavaAt(seed, wx, y, wz); cave = false; mark = 0; }
+                    if (lava && !inMega && !inXtal && b != B_BEDROCK && !isLiquid(b) && depth >= 24 && CaveField::at(lf.f, x, ly, z) > ltab.cut(lavaShare(*this, wx, wz, depth, y))) { b = lavaAt(seed, wx, y, wz); cave = false; mark = 0; }
                     if (cave) {
                         if (y < lavaY && floorWet) { b = lavaAt(seed, wx, y, wz); mark = 0; }
                         else b = depth > 20 && floorWet && inWaterTable(*this, wx, y, wz, wtOff) ? B_WATER : B_AIR;
@@ -5977,9 +5993,9 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 for (int x = 0; x < CS; x++) {
                     uint8_t& c0 = B[I(x, ly, z)];
                     if (!isLava(c0)) continue;
-                    bool w = (ly + 1 < SH && B[I(x, ly + 1, z)] == B_WATER) || (ly > 0 && B[I(x, ly - 1, z)] == B_WATER) ||
-                             (x > 0 && B[I(x - 1, ly, z)] == B_WATER) || (x + 1 < CS && B[I(x + 1, ly, z)] == B_WATER) ||
-                             (z > 0 && B[I(x, ly, z - 1)] == B_WATER) || (z + 1 < CS && B[I(x, ly, z + 1)] == B_WATER);
+                    bool w = (ly + 1 < SH && isWaterLike(B[I(x, ly + 1, z)])) || (ly > 0 && isWaterLike(B[I(x, ly - 1, z)])) ||
+                             (x > 0 && isWaterLike(B[I(x - 1, ly, z)])) || (x + 1 < CS && isWaterLike(B[I(x + 1, ly, z)])) ||
+                             (z > 0 && isWaterLike(B[I(x, ly, z - 1)])) || (z + 1 < CS && isWaterLike(B[I(x, ly, z + 1)]));
                     if (w) c0 = B_OBSIDIAN;
                 }
     }
@@ -6000,20 +6016,20 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             for (int z = 0; z < CS; z++)
                 for (int x = 0; x < CS; x++) {
                     uint8_t b = B[I(x, ly, z)];
-                    if ((b == B_WATER || isLava(b)) && y0 + ly <= colH[z * CS + x]) { q[qt] = I(x, ly, z); qt = (qt + 1) % QN; qn++; inq[I(x, ly, z)] = 1; }
+                    if (((isLiquid(b) && liquidDef(b).flow) || isLava(b)) && y0 + ly <= colH[z * CS + x]) { q[qt] = I(x, ly, z); qt = (qt + 1) % QN; qn++; inq[I(x, ly, z)] = 1; }
                 }
         while (qn > 0) {
             int i = q[qh]; qh = (qh + 1) % QN; qn--; inq[i] = 0;
             uint8_t b = B[i];
             int x = i % CS, z = (i / CS) % CS, ly = i / (CS * CS);
-            if (!(b == B_WATER || isLava(b)) || y0 + ly > colH[z * CS + x]) continue;
+            if (!((isLiquid(b) && liquidDef(b).flow) || isLava(b)) || y0 + ly > colH[z * CS + x]) continue;
             bool open = (ly > 0 && B[i - CS * CS] == B_AIR) || (x > 0 && B[i - 1] == B_AIR) || (x + 1 < CS && B[i + 1] == B_AIR) ||
                         (z > 0 && B[i - CS] == B_AIR) || (z + 1 < CS && B[i + CS] == B_AIR);
             if (!open) continue;
             if (isLava(b)) { B[i] = B_BASALT; continue; }
             B[i] = B_AIR;
             const int nb[5] = {ly + 1 < SH ? i + CS * CS : -1, x > 0 ? i - 1 : -1, x + 1 < CS ? i + 1 : -1, z > 0 ? i - CS : -1, z + 1 < CS ? i + CS : -1};
-            for (int j : nb) if (j >= 0 && B[j] == B_WATER && !inq[j]) { q[qt] = j; qt = (qt + 1) % QN; qn++; inq[j] = 1; }
+            for (int j : nb) if (j >= 0 && isLiquid(B[j]) && liquidDef(B[j]).flow && !inq[j]) { q[qt] = j; qt = (qt + 1) % QN; qn++; inq[j] = 1; }
         }
     }
     for (auto& d : c.deco) {

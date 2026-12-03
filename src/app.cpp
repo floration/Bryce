@@ -244,12 +244,19 @@ static void frame(float dt) {
     extern float g_overcast;
     U.sun = V4(sunDir.y > 0 ? sunDir : moonDir, 0);
     U.atmo = {g_tod, night, 0.45f, (float)g_time};
-    bool under = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)) == B_WATER;
-    if (under) { for (auto& h : U.horizon) h = {0.04f, 0.15f, 0.21f, 1}; U.fogCol = {0.04f, 0.15f, 0.21f, 1}; }
+    uint8_t eyeB = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z));
+    bool under = isLiquid(eyeB);
+    if (under) {  // (under the surface: the fog takes the liquid's colour, thick and dark in mud or tar)
+        LiquidDef L = liquidDef(eyeB);
+        float k = eyeB == B_WATER ? 1.0f : 0.5f;
+        v4 fc = eyeB == B_WATER ? v4{0.04f, 0.15f, 0.21f, 1} : v4{L.r * k, L.g * k, L.b * k, 1};
+        for (auto& h : U.horizon) h = fc;
+        U.fogCol = fc;
+    }
     float daylight = (0.2f + 0.8f * (1.0f - night)) * (1.0f - 0.25f * g_overcast);
     U.lightInfo = {0, 1, daylight, g_xray || g_caveView ? 1.0f : g_spectator ? 0.55f : 0.0f};  // w: the spectator sees in the dark
     U.shadow = {0, 1, 1, 0};
-    U.params = {(float)g_time, under ? 0.08f : 0.00009f * (1.0f + 12.0f * g_rain), (float)R.width, (float)R.height};
+    U.params = {(float)g_time, under ? (eyeB == B_WATER || isWaterLike(eyeB) ? 0.08f : 0.6f) : 0.00009f * (1.0f + 12.0f * g_rain), (float)R.width, (float)R.height};
     // scene
     DL.clear();
     static std::vector<TDraw> slots, cutSlots, lods;
