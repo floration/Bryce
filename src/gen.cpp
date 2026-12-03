@@ -4358,6 +4358,151 @@ static void plantCommunity(const Gen& g, int x, int z, int h, int wt, bool under
     } else if (r2 < 0.015f + 0.04f * smoothstepf(0.35f, 0.62f, veg) + 0.03f * edge) k.cover = B_SHRUB;
     else if (edge > 0 && r2 > 0.97f) k.cover = B_FLOWERS_R;
 }
+// Each biome's own small things on the ground, after the plant communities: its signature cover (lavender in rows,
+// bluebells under the beeches, heather on the moors, sagebrush, cactus, bones on the skeleton coast, sulfur round
+// the fumaroles, frost crystals on the ice...) and a few ground patches (moss in the rainforests, lichen on the
+// tundra, ash in burned taiga). On the sea floor: nodules, coral and seagrass by biome.
+static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Col& k) {
+    const uint32_t S = g.seed;
+    const float r = rnd(x, z, S + 3801), r2 = rnd(x, z, S + 3803);
+    const float pp = 0.3f + 1.4f * vnoise(x / 11.0f, z / 11.0f, S + 3802);  // (patches, not even scatter)
+    const float big = vnoise(x / 23.0f, z / 23.0f, S + 3804);
+    if (under) {
+        bool floor = k.top == B_SAND || k.top == B_GRAVEL || k.top == B_MUD || k.top == B_CLAY || isRock(k.top);
+        if (!floor) return;
+        switch (bi) {
+            case BI_NODULE_FIELD: if (r < 0.35f * pp) k.top = B_NODULES; break;
+            case BI_CORAL_REEF: case BI_WARM_REEF: if (big > 0.35f) k.top = r2 < 0.5f ? B_CORAL_RED : B_CORAL_YELLOW; break;
+            case BI_SEAGRASS_MEADOW: case BI_KELP_FOREST: if (big > 0.3f && k.top != B_GRAVEL) k.top = B_SEAGRASS_BED; break;
+            case BI_MID_OCEAN_RIDGE: case BI_SEAMOUNT: if (big > 0.5f) k.top = B_PILLOW_BASALT; break;
+            case BI_COLD_SEEP: if (r < 0.1f) k.top = B_LIMESTONE; break;
+            default: break;
+        }
+        return;
+    }
+    if (k.cover != B_AIR && k.cover != B_TALLGRASS) return;
+    const uint8_t t = k.top;
+    const bool turf = t == B_GRASS || t == B_LUSH_GRASS || t == B_DRY_GRASS || t == B_SANDY_GRASS;
+    const bool soft = turf || t == B_PEAT || t == B_MOSS || t == B_LICHEN || t == B_DIRT || t == B_LOAM || t == B_MUD || t == B_SILT || t == B_CLAY_SOIL || t == B_MYCELIUM;
+    const bool grit = t == B_SAND || t == B_GRAVEL || t == B_GYPSUM || t == B_BLACK_SAND || t == B_CLAY || t == B_SILT || t == B_REGOLITH || t == B_SCREE || isRock(t);
+    const bool ice = t == B_SNOW || t == B_PACKED_ICE || t == B_BLUE_ICE || t == B_ICE;
+    auto C = [&](float p, uint8_t b) { if (r < p) { k.cover = b; return true; } return false; };
+    auto flowers = [&]() { float c = vnoise(x / 25.0f, z / 25.0f, S + 3805); return c < 0.4f ? B_FLOWERS_B : c < 0.62f ? B_FLOWERS_Y : B_FLOWERS_R; };
+    switch (bi) {
+        // meadows and grassland
+        case BI_FLOWER_MEADOW: case BI_MACHAIR: if (soft && r < 0.42f * pp) k.cover = flowers(); break;
+        case BI_FAIRY_MEADOW: if (soft) C(0.035f, B_PUFFBALL); break;
+        case BI_LAVENDER_FIELDS: if (soft && (((x + (int)std::floor(z * 0.35f)) & 3) < 2) && r < 0.8f) k.cover = B_FLOWERS_B; break;
+        case BI_SUNFLOWER_PLAINS: if (soft && r < 0.4f * pp) k.cover = B_FLOWERS_Y; break;
+        case BI_TALLGRASS_PRAIRIE: if (soft) { if (r < 0.72f) k.cover = B_TALLGRASS; else if (r < 0.77f) k.cover = flowers(); } break;
+        case BI_SHORTGRASS_PRAIRIE: case BI_STEPPE: case BI_COOL_STEPPE: case BI_WARM_STEPPE: case BI_TUNDRA_STEPPE:
+            if (soft) { if (r < 0.32f) k.cover = B_TALLGRASS; else if (r < 0.335f) k.cover = B_DEAD_BUSH; } break;
+        case BI_HEDGEROW: {
+            int hx = ((x % 26) + 26) % 26, hz = ((z % 31) + 31) % 31;
+            if (soft && (hx == 0 || hz == 0) && big > 0.25f) k.cover = r < 0.25f ? B_BERRY_BUSH : B_SHRUB;
+            break;
+        }
+        case BI_WILD_ORCHARD: if (soft) { if (r < 0.06f) k.cover = B_BERRY_BUSH; else if (r < 0.12f) k.cover = flowers(); } break;
+        case BI_OAK_SAVANNA: case BI_TERRACED_HILLS: if (soft) C(0.4f, B_TALLGRASS); break;
+        case BI_CHALK_DOWNS: if (soft) { if (r < 0.08f) k.cover = flowers(); else if (r < 0.11f) k.cover = B_FLINT_PEBBLES; } break;
+        case BI_LIMESTONE_PAVEMENT: C(0.1f, B_FERN); break;
+        case BI_DRUMLIN_FIELD: case BI_ERRATIC_PLAIN: C(0.04f, B_LOOSE_STONES); break;
+        case BI_RIVER_FLOODPLAIN: case BI_RIPARIAN_WOODLAND: case BI_BOREAL_FLOODPLAIN: case BI_WARM_FLOODPLAIN:
+            if (soft) { if (r < 0.08f) k.cover = B_REEDS; else if (r < 0.45f) k.cover = B_TALLGRASS; } break;
+        // woods
+        case BI_FERN_GULLY: if (soft) C(0.55f, B_FERN); break;
+        case BI_TEMPERATE_RAINFOREST: case BI_COOL_RAINFOREST: case BI_CLOUD_FOREST: case BI_LAUREL_FOREST: case BI_GIANT_TREE_GROVE:
+            if (turf && big > 0.55f) k.top = B_MOSS;
+            if (soft) { if (r < 0.3f) k.cover = B_FERN; else if (r < 0.32f) k.cover = B_MUSHROOMS; } break;
+        case BI_OLD_FOREST: case BI_OLD_TAIGA:
+            if (soft) { if (r < 0.15f) k.cover = B_FERN; else if (r < 0.2f) k.cover = B_FALLEN_STICKS; else if (r < 0.22f) k.cover = B_MUSHROOMS; } break;
+        case BI_BEECH_FOREST: if (soft) k.cover = r < 0.06f ? B_FALLEN_STICKS : r < 0.3f ? k.cover : B_AIR; break;  // (bare leaf-litter floor)
+        case BI_BLUEBELL_WOOD: if (soft && r < 0.45f * pp) k.cover = B_FLOWERS_B; break;
+        case BI_BIRCH_FOREST: case BI_ASPEN_PARKLAND: if (soft) { if (r < 0.04f) k.cover = B_FLOWERS_Y; else if (r < 0.12f) k.cover = B_FERN; } break;
+        case BI_MAPLE_FOREST: if (soft) { if (r < 0.05f) k.cover = B_FALLEN_STICKS; else if (r < 0.13f) k.cover = B_FERN; } break;
+        case BI_COPPICE_WOOD: if (soft) { if (r < 0.1f) k.cover = B_FALLEN_STICKS; else if (r < 0.2f) k.cover = B_SHRUB; } break;
+        case BI_SPRUCE_FIR: case BI_SNOWY_TAIGA: case BI_LARCH_TAIGA: case BI_PERMAFROST_FOREST: case BI_ESKER_FOREST:
+            if (turf && bi == BI_SPRUCE_FIR && big > 0.5f) k.top = B_MOSS;
+            if (soft) { if (r < 0.04f) k.cover = B_BERRY_BUSH; else if (r < 0.08f) k.cover = B_FALLEN_STICKS; } break;
+        case BI_LICHEN_WOODLAND: if (soft) C(0.03f, B_BERRY_BUSH); break;
+        case BI_BURNED_TAIGA: if (turf && big > 0.4f) k.top = B_ASH; if (soft) C(0.06f, B_FALLEN_STICKS); break;
+        case BI_KRUMMHOLZ: if (soft) C(0.2f, B_SHRUB); break;
+        // cold ground
+        case BI_SHRUB_TUNDRA: if (soft) { if (r < 0.15f) k.cover = B_SHRUB; else if (r < 0.23f) k.cover = B_BERRY_BUSH; } break;
+        case BI_TUNDRA: case BI_FROST_HEAVE: case BI_POLAR_DESERT: case BI_GLACIER_FOREFIELD: case BI_ALPINE_TUNDRA:
+            if ((turf || t == B_GRAVEL || t == B_DIRT) && big > 0.62f) k.top = B_LICHEN;
+            if (bi == BI_ALPINE_TUNDRA && soft && r < 0.04f) k.cover = flowers();
+            else C(0.04f, B_LOOSE_STONES);
+            break;
+        case BI_WET_TUNDRA: case BI_THERMOKARST: case BI_PINGO_FIELD: case BI_FROZEN_BOG:
+            if (soft) { if (r < 0.15f) k.cover = B_REEDS; else if (r < 0.25f) k.cover = B_HEATHER; } break;
+        case BI_ICE_SPIKES: case BI_ICE_SHEET: case BI_SNOWFIELD: case BI_GLACIER: case BI_CRYOCONITE:
+            if (ice) C(0.015f, B_FROST_CRYSTAL); break;
+        // bogs, heaths and marshes
+        case BI_MUSKEG: case BI_STRING_BOG: case BI_FEN: case BI_COOL_FEN:
+            if (turf && big > 0.6f) k.top = B_MOSS;
+            if (soft) { if (r < 0.25f) k.cover = B_REEDS; else if (r < 0.35f) k.cover = B_HEATHER; else if (r < 0.39f) k.cover = B_BERRY_BUSH; } break;
+        case BI_MOORLAND: case BI_COOL_HEATH: case BI_HEATH: case BI_PINE_BARRENS: case BI_COLD_COAST_HEATH: case BI_KERANGAS:
+            if (soft || t == B_SAND) C(0.35f * pp, B_HEATHER); break;
+        case BI_WARM_HEATH: if (soft || t == B_SAND) { if (r < 0.2f) k.cover = B_HEATHER; else if (r < 0.3f) k.cover = B_SHRUB; } break;
+        case BI_REED_BED: if (soft) C(0.7f, B_REEDS); break;
+        case BI_SALT_MARSH: if (soft) { if (r < 0.3f) k.cover = B_REEDS; else if (r < 0.32f) k.cover = B_SHELLS; } break;
+        case BI_ESTUARY_FLATS: if (soft || grit) { if (r < 0.04f) k.cover = B_SHELLS; else if (r < 0.14f) k.cover = B_REEDS; } break;
+        case BI_WET_MEADOW: if (soft) { if (r < 0.15f) k.cover = B_FLOWERS_Y; else if (r < 0.3f) k.cover = B_REEDS; } break;
+        case BI_MARSH: case BI_TEMPERATE_SWAMP: if (soft) C(0.2f, B_REEDS); break;
+        case BI_BAYOU: case BI_CYPRESS_SWAMP: case BI_MANGROVE: case BI_MANGROVE_DELTA: case BI_FLOODED_FOREST: case BI_TROPICAL_SWAMP:
+            if (soft) { if (r < 0.1f) k.cover = B_REEDS; else if (r < 0.2f) k.cover = B_FERN; } break;
+        case BI_FLOODED_GRASSLAND: if (soft) { if (r < 0.3f) k.cover = B_REEDS; else if (r < 0.7f) k.cover = B_TALLGRASS; } break;
+        case BI_GLOW_MUSHROOM_MARSH: if (soft) { if (r < 0.08f) k.cover = B_GLOWCAP; else if (r < 0.18f) k.cover = B_MUSHROOMS; else if (r < 0.28f) k.cover = B_REEDS; } break;
+        case BI_MUSHROOM: if (soft) C(0.03f, B_PUFFBALL); break;
+        // warm and dry
+        case BI_SAVANNA: case BI_TREE_SAVANNA: case BI_BAOBAB_SAVANNA: case BI_TERMITE_PLAINS: case BI_TROPICAL_GRASSLAND: case BI_SUBTROPICAL_GRASSLAND:
+            if (soft) { if (r < 0.55f) k.cover = B_TALLGRASS; else if (r < 0.57f) k.cover = B_DEAD_BUSH; else if (r < 0.6f) k.cover = B_SHRUB; } break;
+        case BI_MEDITERRANEAN: case BI_CHAPARRAL: case BI_CORK_OAK: case BI_OLIVE_HILLS: case BI_JUNIPER_WOODLAND: case BI_THORNBUSH: case BI_TROPICAL_DRY_FOREST:
+            if (soft || grit) { if (r < 0.18f) k.cover = B_SHRUB; else if (r < 0.22f && soft) k.cover = B_FLOWERS_R; else if (r < 0.25f) k.cover = B_DEAD_BUSH; } break;
+        case BI_WILD_VINES: if (soft || grit) { if (r < 0.1f) k.cover = B_BERRY_BUSH; else if (r < 0.18f) k.cover = B_SHRUB; } break;
+        case BI_SAGEBRUSH: if (soft || grit) { if (r < 0.25f * pp) k.cover = B_SHRUB; else if (r < 0.28f) k.cover = B_DEAD_BUSH; } break;
+        case BI_SEMI_DESERT: case BI_JOSHUA_SCRUB: if (soft || grit) { if (r < 0.06f) k.cover = B_SUCCULENT; else if (r < 0.11f) k.cover = B_DEAD_BUSH; else if (r < 0.16f) k.cover = B_SHRUB; } break;
+        case BI_CACTUS_DESERT: if (soft || grit) { if (r < 0.05f) k.cover = B_CACTUS; else if (r < 0.09f) k.cover = B_SUCCULENT; else if (r < 0.12f) k.cover = B_DEAD_BUSH; } break;
+        case BI_FOG_DESERT: if (grit) { if (big > 0.6f) k.top = B_LICHEN; C(0.03f, B_SUCCULENT); } break;
+        case BI_DESERT: case BI_DUNE_SEA: case BI_RED_DESERT: case BI_WHITE_SANDS: case BI_BLACK_SANDS: case BI_COLD_DUNES: case BI_YARDANG_FIELD:
+        case BI_DESERT_CANYONS: case BI_CANYONLANDS: case BI_RED_ROCK: case BI_MESA_COUNTRY: case BI_DESERT_MESAS: case BI_LOESS_HILLS:
+        case BI_DUST_BOWL: case BI_BADLANDS: case BI_DESERT_BADLANDS: case BI_RAINBOW_HILLS: case BI_COLD_DESERT: case BI_COLD_CANYONLANDS:
+            if (soft || grit) C(0.015f, B_DEAD_BUSH); break;
+        case BI_HAMADA: case BI_REG: C(0.07f, B_LOOSE_STONES); break;
+        case BI_WADI: if (soft || grit) { if (r < 0.08f) k.cover = B_SHRUB; else if (r < 0.12f) k.cover = B_DEAD_BUSH; else if (r < 0.18f) k.cover = B_LOOSE_STONES; } break;
+        case BI_OASIS: if (soft) { if (r < 0.4f) k.cover = B_TALLGRASS; else if (r < 0.5f) k.cover = B_REEDS; else if (r < 0.53f) k.cover = flowers(); } break;
+        case BI_SKELETON_COAST: case BI_FOSSIL_BADLANDS: C(0.01f, B_BONES); break;
+        case BI_TAR_PIT_PLAIN: if (soft) { if (r < 0.008f) k.cover = B_BONES; else if (r < 0.4f) k.cover = B_TALLGRASS; } break;
+        case BI_PETRIFIED_FOREST: if (soft || grit) { if (r < 0.03f) k.cover = B_DEAD_BUSH; else if (r < 0.06f) k.cover = B_LOOSE_STONES; } break;
+        case BI_CRYSTAL_FLATS: C(0.03f, B_CRYSTAL_SHARD); break;
+        case BI_SALT_FLAT: case BI_SALT_LAKE: C(0.004f, B_CRYSTAL_SHARD); break;
+        // volcanic
+        case BI_FUMAROLE_FIELD: C(0.05f, B_SULFUR_CRYSTAL); break;
+        case BI_ASH_PLAINS: C(0.02f, B_DEAD_BUSH); break;
+        case BI_CINDER_FIELD: case BI_OBSIDIAN_FIELDS: C(0.05f, B_LOOSE_STONES); break;
+        case BI_LAVA_FIELD: if (big > 0.7f) k.top = B_LICHEN; break;
+        case BI_VOLCANIC_HIGHLAND: if (soft) C(0.1f, B_FERN); break;
+        // tropical woods
+        case BI_TROPICAL_RAINFOREST: case BI_LOWLAND_JUNGLE: case BI_SPICE_FOREST: case BI_CENOTE_JUNGLE: case BI_KARST_JUNGLE: case BI_JUNGLE_RIVER:
+        case BI_WATERFALL_GORGE: case BI_SINKHOLE_FOREST: case BI_MONSOON_FOREST: case BI_VOLCANIC_JUNGLE: case BI_TROPICAL_HIGHLAND:
+            if (soft) { if (r < 0.35f) k.cover = B_FERN; else if (r < 0.45f) k.cover = B_SHRUB; else if (r < 0.48f) k.cover = B_BERRY_BUSH; } break;
+        case BI_BAMBOO_FOREST: case BI_BAMBOO_HIGHLAND: if (soft) { if (r < 0.3f) k.cover = B_TALLGRASS; else if (r < 0.4f) k.cover = B_FERN; } break;
+        case BI_WARM_FOREST: case BI_SUBTROPICAL_EVERGREEN: if (soft) C(0.15f, B_FERN); break;
+        // high ground
+        case BI_ALPINE: case BI_SUBALPINE_MEADOW: if (soft && r < 0.22f * pp) k.cover = big < 0.5f ? B_FLOWERS_B : B_FLOWERS_Y; break;
+        case BI_PARAMO: if (soft) { if (r < 0.05f) k.cover = B_SUCCULENT; else if (r < 0.45f) k.cover = B_TALLGRASS; } break;
+        case BI_SCREE_ALPINE: case BI_ROCK_GLACIER: case BI_SHATTERED_SUMMIT: C(0.1f, B_LOOSE_STONES); break;
+        // coasts
+        case BI_COASTAL_DUNES: if (t == B_SAND || soft) C(0.3f * pp, B_TALLGRASS); break;
+        case BI_WARM_COAST: case BI_TROPICAL_COAST: case BI_LAGOON_COAST: case BI_PALM_GROVE: case BI_CORAL_ATOLL: case BI_TROPICAL_LAGOON:
+            if (t == B_SAND) C(0.03f, B_SHELLS); break;
+        case BI_POLAR_COAST: case BI_COLD_KELP_COAST: if (r < 0.003f) k.cover = B_BONES; else C(0.05f, B_LOOSE_STONES); break;
+        case BI_TEMPERATE_CLIFFS: case BI_SEA_STACK_COAST: if (soft && r < 0.12f * pp) k.cover = big < 0.5f ? B_FLOWERS_R : B_FLOWERS_B; break;
+        default: break;
+    }
+    (void)r2;
+}
 void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
     constexpr int P = 3;  // heights around the chunk too (slopes, and how far down the open side of a cliff goes)
@@ -4655,7 +4800,7 @@ void Gen::column(Chunk& c) const {
             {
                 float T, M;
                 climateAt(*this, (float)wx, (float)wz, (float)std::max(h, (int)SEA), T, M);
-                if (!vs) plantCommunity(*this, wx, wz, h, wt, under, bi, T, M, k);
+                if (!vs) { plantCommunity(*this, wx, wz, h, wt, under, bi, T, M, k); biomeFlora(*this, wx, wz, under, bi, k); }
                 if (k.cover == B_CACTUS) c.maxTop = std::max(c.maxTop, h + 4);
                 if (under && wt > SEA && wt - h <= 3 && k.liq == B_WATER) c.maxTop = std::max(c.maxTop, wt + 1);  // (room for lily pads)
                 if (k.top == B_PACKED_ICE || k.sub == B_PACKED_ICE) k.cover = B_AIR;  // (a glacier: see surfaceBlocks)
@@ -5267,6 +5412,69 @@ void Gen::column(Chunk& c) const {
             }
             if (h <= SEA + 2) continue;
             float veg = vegAt(*this, (float)tx, (float)tz, (float)h);
+            {   // the biomes' own small structures
+                const int sbi = biome((float)tx, (float)tz, (float)h);
+                auto blob = [&](int bx, int by, int bz, float r, uint8_t b) {  // a rough rounded boulder
+                    int R = (int)std::ceil(r);
+                    for (int dz = -R; dz <= R; dz++)
+                        for (int dx = -R; dx <= R; dx++)
+                            for (int dy = 0; dy <= R; dy++)
+                                if ((dx * dx + dz * dz + dy * dy * 1.6f) / (r * r) < 1 - 0.25f * rnd3(bx + dx, by + dy, bz + dz, seed + 3721)) put(bx + dx, by + 1 + dy, bz + dz, b, true);
+                };
+                auto spike = [&](float hgt, float r0, uint8_t b) {  // a tapering spire
+                    int H = (int)hgt;
+                    for (int y = 0; y < H; y++) {
+                        float rr = r0 * (1 - (float)y / H) + 0.45f;
+                        int R = (int)std::ceil(rr);
+                        for (int dz = -R; dz <= R; dz++)
+                            for (int dx = -R; dx <= R; dx++)
+                                if (dx * dx + dz * dz <= rr * rr) put(tx + dx, h + 1 + y, tz + dz, b, true);
+                    }
+                };
+                bool did = true;
+                if (sbi == BI_TERMITE_PLAINS && roll < 0.07f) {  // termite mounds: clay chimneys on a low base
+                    int H = 2 + (int)(rnd(cx, cz, seed + 3722) * 4);
+                    for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (gyAt2(tx + dx, tz + dz) == h) put(tx + dx, h + 1, tz + dz, B_CLAY_SOIL, false);
+                    for (int y = 1; y <= H; y++) put(tx, h + y, tz, B_CLAY_SOIL, true);
+                } else if ((sbi == BI_ERRATIC_PLAIN || sbi == BI_DRUMLIN_FIELD || sbi == BI_GLACIER_FOREFIELD) && roll < 0.035f) {  // erratics
+                    static const uint8_t ROCK[4] = {B_GRANITE, B_GNEISS, B_BASALT, B_SCHIST};
+                    blob(tx, h - 1, tz, 1.3f + 1.4f * rnd(cx, cz, seed + 3723), ROCK[hh % 4]);
+                } else if (sbi == BI_ROCK_SPIKES && roll < 0.12f) {  // stone spikes
+                    spike(5 + 12 * rnd(cx, cz, seed + 3724), 0.6f + 1.4f * rnd(cx, cz, seed + 3725), rockAt(tx, h - 2, tz));
+                } else if (sbi == BI_ICE_SPIKES && roll < 0.1f) {  // ice spikes
+                    spike(4 + 14 * rnd(cx, cz, seed + 3726), 0.5f + 1.3f * rnd(cx, cz, seed + 3727), B_PACKED_ICE);
+                } else if (sbi == BI_PETRIFIED_FOREST && roll < 0.07f) {  // stone logs, fallen and standing
+                    if (roll < 0.02f) { for (int y = 1; y <= 1 + (int)(hh >> 30); y++) put(tx, h + y, tz, B_PETRIFIED_WOOD, true); }
+                    else {
+                        bool alongX = (hh >> 3) & 1;
+                        int len = 3 + (int)(rnd(cx, cz, seed + 3728) * 4);
+                        for (int i = 0; i < len; i++) {
+                            int px = tx + (alongX ? i : 0), pz = tz + (alongX ? 0 : i);
+                            if (std::abs(gyAt2(px, pz) - h) > 1) break;
+                            put(px, gyAt2(px, pz) + 1, pz, B_PETRIFIED_WOOD, true);
+                        }
+                    }
+                } else if ((sbi == BI_CINDER_FIELD || sbi == BI_LAVA_FIELD || sbi == BI_ASH_PLAINS || sbi == BI_OBSIDIAN_FIELDS) && roll < 0.03f) {  // volcanic bombs
+                    blob(tx, h - 1, tz, 1.0f + 1.2f * rnd(cx, cz, seed + 3729), sbi == BI_OBSIDIAN_FIELDS ? B_OBSIDIAN : B_SCORIA);
+                } else if (sbi == BI_BURNED_TAIGA && roll < 0.12f) {  // burnt snags
+                    int H = 2 + (int)(rnd(cx, cz, seed + 3730) * 5);
+                    for (int y = 1; y <= H; y++) put(tx, h + y, tz, B_LOG, true);
+                } else if (sbi == BI_GIANT_TREE_GROVE && roll < 0.04f) {  // a fallen giant
+                    bool alongX = (hh >> 3) & 1;
+                    int len = 7 + (int)(rnd(cx, cz, seed + 3731) * 6);
+                    for (int i = 0; i < len; i++) {
+                        int px = tx + (alongX ? i : 0), pz = tz + (alongX ? 0 : i);
+                        int gy = gyAt2(px, pz);
+                        if (std::abs(gy - h) > 2) break;
+                        put(px, h + 1, pz, B_LOG, true);
+                        put(px + (alongX ? 0 : 1), h + 1, pz + (alongX ? 1 : 0), B_LOG, true);
+                        if (i % 4 == 2 && rnd(cx + i, cz, seed + 3732) < 0.5f) put(px, h + 2, pz, B_SHELF_FUNGUS, false);
+                    }
+                } else if ((sbi == BI_HAMADA || sbi == BI_SCREE_ALPINE || sbi == BI_SHATTERED_SUMMIT) && roll < 0.04f) {  // loose boulders
+                    blob(tx, h - 1, tz, 0.9f + 0.9f * rnd(cx, cz, seed + 3733), rockAt(tx, h - 2, tz));
+                } else did = false;
+                if (did) continue;
+            }
             if (veg > 0.6f && roll < 0.05f) {  // a stump, mossy now and then
                 put(tx, h + 1, tz, B_LOG, false);
                 if (rnd(cx, cz, seed + 3705) < 0.3f) put(tx, h + 2, tz, B_SHELF_FUNGUS, false);

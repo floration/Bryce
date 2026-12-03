@@ -65,3 +65,24 @@ v44: biomes (230 of them, from docs/biomes.md)
 - Biomes come in districts about a kilometre across, so a region stays one kind for a while. Their edges blend over a few blocks.
 - The codex lists all of them. World generation is no slower (bench 8.9 s, the same as before).
 Playtest: open the codex and walk through a few climates to see the new biome names; look for a salt marsh on a coast, a larch taiga, a mesa country and a volcanic field.
+
+v44b: small biome decorations
+- Each biome now has its own ground cover. Examples:
+  - Lavender in rows, sunflower plains, bluebells under beeches, flower meadows and machair.
+  - Hedgerow lines of shrubs and berry bushes.
+  - Heather on moors and heaths, reeds in reed beds and fens, sedge and heather on wet tundra, berry bushes in the bogs.
+  - Ferns and moss in the rainforests and gullies, a bare leaf-litter floor in beech woods, fallen sticks in coppice and maple woods.
+  - Sagebrush, chaparral scrub, cactus and succulents in the dry lands.
+  - Loose stones on rocky and gravel desert, bones on the skeleton coast, fossil badlands and tar pits.
+  - Sulfur crystals round fumaroles, selenite shards on crystal flats, frost crystals on the ice, lichen patches on the tundra, ash in burned taiga.
+- Small structures by biome:
+  - Termite mounds on the termite plains.
+  - Erratic boulders on drumlin fields, erratic plains and glacier forefields.
+  - Stone spikes in rock-spike country and ice spikes in the ice-spike fields.
+  - Stone logs, fallen and standing, in the petrified forest.
+  - Scoria and obsidian bombs on volcanic fields.
+  - Burnt snags in burned taiga.
+  - Huge fallen trunks in the giant tree groves.
+  - Boulders on rocky desert and scree.
+- The sea floor varies by biome: manganese nodules on nodule fields, thicker coral on reefs, seagrass beds and kelp beds, and pillow lava on ridges and seamounts.
+Playtest: find a termite plain, a petrified forest and a lavender field; look at the floor of a beech wood and a reed bed.
