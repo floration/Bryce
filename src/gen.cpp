@@ -1197,6 +1197,38 @@ static BlockId kimbAt(const Gen& g, const KPipe* ps, int n, int x, int y, int z,
     }
     return host;
 }
+// Spiral shafts: rare corkscrew passages winding down round a central rock pillar, from a little under the ground
+// (open to the sky at the top) to a deep cave level (one in about four 700-block cells; never in the sea or right by the start).
+struct Spiral { float x, z, R, r, pitch, ph; int top, bot; bool on; };
+static Spiral spiralCell(const Gen& g, int cx, int cz) {
+    struct Slot { int cx = INT32_MIN, cz = 0; uint32_t key = 0; Spiral s; };
+    static thread_local Slot cache[16];
+    Slot& sl = cache[(ghash(cx, cz, 131) >> 8) & 15];
+    if (sl.cx == cx && sl.cz == cz && sl.key == g.key()) return sl.s;
+    Spiral s{};
+    uint32_t S = g.seed + 3231;
+    if (rnd(cx, cz, S) < 0.25f) {
+        s.x = cx * 700.0f + 80 + rnd(cx, cz, S + 1) * 540; s.z = cz * 700.0f + 80 + rnd(cx, cz, S + 2) * 540;
+        s.R = 6 + 5 * rnd(cx, cz, S + 3); s.r = 2.2f + 1.0f * rnd(cx, cz, S + 4); s.pitch = 11 + 6 * rnd(cx, cz, S + 5); s.ph = rnd(cx, cz, S + 6) * 6.2831853f;
+        float lb = (float)g.surface((int)s.x, (int)s.z);
+        s.top = (int)lb + 20; s.bot = s.top - 110 - (int)(170 * rnd(cx, cz, S + 7));
+        v3 sp = g.spawnPoint();
+        s.on = lb > SEA + 6 && std::hypot(s.x - sp.x, s.z - sp.z) > 300;
+    }
+    sl.cx = cx; sl.cz = cz; sl.key = g.key(); sl.s = s;
+    return s;
+}
+static bool spiralAt(const Gen& g, int x, int y, int z) {
+    Spiral s = spiralCell(g, fdiv(x, 700), fdiv(z, 700));
+    if (!s.on || y > s.top || y < s.bot) return false;
+    float dx = x + 0.5f - s.x, dz = z + 0.5f - s.z;
+    if (std::fabs(dx) > s.R + s.r + 1 || std::fabs(dz) > s.R + s.r + 1) return false;
+    float a = (s.top - y) / s.pitch * 6.2831853f + s.ph;
+    float ex = dx - s.R * std::cos(a), ez = dz - s.R * std::sin(a);
+    float hd = std::sqrt(dx * dx + dz * dz);
+    if (y < s.bot + 8) return hd < s.R + s.r;  // (it opens into a round chamber at the bottom)
+    return ex * ex + ez * ez < s.r * s.r * 1.6f;
+}
 // Megacaverns: very rare (one in several 3000-block cells), chambers 300-500 blocks across and 120-220 tall,
 // 400-2000 down, with an underground sea over the lower part of the floor; each grows a whole ecosystem (a glowing
 // fungus or giant mushroom forest, or a glow-plant jungle).
@@ -7271,7 +7303,8 @@ static const char* const CAVE_THEME_NAMES[Gen::CT_N] = {
     "sulfur vent", "abyss chasm", "infested depths", "diamond pipe", "hot-rock tunnel", "buried petrified forest", "magma ocean", "bedrock shelf",
     "mantle window", "deep crystal cathedral", "pressure cave", "ancient void", "iron-nickel depths", "ember field", "glow-worm grotto", "frozen waterfall cave",
     "hollow-tree cave", "fallen-star cave", "ribcage cave", "upside-down cave", "mirror cave", "clockwork cave", "rainbow pool cave", "silent cave",
-    "floating-boulder cave", "singing crystal cave", "bubble cave", "glass cave", "geode", "lava tube", "water tube", "oil tube",
+    "floating-boulder cave", "singing crystal cave", "bubble cave", "glass cave", "mud cave", "ochre cave", "wind cave", "pearl cave", "rimstone cave", "helictite cave", "gypsum flower cave", "mineral rainbow cave", "echo cave",
+    "geode", "lava tube", "water tube", "oil tube",
     "gas tube"
 };
 const char* Gen::caveThemeName(int t) { return t >= 0 && t < CT_N ? CAVE_THEME_NAMES[t] : "?"; }
@@ -7344,6 +7377,15 @@ static const UGDef UG[] = {
     {"singing crystal cave", 3, B_CLEAR_QUARTZ, 0.6f, B_CLEAR_QUARTZ, 0.6f, B_CLEAR_QUARTZ, 0.5f, B_CRYSTAL_SHARD, 0.25f, B_CRYSTAL_SHARD, 0.25f, 0, 0, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.1f, 1.0f, 0.0f}, 0.6f},
     {"bubble cave", 3, B_OBSIDIAN, 0.3f, B_BASALT, 0.7f, B_PUMICE, 0.5f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.2f, 0.0f, 0.0f, 0.0f, 0.5f, 0.1f, 0.2f}, 0.6f},
     {"glass cave", 3, B_IMPACT_GLASS, 0.7f, B_IMPACT_GLASS, 0.8f, B_OBSIDIAN, 0.5f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.1f, 0.0f, 0.0f, 0.0f, 0.4f, 0.5f, 0.1f}, 0.5f},
+    {"mud cave", 1, B_MUD, 0.9f, B_CLAY, 0.5f, B_CLAY, 0.3f, B_MUD, 0.05f, 0, 0, 0, 0, 0, 0, 0.0f, false, {0.5f, 0.6f, 0.2f, 0.0f, 0.0f, 0.0f, 0.3f}, 1.0f},
+    {"ochre cave", 1, B_TERRA_ROSSA, 0.6f, B_LATERITE, 0.7f, B_LATERITE, 0.5f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.4f, 0.0f, 0.0f, 0.0f, 0.1f, 0.1f, 0.3f}, 0.8f},
+    {"wind cave", 1, B_SAND, 0.7f, B_SANDSTONE, 0.6f, B_SANDSTONE, 0.4f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.2f}, 0.6f},
+    {"pearl cave", 1, B_TRAVERTINE, 0.6f, B_CALCITE, 0.4f, B_DRIPSTONE, 0.3f, B_CALCITE, 0.06f, B_STALACTITE, 0.12f, 0, 0, 0, 0, 0.0f, false, {0.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f}, 0.8f},
+    {"rimstone cave", 1, B_TRAVERTINE, 0.9f, B_LIMESTONE, 0.5f, B_DRIPSTONE, 0.4f, 0, 0, B_STALACTITE, 0.15f, 0, 0, 0, 0, 0.0f, false, {0.3f, 0.8f, 0.0f, 0.0f, 0.0f, 0.1f, 0.1f}, 0.8f},
+    {"helictite cave", 2, B_CALCITE, 0.5f, B_DRIPSTONE, 0.6f, B_DRIPSTONE, 0.7f, B_STALACTITE, 0.05f, B_STALACTITE, 0.35f, 2, B_AIR, 0, 0, 0.0f, false, {0.4f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f, 0.1f}, 0.6f},
+    {"gypsum flower cave", 2, B_GYPSUM, 0.7f, B_GYPSUM, 0.6f, B_GYPSUM, 0.5f, B_SELENITE, 0.06f, B_SELENITE, 0.08f, 0, B_AIR, 0, 0, 0.0f, false, {0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.6f, 0.1f}, 0.6f},
+    {"mineral rainbow cave", 2, B_JASPER, 0.4f, B_MALACHITE, 0.3f, B_SULFUR, 0.25f, B_MALACHITE, 0.03f, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.2f, 0.0f, 0.0f, 0.0f, 0.3f, 0.6f, 0.1f}, 0.6f},
+    {"echo cave", 2, B_GRAVEL, 0.4f, B_LIMESTONE, 0.3f, B_LIMESTONE, 0.3f, 0, 0, 0, 0, 0, B_AIR, 0, 0, 0.0f, false, {0.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.1f}, 0.3f},
 };
 static constexpr int UG0 = Gen::CT_AQUIFER, UGN = sizeof(UG) / sizeof(UG[0]);
 static_assert(UG0 + UGN == Gen::CT_GEODE, "the deep cave table must match the CaveTheme ids");
@@ -7466,6 +7508,15 @@ static int caveThemeCell(const Gen& g, int cx, int cy, int cz) {
         w[Gen::CT_SINGING_CRYSTAL] = UGW(3) * (0.025f);
         w[Gen::CT_BUBBLE] = UGW(3) * (0.02f+0.04f*volc);
         w[Gen::CT_GLASS] = UGW(3) * (0.025f);
+        w[Gen::CT_MUD] = UGW(1) * (0.03f+0.08f*wet*(sed?1.f:0.3f));
+        w[Gen::CT_OCHRE] = UGW(1) * (0.03f+0.05f*smoothstepf(0.5f,0.75f,T));
+        w[Gen::CT_WIND] = UGW(1) * (0.03f+0.06f*dry);
+        w[Gen::CT_PEARL] = UGW(1) * (carb?0.08f:0.01f);
+        w[Gen::CT_RIMSTONE] = UGW(1) * (carb?0.08f:0.01f);
+        w[Gen::CT_HELICTITE] = UGW(2) * (carb?0.06f:0.01f);
+        w[Gen::CT_GYPSUM_FLOWER] = UGW(2) * (0.02f+(sed?0.05f:0));
+        w[Gen::CT_MINERAL_RAINBOW] = UGW(2) * (0.02f+0.04f*volc);
+        w[Gen::CT_ECHO] = UGW(2) * (0.025f);
     }
     float tot = 0;
     for (float& v : w) tot += (v = std::max(0.0f, v));
@@ -8119,6 +8170,14 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     if (b == B_SANDSTONE && depth > 12 && depth < 400 && inWaterTable(*this, wx, y, wz, wtOff) && rnd3(wx, y, wz, seed + 3202) < 0.55f)
                         b = rnd3(wx, y, wz, seed + 3203) < 0.4f ? B_WATER : B_SAND;
                     if (k.clay && depth < k.clay) b = B_CLAY;
+                    // lake beds: varves, thin yearly couplets of pale silt and dark clay laid down on still lake floors
+                    if (wet && k.water > SEA + 1 && depth >= 1 && k.water - h >= 3 && depth < 7 && (isHostRock(b) || b == B_DIRT || b == B_MUD))
+                        b = (y & 1) ? B_CLAY : B_SILT;
+                    // the deep sea floor: turbidites, stacked graded beds (sand at the base fining up to mud) from undersea flows
+                    else if (wet && k.water - h > 60 && depth >= 2 && depth < 28 && isHostRock(b)) {
+                        int yy = y + (int)(3 * vnoise(wx / 40.0f, wz / 40.0f, seed + 3221)), bed = fdiv(yy, 4), in = yy - bed * 4;
+                        b = (ghash(bed, 5, seed + 3222) & 3) == 0 ? B_SHALE : in == 0 ? B_SANDSTONE : in == 1 ? B_SILT : B_SHALE;
+                    }
                     if (ncdb) b = depositAt(*this, cdb, ncdb, wx, y, wz, depth, b);
                     bool cave = false;
                     // overhangs: on a steep side, the rock above the open ground next to it is undercut in places
@@ -8172,6 +8231,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     }
                     for (int i = 0; i < neb; i++)
                         if (int bo = boreAt(*this, eb[i].b, wx, y, wz)) b = bo == 2 ? B_WATER : B_AIR;
+                    if (caves && !wet && depth >= 1 && b != B_BEDROCK && !isLiquid(b) && spiralAt(*this, wx, y, wz)) b = B_AIR;
                     for (int i = 0; i < nm; i++) {
                         const Magma& m = mg[i];
                         float dx = wx + 0.5f - m.x, dz = wz + 0.5f - m.z, dy = (float)(y - m.cy);
