@@ -69,7 +69,7 @@ void newWorld(uint32_t seed, bool fixture);
 dv3 blockCentre(int x, int y, int z);
 
 // ---------------- station.cpp (pottery in the world) ----------------
-enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE };
+enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX };
 extern int g_screen;
 extern int64_t g_openKey;  // station open in SCR_STATION
 extern uint8_t g_openBlock;
@@ -118,6 +118,16 @@ extern bool g_settingsDirty;    // a setting changed: save settings.ini
 extern int g_wheelMenu;
 extern bool g_spectator;        // free flight through blocks, no gravity or harm (F6 toggles)
 extern float g_flySpeed;        // spectator speed, blocks a second (scroll wheel)
+
+// ---------------- codex.cpp (field guide J, survey readout G) ----------------
+struct CodexItem { std::string name; bool found; };
+struct CodexSection { std::string title; std::vector<CodexItem> items; int found, total; };
+extern bool g_survey;
+void codexUpdate(float dt);
+void codexShutdown();
+void codexFoundBlock(uint8_t b);
+const std::vector<std::string>& surveyLines();
+void codexSections(std::vector<CodexSection>& out);
 
 // ---------------- save.cpp ----------------
 bool saveGame();

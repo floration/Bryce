@@ -1,30 +1,16 @@
-v38: cave types
+v39: field guide (J) and survey readout (G)
 
-Every cave (the old caves and the deep caverns, all kept) now sits in a themed region about 96x64x96 blocks with
-ragged, dithered edges. The theme depends on what's around it: climate and plants above (shallow), depth, the rock,
-volcanism and salt. Plain caves are still the most common (about a quarter).
+- J opens the field guide: every natural block (rocks, ores, soils, lava kinds, cave decor), biome and cave type,
+  with found / total and a % complete. A block counts when you look at it within reach or break it; a biome when
+  you stand in it under the sky; a cave type when you're in an open cave inside it. Each new find pops up a message.
+  Kept per world seed in codex_<seed>.txt next to the exe. Scroll to read, J or Esc closes.
+- G toggles the survey readout (left side): what you're looking at and its real hardness (deep rock adds the
+  layer bonus), which of the 5 rock layers it's in, your Y and depth under the ground, the biome above, the cave
+  type with its danger and creature multiplier, the land's age / erosion / volcanism, and the nearest ore or
+  resource within 24 blocks (name, distance, compass direction, above/below).
 
-- Vegetated (shallow, wet or wooded country): moss grotto, root cave (roots hanging from the roof), vine/jungle
-  cave (long vines, grass), glow-plant cave (glow moss, glowcaps), lichen cave (cold or dry).
-- Mushroom: giant mushroom forest (stems and caps on mycelium), mycelium mat, glowing fungus, spore/puffball,
-  rot cave (mud, peat, rotting wood, mushrooms).
-- Ice (cold country, top few hundred blocks): glacier cave (blue ice walls, open meltwater channels), icicle/frost
-  cave (icicles, frost crystals, snow), frozen lake/permafrost cave.
-- Sulfur (volcanic and deep): sulfur crust, sulfur crystals, acid pools, sour gas under the roof.
-- Dripstone (limestone/marble), salt, fossil (sedimentary rock), shard (quartz, crystal points), rich (ore in the
-  walls, better ore deeper), barren (dry and empty).
-- Infested, rare near the top and more common deep: nest (webs, hive resin, egg clusters), lair (bones), blight
-  (purple corrupted growth).
-- Tubes: long winding pipes 4-8 across in some regions. Lava tubes (basalt-lined, full in stretches, a lava river
-  elsewhere), water tubes (flooded), oil tubes (tar), gas tubes (methane, CO2 near volcanoes, sour gas deep).
-- Geodes: calcite rind, amethyst lining with some clear quartz, crystal points, hollow inside. More often and
-  bigger the deeper (up to ~24 across).
-- 25 new blocks with their own textures. Glowing ones give light (glowcap, glow moss, crystals, blight, acid).
-- Mob spawning: there are no mobs yet; Gen::caveHabitat(x,y,z) gives the cave type, danger (rises with depth),
-  a spawn multiplier (infested 4-7x and more deep; barren and gas tubes almost none), an alpha chance (lairs) and
-  fitness for 7 mob groups: bats/insects, aquatic, fungal, cold, heat, crystal, beasts.
-- Generation cost: about 4% slower than v37.
+Also in this build (from the cave-types update): every cave sits in a themed region (vegetated, mushroom, ice,
+sulfur, dripstone, salt, fossil, shard, rich, barren, infested, tubes, geodes) and 4 kinds of lava by depth.
 
-Playtest: dig into caves in different places (a forest, cold north, volcanic country, deep down) and see which
-types show up; look for giant mushrooms, icicles, webs and geodes.
-Pictures: bryce-shots/caves/cave_types_lush.png, cave_types_deep.png, cave_types_cold.png, cave_types_map.png
+Playtest: press G and walk into a cave and down a shaft; check the readout makes sense. Press J after exploring
+a bit and see what you've found. Dig into caves in a forest, in the cold north and deep down to fill the guide.

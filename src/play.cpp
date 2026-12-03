@@ -210,7 +210,7 @@ void updateInteract(float dt, bool lmb, bool rmb) {
         if (hard >= 0) {
             hard += depthHardness(b, x, y, z);  // (deep rock is harder)
             g_breakProg += dt * toolSpeed(heldItem(), b) / std::max(0.05f, hard);
-            if (g_breakProg >= 1) { breakBlock(x, y, z); g_breakProg = 0; g_breakY = -999; }
+            if (g_breakProg >= 1) { codexFoundBlock(b); breakBlock(x, y, z); g_breakProg = 0; g_breakY = -999; }
         }
     } else {
         g_breakProg = 0;
