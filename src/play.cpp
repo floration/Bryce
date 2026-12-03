@@ -82,6 +82,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     if (dot(want, want) > 0) want = norm(want);
     int fx = (int)std::floor(PL.pos.x), fz = (int)std::floor(PL.pos.z);
     BlockId bodyLiq = W.get(fx, (int)std::floor(PL.pos.y + 0.4f), fz);
+    if (isWaterPlant(bodyLiq)) bodyLiq = B_WATER;  // (kelp, coral and the rest stand in water)
     PL.inWater = isLiquid(bodyLiq);
     PL.headInWater = isLiquid(W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)));
     LiquidDef LQ = liquidDef(bodyLiq);  // (each liquid drags its own way: mud, tar and quicksand hold you fast)

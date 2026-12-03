@@ -123,3 +123,26 @@ v47: room for more blocks (engine)
 - Blocks with ids of 256 and up use item ids 2000 + id, so items, tools and documents keep their numbers.
 - Nothing looks different yet: this makes room for the plant expansion (trees, shrubs, flowers) coming next.
 Playtest: load an existing save and check your edits and inventory are intact; place and break a few blocks; look at far terrain.
+
+v48: plants
+- 205 new plant blocks (tools/plants.py lists them; textures are first drafts, generated):
+  - Trees: 38 species. New: spruce, fir, larch, cedar, redwood, cypress, maple (green and red), beech, cherry blossom, olive, cork oak, eucalyptus, baobab, mangrove, Joshua tree, dragon tree, mahogany, aspen, juniper, tree fern, laurel, rubber tree, teak, kapok, banana, poplar, alder, apple, hazel, coconut palm. Each has its own bark and foliage.
+  - Tree variety: young, mature and old trees; heights vary; some lean; side branches with their own leaf tufts (more on old trees); dead snags; mangroves on stilt roots; buttress roots on rubber, kapok and mahogany; poplars as tall columns; saplings of the same species near trees.
+  - Shrubs (24): gorse, broom, rosemary, lavender, sagebrush, creosote, blueberry, raspberry, bramble, cranberry, hawthorn, holly, rhododendron, saltbush, thornbush, dwarf willow, giant rosette, cushion plant, papyrus, tea, bamboo, hibiscus, oleander, aloe.
+  - Flowers (30), from poppies and bluebells to edelweiss, gentians, proteas and birds of paradise.
+  - Grasses (11): short grass, 2-block tall grass, tussock, sedge, pampas, rushes, marram, bunchgrass, wild grain, bamboo shoots.
+  - Wild crops (15): wheat, barley, flax, cotton, potato, carrot, beans, rice, maize, squash, sugar cane, coffee, cacao, grapes, hops.
+  - Water: lotus and duckweed on ponds; kelp (tall), eelgrass, sea lettuce, pondweed, hornwort; branching, fan, soft, brain and table corals; tube, barrel and encrusting sponges; anemones, urchins, starfish, giant clams. Plants under water count as water for swimming and the view.
+  - Underground: pale cave ferns, glowing ferns, crystal flowers, root nodules, glow lichen.
+  - Mushrooms (12 + 3 giant caps): button, field, morel, chanterelle, porcini, oyster, inkcap, fly agaric, death cap, blue glowcap, deep purplecap, ghost fungus; giant caps in blue (glowing), purple and pale. The glowing ones give light.
+- Each is tied to its biomes, water or cave depth.
+Playtest: walk a rainforest, a taiga, a Mediterranean hillside and a meadow; swim over a reef and a kelp forest; look down a deep cave for the glowing mushrooms.
+
+v49: small world features
+- Bees: wild bee nests in old hollow trunks, paper combs hanging under branch ends, bumblebee nests in flowery grassland, honeycomb built into warm cliff faces. All follow the area's pollinator numbers (Gen::foodWeb).
+- Animal homes: rabbit warrens (a loose group of burrow holes) where grazers are many, badger setts (wide holes) and fox dens (one hole, old bones) in the woods where predators live, ant hills in forest and taiga, bird nests on branches and cliff tops, beaver dams and lodges across woodland creeks. Burrows and homes are placed blocks the creatures can use as homes once mobs are in.
+- Rocks: loose rock piles of the local stone besides the boulders; stepping stones across shallow creeks.
+- Fallen logs now come from the trees that grow there, mossy in damp woods, sometimes hollow at one end, with mushrooms on top; longer ones too.
+- Water: more small creeks feeding the rivers (river_min_acc 2.0, was 2.5); little ponds in hollows of damp lowland (lily pads, reeds and duckweed come with the water plants).
+- Fix: no tree (including the riverside strip) grows within 9 blocks of the spawn spot.
+Playtest: walk a meadow for warrens and bumblebee nests, a wood for setts, ant hills and mossy logs, follow a creek for dams and stepping stones, look up at old trees and warm cliffs for bees.

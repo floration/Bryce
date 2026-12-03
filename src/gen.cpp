@@ -1624,7 +1624,7 @@ static const char* const FORM_NAMES[] = {"", "esker", "moraine", "drumlin field"
 // Small ponds in their own basins: kettles in ice-left lowland, maars (explosion craters with a tuff rim) in
 // volcanic fields, cenotes (water at the foot of a sheer limestone shaft) in warm karst. One chance per 128-block
 // cell; the water stands a step under the lowest point of the rim.
-struct Pond { bool on; uint8_t kind; float x, z, r, level, depth; };  // kind 1 kettle, 2 maar, 3 cenote
+struct Pond { bool on; uint8_t kind; float x, z, r, level, depth; };  // kind 1 kettle, 2 maar, 3 cenote, 4 a little pond
 static constexpr float POND_C = 128;
 static Pond pondCell(const Gen& g, int i, int j) {
     struct Slot { int i = INT32_MIN, j = 0; uint32_t key = 0; Pond p; };
@@ -1640,11 +1640,12 @@ static Pond pondCell(const Gen& g, int i, int j) {
         if (gl > 0.35f && lb < 260 && r < 0.4f * gl) { p.kind = 1; p.r = 5 + 9 * rnd(i, j, g.seed + 3314); p.depth = 3 + 3 * rnd(i, j, g.seed + 3315); }
         else if (f.volc > 0.5f && r < 0.1f * f.volc) { p.kind = 2; p.r = 22 + 22 * rnd(i, j, g.seed + 3314); p.depth = 8 + 10 * rnd(i, j, g.seed + 3315); }
         else if (f.karst > 0.5f && f.T > 0.55f && f.M > 0.4f && r < 0.1f) { p.kind = 3; p.r = 4 + 5 * rnd(i, j, g.seed + 3314); p.depth = 14 + 14 * rnd(i, j, g.seed + 3315); }
+        else if (f.M > 0.3f && lb < 320 && r < 0.45f * f.M) { p.kind = 4; p.r = 3 + 4 * rnd(i, j, g.seed + 3314); p.depth = 1.5f + 2 * rnd(i, j, g.seed + 3315); }  // a little pond in a hollow
         if (p.kind) {
             float c = landAt(g, p.x, p.z), rim = c;
             for (int k = 0; k < 8; k++) rim = std::min(rim, landAt(g, p.x + std::cos(k * 0.785f) * p.r * 1.4f, p.z + std::sin(k * 0.785f) * p.r * 1.4f));
             p.level = p.kind == 3 ? std::floor(c) - 9 : std::floor(rim) - (p.kind == 2 ? 3 : 1);
-            p.on = p.level > SEA + 2 && c - rim < 25;
+            p.on = p.level > SEA + 2 && c - rim < (p.kind == 4 ? 3 : 25);
         }
     }
     sl.i = i; sl.j = j; sl.key = g.key(); sl.p = p;
@@ -4127,7 +4128,113 @@ static int slideMark(const Gen& g, const Slide& s, float x, float z, float& d) {
     return 0;
 }
 // A shallow ore body (iron or copper) under a 12-cell: its centre, depth under the ground and whether there is one.
-struct TreeSpot { int x, z, kind, trunk, base, size; BlockId leaf; bool ok; };  // size 0 ordinary, 1 big
+struct TreeSpot { int x, z, kind, trunk, base, size; BlockId leaf, log; bool ok; int sp = -1; };  // size 0 ordinary, 1 big; sp: TreeSp or -1
+// The tree roster: species by bark and foliage, grown in one of the tree shapes (kind: 0 oak, 1 birch, 2 pine,
+// 4 acacia, 5 jungle, 6 willow, 7 palm), and which biomes grow which.
+enum TreeSp { SP_OAK, SP_BIRCH, SP_PINE, SP_ACACIA, SP_JUNGLE, SP_WILLOW, SP_SPRUCE, SP_FIR, SP_LARCH, SP_CEDAR, SP_REDWOOD, SP_CYPRESS,
+              SP_MAPLE, SP_RED_MAPLE, SP_BEECH, SP_CHERRY, SP_OLIVE, SP_CORK, SP_EUCALYPTUS, SP_BAOBAB, SP_MANGROVE, SP_JOSHUA, SP_DRAGON,
+              SP_MAHOGANY, SP_ASPEN, SP_JUNIPER, SP_TREE_FERN, SP_LAUREL, SP_RUBBER, SP_TEAK, SP_KAPOK, SP_BANANA, SP_POPLAR, SP_ALDER, SP_APPLE, SP_HAZEL, SP_COCONUT, SP_PALM, SP_COUNT };
+struct TreeSpecies { BlockId log, leaf; int kind; };
+static const TreeSpecies TREE_SPECIES[SP_COUNT] = {
+    {B_LOG, B_LEAVES, 0}, {B_BIRCH_LOG, B_BIRCH_LEAVES, 1}, {B_PINE_LOG, B_NEEDLES, 2}, {B_ACACIA_LOG, B_ACACIA_LEAVES, 4},
+    {B_JUNGLE_LOG, B_JUNGLE_LEAVES, 5}, {B_LOG, B_WILLOW_LEAVES, 6}, {B_SPRUCE_LOG, B_SPRUCE_NEEDLES, 2}, {B_SPRUCE_LOG, B_FIR_NEEDLES, 2},
+    {B_PINE_LOG, B_LARCH_NEEDLES, 2}, {B_CEDAR_LOG, B_CEDAR_LEAVES, 2}, {B_REDWOOD_LOG, B_REDWOOD_NEEDLES, 2}, {B_CYPRESS_LOG, B_CYPRESS_LEAVES, 6},
+    {B_MAPLE_LOG, B_MAPLE_LEAVES, 0}, {B_MAPLE_LOG, B_AUTUMN_LEAVES, 0}, {B_BEECH_LOG, B_BEECH_LEAVES, 0}, {B_CHERRY_LOG, B_CHERRY_BLOSSOM, 0},
+    {B_OLIVE_LOG, B_OLIVE_LEAVES, 4}, {B_CORK_LOG, B_LEAVES, 0}, {B_EUCALYPTUS_LOG, B_EUCALYPTUS_LEAVES, 1}, {B_BAOBAB_LOG, B_ACACIA_LEAVES, 4},
+    {B_MANGROVE_LOG, B_MANGROVE_LEAVES, 6}, {B_JOSHUA_LOG, B_JOSHUA_LEAVES, 4}, {B_DRAGON_LOG, B_DRAGON_LEAVES, 4}, {B_MAHOGANY_LOG, B_JUNGLE_LEAVES, 5},
+    {B_ASPEN_LOG, B_ASPEN_LEAVES, 1}, {B_JUNIPER_LOG, B_JUNIPER_LEAVES, 0}, {B_PALM_LOG, B_TREE_FERN_FRONDS, 7}, {B_LOG, B_MANGROVE_LEAVES, 0},
+    {B_RUBBER_LOG, B_RUBBER_LEAVES, 5}, {B_TEAK_LOG, B_TEAK_LEAVES, 0}, {B_KAPOK_LOG, B_JUNGLE_LEAVES, 5}, {B_BANANA_LOG, B_BANANA_LEAVES, 7},
+    {B_POPLAR_LOG, B_POPLAR_LEAVES, 1}, {B_ALDER_LOG, B_ALDER_LEAVES, 0}, {B_APPLE_LOG, B_APPLE_LEAVES, 0}, {B_HAZEL_LOG, B_HAZEL_LEAVES, 0},
+    {B_PALM_LOG, B_COCONUT_FRONDS, 7}, {B_PALM_LOG, B_PALM_LEAVES, 7},
+};
+// each species' sapling
+static const BlockId SAPLING_OF[SP_COUNT] = {
+    B_OAK_SAPLING, B_BIRCH_SAPLING, B_PINE_SAPLING, B_ACACIA_SAPLING, B_JUNGLE_SAPLING, B_WILLOW_SAPLING, B_SPRUCE_SAPLING, B_FIR_SAPLING,
+    B_LARCH_SAPLING, B_CEDAR_SAPLING, B_REDWOOD_SAPLING, B_CYPRESS_SAPLING, B_MAPLE_SAPLING, B_MAPLE_SAPLING, B_BEECH_SAPLING, B_CHERRY_SAPLING,
+    B_OLIVE_SAPLING, B_CORK_SAPLING, B_EUCALYPTUS_SAPLING, B_BAOBAB_SAPLING, B_MANGROVE_SAPLING, B_JOSHUA_SAPLING, B_DRAGON_SAPLING, B_MAHOGANY_SAPLING,
+    B_ASPEN_SAPLING, B_JUNIPER_SAPLING, B_TREE_FERN_SAPLING, B_OAK_SAPLING, B_RUBBER_SAPLING, B_TEAK_SAPLING, B_KAPOK_SAPLING, B_BANANA_SAPLING,
+    B_POPLAR_SAPLING, B_ALDER_SAPLING, B_APPLE_SAPLING, B_HAZEL_SAPLING, B_COCONUT_SAPLING, B_PALM_SAPLING,
+};
+static int speciesOfLeaf(BlockId leaf) {
+    for (int i = 0; i < SP_COUNT; i++) if (TREE_SPECIES[i].leaf == leaf) return i;
+    return leaf == B_AUTUMN_LEAVES ? SP_RED_MAPLE : leaf == B_GOLD_LEAVES ? SP_LARCH : -1;
+}
+static int treeSpeciesFor(int bi, float u) {
+    auto pick = [&](std::initializer_list<std::pair<int, float>> L) {
+        float tot = 0;
+        for (auto& p : L) tot += p.second;
+        float t = u * tot;
+        for (auto& p : L) { if (t < p.second) return p.first; t -= p.second; }
+        return L.begin()->first;
+    };
+    switch (bi) {
+        case BI_TAIGA: return pick({{SP_SPRUCE, 3}, {SP_PINE, 2}, {SP_FIR, 1}, {SP_BIRCH, 0.5f}});
+        case BI_SNOWY_TAIGA: return pick({{SP_SPRUCE, 3}, {SP_FIR, 2}});
+        case BI_OLD_TAIGA: return pick({{SP_SPRUCE, 3}, {SP_FIR, 2}, {SP_PINE, 1}});
+        case BI_LARCH_TAIGA: return SP_LARCH;
+        case BI_SPRUCE_FIR: return pick({{SP_SPRUCE, 1}, {SP_FIR, 1}});
+        case BI_PERMAFROST_FOREST: return pick({{SP_LARCH, 2}, {SP_SPRUCE, 1}});
+        case BI_BURNED_TAIGA: return pick({{SP_PINE, 2}, {SP_SPRUCE, 1}, {SP_ASPEN, 0.5f}});
+        case BI_COLD_MOUNTAIN_FOREST: return pick({{SP_FIR, 2}, {SP_SPRUCE, 2}, {SP_LARCH, 1}});
+        case BI_KRUMMHOLZ: case BI_SUBALPINE_MEADOW: return pick({{SP_FIR, 1}, {SP_LARCH, 1}});
+        case BI_ESKER_FOREST: return pick({{SP_PINE, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}});
+        case BI_BOREAL_LAKES: case BI_MUSKEG: case BI_BOREAL_KARST: return pick({{SP_SPRUCE, 2}, {SP_BIRCH, 1}, {SP_LARCH, 1}});
+        case BI_BOREAL_FLOODPLAIN: return pick({{SP_ALDER, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}});
+        case BI_LICHEN_WOODLAND: return pick({{SP_SPRUCE, 3}, {SP_LARCH, 1}});
+        case BI_FJORDLAND: return pick({{SP_SPRUCE, 2}, {SP_BIRCH, 1}, {SP_FIR, 1}});
+        case BI_ASPEN_PARKLAND: return SP_ASPEN;
+        case BI_FOREST: return pick({{SP_OAK, 3}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_BEECH, 1}, {SP_HAZEL, 0.3f}, {SP_POPLAR, 0.2f}});
+        case BI_MIXED_FOREST: return pick({{SP_OAK, 2}, {SP_SPRUCE, 1}, {SP_BIRCH, 1}, {SP_MAPLE, 1}, {SP_PINE, 1}});
+        case BI_OLD_FOREST: return pick({{SP_OAK, 3}, {SP_BEECH, 2}, {SP_MAPLE, 1}});
+        case BI_BEECH_FOREST: return SP_BEECH;
+        case BI_MAPLE_FOREST: return pick({{SP_RED_MAPLE, 2}, {SP_MAPLE, 1}});
+        case BI_BLUEBELL_WOOD: return pick({{SP_BEECH, 2}, {SP_OAK, 1}});
+        case BI_COPPICE_WOOD: return pick({{SP_HAZEL, 2}, {SP_OAK, 1}, {SP_BEECH, 1}});
+        case BI_HEDGEROW: return pick({{SP_OAK, 2}, {SP_HAZEL, 1}, {SP_APPLE, 0.4f}, {SP_CHERRY, 0.3f}});
+        case BI_TEMPERATE_RAINFOREST: return pick({{SP_SPRUCE, 2}, {SP_CEDAR, 2}, {SP_REDWOOD, 1}});
+        case BI_COOL_RAINFOREST: return pick({{SP_CEDAR, 2}, {SP_SPRUCE, 2}, {SP_FIR, 1}});
+        case BI_GIANT_TREE_GROVE: return SP_REDWOOD;
+        case BI_LAUREL_FOREST: return pick({{SP_LAUREL, 3}, {SP_TREE_FERN, 1}, {SP_DRAGON, 0.2f}});
+        case BI_TEMPERATE_HIGHLAND_FOREST: return pick({{SP_FIR, 1}, {SP_BEECH, 1}, {SP_MAPLE, 1}});
+        case BI_OAK_PINE_HIGHLANDS: return pick({{SP_OAK, 1}, {SP_PINE, 1}});
+        case BI_PINE_BARRENS: case BI_PINE_SAVANNA: return SP_PINE;
+        case BI_RIPARIAN_WOODLAND: return pick({{SP_WILLOW, 2}, {SP_POPLAR, 1}, {SP_ALDER, 1}, {SP_OAK, 0.5f}});
+        case BI_FLOODED_FOREST: return pick({{SP_CYPRESS, 2}, {SP_WILLOW, 1}});
+        case BI_CYPRESS_SWAMP: return SP_CYPRESS;
+        case BI_BAYOU: return pick({{SP_CYPRESS, 2}, {SP_WILLOW, 1}});
+        case BI_TEMPERATE_SWAMP: return pick({{SP_WILLOW, 2}, {SP_CYPRESS, 1}, {SP_MAPLE, 1}, {SP_ALDER, 1}});
+        case BI_TROPICAL_SWAMP: return pick({{SP_JUNGLE, 2}, {SP_MANGROVE, 1}});
+        case BI_MANGROVE: case BI_MANGROVE_DELTA: return SP_MANGROVE;
+        case BI_MEDITERRANEAN: return pick({{SP_OLIVE, 2}, {SP_CYPRESS, 1}, {SP_CORK, 1}, {SP_CEDAR, 0.5f}});
+        case BI_OLIVE_HILLS: return SP_OLIVE;
+        case BI_CORK_OAK: return SP_CORK;
+        case BI_CHAPARRAL: return pick({{SP_JUNIPER, 1}, {SP_OAK, 1}});
+        case BI_JUNIPER_WOODLAND: return SP_JUNIPER;
+        case BI_WILD_ORCHARD: return pick({{SP_APPLE, 3}, {SP_CHERRY, 2}, {SP_OAK, 0.5f}});
+        case BI_TERRACED_HILLS: return pick({{SP_CHERRY, 1}, {SP_CEDAR, 1}});
+        case BI_SUBTROPICAL_EVERGREEN: return pick({{SP_LAUREL, 1}, {SP_EUCALYPTUS, 1}, {SP_OAK, 1}});
+        case BI_WARM_FOREST: case BI_WARM_HEATH: return pick({{SP_EUCALYPTUS, 2}, {SP_OAK, 1}});
+        case BI_SPICE_FOREST: return pick({{SP_JUNGLE, 2}, {SP_MAHOGANY, 1}});
+        case BI_MONSOON_FOREST: return pick({{SP_TEAK, 2}, {SP_MAHOGANY, 1}, {SP_JUNGLE, 1}});
+        case BI_TROPICAL_DRY_FOREST: return pick({{SP_ACACIA, 1}, {SP_TEAK, 1}, {SP_MAHOGANY, 0.5f}, {SP_BAOBAB, 0.2f}});
+        case BI_TROPICAL_RAINFOREST: case BI_LOWLAND_JUNGLE: case BI_KARST_JUNGLE: case BI_CENOTE_JUNGLE:
+            return pick({{SP_JUNGLE, 3}, {SP_MAHOGANY, 1}, {SP_RUBBER, 1}, {SP_KAPOK, 0.5f}, {SP_TREE_FERN, 0.4f}});
+        case BI_JUNGLE_RIVER: case BI_VOLCANIC_JUNGLE: return pick({{SP_JUNGLE, 2}, {SP_BANANA, 1}, {SP_RUBBER, 0.5f}});
+        case BI_PALM_GROVE: case BI_OASIS: case BI_TROPICAL_COAST: return pick({{SP_COCONUT, 1}, {SP_PALM, 1}, {SP_BANANA, 0.3f}});
+        case BI_CLOUD_FOREST: return pick({{SP_TREE_FERN, 2}, {SP_JUNGLE, 1}, {SP_MAHOGANY, 1}});
+        case BI_FERN_GULLY: return pick({{SP_TREE_FERN, 3}, {SP_EUCALYPTUS, 1}});
+        case BI_TROPICAL_HIGHLAND: case BI_TEPUI: return pick({{SP_TREE_FERN, 1}, {SP_CEDAR, 1}});
+        case BI_SINKHOLE_FOREST: case BI_WATERFALL_GORGE: return pick({{SP_TREE_FERN, 1}, {SP_JUNGLE, 1}, {SP_CEDAR, 1}});
+        case BI_BAOBAB_SAVANNA: return pick({{SP_BAOBAB, 1}, {SP_ACACIA, 2}});
+        case BI_SAVANNA: case BI_TREE_SAVANNA: return pick({{SP_ACACIA, 6}, {SP_BAOBAB, 0.3f}});
+        case BI_THORNBUSH: return SP_ACACIA;
+        case BI_JOSHUA_SCRUB: return SP_JOSHUA;
+        case BI_FOG_DESERT: return SP_DRAGON;
+        case BI_OAK_SAVANNA: return SP_OAK;
+        case BI_BONSAI_CLIFFS: return pick({{SP_JUNIPER, 1}, {SP_PINE, 1}});
+        default: return -1;
+    }
+}
 static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float spawnZ) {
     TreeSpot t{};
     uint32_t h = ghash(cellX, cellZ, g.seed + 77);
@@ -4138,7 +4245,7 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
     float p = std::min(0.8f, g.treeChance((float)t.x, (float)t.z, (float)s, leaf));  // (gaps even in thick forest)
     float sx = t.x - spawnX, sz = t.z - spawnZ;
     if (sx * sx + sz * sz < 40 * 40) p = std::max(p, 0.53f);  // wood within reach of the start
-    if (sx * sx + sz * sz < 5 * 5) p = 0;                       // (but not on the spot itself)
+    if (sx * sx + sz * sz < 9 * 9) return t;                    // (but not on the spot itself: branches reach)
     float roll = ((h >> 16) & 255) / 255.0f;
     if (p < 0.3f && roll < 0.32f && roll >= p && s > SEA + 1) {
         // a green strip along rivers and streams, even through dry country (not on bare rock or in the cold)
@@ -4177,11 +4284,17 @@ static TreeSpot treeIn(const Gen& g, int cellX, int cellZ, float spawnX, float s
         else if (T > 0.3f && (biomeBase(bi) == BI_MARSH || wetAt(g, (float)t.x, (float)t.z) > 0.85f) && rnd(t.x, t.z, g.seed + 87) < 0.4f) leaf = B_WILLOW_LEAVES;
     }
     t.kind = leaf == B_LEAVES ? 0 : leaf == B_BIRCH_LEAVES ? 1 : leaf == B_ACACIA_LEAVES ? 4 : leaf == B_JUNGLE_LEAVES ? 5 : leaf == B_WILLOW_LEAVES ? 6 : leaf == B_PALM_LEAVES ? 7 : leaf == B_AUTUMN_LEAVES ? 0 : 2;  // (maple: an oak's shape; larch: a pine's)  oak, birch, pine, (3 mushroom), acacia, jungle, willow, palm
+    t.log = t.kind == 0 || t.kind == 6 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : t.kind == 4 ? B_ACACIA_LOG : t.kind == 5 ? B_JUNGLE_LOG : t.kind == 7 ? B_PALM_LOG : B_PINE_LOG;
+    if (leaf == B_PALM_LEAVES && rnd(t.x, t.z, g.seed + 92) < 0.5f) { leaf = B_COCONUT_FRONDS; t.sp = SP_COCONUT; }
+    if (leaf != B_MUSH_CAP_RED && leaf != B_PALM_LEAVES && leaf != B_COCONUT_FRONDS) {  // each biome's own species (the tree roster)
+        int sp = treeSpeciesFor(tbi, rnd(t.x, t.z, g.seed + 91));
+        if (sp >= 0) { const TreeSpecies& d = TREE_SPECIES[sp]; leaf = d.leaf; t.log = d.log; t.kind = d.kind; t.sp = sp; }
+    }
     t.leaf = leaf;
     // (autumn colours come with the seasons later, not from generation)
     // (now and then a giant mushroom among the trees where the fungi are richest, not only in mushroom woods)
     if (leaf != B_MUSH_CAP_RED && rnd(t.x, t.z, g.seed + 86) < 0.04f && fungiAt(g, (float)t.x, (float)t.z, (float)s) > 0.6f) leaf = B_MUSH_CAP_RED;
-    if (leaf == B_MUSH_CAP_RED) { t.kind = 3; t.leaf = tv < 0.55f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN; }
+    if (leaf == B_MUSH_CAP_RED) { t.kind = 3; t.leaf = tv < 0.5f ? B_MUSH_CAP_RED : tv < 0.88f ? B_MUSH_CAP_BROWN : B_MUSH_CAP_WHITE; }
     // big trees: a tall spruce or a broad oak, more of them the lusher it is; in the lushest warm, wet land
     // (rainforest) giants stand over the canopy
     t.size = (t.kind != 1 && t.kind != 3 && t.kind != 4 && t.kind != 7 && tv > lerpf(0.86f, 0.6f, smoothstepf(0.6f, 0.92f, veg))) ? 1 : 0;
@@ -4366,6 +4479,19 @@ static void plantCommunity(const Gen& g, int x, int z, int h, int wt, bool under
 // bluebells under the beeches, heather on the moors, sagebrush, cactus, bones on the skeleton coast, sulfur round
 // the fumaroles, frost crystals on the ice...) and a few ground patches (moss in the rainforests, lichen on the
 // tundra, ash in burned taiga). On the sea floor: nodules, coral and seagrass by biome.
+// Plants that stand under water on the bed (the cell is still water to swim in: see isWaterPlant)
+static inline bool underCover(BlockId b) { return isWaterPlant(b) || b == B_STARFISH || (b >= B_BRAIN_CORAL && b <= B_ENCRUSTING_SPONGE); }
+// How many blocks tall a ground cover stands (cactus, bamboo, cane, maize, papyrus, 2-high grass, kelp)
+static inline int tallCoverH(BlockId b, int wx, int wz, uint32_t seed) {
+    switch (b) {
+        case B_CACTUS: return 1 + (int)(rnd(wx, wz, seed + 1635) * 3.0f);
+        case B_BAMBOO: return 3 + (int)(rnd(wx, wz, seed + 1638) * 5.0f);
+        case B_SUGAR_CANE: return 2 + (int)(rnd(wx, wz, seed + 1639) * 2.0f);
+        case B_WILD_MAIZE: case B_PAPYRUS: case B_DOUBLE_GRASS: return 2;
+        case B_KELP: return 3 + (int)(rnd(wx, wz, seed + 1640) * 14.0f);
+        default: return 1;
+    }
+}
 static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Col& k) {
     const uint32_t S = g.seed;
     const float r = rnd(x, z, S + 3801), r2 = rnd(x, z, S + 3803);
@@ -4411,6 +4537,34 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
             default: break;
         }
         if (nb) k.top = nb;
+        // life on the bed: kelp, sea grass, corals, sponges and the rest; weeds in fresh water; things floating on the top
+        const int depth = k.water - k.ground;
+        const float r3 = rnd(x, z, S + 3921), d3 = vnoise(x / 7.0f, z / 7.0f, S + 3922);
+        auto pickD = [&](std::initializer_list<BlockId> L) { int n = (int)L.size(); return L.begin()[std::min(n - 1, (int)(d3 * n * 1.15f) % n)]; };
+        BlockId wp = 0;
+        const bool fresh = k.water > SEA;
+        if (depth >= 2) switch (bi) {
+            case BI_KELP_FOREST: case BI_COLD_KELP_COAST: wp = r3 < 0.4f ? B_KELP : r3 < 0.44f ? B_SEA_URCHIN : r3 < 0.46f ? B_STARFISH : 0; break;
+            case BI_SEAGRASS_MEADOW: case BI_SANDBAR_SHOALS: wp = r3 < 0.45f ? B_EELGRASS : r3 < 0.47f ? B_STARFISH : 0; break;
+            case BI_CORAL_REEF: case BI_WARM_REEF: case BI_CORAL_ATOLL: case BI_BLUE_HOLE_SEA:
+                if (r3 < (bi == BI_CORAL_REEF ? 0.5f : 0.3f)) wp = pickD({B_BRANCH_CORAL, B_FAN_CORAL, B_BRAIN_CORAL, B_SOFT_CORAL, B_TABLE_CORAL, B_TUBE_SPONGE, B_BARREL_SPONGE, B_ANEMONE, B_ENCRUSTING_SPONGE, B_GIANT_CLAM});
+                break;
+            case BI_TROPICAL_LAGOON: case BI_LAGOON_COAST: wp = r3 < 0.2f ? B_EELGRASS : r3 < 0.23f ? B_GIANT_CLAM : r3 < 0.25f ? B_STARFISH : 0; break;
+            case BI_ROCKY_INTERTIDAL: if (r3 < 0.16f) wp = pickD({B_ANEMONE, B_SEA_URCHIN, B_STARFISH, B_SEA_LETTUCE}); break;
+            case BI_SHALLOW_SEA: case BI_WARM_OCEAN: case BI_CONTINENTAL_SHELF: case BI_COLD_OCEAN: if (r3 < 0.04f) wp = pickD({B_SEA_LETTUCE, B_STARFISH, B_SEA_URCHIN}); break;
+            case BI_COLD_SEEP: case BI_WHALE_FALL_GROUNDS: case BI_SEAMOUNT: if (r3 < 0.03f) wp = pickD({B_TUBE_SPONGE, B_BARREL_SPONGE}); break;
+            default: if (fresh && r3 < 0.2f) wp = pickD({B_POND_WEED, B_HORNWORT, B_EELGRASS}); break;
+        }
+        if (wp) k.cover = wp;
+        if (fresh && depth <= 3) {  // on the top of still, shallow fresh water
+            switch (bi) {
+                case BI_BAYOU: case BI_TROPICAL_SWAMP: case BI_OASIS: case BI_FLOODED_FOREST: case BI_WARM_FLOODPLAIN: case BI_JUNGLE_RIVER: case BI_TERRACED_HILLS:
+                    k.floatP = d3 < 0.55f ? B_LOTUS : B_LILY_PAD; break;
+                case BI_MARSH: case BI_TEMPERATE_SWAMP: case BI_CYPRESS_SWAMP: case BI_REED_BED: case BI_FEN: case BI_COOL_FEN: case BI_WET_MEADOW:
+                    k.floatP = d3 < 0.5f ? B_DUCKWEED : B_LILY_PAD; break;
+                default: break;
+            }
+        }
         return;
     }
     if (k.cover != B_AIR && k.cover != B_TALLGRASS) return;
@@ -4643,7 +4797,164 @@ static void biomeFlora(const Gen& g, int x, int z, bool under, int bi, Chunk::Co
         case BI_TEMPERATE_CLIFFS: case BI_SEA_STACK_COAST: if (soft && r < 0.12f * pp) k.cover = big < 0.5f ? B_FLOWERS_R : B_FLOWERS_B; break;
         default: break;
     }
-    (void)r2;
+    // the plant roster: each biome's own shrubs and flowers, in drifts (a patch noise picks the kind, so a
+    // drift is mostly one flower), over the cover above
+    const bool rosterOk = (soft || grit || t == B_SAND) && k.cover != B_REEDS && k.cover != B_LILY_PAD;
+    const float drift = vnoise(x / 9.0f, z / 9.0f, S + 3905);
+    auto P = [&](float p, std::initializer_list<BlockId> L) {
+        if (!rosterOk || r2 >= p * (0.35f + 1.3f * pp)) return;
+        int n = (int)L.size();
+        k.cover = L.begin()[std::min(n - 1, (int)(drift * n * 1.1f) % n)];
+    };
+    switch (bi) {
+        // meadows and grassland
+        case BI_FLOWER_MEADOW: P(0.3f, {B_POPPY, B_CORNFLOWER, B_DAISY, B_BUTTERCUP, B_LUPINE}); break;
+        case BI_FAIRY_MEADOW: P(0.25f, {B_FOXGLOVE, B_DAISY, B_SAXIFRAGE, B_BLUEBELL}); break;
+        case BI_MEADOW: P(0.12f, {B_DAISY, B_BUTTERCUP, B_CLOVER}); break;
+        case BI_SUNFLOWER_PLAINS: P(0.35f, {B_SUNFLOWER}); break;
+        case BI_TALLGRASS_PRAIRIE: P(0.08f, {B_LUPINE, B_SUNFLOWER, B_CORNFLOWER}); break;
+        case BI_SHORTGRASS_PRAIRIE: P(0.04f, {B_DESERT_MARIGOLD, B_CLOVER}); break;
+        case BI_STEPPE: case BI_WARM_STEPPE: P(0.06f, {B_TULIP, B_POPPY, B_SAGEBRUSH}); break;
+        case BI_COOL_STEPPE: case BI_TUNDRA_STEPPE: P(0.05f, {B_SAGEBRUSH, B_EDELWEISS}); break;
+        case BI_HEDGEROW: P(0.06f, {B_HAWTHORN, B_POPPY, B_DAISY, B_HOLLY}); break;
+        case BI_WILD_ORCHARD: P(0.1f, {B_DAISY, B_CLOVER, B_TULIP}); break;
+        case BI_CHALK_DOWNS: P(0.1f, {B_ORCHID, B_CLOVER, B_POPPY}); break;
+        case BI_LIMESTONE_PAVEMENT: P(0.06f, {B_SAXIFRAGE, B_ORCHID}); break;
+        case BI_TERRACED_HILLS: P(0.05f, {B_TEA_BUSH, B_IRIS}); break;
+        case BI_LAVENDER_FIELDS: if (k.cover == B_FLOWERS_B) k.cover = B_LAVENDER; P(0.04f, {B_ROSEMARY, B_POPPY}); break;
+        case BI_OAK_SAVANNA: P(0.05f, {B_CALIFORNIA_POPPY, B_LUPINE}); break;
+        case BI_LOESS_HILLS: case BI_DUST_BOWL: P(0.03f, {B_SAGEBRUSH, B_SUNFLOWER}); break;
+        // woods
+        case BI_BLUEBELL_WOOD: if (k.cover == B_FLOWERS_B) k.cover = B_BLUEBELL; P(0.05f, {B_HOLLY}); break;
+        case BI_FOREST: P(0.04f, {B_HAWTHORN, B_FOXGLOVE, B_BLUEBERRY}); break;
+        case BI_MIXED_FOREST: P(0.05f, {B_BLUEBERRY, B_HOLLY, B_FOXGLOVE}); break;
+        case BI_OLD_FOREST: P(0.04f, {B_HOLLY, B_RHODODENDRON}); break;
+        case BI_BEECH_FOREST: P(0.03f, {B_HOLLY}); break;
+        case BI_MAPLE_FOREST: P(0.04f, {B_FOXGLOVE, B_BLUEBERRY}); break;
+        case BI_COPPICE_WOOD: P(0.06f, {B_BLUEBELL, B_HAWTHORN}); break;
+        case BI_BIRCH_FOREST: case BI_ASPEN_PARKLAND: P(0.06f, {B_FIREWEED, B_BLUEBERRY, B_DAISY}); break;
+        case BI_TAIGA: case BI_SNOWY_TAIGA: case BI_OLD_TAIGA: case BI_SPRUCE_FIR: case BI_ESKER_FOREST: P(0.06f, {B_BLUEBERRY, B_FIREWEED}); break;
+        case BI_LARCH_TAIGA: case BI_PERMAFROST_FOREST: case BI_LICHEN_WOODLAND: P(0.05f, {B_BLUEBERRY, B_DWARF_WILLOW}); break;
+        case BI_BURNED_TAIGA: P(0.3f, {B_FIREWEED}); break;
+        case BI_TEMPERATE_RAINFOREST: case BI_COOL_RAINFOREST: case BI_GIANT_TREE_GROVE: P(0.04f, {B_RHODODENDRON, B_BLUEBERRY}); break;
+        case BI_LAUREL_FOREST: case BI_CLOUD_FOREST: P(0.05f, {B_ORCHID, B_RHODODENDRON}); break;
+        case BI_TEMPERATE_HIGHLAND_FOREST: case BI_COLD_MOUNTAIN_FOREST: P(0.05f, {B_RHODODENDRON, B_BLUEBERRY, B_GENTIAN}); break;
+        case BI_OAK_PINE_HIGHLANDS: case BI_PINE_SAVANNA: P(0.05f, {B_BROOM, B_LUPINE}); break;
+        case BI_KRUMMHOLZ: P(0.08f, {B_DWARF_WILLOW, B_GENTIAN}); break;
+        // cold ground
+        case BI_SHRUB_TUNDRA: P(0.12f, {B_DWARF_WILLOW, B_BLUEBERRY}); break;
+        case BI_TUNDRA: case BI_FROST_HEAVE: P(0.05f, {B_COTTON_GRASS, B_SAXIFRAGE, B_DWARF_WILLOW}); break;
+        case BI_ALPINE_TUNDRA: P(0.08f, {B_CUSHION_PLANT, B_SAXIFRAGE, B_GENTIAN}); break;
+        case BI_POLAR_DESERT: case BI_GLACIER_FOREFIELD: P(0.03f, {B_CUSHION_PLANT, B_SAXIFRAGE}); break;
+        case BI_WET_TUNDRA: case BI_THERMOKARST: case BI_PINGO_FIELD: case BI_FROZEN_BOG: P(0.15f, {B_COTTON_GRASS}); break;
+        case BI_ALPINE: case BI_SUBALPINE_MEADOW: P(0.15f, {B_GENTIAN, B_EDELWEISS, B_SAXIFRAGE, B_LUPINE}); break;
+        case BI_PARAMO: P(0.12f, {B_GIANT_ROSETTE, B_CUSHION_PLANT}); break;
+        case BI_HIGHLAND: P(0.05f, {B_GORSE, B_EDELWEISS}); break;
+        // bogs, heaths and marshes
+        case BI_MUSKEG: case BI_STRING_BOG: case BI_FEN: case BI_COOL_FEN: P(0.12f, {B_COTTON_GRASS, B_MARSH_MARIGOLD, B_BLUEBERRY}); break;
+        case BI_MOORLAND: case BI_COOL_HEATH: case BI_HEATH: case BI_COLD_COAST_HEATH: P(0.1f, {B_GORSE, B_BLUEBERRY, B_BROOM}); break;
+        case BI_PINE_BARRENS: P(0.06f, {B_BLUEBERRY, B_LUPINE}); break;
+        case BI_WARM_HEATH: case BI_KERANGAS: P(0.1f, {B_PROTEA, B_GORSE}); break;
+        case BI_WET_MEADOW: P(0.18f, {B_MARSH_MARIGOLD, B_IRIS}); break;
+        case BI_MARSH: case BI_TEMPERATE_SWAMP: P(0.1f, {B_IRIS, B_MARSH_MARIGOLD}); break;
+        case BI_REED_BED: case BI_FLOODED_GRASSLAND: P(0.08f, {B_PAPYRUS, B_IRIS}); break;
+        case BI_SALT_MARSH: case BI_ESTUARY_FLATS: P(0.08f, {B_SALTBUSH}); break;
+        case BI_BAYOU: case BI_CYPRESS_SWAMP: P(0.06f, {B_IRIS}); break;
+        case BI_TROPICAL_SWAMP: case BI_MANGROVE: case BI_MANGROVE_DELTA: P(0.06f, {B_PAPYRUS}); break;
+        // warm and dry
+        case BI_SAVANNA: case BI_TREE_SAVANNA: case BI_BAOBAB_SAVANNA: case BI_TERMITE_PLAINS: P(0.04f, {B_THORNBUSH}); break;
+        case BI_TROPICAL_GRASSLAND: case BI_SUBTROPICAL_GRASSLAND: P(0.06f, {B_BIRD_OF_PARADISE, B_THORNBUSH}); break;
+        case BI_THORNBUSH: P(0.25f, {B_THORNBUSH}); break;
+        case BI_MEDITERRANEAN: P(0.12f, {B_ROSEMARY, B_LAVENDER, B_POPPY}); break;
+        case BI_CHAPARRAL: P(0.2f, {B_ROSEMARY, B_BROOM, B_CALIFORNIA_POPPY}); break;
+        case BI_CORK_OAK: case BI_OLIVE_HILLS: P(0.08f, {B_LAVENDER, B_ROSEMARY, B_POPPY}); break;
+        case BI_JUNIPER_WOODLAND: P(0.06f, {B_SAGEBRUSH}); break;
+        case BI_TROPICAL_DRY_FOREST: P(0.06f, {B_THORNBUSH, B_BIRD_OF_PARADISE}); break;
+        case BI_SAGEBRUSH: P(0.3f, {B_SAGEBRUSH}); break;
+        case BI_SEMI_DESERT: P(0.1f, {B_CREOSOTE, B_DESERT_MARIGOLD}); break;
+        case BI_JOSHUA_SCRUB: P(0.12f, {B_CREOSOTE, B_DESERT_MARIGOLD}); break;
+        case BI_CACTUS_DESERT: P(0.05f, {B_CREOSOTE, B_DESERT_MARIGOLD}); break;
+        case BI_WADI: case BI_OASIS: P(0.06f, {B_PAPYRUS, B_SALTBUSH}); break;
+        case BI_SALT_FLAT: case BI_SALT_LAKE: case BI_PLAYA: P(0.01f, {B_SALTBUSH}); break;
+        case BI_SKELETON_COAST: case BI_FOG_DESERT: P(0.02f, {B_SALTBUSH}); break;
+        // tropical woods
+        case BI_TROPICAL_RAINFOREST: case BI_LOWLAND_JUNGLE: case BI_CENOTE_JUNGLE: case BI_KARST_JUNGLE: case BI_JUNGLE_RIVER: case BI_VOLCANIC_JUNGLE:
+            P(0.05f, {B_ORCHID, B_BIRD_OF_PARADISE}); break;
+        case BI_SPICE_FOREST: case BI_MONSOON_FOREST: P(0.06f, {B_TEA_BUSH, B_ORCHID}); break;
+        case BI_TROPICAL_HIGHLAND: P(0.08f, {B_RHODODENDRON, B_ORCHID, B_TEA_BUSH}); break;
+        case BI_BAMBOO_FOREST: case BI_BAMBOO_HIGHLAND: P(0.45f, {B_BAMBOO}); break;
+        case BI_WARM_FOREST: case BI_SUBTROPICAL_EVERGREEN: P(0.05f, {B_RHODODENDRON, B_ORCHID}); break;
+        case BI_TEPUI: P(0.08f, {B_GIANT_ROSETTE, B_ORCHID}); break;
+        // coasts
+        case BI_MACHAIR: P(0.25f, {B_CLOVER, B_DAISY, B_BUTTERCUP, B_ORCHID}); break;
+        case BI_COASTAL_DUNES: P(0.04f, {B_SALTBUSH, B_BROOM}); break;
+        case BI_TEMPERATE_CLIFFS: case BI_SEA_STACK_COAST: P(0.06f, {B_SAXIFRAGE, B_GORSE}); break;
+        case BI_POLAR_COAST: P(0.02f, {B_SAXIFRAGE}); break;
+        case BI_TROPICAL_COAST: case BI_WARM_COAST: P(0.02f, {B_BIRD_OF_PARADISE}); break;
+        default: break;
+    }
+    // grasses by kind: the plain tall grass turned to each grassland's own (2-high prairie grass, bunches in the
+    // steppe, marram on dunes, sedge and rushes in the wet, short turf on lawns of meadow)
+    const float r3 = rnd(x, z, S + 3931), g3 = vnoise(x / 6.0f, z / 6.0f, S + 3932);
+    if (k.cover == B_TALLGRASS) {
+        switch (bi) {
+            case BI_TALLGRASS_PRAIRIE: case BI_SAVANNA: case BI_TREE_SAVANNA: case BI_FLOODED_GRASSLAND: if (r3 < 0.55f) k.cover = B_DOUBLE_GRASS; break;
+            case BI_SUBTROPICAL_GRASSLAND: case BI_TROPICAL_GRASSLAND: k.cover = r3 < 0.1f ? B_PAMPAS : r3 < 0.5f ? B_DOUBLE_GRASS : B_TALLGRASS; break;
+            case BI_STEPPE: case BI_COOL_STEPPE: case BI_WARM_STEPPE: case BI_TUNDRA_STEPPE: case BI_SHORTGRASS_PRAIRIE: k.cover = g3 < 0.45f ? B_BUNCHGRASS : r3 < 0.4f ? B_TUSSOCK : B_SHORT_GRASS; break;
+            case BI_COASTAL_DUNES: case BI_MACHAIR: k.cover = B_MARRAM; break;
+            case BI_PARAMO: case BI_HIGHLAND: case BI_MOORLAND: k.cover = r3 < 0.6f ? B_TUSSOCK : B_TALLGRASS; break;
+            case BI_MEADOW: case BI_FLOWER_MEADOW: case BI_SUBALPINE_MEADOW: case BI_ALPINE: case BI_CHALK_DOWNS: case BI_FAIRY_MEADOW: if (r3 < 0.5f) k.cover = B_SHORT_GRASS; break;
+            case BI_BAMBOO_FOREST: case BI_BAMBOO_HIGHLAND: if (r3 < 0.25f) k.cover = B_BAMBOO_SHOOTS; break;
+            default: if (g3 > 0.62f) k.cover = B_SHORT_GRASS; break;
+        }
+    }
+    if (k.cover == B_REEDS) {
+        switch (bi) {
+            case BI_WET_TUNDRA: case BI_THERMOKARST: case BI_PINGO_FIELD: case BI_FROZEN_BOG: case BI_MUSKEG: case BI_STRING_BOG: k.cover = g3 < 0.5f ? B_SEDGE : B_COTTON_GRASS; break;
+            case BI_MARSH: case BI_FEN: case BI_COOL_FEN: case BI_WET_MEADOW: case BI_TEMPERATE_SWAMP: if (g3 < 0.5f) k.cover = r3 < 0.5f ? B_RUSHES : B_SEDGE; break;
+            case BI_TROPICAL_SWAMP: case BI_BAYOU: case BI_OASIS: case BI_WADI: if (g3 < 0.4f) k.cover = B_PAPYRUS; break;
+            default: break;
+        }
+    }
+    // mushrooms by kind (on the forest floor): chanterelles and porcini under beech, oak and spruce, fly agaric
+    // under birch, morels, field mushrooms and inkcaps in the open, ghost fungus in the warm woods
+    if (k.cover == B_MUSHROOMS) {
+        int base = biomeBase(bi);
+        if (base == BI_TAIGA || bi == BI_BIRCH_FOREST || bi == BI_ASPEN_PARKLAND) k.cover = g3 < 0.4f ? B_FLY_AGARIC : g3 < 0.7f ? B_PORCINI : B_CHANTERELLE;
+        else if (base == BI_FOREST) k.cover = g3 < 0.3f ? B_CHANTERELLE : g3 < 0.5f ? B_PORCINI : g3 < 0.6f ? B_DEATH_CAP : g3 < 0.72f ? B_MOREL : g3 < 0.84f ? B_OYSTER_MUSHROOM : B_MUSHROOMS;
+        else if (base == BI_WARM_FOREST) k.cover = g3 < 0.3f ? B_GHOST_FUNGUS : g3 < 0.6f ? B_INKCAP : B_MUSHROOMS;
+        else k.cover = g3 < 0.4f ? B_FIELD_MUSHROOM : g3 < 0.7f ? B_BUTTON_MUSHROOM : B_INKCAP;
+    }
+    if (!rosterOk || (k.cover != B_AIR && k.cover != B_TALLGRASS && k.cover != B_SHORT_GRASS)) return;
+    // a few of each biome's own: wild crops, berries and the last flowers, in small patches
+    auto Q = [&](float p, std::initializer_list<BlockId> L) {
+        if (r3 >= p * (0.2f + 1.6f * smoothstepf(0.45f, 0.8f, g3))) return;
+        int n = (int)L.size();
+        k.cover = L.begin()[std::min(n - 1, (int)(vnoise(x / 17.0f, z / 17.0f, S + 3933) * n * 1.1f) % n)];
+    };
+    switch (bi) {
+        case BI_STEPPE: case BI_WARM_STEPPE: case BI_SHORTGRASS_PRAIRIE: Q(0.05f, {B_WILD_WHEAT, B_WILD_BARLEY, B_YARROW}); break;
+        case BI_TALLGRASS_PRAIRIE: Q(0.04f, {B_ASTER, B_WILD_GRAIN}); break;
+        case BI_MEADOW: case BI_FLOWER_MEADOW: Q(0.05f, {B_FLAX, B_WILD_CARROT, B_TIGER_LILY, B_YARROW}); break;
+        case BI_MEDITERRANEAN: case BI_WILD_VINES: case BI_OLIVE_HILLS: Q(0.05f, {B_WILD_GRAPES, B_WILD_BEANS, B_OLEANDER}); break;
+        case BI_HEDGEROW: Q(0.06f, {B_BLACKBERRY, B_HOPS, B_WILD_CARROT, B_PRIMROSE}); break;
+        case BI_FOREST: case BI_MIXED_FOREST: case BI_COPPICE_WOOD: Q(0.03f, {B_RASPBERRY, B_BLACKBERRY, B_PRIMROSE, B_WINDFLOWER}); break;
+        case BI_BEECH_FOREST: case BI_OLD_FOREST: case BI_BLUEBELL_WOOD: Q(0.04f, {B_WINDFLOWER, B_PRIMROSE}); break;
+        case BI_BIRCH_FOREST: case BI_ASPEN_PARKLAND: case BI_BURNED_TAIGA: Q(0.03f, {B_RASPBERRY}); break;
+        case BI_MUSKEG: case BI_STRING_BOG: case BI_FEN: case BI_FROZEN_BOG: Q(0.06f, {B_CRANBERRY}); break;
+        case BI_MOORLAND: case BI_CHALK_DOWNS: Q(0.04f, {B_HEATH_ORCHID}); break;
+        case BI_WET_MEADOW: case BI_RIPARIAN_WOODLAND: Q(0.06f, {B_FORGET_ME_NOT}); break;
+        case BI_TROPICAL_HIGHLAND: case BI_CLOUD_FOREST: Q(0.04f, {B_COFFEE_BUSH, B_WILD_POTATO}); break;
+        case BI_PARAMO: Q(0.03f, {B_WILD_POTATO}); break;
+        case BI_TROPICAL_RAINFOREST: case BI_LOWLAND_JUNGLE: case BI_SPICE_FOREST: Q(0.03f, {B_CACAO, B_HIBISCUS}); break;
+        case BI_FLOODED_GRASSLAND: case BI_WARM_FLOODPLAIN: case BI_RIVER_FLOODPLAIN: Q(0.05f, {B_WILD_RICE}); break;
+        case BI_SUBTROPICAL_GRASSLAND: case BI_TROPICAL_GRASSLAND: Q(0.04f, {B_WILD_MAIZE, B_WILD_SQUASH, B_WILD_COTTON}); break;
+        case BI_TROPICAL_COAST: case BI_WARM_COAST: case BI_JUNGLE_RIVER: Q(0.05f, {B_SUGAR_CANE, B_HIBISCUS}); break;
+        case BI_TERRACED_HILLS: case BI_SUBTROPICAL_EVERGREEN: Q(0.05f, {B_PEONY, B_WILD_RICE}); break;
+        case BI_SEMI_DESERT: case BI_FOG_DESERT: case BI_CACTUS_DESERT: Q(0.04f, {B_ALOE}); break;
+        case BI_WILD_ORCHARD: Q(0.04f, {B_WILD_BEANS, B_RASPBERRY}); break;
+        default: break;
+    }
 }
 void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
@@ -4943,7 +5254,7 @@ void Gen::column(Chunk& c) const {
                 float T, M;
                 climateAt(*this, (float)wx, (float)wz, (float)std::max(h, (int)SEA), T, M);
                 if (!vs) { plantCommunity(*this, wx, wz, h, wt, under, bi, T, M, k); biomeFlora(*this, wx, wz, under, bi, k); }
-                if (k.cover == B_CACTUS) c.maxTop = std::max(c.maxTop, h + 4);
+                if (int th = tallCoverH(k.cover, wx, wz, seed); th > 1 && !under) c.maxTop = std::max(c.maxTop, h + 1 + th);
                 if (under && wt > SEA && wt - h <= 3 && k.liq == B_WATER) c.maxTop = std::max(c.maxTop, wt + 1);  // (room for lily pads)
                 if (k.top == B_PACKED_ICE || k.sub == B_PACKED_ICE) k.cover = B_AIR;  // (a glacier: see surfaceBlocks)
                 // what the water is: salt in the sea, brackish where a river meets it, muddy in the big lowland
@@ -5282,6 +5593,20 @@ void Gen::column(Chunk& c) const {
             TreeSpot t = treeIn(*this, cx, cz, spawnX, spawnZ);
             if (!t.ok) continue;
             int base = t.base;
+            if (t.kind != 3) {   // a sapling or two of its own kind nearby
+                static const int D8s[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+                int sp = t.sp >= 0 ? t.sp : speciesOfLeaf(t.leaf);
+                for (int q = 0; q < 2 && sp >= 0; q++) {
+                    if (rnd(t.x + q, t.z, seed + 140) > 0.22f) continue;
+                    const int* d = D8s[(int)(rnd(t.x, t.z + q, seed + 141) * 8) & 7];
+                    int dist = 3 + (int)(rnd(t.x - q, t.z, seed + 142) * 3);
+                    int sx = t.x + d[0] * dist, sz = t.z + d[1] * dist, lx2 = sx - x0, lz2 = sz - z0;
+                    if (lx2 < 0 || lz2 < 0 || lx2 >= CS || lz2 >= CS) continue;
+                    Chunk::Col& k = c.col[lz2 * CS + lx2];
+                    if (k.water < k.ground && k.ground > SEA + 1 && (k.cover == B_AIR || k.cover == B_TALLGRASS || k.cover == B_SHORT_GRASS) && tallCoverH(k.cover, sx, sz, seed) == 1)
+                        k.cover = SAPLING_OF[sp];
+                }
+            }
             if (t.kind == 3) {  // giant mushroom: a pale stem; a red dome cap, or a broad flat brown one
                 int top = base + t.trunk;
                 int R = 2 + (int)(rnd(t.x, t.z, seed + 81) * 2.5f);
@@ -5300,9 +5625,40 @@ void Gen::column(Chunk& c) const {
                 for (int y = base; y <= top; y++) put(t.x, y, t.z, B_MUSH_STEM, true);
                 continue;
             }
-            BlockId log = t.kind == 0 || t.kind == 6 ? B_LOG : t.kind == 1 ? B_BIRCH_LOG : t.kind == 4 ? B_ACACIA_LOG : t.kind == 5 ? B_JUNGLE_LOG : t.kind == 7 ? B_PALM_LOG : B_PINE_LOG;
+            BlockId log = t.log;
             BlockId leaf = t.leaf;
             int top = base + t.trunk;
+            // each tree its own: young and old ones, a little taller or shorter, some leaning, some with side
+            // branches, now and then a dead snag; mangroves up on stilt roots, rainforest giants on buttresses
+            const float age = rnd(t.x, t.z, seed + 110);
+            const bool young = age < 0.14f && t.size == 0 && t.kind != 7, old = age > 0.9f && t.size < 2;
+            if (young) top = base + std::max(2, t.trunk * 3 / 5);
+            else top += (int)(rnd(t.x, t.z, seed + 111) * 3.0f) - 1 + (old && t.kind != 2 ? 1 : 0);
+            static const int D8[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+            if (t.sp == SP_MANGROVE) {
+                for (int q = 0; q < 8; q++) {
+                    if (q >= 4 && rnd(t.x, t.z, seed + 113 + q) < 0.5f) continue;
+                    const int* d = D8[q];
+                    for (int y = base - 2; y <= base; y++) put(t.x + 2 * d[0], y, t.z + 2 * d[1], log, true);
+                    put(t.x + d[0], base + 1, t.z + d[1], log, true);
+                }
+                base += 2; top += 2;
+            }
+            if ((t.sp == SP_RUBBER || t.sp == SP_KAPOK || t.sp == SP_MAHOGANY || (t.kind == 5 && t.size)) && t.size < 2)
+                for (int q = 0; q < 4; q++) {
+                    if (rnd(t.x, t.z, seed + 121 + q) < 0.3f) continue;
+                    int H = 1 + (int)(rnd(t.x, t.z, seed + 125 + q) * 2.5f);
+                    for (int y = 0; y < H; y++) put(t.x + D8[q][0], base + y, t.z + D8[q][1], log, true);
+                    if (H >= 2) put(t.x + 2 * D8[q][0], base, t.z + 2 * D8[q][1], log, true);
+                }
+            if (!young && t.size == 0 && t.kind != 4 && t.kind != 5 && t.kind != 7 && t.sp != SP_MANGROVE && rnd(t.x, t.z, seed + 112) < 0.025f) {  // a dead snag
+                int H = std::max(3, top - base - 1 - (int)(rnd(t.x, t.z, seed + 114) * 3));
+                for (int y = 0; y < H; y++) put(t.x, base + y, t.z, log, true);
+                const int* d = D8[(int)(rnd(t.x, t.z, seed + 115) * 4) & 3];
+                put(t.x + d[0], base + H - 2, t.z + d[1], log, true);
+                continue;
+            }
+            int leanY = 1 << 30, lx = 0, lz = 0;  // (a leaning trunk: from leanY up it stands off by lx, lz)
             if (t.kind == 4 || t.kind == 7) {  // acacia: a trunk that forks and leans, a flat spread crown; palm: a curving bare trunk, a head of drooping fronds
                 static const int DIR[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                 const int* d = DIR[(int)(rnd(t.x, t.z, seed + 98) * 4) & 3];
@@ -5361,24 +5717,53 @@ void Gen::column(Chunk& c) const {
                 }
                 put(t.x, top + 2, t.z, leaf, false);
             } else {
-                // birch: a taller, rounder crown (narrow at the bottom and the top); oak: broad
-                bool birch = t.kind == 1;
-                for (int y = top - (t.size ? 3 : birch ? 3 : 2); y <= top + 1; y++) {
+                // birch: a taller, rounder crown (narrow at the bottom and the top); oak: broad; poplar: a tall column
+                bool birch = t.kind == 1, column = t.sp == SP_POPLAR || (t.sp == SP_CYPRESS && rnd(t.x, t.z, seed + 116) < 0.3f);
+                if (!column && (t.kind == 0 || t.kind == 1) && !young && rnd(t.x, t.z, seed + 117) < 0.22f) {  // leaning: the crown sits off the root
+                    const int* d = D8[(int)(rnd(t.x, t.z, seed + 118) * 8) & 7];
+                    leanY = base + (top - base) / 2; lx = d[0]; lz = d[1];
+                }
+                const int cxx = t.x + lx, czz = t.z + lz;
+                int y0 = top - (t.size ? 3 : birch ? 3 : 2) - (column ? (top - base) / 2 : 0);
+                for (int y = y0; y <= top + 1 + (column ? 1 : 0); y++) {
                     int r = y >= top ? (t.size ? 2 : 1) : (t.size ? 3 : 2);
                     if (birch && y == top - 3) r = 1;
+                    if (column) r = y >= top ? 0 : 1;
+                    if (young) r = std::max(1, r - 1);
+                    if (old && !column && y < top) r++;
                     for (int dz = -r; dz <= r; dz++)
                         for (int dx = -r; dx <= r; dx++) {
                             if (std::abs(dx) == r && std::abs(dz) == r && (r == 1 || rnd(t.x + dx * 7, y * 13 + dz, seed) < 0.6f)) continue;
-                            put(t.x + dx, y, t.z + dz, leaf, false);
+                            put(cxx + dx, y, czz + dz, leaf, false);
                         }
                 }
+                // side branches with their own tufts of leaves (more on old trees)
+                int nb = young || column ? 0 : (int)(rnd(t.x, t.z, seed + 119) * (birch ? 2.0f : 3.2f)) + (old ? 2 : 0);
+                for (int b = 0; b < nb; b++) {
+                    const int* d = D8[(int)(rnd(t.x + b, t.z, seed + 130) * 8) & 7];
+                    int by = base + (top - base) / 2 + (int)(rnd(t.x, t.z + b, seed + 131) * std::max(1, (top - base) / 2 - 1));
+                    int L = 2 + (int)(rnd(t.x - b, t.z, seed + 132) * 2) + (old ? 1 : 0);
+                    int px = by >= leanY ? cxx : t.x, pz = by >= leanY ? czz : t.z, py = by;
+                    for (int i = 1; i <= L; i++) { px += d[0]; pz += d[1]; if (i & 1) py++; put(px, py, pz, log, true); }
+                    for (int dy = -1; dy <= 1; dy++) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++)
+                        if (dx * dx + dz * dz + dy * dy * 2 <= 4 + (dy == 0)) put(px + dx, py + 1 + dy, pz + dz, leaf, false);
+                    // a wild honeybee comb hanging under the branch's end, or a bird's nest on it
+                    if (b == 0) {
+                        float nr = rnd(t.x, t.z, seed + 141);
+                        if (nr < 0.05f && foodWeb((float)t.x, (float)t.z).pollinators > 0.35f) put(px, py - 1, pz, B_HANGING_HIVE, true);
+                        else if (nr > 0.9f) put(px, py + 1, pz, B_BIRD_NEST, true);
+                    }
+                }
             }
-            for (int y = base; y < top; y++) put(t.x, y, t.z, log, true);
+            for (int y = base; y < top; y++) put(y >= leanY ? t.x + lx : t.x, y, y >= leanY ? t.z + lz : t.z, log, true);
+            // old trees go hollow, and bees move in: a nest in the trunk
+            if (old && t.kind != 7 && rnd(t.x, t.z, seed + 140) < 0.3f && foodWeb((float)t.x, (float)t.z).pollinators > 0.3f)
+                put(t.x, std::min(top - 1, base + 2 + (int)(rnd(t.x, t.z, seed + 142) * 3)), t.z, B_BEE_NEST, true);
             // now and then a shelf of bracket fungus low on the trunk
             if (t.kind != 2 && rnd(t.x, t.z, seed + 93) < 0.03f + 0.3f * fungiAt(*this, (float)t.x, (float)t.z, (float)t.base)) {
                 static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                 const int* sd = SD[(int)(rnd(t.x, t.z, seed + 94) * 4) & 3];
-                put(t.x + sd[0], base + 1 + (int)(rnd(t.x, t.z, seed + 95) * 2), t.z + sd[1], B_SHELF_FUNGUS, false);
+                put(t.x + sd[0], base + 1 + (int)(rnd(t.x, t.z, seed + 95) * 2), t.z + sd[1], rnd(t.x, t.z, seed + 96) < 0.35f ? B_OYSTER_MUSHROOM : B_SHELF_FUNGUS, false);
             }
             if (t.kind == 6) {  // willow: curtains of leaves trailing from the crown's rim
                 int r = t.size ? 3 : 2;
@@ -5418,11 +5803,19 @@ void Gen::column(Chunk& c) const {
                 if (h - hn > drop) { drop = h - hn; best = i; }
             }
             int wt = waterTop(tx, tz, h);
+            if (std::fabs(tx - spawnX) < 8 && std::fabs(tz - spawnZ) < 8) continue;  // (the start spot stays clear)
             if (best >= 0 && drop >= 5 && wt < h) {  // a cliff face here
                 float veg = vegAt(*this, (float)tx, (float)tz, (float)h), T, M;
                 climateAt(*this, (float)tx, (float)tz, (float)h, T, M);
-                if (roll > 0.3f * smoothstepf(0.15f, 0.5f, veg) * smoothstepf(0.08f, 0.2f, T)) continue;
                 int dx = D4[best][0], dz = D4[best][1];
+                if (T > 0.3f && veg > 0.2f && roll > 0.24f) {  // wild bees' comb built into the cliff face, under an overhang
+                    int y = h - 2 - (int)(rnd(cx, cz, seed + 1519) * std::min(drop - 2, 6));
+                    put(tx, y, tz, B_CLIFF_HONEYCOMB, true);
+                    if (rnd(cx, cz, seed + 1520) < 0.5f) put(tx, y - 1, tz, B_CLIFF_HONEYCOMB, true);
+                    continue;
+                }
+                if (roll > 0.12f && roll < 0.14f) { put(tx, h + 1, tz, B_BIRD_NEST, false); continue; }  // a nest on the cliff's lip
+                if (roll > 0.3f * smoothstepf(0.15f, 0.5f, veg) * smoothstepf(0.08f, 0.2f, T)) continue;
                 int ry = h - 1 - (int)(rnd(cx, cz, seed + 1503) * std::min(drop - 3, 12));  // root a way down the face
                 if (surface(tx + dx, tz + dz) >= ry) continue;
                 bool pine = T < 0.35f || h > 260;
@@ -5481,7 +5874,18 @@ void Gen::column(Chunk& c) const {
             float rocky = 0.008f + 0.03f * smoothstepf(0.45f, 0.9f, cl) * (0.5f + erosionAt(*this, (float)tx, (float)tz)) + 0.03f * bareAt(*this, (float)tx, (float)tz, (float)h);
             float bush = 0.11f * smoothstepf(0.22f, 0.4f, veg) * smoothstepf(0.92f, 0.65f, veg) * (0.3f + 1.4f * vnoise(tx / 40.0f, tz / 40.0f, seed + 1647));
             float logp = 0.012f * smoothstepf(0.6f, 0.8f, veg);
-            if (roll < rocky) {
+            if (roll < rocky * 0.3f) {  // a pile of loose rocks, one block each
+                BlockId rock = rockAt(tx, h - 3, tz);
+                int n = 3 + (int)(rnd(cx, cz, seed + 1652) * 4);
+                for (int i = 0; i < n; i++) {
+                    int px = tx + (int)(rnd(cx + i, cz, seed + 1653) * 5) - 2, pz = tz + (int)(rnd(cx, cz + i, seed + 1654) * 5) - 2;
+                    int qx = px - x0, qz = pz - z0;
+                    int gy = (qx >= -P && qz >= -P && qx < CS + P && qz < CS + P) ? hs[qz + P][qx + P] : surface(px, pz);
+                    if (std::abs(gy - h) > 2 || waterTop(px, pz, gy) >= gy) continue;
+                    put(px, gy + 1, pz, i % 3 == 2 ? B_COBBLE : rock, false);
+                    if (i == 0 && rnd(cx, cz, seed + 1655) < 0.4f) put(px, gy + 2, pz, rock, false);
+                }
+            } else if (roll < rocky) {
                 BlockId rock = rockAt(tx, h - 3, tz);
                 if (rock == B_STONE && rnd(cx, cz, seed + 1625) < 0.4f) rock = B_COBBLE;
                 float rx = 0.7f + 1.5f * std::pow(rnd(cx, cz, seed + 1627), 2.0f), ry = rx * (0.6f + 0.4f * rnd(cx, cz, seed + 1629)), rz = rx * (0.7f + 0.5f * rnd(cx, cz, seed + 1631));
@@ -5509,15 +5913,31 @@ void Gen::column(Chunk& c) const {
                 // a fallen log along the ground, a bracket fungus on it now and then
                 bool alongX = rnd(cx, cz, seed + 1639) < 0.5f;
                 int len = 3 + (int)(rnd(cx, cz, seed + 1641) * 4);
-                BlockId log = vegAt(*this, (float)tx, (float)tz, (float)h) > 0 && rnd(cx, cz, seed + 1643) < 0.3f ? B_BIRCH_LOG : B_LOG;
+                // (of the trees that grow here; mossy in the damp, now and then hollow at one end, mushrooms on top)
+                BlockId lf2;
+                treeChance((float)tx, (float)tz, (float)h, lf2);
+                int sp = treeSpeciesFor(biome((float)tx, (float)tz, (float)h), rnd(cx, cz, seed + 1643));
+                if (sp < 0) sp = speciesOfLeaf(lf2);
+                BlockId log = sp >= 0 && TREE_SPECIES[sp].kind != 7 ? TREE_SPECIES[sp].log : B_LOG;
+                len += rnd(cx, cz, seed + 1644) < 0.2f ? 3 : 0;
+                const bool damp = veg > 0.72f || wetAt(*this, (float)tx, (float)tz) > 0.6f;
+                int placed = 0;
                 for (int i = 0; i < len; i++) {
                     int px = tx + (alongX ? i : 0), pz = tz + (alongX ? 0 : i);
                     int qx = px - x0, qz = pz - z0;
                     int gy = (qx >= -P && qz >= -P && qx < CS + P && qz < CS + P) ? hs[qz + P][qx + P] : surface(px, pz);
                     if (std::abs(gy - h) > 1) break;  // (it lies on the ground, not out over a drop)
-                    put(px, gy + 1, pz, log, false);
+                    BlockId b = log;
+                    if (damp && rnd(px, pz, seed + 1646) < 0.5f) b = B_MOSSY_LOG;
+                    if (i == 0 && rnd(cx, cz, seed + 1648) < 0.3f) b = B_HOLLOW_LOG;
+                    put(px, gy + 1, pz, b, false);
+                    placed++;
+                    if (i % 2 == 1 && rnd(px, pz, seed + 1649) < (damp ? 0.4f : 0.15f)) {
+                        float m = rnd(px, pz, seed + 1650);
+                        put(px, gy + 2, pz, m < 0.35f ? B_OYSTER_MUSHROOM : m < 0.6f ? B_MUSHROOMS : m < 0.8f ? B_SHELF_FUNGUS : B_INKCAP, false);
+                    }
                 }
-                if (rnd(cx, cz, seed + 1645) < 0.35f) put(tx + (alongX ? 1 : 0), h + 2, tz + (alongX ? 0 : 1), B_SHELF_FUNGUS, false);
+                (void)placed;
             }
         }
     // Small things over the land: driftwood and shells along the beaches, stumps in the woods, granite tors on the
@@ -5573,6 +5993,12 @@ void Gen::column(Chunk& c) const {
                                 if (dx * dx + dz * dz <= rr * rr) put(tx + dx, h + 1 + y, tz + dz, b, true);
                     }
                 };
+                auto sapNear = [&](BlockId sap) {  // a young one of the same kind a few steps off
+                    if (rnd(cx, cz, seed + 3760) > 0.45f) return;
+                    int sx = tx + 3 + (int)(rnd(cx, cz, seed + 3761) * 3), sz = tz - 2 + (int)(rnd(cx, cz, seed + 3762) * 5);
+                    int gy = gyAt2(sx, sz);
+                    if (waterTop(sx, sz, gy) < gy && std::abs(gy - h) <= 2) put(sx, gy + 1, sz, sap, false);
+                };
                 bool did = true;
                 if (sbi == BI_TERMITE_PLAINS && roll < 0.07f) {  // termite mounds: clay chimneys on a low base
                     int H = 2 + (int)(rnd(cx, cz, seed + 3722) * 4);
@@ -5589,16 +6015,43 @@ void Gen::column(Chunk& c) const {
                                 for (int dx = -R; dx <= 1 + R; dx++) {
                                     bool core = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
                                     bool belly = y >= 1 && y <= H - 3 && (dx == -1 || dx == 2) != (dz == -1 || dz == 2);
-                                    if (core || belly) put(tx + dx, h + 1 + y - (core ? 1 : 0), tz + dz, B_ACACIA_LOG, true);
+                                    if (core || belly) put(tx + dx, h + 1 + y - (core ? 1 : 0), tz + dz, B_BAOBAB_LOG, true);
                                 }
                         }
                         for (int b = 0; b < 5; b++) {  // stubby branches with flat leaf pads
                             float an = b * 1.2566f + rnd(cx + b, cz, seed + 3742);
                             int bx = tx + (int)std::lround(std::cos(an) * 3), bz = tz + (int)std::lround(std::sin(an) * 3), by = h + H + 1 + (b & 1);
-                            for (int i = 1; i <= 2; i++) put(tx + (int)std::lround(std::cos(an) * i), by - 1 + (i == 2), tz + (int)std::lround(std::sin(an) * i), B_ACACIA_LOG, true);
+                            for (int i = 1; i <= 2; i++) put(tx + (int)std::lround(std::cos(an) * i), by - 1 + (i == 2), tz + (int)std::lround(std::sin(an) * i), B_BAOBAB_LOG, true);
                             for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) if (dx * dx + dz * dz <= 5) put(bx + dx, by + 1, bz + dz, B_ACACIA_LEAVES, false);
                         }
+                        sapNear(B_BAOBAB_SAPLING);
                     }
+                } else if (sbi == BI_JOSHUA_SCRUB && roll < 0.03f) {  // Joshua trees: a shaggy trunk forking into a few arms, spiky tufts at the ends
+                    int H = 2 + (int)(rnd(cx, cz, seed + 3751) * 3);
+                    for (int y = 1; y <= H; y++) put(tx, h + y, tz, B_JOSHUA_LOG, true);
+                    int arms = 2 + (int)(rnd(cx, cz, seed + 3752) * 3);
+                    for (int a = 0; a < arms; a++) {
+                        float an = a * 6.2832f / arms + rnd(cx + a, cz, seed + 3753);
+                        int ax = tx, ay = h + H, az = tz, L = 2 + (int)(rnd(cx, cz + a, seed + 3754) * 3);
+                        for (int i = 1; i <= L; i++) { ax = tx + (int)std::lround(std::cos(an) * i); az = tz + (int)std::lround(std::sin(an) * i); ay++; put(ax, ay, az, B_JOSHUA_LOG, true); }
+                        for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                            if (std::abs(dx) + std::abs(dz) + dy <= 2) put(ax + dx, ay + 1 + dy, az + dz, B_JOSHUA_LEAVES, false);
+                    }
+                    sapNear(B_JOSHUA_SAPLING);
+                } else if ((sbi == BI_FOG_DESERT || sbi == BI_LAUREL_FOREST) && roll < (sbi == BI_FOG_DESERT ? 0.025f : 0.008f)) {  // dragon trees: a stout trunk, an umbrella of forked branches under a dense flat crown
+                    int H = 3 + (int)(rnd(cx, cz, seed + 3755) * 3);
+                    for (int y = 1; y <= H; y++) put(tx, h + y, tz, B_DRAGON_LOG, true);
+                    for (int a = 0; a < 6; a++) {
+                        float an = a * 1.0472f + rnd(cx, cz, seed + 3756);
+                        for (int i = 1; i <= 2; i++) put(tx + (int)std::lround(std::cos(an) * i), h + H + i, tz + (int)std::lround(std::sin(an) * i), B_DRAGON_LOG, true);
+                    }
+                    for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) {
+                        int q = dx * dx + dz * dz;
+                        if (q > 17) continue;
+                        put(tx + dx, h + H + 3, tz + dz, B_DRAGON_LEAVES, false);
+                        if (q <= 9) put(tx + dx, h + H + 4, tz + dz, B_DRAGON_LEAVES, false);
+                    }
+                    sapNear(B_DRAGON_SAPLING);
                 } else if (sbi == BI_HEDGEROW && roll < 0.3f && (((cx & 7) == 0) || ((cz & 7) == 0))) {  // hedges along a field grid
                     bool alongX = (cz & 7) == 0;
                     for (int i = 0; i < 6; i++) {
@@ -5647,6 +6100,37 @@ void Gen::column(Chunk& c) const {
                 } else did = false;
                 if (did) continue;
             }
+            {   // homes of the wild: bee nests in the ground, rabbit warrens, badger setts, fox dens, ant hills
+                const Gen::FoodWeb fw = foodWeb((float)tx, (float)tz);
+                const int fb = biomeBase(biome((float)tx, (float)tz, (float)h));
+                const bool open = fb == BI_MEADOW || fb == BI_HEATH || fb == BI_SAVANNA || fb == BI_FOOTHILLS || fb == BI_HIGHLAND;
+                const bool wood = fb == BI_FOREST || fb == BI_TAIGA || fb == BI_WARM_FOREST;
+                const float q = rnd(cx, cz, seed + 3770);
+                auto hole = [&](int px, int pz, bool wide) {  // a burrow mouth: dug down a block, dark at the bottom, spoil beside it
+                    int gy = gyAt2(px, pz);
+                    if (std::abs(gy - h) > 2 || waterTop(px, pz, gy) >= gy) return;
+                    put(px, gy, pz, B_AIR, true); put(px, gy - 1, pz, B_BURROW, true);
+                    if (wide) { put(px + 1, gy, pz, B_AIR, true); put(px + 1, gy - 1, pz, B_BURROW, true); }
+                    if (rnd(px, pz, seed + 3771) < 0.6f) put(px - 1, gy + 1, pz, B_LOAM, false);
+                };
+                if (open && fw.pollinators > 0.45f && q < 0.012f) { put(tx, h, tz, B_BUMBLEBEE_NEST, true); continue; }
+                if ((open || fb == BI_TUNDRA) && fw.grazers > 0.35f && q < 0.03f) {  // a rabbit warren: holes in a loose group
+                    int n = 3 + (int)(rnd(cx, cz, seed + 3772) * 4);
+                    for (int i = 0; i < n; i++) hole(tx + (int)(rnd(cx + i, cz, seed + 3773) * 9) - 4, tz + (int)(rnd(cx, cz + i, seed + 3774) * 9) - 4, false);
+                    continue;
+                }
+                if (wood && veg < 0.85f && fw.predators > 0.2f && q < 0.04f) {  // a badger sett (wide holes) or a fox den (one hole, old bones)
+                    if (rnd(cx, cz, seed + 3775) < 0.5f) { hole(tx, tz, true); hole(tx + 3, tz + 2, true); }
+                    else { hole(tx, tz, false); if (rnd(cx, cz, seed + 3776) < 0.6f) put(tx + 1, h + 1, tz + 1, B_BONES, false); }
+                    continue;
+                }
+                if ((fb == BI_TAIGA || fb == BI_FOREST) && q < 0.055f) {  // an ant hill: a heap of needles and earth
+                    float r = 1.0f + rnd(cx, cz, seed + 3777) * 1.3f;
+                    for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) for (int dy = 1; dy <= 2; dy++)
+                        if ((dx * dx + dz * dz) / (r * r) + (dy - 0.5f) * (dy - 0.5f) / 1.4f < 1 && gyAt2(tx + dx, tz + dz) == h) put(tx + dx, h + dy, tz + dz, B_ANT_MOUND, false);
+                    continue;
+                }
+            }
             if (veg > 0.6f && roll < 0.05f) {  // a stump, mossy now and then
                 put(tx, h + 1, tz, B_LOG, false);
                 if (rnd(cx, cz, seed + 3705) < 0.3f) put(tx, h + 2, tz, B_SHELF_FUNGUS, false);
@@ -5682,6 +6166,51 @@ void Gen::column(Chunk& c) const {
                         for (int k = 0; k < 4 && flat; k++) { static const int O[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; flat = gyAt2(tx + dx + O[k][0], tz + dz + O[k][1]) >= h; }
                         if (flat) { put(tx + dx, h, tz + dz, B_WATER, true); put(tx + dx, h + 1, tz + dz, B_AIR, true); }
                     }
+            }
+        }
+    // Across small creeks: beaver dams of sticks and mud (with a lodge in the pool above) in the woods, and stepping
+    // stones where the water runs shallow. One chance per 20-block cell.
+    for (int cz = fdiv(z0 - 10, 20); cz <= fdiv(z0 + CS + 10, 20); cz++)
+        for (int cx = fdiv(x0 - 10, 20); cx <= fdiv(x0 + CS + 10, 20); cx++) {
+            uint32_t hh = ghash(cx, cz, seed + 3801);
+            float roll = ((hh >> 16) & 1023) / 1024.0f;
+            if (roll > 0.35f) continue;
+            int tx = cx * 20 + (int)(hh % 20), tz = cz * 20 + (int)((hh >> 8) % 20);
+            Gen::River rv = river((float)tx, (float)tz);
+            if (rv.d > rv.hw || rv.hw > 4.5f || rv.hw < 1.0f || rv.fallH > 0 || rv.damH > 0 || rv.level < SEA + 3) continue;
+            const int fb = biomeBase(biome((float)tx, (float)tz, rv.level));
+            const bool wood = fb == BI_FOREST || fb == BI_TAIGA || fb == BI_MARSH || fb == BI_WARM_FOREST;
+            const float fx = -rv.nz, fz = rv.nx;  // (along the stream)
+            const int W = (int)std::ceil(rv.hw) + 1;
+            if (wood && roll < 0.12f) {
+                for (int k = -W; k <= W; k++)
+                    for (int t = 0; t < 2; t++) {
+                        int px = (int)std::floor(rv.cx + rv.nx * k + fx * t * 0.7f), pz = (int)std::floor(rv.cz + rv.nz * k + fz * t * 0.7f);
+                        int g = surface(px, pz), wt = std::max(waterTop(px, pz, g), g);
+                        if (wt - g > 4) continue;
+                        for (int y = g + 1; y <= wt + 1; y++) put(px, y, pz, B_BEAVER_DAM, true);
+                    }
+                // the lodge: a mound of sticks against the bank a little upstream, its top out of the water
+                float lx = rv.cx + rv.nx * (rv.hw - 0.5f) - fx * 5, lz = rv.cz + rv.nz * (rv.hw - 0.5f) - fz * 5;
+                int g0 = surface((int)lx, (int)lz), w0 = std::max(waterTop((int)lx, (int)lz, g0), g0);
+                for (int dz = -2; dz <= 2; dz++)
+                    for (int dx = -2; dx <= 2; dx++) {
+                        int px = (int)lx + dx, pz = (int)lz + dz, r2 = dx * dx + dz * dz;
+                        if (r2 > 5) continue;
+                        int g = surface(px, pz), topY = w0 + (r2 <= 1 ? 2 : r2 <= 2 ? 1 : 0);
+                        for (int y = g + 1; y <= topY; y++) put(px, y, pz, B_BEAVER_DAM, true);
+                    }
+                continue;
+            }
+            if (roll < 0.3f) {  // stepping stones, every other block across
+                BlockId rock = rockAt(tx, (int)rv.level - 3, tz);
+                if (rock == B_STONE || rnd(cx, cz, seed + 3802) < 0.5f) rock = B_COBBLE;
+                for (int k = -W + 1; k <= W - 1; k += 2) {
+                    int px = (int)std::floor(rv.cx + rv.nx * k), pz = (int)std::floor(rv.cz + rv.nz * k);
+                    int g = surface(px, pz), wt = waterTop(px, pz, g);
+                    if (wt <= g || wt - g > 2) continue;
+                    for (int y = g + 1; y <= wt + 1; y++) put(px, y, pz, y == wt + 1 && rnd(px, pz, seed + 3803) < 0.4f ? B_COBBLE : rock, true);
+                }
             }
         }
 }
@@ -6370,11 +6899,11 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, Blo
                 BlockId put = 0;
                 int hang = 0;  // (a hanging plant: how far down it trails)
                 switch (t) {
-                    case Gen::CT_MOSS: if (ceil && r < 0.04f) { put = B_CAVE_VINES; hang = 2; } break;
-                    case Gen::CT_ROOT: if (ceil && r < 0.3f) { put = B_HANGING_ROOTS; hang = 3; } else if (floor && r < 0.36f) put = B_FALLEN_STICKS; break;
-                    case Gen::CT_VINE: if (ceil && r < 0.32f) { put = B_CAVE_VINES; hang = 6; } else if (floor && r < 0.5f) put = B_TALLGRASS; break;
-                    case Gen::CT_GLOWPLANT: if (ceil && r < 0.14f) { put = B_CAVE_VINES; hang = 4; } else if (floor && r < 0.22f) put = B_GLOWCAP; break;
-                    case Gen::CT_LICHEN: if (floor && r < 0.05f) put = B_LOOSE_STONES; break;
+                    case Gen::CT_MOSS: if (ceil && r < 0.04f) { put = B_CAVE_VINES; hang = 2; } else if (floor && r < 0.1f) put = B_BLIND_FERN; break;
+                    case Gen::CT_ROOT: if (ceil && r < 0.3f) { put = B_HANGING_ROOTS; hang = 3; } else if (floor && r < 0.36f) put = B_FALLEN_STICKS; else if (floor && r < 0.4f) put = B_ROOT_NODULES; break;
+                    case Gen::CT_VINE: if (ceil && r < 0.32f) { put = B_CAVE_VINES; hang = 6; } else if (floor && r < 0.5f) put = r < 0.42f ? B_TALLGRASS : B_BLIND_FERN; break;
+                    case Gen::CT_GLOWPLANT: if (ceil && r < 0.14f) { put = B_CAVE_VINES; hang = 4; } else if (floor && r < 0.22f) put = r < 0.17f ? B_GLOWCAP : B_GLOW_FERN; else if (floor && r < 0.3f) put = B_GLOW_LICHEN; break;
+                    case Gen::CT_LICHEN: if (floor && r < 0.05f) put = B_LOOSE_STONES; else if (floor && r < 0.12f) put = B_GLOW_LICHEN; break;
                     case Gen::CT_MYCELIUM: if (floor && r < 0.12f) put = B_MUSHROOMS; break;
                     case Gen::CT_GIANT_MUSH: if (floor && r < 0.08f) put = B_MUSHROOMS; break;
                     case Gen::CT_GLOWFUNGUS: if (floor && r < 0.2f) put = B_GLOWCAP; else if (ceil && r < 0.24f) put = B_GLOWCAP; break;
@@ -6387,7 +6916,7 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, Blo
                     case Gen::CT_DRIP: if ((ceil || floor) && r < 0.15f) put = B_STALACTITE; break;
                     case Gen::CT_SALT: if (floor && r < 0.04f) put = B_CRYSTAL_SHARD; break;
                     case Gen::CT_FOSSIL: if (floor && r < 0.02f) put = B_BONES; break;
-                    case Gen::CT_SHARD: if ((floor || ceil) && r < 0.14f) put = B_CRYSTAL_SHARD; break;
+                    case Gen::CT_SHARD: if ((floor || ceil) && r < 0.14f) put = B_CRYSTAL_SHARD; else if (floor && r < 0.19f) put = B_CRYSTAL_FLOWER; break;
                     case Gen::CT_NEST: if ((wall || ceil) && r < 0.18f) put = B_WEB; else if (floor && r < 0.26f) put = B_EGGS; break;
                     case Gen::CT_LAIR: if (floor && r < 0.12f) put = B_BONES; else if (wall && r < 0.14f) put = B_WEB; break;
                     case Gen::CT_BLIGHT: if (floor && r < 0.05f) put = B_BONES; else if ((wall || ceil) && r < 0.09f) put = B_WEB; else if (floor && r < 0.13f) put = B_GLOWCAP; break;
@@ -6401,6 +6930,14 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, Blo
                         break;
                 }
                 if (!put) continue;
+                {   // the cave mushrooms by kind: deeper down, the glowing and the strange
+                    const int depth = -y;
+                    if (put == B_MUSHROOMS) {
+                        float v = vnoise3(wx / 9.0f, y / 9.0f, wz / 9.0f, S + 2460);
+                        put = depth > 1300 ? (v < 0.5f ? B_DEEP_PURPLECAP : B_BLUE_GLOWCAP) : v < 0.22f ? B_INKCAP : v < 0.4f ? B_GHOST_FUNGUS : v < 0.55f ? B_BUTTON_MUSHROOM : v < 0.7f ? B_OYSTER_MUSHROOM : B_MUSHROOMS;
+                    } else if (put == B_GLOWCAP && depth > 600 && rnd3(wx, y, wz, S + 2461) < 0.4f) put = B_BLUE_GLOWCAP;
+                    else if (put == B_PUFFBALL && rnd3(wx, y, wz, S + 2462) < 0.3f) put = B_MOREL;
+                }
                 out[i] = put;
                 for (int k = 1; k <= hang && ly - k >= 0; k++) {  // trailing down, uneven lengths
                     if (rnd3(wx, y - k, wz, S + 2431) < 0.25f) break;
@@ -6424,7 +6961,8 @@ static void caveDecor(const Gen& g, int x0, int y0, int z0, const int* colH, Blo
                 for (int k = 0; k <= H + 1 && room; k++) { BlockId b = out[I(x, ly + k, z)]; room = b == B_AIR || b == B_MUSHROOMS || b == B_GLOWCAP; }
                 if (!room) continue;
                 for (int k = 0; k < H; k++) out[I(x, ly + k, z)] = B_MUSH_STEM;
-                BlockId cap = rnd3(wx, y, wz, S + 2452) < 0.5f ? B_MUSH_CAP_RED : B_MUSH_CAP_BROWN;
+                float cr = rnd3(wx, y, wz, S + 2452);
+                BlockId cap = y < -900 ? (cr < 0.4f ? B_MUSH_CAP_BLUE : cr < 0.75f ? B_MUSH_CAP_PURPLE : B_MUSH_CAP_RED) : cr < 0.42f ? B_MUSH_CAP_RED : cr < 0.84f ? B_MUSH_CAP_BROWN : B_MUSH_CAP_WHITE;
                 int Rc = 2 + (rnd3(wx, y, wz, S + 2453) < 0.5f);
                 for (int dz = -Rc; dz <= Rc; dz++)
                     for (int dx = -Rc; dx <= Rc; dx++) {
@@ -6793,16 +7331,19 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     }
                     if (mark && b == markedB) { mk[(ly * CS + z) * CS + x] = mark; anyMark = true; }
                     floorWet = b != B_AIR;
-                } else if (y <= k.water) b = y - h <= smH ? smk : k.liq;
+                } else if (y <= k.water) {
+                    b = y - h <= smH ? smk : k.liq;
+                    if (y > h && y < k.water && underCover(k.cover) && y <= h + tallCoverH(k.cover, wx, wz, seed)) b = k.cover;  // (plants under water: below the top)
+                }
                 else if (y == h + 1) {
                     b = k.cover;
                     for (int i = 0; i < neb && b != B_AIR; i++) if (boreAt(*this, eb[i].b, wx, h, wz)) b = B_AIR;  // (no grass left hanging over a cave mouth)
                 }
                 else {
                     b = B_AIR;
-                    if (k.cover == B_CACTUS && y <= h + 1 + (int)(rnd(wx, wz, seed + 1635) * 3.0f)) b = B_CACTUS;
+                    if (k.cover != B_AIR && k.water < h && y <= h + tallCoverH(k.cover, wx, wz, seed)) b = k.cover == B_DOUBLE_GRASS ? B_DOUBLE_GRASS_TOP : k.cover;  // (tall plants)
                     else if (y == k.water + 1 && k.water > h && k.water - h <= 3 && k.water > SEA && k.liq == B_WATER &&
-                             vnoise(wx / 6.0f, wz / 6.0f, seed + 1636) > 0.55f && rnd(wx, wz, seed + 1637) < 0.45f) b = B_LILY_PAD;
+                             vnoise(wx / 6.0f, wz / 6.0f, seed + 1636) > (k.floatP ? 0.4f : 0.55f) && rnd(wx, wz, seed + 1637) < (k.floatP == B_DUCKWEED ? 0.8f : 0.45f)) b = k.floatP ? k.floatP : B_LILY_PAD;
                 }
                 if (k.ice && y >= k.iceLo && y <= k.iceHi && y > h) b = k.ice;
                 out.b[(ly * CS + z) * CS + x] = b;
@@ -7265,12 +7806,14 @@ Gen::Season Gen::seasonAt(float x, float z, float h, float yt) const {
 BlockId Gen::seasonalLeaf(BlockId leaf, int st, uint32_t h) {
     // the summer green of each kind (maple and larch are generated in their autumn colours)
     BlockId green = leaf == B_AUTUMN_LEAVES ? B_LEAVES : leaf == B_GOLD_LEAVES ? B_NEEDLES : leaf;
-    bool decid = leaf == B_LEAVES || leaf == B_BIRCH_LEAVES || leaf == B_AUTUMN_LEAVES || leaf == B_GOLD_LEAVES || leaf == B_WILLOW_LEAVES;
+    bool decid = leaf == B_LEAVES || leaf == B_BIRCH_LEAVES || leaf == B_AUTUMN_LEAVES || leaf == B_GOLD_LEAVES || leaf == B_WILLOW_LEAVES ||
+                 leaf == B_MAPLE_LEAVES || leaf == B_BEECH_LEAVES || leaf == B_ASPEN_LEAVES || leaf == B_CHERRY_BLOSSOM || leaf == B_LARCH_NEEDLES;
     if (!decid) return leaf;  // (needles, jungle, palm, acacia, mushroom caps)
     switch (st) {
         case LEAF_TURNING:
             if (leaf == B_AUTUMN_LEAVES || leaf == B_GOLD_LEAVES) return leaf;
             if (leaf == B_LEAVES) return (h & 3) == 0 ? B_GOLD_LEAVES : B_AUTUMN_LEAVES;
+            if (leaf == B_MAPLE_LEAVES || leaf == B_CHERRY_BLOSSOM) return B_AUTUMN_LEAVES;
             return B_GOLD_LEAVES;  // (birch, willow)
         case LEAF_BARE: return 0;
         case LEAF_BUDDING: return h % 3 == 0 ? 0 : green;

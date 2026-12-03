@@ -245,6 +245,7 @@ static void frame(float dt) {
     U.sun = V4(sunDir.y > 0 ? sunDir : moonDir, 0);
     U.atmo = {g_tod, night, 0.45f, (float)g_time};
     BlockId eyeB = W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z));
+    if (isWaterPlant(eyeB)) eyeB = B_WATER;
     bool under = isLiquid(eyeB);
     if (under) {  // (under the surface: the fog takes the liquid's colour, thick and dark in mud or tar)
         LiquidDef L = liquidDef(eyeB);

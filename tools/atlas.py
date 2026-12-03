@@ -616,6 +616,456 @@ def build_blocks():
 ..cc............
 ................""", {'a': (200, 180, 160), '1': (250, 240, 226), '2': (230, 210, 190), '3': (196, 170, 150), 'b': (190, 150, 140), 'c': (170, 160, 150)})
     t['DRIFTWOOD'] = pattern([(150, 140, 126), (170, 160, 146), (190, 182, 168), (210, 204, 192)], lambda x, y: 1.5 + 1.2 * math.sin(x * 1.4 + y * 0.12) + rnd.random() * 0.7)
+
+    # the plant roster (tools/plants.py): bark, foliage, shrubs and flowers
+    import plants as PL
+    for (n, _nm, base, ramp) in PL.BARK:
+        t[n + '_BARK'] = recolor(load('log_side' if base == 'log' else 'birch_side'), ramp)
+    for (n, _nm, base, ramp) in PL.LEAF:
+        img = recolor(load(base), ramp)
+        if n == 'CHERRY_BLOSSOM': img = flecks(img, [(90, 130, 60), (110, 70, 60)], 330, 10)
+        if n == 'JOSHUA_LEAVES' or n == 'DRAGON_LEAVES': img = flecks(img, [ramp[0]], 331, 14)
+        t[n] = img
+    def twigs(cols, seed, dots):
+        img = plants(cols, seed, 12, 5, 13, 0.5); p = img.load(); r = random.Random(seed + 5)
+        if dots:
+            for k in range(10):
+                x, y = r.randint(1, 14), r.randint(2, 12)
+                if p[x, y][3] or r.random() < 0.5: p[x, y] = r.choice(dots) + (255,)
+        return img
+    def spikesP(cols, seed, dots, hmin=7, hmax=14):
+        img = plants(cols, seed, 13, hmin, hmax, 0.1); p = img.load(); r = random.Random(seed + 7)
+        for x in range(16):
+            col = [y for y in range(16) if p[x, y][3]]
+            if not col: continue
+            top = min(col)
+            for y in range(top, min(16, top + r.randint(3, 6))): p[x, y] = r.choice(dots) + (255,)
+        return img
+    def rosette(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(9):
+            a = math.pi * (0.1 + 0.8 * k / 8)
+            for i in range(1, 8):
+                x = int(round(7.5 + math.cos(a) * i)); y = int(round(15 - math.sin(a) * i * 1.1))
+                if 0 <= x < 16 and 0 <= y < 16: p[x, y] = r.choice(cols) + (255,)
+        for y in range(2, 9):
+            p[7, y] = (110, 120, 90, 255); p[8, y] = (96, 106, 80, 255)
+        if dots:
+            for y in range(1, 5): p[7 + (y & 1), y] = dots[0] + (255,)
+        return img
+    def dome(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(9, 16):
+            for x in range(16):
+                dx, dy = (x - 7.5) / 7.8, (y - 15.5) / 6.5
+                if dx * dx + dy * dy < 1 - r.random() * 0.15: p[x, y] = r.choice(cols) + (255,)
+        if dots:
+            for k in range(8): p[r.randint(2, 13), r.randint(10, 14)] = r.choice(dots) + (255,)
+        return img
+    def reedsP(cols, seed, dots):
+        img = plants(cols, seed, 9, 10, 15, 0.08); p = img.load(); r = random.Random(seed + 9)
+        for x in range(16):
+            col = [y for y in range(16) if p[x, y][3]]
+            if col and dots:
+                top = min(col)
+                for dx in (-1, 0, 1):
+                    if 0 <= x + dx < 16: p[x + dx, top] = dots[0] + (255,)
+        return img
+    for i, (n, _nm, kind, cols, dots) in enumerate(PL.SHRUB):
+        sd = 340 + i
+        if kind == 'bush': t[n] = bush(cols, sd, dots)
+        elif kind == 'twigs': t[n] = twigs(cols, sd, dots)
+        elif kind == 'spikes': t[n] = spikesP(cols, sd, dots)
+        elif kind == 'rosette': t[n] = rosette(cols, sd, dots)
+        elif kind == 'dome': t[n] = dome(cols, sd, dots)
+        else: t[n] = reedsP(cols, sd, dots)
+    stem = (70, 130, 50)
+    def bells(petals, seed):
+        img = plants([stem, (56, 110, 40)], seed, 7, 5, 12, 0.25); p = img.load(); r = random.Random(seed + 3)
+        for k in range(6):
+            x, y = r.randint(2, 13), r.randint(3, 9)
+            c = r.choice(petals)
+            p[x, y] = c + (255,); p[x, y + 1] = c + (255,); p[x - 1, y + 1] = c + (255,); p[x + 1, y + 1] = c + (255,)
+        return img
+    def big(petals, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for x in (5, 11):
+            for y in range(6, 16): p[x, y] = stem + (255,)
+            for dx in range(-2, 3):
+                for dy in range(-2, 3):
+                    if dx * dx + dy * dy <= 5: p[x + dx, 5 + dy - (2 if x == 11 else 0)] = (petals[0] if dx * dx + dy * dy > 1 else (petals[1] if petals[1][2] > 150 else (90, 60, 30))) + (255,)
+        for y in (10, 12): p[4, y] = (60, 120, 44, 255); p[12, y] = (60, 120, 44, 255)
+        return img
+    def tufts(petals, seed):
+        img = plants([(110, 130, 70), (96, 116, 60)], seed, 10, 3, 11, 0.15); p = img.load(); r = random.Random(seed + 4)
+        for k in range(7):
+            x, y = r.randint(1, 14), r.randint(2, 7)
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                if r.random() < 0.85: p[min(15, x + dx), y + dy] = r.choice(petals) + (255,)
+        return img
+    def low(petals, seed):
+        img = plants([stem, (56, 110, 40)], seed, 12, 2, 6, 0.35); p = img.load(); r = random.Random(seed + 6)
+        for k in range(9):
+            x, y = r.randint(1, 14), r.randint(9, 13)
+            p[x, y] = r.choice(petals) + (255,)
+            if r.random() < 0.5: p[x + (1 if x < 15 else -1), y] = r.choice(petals) + (255,)
+        return img
+    for i, (n, _nm, kind, petals) in enumerate(PL.FLOWER):
+        sd = 370 + i
+        if kind == 'cups':
+            img = flowers(stem, petals[0], sd)
+            if len(petals) > 1:
+                p = img.load(); r = random.Random(sd)
+                for y in range(16):
+                    for x in range(16):
+                        if p[x, y][:3] == petals[0] and r.random() < 0.3: p[x, y] = petals[1] + (255,)
+            t[n] = img
+        elif kind == 'spikes': t[n] = spikesP([stem, (56, 110, 40)], sd, petals, 6, 13)
+        elif kind == 'bells': t[n] = bells(petals, sd)
+        elif kind == 'big': t[n] = big(petals, sd)
+        elif kind == 'tufts': t[n] = tufts(petals, sd)
+        else: t[n] = low(petals, sd)
+    # batch 2: saplings, grasses, crops, water life, cave plants, mushrooms
+    def C(c): return tuple(c) + (255,)
+    def sapling(leaf, stemc, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(8, 16): p[7, y] = C(stemc)
+        p[8, 12] = C(stemc); p[9, 11] = C(stemc); p[6, 13] = C(stemc); p[5, 12] = C(stemc)
+        dark = tuple(max(0, v - 30) for v in leaf)
+        for (cx, cy, rr) in ((7, 6, 3.2), (10, 10, 1.6), (4, 11, 1.6)):
+            for y in range(16):
+                for x in range(16):
+                    if (x - cx) ** 2 + (y - cy) ** 2 <= rr * rr - r.random(): p[x, y] = C(leaf if r.random() < 0.65 else dark)
+        return img
+    def short(cols, seed):
+        return plants(cols, seed, 14, 2, 6, 0.3)
+    def tall(cols, seed, top=False, dots=None):
+        img = plants(cols, seed, 13, 16 if not top else 6, 16 if not top else 13, 0.15); p = img.load(); r = random.Random(seed + 2)
+        if top and dots:
+            for k in range(6):
+                x, y = r.randint(1, 14), r.randint(2, 7)
+                if p[x, y][3]: p[x, y] = C(dots[0])
+        return img
+    def tussock(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(22):
+            a = math.pi * (0.15 + 0.7 * r.random()); L = r.randint(6, 13)
+            for i in range(L):
+                x = int(round(7.5 + math.cos(a) * i * 0.8)); y = 15 - int(round(math.sin(a) * i))
+                if 0 <= x < 16 and 0 <= y < 16: p[x, y] = C(r.choice(cols))
+        return img
+    def blades(cols, seed, dots=None):
+        img = plants(cols, seed, 10, 8, 15, 0.12); p = img.load(); r = random.Random(seed + 3)
+        if dots:
+            for k in range(4):
+                x = r.randint(2, 13)
+                col = [y for y in range(16) if p[x, y][3]]
+                if col: p[x, min(col)] = C(dots[0]); p[x, min(col) + 1] = C(dots[0])
+        return img
+    def plumes(cols, seed, dots):
+        img = plants(cols, seed, 8, 9, 15, 0.1); p = img.load(); r = random.Random(seed + 4)
+        for k in range(4):
+            x = r.randint(3, 12)
+            for y in range(0, 6):
+                for dx in (-1, 0, 1):
+                    if r.random() < 0.7 - abs(dx) * 0.3: p[x + dx, y] = C(r.choice(dots))
+        return img
+    def grain(cols, seed, dots):
+        img = plants(cols, seed, 11, 9, 15, 0.08); p = img.load(); r = random.Random(seed + 5)
+        for x in range(16):
+            col = [y for y in range(16) if p[x, y][3]]
+            if col:
+                top = min(col)
+                for y in range(top, min(16, top + 4)): p[x, y] = C(r.choice(dots))
+                if top > 0 and r.random() < 0.6: p[x, top - 1] = C(dots[0])
+        return img
+    def shoots(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(4):
+            x = r.randint(2, 13); H = r.randint(4, 9)
+            for i in range(H):
+                w = 1 if i < H - 2 else 0
+                for dx in range(-w, w + 1): p[x + dx, 15 - i] = C(r.choice(cols) if i % 3 else dots[0])
+        return img
+    def maize(cols, seed, dots):
+        img = plants(cols, seed, 5, 14, 16, 0.05); p = img.load(); r = random.Random(seed + 6)
+        for k in range(10):
+            x, y = r.randint(1, 14), r.randint(3, 14)
+            p[x, y] = C(cols[0])
+        for k in range(3):
+            x, y = r.randint(3, 12), r.randint(6, 10)
+            for dy in range(3): p[x, y + dy] = C(dots[0]); p[x + 1, y + dy] = C(dots[1])
+        for x in range(3, 13, 3): p[x, 0] = C(dots[1]); p[x, 1] = C(dots[1])
+        return img
+    def squash(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(40): p[r.randint(0, 15), r.randint(8, 15)] = C(r.choice(cols))
+        for (cx, cy) in ((5, 12), (11, 13)):
+            for y in range(16):
+                for x in range(16):
+                    if (x - cx) ** 2 * 0.8 + (y - cy) ** 2 <= 5: p[x, y] = C(dots[0] if (x + y) % 3 else dots[1])
+        return img
+    def lotus(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for (cx, cy, rr) in ((4, 4, 3.5), (11, 10, 4), (3, 12, 2.5)):
+            for y in range(16):
+                for x in range(16):
+                    if (x - cx) ** 2 + (y - cy) ** 2 <= rr * rr: p[x, y] = C(r.choice(cols))
+        for (cx, cy) in ((11, 10),):
+            for y in range(16):
+                for x in range(16):
+                    d = (x - cx) ** 2 + (y - cy) ** 2
+                    if d <= 4: p[x, y] = C(dots[0] if d > 1 else (240, 210, 80))
+        return img
+    def duckweed(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(70):
+            x, y = r.randint(0, 15), r.randint(0, 15)
+            p[x, y] = C(r.choice(cols))
+            if r.random() < 0.5 and x < 15: p[x + 1, y] = C(r.choice(cols))
+        return img
+    def kelp(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(3):
+            x = 3 + k * 4 + r.randint(0, 1)
+            for y in range(16):
+                xx = x + int(round(math.sin(y * 0.6 + k) * 1.2))
+                p[xx, y] = C(r.choice(cols))
+                if y % 4 == k: p[min(15, xx + 1), y] = C(dots[0]); p[min(15, xx + 2), y] = C(r.choice(cols))
+        return img
+    def lettuce(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(6, 16):
+            for x in range(16):
+                dx, dy = (x - 7.5) / 7.5, (y - 12) / 4.5
+                if dx * dx + dy * dy < 1 and r.random() < 0.85: p[x, y] = C(r.choice(cols))
+        return img
+    def whorl(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(3):
+            x = 3 + k * 5
+            for y in range(1, 16):
+                p[x, y] = C(cols[0])
+                if y % 2 == 0:
+                    for dx in (-2, -1, 1, 2):
+                        if 0 <= x + dx < 16 and r.random() < 0.7: p[x + dx, y - (1 if abs(dx) == 2 else 0)] = C(r.choice(cols))
+        return img
+    def branch(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        def grow(x, y, a, L):
+            for i in range(L):
+                x += math.cos(a); y -= math.sin(a)
+                xi, yi = int(round(x)), int(round(y))
+                if 0 <= xi < 16 and 0 <= yi < 16: p[xi, yi] = C(r.choice(cols))
+            if L > 2:
+                grow(x, y, a + 0.5, L - 2); grow(x, y, a - 0.5, L - 2)
+        grow(7.5, 15, math.pi / 2, 4); grow(4, 15, math.pi * 0.6, 5); grow(11, 15, math.pi * 0.4, 5)
+        return img
+    def fan(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(16):
+            for x in range(16):
+                dx, dy = (x - 7.5) / 7.5, (15 - y) / 14.0
+                if dx * dx + (1 - dy) ** 2 * 0.0 < 1 and dy > abs(dx) * 0.6 and dx * dx + dy * dy < 1.05:
+                    if (x + y) % 3 == 0 or (x * 3 + y) % 5 == 0 or r.random() < 0.25: p[x, y] = C(r.choice(cols))
+        for y in range(10, 16): p[7, y] = C(cols[2])
+        return img
+    def soft(cols, seed, dots):
+        img = plants(cols, seed, 10, 4, 11, 0.4); p = img.load(); r = random.Random(seed + 7)
+        for k in range(12):
+            x, y = r.randint(1, 14), r.randint(3, 10)
+            if p[x, y][3]: p[x, y] = C(dots[0])
+        return img
+    def tubes(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(4):
+            x = 1 + k * 4; H = r.randint(7, 14)
+            for i in range(H):
+                for dx in (0, 1, 2): p[x + dx, 15 - i] = C(cols[2] if dx == 1 and i >= H - 2 else r.choice(cols[:2]))
+        return img
+    def anemone(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for x in range(4, 12):
+            for y in range(11, 16): p[x, y] = C(dots[0])
+        for k in range(16):
+            a = math.pi * (0.1 + 0.8 * k / 15); L = r.randint(4, 7)
+            for i in range(L):
+                x = int(round(7.5 + math.cos(a) * i)); y = int(round(11 - math.sin(a) * i))
+                if 0 <= x < 16 and 0 <= y < 16: p[x, y] = C(r.choice(cols))
+        return img
+    def urchin(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - 7.5, y - 12.5
+                if dx * dx + dy * dy < 9: p[x, y] = C(cols[2])
+        for k in range(18):
+            a = math.pi * r.random()
+            for i in range(3, 7):
+                x = int(round(7.5 + math.cos(a) * i)); y = int(round(12.5 - math.sin(a) * i))
+                if 0 <= x < 16 and 0 <= y < 16: p[x, y] = C(r.choice(cols[:2]))
+        return img
+    def clam(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(8, 16):
+            for x in range(1, 15):
+                dx, dy = (x - 7.5) / 7, (y - 15) / 7
+                if dx * dx + dy * dy < 1: p[x, y] = C(cols[(x // 2) % 2])
+        for x in range(3, 13): p[x, 12] = C(dots[x % 2]); p[x, 13] = C(dots[(x + 1) % 2])
+        return img
+    def star(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(5):
+            a = 2 * math.pi * k / 5 + 0.3
+            for i in range(0, 7):
+                for w in (-0.6, 0, 0.6):
+                    x = int(round(7.5 + math.cos(a) * i - math.sin(a) * w * (1 - i / 8))); y = int(round(7.5 + math.sin(a) * i + math.cos(a) * w * (1 - i / 8)))
+                    if 0 <= x < 16 and 0 <= y < 16: p[x, y] = C(r.choice(cols))
+        return img
+    def brain(cols, seed):
+        return pattern(cols, lambda x, y: 1.5 + 1.5 * math.sin(x * 1.3 + math.sin(y * 0.9) * 2.2))
+    def table(cols, seed):
+        return pattern(cols, lambda x, y: 1.5 + 1.4 * math.sin(math.hypot(x - 7.5, y - 7.5) * 1.5) + (0.6 if (x * 7 + y * 3) % 5 == 0 else 0))
+    def barrel(cols, seed):
+        return pattern(cols, lambda x, y: 1.5 + 1.4 * math.sin(x * 1.6) + (y % 4 == 0) * 0.8)
+    def encrust(cols, seed):
+        rr = random.Random(seed)
+        return pattern(cols, lambda x, y: 1.5 + 1.3 * math.sin(x * 0.9 + y * 1.1) * math.cos(x * 0.5 - y * 0.7) + rr.random() * 0.8)
+    def fernP(cols, seed):
+        return plants(cols, seed, 11, 5, 13, 0.45)
+    def crystalFlower(cols, seed, dots):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(5):
+            x = 2 + k * 3; H = r.randint(4, 12)
+            for i in range(H): p[x, 15 - i] = C(cols[0])
+            y = 15 - H
+            for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                if 0 <= x + dx < 16 and 0 <= y + dy < 16: p[x + dx, y + dy] = C(dots[0] if (dx, dy) == (0, 0) else cols[1])
+        return img
+    def nodules(cols, seed, dots):
+        img = pattern(cols, lambda x, y: 1.5 + 1.2 * math.sin(x * 1.1 + y * 0.4) + random.Random(x * 31 + y + seed).random()); p = img.load(); r = random.Random(seed)
+        for k in range(6):
+            cx, cy = r.randint(2, 13), r.randint(2, 13)
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): p[cx + dx, cy + dy] = C(dots[0])
+        return img
+    def lichenFlat(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(8):
+            cx, cy, rr = r.randint(1, 14), r.randint(1, 14), r.uniform(1, 3)
+            for y in range(16):
+                for x in range(16):
+                    if (x - cx) ** 2 + (y - cy) ** 2 <= rr * rr and r.random() < 0.8: p[x, y] = C(r.choice(cols))
+        return img
+    def mush(cap, stemc, seed, kind):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        spots = cap[0] == (220, 30, 30)
+        n = 3
+        for k in range(n):
+            x = 2 + k * 5 + r.randint(0, 1); H = r.randint(3, 6) if kind != 'tall' else r.randint(6, 10)
+            for i in range(H): p[x, 15 - i] = C(stemc); p[x + 1, 15 - i] = C(stemc)
+            top = 15 - H
+            if kind == 'morel':
+                for y in range(top - 4, top + 1):
+                    for dx in (-1, 0, 1, 2):
+                        if 0 <= x + dx < 16 and y >= 0: p[x + dx, y] = C(cap[(x + dx + y) % 2])
+            elif kind == 'tall':
+                for y in range(top - 3, top + 2):
+                    for dx in (-1, 0, 1, 2):
+                        if 0 <= x + dx < 16 and y >= 0: p[x + dx, y] = C(cap[1] if y == top + 1 else cap[0])
+            else:
+                for dx in range(-2, 4):
+                    for dy in (0, 1):
+                        if 0 <= x + dx < 16 and (dy == 1 or -1 <= dx <= 2): p[x + dx, top - 1 + dy] = C(cap[0] if dy == 0 or r.random() < 0.7 else cap[1])
+                if spots: p[x, top - 1] = C((250, 250, 250)); p[x + 2, top] = C((250, 250, 250))
+        return img
+    def shelfm(cap, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for (y0, x0, w) in ((3, 2, 9), (7, 5, 10), (11, 1, 8)):
+            for dy in range(3):
+                for x in range(x0 + dy, x0 + w - dy):
+                    if 0 <= x < 16: p[x, y0 + dy] = C(cap[dy % 2])
+        return img
+    for i, (n, _nm, leafc, stemc) in enumerate(PL.SAPLING): t[n] = sapling(leafc, stemc, 400 + i)
+    for i, (n, _nm, kind, cols, dots) in enumerate(PL.GRASS):
+        sd = 450 + i
+        t[n] = {'short': lambda: short(cols, sd), 'tall': lambda: tall(cols, sd), 'tallTop': lambda: tall(cols, sd, True, dots), 'tussock': lambda: tussock(cols, sd),
+                'blades': lambda: blades(cols, sd, dots), 'plumes': lambda: plumes(cols, sd, dots), 'grain': lambda: grain(cols, sd, dots), 'shoots': lambda: shoots(cols, sd, dots)}[kind]()
+    for i, e in enumerate(PL.CROP):
+        n, _nm, kind, cols = e[0], e[1], e[2], e[3]; dots = e[4] if len(e) > 4 else None; sd = 470 + i
+        if kind == 'grain': t[n] = grain(cols, sd, dots)
+        elif kind == 'cups': t[n] = flowers(cols[0], dots[0], sd)
+        elif kind == 'bush': t[n] = bush(cols, sd, dots)
+        elif kind == 'tufts': t[n] = tufts(cols, sd)
+        elif kind == 'twigs': t[n] = twigs(cols, sd, dots)
+        elif kind == 'maize': t[n] = maize(cols, sd, dots)
+        elif kind == 'squash': t[n] = squash(cols, sd, dots)
+        else: t[n] = reedsP(cols, sd, dots)
+    for i, (n, _nm, shape, kind, cols, dots) in enumerate(PL.WATER):
+        sd = 500 + i
+        f = {'lotus': lambda: lotus(cols, sd, dots), 'duckweed': lambda: duckweed(cols, sd), 'kelp': lambda: kelp(cols, sd, dots), 'blades': lambda: blades(cols, sd, dots),
+             'lettuce': lambda: lettuce(cols, sd), 'whorl': lambda: whorl(cols, sd), 'branch': lambda: branch(cols, sd), 'fan': lambda: fan(cols, sd), 'soft': lambda: soft(cols, sd, dots),
+             'tubes': lambda: tubes(cols, sd), 'anemone': lambda: anemone(cols, sd, dots), 'urchin': lambda: urchin(cols, sd), 'clam': lambda: clam(cols, sd, dots), 'star': lambda: star(cols, sd),
+             'brain': lambda: brain(cols, sd), 'table': lambda: table(cols, sd), 'barrel': lambda: barrel(cols, sd), 'encrust': lambda: encrust(cols, sd)}[kind]
+        t[n] = f()
+    for i, (n, _nm, shape, kind, cols, dots, _l) in enumerate(PL.CAVE):
+        sd = 530 + i
+        t[n] = {'fern': lambda: fernP(cols, sd), 'crystalFlower': lambda: crystalFlower(cols, sd, dots), 'nodules': lambda: nodules(cols, sd, dots), 'lichenFlat': lambda: lichenFlat(cols, sd)}[kind]()
+    for i, (n, _nm, kind, cap, stemc, _l) in enumerate(PL.MUSHROOM):
+        t[n] = shelfm(cap, 550 + i) if kind == 'shelfm' else mush(cap, stemc, 550 + i, kind)
+    for i, (n, _nm, ramp, _l) in enumerate(PL.GIANT_CAP):
+        t[n] = flecks(recolor(load('mush_cap_red') if os.path.exists(os.path.join(ROOT, 'assets', 'tex', 'mush_cap_red.png')) else load('leaves'), ramp), [ramp[-1]], 580 + i, 10)
+    def comb(cols, seed):
+        img = Image.new('RGBA', (16, 16)); p = img.load()
+        for y in range(16):
+            for x in range(16):
+                xx = x + (2 if (y // 3) % 2 else 0)
+                edge = (xx % 4 == 0) or (y % 3 == 0)
+                p[x, y] = C(cols[3] if edge else cols[1 + ((x * 7 + y * 3) % 3 == 0)])
+        return img
+    def paper(cols, seed):
+        return pattern(cols, lambda x, y: 1.5 + 1.4 * math.sin(math.hypot(x - 7.5, y - 20) * 1.7))
+    def mossyHole(cols, seed):
+        img = pattern(cols[:3], lambda x, y: 1 + random.Random(x * 17 + y * 5 + seed).random() * 2); p = img.load()
+        for y in range(6, 11):
+            for x in range(6, 11):
+                if (x - 8) ** 2 + (y - 8) ** 2 <= 5: p[x, y] = C(cols[3])
+        return img
+    def speckle(cols, seed):
+        rr = random.Random(seed)
+        return pattern(cols, lambda x, y: rr.random() * 4)
+    def nest(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - 7.5, y - 7.5)
+                if 3.5 < d < 7 and r.random() < 0.85: p[x, y] = C(r.choice(cols))
+        for (x, y) in ((6, 7), (9, 8), (7, 9)): p[x, y] = C((200, 220, 230)); p[x + 1, y] = C((180, 200, 214))
+        return img
+    def woven(cols, seed):
+        return pattern(cols, lambda x, y: 1.5 + 1.4 * math.sin((x + (y // 3) * 5) * 0.9) * (1 if (y % 3) else 0.3))
+    def mossyLog(cols, seed):
+        img = recolor(load('log_side'), cols[:2] + [cols[1]]); p = img.load(); r = random.Random(seed)
+        for y in range(16):
+            for x in range(16):
+                if math.sin(x * 0.8 + y * 0.3) + r.random() * 0.8 > 1.0: p[x, y] = C(r.choice(cols[2:]))
+        return img
+    def hollowLog(cols, seed):
+        img = Image.new('RGBA', (16, 16)); p = img.load()
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - 7.5, y - 7.5)
+                p[x, y] = C(cols[3] if d < 4.5 else cols[1 + int(d) % 2] if d < 6.5 else cols[0])
+        return img
+    def hole(cols, seed):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - 7.5, y - 7.5)
+                if d < 5: p[x, y] = C(cols[1] if d < 3.5 else cols[0])
+                elif d < 7.5 and r.random() < 0.5: p[x, y] = C(cols[2])
+        return img
+    for i, (n, _nm, shape, kind, cols) in enumerate(PL.FEATURE):
+        t[n] = {'comb': comb, 'paper': paper, 'mossyHole': mossyHole, 'speckle': speckle, 'nest': nest, 'woven': woven, 'mossyLog': mossyLog, 'hollowLog': hollowLog, 'hole': hole}[kind](cols, 600 + i)
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -1029,6 +1479,11 @@ def main():
     atlas = Image.new('RGBA', (256, H), (0, 0, 0, 0))
     for i, n in enumerate(TEX_ORDER):
         atlas.paste(blocks[n], ((i % 16) * 16, (i // 16) * 16))
+    import plants as PL
+    for i, n in enumerate(PL.tex_names()): EXTRA_TILES[n] = PL.PLANT_TILE0 + i
+    top = max(top, max(EXTRA_TILES.values()))
+    H = max(256, (top // 16 + 1) * 16)
+    atlas2 = Image.new('RGBA', (256, H), (0, 0, 0, 0)); atlas2.paste(atlas, (0, 0)); atlas = atlas2
     for n, i in EXTRA_TILES.items():  # (block tiles past 128, after the icons)
         atlas.paste(blocks[n], ((i % 16) * 16, (i // 16) * 16))
     for i, n in enumerate(ICON_ORDER):
