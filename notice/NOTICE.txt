@@ -240,3 +240,20 @@ v58: underground creatures
 - Which ones appear depends on the depth and the cave (wet, fungal, cold, hot, crystal, beast lairs); nests and infested caves get swarms twice the size.
 - They are in the J field guide's Creatures section with the surface animals.
 Playtest: go down a cave near the surface for moles and worms, then dig down past 600 and 1,200 to meet the giant beetles, ants and mantises.
+
+v59: drops, surface insects, hens
+- Killing an animal now leaves something behind:
+  - Mammals and reptiles leave raw meat, a hide and bones, more of each from bigger animals.
+  - Birds leave meat and feathers.
+  - Fish leave raw fish, and sharks and whales leave bones as well.
+  - Insects, spiders and crabs leave chitin.
+- That is 6 new items: raw meat, hide, feather, bone, chitin, raw fish. A hide cuts into 3 cord with a knife (new recipe). There is no eating or cooking yet.
+- 22 surface insects and other small creatures, spread by climate rather than by biome, slightly bigger than life so you can see them. They are out of the cold season and active by day or night:
+  - grasshoppers, crickets and ladybirds
+  - ground, stag, rhinoceros, scarab and dung beetles
+  - mantises and stick insects
+  - wolf spiders, ant columns, desert scorpions and jungle centipedes
+  - millipedes, woodlice, earwigs and snails
+  - bumblebees, hornets, dragonflies and rare locust swarms
+- Wild hens now live in meadows, flower meadows, forest edges, oak savanna and aspen parkland.
+Playtest: hit a deer or a boar and pick up what it drops; look in the grass of a warm meadow for insects.

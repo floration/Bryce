@@ -17,6 +17,7 @@ const Recipe RECIPES[] = {
     {"Rough kiln", IT_KILN, 1, {{IT_STONE, 6}, {IT_CLAY, 4}}, TOOL_NONE, "Fires dry pots with a log."},
     {"Pot former", IT_FORMER, 1, {{IT_PLANKS, 1}}, TOOL_KNIFE, "Shape a batch of pots once you know the method."},
     {"Pin board", IT_PINBOARD, 1, {{IT_PLANKS, 2}, {IT_STICK, 2}}, TOOL_NONE, "Pin a page or book where it's needed."},
+    {"Rawhide cord", IT_CORDAGE, 3, {{IT_HIDE, 1}}, TOOL_KNIFE, "Cut a hide into strong strips of cord."},
 };
 const int RECIPE_COUNT = sizeof(RECIPES) / sizeof(RECIPES[0]);
 

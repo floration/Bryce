@@ -285,6 +285,57 @@ def parse_cave():
     return out
 
 
+# Surface insects and other small things (v59), not tied to a biome: by the climate (temperature T and moisture M,
+# 0..1, the generator's scales), on dry land, out of the cold season. A little bigger than life so they can be seen.
+# name | plan | len,height | c1,c2 | group | way | flags | Tlo-Thi | Mlo-Mhi | hp,damage,temper
+SURFACE_BUGS = r"""
+grasshopper | bug | 0.3,0.2 | 6a9a3a,a0c060 | 2-6 | hop | | 0.3-0.9 | 0.1-0.7 | 2,0,SKITTISH
+field cricket | bug | 0.25,0.15 | 2a2420,6a4a2a | 2-5 | hop | n | 0.35-0.95 | 0.2-0.8 | 2,0,SKITTISH
+ladybird | bug | 0.15,0.12 | d02a1a,1a1a1a | 2-6 | small | s | 0.3-0.8 | 0.3-0.9 | 1,0,PASSIVE
+ground beetle | bug | 0.3,0.15 | 2a1e3a,5a3a7a | 1-3 | small | n | 0.2-0.9 | 0.3-1.0 | 3,0,SKITTISH
+stag beetle | bug | 0.6,0.3 | 4a2a16,8a4a24 | 1-1 | small | dp | 0.4-0.8 | 0.4-1.0 | 6,3,NEUTRAL
+rhinoceros beetle | bug | 0.7,0.35 | 3a2414,7a5030 | 1-1 | small | p | 0.65-1.0 | 0.5-1.0 | 8,3,NEUTRAL
+scarab beetle | bug | 0.4,0.25 | 2a7a4a,a0d070 | 1-3 | small | | 0.55-1.0 | 0.0-0.5 | 3,0,PASSIVE
+dung beetle | bug | 0.3,0.2 | 1a1a1a,3a3020 | 1-2 | small | | 0.5-1.0 | 0.1-0.6 | 3,0,PASSIVE
+praying mantis | bug | 0.5,0.4 | 6aa04a,a0d070 | 1-1 | hunt | p | 0.5-1.0 | 0.3-0.9 | 4,2,NEUTRAL
+stick insect | bug | 0.6,0.1 | 7a6a3a,5a7a3a | 1-1 | small | | 0.55-1.0 | 0.5-1.0 | 2,0,PASSIVE
+wolf spider | bug | 0.3,0.15 | 5a4a3a,8a7a60 | 1-1 | hunt | nv | 0.3-1.0 | 0.1-0.9 | 4,2,NEUTRAL
+ant column | bug | 0.15,0.08 | 7a2a14,3a1a0a | 10-30 | swarm | p | 0.3-1.0 | 0.1-0.9 | 1,1,NEUTRAL
+desert scorpion | bug | 0.3,0.12 | c0a060,6a5030 | 1-1 | hunt | nhv | 0.65-1.0 | 0.0-0.3 | 4,4,HOSTILE
+jungle centipede | bug | 0.6,0.1 | a02a14,e0a030 | 1-1 | hunt | nv | 0.7-1.0 | 0.5-1.0 | 6,5,NEUTRAL
+millipede | bug | 0.4,0.1 | 2a1e1a,8a4a20 | 1-2 | small | | 0.3-1.0 | 0.5-1.0 | 3,0,PASSIVE
+woodlouse | bug | 0.15,0.08 | 6a6a70,9a9aa0 | 2-6 | small | n | 0.2-0.9 | 0.5-1.0 | 1,0,PASSIVE
+earwig | bug | 0.15,0.06 | 6a3a1a,a06a30 | 1-4 | small | n | 0.3-0.8 | 0.4-1.0 | 1,0,PASSIVE
+garden snail | slug | 0.2,0.15 | a08060,c0a888 | 1-3 | small | n | 0.25-0.85 | 0.5-1.0 | 2,0,PASSIVE
+bumblebee | moth | 0.2,0.15 | e8b020,1a1a1a | 1-4 | swarm | sp | 0.2-0.75 | 0.3-0.9 | 1,1,NEUTRAL
+hornet | moth | 0.25,0.15 | d0a020,6a2a10 | 2-6 | swarm | spv | 0.4-0.9 | 0.2-0.9 | 3,4,NEUTRAL
+dragonfly | moth | 0.4,0.1 | 3a8ad0,2a5a8a | 1-3 | swarm | s | 0.3-1.0 | 0.6-1.0 | 1,0,FLYING
+locust swarm | moth | 0.3,0.2 | b0a060,7a6a3a | 15-40 | swarm | r | 0.6-1.0 | 0.0-0.4 | 1,0,FLYING
+"""
+
+
+def parse_bugs():
+    out = []
+    for line in SURFACE_BUGS.strip().split('\n'):
+        line = line.strip()
+        if not line or line.startswith('#'): continue
+        f = [x.strip() for x in re.split(r'\s*\|\s*', line)]
+        name, plan, size, cols, grp, way, flags, tr, mr, st = f
+        L, H = [float(v) for v in size.split(',')]
+        c1, c2 = cols.split(',')
+        lo, hi = [int(v) for v in grp.split('-')]
+        assert plan in PLANS and way in WAYS, name
+        fl = 0
+        for ch in flags: fl |= FLAGS[ch]
+        hp, dmg, tm = st.split(',')
+        out.append(dict(name=name, match=None, plan=plan, L=L, H=H, c1=int(c1, 16), c2=int(c2, 16), lo=lo, hi=hi, way=way, fl=fl,
+                        T=[float(v) for v in tr.split('-')], M=[float(v) for v in mr.split('-')], st=(int(hp), int(dmg), tm)))
+    return out
+
+# extra placements the descriptions leave out: (species, biome enums, weight)
+EXTRA = [('chicken', ['BI_MEADOW', 'BI_FLOWER_MEADOW', 'BI_FOREST', 'BI_OAK_SAVANNA', 'BI_ASPEN_PARKLAND'], 1.0)]
+
+
 def parse():
     out = []
     for line in CATALOG.strip().split('\n'):
@@ -405,7 +456,13 @@ def main():
          'struct Species { const char* name; uint8_t plan, way; float len, height; uint8_t c1[3], c2[3]; uint8_t groupLo, groupHi; uint16_t flags; float speed; uint16_t hp; uint8_t damage, temper; };',
          'inline const Species SPECIES[] = {']
     cave = parse_cave()
-    cat = cat + cave
+    bugs = parse_bugs()
+    nc = ns + len(cave)
+    cat = cat + cave + bugs
+    for nm, ens, w in EXTRA:
+        i = [k for k, sp in enumerate(cat) if sp['name'] == nm][0]
+        for en in ens:
+            if not any(r[0] == en and r[1] == i for r in rows): rows.append((en, i, w))
     for sp in cat:
         spd, hp, dmg, tm = stats(sp)
         if 'st' in sp:
@@ -427,12 +484,18 @@ def main():
     for i, sp in enumerate(cave): o.append('    {%d, %d, %d, %d},  // %s' % (ns + i, sp['dLo'], sp['dHi'], sp['hab'], sp['name']))
     o.append('};')
     o.append('constexpr int CAVE_MOBS_N = %d;' % len(cave))
+    o.append('// Surface insects, by climate (Gen temperature and moisture 0..1) on dry land, not by biome.')
+    o.append('struct SurfaceBug { uint16_t species; float tLo, tHi, mLo, mHi; };')
+    o.append('inline const SurfaceBug SURFACE_BUGS[] = {')
+    for i, sp in enumerate(bugs): o.append('    {%d, %.2ff, %.2ff, %.2ff, %.2ff},  // %s' % (nc + i, sp['T'][0], sp['T'][1], sp['M'][0], sp['M'][1], sp['name']))
+    o.append('};')
+    o.append('constexpr int SURFACE_BUGS_N = %d;' % len(bugs))
     open(os.path.join(root, 'src', 'mob_data.h'), 'w', encoding='utf-8').write('\n'.join(o) + '\n')
     used = {i for _, i, _ in rows}
     print('wrote src/mob_data.h: %d species (%d placed), %d biome entries' % (len(cat), len(used), len(rows)))
     for i, sp in enumerate(cat[:ns]):
         if i not in used: print('  unused:', sp['name'])
-    print('  + %d underground kinds' % len(cave))
+    print('  + %d underground kinds, %d surface insects' % (len(cave), len(bugs)))
 
 
 if __name__ == '__main__':

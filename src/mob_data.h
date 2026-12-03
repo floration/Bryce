@@ -228,8 +228,30 @@ inline const Species SPECIES[] = {
     {"magma eel", MP_EEL, MW_HUNT, 2.50f, 0.40f, {42, 20, 16}, {255, 138, 32}, 1, 2, 260, 2.0f, 50, 14, MT_HOSTILE},
     {"ancient giant mole", MP_QUAD, MW_BURROW, 4.00f, 2.00f, {42, 36, 38}, {224, 138, 138}, 1, 1, 40, 10.0f, 220, 24, MT_NEUTRAL},
     {"deep crystal mite", MP_BUG, MW_SWARM, 0.50f, 0.30f, {192, 144, 255}, {255, 255, 255}, 8, 20, 260, 2.5f, 6, 3, MT_HOSTILE},
+    {"grasshopper", MP_BUG, MW_HOP, 0.30f, 0.20f, {106, 154, 58}, {160, 192, 96}, 2, 6, 0, 2.1f, 2, 0, MT_SKITTISH},
+    {"field cricket", MP_BUG, MW_HOP, 0.25f, 0.15f, {42, 36, 32}, {106, 74, 42}, 2, 5, 1, 2.0f, 2, 0, MT_SKITTISH},
+    {"ladybird", MP_BUG, MW_SMALL, 0.15f, 0.12f, {208, 42, 26}, {26, 26, 26}, 2, 6, 128, 1.8f, 1, 0, MT_PASSIVE},
+    {"ground beetle", MP_BUG, MW_SMALL, 0.30f, 0.15f, {42, 30, 58}, {90, 58, 122}, 1, 3, 1, 2.1f, 3, 0, MT_SKITTISH},
+    {"stag beetle", MP_BUG, MW_SMALL, 0.60f, 0.30f, {74, 42, 22}, {138, 74, 36}, 1, 1, 10, 2.7f, 6, 3, MT_NEUTRAL},
+    {"rhinoceros beetle", MP_BUG, MW_SMALL, 0.70f, 0.35f, {58, 36, 20}, {122, 80, 48}, 1, 1, 8, 2.9f, 8, 3, MT_NEUTRAL},
+    {"scarab beetle", MP_BUG, MW_SMALL, 0.40f, 0.25f, {42, 122, 74}, {160, 208, 112}, 1, 3, 0, 2.3f, 3, 0, MT_PASSIVE},
+    {"dung beetle", MP_BUG, MW_SMALL, 0.30f, 0.20f, {26, 26, 26}, {58, 48, 32}, 1, 2, 0, 2.1f, 3, 0, MT_PASSIVE},
+    {"praying mantis", MP_BUG, MW_HUNT, 0.50f, 0.40f, {106, 160, 74}, {160, 208, 112}, 1, 1, 8, 2.5f, 4, 2, MT_NEUTRAL},
+    {"stick insect", MP_BUG, MW_SMALL, 0.60f, 0.10f, {122, 106, 58}, {90, 122, 58}, 1, 1, 0, 2.7f, 2, 0, MT_PASSIVE},
+    {"wolf spider", MP_BUG, MW_HUNT, 0.30f, 0.15f, {90, 74, 58}, {138, 122, 96}, 1, 1, 17, 2.1f, 4, 2, MT_NEUTRAL},
+    {"ant column", MP_BUG, MW_SWARM, 0.15f, 0.08f, {122, 42, 20}, {58, 26, 10}, 10, 30, 8, 1.8f, 1, 1, MT_NEUTRAL},
+    {"desert scorpion", MP_BUG, MW_HUNT, 0.30f, 0.12f, {192, 160, 96}, {106, 80, 48}, 1, 1, 21, 2.1f, 4, 4, MT_HOSTILE},
+    {"jungle centipede", MP_BUG, MW_HUNT, 0.60f, 0.10f, {160, 42, 20}, {224, 160, 48}, 1, 1, 17, 2.7f, 6, 5, MT_NEUTRAL},
+    {"millipede", MP_BUG, MW_SMALL, 0.40f, 0.10f, {42, 30, 26}, {138, 74, 32}, 1, 2, 0, 2.3f, 3, 0, MT_PASSIVE},
+    {"woodlouse", MP_BUG, MW_SMALL, 0.15f, 0.08f, {106, 106, 112}, {154, 154, 160}, 2, 6, 1, 1.8f, 1, 0, MT_PASSIVE},
+    {"earwig", MP_BUG, MW_SMALL, 0.15f, 0.06f, {106, 58, 26}, {160, 106, 48}, 1, 4, 1, 1.8f, 1, 0, MT_PASSIVE},
+    {"garden snail", MP_SLUG, MW_SMALL, 0.20f, 0.15f, {160, 128, 96}, {192, 168, 136}, 1, 3, 1, 0.2f, 2, 0, MT_PASSIVE},
+    {"bumblebee", MP_MOTH, MW_SWARM, 0.20f, 0.15f, {232, 176, 32}, {26, 26, 26}, 1, 4, 136, 2.5f, 1, 1, MT_NEUTRAL},
+    {"hornet", MP_MOTH, MW_SWARM, 0.25f, 0.15f, {208, 160, 32}, {106, 42, 16}, 2, 6, 152, 2.5f, 3, 4, MT_NEUTRAL},
+    {"dragonfly", MP_MOTH, MW_SWARM, 0.40f, 0.10f, {58, 138, 208}, {42, 90, 138}, 1, 3, 128, 2.5f, 1, 0, MT_FLYING},
+    {"locust swarm", MP_MOTH, MW_SWARM, 0.30f, 0.20f, {176, 160, 96}, {122, 106, 58}, 15, 40, 32, 2.5f, 1, 0, MT_FLYING},
 };
-constexpr int SPECIES_N = 216;
+constexpr int SPECIES_N = 238;
 constexpr int SURFACE_SPECIES_N = 167;  // (then the underground ones, CAVE_MOBS)
 struct BiomeMob { int16_t biome; uint16_t species; float weight; };
 inline const BiomeMob BIOME_MOBS[] = {
@@ -2118,6 +2140,11 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_GIANT_TREE_GROVE, 103, 1.00f},  // woodpecker
     {BI_GIANT_TREE_GROVE, 123, 1.00f},  // salamander
     {BI_GIANT_TREE_GROVE, 155, 1.00f},  // slug
+    {BI_MEADOW, 80, 1.00f},  // chicken
+    {BI_FLOWER_MEADOW, 80, 1.00f},  // chicken
+    {BI_FOREST, 80, 1.00f},  // chicken
+    {BI_OAK_SAVANNA, 80, 1.00f},  // chicken
+    {BI_ASPEN_PARKLAND, 80, 1.00f},  // chicken
 };
 // Underground: each kind, its depth below the ground (blocks), the cave habitats it lives in (bits: 1 flyer caves,
 // 2 wet, 4 fungal, 8 cold, 16 hot, 32 crystal, 64 beast lairs, 128 anywhere; 256 swarms in nests and infested caves).
@@ -2174,3 +2201,30 @@ inline const CaveMob CAVE_MOBS[] = {
     {215, 1800, 3100, 288},  // deep crystal mite
 };
 constexpr int CAVE_MOBS_N = 49;
+// Surface insects, by climate (Gen temperature and moisture 0..1) on dry land, not by biome.
+struct SurfaceBug { uint16_t species; float tLo, tHi, mLo, mHi; };
+inline const SurfaceBug SURFACE_BUGS[] = {
+    {216, 0.30f, 0.90f, 0.10f, 0.70f},  // grasshopper
+    {217, 0.35f, 0.95f, 0.20f, 0.80f},  // field cricket
+    {218, 0.30f, 0.80f, 0.30f, 0.90f},  // ladybird
+    {219, 0.20f, 0.90f, 0.30f, 1.00f},  // ground beetle
+    {220, 0.40f, 0.80f, 0.40f, 1.00f},  // stag beetle
+    {221, 0.65f, 1.00f, 0.50f, 1.00f},  // rhinoceros beetle
+    {222, 0.55f, 1.00f, 0.00f, 0.50f},  // scarab beetle
+    {223, 0.50f, 1.00f, 0.10f, 0.60f},  // dung beetle
+    {224, 0.50f, 1.00f, 0.30f, 0.90f},  // praying mantis
+    {225, 0.55f, 1.00f, 0.50f, 1.00f},  // stick insect
+    {226, 0.30f, 1.00f, 0.10f, 0.90f},  // wolf spider
+    {227, 0.30f, 1.00f, 0.10f, 0.90f},  // ant column
+    {228, 0.65f, 1.00f, 0.00f, 0.30f},  // desert scorpion
+    {229, 0.70f, 1.00f, 0.50f, 1.00f},  // jungle centipede
+    {230, 0.30f, 1.00f, 0.50f, 1.00f},  // millipede
+    {231, 0.20f, 0.90f, 0.50f, 1.00f},  // woodlouse
+    {232, 0.30f, 0.80f, 0.40f, 1.00f},  // earwig
+    {233, 0.25f, 0.85f, 0.50f, 1.00f},  // garden snail
+    {234, 0.20f, 0.75f, 0.30f, 0.90f},  // bumblebee
+    {235, 0.40f, 0.90f, 0.20f, 0.90f},  // hornet
+    {236, 0.30f, 1.00f, 0.60f, 1.00f},  // dragonfly
+    {237, 0.60f, 1.00f, 0.00f, 0.40f},  // locust swarm
+};
+constexpr int SURFACE_BUGS_N = 22;

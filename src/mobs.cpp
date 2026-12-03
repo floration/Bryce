@@ -382,6 +382,32 @@ int mobAimed(dv3 eye, v3 dir, float maxT, float* tHit) {
     return best;
 }
 const char* mobName(int i) { return i >= 0 && i < (int)g_mobs.size() ? body(g_mobs[i].kind).name : ""; }
+// What a creature leaves when killed: meat, hide and bone from mammals and reptiles (more from bigger ones), meat and
+// feathers from birds, fish from fish, chitin from insects, spiders and crabs.
+static void mobDrops(int kind, dv3 at) {
+    if (kind < 0 || kind >= SPECIES_N) return;
+    const Species& s = SPECIES[kind];
+    const float mass = s.len * std::max(s.height, 0.1f) * std::max(std::min(s.len, s.height), 0.1f);
+    auto drop = [&](int item, int n) { if (item >= 0 && n > 0) g_drops.push_back({at + dv3{(frand() - 0.5) * 0.6, 0.3, (frand() - 0.5) * 0.6}, item, n, 0}); };
+    const int big = std::min(12, 1 + (int)std::round(std::sqrt(mass) * 3));  // (1 for a hare, ~4 for a deer, 12 for a whale)
+    switch (s.plan) {
+    case MP_BIRD: case MP_WADER: case MP_SOAR:
+        drop(IT_RAW_MEAT, s.len >= 1.0f ? 2 : 1); drop(IT_FEATHER, 1 + (int)(frand() * 3)); break;
+    case MP_BAT: drop(IT_RAW_MEAT, s.len >= 0.5f ? 1 : 0); break;
+    case MP_FISH: case MP_EEL: case MP_RAY: drop(IT_RAW_FISH, std::max(1, big / 2)); break;
+    case MP_SHARK: case MP_DOLPHIN: case MP_WHALE: drop(IT_RAW_FISH, big); drop(IT_BONE, big / 3); break;
+    case MP_OCTOPUS: drop(IT_RAW_FISH, 1); break;
+    case MP_SEAL: drop(IT_RAW_MEAT, big); drop(IT_HIDE, 1 + big / 4); drop(IT_BONE, big / 4); break;
+    case MP_BUG: case MP_CRAB: drop(IT_CHITIN, s.len >= 0.5f ? 1 + (int)(s.len * 1.5f) : 0); break;
+    case MP_MOTH: case MP_JELLY: case MP_SLUG: case MP_FROG: break;
+    case MP_SNAKE: drop(s.len >= 2 ? IT_RAW_MEAT : -1, 1 + (int)(s.len / 3)); drop(IT_HIDE, s.len >= 1 ? 1 : 0); break;
+    default:  // the four-legged, primates, reptiles
+        drop(IT_RAW_MEAT, big);
+        drop(IT_HIDE, s.len >= 0.6f ? 1 + big / 4 : 0);
+        drop(IT_BONE, s.len >= 1.0f ? 1 + big / 4 : 0);
+        break;
+    }
+}
 int mobKindAt(int i) { return i >= 0 && i < (int)g_mobs.size() ? g_mobs[i].kind : -1; }
 void hitMob(int i, float dmg, v3 dir) {
     if (i < 0 || i >= (int)g_mobs.size()) return;
@@ -397,6 +423,7 @@ void hitMob(int i, float dmg, v3 dir) {
     m.alarm = 1; m.think = 0;
     if (m.hp <= 0) {
         say(std::string("You killed the ") + b.name + ".");
+        mobDrops(m.kind, m.p);
         g_mobs[i] = g_mobs.back();
         g_mobs.pop_back();
     }

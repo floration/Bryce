@@ -8659,6 +8659,23 @@ int Gen::spawnSpecies(int x, int y, int z, float yt, float tod, SpawnOption* out
         if (nearStart && (s.temper == MT_HOSTILE || s.way == MW_HUNT)) v = 0;
         w[m->species] = std::max(w[m->species], v);
     }
+    if (!water && !se.snow && se.temp > 0.25f) {  // insects by the climate, wherever the land suits them, out of the cold
+        float T, M;
+        climateAt(*this, (float)x, (float)z, (float)h, T, M);
+        for (const SurfaceBug& sb : SURFACE_BUGS) {
+            const Species& s = SPECIES[sb.species];
+            float v = 0.22f * smoothstepf(sb.tLo - 0.05f, sb.tLo + 0.05f, T) * smoothstepf(sb.tHi + 0.05f, sb.tHi - 0.05f, T)
+                            * smoothstepf(sb.mLo - 0.05f, sb.mLo + 0.05f, M) * smoothstepf(sb.mHi + 0.05f, sb.mHi - 0.05f, M);
+            if (v <= 0) continue;
+            if (s.flags & MF_RARE) v *= 0.3f;
+            if (s.flags & MF_NIGHT) v *= day ? 0.15f : 1.0f;
+            else if (s.flags & MF_DUSK) v *= day ? 0.6f : dusk ? 1.0f : 0.3f;
+            else if (!day && !dusk) v *= 0.3f;
+            if ((s.flags & MF_SUMMER) && se.temp < 0.4f) v *= 0.3f;
+            if (nearStart && s.temper == MT_HOSTILE) v = 0;
+            w[sb.species] = std::max(w[sb.species], v);
+        }
+    }
     int n = 0;
     while (n < cap) {
         int best = -1;

@@ -124,6 +124,8 @@ static int iconOf(int item) {
     case IT_AXE: return ICON_AXE; case IT_HAMMER: return ICON_HAMMER; case IT_DIGGER: return ICON_DIGGER;
     case IT_STUDY: return ICON_STUDY; case IT_POTBENCH: return ICON_POTBENCH; case IT_RACK: return ICON_RACK;
     case IT_KILN: return ICON_KILN; case IT_PINBOARD: return ICON_PINBOARD;
+    case IT_RAW_MEAT: return ICON_RAW_MEAT; case IT_HIDE: return ICON_HIDE; case IT_FEATHER: return ICON_FEATHER;
+    case IT_BONE: return ICON_BONE; case IT_CHITIN: return ICON_CHITIN; case IT_RAW_FISH: return ICON_RAW_FISH;
     }
     if (isDocItem(item)) {
         pot::Doc* d = docOfItem(item);

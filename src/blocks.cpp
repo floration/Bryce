@@ -440,7 +440,8 @@ const BlockDef BLOCKS[B_COUNT] = {
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
-                                  "Wet pot", "Leather-hard pot", "Dry pot", "Fired pot", "Pot of water", "Shards", "Pot former"};
+                                  "Wet pot", "Leather-hard pot", "Dry pot", "Fired pot", "Pot of water", "Shards", "Pot former",
+                                  "Raw meat", "Hide", "Feather", "Bone", "Chitin", "Raw fish"};
 static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick"};
 
 bool validItem(int id) {
