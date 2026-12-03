@@ -99,7 +99,8 @@ static Body speciesBody(int s) {
     b.plan = S.plan < MP_N ? PLAN[S.plan] : PN_QUAD;
     if (b.plan == PN_QUAD && S.len >= 2.5f) b.plan = PN_BIG;
     b.len = S.len; b.hgt = S.height;
-    b.wid = b.plan == PN_FLYER ? S.len * 2.0f : b.plan == PN_FISH ? std::max(0.12f, S.height * 0.7f) : std::max(0.12f, S.len * 0.35f);
+    if (b.len < 0.25f) { float k = 0.25f / std::max(0.01f, b.len); b.len *= k; b.hgt = std::min(b.hgt * k, 0.3f); }  // (tiny creatures: drawn at a visible size)
+    b.wid = b.plan == PN_FLYER ? b.len * 2.0f : b.plan == PN_FISH ? std::max(0.12f, S.height * 0.7f) : std::max(0.12f, b.len * 0.35f);
     if (S.plan == MP_WHALE) b.wid = S.height;
     b.c1 = {S.c1[0] / 255.f, S.c1[1] / 255.f, S.c1[2] / 255.f};
     b.c2 = {S.c2[0] / 255.f, S.c2[1] / 255.f, S.c2[2] / 255.f};
