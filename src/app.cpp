@@ -127,10 +127,11 @@ static void loadSettings() {
         int v;
         if (sscanf(line, "view_chunks = %d", &v) == 1) g_viewChunks = std::max(4, std::min(32, v));
         if (sscanf(line, "vsync = %d", &v) == 1) R.vsync = v != 0;
-        if (sscanf(line, "spectator = %d", &v) == 1) g_spectator = v != 0;
+        // (spectator is not kept: every start and every new world is on foot; F6 flies)
         float fv;
         if (sscanf(line, "fov = %f", &fv) == 1) g_fov = clampf(fv, 50, 130);
         if (sscanf(line, "sensitivity = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
+        if (sscanf(line, "volume = %f", &fv) == 1) g_volume = clampf(fv, 0, 1);
         // keys from the earlier Bryce settings file
         if (sscanf(line, "sens = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
     }
@@ -139,7 +140,7 @@ static void loadSettings() {
 static void saveSettings() {
     FILE* f = fopen((g_dir + "settings.ini").c_str(), "w");
     if (!f) return;
-    fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nspectator = %d\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_spectator ? 1 : 0);
+    fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nvolume = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_volume);
     fclose(f);
 }
 
@@ -275,9 +276,11 @@ static void frame(float dt) {
         U.fogCol = fc;
     }
     float daylight = (0.2f + 0.8f * (1.0f - night)) * (1.0f - 0.25f * g_overcast);
+    float fogD = under ? (eyeB == B_WATER || isWaterLike(eyeB) ? 0.08f : 0.6f) : 0.00009f * (1.0f + 12.0f * g_rain);
+    if (!under && !g_xray && !g_caveView) weatherFrame(U, fogD, daylight);  // fog, dust, blizzards, lightning (weather.cpp)
     U.lightInfo = {0, 1, daylight, g_xray || g_caveView ? 1.0f : g_spectator ? 0.55f : 0.0f};  // w: the spectator sees in the dark
     U.shadow = {0, 1, 1, 0};
-    U.params = {(float)g_time, under ? (eyeB == B_WATER || isWaterLike(eyeB) ? 0.08f : 0.6f) : 0.00009f * (1.0f + 12.0f * g_rain), (float)R.width, (float)R.height};
+    U.params = {(float)g_time, fogD, (float)R.width, (float)R.height};
     // scene
     DL.clear();
     static std::vector<TDraw> slots, cutSlots, lods;
@@ -288,6 +291,7 @@ static void frame(float dt) {
         collectChunkSlots(slots, cutSlots);
         if (distantVisible()) lodSlots(lods, U.vpFar);
         drawModels();
+        drawWeather();
     }
     drawUI(dt);
     static std::vector<TDraw> none;
@@ -377,6 +381,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (strstr(cmdLine, "-nightvision")) g_spectator = true;        // (shots: spectator's sight in the dark)
     if (!R.init(g_hwnd, hi, validate)) return 1;
     pot::loadTuning((g_dir + "pottery.cfg").c_str());
+    if (!g_smoke) sndInit();
 
     genLiveInit(cmdLine);  // world-gen knobs (build\worldgen.ini) before the world is made
     if (g_smoke || fixture || !loadGame()) newWorld(g_smoke ? 1 : (uint32_t)GetTickCount(), fixture);
@@ -467,7 +472,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (pressed('J') && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
         if (pressed(VK_F11)) toggleFullscreen();
         if (g_wantResume) { g_wantResume = false; g_screen = SCR_NONE; }
-        if (g_wantNew) { g_wantNew = false; newWorld((uint32_t)GetTickCount(), false); g_screen = SCR_NONE; }
+        if (g_wantNew) { g_wantNew = false; newWorld((uint32_t)GetTickCount(), false); g_screen = SCR_NONE; g_spectator = g_xray = g_caveView = false; }
         if (g_wantQuit) { g_running = false; break; }
         bool menu = g_screen != SCR_NONE;
         genLiveUpdate(dt, !menu && pressed(VK_F9), !menu && pressed(VK_F10), !menu && pressed('M'), keys[VK_SHIFT], keys[VK_CONTROL]);
@@ -551,6 +556,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateStations(dt);
             if (!shotMode) codexUpdate(dt);
             if (!shotMode || g_mobsInShots) updateMobs(dt);
+            if (!shotMode) updateWeather(dt);
         }
         mouseRPrev = mouseR;
         if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }
@@ -631,6 +637,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         }
     }
     if (!g_smoke) saveGame();
+    sndShutdown();
     codexShutdown();
     streamShutdown();
     lodShutdown();

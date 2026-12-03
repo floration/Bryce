@@ -1,21 +1,21 @@
-seed 1, spawn -43177 850, sites within 64 km
-  hot spring                    0.7 km  at -43794 239 535
-  geyser                        0.7 km  at -43807 240 537
-  tar pit                       2.5 km  at -40728 38 1370
-  natural reactor               9.9 km  at -50255 -260 -6121
-  kimberlite pipe               3.8 km  at -41098 84 4052
-  spodumene pegmatite           2.2 km  at -45417 -12 832
-  borax playa                   1.1 km  at -42673 211 -155
-  dinosaur skeleton             0.4 km  at -42848 126 1081
-  whale skeleton                1.9 km  at -41375 55 256
-  mammoth bones                 3.3 km  at -42813 74 4133
-  ammonite bed                  0.4 km  at -43276 166 1284
-  meteorite                     2.6 km  at -41971 110 3166
-  giant crystals                1.4 km  at -43001 98 2227
-  natural arch                  1.5 km  at -42673 152 -599
-  giant tree                    6.6 km  at -37717 214 4598
-  lightning-struck tree         1.5 km  at -41758 79 1320
-  petrified logs                0.5 km  at -42880 138 405
-  amber bank                    0.4 km  at -43485 153 581
-  erratic boulder               0.8 km  at -43954 242 852
+seed 1, spawn -43378 2028, sites within 64 km
+  hot spring                    1.6 km  at -43794 239 535
+  geyser                        1.6 km  at -43807 240 537
+  tar pit                       2.7 km  at -40728 38 1370
+  natural reactor              10.7 km  at -50255 -260 -6121
+  kimberlite pipe               3.0 km  at -41098 84 4052
+  spodumene pegmatite           1.9 km  at -43534 -150 3934
+  borax playa                   2.3 km  at -42673 211 -155
+  dinosaur skeleton             2.3 km  at -43365 182 -223
+  whale skeleton                2.3 km  at -44506 1 3998
+  mammoth bones                 2.2 km  at -42813 74 4133
+  ammonite bed                  2.2 km  at -43365 188 -198
+  meteorite                     1.8 km  at -41971 110 3166
+  giant crystals                0.4 km  at -43001 98 2227
+  natural arch                  0.8 km  at -42663 71 2453
+  giant tree                    6.2 km  at -37717 214 4598
+  lightning-struck tree         1.6 km  at -42102 127 3009
+  petrified logs                1.7 km  at -42880 138 405
+  amber bank                    0.5 km  at -43429 124 1508
+  erratic boulder               0.5 km  at -42877 104 1825
 19 of 19 site kinds present

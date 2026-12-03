@@ -103,35 +103,49 @@ void skySetSteps(float s) { SK.steps = s; }
 // ---------------- weather ----------------
 // Multipliers on {cover, density} per cloud type:
 //   stratus, stratocumulus, cumulus, nimbostratus, cumulonimbus, altocumulus, altostratus, cirrocumulus, cirrostratus, cirrus
-struct WeatherState { const char* name; float cover[10]; float dens[10]; float rain; };
+// rain: how hard it comes down (snow where it is cold: weather.cpp); fog: ground fog 0..1; dust: blowing sand 0..1.
+struct WeatherState { const char* name; float cover[10]; float dens[10]; float rain; float fog = 0, dust = 0; };
 static const WeatherState WEATHER[] = {
     {"Clear", {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, 0},
     {"Fair weather", {0, 0, 1.0f, 0, 0, 0, 0, 0, 0, 0.4f}, {1, 1, 0.9f, 1, 1, 1, 1, 1, 1, 0.8f}, 0},
     {"Mackerel sky", {0, 0, 0.3f, 0, 0, 1.3f, 0, 1.2f, 0, 0.5f}, {1, 1, 0.8f, 1, 1, 1.1f, 1, 1, 1, 1}, 0},
     {"High thin cloud", {0, 0, 0, 0, 0, 0, 0, 0, 1.3f, 1.2f}, {1, 1, 1, 1, 1, 1, 1, 1, 1.2f, 1.1f}, 0},
     {"Overcast", {1.6f, 1.0f, 0, 0, 0, 0, 1.8f, 0, 0, 0}, {1.3f, 1.2f, 1, 1, 1, 1, 2.2f, 1, 1, 1}, 0},
-    {"Rain", {1.0f, 0, 0, 1.6f, 0, 0, 0.6f, 0, 0, 0}, {1.2f, 1, 1, 1.3f, 1, 1, 1.5f, 1, 1, 1}, 1.0f},
-    {"Thunderstorm", {0, 0.6f, 1.2f, 0.3f, 1.6f, 0, 0, 0, 0, 0.3f}, {1, 1, 1.2f, 1, 1.2f, 1, 1, 1, 1, 1}, 0.8f},
+    {"Rain", {1.0f, 0, 0, 1.6f, 0, 0, 0.6f, 0, 0, 0}, {1.2f, 1, 1, 1.3f, 1, 1, 1.5f, 1, 1, 1}, 0.7f, 0.15f},
+    {"Thunderstorm", {0, 0.6f, 1.2f, 0.3f, 1.6f, 0, 0, 0, 0, 0.3f}, {1, 1, 1.2f, 1, 1.2f, 1, 1, 1, 1, 1}, 0.85f, 0.1f},
     {"Mixed", {0, 1, 1, 0, 0, 1, 1, 0, 0, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, 0},
     {"Variety", {0, 1, 0.4f, 0, 0, 1, 0, 0.7f, 0, 1}, {1, 1, 1, 1, 1, 1, 1, 1, 1, 1}, 0},
+    // weather by place (weather.cpp weighs these by where the player is)
+    {"Fog", {1.8f, 0.4f, 0, 0, 0, 0, 0.8f, 0, 0, 0}, {1.4f, 1, 1, 1, 1, 1, 1.5f, 1, 1, 1}, 0, 1.0f},
+    {"Downpour", {1.2f, 0, 0, 2.0f, 0.8f, 0, 0.8f, 0, 0, 0}, {1.3f, 1, 1, 1.5f, 1.1f, 1, 1.6f, 1, 1, 1}, 1.0f, 0.4f},
+    {"Sandstorm", {0, 0, 0, 0, 0, 0, 0.6f, 0, 0, 0}, {1, 1, 1, 1, 1, 1, 1.2f, 1, 1, 1}, 0, 0, 1.0f},
 };
 static const int WEATHER_COUNT = sizeof(WEATHER) / sizeof(WEATHER[0]);
+enum { WX_STORM = 6, WX_FOG = 9, WX_DOWNPOUR = 10, WX_SAND = 11 };
 int weatherCount() { return WEATHER_COUNT; }
-int g_weatherForce = -1;  // F7 cycles a forced weather for testing; -1 = natural
+int g_weatherForce = -1;  // a forced weather for testing and shots; -1 = natural
 const char* g_weatherName = "Mixed";
 
-float g_rain = 0, g_storm = 0, g_overcast = 0;
+float g_rain = 0, g_storm = 0, g_overcast = 0, g_fogW = 0, g_dust = 0;
 float g_localRain = 0.5f, g_localWind = 0.5f;  // the world's rain and wind layers where the player is (app.cpp sets them)
+// The place's leanings (weather.cpp sets them from the land around the player): fog (cloud forests, cool coasts,
+// river valleys), the wet season's downpours (the tropics, monsoon country), sand that blows (dry sandy wind-swept
+// ground), the season's rain against the year's mean, and how warm it is (thunderstorms are summer things).
+float g_wxFoggy = 0, g_wxTropicWet = 0, g_wxSandy = 0, g_wxSeasonRain = 1, g_wxTemp = 0.5f;
 // Today's weather for a 5-minute slot: a hash, weighted by the local rainfall (wet country: more overcast, rain
-// and storms; dry country: mostly clear and fair) and wind (windy country: more storms and broken cloud)
+// and storms; dry country: mostly clear and fair), wind (windy country: more storms and broken cloud), and the place
 static int pickWeather(long long k) {
     float r = g_localRain, w = g_localWind, wt[WEATHER_COUNT], tot = 0;
+    float sr = std::sqrt(std::max(0.1f, g_wxSeasonRain)), warm = smoothstepf(0.25f, 0.5f, g_wxTemp);
     for (int i = 0; i < WEATHER_COUNT; i++) {
         float x = 1;
-        if (i == 0 || i == 1) x = lerpf(2.2f, 0.35f, r);       // clear, fair
-        if (i == 4 || i == 5) x = lerpf(0.15f, 2.6f, r);      // overcast, rain
-        if (i == 6) x = lerpf(0.05f, 1.6f, r) * lerpf(0.6f, 1.6f, w);  // thunderstorm
-        if (i == 7 || i == 8) x = lerpf(0.8f, 1.4f, w);       // mixed, variety
+        if (i == 0 || i == 1) x = lerpf(2.2f, 0.35f, r) / sr;                                      // clear, fair
+        if (i == 4 || i == 5) x = lerpf(0.15f, 2.6f, r) * sr;                                      // overcast, rain
+        if (i == WX_STORM) x = lerpf(0.05f, 1.6f, r) * lerpf(0.6f, 1.6f, w) * sr * lerpf(0.25f, 1.2f, warm);  // thunderstorm
+        if (i == 7 || i == 8) x = lerpf(0.8f, 1.4f, w);                                            // mixed, variety
+        if (i == WX_FOG) x = 2.6f * g_wxFoggy;
+        if (i == WX_DOWNPOUR) x = 2.4f * g_wxTropicWet;
+        if (i == WX_SAND) x = 2.8f * g_wxSandy * lerpf(0.3f, 1.4f, w);
         wt[i] = x; tot += x;
     }
     float u = (hash3((int)k, 17, 5) % 10000) / 10000.0f * tot;
@@ -142,7 +156,7 @@ static void weatherMults(double t, float cover[10], float dens[10]) {
     const double SEG = 300.0, BLEND = 90.0;  // a new weather every 5 minutes, blended over 1.5 minutes
     int a, b;
     double f;
-    if (g_weatherForce >= 0) { a = b = g_weatherForce; f = 1; }
+    if (g_weatherForce >= 0) { a = b = std::min(g_weatherForce, WEATHER_COUNT - 1); f = 1; }
     else {
         long long k = (long long)std::floor(t / SEG);
         a = pickWeather(k - 1);
@@ -150,12 +164,26 @@ static void weatherMults(double t, float cover[10], float dens[10]) {
         f = clampf((float)((t - k * SEG) / BLEND), 0, 1);
     }
     float s = (float)(f * f * (3 - 2 * f));
+    // the targets; then eased toward over ~20 s (the picks lean on where the player is: walking into another
+    // country changes them, and that shouldn't snap)
+    float tc[10], td[10];
     for (int i = 0; i < 10; i++) {
-        cover[i] = lerpf(WEATHER[a].cover[i], WEATHER[b].cover[i], s);
-        dens[i] = lerpf(WEATHER[a].dens[i], WEATHER[b].dens[i], s);
+        tc[i] = lerpf(WEATHER[a].cover[i], WEATHER[b].cover[i], s);
+        td[i] = lerpf(WEATHER[a].dens[i], WEATHER[b].dens[i], s);
     }
-    g_rain = lerpf(WEATHER[a].rain, WEATHER[b].rain, s);
-    g_storm = lerpf(a == 6 ? 1.0f : 0.0f, b == 6 ? 1.0f : 0.0f, s);
+    float tr = lerpf(WEATHER[a].rain, WEATHER[b].rain, s);
+    float ts = lerpf(a == WX_STORM ? 1.0f : 0.0f, b == WX_STORM ? 1.0f : 0.0f, s);
+    float tf = lerpf(WEATHER[a].fog, WEATHER[b].fog, s), tdu = lerpf(WEATHER[a].dust, WEATHER[b].dust, s);
+    static float sc[10], sd[10];
+    static double lastT = -1e18;
+    float k = (float)clampd((t - lastT) / 20.0, 0.0, 1.0);
+    if (g_weatherForce >= 0 || std::fabs(t - lastT) > 60) k = 1;  // (a forced weather, a load or a jump: at once)
+    lastT = t;
+    for (int i = 0; i < 10; i++) { sc[i] += (tc[i] - sc[i]) * k; sd[i] += (td[i] - sd[i]) * k; cover[i] = sc[i]; dens[i] = sd[i]; }
+    g_rain += (tr - g_rain) * k;
+    g_storm += (ts - g_storm) * k;
+    g_fogW += (tf - g_fogW) * k;
+    g_dust += (tdu - g_dust) * k;
     g_weatherName = WEATHER[s > 0.5f ? b : a].name;
 }
 
