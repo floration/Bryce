@@ -589,7 +589,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (loaded && frameNo > loadedAt) { fpsAcc += dtd; fpsN++; }
             // a smoke run measures smokeFrames frames once loaded; a shot waits 30 frames after loading
             int measure = shotMode ? (g_mobsInShots ? 900 : 30) : smokeFrames;  // (with mobs: 15 s for them to spawn and wander)
-            bool end = (loaded && fpsN >= measure) || frameNo - shotStart >= (shotMode ? smokeFrames : smokeFrames + 20000);
+            bool end = (loaded && fpsN >= measure) || (shotMode ? frameNo - shotStart >= smokeFrames : (double)now.QuadPart / freq.QuadPart - smokeStart0 > 300.0);  // (a smoke run gives up after 5 minutes)
             if (shotMode) {
                 static int mobcamWait = -1;
                 if (end && !shotTaken && mobcamWait < 0 && g_mobsInShots && strstr(cmdLine, "-mobcam")) {  // (frame the nearest mob from 5 blocks off)
