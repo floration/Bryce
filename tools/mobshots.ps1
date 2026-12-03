@@ -11,7 +11,7 @@ foreach ($s in $spots) {
     $p = $s.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
     $raw = Join-Path $root "build\$($tag)_$i.bmp"
     if (Test-Path $raw) { Remove-Item $raw }
-    Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw -at $($p[0]) $($p[1]) -up 22 -pitch -0.45 -tod 0.4 -near -mobs -mobcam $($p[2]) -frames 4000" -Wait
+    Start-Process -FilePath 'build\Bryce.exe' -ArgumentList "-shot $raw -at $($p[0]) $($p[1]) -up 22 -pitch -0.45 -tod 0.4 -near -mobs -mobcam $($p[2]) -frames 200000" -Wait
     $what = (Get-Content build\bryce_log.txt | Select-String 'mobcam:' | Select-Object -Last 1).Line
     if (Test-Path $raw) {
         $png = Join-Path $root "docs\shots\views\$($tag)_$i.png"
