@@ -1823,7 +1823,7 @@ static float formsAdd(const Gen& g, float x, float z, float base, float relief, 
         if (dr > 0.3f && base < SEA + 260 && relief < 90) {
             float ux, uz; windDir(g, x, z, ux, uz);
             float u = x * ux + z * uz, v = -x * uz + z * ux;
-            float erg = smoothstepf(0.45f, 0.6f, vnoise(x / 5000.0f, z / 5000.0f, S + 3351)) * smoothstepf(0.3f, 0.6f, dr) * smoothstepf(90, 30, relief) * smoothstepf(SEA + 260, SEA + 190, base);
+            float erg = smoothstepf(0.45f, 0.53f, vnoise(x / 5000.0f, z / 5000.0f, S + 3351)) * smoothstepf(0.2f, 0.45f, dr) * smoothstepf(90, 30, relief) * smoothstepf(SEA + 260, SEA + 190, base);
             if (erg > 0) {
                 // dunes, by how the wind blows and how much sand there is: crescents on thin sand under one wind,
                 // long ridges along the wind, dune seas of ridges across it, stars where the wind swings round

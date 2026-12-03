@@ -474,3 +474,7 @@ v76: the last planned caves and seabed layers
 - Spiral shafts: rare corkscrew passages that open in the ground and wind 100-250 blocks down around a rock pillar into a round chamber.
 - Lake floors are now laid in varves, thin alternating beds of silt and clay. The deep sea floor holds turbidites: graded beds of sandstone, silt and shale left by undersea flows.
 Playtest: dig into a lake bed to see the stripes, look for a round hole in open country (a spiral shaft), and explore limestone caves for pearl and rimstone caves.
+
+v77: dunes all through the dune sea
+- Dune fields now reach full height across the whole dune-sea biome and in drier sandy country, instead of fading out toward the biome's edges. The dune sea should read as ridges and crescents, not flat sand.
+Playtest: fly over a dune sea at sunset, when the long shadows show the ridges.
