@@ -9,6 +9,8 @@
 // wind through the top CAVE_DEPTH blocks. The start is always temperate.
 // Chunks are generated a column at a time (heights, surface blocks, cover, trees) and their 32-tall sections
 // are filled only when something reads them.
+#include "biome_detail.h"
+#include <mutex>
 #include "voxel.h"
 #include <cstring>
 #include <climits>
@@ -6213,6 +6215,273 @@ void Gen::column(Chunk& c) const {
                 }
             }
         }
+    // Biome details (biome_detail.h): the small and middling things each biome is known by, from a table.
+    {
+        static std::vector<std::vector<const DetailRow*>> byBiome;
+        static std::once_flag once;
+        std::call_once(once, [] {
+            byBiome.resize(BI_COUNT);
+            for (const DetailRow& r : DETAIL_ROWS) if (r.bi >= 0 && r.bi < BI_COUNT) byBiome[r.bi].push_back(&r);
+        });
+        auto groundAt = [&](int px, int pz) { return gyAt2(px, pz); };
+        for (int cz = fdiv(z0 - 16, 8); cz <= fdiv(z0 + CS + 16, 8); cz++)
+            for (int cx = fdiv(x0 - 16, 8); cx <= fdiv(x0 + CS + 16, 8); cx++) {
+                int ccx = cx * 8 + 4, ccz = cz * 8 + 4;
+                int h0 = groundAt(ccx, ccz);
+                const int bi = biome((float)ccx, (float)ccz, (float)h0);
+                if (bi < 0 || bi >= BI_COUNT || byBiome[bi].empty()) continue;
+                if (std::abs(ccx - spawnX) < 12 && std::abs(ccz - spawnZ) < 12) continue;  // (the start spot stays clear)
+                int ri = 0;
+                for (const DetailRow* rp : byBiome[bi]) {
+                    const DetailRow& r = *rp;
+                    const uint32_t S = seed + 5101 + ri * 37 + bi * 7; ri++;
+                    uint32_t hh = ghash(cx, cz, S);
+                    if (((hh >> 16) & 4095) / 4096.0f >= r.p) continue;
+                    const int tx = cx * 8 + (int)(hh % 8), tz = cz * 8 + (int)((hh >> 8) % 8);
+                    int h = groundAt(tx, tz);
+                    int wt = waterTop(tx, tz, h);
+                    const bool wet = wt >= h;
+                    if (r.where == DW_DRY && wet) continue;
+                    if (r.where == DW_WET && !wet) continue;
+                    if (r.where == DW_SURFACE) { if (!wet) continue; h = wt; }
+                    auto R01 = [&](int k) { return rnd(tx + k * 13, tz - k * 7, S + 11 + k); };
+                    BlockId b = r.b ? r.b : rockAt(tx, h - 3, tz);
+                    // the ground under a point near the feature: on water for surface things
+                    auto gnd = [&](int px, int pz) { int g = groundAt(px, pz); if (r.where == DW_SURFACE) { int w = waterTop(px, pz, g); return w > g ? w : g; } return g; };
+                    auto okDry = [&](int px, int pz, int g) { return r.where != DW_DRY || waterTop(px, pz, g) < g; };
+                    switch (r.kind) {
+                    case DK_BOULDER: case DK_TOR: {
+                        int n = r.kind == DK_TOR ? std::max(2, r.a / 2 + (int)(R01(1) * 2)) : 1;
+                        int y = h;
+                        for (int k = 0; k < n; k++) {
+                            float rad = r.kind == DK_TOR ? 1.6f - k * 0.15f + R01(k + 2) * 0.5f : r.a + R01(1) * (std::max(r.a, r.c) - r.a + 0.99f) - 0.3f;
+                            int ri2 = (int)std::ceil(rad);
+                            float ry = rad * (r.kind == DK_TOR ? 0.7f : 0.8f);
+                            float cy = y + ry * (k == 0 ? 0.5f : 0.9f);
+                            for (int dy = -ri2; dy <= ri2; dy++) for (int dz = -ri2; dz <= ri2; dz++) for (int dx = -ri2; dx <= ri2; dx++) {
+                                float q = (dx * dx + dz * dz) / (rad * rad) + (dy + 0.5f) * (dy + 0.5f) / (ry * ry + 0.01f);
+                                int yy = (int)std::floor(cy) + dy;
+                                if (q < 1 - 0.25f * rnd3(tx + dx, yy, tz + dz, S + 3) && yy > groundAt(tx + dx, tz + dz)) put(tx + dx, yy, tz + dz, b, true);
+                            }
+                            y = (int)std::floor(cy + ry);
+                        }
+                        break;
+                    }
+                    case DK_STONE: { int n = std::max(1, (int)r.a); for (int k = 1; k <= n; k++) put(tx, h + k, tz, b, false); break; }
+                    case DK_CAIRN: {
+                        int n = std::max(2, (int)r.a);
+                        for (int k = 1; k <= n; k++) put(tx, h + k, tz, b, true);
+                        for (int q = 0; q < 4; q++) { static const int O[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; if (R01(q + 3) < 0.6f && groundAt(tx + O[q][0], tz + O[q][1]) == h) put(tx + O[q][0], h + 1, tz + O[q][1], b, false); }
+                        break;
+                    }
+                    case DK_PILE: for (int k = 0; k < r.a; k++) {
+                        int px = tx + (int)(R01(k + 1) * 5) - 2, pz = tz + (int)(R01(k + 20) * 5) - 2, g = gnd(px, pz);
+                        if (std::abs(g - h) <= 2 && okDry(px, pz, g)) put(px, g + 1, pz, b, false);
+                    } break;
+                    case DK_SPIRE: {
+                        int H = r.a + (int)(std::pow(R01(1), 1.6f) * (r.c - r.a + 1));
+                        int w = H >= 14 ? 2 : H >= 8 ? 1 : 0;  // half-width at the foot
+                        for (int y = 0; y < H; y++) {
+                            float rr = w * (1 - (float)y / H) + 0.45f;
+                            int ri2 = (int)rr;
+                            for (int dz = -ri2; dz <= ri2; dz++) for (int dx = -ri2; dx <= ri2; dx++)
+                                if (dx * dx + dz * dz <= rr * rr) put(tx + dx, h + 1 + y, tz + dz, b, true);
+                        }
+                        if (r.b2) for (int dz = -w - 1; dz <= w + 1; dz++) for (int dx = -w - 1; dx <= w + 1; dx++) put(tx + dx, gnd(tx + dx, tz + dz) + 1, tz + dz, r.b2, false);
+                        break;
+                    }
+                    case DK_MOUND: {
+                        float rad = r.a * (0.7f + 0.5f * R01(1)), H = r.c * (0.7f + 0.5f * R01(2));
+                        int ri2 = (int)std::ceil(rad);
+                        for (int dz = -ri2; dz <= ri2; dz++) for (int dx = -ri2; dx <= ri2; dx++) {
+                            float q = (dx * dx + dz * dz) / (rad * rad);
+                            if (q >= 1) continue;
+                            int px = tx + dx, pz = tz + dz, g = gnd(px, pz);
+                            if (!okDry(px, pz, g) && r.where == DW_DRY) continue;
+                            int top = h + (int)std::round(H * std::sqrt(1 - q) * (0.9f + 0.2f * rnd(px, pz, S + 5)));
+                            for (int y = g + 1; y <= top; y++) put(px, y, pz, y == top && r.b2 ? r.b2 : b, true);
+                        }
+                        break;
+                    }
+                    case DK_PATCH: {
+                        float rad = r.a * (0.6f + 0.6f * R01(1));
+                        int ri2 = (int)std::ceil(rad);
+                        for (int dz = -ri2; dz <= ri2; dz++) for (int dx = -ri2; dx <= ri2; dx++) {
+                            int px = tx + dx, pz = tz + dz;
+                            if (dx * dx + dz * dz > rad * rad * (0.7f + 0.5f * rnd(px, pz, S + 6))) continue;
+                            int g = gnd(px, pz);
+                            if (std::abs(g - h) > 3 || !okDry(px, pz, g)) continue;
+                            put(px, g, pz, b, true);
+                        }
+                        break;
+                    }
+                    case DK_SCATTER: {
+                        int sp = r.c ? r.c : 3;
+                        for (int k = 0; k < r.a; k++) {
+                            int px = tx + (int)(R01(k + 1) * (2 * sp + 1)) - sp, pz = tz + (int)(R01(k + 40) * (2 * sp + 1)) - sp;
+                            int g = groundAt(px, pz), w = waterTop(px, pz, g);
+                            if (r.where == DW_DRY && w >= g) continue;
+                            if (r.where == DW_WET && w < g + 1) continue;
+                            if (std::abs(g - h) > 3) continue;
+                            put(px, g + 1, pz, b, false);
+                        }
+                        break;
+                    }
+                    case DK_RING: {
+                        float rad = r.a + R01(1) * 1.5f;
+                        int n = (int)(rad * 6.3f);
+                        for (int k = 0; k < n; k++) {
+                            float an = k * 6.2832f / n;
+                            int px = tx + (int)std::lround(std::cos(an) * rad), pz = tz + (int)std::lround(std::sin(an) * rad);
+                            int g = gnd(px, pz);
+                            if (std::abs(g - h) <= 2 && okDry(px, pz, g)) put(px, g + 1, pz, b, false);
+                        }
+                        break;
+                    }
+                    case DK_POOL: {
+                        // only on near-flat ground: the water stands at the lowest rim point
+                        float rad = r.a * (0.6f + 0.5f * R01(1));
+                        int ri2 = (int)std::ceil(rad) + 1, lo = h;
+                        bool flat = true;
+                        for (int dz = -ri2; dz <= ri2 && flat; dz++) for (int dx = -ri2; dx <= ri2; dx++) {
+                            if (dx * dx + dz * dz > (rad + 1) * (rad + 1)) continue;
+                            int g = groundAt(tx + dx, tz + dz);
+                            if (std::abs(g - h) > 2 || waterTop(tx + dx, tz + dz, g) >= g) { flat = false; break; }
+                            lo = std::min(lo, g);
+                        }
+                        if (!flat) break;
+                        for (int dz = -ri2; dz <= ri2; dz++) for (int dx = -ri2; dx <= ri2; dx++) {
+                            int px = tx + dx, pz = tz + dz;
+                            float d2 = (dx * dx + dz * dz) / (rad * rad) + (rnd(px, pz, S + 7) - 0.5f) * 0.3f;
+                            int g = groundAt(px, pz);
+                            if (d2 < 1) {
+                                int dep = std::max(1, (int)std::round(r.c * (1 - d2)));
+                                for (int y = lo - dep + 1; y <= lo; y++) put(px, y, pz, b, true);
+                                for (int y = lo + 1; y <= g + 1; y++) put(px, y, pz, B_AIR, true);
+                            } else if (d2 < 1.5f && r.b2 && rnd(px, pz, S + 8) < 0.5f) put(px, g + 1, pz, r.b2, false);
+                        }
+                        break;
+                    }
+                    case DK_LOG: {
+                        bool ax = R01(1) < 0.5f;
+                        int len = r.a + (int)(R01(2) * 3);
+                        BlockId lb = r.b ? r.b : B_LOG;
+                        for (int k = 0; k < len; k++) {
+                            int px = tx + (ax ? k : 0), pz = tz + (ax ? 0 : k), g = groundAt(px, pz);
+                            if (std::abs(g - h) > 1 || waterTop(px, pz, g) >= g) break;
+                            put(px, g + 1, pz, lb, false);
+                        }
+                        break;
+                    }
+                    case DK_SNAG: { int H = std::max(1, r.a - 1 + (int)(R01(1) * 3)); int base = r.where == DW_WET ? groundAt(tx, tz) : h; for (int y = 1; y <= H + (wet ? wt - base : 0); y++) put(tx, base + y, tz, r.b ? r.b : B_LOG, true); break; }
+                    case DK_SLOT: {
+                        float an = R01(1) * 3.1416f, ca = std::cos(an), sa = std::sin(an);
+                        int len = r.c / 2 + (int)(R01(2) * r.c);
+                        for (int k = -len / 2; k <= len / 2; k++) {
+                            float t = 1 - std::fabs((float)k / (len / 2 + 1));
+                            int dep = std::max(2, (int)(r.a * t * (0.6f + 0.4f * rnd(tx + k, tz, S + 9))));
+                            int wd = t > 0.5f && R01(3) < 0.5f ? 2 : 1;
+                            for (int q = 0; q < wd; q++) {
+                                int px = tx + (int)std::lround(ca * k - sa * q), pz = tz + (int)std::lround(sa * k + ca * q);
+                                int g = groundAt(px, pz);
+                                if (waterTop(px, pz, g) >= g - dep) continue;
+                                for (int y = g - dep + 1; y <= g + 1; y++) put(px, y, pz, B_AIR, true);
+                                if (r.b) put(px, g - dep, pz, r.b, true);
+                            }
+                        }
+                        break;
+                    }
+                    case DK_HOLES: {
+                        int n = std::max(1, (int)r.a);
+                        for (int k = 0; k < n; k++) {
+                            int px = n == 1 ? tx : tx + (int)(R01(k + 1) * 7) - 3, pz = n == 1 ? tz : tz + (int)(R01(k + 30) * 7) - 3;
+                            int g = gnd(px, pz);
+                            if (r.where != DW_SURFACE && waterTop(px, pz, g) >= g) continue;
+                            int dep = std::max(1, (int)r.c);
+                            for (int y = g - dep + 1; y <= g; y++) put(px, y, pz, r.b2 == B_WATER && y < g ? B_WATER : (r.b2 == B_WATER && r.where == DW_SURFACE ? B_WATER : B_AIR), true);
+                            if (r.b) put(px, g - dep, pz, r.b, true);
+                        }
+                        break;
+                    }
+                    case DK_BUMPS: {
+                        int sp = r.c ? r.c : 3;
+                        for (int k = 0; k < r.a; k++) {
+                            int px = tx + (int)(R01(k + 1) * (2 * sp + 1)) - sp, pz = tz + (int)(R01(k + 40) * (2 * sp + 1)) - sp;
+                            int g = gnd(px, pz);
+                            if (std::abs(g - h) > 2 || !okDry(px, pz, g)) continue;
+                            put(px, g + 1, pz, b, true);
+                        }
+                        break;
+                    }
+                    case DK_RIDGE: {
+                        float an = R01(1) * 3.1416f, ca = std::cos(an), sa = std::sin(an);
+                        int len = r.a / 2 + (int)(R01(2) * r.a);
+                        for (int k = 0; k < len; k++) {
+                            int px = tx + (int)std::lround(ca * k + (rnd(tx + k, tz, S + 10) - 0.5f)), pz = tz + (int)std::lround(sa * k);
+                            int g = gnd(px, pz);
+                            if (std::abs(g - h) > 3 || !okDry(px, pz, g)) continue;
+                            int H = 1 + (int)(rnd(px, pz, S + 12) * r.c * std::sin(3.1416f * (k + 0.5f) / len));
+                            for (int y = 1; y <= std::max(1, H); y++) put(px, g + y, pz, b, true);
+                        }
+                        break;
+                    }
+                    case DK_TABLE: {
+                        int H = std::max(1, (int)r.a);
+                        for (int y = 1; y <= H; y++) put(tx, h + y, tz, r.b2, true);
+                        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (std::abs(dx) + std::abs(dz) < 2 || R01(dx * 3 + dz + 5) < 0.5f) put(tx + dx, h + H + 1, tz + dz, b, true);
+                        put(tx, h + H + 2, tz, b, true);
+                        break;
+                    }
+                    case DK_COLUMNS: {
+                        int rr = std::max(1, (int)r.c);
+                        for (int dz = -rr; dz <= rr; dz++) for (int dx = -rr; dx <= rr; dx++) {
+                            if (dx * dx + dz * dz > rr * rr) continue;
+                            int px = tx + dx, pz = tz + dz, g = groundAt(px, pz);
+                            if (waterTop(px, pz, g) >= g && r.where == DW_DRY) continue;
+                            int H = 1 + (int)(rnd(px, pz, S + 13) * r.a * (1 - 0.5f * std::sqrt((float)(dx * dx + dz * dz)) / rr));
+                            for (int y = 1; y <= H; y++) put(px, g + y, pz, b, true);
+                        }
+                        break;
+                    }
+                    case DK_BURROW: {
+                        int n = std::max(1, (int)r.a);
+                        for (int k = 0; k < n; k++) {
+                            int px = tx + (k ? (int)(R01(k + 1) * 7) - 3 : 0), pz = tz + (k ? (int)(R01(k + 30) * 7) - 3 : 0), g = groundAt(px, pz);
+                            if (std::abs(g - h) > 2 || waterTop(px, pz, g) >= g) continue;
+                            put(px, g, pz, B_AIR, true); put(px, g - 1, pz, B_BURROW, true);
+                            if (r.b) put(px + 1, g + 1, pz, r.b, false);
+                        }
+                        break;
+                    }
+                    case DK_CRATER: {
+                        float rad = r.a * (0.7f + 0.6f * R01(1));
+                        int ri2 = (int)std::ceil(rad * 1.4f);
+                        for (int dz = -ri2; dz <= ri2; dz++) for (int dx = -ri2; dx <= ri2; dx++) {
+                            int px = tx + dx, pz = tz + dz, g = groundAt(px, pz);
+                            float d = std::sqrt((float)(dx * dx + dz * dz)) / rad;
+                            if (waterTop(px, pz, g) >= g) continue;
+                            if (d < 1) { int dep = (int)std::round(r.c * (1 - d * d)); for (int y = g - dep + 1; y <= g; y++) put(px, y, pz, B_AIR, true); if (dep > 0) put(px, g - dep, pz, b, true); }
+                            else if (d < 1.4f) { int H = (int)std::round(std::max(0.0f, 1.5f * (1 - std::fabs(d - 1.15f) * 4))); for (int y = 1; y <= H; y++) put(px, g + y, pz, b, true); }
+                        }
+                        break;
+                    }
+                    case DK_HANG: {
+                        // look for an overhang a little out from here: solid ground higher than air beside it (cliff faces)
+                        for (int q = 0; q < 4; q++) {
+                            static const int O[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                            int hn = groundAt(tx + O[q][0], tz + O[q][1]);
+                            if (hn - h < 4) continue;
+                            // the face of the higher column, hanging into this column's air just below its rim
+                            int L = 1 + (int)(R01(q + 1) * 3);
+                            for (int k = 0; k < L; k++) put(tx, hn - 1 - k, tz, b, false);
+                            break;
+                        }
+                        break;
+                    }
+                    }
+                }
+            }
+    }
 }
 
 // Caves: worm tunnels where two smooth 3D noise fields both cross their middle value, and occasional rooms

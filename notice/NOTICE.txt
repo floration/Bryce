@@ -146,3 +146,8 @@ v49: small world features
 - Water: more small creeks feeding the rivers (river_min_acc 2.0, was 2.5); little ponds in hollows of damp lowland (lily pads, reeds and duckweed come with the water plants).
 - Fix: no tree (including the riverside strip) grows within 9 blocks of the spawn spot.
 Playtest: walk a meadow for warrens and bumblebee nests, a wood for setts, ant hills and mossy logs, follow a creek for dams and stepping stones, look up at old trees and warm cliffs for bees.
+
+v50: biome details, polar section (docs/biome_descriptions.md)
+- New: a biome detail table (src/biome_detail.h), one pass in world gen. Each biome lists its own features and how often they show: boulders, single stones, cairns, rock piles, spires, mounds, ground patches, plant scatters, rings, small pools, fallen logs, snags, crevasses, holes, bumps, ridges, tors, glacier tables, column clumps, burrows, craters, things hanging from overhangs.
+- Polar and high-mountain biomes (33) filled from their descriptions, for example: ice spikes 5-26 tall with domes, hoarfrost and broken spikes; crevasses, seracs, glacier tables and moulins on glaciers; cryoconite holes with meltwater; hummocks, stone circles and frost boils on frost-heave tundra; polygon ponds and cottongrass on wet tundra; pingos; palsas in frozen bogs; pressure ridges and seal holes on sea ice; bergs and bergy bits; blockfields and tors on shattered summits; gentians, edelweiss, marmot burrows, stone walls and tarns in alpine meadows; meteorites on blue ice.
+Playtest: ice spikes, a glacier (watch for crevasses), cryoconite fields, wet tundra, an alpine meadow.
