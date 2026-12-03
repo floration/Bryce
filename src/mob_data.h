@@ -92,7 +92,7 @@ inline const Species SPECIES[] = {
     {"golden pheasant", MP_BIRD, MW_FLOCK, 0.60f, 0.40f, {216, 42, 26}, {240, 192, 48}, 1, 3, 0, 3.0f, 5, 0, MT_SKITTISH},
     {"peacock", MP_BIRD, MW_FLOCK, 1.00f, 0.80f, {32, 80, 168}, {48, 160, 96}, 1, 4, 0, 3.0f, 14, 0, MT_SKITTISH},
     {"turkey", MP_BIRD, MW_FLOCK, 1.00f, 0.80f, {58, 42, 30}, {168, 48, 32}, 3, 10, 0, 3.0f, 14, 0, MT_SKITTISH},
-    {"chicken", MP_BIRD, MW_FLOCK, 0.50f, 0.45f, {184, 74, 36}, {240, 208, 64}, 3, 6, 0, 3.0f, 5, 0, MT_SKITTISH},
+    {"chicken", MP_BIRD, MW_FLOCK, 0.50f, 0.45f, {242, 236, 224}, {216, 160, 64}, 3, 6, 0, 3.0f, 5, 0, MT_SKITTISH},
     {"duck", MP_BIRD, MW_SWIM, 0.55f, 0.40f, {106, 90, 64}, {58, 122, 64}, 3, 12, 64, 3.0f, 4, 0, MT_SWIMMING},
     {"goose", MP_BIRD, MW_FLOCK, 0.80f, 0.60f, {138, 128, 112}, {30, 30, 30}, 4, 20, 64, 3.0f, 9, 0, MT_SKITTISH},
     {"swan", MP_BIRD, MW_SWIM, 1.40f, 1.00f, {248, 248, 244}, {224, 160, 48}, 2, 6, 64, 3.0f, 25, 0, MT_SWIMMING},

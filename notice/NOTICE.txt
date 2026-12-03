@@ -366,3 +366,12 @@ v65: the hard-to-tell creatures reworked
 - Bugs and cave creatures: tick (flat blood-bag), termite queen (vast banded egg-sac), termite soldier (huge head, black jaws), ant soldier jaws, cockroach antennae and shield, earwig forceps, bombardier spray, water strider on the water, cochineal fluff on a cactus pad, lac bug resin on a twig, cave glow-worm hanging threads, mushrooms on the fungal crawler, ember wyrm horns and glowing spines, magma eel and magma slug glowing seams, mosquito dangling legs, firefly lantern, frost spikes on the ice beetle, leeches with a sucker at each end.
 - Water: shrimp curled with its tail fan under, arapaima with red rear scales, blind cave fish with pale fins.
 Playtest: look at a few of these in the wild (a heron by a marsh, vultures over savanna, a sloth in the rainforest) and see whether you can name them on sight.
+
+v66: second pass on the hard-to-tell creatures
+- Spiders, ticks, mites and beetles now have thin legs splayed out to the side with raised knees, round spider abdomens, eye clusters and palps; beetles have domed wing cases. Ant and termite columns are a line of five small insects. Scarab and dung beetle push a small dung ball; earwig forceps bigger; crickets have long antennae.
+- Bats have wide thin wing membranes with finger bones; long-eared bats have the ears, horseshoe bats the noseleaf. Locust swarm reads as small locusts; cicada has tent wings.
+- Lizards stand on raised elbows with toes; gila monster is black with beaded orange blotches; anaconda has dark oval spots.
+- Mammals: muntjac with hooked antlers, saiga with its swollen nose, wildebeest with hooked horns and beard, armadillo bands, hyrax sitting on a rock, bushy-tailed tree shrew, plain lynx, sabre-tooth with open jaw, pink-tailed rats, manatee with a round paddle tail and whiskery muzzle.
+- Birds: woodpecker clinging to a trunk, turkey with a blue head, wattle and big fan, chicken now white with a tall red comb and sickle tail, lyrebird lyre tail, bird of paradise plumes, hoatzin long tail.
+- Fish and cave: piranha red belly and teeth, arapaima red tail, sea cucumber tube feet, rock worm round toothed mouth, ember wyrm clawed and open-jawed, magma eel fanged with a flame fin, cave stalker bone spikes and glowing eye pits.
+Playtest: find a chicken, a bat cave and a spider and see if they read on sight.

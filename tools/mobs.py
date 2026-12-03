@@ -95,7 +95,7 @@ white ptarmigan | white-tailed ptarmigan|willow ptarmigan|rock ptarmigan | bird 
 golden pheasant | golden pheasant|lady amherst|silver pheasant | bird | 0.6,0.4 | d82a1a,f0c030 | 1-3 | flock |
 peacock | peacock|peafowl | bird | 1.0,0.8 | 2050a8,30a060 | 1-4 | flock |
 turkey | turkey(?! vulture) | bird | 1.0,0.8 | 3a2a1e,a83020 | 3-10 | flock |
-chicken | (?<!prairie )chickens?|junglefowl | bird | 0.5,0.45 | b84a24,f0d040 | 3-6 | flock |
+chicken | (?<!prairie )chickens?|junglefowl | bird | 0.5,0.45 | f2ece0,d8a040 | 3-6 | flock |
 duck | \bducks?\b|mallard|teal|wigeon|eider|merganser|wood duck|long-tailed duck|coot|moorhen|grebe|loon|nene | bird | 0.55,0.4 | 6a5a40,3a7a40 | 3-12 | swim | a
 goose | \bgeese\b|goose | bird | 0.8,0.6 | 8a8070,1e1e1e | 4-20 | flock | a
 swan | swan | bird | 1.4,1.0 | f8f8f4,e0a030 | 2-6 | swim | a
