@@ -117,6 +117,10 @@ struct Gen {
     // A name for the region around a point, from its geology and land (e.g. "Red Basalt Rift", "Glowmoss Karst"),
     // written into buf (64 bytes is plenty); the same for a whole region a couple of kilometres across.
     void regionName(float x, float z, char* buf, int len) const;
+    // a region's standout feature (crater, volcano, giant sinkhole, blue hole, neck, gorge, dune sea, highest peak):
+    // its name and where it stands. kind 9 crater .. 1 peak, 0 none. Slow: call it rarely (a few hundred height samples).
+    struct Landmark { int x, y, z, kind; char name[40]; };
+    Landmark landmark(float x, float z) const;
     static const char* caveThemeName(int t);
     int caveTheme(int x, int y, int z) const;
     // Cave mob spawning: the type here, danger 0..1.5 (rises with depth; infested caves far more), a spawn-rate
@@ -140,6 +144,7 @@ struct Gen {
     };
     Tect tect(float x, float z) const;
     float landBase(float x, float z) const;        // broad lowland level (below 0: ocean)
+    float height0(float x, float z) const;  // (before the ponds and cirques)
     float height(float x, float z) const;          // ground height, before water fills
     int waterTop(int x, int z, int ground) const;  // generated water surface over a column (< ground: dry)
     int surface(int x, int z) const { return (int)std::floor(height((float)x, (float)z)); }

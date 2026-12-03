@@ -1,13 +1,16 @@
-v40: tilted faults
+v41: geodiversity round 2 (all generated with the world, no block ticking)
 
-Fault planes now lean 5 to 70 degrees off vertical (never straight up and down):
-- rifts: steep normal faults around 60 degrees from horizontal
-- mountain belts: low thrusts, 20 to 40 degrees
-- everywhere else: 5 to 45 degrees off vertical, each with its own lean and direction
-They also curve flatter with depth, and the offset dies away 450 to 850 blocks from the plane.
+New landforms:
+- Rivers: braided gravel rivers off mountains and ice, oxbow lakes on the plains, deltas at big river mouths, river terraces, alluvial fans at dry mountain fronts, long deep rift lakes.
+- Coasts: sea stacks, sea arches, raised beaches, basalt causeways, blue holes in warm shallow seas.
+- Ice-carved land: U-shaped mountain valleys, cirques with tarns, drumlin swarms, eskers, moraines, kettle ponds, erratic boulders of foreign rock.
+- Deserts: crescent, linear, star and dune-sea dunes, yardangs, slot canyons, polygon-cracked salt pans, desert pavement, natural arches, petrified logs.
+- Volcanoes: shield, stratovolcano and caldera (with a lake when dormant), cinder cones, maars with tuff rims, tuff rings, lava domes, fissure rows of cones, volcanic necks, ropy and clinker lava fields, pumice on volcanic beaches.
+- Ocean floor: submarine canyons down the slope, flat-topped guyots, abyssal hills, manganese nodule fields, cold seeps, whale-fall skeletons.
+- Rare sights: giant sinkholes with forest floors, cenotes, selenite crystal caves deep down, glowing natural-reactor ore in sandstone, lightning glass in dunes, impact glass around craters.
 
-Also fixed: straight vertical walls every 900 blocks where rock layers jumped. These came from faults dropping
-out of range all at once.
+Rock: baked hornfels round intrusions, saprolite under old warm land, flint and septarian nodules and ironstone, red beds and cross-bedded sandstone, salt domes with cap rock and oil on their flanks, ophiolite slices along thrust faults.
+Late-game ores (gold, nickel, tungsten, tin, rare earths, uranium, fluorite, phosphate, carbonatite, deep diamonds) now sit mostly deep, only rarely high up.
+15 new blocks (in the J field guide). New query: Gen::landmark(x, z) gives each region's standout feature and its name.
 
-Playtest: dig or fly through a mountain belt and look at the rock layers. Crushed rock and gravel mark the
-faults, and the layers should step across them on a slant.
+Playtest: fly over cold lowland (drumlins, eskers, kettles), a desert (dunes, arches, slot canyons) and a volcanic island (cones, causeways). Dig deep for the late-game ores.

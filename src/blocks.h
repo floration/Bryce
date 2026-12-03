@@ -26,6 +26,7 @@ enum Tex : uint8_t {
     // (block tiles past the first 128 go after the item icons, from tile 160)
     TX_LAVA2 = 160, TX_LAVA3, TX_LAVA4,
     TX_MOSS, TX_MYCELIUM, TX_GLOWCAP, TX_HANGING_ROOTS, TX_CAVE_VINES, TX_GLOW_MOSS, TX_LICHEN, TX_ICICLE, TX_BLUE_ICE, TX_PERMAFROST, TX_FROST_CRYSTAL, TX_PUFFBALL, TX_AMETHYST, TX_CALCITE, TX_CRYSTAL_SHARD, TX_DRIPSTONE, TX_STALACTITE, TX_FOSSIL, TX_SULFUR_CRYSTAL, TX_ACID, TX_WEB, TX_RESIN, TX_EGGS, TX_BONES, TX_BLIGHT, TX_FERN, TX_FLOWERS_Y, TX_FLOWERS_R, TX_FLOWERS_B, TX_HEATHER, TX_BERRY_BUSH, TX_SHRUB, TX_DEAD_BUSH, TX_CACTUS, TX_SUCCULENT, TX_LILY_PAD, TX_SEAGRASS_BED, TX_CORAL_RED, TX_CORAL_YELLOW, TX_ACACIA_SIDE, TX_ACACIA_LEAVES, TX_JUNGLE_SIDE, TX_JUNGLE_LEAVES, TX_WILLOW_LEAVES, TX_PALM_SIDE, TX_PALM_LEAVES, 
+    TX_PAHOEHOE, TX_AA, TX_COLUMN_BASALT_TOP, TX_COLUMN_BASALT, TX_PILLOW_BASALT, TX_PUMICE, TX_PETRIFIED_WOOD, TX_FULGURITE, TX_IMPACT_GLASS, TX_SELENITE, TX_NODULES, TX_HORNFELS, TX_SAPROLITE, TX_RED_SANDSTONE, TX_SEPTARIAN, TX_REACTOR_ORE,
     TX_COUNT
 };
 
@@ -72,6 +73,9 @@ enum Block : uint8_t {
     B_FERN, B_FLOWERS_Y, B_FLOWERS_R, B_FLOWERS_B, B_HEATHER, B_BERRY_BUSH, B_SHRUB, B_DEAD_BUSH, B_CACTUS, B_SUCCULENT, B_LILY_PAD, B_SEAGRASS_BED, B_CORAL_RED, B_CORAL_YELLOW, 
     // more trees: acacia (savanna), jungle (rainforest), willow (wetland), palm (warm coasts)
     B_ACACIA_LOG, B_ACACIA_LEAVES, B_JUNGLE_LOG, B_JUNGLE_LEAVES, B_WILLOW_LEAVES, B_PALM_LOG, B_PALM_LEAVES, 
+    // geodiversity round 2: lava rock, basalt columns and pillows, ash and glass, crystals, sea floor nodules,
+    // baked and rotted rock, red beds, concretions, natural reactor ore
+    B_PAHOEHOE, B_AA, B_COLUMN_BASALT, B_PILLOW_BASALT, B_PUMICE, B_PETRIFIED_WOOD, B_FULGURITE, B_IMPACT_GLASS, B_SELENITE, B_NODULES, B_HORNFELS, B_SAPROLITE, B_RED_SANDSTONE, B_SEPTARIAN, B_REACTOR_ORE,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -105,7 +109,7 @@ inline float lavaHeat(uint8_t b) { static const float H[5] = {0, 1.0f, 1.6f, 2.4
 inline int lavaFlowTicks(uint8_t b) { static const int T[5] = {0, 10, 16, 26, 40}; return T[lavaKind(b)]; }
 inline int blockEmit(uint8_t b) {
     if (isLava(b)) return 15;
-    switch (b) { case B_GLOWCAP: return 10; case B_GLOW_MOSS: return 8; case B_FROST_CRYSTAL: return 3; case B_AMETHYST: return 4; case B_CRYSTAL_SHARD: return 6; case B_SULFUR_CRYSTAL: return 3; case B_ACID: return 2; case B_EGGS: return 1; case B_BLIGHT: return 2; default: return 0; }
+    switch (b) { case B_GLOWCAP: return 10; case B_GLOW_MOSS: return 8; case B_FROST_CRYSTAL: return 3; case B_AMETHYST: return 4; case B_CRYSTAL_SHARD: return 6; case B_SULFUR_CRYSTAL: return 3; case B_ACID: return 2; case B_EGGS: return 1; case B_BLIGHT: return 2; case B_REACTOR_ORE: return 7; case B_SELENITE: return 2; default: return 0; }
 }
 inline bool isCover(uint8_t b) { return b < B_COUNT && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isStation(uint8_t b) { return b >= B_STUDY && b <= B_PINBOARD; }

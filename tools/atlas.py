@@ -550,6 +550,33 @@ def build_blocks():
     t['WILLOW_LEAVES'] = recolor(load('leaves'), [(90, 120, 50), (112, 142, 62), (134, 162, 76), (154, 180, 92), (172, 196, 110)])
     t['PALM_SIDE'] = recolor(load('birch_side'), [(120, 96, 62), (150, 122, 80), (176, 148, 100), (200, 172, 124)])
     t['PALM_LEAVES'] = recolor(load('leaves'), [(40, 110, 30), (56, 136, 40), (72, 156, 50), (92, 176, 62), (110, 190, 76)])
+
+    # round 2 geodiversity: lava rocks, columns, ash, glass, crystals, sea floor, contact and weathered rock
+    def pattern(ramp, f):
+        img = Image.new('RGBA', (16, 16)); px = img.load()
+        for y in range(16):
+            for x in range(16):
+                v = max(0, min(len(ramp) - 1, int(f(x, y))))
+                px[x, y] = ramp[v] + (255,)
+        return img
+    import math
+    rnd = random.Random(301)
+    t['PAHOEHOE'] = pattern([(30, 28, 30), (44, 40, 42), (60, 54, 54), (80, 72, 70)], lambda x, y: 1.6 + 1.4 * math.sin((x * 0.9 + 3 * math.sin(y * 0.7)) ) + rnd.random() * 0.6)
+    t['AA'] = flecks(rc(load('gravel'), [(40, 34, 32), (56, 46, 42), (72, 58, 52), (90, 70, 60)]), [(120, 50, 36), (20, 18, 18)], 302, 18)
+    t['COLUMN_BASALT_TOP'] = pattern([(26, 26, 30), (46, 46, 52), (62, 62, 68)], lambda x, y: 0 if (x % 8 == 0 or (y + (4 if (x // 8) % 2 else 0)) % 8 == 0) else 1 + rnd.random() * 1.2)
+    t['COLUMN_BASALT'] = pattern([(26, 26, 30), (46, 46, 52), (62, 62, 68)], lambda x, y: 0 if x % 5 == 0 or (y == (x // 5 * 7) % 16) else 1 + rnd.random() * 1.2)
+    t['PILLOW_BASALT'] = pattern([(24, 30, 30), (40, 50, 48), (56, 68, 64), (74, 86, 80)], lambda x, y: (lambda cx, cy: 3 - 3 * min(1, math.hypot((x % 8) - 3.5, (y % 6) - 2.5) / 4.2))(0, 0) + rnd.random() * 0.4)
+    t['PUMICE'] = flecks(rc(load('sand'), [(196, 192, 180), (208, 204, 194), (220, 216, 206), (184, 180, 168)]), [(150, 146, 136), (120, 116, 108)], 303, 30)
+    t['PETRIFIED_WOOD'] = pattern([(120, 70, 50), (150, 96, 64), (176, 120, 80), (200, 150, 110), (150, 120, 140)], lambda x, y: 2 + 1.5 * math.sin(math.hypot(x - 7.5, y - 7.5) * 1.3) + rnd.random() * 0.8)
+    t['FULGURITE'] = flecks(rc(load('sand'), [(170, 160, 130), (150, 140, 110), (190, 180, 150)]), [(60, 56, 50), (230, 230, 220), (90, 120, 110)], 304, 24)
+    t['IMPACT_GLASS'] = pattern([(30, 70, 40), (50, 100, 60), (80, 140, 90), (140, 200, 150)], lambda x, y: 1 + 1.5 * math.sin(x * 0.7 + y * 0.4) + (2 if rnd.random() < 0.06 else 0))
+    t['SELENITE'] = pattern([(200, 204, 210), (220, 224, 230), (236, 240, 246), (250, 252, 255)], lambda x, y: 1.5 + 1.4 * math.sin((x - y) * 0.6) + rnd.random() * 0.5)
+    t['NODULES'] = flecks(rc(load('sand'), [(120, 110, 96), (130, 120, 104), (110, 100, 88)]), [(30, 26, 24), (44, 38, 34), (20, 18, 18)], 305, 40)
+    t['HORNFELS'] = flecks(rc(stone, [(70, 64, 68), (82, 76, 80), (94, 88, 92)]), [(120, 100, 110), (50, 46, 50)], 306, 12)
+    t['SAPROLITE'] = flecks(rc(load('clay'), [(176, 120, 90), (190, 136, 100), (204, 150, 110), (160, 110, 84)]), [(230, 220, 200), (120, 80, 60)], 307, 20)
+    t['RED_SANDSTONE'] = pattern([(150, 70, 44), (170, 86, 54), (186, 100, 64), (200, 116, 76)], lambda x, y: 1.5 + 1.2 * math.sin(y * 1.1 + x * 0.15) + rnd.random() * 0.8)
+    t['SEPTARIAN'] = pattern([(110, 100, 86), (140, 128, 110), (210, 170, 90), (230, 200, 120)], lambda x, y: (3 if (abs((x * 3 + y * 5) % 11 - 5) < 1 or abs((x * 5 - y * 3) % 13 - 6) < 1) else 0) + rnd.random() * 1.6)
+    t['REACTOR_ORE'] = flecks(rc(load('sand'), [(150, 140, 90), (160, 150, 96), (140, 130, 84)]), [(120, 255, 120), (60, 220, 90), (200, 255, 160)], 308, 22)
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -953,7 +980,7 @@ ICON_ORDER = ['STICK', 'FLINT', 'FIBER', 'CORDAGE', 'CLAY', 'REED', 'PAPER', 'PO
               'STUDY', 'POTBENCH', 'RACK', 'KILN', 'PINBOARD']
 ICON_BASE = 128  # atlas tile of the first icon (row 8)
 # Block tiles beyond the first 128 (must match the Tex enum values in src/blocks.h)
-EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187, 'FERN': 188, 'FLOWERS_Y': 189, 'FLOWERS_R': 190, 'FLOWERS_B': 191, 'HEATHER': 192, 'BERRY_BUSH': 193, 'SHRUB': 194, 'DEAD_BUSH': 195, 'CACTUS': 196, 'SUCCULENT': 197, 'LILY_PAD': 198, 'SEAGRASS_BED': 199, 'CORAL_RED': 200, 'CORAL_YELLOW': 201, 'ACACIA_SIDE': 202, 'ACACIA_LEAVES': 203, 'JUNGLE_SIDE': 204, 'JUNGLE_LEAVES': 205, 'WILLOW_LEAVES': 206, 'PALM_SIDE': 207, 'PALM_LEAVES': 208}
+EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187, 'FERN': 188, 'FLOWERS_Y': 189, 'FLOWERS_R': 190, 'FLOWERS_B': 191, 'HEATHER': 192, 'BERRY_BUSH': 193, 'SHRUB': 194, 'DEAD_BUSH': 195, 'CACTUS': 196, 'SUCCULENT': 197, 'LILY_PAD': 198, 'SEAGRASS_BED': 199, 'CORAL_RED': 200, 'CORAL_YELLOW': 201, 'ACACIA_SIDE': 202, 'ACACIA_LEAVES': 203, 'JUNGLE_SIDE': 204, 'JUNGLE_LEAVES': 205, 'WILLOW_LEAVES': 206, 'PALM_SIDE': 207, 'PALM_LEAVES': 208, 'PAHOEHOE': 209, 'AA': 210, 'COLUMN_BASALT_TOP': 211, 'COLUMN_BASALT': 212, 'PILLOW_BASALT': 213, 'PUMICE': 214, 'PETRIFIED_WOOD': 215, 'FULGURITE': 216, 'IMPACT_GLASS': 217, 'SELENITE': 218, 'NODULES': 219, 'HORNFELS': 220, 'SAPROLITE': 221, 'RED_SANDSTONE': 222, 'SEPTARIAN': 223, 'REACTOR_ORE': 224}
 
 def main():
     blocks = build_blocks()
