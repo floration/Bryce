@@ -108,6 +108,15 @@ struct Gen {
         CT_GEODE, CT_LAVA_TUBE, CT_WATER_TUBE, CT_OIL_TUBE, CT_GAS_TUBE,
         CT_N
     };
+    // Food webs, for the mob system: how much of each feeding level a place can carry 0..1 (producers: plant
+    // growth; grazers on grass, browsers on shrubs and trees, pollinators on flowers; predators follow the prey,
+    // scavengers the predators; decomposers the fungi and dead wood), and endemism 0..1 (islands and shut-in
+    // valleys keep their own kinds): variant names the local form, sizeMul its build (island dwarfs and giants).
+    struct FoodWeb { float producers, grazers, browsers, pollinators, predators, scavengers, decomposers, endemism, sizeMul; uint32_t variant; };
+    FoodWeb foodWeb(float x, float z) const;
+    // A name for the region around a point, from its geology and land (e.g. "Red Basalt Rift", "Glowmoss Karst"),
+    // written into buf (64 bytes is plenty); the same for a whole region a couple of kilometres across.
+    void regionName(float x, float z, char* buf, int len) const;
     static const char* caveThemeName(int t);
     int caveTheme(int x, int y, int z) const;
     // Cave mob spawning: the type here, danger 0..1.5 (rises with depth; infested caves far more), a spawn-rate

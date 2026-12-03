@@ -5156,3 +5156,77 @@ Gen::Fields Gen::fields(float x, float z) const {
     f.wind = windiness(x, z);
     return f;
 }
+
+Gen::FoodWeb Gen::foodWeb(float x, float z) const {
+    FoodWeb f{};
+    float h = height(x, z);
+    float w[WILD_N], rich = 0;
+    habitatAt(*this, x, z, h, w, &rich);
+    float veg = vegAt(*this, x, z, h), fun = fungiAt(*this, x, z, h);
+    float T, M;
+    climateAt(*this, x, z, std::max(h, (float)SEA), T, M);
+    float land = h > SEA ? 1.0f : 0.0f;
+    f.producers = land * clampf(veg * (0.4f + 0.6f * smoothstepf(0.1f, 0.6f, T)) * (0.5f + 0.5f * smoothstepf(0.15f, 0.5f, M)), 0, 1);
+    f.grazers = clampf(w[WILD_GRAZE] + 0.4f * w[WILD_TROPIC] + 0.3f * w[WILD_COLD], 0, 1);
+    f.browsers = clampf(w[WILD_FOREST] * 0.8f + 0.3f * w[WILD_WET] + 0.2f * w[WILD_MOUNTAIN], 0, 1);
+    f.pollinators = land * clampf(smoothstepf(0.25f, 0.65f, veg) * smoothstepf(0.2f, 0.55f, T) * (0.5f + 0.5f * rich), 0, 1);
+    f.predators = clampf(0.75f * std::max(f.grazers, f.browsers) * (0.6f + 0.4f * rich), 0, 1);
+    f.scavengers = clampf(0.8f * f.predators + 0.2f * w[WILD_DESERT], 0, 1);
+    f.decomposers = clampf(0.6f * fun + 0.4f * veg * smoothstepf(0.3f, 0.7f, M), 0, 1);
+    // endemism: how cut off this place is (sea all round at a few km; a deep valley ringed by high ground)
+    int seaN = 0, highN = 0;
+    for (int i = 0; i < 8; i++) {
+        float a = i * 0.7854f;
+        float hh = height(x + std::cos(a) * 1500, z + std::sin(a) * 1500);
+        if (hh <= SEA) seaN++;
+        if (hh > h + 250) highN++;
+    }
+    f.endemism = land * clampf(std::max(smoothstepf(4, 8, (float)seaN), smoothstepf(5, 8, (float)highN) * 0.8f), 0, 1);
+    int cx = (int)std::floor(x / 2500.0f), cz = (int)std::floor(z / 2500.0f);
+    f.variant = f.endemism > 0.3f ? ghash(cx, cz, seed + 3401) : 0;
+    float sz = rnd(cx, cz, seed + 3402);
+    f.sizeMul = 1 + f.endemism * (sz < 0.5f ? -0.45f * (1 - sz * 2) : 0.6f * (sz * 2 - 1));  // (island dwarfs, island giants)
+    return f;
+}
+
+void Gen::regionName(float x, float z, char* buf, int len) const {
+    int cx = (int)std::floor(x / 2200.0f), cz = (int)std::floor(z / 2200.0f);
+    float px = (cx + 0.5f) * 2200, pz = (cz + 0.5f) * 2200;
+    // (named from the region's middle so the whole region shares one name; the nearest middle wins)
+    float h = height(px, pz);
+    RockColumn rc = rockColumn(*this, (int)px, (int)pz);
+    Tect t = tect(px, pz);
+    float T, M;
+    climateAt(*this, px, pz, std::max(h, (float)SEA), T, M);
+    int bi = biome(px, pz, h);
+    float volc = volcAt(*this, px, pz), age = ageAt(*this, px, pz), veg = vegAt(*this, px, pz, h);
+    const char* feat;
+    if (h <= SEA - 40) feat = t.rift > 0.4f ? "Deep" : "Sea";
+    else if (h <= SEA + 2) feat = "Coast";
+    else if (t.rift > 0.45f) feat = "Rift";
+    else if (volc > 0.6f) feat = "Fire Hills";
+    else if (rc.province == 2 && age > 0.5f) feat = "Karst";
+    else if (h > 600) feat = t.great > 0.3f ? "Spires" : "Peaks";
+    else if (h > 250) feat = "Highlands";
+    else if (bi == BI_MARSH) feat = "Fens";
+    else if (bi == BI_DESERT) feat = "Waste";
+    else if (veg > 0.7f) feat = T > 0.65f ? "Jungle" : "Weald";
+    else if (age > 0.75f) feat = "Shield";
+    else feat = "Plains";
+    const char* rock = rc.setting == 1 ? "Ash" : rc.setting == 2 ? "Basalt" : rc.setting == 3 ? "Iron" :
+                       rc.province == 0 ? "Granite" : rc.province == 3 ? "Basalt" : rc.province == 2 ? "Limestone" : "Stone";
+    static const char* COLD[] = {"White", "Frost", "Grey"}, *HOT[] = {"Red", "Amber", "Sun"}, *WET[] = {"Green", "Misty", "Mossy"}, *DRY[] = {"Dust", "Bone", "Pale"}, *MID[] = {"Blue", "Old", "High"};
+    uint32_t hh = ghash(cx, cz, seed + 3411);
+    const char* adj = T < 0.25f ? COLD[hh % 3] : M < 0.3f && T > 0.5f ? DRY[hh % 3] : T > 0.68f ? HOT[hh % 3] : M > 0.62f ? WET[hh % 3] : MID[hh % 3];
+    // what's under it can name it instead (the most telling feature beneath)
+    int th = caveThemeCell(*this, cx * 23, -3, cz * 23);
+    bool sea = h <= SEA + 2;
+    if (sea) { std::snprintf(buf, len, "%s %s", adj, feat); return; }
+    if ((hh >> 8) % 3 == 0 && th >= CT_MOSS && th <= CT_ROT) {
+        static const char* UNDER[] = {"", "Mossgrot", "Rootdeep", "Vinehollow", "Glowmoss", "Lichen", "Mushroom", "Mycel", "Glowcap", "Sporefall", "Rotwood"};
+        std::snprintf(buf, len, "%s %s", UNDER[th], feat);
+        return;
+    }
+    if ((hh >> 12) % 2) std::snprintf(buf, len, "%s %s %s", adj, rock, feat);
+    else std::snprintf(buf, len, "%s %s", adj, feat);
+}
