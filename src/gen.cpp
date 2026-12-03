@@ -1085,6 +1085,29 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
 // deep) and sinkholes (round shafts; below the sea they fill as pools). Away from the start.
 struct RockColumn { int province; float tilt; uint32_t layerSeed; float p, v; int x, z; uint8_t setting; float uncY, dipx, dipz; };  // setting: 0 plain, 1 volcanic arc, 2 rift, 3 old craton; uncY: unconformity (old strata)  // (p, v: the province fields, for ragged contacts)
 static RockColumn rockColumn(const Gen& g, int x, int z);
+// Meteorite craters: very rare (one in a few 4800-block cells), 100-440 across: a bowl with a raised rim and
+// ejecta apron; big ones have a central peak. Under the floor shattered rock (breccia) and impact glass, and at
+// the middle the buried iron-nickel of the impactor.
+struct Crater { float x, z, R, D; bool on; };
+static Crater craterCell(const Gen& g, int cx, int cz) {
+    Crater c{};
+    if (rnd(cx, cz, g.seed + 2901) > 0.3f) return c;
+    c.x = cx * 4800.0f + 900 + rnd(cx, cz, g.seed + 2902) * 3000; c.z = cz * 4800.0f + 900 + rnd(cx, cz, g.seed + 2903) * 3000;
+    c.R = 50 + 170 * rnd(cx, cz, g.seed + 2904) * rnd(cx, cz, g.seed + 2905);
+    c.D = c.R * 0.22f;
+    c.on = true;
+    return c;
+}
+static Crater craterAt(const Gen& g, float x, float z, float& q) {
+    Crater c = craterCell(g, (int)std::floor(x / 4800.0f), (int)std::floor(z / 4800.0f));
+    if (!c.on) return c;
+    float dx = x - c.x, dz = z - c.z;
+    if (std::fabs(dx) > c.R * 2.6f || std::fabs(dz) > c.R * 2.6f) { c.on = false; return c; }
+    float a = std::atan2(dz, dx);
+    q = std::sqrt(dx * dx + dz * dz) / (c.R * (1 + 0.08f * (vnoise(std::cos(a) * 2 + 5, std::sin(a) * 2, g.seed + 2906) - 0.5f) * 2));
+    if (q > 2.5f) c.on = false;
+    return c;
+}
 static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
     const float d = 1e9f;  // (no special start area)
     // fjords: where the coast meets uplift, channels along a noise contour run in from the sea
@@ -1161,6 +1184,19 @@ static float cutsAt(const Gen& g, float x, float z, float lb, float base) {
                 float inner = smoothstepf(rad - 1.0f, rad - 3.0f, dd);
                 base -= depth * (ledge > 0 ? lerpf(wall, 0.35f * wall + 0.65f * inner, ledge) : wall);
             }
+        }
+    }
+    {
+        float q;
+        Crater cr = craterAt(g, x, z, q);
+        if (cr.on && base > SEA + 2) {
+            float Hr = cr.R * 0.07f, off;
+            if (q < 1) {
+                off = -cr.D * (1 - q * q) + Hr * smoothstepf(0.7f, 1.0f, q);
+                if (cr.R > 110) off += cr.D * 0.65f * smoothstepf(0.22f, 0.0f, q) * (0.8f + 0.4f * vnoise(x / 9.0f, z / 9.0f, g.seed + 2907));  // central peak
+                off = std::max(off, -cr.D * 0.8f);  // (a flat-ish floor of fallback)
+            } else off = Hr * std::exp(-(q - 1) * 3.5f) * (0.85f + 0.3f * vnoise(x / 13.0f, z / 13.0f, g.seed + 2908));  // rim and ejecta
+            base += off;
         }
     }
     return base;
@@ -4606,6 +4642,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
             RockBands rbs; rockBands(*this, wx, wz, h, rbs);
             ColFaults cfl; colFaults(*this, wx, wz, cfl);
             URiver urc = urv ? uriverAt(*this, wx, wz, h) : URiver{0, 1, false};
+            float crq = 9; Crater crt = craterAt(*this, (float)wx, (float)wz, crq);
             uint8_t smk = 0; int smH = k.water - h > 25 && y1 > h ? smokerAt(*this, wx, wz, smk) : 0;
             OreCol oc = oreCol(*this, wx, wz, cub, ncub);
             DepBody cdb[8]; int ncdb = 0;  // (the bodies whose reach covers this column)
@@ -4642,6 +4679,11 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         uint8_t lb = lumpAt(*this, wx, y, wz, depth, bj, b);
                         b = lb != b ? lb : oreAt(*this, rc, oc, wx, y, wz, depth, b);
                         if (nplu) b = plutonAt(*this, plu, nplu, wx, y, wz, b);
+                        if (crt.on && crq < 1.15f && depth < crt.D * (0.9f - 0.5f * crq)) {  // the shattered ground under a crater
+                            float rr = rnd3(wx, y, wz, seed + 2911);
+                            if (crq < 0.13f && depth < 26 && depth > 3) b = rr < 0.55f ? B_MAGNETITE : rr < 0.85f ? B_PENTLANDITE : B_NATIVE_COPPER;  // the impactor's iron-nickel
+                            else b = rr < 0.35f ? B_GRAVEL : rr < 0.6f ? B_COBBLE : rr < 0.66f ? B_OBSIDIAN : b;
+                        }
                         if (fnear < 4 && depth > 6 && fnear < 1.2f + 2.6f * vnoise3(wx / 9.0f, y / 9.0f, wz / 9.0f, seed + 2512)) b = faultGouge(*this, wx, y, wz, depth);
                         if (vcNear && !deepRock) {
                             if (y > coneBase) {  // the cone's own beds: thick lava flows between ash and cinder layers
