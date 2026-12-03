@@ -1869,6 +1869,24 @@ void Gen::surfaceBlocks(int x, int z, int h, int slope, int water, uint8_t& top,
     }
 }
 
+// Disturbance and succession (as generated, nothing grows at runtime): in wooded country with dry seasons, burn
+// scars a few hundred blocks across, each at its own stage: freshly burned (ash, no trees), grass coming back,
+// shrubs, young forest; and elsewhere patches of old growth (bigger trees). 0 none, 1 burned, 2 grass, 3 shrub,
+// 4 young forest, 5 old growth.
+static int disturbAt(const Gen& g, float x, float z) {
+    int cx = (int)std::floor(x / 420.0f), cz = (int)std::floor(z / 420.0f);
+    float r = rnd(cx, cz, g.seed + 3301);
+    if (r > 0.4f) return 0;
+    float px = cx * 420.0f + 90 + rnd(cx, cz, g.seed + 3302) * 240, pz = cz * 420.0f + 90 + rnd(cx, cz, g.seed + 3303) * 240;
+    float rad = 60 + 110 * rnd(cx, cz, g.seed + 3304);
+    float d = std::hypot(x - px, z - pz) + (vnoise(x / 30.0f, z / 30.0f, g.seed + 3305) - 0.5f) * 60;
+    if (d > rad) return 0;
+    if (r < 0.12f) return 5;
+    float T, M;
+    climateAt(g, px, pz, 60, T, M);
+    if (M > 0.62f || T < 0.25f) return 0;  // (wet or cold country seldom burns)
+    return 1 + (int)(rnd(cx, cz, g.seed + 3306) * 4);
+}
 float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
     int bi = biome(x, z, h);
     float dens = std::min(1.0f, std::max(0.0f, (fbm(x / 120.0f, z / 120.0f, seed + 31, 3) - 0.38f) * 2.2f));
@@ -1885,6 +1903,8 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
         mult *= smoothstepf(0.4f, 0.62f, v) * (0.7f + 0.8f * smoothstepf(0.62f, 0.85f, v));
         dens = std::max(dens, 0.85f * smoothstepf(0.74f, 0.94f, v));
     }
+    static const float STAGE[6] = {1, 0, 0.02f, 0.15f, 0.7f, 1.15f};
+    if (mult > 0) mult *= STAGE[disturbAt(*this, x, z)];
     return std::min(1.0f, dens * mult);
 }
 
@@ -3362,6 +3382,7 @@ bool Gen::iceRun(int x, int z, int h, int water, int& lo, int& hi, uint8_t& bloc
 // two meet): ferns and shrubs and berry bushes under the woods, flower meadows in patches of one colour or
 // another, heather on cold peat, cactus, dead bush and succulents in hot dry sand; in warm shallow seas coral
 // reefs, in mild ones seagrass beds.
+static int caveThemeAt(const Gen& g, int x, int y, int z);
 static void plantCommunity(const Gen& g, int x, int z, int h, int wt, bool under, int bi, float T, float M, Chunk::Col& k) {
     const uint32_t S = g.seed;
     if (under) {
@@ -3375,6 +3396,44 @@ static void plantCommunity(const Gen& g, int x, int z, int h, int wt, bool under
     }
     if (k.cover != B_TALLGRASS && k.cover != B_AIR) return;
     float r = rnd(x, z, S + 1631), r2 = rnd(x, z, S + 1632);
+    bool soil0 = k.top == B_GRASS || k.top == B_LUSH_GRASS || k.top == B_DRY_GRASS || k.top == B_SANDY_GRASS;
+    if (soil0) {
+        int st = disturbAt(g, (float)x, (float)z);
+        if (st == 5 && r < 0.12f) { k.cover = B_FERN; }  // (old growth: ferny floor)
+        if (st == 1) {  // fresh burn: ash and dry grass, charred sticks
+            k.top = r < 0.5f ? B_ASH : B_DRY_GRASS; k.cover = r2 < 0.1f ? B_FALLEN_STICKS : B_AIR; return;
+        }
+        if (st == 2) { k.cover = r < 0.75f ? B_TALLGRASS : r < 0.85f ? B_FLOWERS_R : B_AIR; return; }  // (fireweed and grass)
+        if (st == 3) { k.cover = r < 0.35f ? B_SHRUB : r < 0.45f ? B_BERRY_BUSH : r < 0.8f ? B_TALLGRASS : B_AIR; return; }
+        // fairy rings: where the fungi layer is rich, mushrooms in circles a few blocks across
+        float fu = fungiAt(g, (float)x, (float)z, (float)h);
+        if (fu > 0.35f) {
+            int cx = fdiv(x, 24), cz = fdiv(z, 24);
+            if (rnd(cx, cz, S + 3311) < fu * 0.6f) {
+                float px = cx * 24 + 8 + rnd(cx, cz, S + 3312) * 8, pz = cz * 24 + 8 + rnd(cx, cz, S + 3313) * 8, rr = 2.5f + 4 * rnd(cx, cz, S + 3314);
+                float d = std::hypot(x + 0.5f - px, z + 0.5f - pz);
+                if (std::fabs(d - rr) < 0.55f && r < 0.85f) { k.cover = B_MUSHROOMS; return; }
+            }
+        }
+    }
+    // what's under shows on top: over themed caves near the surface, a hint of them
+    if (soil0 || k.top == B_SAND || isRock(k.top)) {
+        int th = caveThemeAt(g, x, h - 30, z);
+        float hr = rnd(x, z, S + 3321);
+        switch (th) {
+            case Gen::CT_GIANT_MUSH: case Gen::CT_MYCELIUM: case Gen::CT_GLOWFUNGUS: case Gen::CT_SPORE: case Gen::CT_ROT:
+                if (hr < 0.06f && soil0) { k.cover = th == Gen::CT_SPORE ? B_PUFFBALL : th == Gen::CT_GLOWFUNGUS ? B_GLOWCAP : B_MUSHROOMS; return; } break;
+            case Gen::CT_GLACIER: case Gen::CT_FROST: case Gen::CT_FROZEN:
+                if (hr < 0.08f) { k.top = B_SNOW; return; } break;
+            case Gen::CT_SULFUR: if (hr < 0.05f) { k.top = B_SULFUR; k.cover = B_AIR; return; } break;
+            case Gen::CT_MOSS: case Gen::CT_ROOT: case Gen::CT_VINE: case Gen::CT_GLOWPLANT:
+                if (hr < 0.08f && soil0) { k.cover = B_FERN; return; } break;
+            case Gen::CT_SHARD: case Gen::CT_RICH: if (hr < 0.03f) { k.cover = B_LOOSE_STONES; return; } break;
+            case Gen::CT_NEST: case Gen::CT_LAIR: case Gen::CT_BLIGHT:
+                if (hr < 0.012f) { k.cover = B_BONES; return; } if (hr < 0.02f && th == Gen::CT_NEST) { k.cover = B_WEB; return; } break;
+            default: break;
+        }
+    }
     if ((k.top == B_SAND || k.top == B_DRY_GRASS || k.top == B_SANDY_GRASS) && M < 0.32f && T > 0.5f) {  // hot dry country
         if (r < 0.012f) k.cover = B_CACTUS;
         else if (r < 0.04f) k.cover = B_DEAD_BUSH;
@@ -4917,6 +4976,21 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 out.b[(ly * CS + z) * CS + x] = b;
             }
         }
+    // where lava met water as the world formed, it chilled to obsidian
+    if (lava || nm || tubes) {
+        uint8_t* B = out.b.data();
+        auto I = [](int x, int ly, int z) { return (ly * CS + z) * CS + x; };
+        for (int ly = 0; ly < SH; ly++)
+            for (int z = 0; z < CS; z++)
+                for (int x = 0; x < CS; x++) {
+                    uint8_t& c0 = B[I(x, ly, z)];
+                    if (!isLava(c0)) continue;
+                    bool w = (ly + 1 < SH && B[I(x, ly + 1, z)] == B_WATER) || (ly > 0 && B[I(x, ly - 1, z)] == B_WATER) ||
+                             (x > 0 && B[I(x - 1, ly, z)] == B_WATER) || (x + 1 < CS && B[I(x + 1, ly, z)] == B_WATER) ||
+                             (z > 0 && B[I(x, ly, z - 1)] == B_WATER) || (z + 1 < CS && B[I(x, ly, z + 1)] == B_WATER);
+                    if (w) c0 = B_OBSIDIAN;
+                }
+    }
     if (anyMark) caveDecor(*this, x0, y0, z0, colH, out.b.data(), mk);
     for (auto& d : c.deco) {
         if (d.y < y0 || d.y > y1) continue;
