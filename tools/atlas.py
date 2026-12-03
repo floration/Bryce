@@ -503,6 +503,46 @@ def build_blocks():
                 if dx * dx + dy * dy <= 4: _bp[x0 + dx, 11 + dy] = (236, 230, 212, 255)
         _bp[x0 - 1, 11] = (40, 36, 30, 255); _bp[x0 + 1, 11] = (40, 36, 30, 255)
     t['BLIGHT'] = flecks(rc(dirt, [(60, 40, 60), (76, 50, 76), (92, 60, 90), (108, 72, 104), (124, 86, 112), (140, 100, 120), (156, 116, 130)]), [(180, 220, 80), (130, 180, 50), (40, 26, 40)], 195, 18)
+    def plants(cols, seed, n=7, hmin=4, hmax=12, lean=0.3):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for k in range(n):
+            x = r.randint(1, 14); L = r.randint(hmin, hmax)
+            for i in range(L):
+                y = 15 - i
+                if r.random() < lean: x = max(0, min(15, x + r.choice([-1, 1])))
+                p[x, y] = r.choice(cols) + (255,)
+        return img
+    def flowers(stem, petal, seed, n=6, hmin=4, hmax=10):
+        img = plants([stem, (stem[0] - 15, stem[1] - 20, stem[2] - 10)], seed, n * 2, 3, hmax - 2, 0.2); p = img.load(); r = random.Random(seed + 1)
+        for k in range(n):
+            x, y = r.randint(2, 13), 15 - r.randint(hmin, hmax)
+            for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                c = (250, 240, 120) if (dx, dy) == (0, 0) and petal != (250, 220, 60) else petal
+                p[x + dx, max(0, y + dy)] = c + (255,)
+        return img
+    def bush(cols, seed, dots=None):
+        img = blank(); p = img.load(); r = random.Random(seed)
+        for y in range(4, 16):
+            for x in range(16):
+                dx, dy = (x - 7.5) / 7.5, (y - 10.5) / 5.5
+                if dx * dx + dy * dy < 1 - r.random() * 0.25: p[x, y] = r.choice(cols) + (255,)
+        if dots:
+            for k in range(9): p[r.randint(2, 13), r.randint(6, 14)] = r.choice(dots) + (255,)
+        return img
+    t['FERN'] = plants([(60, 130, 50), (74, 150, 60), (50, 110, 42), (90, 160, 70)], 201, 11, 5, 13, 0.45)
+    t['FLOWERS_Y'] = flowers((70, 130, 50), (250, 220, 60), 202)
+    t['FLOWERS_R'] = flowers((70, 130, 50), (220, 50, 50), 203)
+    t['FLOWERS_B'] = flowers((70, 130, 50), (90, 110, 230), 204)
+    t['HEATHER'] = plants([(150, 90, 160), (170, 110, 180), (110, 70, 100), (80, 100, 60)], 205, 14, 3, 8, 0.4)
+    t['BERRY_BUSH'] = bush([(46, 100, 40), (60, 120, 50), (38, 86, 34)], 206, [(200, 30, 50), (60, 40, 140)])
+    t['SHRUB'] = bush([(70, 120, 50), (86, 140, 60), (56, 100, 42), (100, 150, 70)], 207)
+    t['DEAD_BUSH'] = plants([(140, 104, 60), (120, 86, 50), (160, 124, 76)], 208, 9, 4, 11, 0.6)
+    t['CACTUS'] = flecks(rc(t['LEAVES'] if False else load('sand'), [(40, 110, 50), (48, 124, 56), (56, 136, 62), (64, 148, 70), (72, 156, 76)]), [(230, 230, 200), (30, 80, 36)], 209, 12)
+    t['SUCCULENT'] = caps((80, 140, 90), (110, 170, 120), 210, 5)
+    t['LILY_PAD'] = bush([(50, 130, 50), (64, 150, 60), (40, 110, 44)], 211, [(240, 200, 220), (250, 250, 250)])
+    t['SEAGRASS_BED'] = flecks(rc(load('sand'), [(120, 140, 80), (110, 130, 70), (130, 150, 90), (100, 124, 64), (140, 156, 100)]), [(50, 130, 60), (40, 110, 50), (70, 150, 70)], 212, 26)
+    t['CORAL_RED'] = flecks(rc(load('gravel'), [(170, 50, 70), (190, 64, 84), (210, 84, 96), (230, 110, 120), (150, 40, 60)]), [(250, 160, 170), (110, 30, 40)], 213, 22)
+    t['CORAL_YELLOW'] = flecks(rc(load('gravel'), [(200, 160, 40), (214, 176, 50), (226, 190, 70), (240, 206, 96), (180, 140, 34)]), [(250, 230, 150), (140, 100, 20)], 214, 22)
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -906,7 +946,7 @@ ICON_ORDER = ['STICK', 'FLINT', 'FIBER', 'CORDAGE', 'CLAY', 'REED', 'PAPER', 'PO
               'STUDY', 'POTBENCH', 'RACK', 'KILN', 'PINBOARD']
 ICON_BASE = 128  # atlas tile of the first icon (row 8)
 # Block tiles beyond the first 128 (must match the Tex enum values in src/blocks.h)
-EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187}
+EXTRA_TILES = {'LAVA2': 160, 'LAVA3': 161, 'LAVA4': 162, 'MOSS': 163, 'MYCELIUM': 164, 'GLOWCAP': 165, 'HANGING_ROOTS': 166, 'CAVE_VINES': 167, 'GLOW_MOSS': 168, 'LICHEN': 169, 'ICICLE': 170, 'BLUE_ICE': 171, 'PERMAFROST': 172, 'FROST_CRYSTAL': 173, 'PUFFBALL': 174, 'AMETHYST': 175, 'CALCITE': 176, 'CRYSTAL_SHARD': 177, 'DRIPSTONE': 178, 'STALACTITE': 179, 'FOSSIL': 180, 'SULFUR_CRYSTAL': 181, 'ACID': 182, 'WEB': 183, 'RESIN': 184, 'EGGS': 185, 'BONES': 186, 'BLIGHT': 187, 'FERN': 188, 'FLOWERS_Y': 189, 'FLOWERS_R': 190, 'FLOWERS_B': 191, 'HEATHER': 192, 'BERRY_BUSH': 193, 'SHRUB': 194, 'DEAD_BUSH': 195, 'CACTUS': 196, 'SUCCULENT': 197, 'LILY_PAD': 198, 'SEAGRASS_BED': 199, 'CORAL_RED': 200, 'CORAL_YELLOW': 201}
 
 def main():
     blocks = build_blocks()

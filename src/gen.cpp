@@ -3172,6 +3172,52 @@ bool Gen::iceRun(int x, int z, int h, int water, int& lo, int& hi, uint8_t& bloc
 }
 
 
+// Plant communities: what covers the ground, by climate, soil, cover and the edges between biomes (richest where
+// two meet): ferns and shrubs and berry bushes under the woods, flower meadows in patches of one colour or
+// another, heather on cold peat, cactus, dead bush and succulents in hot dry sand; in warm shallow seas coral
+// reefs, in mild ones seagrass beds.
+static void plantCommunity(const Gen& g, int x, int z, int h, int wt, bool under, int bi, float T, float M, Chunk::Col& k) {
+    const uint32_t S = g.seed;
+    if (under) {
+        int dep = wt - h;
+        if (wt > SEA) return;
+        bool floor = k.top == B_SAND || k.top == B_GRAVEL || isRock(k.top);
+        if (dep >= 2 && dep <= 16 && T > 0.66f && floor && vnoise(x / 14.0f, z / 14.0f, S + 1641) > 0.45f)
+            k.top = vnoise(x / 5.0f, z / 5.0f, S + 1642) < 0.5f ? B_CORAL_RED : B_CORAL_YELLOW;
+        else if (dep >= 1 && dep <= 12 && T > 0.3f && k.top == B_SAND && vnoise(x / 20.0f, z / 20.0f, S + 1643) > 0.5f) k.top = B_SEAGRASS_BED;
+        return;
+    }
+    if (k.cover != B_TALLGRASS && k.cover != B_AIR) return;
+    float r = rnd(x, z, S + 1631), r2 = rnd(x, z, S + 1632);
+    if ((k.top == B_SAND || k.top == B_DRY_GRASS || k.top == B_SANDY_GRASS) && M < 0.32f && T > 0.5f) {  // hot dry country
+        if (r < 0.012f) k.cover = B_CACTUS;
+        else if (r < 0.04f) k.cover = B_DEAD_BUSH;
+        else if (r < 0.058f) k.cover = B_SUCCULENT;
+        return;
+    }
+    bool soil = k.top == B_GRASS || k.top == B_LUSH_GRASS || k.top == B_DRY_GRASS || k.top == B_PEAT || k.top == B_SANDY_GRASS;
+    if (!soil) return;
+    float veg = vegAt(g, (float)x, (float)z, (float)h);
+    float edge = g.biome((float)(x + 9), (float)(z + 7), (float)h) != bi ? 1.0f : 0.0f;  // (an ecotone: more kinds, more of them)
+    if (T < 0.3f) {  // cold: heath and berries
+        if ((k.top == B_PEAT || k.top == B_DRY_GRASS || bi == BI_HEATH || bi == BI_TUNDRA) && r < 0.28f + 0.1f * edge) k.cover = B_HEATHER;
+        else if (r2 < 0.03f + 0.02f * edge) k.cover = B_BERRY_BUSH;
+        return;
+    }
+    if (veg > 0.62f) {  // under the woods: ferns (the damper the more), shrubs, berry bushes
+        if (r < 0.08f + 0.3f * smoothstepf(0.4f, 0.8f, M)) k.cover = B_FERN;
+        else if (r2 < 0.06f + 0.04f * edge) k.cover = T > 0.4f && r2 < 0.025f ? B_BERRY_BUSH : B_SHRUB;
+        else if (edge > 0 && r2 > 0.95f) k.cover = B_FLOWERS_Y;
+        return;
+    }
+    // open country: flower patches (each patch one colour, warm country redder), shrubs scattered, more at edges
+    float patch = vnoise(x / 9.0f, z / 9.0f, S + 1633) + 0.08f * edge;
+    if (patch > 0.68f && r < 0.55f) {
+        float c = vnoise(x / 40.0f, z / 40.0f, S + 1634) + (T - 0.55f) * 0.5f;
+        k.cover = c < 0.4f ? B_FLOWERS_B : c < 0.66f ? B_FLOWERS_Y : B_FLOWERS_R;
+    } else if (r2 < 0.015f + 0.04f * smoothstepf(0.35f, 0.62f, veg) + 0.03f * edge) k.cover = B_SHRUB;
+    else if (edge > 0 && r2 > 0.97f) k.cover = B_FLOWERS_R;
+}
 void Gen::column(Chunk& c) const {
     int x0 = c.cx * CS, z0 = c.cz * CS;
     constexpr int P = 3;  // heights around the chunk too (slopes, and how far down the open side of a cliff goes)
@@ -3402,6 +3448,9 @@ void Gen::column(Chunk& c) const {
             {
                 float T, M;
                 climateAt(*this, (float)wx, (float)wz, (float)std::max(h, (int)SEA), T, M);
+                if (!vs) plantCommunity(*this, wx, wz, h, wt, under, bi, T, M, k);
+                if (k.cover == B_CACTUS) c.maxTop = std::max(c.maxTop, h + 4);
+                if (under && wt > SEA && wt - h <= 3 && k.liq == B_WATER) c.maxTop = std::max(c.maxTop, wt + 1);  // (room for lily pads)
                 if (k.top == B_PACKED_ICE || k.sub == B_PACKED_ICE) k.cover = B_AIR;  // (a glacier: see surfaceBlocks)
                 iceAt(*this, wx, wz, h, wt, T, k);
                 if (k.ice) {
@@ -4636,7 +4685,12 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     b = k.cover;
                     for (int i = 0; i < neb && b != B_AIR; i++) if (boreAt(*this, eb[i].b, wx, h, wz)) b = B_AIR;  // (no grass left hanging over a cave mouth)
                 }
-                else b = B_AIR;
+                else {
+                    b = B_AIR;
+                    if (k.cover == B_CACTUS && y <= h + 1 + (int)(rnd(wx, wz, seed + 1635) * 3.0f)) b = B_CACTUS;
+                    else if (y == k.water + 1 && k.water > h && k.water - h <= 3 && k.water > SEA && k.liq == B_WATER &&
+                             vnoise(wx / 6.0f, wz / 6.0f, seed + 1636) > 0.55f && rnd(wx, wz, seed + 1637) < 0.45f) b = B_LILY_PAD;
+                }
                 if (k.ice && y >= k.iceLo && y <= k.iceHi && y > h) b = k.ice;
                 out.b[(ly * CS + z) * CS + x] = b;
             }

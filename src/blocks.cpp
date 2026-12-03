@@ -154,6 +154,20 @@ const BlockDef BLOCKS[B_COUNT] = {
     {"Egg cluster", SH_CROSS, TX_EGGS, TX_EGGS, TX_EGGS, 0.2f, TOOL_NONE, TOOL_NONE, -1, 0, false},
     {"Bones", SH_CROSS, TX_BONES, TX_BONES, TX_BONES, 0.3f, TOOL_NONE, TOOL_NONE, -1, 0, false},
     {"Blight", SH_CUBE, TX_BLIGHT, TX_BLIGHT, TX_BLIGHT, 2.0f, TOOL_DIGGER, TOOL_NONE, B_BLIGHT, 1, false},
+    {"Fern", SH_CROSS, TX_FERN, TX_FERN, TX_FERN, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Yellow flowers", SH_CROSS, TX_FLOWERS_Y, TX_FLOWERS_Y, TX_FLOWERS_Y, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Red flowers", SH_CROSS, TX_FLOWERS_R, TX_FLOWERS_R, TX_FLOWERS_R, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Blue flowers", SH_CROSS, TX_FLOWERS_B, TX_FLOWERS_B, TX_FLOWERS_B, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Heather", SH_CROSS, TX_HEATHER, TX_HEATHER, TX_HEATHER, 0.2f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Berry bush", SH_CROSS, TX_BERRY_BUSH, TX_BERRY_BUSH, TX_BERRY_BUSH, 0.3f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Shrub", SH_CROSS, TX_SHRUB, TX_SHRUB, TX_SHRUB, 0.3f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Dead bush", SH_CROSS, TX_DEAD_BUSH, TX_DEAD_BUSH, TX_DEAD_BUSH, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Cactus", SH_CUBE, TX_CACTUS, TX_CACTUS, TX_CACTUS, 0.8f, TOOL_DIGGER, TOOL_NONE, B_CACTUS, 1, false},
+    {"Succulent", SH_CROSS, TX_SUCCULENT, TX_SUCCULENT, TX_SUCCULENT, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Lily pad", SH_FLAT, TX_LILY_PAD, TX_LILY_PAD, TX_LILY_PAD, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Seagrass bed", SH_CUBE, TX_SEAGRASS_BED, TX_SEAGRASS_BED, TX_SEAGRASS_BED, 0.6f, TOOL_DIGGER, TOOL_NONE, B_SEAGRASS_BED, 1, false},
+    {"Red coral", SH_CUBE, TX_CORAL_RED, TX_CORAL_RED, TX_CORAL_RED, 1.5f, TOOL_DIGGER, TOOL_NONE, B_CORAL_RED, 1, false},
+    {"Yellow coral", SH_CUBE, TX_CORAL_YELLOW, TX_CORAL_YELLOW, TX_CORAL_YELLOW, 1.5f, TOOL_DIGGER, TOOL_NONE, B_CORAL_YELLOW, 1, false},
 };
 
 static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "Clay", "Reed", "Paper",
@@ -191,7 +205,7 @@ uint8_t itemBlock(int id) {
     case B_COAL_ORE: case B_COPPER_ORE: case B_TIN_ORE: case B_IRON_ORE: case B_MUD:
     case B_NATIVE_COPPER: case B_MALACHITE: case B_TIN_GRAVEL: case B_BOG_IRON: case B_MAGNETITE: case B_FIRECLAY:
     case B_FLINT_BAND: case B_QUARTZ: case B_GALENA: case B_SPHALERITE:
-    case B_GOLD_GRAVEL: case B_GOLD_ORE: case B_SILVER_ORE: case B_PENTLANDITE: case B_LATERITE: case B_SCHEELITE: case B_WOLFRAMITE: case B_BAUXITE: case B_MAGNESITE: case B_CHROMITE: case B_MANGANESE: case B_MOLYBDENITE: case B_SPODUMENE: case B_BASTNASITE: case B_PYROCHLORE: case B_MONAZITE_SAND: case B_REE_CLAY: case B_ILMENITE_SAND: case B_RUTILE: case B_URANINITE: case B_KAOLIN: case B_MICA: case B_DOLOSTONE: case B_SILICA_SAND: case B_FELDSPAR: case B_GARNET: case B_GRAPHITE: case B_HALITE: case B_BORAX: case B_PHOSPHORITE: case B_FLUORITE: case B_GYPSUM: case B_TRONA: case B_POTASH: case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: case B_CLEAR_QUARTZ: case B_SERPENTINITE: case B_CARBONATITE: case B_SCHIST: case B_GNEISS: case B_MARBLE: case B_GABBRO: case B_MOSS: case B_MYCELIUM: case B_GLOW_MOSS: case B_LICHEN: case B_BLUE_ICE: case B_PERMAFROST: case B_AMETHYST: case B_CALCITE: case B_CRYSTAL_SHARD: case B_DRIPSTONE: case B_FOSSIL: case B_RESIN: case B_BLIGHT:
+    case B_GOLD_GRAVEL: case B_GOLD_ORE: case B_SILVER_ORE: case B_PENTLANDITE: case B_LATERITE: case B_SCHEELITE: case B_WOLFRAMITE: case B_BAUXITE: case B_MAGNESITE: case B_CHROMITE: case B_MANGANESE: case B_MOLYBDENITE: case B_SPODUMENE: case B_BASTNASITE: case B_PYROCHLORE: case B_MONAZITE_SAND: case B_REE_CLAY: case B_ILMENITE_SAND: case B_RUTILE: case B_URANINITE: case B_KAOLIN: case B_MICA: case B_DOLOSTONE: case B_SILICA_SAND: case B_FELDSPAR: case B_GARNET: case B_GRAPHITE: case B_HALITE: case B_BORAX: case B_PHOSPHORITE: case B_FLUORITE: case B_GYPSUM: case B_TRONA: case B_POTASH: case B_KIMBERLITE: case B_DIAMOND_GRAVEL: case B_OIL_SAND: case B_GAS_ROCK: case B_BRINE_ROCK: case B_HOT_ROCK: case B_CLEAR_QUARTZ: case B_SERPENTINITE: case B_CARBONATITE: case B_SCHIST: case B_GNEISS: case B_MARBLE: case B_GABBRO: case B_MOSS: case B_MYCELIUM: case B_GLOW_MOSS: case B_LICHEN: case B_BLUE_ICE: case B_PERMAFROST: case B_AMETHYST: case B_CALCITE: case B_CRYSTAL_SHARD: case B_DRIPSTONE: case B_FOSSIL: case B_RESIN: case B_BLIGHT: case B_CACTUS: case B_SEAGRASS_BED: case B_CORAL_RED: case B_CORAL_YELLOW:
         return (uint8_t)id;
     default: return B_AIR;
     }
