@@ -300,7 +300,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     }
     // A list of shots in one run (-shotlist file): lines "out.bmp x z eyeY yaw pitch"; the camera moves from spot to
     // spot in the same world instead of starting the game again for each picture.
-    struct ShotSpec { std::string path; double x, z, y; float yaw, pitch; };
+    struct ShotSpec { std::string path; double x, z, y; float yaw, pitch; int mob = -1; };  // mob: a creature kind shown alone in front of the camera (model pictures)
     std::vector<ShotSpec> shotList;
     size_t shotIdx = 0;
     if (const char* s = strstr(cmdLine, "-shotlist ")) {
@@ -310,8 +310,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             char line[512], out[300];
             double x, z, y;
             float yaw, pitch;
+            int mobK = -1;
             while (fgets(line, sizeof line, f))
-                if (sscanf(line, "%299s %lf %lf %lf %f %f", out, &x, &z, &y, &yaw, &pitch) == 6) shotList.push_back({out, x, z, y, yaw, pitch});
+                if (int nf = sscanf(line, "%299s %lf %lf %lf %f %f %d", out, &x, &z, &y, &yaw, &pitch, &mobK); nf >= 6) shotList.push_back({out, x, z, y, yaw, pitch, nf >= 7 ? mobK : -1});
             fclose(f);
         }
         if (!shotList.empty()) {
@@ -392,7 +393,19 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         p.y = s.y > 0 ? s.y - P_EYE : std::max(W.topSolid((int)std::floor(s.x), (int)std::floor(s.z)), 0) + 1.6;
         return p;
     };
-    if (!shotList.empty()) shotPos = shotSpot(shotList[0]);
+    // a shot list line with a creature kind: that creature's model, alone, a few body lengths in front of the camera
+    auto showMob = [&](const ShotSpec& s) {
+        extern void mobsDisplay(int kind, dv3 p, float yaw);
+        extern bool mobKindSize(int kind, float& len, float& hgt);
+        if (s.mob < 0) { mobsDisplay(-1, {}, 0); return; }
+        float L = 1, H = 1;
+        mobKindSize(s.mob, L, H);
+        float dist = 1.6f + 1.9f * std::max(L, H);
+        dv3 eye = shotPos + dv3{0, P_EYE, 0};
+        dv3 c = eye + dv3{std::sin(s.yaw) * std::cos(s.pitch) * dist, std::sin(s.pitch) * dist, -std::cos(s.yaw) * std::cos(s.pitch) * dist};
+        mobsDisplay(s.mob, c - dv3{0, H * 0.6, 0} - dv3{std::cos(s.yaw) * L * 0.25, 0, std::sin(s.yaw) * L * 0.25}, s.yaw + 2.3f);  // (three-quarter view: side and face)
+    };
+    if (!shotList.empty()) { shotPos = shotSpot(shotList[0]); showMob(shotList[0]); }
     int shotStart = 0;  // frame the current shot of a list began on
     bool loaded = false;
     int loadedAt = 0;
@@ -567,6 +580,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                     shotPath = s.path;
                     shotPos = shotSpot(s);
                     PL.pos = shotPos; PL.yaw = s.yaw; PL.pitch = s.pitch;
+                    showMob(s);
                     loaded = false; shotTaken = false; shotWait = 0; fpsN = 0; fpsAcc = 0;
                     shotStart = frameNo;
                     end = false;

@@ -482,9 +482,25 @@ void mobsNear(float r, std::vector<int>& kinds) {
 
 // ---------------- models ----------------
 // Boxes for the renderer: a world-space centre, half sizes, a yaw, and a colour.
+// (a model shown on its own, for model pictures: -shotlist lines with a creature kind; it isn't simulated)
+static MobE g_disp;
+static bool g_dispOn = false;
+void mobsDisplay(int kind, dv3 p, float yaw) {
+    if (kind < 0) { g_dispOn = false; return; }
+    g_disp = MobE{};
+    g_disp.kind = kind; g_disp.p = p; g_disp.yaw = g_disp.wantYaw = yaw; g_disp.anim = 0.8f; g_disp.t = 0.3f;
+    g_dispOn = true;
+}
+bool mobKindSize(int kind, float& len, float& hgt) { const Body& b = body(kind); len = b.len; hgt = b.hgt; return true; }
+
 void mobBoxes(std::vector<MobBox>& out) {
     out.clear();
-    for (auto& m : g_mobs) {
+    static std::vector<const MobE*> list;
+    list.clear();
+    for (auto& m : g_mobs) list.push_back(&m);
+    if (g_dispOn) list.push_back(&g_disp);
+    for (const MobE* mp : list) {
+        const MobE& m = *mp;
         const Body& b = body(m.kind);
         double dx = m.p.x - g_eye.x, dz = m.p.z - g_eye.z;
         if (dx * dx + dz * dz > 100.0 * 100) continue;
