@@ -33,7 +33,7 @@ static float fbm(float x, float y, uint32_t s, int oct = 4) {
     for (int i = 0; i < oct; i++) { t += vnoise(x, y, s + i * 101) * a; n += a; a *= 0.5f; x *= 2.03f; y *= 2.03f; }
     return t / n;  // 0..1
 }
-static uint32_t ghash3(int x, int y, int z, uint32_t s) { return ghash(x, y * 0x632BE5AB ^ z * 0x1B873593, s); }
+static uint32_t ghash3(int x, int y, int z, uint32_t s) { return ghash(x, (int)((uint32_t)y * 0x632BE5ABu ^ (uint32_t)z * 0x1B873593u), s); }  // (unsigned: no overflow UB)
 static float rnd3(int x, int y, int z, uint32_t s) { return (ghash3(x, y, z, s) & 0xFFFFFF) / 16777216.0f; }
 static float vnoise3(float x, float y, float z, uint32_t s) {
     int ix = (int)std::floor(x), iy = (int)std::floor(y), iz = (int)std::floor(z);
@@ -1817,7 +1817,7 @@ static const uint8_t BAND_ROCKS[][3] = {  // (the middle one is the most common)
     {B_GABBRO, B_BASALT, B_GABBRO},               // 14 (and on down, alternating with 13)
 };
 static int bandList(int j) { return j <= 14 ? j : 13 + ((j - 13) & 1); }
-struct BandNode { float bot[NBAND], kv[NBAND]; };
+struct BandNode { float bot[NBAND], kv[NBAND], lean; };
 // (on a 32-block grid, cached: the fields under it are slow, and interpolated between nodes)
 static const BandNode& bandNode(const Gen& g, int gx, int gz) {
     struct Slot { int gx = INT32_MIN, gz = 0; uint32_t key = 0; BandNode n; };
@@ -1827,7 +1827,11 @@ static const BandNode& bandNode(const Gen& g, int gx, int gz) {
     sl.gx = gx; sl.gz = gz; sl.key = g.key();
     float x = gx * 32.0f, z = gz * 32.0f;
     float wear = 0.5f * ageAt(g, x, z) + 0.5f * erosionAt(g, x, z);  // (0 young and fresh .. 1 old and worn)
-    float ref = 20 + 0.45f * upliftAt(g, x, z) * g.k.mount_height;
+    float upl = upliftAt(g, x, z);
+    // (the whole stack dips: gently under old plains, steeply where the crust is pushed up)
+    float ref = 20 + 0.45f * upl * g.k.mount_height + (fbm(x / 1100.0f, z / 1100.0f, g.seed + 881, 2) - 0.5f) * (160 + 560 * upl);
+    // (contacts between the rocks of a band lean, by a regional angle)
+    sl.n.lean = (vnoise(x / 3000.0f, z / 3000.0f, g.seed + 883) - 0.5f) * 2 * (0.0007f + 0.0022f * upl);
     float y = ref;
     for (int j = 0; j < NBAND; j++) {
         float n = clampf((vnoise(x / 1400.0f + j * 3.1f, z / 1400.0f, g.seed + 820 + j * 5) - 0.5f) * 2.2f + 0.5f, 0, 1);
@@ -1838,7 +1842,7 @@ static const BandNode& bandNode(const Gen& g, int gx, int gz) {
     }
     return sl.n;
 }
-struct RockBands { float bot[NBAND], kv[NBAND]; };
+struct RockBands { float bot[NBAND], kv[NBAND], lean; };
 static void rockBands(const Gen& g, int x, int z, int h, RockBands& rb) {
     int gx = fdiv(x, 32), gz = fdiv(z, 32);
     float fx = (x - gx * 32) / 32.0f, fz = (z - gz * 32) / 32.0f;
@@ -1847,6 +1851,7 @@ static void rockBands(const Gen& g, int x, int z, int h, RockBands& rb) {
         rb.bot[j] = (a.bot[j] * (1 - fx) + b.bot[j] * fx) * (1 - fz) + (c.bot[j] * (1 - fx) + d.bot[j] * fx) * fz;
         rb.kv[j] = (a.kv[j] * (1 - fx) + b.kv[j] * fx) * (1 - fz) + (c.kv[j] * (1 - fx) + d.kv[j] * fx) * fz;
     }
+    rb.lean = (a.lean * (1 - fx) + b.lean * fx) * (1 - fz) + (c.lean * (1 - fx) + d.lean * fx) * fz;
     rb.bot[0] = std::min(rb.bot[0], (float)(h - 30));  // (always some skin under the ground)
     for (int j = 1; j < NBAND; j++) rb.bot[j] = std::min(rb.bot[j], rb.bot[j - 1] - 120);
 }
@@ -1865,14 +1870,19 @@ static int bandAt(const Gen& g, const RockBands& rb, int x, int y, int z) {
     }
     return j;
 }
-// which rock band j is in this column (ragged, dithered borders between one rock and the next)
-static uint8_t bandKind(const Gen& g, const RockBands& rb, int j, int x, int z) {
-    float kv = rb.kv[j] + (vnoise(x / 9.0f, z / 9.0f, g.seed + 861 + j * 3) - 0.5f) * 0.035f + (rnd(x, z, g.seed + 862 + j) - 0.5f) * 0.012f;
-    int i = std::min(2, std::max(0, (int)(kv * 3)));
-    return BAND_ROCKS[bandList(j)][i];
+// which rock band j is at this block: the contacts between one rock and the next lean (alternately one way and
+// the other band by band), ragged, and dithered over a few blocks
+static float bandKv(const Gen& g, const RockBands& rb, int j, int x, int y, int z) {
+    float lean = (j & 1) ? rb.lean : -rb.lean;
+    return rb.kv[j] + (y - rb.bot[j]) * lean + (vnoise(x / 9.0f, z / 9.0f, g.seed + 861 + j * 3) - 0.5f) * 0.035f;
+}
+static uint8_t bandPick(int j, float kv) { return BAND_ROCKS[bandList(j)][std::min(2, std::max(0, (int)(kv * 3)))]; }
+static const float BAND_DITHER = 0.014f;
+static uint8_t bandKind(const Gen& g, const RockBands& rb, int j, int x, int y, int z) {
+    return bandPick(j, bandKv(g, rb, j, x, y, z) + (rnd3(x, y, z, g.seed + 862 + j) - 0.5f) * 2 * BAND_DITHER);
 }
 static uint8_t bandRock(const Gen& g, const RockBands& rb, int j, const RockColumn& rc, int x, int y, int z) {
-    uint8_t k = bandKind(g, rb, j, x, z);
+    uint8_t k = bandKind(g, rb, j, x, y, z);
     if (k != BAND_LAYERED) return k;
     // bedded sediments, beds 12-28 thick along the dipping bedding
     float yy = y + rc.tilt * 0.6f + (vnoise3(x / 40.0f, y / 20.0f, z / 40.0f, g.seed + 873) - 0.5f) * 6;
@@ -1893,11 +1903,92 @@ static uint8_t uniformBand(const Gen& g, const Chunk& ch, int x0, int z0, int y0
         for (int x = 0; x < CS; x++) {
             rockBands(g, x0 + x, z0 + z, ch.col[z * CS + x].ground, rb);
             if (!(rb.bot[j] <= y0 - 12 && rb.bot[j - 1] > y1 + 12)) return 0;
-            uint8_t b = bandKind(g, rb, j, x0 + x, z0 + z);
-            if (b == BAND_LAYERED || (k != 255 && b != k)) return 0;
+            float ka = bandKv(g, rb, j, x0 + x, y0, z0 + z), kb = bandKv(g, rb, j, x0 + x, y1, z0 + z);  // (linear in y)
+            float lo = std::min(ka, kb) - BAND_DITHER, hi = std::max(ka, kb) + BAND_DITHER;
+            auto idx = [](float v) { return std::min(2, std::max(0, (int)(v * 3))); };
+            uint8_t b = bandPick(j, lo);
+            if (b == BAND_LAYERED || idx(lo) != idx(hi) || (k != 255 && b != k)) return 0;
             k = b;
         }
     return k;
+}
+
+// Lumps: the bands are not solid masses. Bodies of other rock, sand, gravel, dirt and clay lie scattered
+// through the rock in three sizes (large 20-40 across, medium 6-15, small 2-5), and the medium and small ones
+// include sealed pockets: water, oil sand and gas in the upper layers, lava deep down. Loose stuff (sand,
+// gravel, dirt, clay) and water thin out with depth; lava only deep.
+static const int LUMP_CELL[3] = {72, 28, 12};
+static const float LUMP_P[3] = {0.55f, 0.4f, 0.09f};
+static const float LUMP_R0[3] = {10, 3, 1.0f}, LUMP_R1[3] = {20, 7.5f, 2.5f};
+static uint8_t lumpAt(const Gen& g, int x, int y, int z, int depth, int bj, uint8_t host) {
+    if (!isRock(host) || depth < 8) return host;
+    for (int t = 0; t < 3; t++) {
+        int C = LUMP_CELL[t];
+        int cx = fdiv(x, C), cy = fdiv(y, C), cz = fdiv(z, C);
+        uint32_t h = ghash3(cx, cy, cz, g.seed + 1951 + t * 13);
+        if ((h & 1023) / 1023.0f > LUMP_P[t]) continue;
+        float r = LUMP_R0[t] + (LUMP_R1[t] - LUMP_R0[t]) * (((h >> 10) & 255) / 255.0f);
+        float room = C * 0.5f;
+        r = std::min(r, room - 0.5f);
+        float ox = cx * C + room + ((((h >> 18) & 15) / 15.0f) - 0.5f) * (C - 2 * r);
+        float oy = cy * C + room + ((((h >> 22) & 15) / 15.0f) - 0.5f) * (C - 2 * r);
+        float oz = cz * C + room + ((((h >> 26) & 15) / 15.0f) - 0.5f) * (C - 2 * r);
+        float dx = (x + 0.5f - ox) / r, dy = (y + 0.5f - oy) / (r * 0.65f), dz = (z + 0.5f - oz) / (r * 0.9f);
+        float rag = (vnoise3(x / (2.0f + r * 0.4f), y / (2.0f + r * 0.3f), z / (2.0f + r * 0.4f), g.seed + 1953 + t) - 0.5f) * 0.9f;
+        if (dx * dx + dy * dy + dz * dz + rag >= 1.0f) continue;
+        // what it is: picked by the lump, its depth and its band
+        uint32_t m = ghash3(cx, cy, cz, g.seed + 1957 + t * 13);
+        float q = (m & 1023) / 1023.0f;
+        int cd = depth + (int)((y + 0.5f) - oy);  // (the depth of its centre: one lump, one stuff)
+        bool shallow = cd < 700, mid = cd < 1500, deep = cd > 1800;
+        auto otherRock = [&]() -> uint8_t {
+            int jj = std::max(1, std::min(NBAND - 1, bj + (((m >> 12) & 1) ? 1 : -1)));
+            uint8_t k = BAND_ROCKS[bandList(jj)][(m >> 14) % 3];
+            return k == BAND_LAYERED ? B_SANDSTONE : k == host ? (host == B_STONE ? B_GRANITE : B_STONE) : k;
+        };
+        if (t == 0) {  // large: other rock mostly; sand, gravel and clay bodies in the upper layers
+            if (shallow && q < 0.14f) return B_GRAVEL;
+            if (shallow && q < 0.24f) return B_SAND;
+            if (shallow && q < 0.3f) return B_CLAY;
+            return otherRock();
+        }
+        float pocket = t == 1 ? 0.2f : 0.3f, loose = t == 1 ? 0.35f : 0.45f;
+        if (q < pocket) {  // a sealed pocket
+            float u = q / pocket;
+            if (deep) return u < 0.6f ? B_LAVA : u < 0.85f ? B_CO2 : B_SOUR_GAS;
+            if (shallow) return u < 0.5f ? B_WATER : u < 0.75f ? B_OIL_SAND : B_METHANE;
+            if (mid) return u < 0.35f ? B_WATER : u < 0.55f ? B_OIL_SAND : u < 0.85f ? B_METHANE : B_CO2;
+            return u < 0.3f ? B_LAVA : u < 0.6f ? B_WATER : B_CO2;
+        }
+        if (q < loose && cd < 1400) {  // loose stuff, rarer with depth
+            float u = (q - pocket) / (loose - pocket);
+            if (u * 1400 < cd) return otherRock();
+            return u < 0.4f ? B_GRAVEL : u < 0.7f ? B_SAND : u < 0.85f ? B_DIRT : B_CLAY;
+        }
+        return otherRock();
+    }
+    return host;
+}
+// (could any lump reach this section? conservative)
+static bool lumpsIn(const Gen& g, int x0, int y0, int z0) {
+    int y1 = y0 + SH - 1;
+    for (int t = 0; t < 3; t++) {
+        int C = LUMP_CELL[t];
+        for (int cy = fdiv(y0, C); cy <= fdiv(y1, C); cy++)
+            for (int cz = fdiv(z0, C); cz <= fdiv(z0 + CS - 1, C); cz++)
+                for (int cx = fdiv(x0, C); cx <= fdiv(x0 + CS - 1, C); cx++) {
+                    uint32_t h = ghash3(cx, cy, cz, g.seed + 1951 + t * 13);
+                    if ((h & 1023) / 1023.0f > LUMP_P[t]) continue;
+                    // (its box, with room for the ragged edge, against the section's)
+                    float r = std::min(LUMP_R0[t] + (LUMP_R1[t] - LUMP_R0[t]) * (((h >> 10) & 255) / 255.0f), C * 0.5f - 0.5f);
+                    float room = C * 0.5f, m = r * 1.3f + 1;
+                    float ox = cx * C + room + ((((h >> 18) & 15) / 15.0f) - 0.5f) * (C - 2 * r);
+                    float oy = cy * C + room + ((((h >> 22) & 15) / 15.0f) - 0.5f) * (C - 2 * r);
+                    float oz = cz * C + room + ((((h >> 26) & 15) / 15.0f) - 0.5f) * (C - 2 * r);
+                    if (ox + m >= x0 && ox - m <= x0 + CS && oy + m >= y0 && oy - m <= y1 + 1 && oz + m >= z0 && oz - m <= z0 + CS) return true;
+                }
+    }
+    return false;
 }
 
 // ---------------- ores ----------------
@@ -3535,28 +3626,68 @@ struct CaveField {
 };
 
 // Deep caverns: below the ordinary caves, wider tunnels and big chambers, rarer, down to near the bedrock.
+// Deep caverns get rarer but larger the deeper they are: three sizes of the same tunnel-and-chamber field, the
+// small one near the top, a twice-as-big one through the middle depths, and a huge sparse one toward the floor,
+// cross-fading by depth under the ground.
 struct DeepField {
     static constexpr int NX = CS / 4 + 1, NY = SH / 4 + 1;
-    float a[NX][NY][NX], b[NX][NY][NX], room[NX][NY][NX];
+    static constexpr float SC[3] = {1.0f, 2.0f, 3.6f};       // (size of each tier)
+    static constexpr float WID[3] = {0.05f, 0.035f, 0.026f};  // (tunnel width, relative: wider in blocks, fewer)
+    static constexpr float ROOM[3] = {0.76f, 0.8f, 0.83f};  // (chamber threshold: rarer)
+    float a[3][NX][NY][NX], b[3][NX][NY][NX], room[3][NX][NY][NX];
+    bool use[3];
     bool any;  // could anything be open in this section (with margin)?
-    void build(const Gen& g, int x0, int y0, int z0) {
-        any = false;
-        for (int i = 0; i < NX; i++)
-            for (int j = 0; j < NY; j++)
-                for (int k = 0; k < NX; k++) {
-                    float x = (float)(x0 + i * 4), y = (float)(y0 + j * 4), z = (float)(z0 + k * 4);
-                    a[i][j][k] = vnoise3(x / 70.0f, y / 34.0f, z / 70.0f, g.seed + 521);
-                    b[i][j][k] = vnoise3(x / 70.0f - 9.7f, y / 34.0f, z / 70.0f + 3.3f, g.seed + 523);
-                    room[i][j][k] = vnoise3(x / 110.0f, y / 46.0f, z / 110.0f, g.seed + 527);
-                    float u = a[i][j][k] - 0.5f, v = b[i][j][k] - 0.5f;
-                    if (u * u + v * v < 0.1f * 0.1f || room[i][j][k] > 0.7f) any = true;
-                }
+    static void weights(float d, float w[3]) {
+        w[0] = smoothstepf(1500, 700, d);
+        w[1] = smoothstepf(500, 1000, d) * smoothstepf(2500, 1900, d);
+        w[2] = smoothstepf(1600, 2300, d);
     }
-    bool open(int lx, int ly, int lz, float fade) const {
-        float u = CaveField::at(a, lx, ly, lz) - 0.5f, v = CaveField::at(b, lx, ly, lz) - 0.5f;
-        float w = 0.05f * fade;
-        if (u * u + v * v < w * w) return true;
-        return CaveField::at(room, lx, ly, lz) > 0.83f - 0.07f * fade;
+    void build(const Gen& g, int x0, int y0, int z0, float dLo, float dHi) {
+        any = false;
+        for (int t = 0; t < 3; t++) {
+            float wl[3], wh[3];
+            weights(dLo, wl); weights(dHi, wh);
+            float wm[3]; weights(0.5f * (dLo + dHi), wm);
+            float wmax = std::max(wl[t], std::max(wh[t], wm[t]));  // (the most this tier can open here)
+            use[t] = wmax > 0;
+            if (!use[t]) continue;
+            float s = SC[t];
+            for (int i = 0; i < NX; i++)
+                for (int j = 0; j < NY; j++)
+                    for (int k = 0; k < NX; k++) {
+                        float x = (float)(x0 + i * 4), y = (float)(y0 + j * 4), z = (float)(z0 + k * 4);
+                        float &A = a[t][i][j][k], &B = b[t][i][j][k], &R = room[t][i][j][k];
+                        A = vnoise3(x / (70.0f * s), y / (34.0f * s), z / (70.0f * s), g.seed + 521 + t * 11);
+                        B = vnoise3(x / (70.0f * s) - 9.7f, y / (34.0f * s), z / (70.0f * s) + 3.3f, g.seed + 523 + t * 11);
+                        R = vnoise3(x / (110.0f * s), y / (46.0f * s), z / (110.0f * s), g.seed + 527 + t * 11);
+                        if (R > ROOM[t] + 0.07f - 0.07f * wmax) any = true;  // (trilinear: inside a cell the field stays within its corners)
+                    }
+            // tunnels: per grid cell, the nearest the (u, v) box comes to the centre line
+            for (int i = 0; i + 1 < NX && !any; i++)
+                for (int j = 0; j + 1 < NY && !any; j++)
+                    for (int k = 0; k + 1 < NX && !any; k++) {
+                        float ul = 1, uh = -1, vl = 1, vh = -1;
+                        for (int c = 0; c < 8; c++) {
+                            float u = a[t][i + (c & 1)][j + ((c >> 1) & 1)][k + (c >> 2)] - 0.5f, v = b[t][i + (c & 1)][j + ((c >> 1) & 1)][k + (c >> 2)] - 0.5f;
+                            ul = std::min(ul, u); uh = std::max(uh, u); vl = std::min(vl, v); vh = std::max(vh, v);
+                        }
+                        float du = ul > 0 ? ul : uh < 0 ? -uh : 0, dv = vl > 0 ? vl : vh < 0 ? -vh : 0;
+                        if (du * du + dv * dv < WID[t] * WID[t] * wmax * wmax) any = true;
+                    }
+        }
+    }
+    bool open(int lx, int ly, int lz, float fade, float depth) const {
+        float w[3];
+        weights(depth, w);
+        for (int t = 0; t < 3; t++) {
+            if (!use[t] || w[t] <= 0) continue;
+            float f = fade * w[t];
+            float u = CaveField::at(a[t], lx, ly, lz) - 0.5f, v = CaveField::at(b[t], lx, ly, lz) - 0.5f;
+            float ww = WID[t] * f;
+            if (u * u + v * v < ww * ww) return true;
+            if (CaveField::at(room[t], lx, ly, lz) > ROOM[t] + 0.07f - 0.07f * f) return true;
+        }
+        return false;
     }
 };
 
@@ -3584,7 +3715,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     // deep caverns reach this section? (from 120 under the ground to near the bedrock)
     static thread_local DeepField df;
     bool deep = y0 <= maxG - 120 && y1 > YFLOOR + 16;
-    if (deep) { df.build(*this, x0, y0, z0); deep = df.any; }
+    if (deep) { df.build(*this, x0, y0, z0, (float)(c.minGround - y1), (float)(maxG - y0)); deep = df.any; }
     // magma pockets (and geyser pipes) reaching this section
     Magma mg[6];
     int nmg = magmaNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), mg, 6), nm = 0;
@@ -3610,7 +3741,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
     // deposit bodies reaching this section
     DepBody dbs[32];
     int ndbs = depNear(*this, (float)x0, (float)z0, (float)(x0 + CS), (float)(z0 + CS), y0, y1, dbs, 32);
-    if (!decoHere && !deep && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG)) {
+    if (!decoHere && !deep && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
         uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
         if (u) { out.uniform = u; return; }
     }
@@ -3675,7 +3806,8 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         int bj = bandAt(*this, rbs, wx, y, wz);
                         bool deepRock = bj > 0;
                         b = deepRock ? bandRock(*this, rbs, bj, rc, wx, y, wz) : rockIn(rc, y);
-                        b = oreAt(*this, rc, oc, wx, y, wz, depth, b);
+                        uint8_t lb = lumpAt(*this, wx, y, wz, depth, bj, b);
+                        b = lb != b ? lb : oreAt(*this, rc, oc, wx, y, wz, depth, b);
                         if (vcNear && !deepRock) {
                             if (y > coneBase) {  // the cone's own beds: thick lava flows between ash and cinder layers
                                 float yy = y + vTilt + (vnoise3(wx / 23.0f, y / 9.0f, wz / 23.0f, seed + 664) - 0.5f) * 5;
@@ -3702,7 +3834,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     // deep caverns
                     if (deep && !cave && depth >= 120) {
                         float fade = smoothstepf(120, 220, (float)depth) * smoothstepf((float)YFLOOR + 16, (float)YFLOOR + 70, (float)y);
-                        if (fade > 0 && df.open(x, ly, z, fade)) cave = true;
+                        if (fade > 0 && df.open(x, ly, z, fade, (float)depth)) cave = true;
                     }
                     if (cave) {
                         if (y < lavaY && floorWet) b = B_LAVA;

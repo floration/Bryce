@@ -98,11 +98,14 @@ static void testWorld() {
     w.set(x, top + 5, z, B_AIR);
     CHECK(w.skyTop(x, z) <= top);
     // the deep world is solid rock (in bands) until the floor
-    auto rocky = [](uint8_t b) { return isRock(b) || isDeposit(b); };
+    auto rocky = [](uint8_t b) { return solidBlock(b) || b == B_WATER || b == B_LAVA || isGas(b); };
     CHECK(rocky(w.get(x, -1500, z)) && rocky(w.get(x, YFLOOR + 1, z)) && w.get(x, YFLOOR, z) == B_BEDROCK);
-    // memory stays small: deep sections are uniform
-    Chunk* c = w.chunk(fdiv(x, CS), fdiv(z, CS));
-    CHECK(c->sec[secOf(-1500)] && c->sec[secOf(-1500)]->b.empty());
+    // deep down it is rock all through, apart from caves and pockets
+    {
+        int solid = 0, n = 0;
+        for (int y = -700; y > YFLOOR + 40; y -= 7) { n++; if (solidBlock(w.get(x, y, z))) solid++; }
+        CHECK(solid * 10 >= n * 7);
+    }
 }
 
 static int total(Pack& p) {

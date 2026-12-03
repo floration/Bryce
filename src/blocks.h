@@ -1,4 +1,6 @@
 #pragma once
+#include <algorithm>
+#include <cmath>
 // Blocks and items of the rebuilt game. Ids are stable and only ever appended: saves store them directly.
 // Nothing here depends on the window, the GPU or other game state, so tests can use it headless.
 #include <cstdint>
@@ -103,6 +105,17 @@ inline uint8_t depositXrayTex(uint8_t b) {
 inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT) || (b >= B_SCHIST && b <= B_GABBRO); }
 // Host rocks the deposit pass makes (not resources in themselves, but quarried like rock)
 inline bool isHostRock(uint8_t b) { return isRock(b) || b == B_DOLOSTONE || b == B_SERPENTINITE || b == B_CARBONATITE; }
+// Rock is harder the deeper it lies (squeezed and recrystallised), in five layers: each step down adds 4 to the
+// time to break it. Four layers about 680 deep, then a thinner last one (~350) over the bedrock floor; edges tilted
+// across the land and dithered, not at flat levels.
+inline int hardnessLayer(int x, int y, int z) {
+    float tilt = 70.0f * std::sin(x * 0.00083f + 1.7f * std::sin(z * 0.00061f)) + 50.0f * std::sin(z * 0.00117f + 1.3f * std::sin(x * 0.00071f));
+    uint32_t h = (uint32_t)x * 73856093u ^ (uint32_t)y * 19349663u ^ (uint32_t)z * 83492791u;
+    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+    float d = -y + tilt + ((h & 15) - 7.5f) * 1.2f;
+    return d < 680 ? 0 : d < 1360 ? 1 : d < 2040 ? 2 : d < 2720 ? 3 : 4;
+}
+inline float depthHardness(uint8_t b, int x, int y, int z) { return isHostRock(b) ? 4.0f * hardnessLayer(x, y, z) : 0.0f; }
 // Blocks the player can stand inside (air, water, ground cover).
 inline bool passable(uint8_t b) { return !solidBlock(b); }
 

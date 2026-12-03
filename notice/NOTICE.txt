@@ -1,14 +1,17 @@
-v36: the deep world is now layered rock
+v37: deep world, part 2: harder rock, angled contacts, lumps, deeper caves
 
-Below the surface rock the crust now goes down in bands, each 200-300 blocks thick:
-  deep layered sediments -> slate, schist and marble -> granite and gneiss -> gabbro, basalt and serpentinite at the bottom.
-- Every band's thickness varies on its own across the land. All of them are thinner on old, worn ground,
-  so the deep rock comes closer to the surface there, and thicker on young ground. The stack rides up under mountains.
-- Which rock a band is also changes across the land. Contacts between bands are warped and dithered.
-- New blocks: schist, gneiss, marble, gabbro.
-- Ores follow their host rock: chromite pods in serpentinite, nickel (pentlandite) with copper in gabbro,
-  lead-zinc in marble, tin in gneiss.
-- Fix: the deep ore pockets (the bigger, rarer ones) were being skipped in solid deep sections. They now generate.
+- Harder deep rock: five hardness layers. Four are about 680 blocks each, then a thinner last one (~350) over the
+  bedrock floor, which is unchanged. Each layer down adds 4 to a rock's break time. Layer edges are tilted and dithered.
+  The deep rock types are harder in themselves too: schist/marble 13, gneiss 17, gabbro 20, serpentinite 22.
+- Angled contacts: where one rock meets another inside a band, the contact leans (steeper under mountains) and is
+  dithered. The whole band stack dips across the land.
+- Lumps: the bands aren't solid any more. Bodies of other rock, sand, gravel, dirt and clay come in three sizes
+  (20-40, 6-15, 2-5 across). The small and medium ones include sealed pockets: water, oil sand and methane up
+  high, lava and CO2/sour gas deep down.
+- Caves: the deeper, the rarer but bigger (three cave sizes that cross-fade with depth).
+- Fix: a hash overflow that could hang the generator in optimised builds.
+- Note: deep sections are now mostly full blocks, not one-rock sections, so deep areas use more memory and world
+  generation is ~50% slower than v35.
 
-Playtest: dig a deep shaft (or use the ore view) and check the band colours and the deep pods.
-Picture: bryce-shots/ores/rock_bands_4km.png
+Playtest: dig deep and time breaking the same rock at different depths; look for lumps and the big deep caverns.
+Picture: bryce-shots/ores/rock_bands_4km.png (and rock_bands_zoom.png)
