@@ -1,0 +1,27 @@
+look-alike pairs (surface mix overlap >= 85%):
+   88%  desert  ~  reactor valley
+   96%  snowy peaks  ~  snowfield
+   90%  snowy peaks  ~  nunatak range
+   90%  snowy peaks  ~  cryoconite fields
+   86%  glacier  ~  cryoconite fields
+   88%  snowfield  ~  nunatak range
+   90%  snowfield  ~  cryoconite fields
+   91%  nunatak range  ~  cryoconite fields
+   86%  cryoconite fields  ~  paramo
+   86%  rock glacier  ~  frost-shattered summit
+   87%  drumlin field  ~  hedgerow country
+   86%  temperate swamp  ~  bayou
+   90%  warm reef shallows  ~  rocky intertidal
+   89%  warm reef shallows  ~  coral reef
+   87%  kelp forest  ~  blue hole sea
+   87%  baobab savanna  ~  termite mound plains
+   88%  coral atoll  ~  tropical lagoon
+   90%  blue hole sea  ~  shallow sea
+   87%  blue hole sea  ~  warm ocean
+   87%  red desert  ~  glass desert
+   94%  abyssal plain  ~  mid-ocean ridge
+   95%  abyssal plain  ~  cold seep
+   86%  abyssal plain  ~  warm ocean
+   91%  mid-ocean ridge  ~  cold seep
+   86%  mid-ocean ridge  ~  warm ocean
+229 biomes audited (1 with no 3x3-chunk patch within 40000 blocks), 25 look-alike pairs; 199 biomes distinct from all others
