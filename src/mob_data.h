@@ -179,8 +179,58 @@ inline const Species SPECIES[] = {
     {"dragonfly", MP_MOTH, MW_SWARM, 0.10f, 0.02f, {58, 138, 208}, {42, 90, 138}, 1, 4, 128, 2.5f, 2, 0, MT_FLYING},
     {"mosquito", MP_MOTH, MW_SWARM, 0.02f, 0.02f, {42, 42, 42}, {74, 74, 74}, 10, 30, 128, 2.5f, 2, 0, MT_FLYING},
     {"firefly", MP_MOTH, MW_SWARM, 0.02f, 0.02f, {224, 240, 96}, {160, 192, 48}, 6, 20, 385, 2.5f, 2, 0, MT_FLYING},
+    {"mole", MP_QUAD, MW_BURROW, 0.35f, 0.20f, {58, 52, 54}, {200, 154, 138}, 1, 1, 0, 4.9f, 6, 1, MT_SKITTISH},
+    {"star-nosed mole", MP_QUAD, MW_BURROW, 0.40f, 0.20f, {42, 36, 38}, {224, 122, 138}, 1, 2, 0, 5.1f, 6, 1, MT_SKITTISH},
+    {"naked mole-rat", MP_QUAD, MW_BURROW, 0.30f, 0.15f, {224, 168, 160}, {192, 136, 128}, 4, 12, 0, 4.8f, 3, 1, MT_SKITTISH},
+    {"badger", MP_QUAD, MW_BURROW, 0.90f, 0.40f, {106, 106, 106}, {240, 240, 240}, 1, 3, 8, 6.4f, 18, 6, MT_NEUTRAL},
+    {"cave rat", MP_QUAD, MW_SMALL, 0.40f, 0.20f, {90, 78, 68}, {160, 138, 122}, 2, 6, 0, 5.1f, 4, 1, MT_SKITTISH},
+    {"earthworm", MP_SNAKE, MW_BURROW, 0.30f, 0.05f, {192, 122, 106}, {160, 90, 78}, 3, 10, 0, 2.0f, 1, 0, MT_PASSIVE},
+    {"giant earthworm", MP_SNAKE, MW_BURROW, 3.00f, 0.50f, {192, 120, 106}, {138, 78, 68}, 1, 2, 0, 2.5f, 40, 0, MT_PASSIVE},
+    {"cave cricket", MP_BUG, MW_HOP, 0.50f, 0.40f, {176, 154, 112}, {106, 90, 64}, 3, 10, 0, 2.5f, 4, 0, MT_SKITTISH},
+    {"giant pill bug", MP_BUG, MW_SMALL, 1.00f, 0.50f, {122, 122, 128}, {74, 74, 82}, 1, 4, 0, 3.5f, 20, 0, MT_PASSIVE},
+    {"giant millipede", MP_BUG, MW_SMALL, 2.00f, 0.30f, {58, 30, 20}, {192, 96, 32}, 1, 1, 24, 5.5f, 25, 5, MT_NEUTRAL},
+    {"horseshoe bat", MP_BAT, MW_FLY, 0.10f, 0.05f, {106, 84, 68}, {138, 112, 88}, 6, 20, 0, 6.0f, 3, 0, MT_FLYING},
+    {"long-eared bat", MP_BAT, MW_FLY, 0.12f, 0.05f, {138, 106, 80}, {168, 138, 112}, 4, 12, 0, 6.0f, 3, 0, MT_FLYING},
+    {"blind cave fish", MP_FISH, MW_SCHOOL, 0.30f, 0.10f, {240, 216, 208}, {224, 176, 176}, 3, 8, 64, 3.0f, 3, 0, MT_SWIMMING},
+    {"cave salamander", MP_LIZARD, MW_SWIM, 0.50f, 0.15f, {230, 192, 192}, {240, 154, 154}, 1, 3, 64, 3.0f, 3, 0, MT_SKITTISH},
+    {"ice beetle", MP_BUG, MW_HUNT, 0.80f, 0.45f, {153, 204, 242}, {76, 115, 153}, 2, 4, 4, 3.1f, 18, 6, MT_HOSTILE},
+    {"giant dung beetle", MP_BUG, MW_SMALL, 1.00f, 0.60f, {42, 36, 32}, {74, 58, 42}, 1, 2, 0, 3.5f, 25, 0, MT_PASSIVE},
+    {"giant rhinoceros beetle", MP_BUG, MW_SMALL, 1.60f, 0.80f, {58, 36, 20}, {106, 74, 42}, 1, 1, 8, 4.7f, 45, 8, MT_NEUTRAL},
+    {"giant stag beetle", MP_BUG, MW_SMALL, 1.40f, 0.70f, {74, 36, 22}, {138, 74, 36}, 1, 2, 8, 4.3f, 35, 9, MT_NEUTRAL},
+    {"bombardier beetle", MP_BUG, MW_SMALL, 0.90f, 0.50f, {208, 122, 32}, {26, 42, 58}, 1, 3, 8, 3.3f, 18, 7, MT_NEUTRAL},
+    {"giant ant worker", MP_BUG, MW_SWARM, 1.00f, 0.50f, {106, 42, 20}, {58, 26, 10}, 3, 8, 8, 3.5f, 15, 4, MT_NEUTRAL},
+    {"giant ant soldier", MP_BUG, MW_HUNT, 1.40f, 0.70f, {122, 32, 16}, {42, 14, 6}, 1, 4, 4, 4.3f, 30, 9, MT_HOSTILE},
+    {"cave spider", MP_BUG, MW_HUNT, 0.90f, 0.50f, {46, 40, 40}, {140, 26, 26}, 2, 5, 20, 3.3f, 14, 7, MT_HOSTILE},
+    {"giant centipede", MP_BUG, MW_HUNT, 2.40f, 0.35f, {138, 42, 16}, {224, 160, 48}, 1, 1, 20, 5.5f, 35, 11, MT_HOSTILE},
+    {"giant scorpion", MP_BUG, MW_HUNT, 1.60f, 0.60f, {106, 74, 36}, {42, 26, 16}, 1, 2, 20, 4.7f, 40, 12, MT_HOSTILE},
+    {"glow-worm", MP_SLUG, MW_SMALL, 0.15f, 0.05f, {96, 224, 160}, {160, 240, 192}, 6, 20, 256, 0.2f, 1, 0, MT_PASSIVE},
+    {"olm", MP_LIZARD, MW_SWIM, 0.30f, 0.06f, {240, 200, 192}, {224, 144, 144}, 1, 3, 64, 3.0f, 3, 0, MT_SKITTISH},
+    {"fungal crawler", MP_BUG, MW_HUNT, 1.00f, 0.50f, {140, 102, 153}, {102, 230, 178}, 1, 3, 260, 3.5f, 16, 6, MT_HOSTILE},
+    {"crystal mite", MP_BUG, MW_SWARM, 0.35f, 0.25f, {191, 140, 242}, {230, 217, 255}, 3, 8, 260, 2.2f, 4, 3, MT_HOSTILE},
+    {"cave stalker", MP_QUAD, MW_HUNT, 1.80f, 1.60f, {38, 38, 46}, {178, 217, 242}, 1, 1, 4, 8.8f, 50, 15, MT_HOSTILE},
+    {"giant cave mantis", MP_BUG, MW_HUNT, 2.00f, 1.40f, {176, 200, 184}, {106, 138, 122}, 1, 1, 4, 5.5f, 45, 13, MT_HOSTILE},
+    {"giant cockroach", MP_BUG, MW_SWARM, 1.20f, 0.40f, {106, 58, 26}, {160, 106, 48}, 3, 10, 0, 3.9f, 12, 2, MT_SKITTISH},
+    {"rock worm", MP_SNAKE, MW_BURROW, 4.00f, 0.80f, {106, 100, 96}, {74, 68, 64}, 1, 1, 8, 2.5f, 80, 12, MT_NEUTRAL},
+    {"crystal beetle", MP_BUG, MW_SMALL, 1.00f, 0.60f, {160, 128, 224}, {224, 208, 255}, 2, 5, 264, 3.5f, 30, 6, MT_NEUTRAL},
+    {"spore moth", MP_MOTH, MW_SWARM, 1.20f, 0.40f, {160, 144, 112}, {224, 208, 160}, 2, 6, 256, 2.5f, 6, 0, MT_FLYING},
+    {"giant tick", MP_BUG, MW_HUNT, 0.80f, 0.60f, {74, 42, 32}, {138, 90, 64}, 1, 3, 4, 3.1f, 18, 6, MT_HOSTILE},
+    {"giant leech", MP_SLUG, MW_HUNT, 1.50f, 0.20f, {42, 42, 30}, {106, 58, 40}, 1, 2, 68, 0.2f, 20, 6, MT_HOSTILE},
+    {"magma slug", MP_SLUG, MW_HUNT, 1.00f, 0.40f, {51, 30, 26}, {255, 115, 25}, 1, 3, 260, 0.2f, 20, 10, MT_HOSTILE},
+    {"giant termite soldier", MP_BUG, MW_HUNT, 1.60f, 0.80f, {224, 200, 144}, {122, 58, 16}, 2, 6, 4, 4.7f, 35, 10, MT_HOSTILE},
+    {"giant termite queen", MP_BUG, MW_SMALL, 5.00f, 1.60f, {240, 224, 192}, {160, 106, 48}, 1, 1, 32, 5.5f, 200, 0, MT_PASSIVE},
+    {"lava beetle", MP_BUG, MW_SMALL, 1.20f, 0.60f, {42, 26, 20}, {255, 106, 16}, 1, 3, 264, 3.9f, 40, 10, MT_NEUTRAL},
+    {"ash crawler", MP_BUG, MW_HUNT, 1.80f, 0.40f, {90, 84, 80}, {160, 154, 144}, 1, 3, 4, 5.1f, 40, 11, MT_HOSTILE},
+    {"deep stalker", MP_QUAD, MW_HUNT, 2.20f, 1.60f, {26, 26, 32}, {160, 208, 240}, 1, 1, 4, 9.9f, 80, 20, MT_HOSTILE},
+    {"giant cave snail", MP_SLUG, MW_SMALL, 1.60f, 1.20f, {176, 168, 144}, {106, 90, 72}, 1, 3, 0, 0.2f, 50, 0, MT_PASSIVE},
+    {"blind cave crab", MP_CRAB, MW_BOTTOM, 1.00f, 0.50f, {240, 236, 224}, {208, 192, 176}, 1, 4, 8, 1.5f, 25, 6, MT_NEUTRAL},
+    {"ember wyrm", MP_SNAKE, MW_HUNT, 10.00f, 1.60f, {58, 26, 16}, {255, 122, 32}, 1, 1, 292, 2.5f, 300, 30, MT_HOSTILE},
+    {"obsidian beetle", MP_BUG, MW_SMALL, 1.60f, 0.80f, {26, 20, 30}, {106, 74, 160}, 1, 3, 8, 4.7f, 70, 14, MT_NEUTRAL},
+    {"magma eel", MP_EEL, MW_HUNT, 2.50f, 0.40f, {42, 20, 16}, {255, 138, 32}, 1, 2, 260, 2.0f, 50, 14, MT_HOSTILE},
+    {"ancient giant mole", MP_QUAD, MW_BURROW, 4.00f, 2.00f, {42, 36, 38}, {224, 138, 138}, 1, 1, 40, 10.0f, 220, 24, MT_NEUTRAL},
+    {"deep crystal mite", MP_BUG, MW_SWARM, 0.50f, 0.30f, {192, 144, 255}, {255, 255, 255}, 8, 20, 260, 2.5f, 6, 3, MT_HOSTILE},
 };
-constexpr int SPECIES_N = 167;
+constexpr int SPECIES_N = 216;
+constexpr int SURFACE_SPECIES_N = 167;  // (then the underground ones, CAVE_MOBS)
 struct BiomeMob { int16_t biome; uint16_t species; float weight; };
 inline const BiomeMob BIOME_MOBS[] = {
     {BI_ICE_SHEET, 99, 1.00f},  // raven
@@ -2069,3 +2119,58 @@ inline const BiomeMob BIOME_MOBS[] = {
     {BI_GIANT_TREE_GROVE, 123, 1.00f},  // salamander
     {BI_GIANT_TREE_GROVE, 155, 1.00f},  // slug
 };
+// Underground: each kind, its depth below the ground (blocks), the cave habitats it lives in (bits: 1 flyer caves,
+// 2 wet, 4 fungal, 8 cold, 16 hot, 32 crystal, 64 beast lairs, 128 anywhere; 256 swarms in nests and infested caves).
+struct CaveMob { uint16_t species; int16_t depthLo, depthHi; uint16_t habitat; };
+inline const CaveMob CAVE_MOBS[] = {
+    {167, 0, 150, 128},  // mole
+    {168, 0, 600, 130},  // star-nosed mole
+    {169, 0, 600, 384},  // naked mole-rat
+    {170, 0, 150, 128},  // badger
+    {171, 0, 1200, 384},  // cave rat
+    {172, 0, 150, 128},  // earthworm
+    {173, 0, 600, 132},  // giant earthworm
+    {174, 0, 1200, 128},  // cave cricket
+    {175, 0, 1200, 6},  // giant pill bug
+    {176, 0, 1200, 4},  // giant millipede
+    {177, 0, 600, 1},  // horseshoe bat
+    {178, 0, 1200, 1},  // long-eared bat
+    {179, 0, 2400, 2},  // blind cave fish
+    {180, 0, 1800, 2},  // cave salamander
+    {181, 0, 2400, 8},  // ice beetle
+    {182, 150, 1200, 192},  // giant dung beetle
+    {183, 150, 1800, 68},  // giant rhinoceros beetle
+    {184, 150, 1200, 64},  // giant stag beetle
+    {185, 150, 1800, 144},  // bombardier beetle
+    {186, 150, 1800, 320},  // giant ant worker
+    {187, 150, 1800, 320},  // giant ant soldier
+    {188, 150, 1800, 320},  // cave spider
+    {189, 150, 1800, 64},  // giant centipede
+    {190, 150, 2400, 80},  // giant scorpion
+    {191, 150, 1200, 6},  // glow-worm
+    {192, 150, 1800, 2},  // olm
+    {193, 150, 2400, 4},  // fungal crawler
+    {194, 150, 2400, 32},  // crystal mite
+    {195, 150, 1800, 64},  // cave stalker
+    {196, 600, 1800, 68},  // giant cave mantis
+    {197, 600, 1800, 384},  // giant cockroach
+    {198, 600, 2400, 128},  // rock worm
+    {199, 600, 2400, 32},  // crystal beetle
+    {200, 600, 1800, 5},  // spore moth
+    {201, 600, 1800, 64},  // giant tick
+    {202, 150, 1800, 2},  // giant leech
+    {203, 600, 3100, 16},  // magma slug
+    {204, 1200, 2400, 320},  // giant termite soldier
+    {205, 1200, 2400, 256},  // giant termite queen
+    {206, 1200, 3100, 16},  // lava beetle
+    {207, 1200, 2400, 16},  // ash crawler
+    {208, 1200, 3100, 64},  // deep stalker
+    {209, 1200, 2400, 6},  // giant cave snail
+    {210, 600, 2400, 2},  // blind cave crab
+    {211, 2400, 3100, 16},  // ember wyrm
+    {212, 1800, 3100, 48},  // obsidian beetle
+    {213, 1800, 3100, 16},  // magma eel
+    {214, 1800, 3100, 128},  // ancient giant mole
+    {215, 1800, 3100, 288},  // deep crystal mite
+};
+constexpr int CAVE_MOBS_N = 49;

@@ -149,8 +149,8 @@ static const Body& body(int kind) {
     return g_species[kind >= 0 && kind < SPECIES_N ? kind : 0];
 }
 // The field guide's list of creatures: roster species, then cave kinds (kind ids as above).
-int mobKindCount() { return SPECIES_N + Gen::MOB_N; }
-int mobKindByIndex(int i) { return i < SPECIES_N ? i : CAVE_BASE + (i - SPECIES_N); }
+int mobKindCount() { return SPECIES_N; }  // (the underground kinds are the roster's last CAVE_MOBS_N species)
+int mobKindByIndex(int i) { return i; }
 const char* mobKindName(int kind) { return body(kind).name; }
 
 // ---------------- the live mobs ----------------
@@ -213,15 +213,15 @@ static void trySpawn() {
     if (std::abs(y - py) > 48) return;
     Gen::SpawnOption opt[6];
     float yt = W.gen.yearAt(g_time);
-    // caves: the generator's cave creatures; the surface and its waters: the roster's species
-    int n = underground ? W.gen.spawnRules(x, y, z, yt, g_tod, opt, 6) : W.gen.spawnSpecies(x, y, z, yt, g_tod, opt, 6);
+    // caves: the roster's underground kinds (CAVE_MOBS); the surface and its waters: the roster's species by biome
+    int n = underground ? W.gen.spawnCave(x, y, z, yt, g_tod, opt, 6) : W.gen.spawnSpecies(x, y, z, yt, g_tod, opt, 6);
     if (!n) return;
     float tot = 0;
     for (int i = 0; i < n; i++) tot += opt[i].weight;
     float pick = frand() * tot;
     int k = 0;
     while (k < n - 1 && pick > opt[k].weight) { pick -= opt[k].weight; k++; }
-    int kind = underground ? CAVE_BASE + opt[k].mob : opt[k].mob;
+    int kind = opt[k].mob;
     const Body& b = body(kind);
     bool flyer = b.plan == PN_FLYER;
     if (b.aquatic != water && !flyer && !(b.aquatic && b.plan != PN_FISH)) return;  // (amphibious kinds may start on land)

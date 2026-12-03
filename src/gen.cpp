@@ -8666,7 +8666,52 @@ int Gen::spawnSpecies(int x, int y, int z, float yt, float tod, SpawnOption* out
         if (best < 0) break;
         const Species& s = SPECIES[best];
         int g = s.groupLo + (int)((hs >> ((n * 5) & 31)) % (uint32_t)(s.groupHi - s.groupLo + 1));
-        out[n++] = {(uint8_t)best, std::min(1.0f, w[best]), (uint8_t)g};
+        out[n++] = {(uint16_t)best, std::min(1.0f, w[best]), (uint8_t)g};
+        w[best] = 0;
+    }
+    return n;
+}
+// Underground creatures (CAVE_MOBS in mob_data.h): by depth under the ground (fading in and out over 80 blocks at the
+// ends of each kind's range), the cave type's habitat fits, nests and infested caves for the swarming kinds, and the
+// danger for the hunters. Night and day do not matter down here.
+int Gen::spawnCave(int x, int y, int z, float yt, float tod, SpawnOption* out, int cap) const {
+    (void)yt; (void)tod;
+    int h = surface(x, z);
+    if (y >= h - 6) return 0;
+    CaveHab ch = caveHabitat(x, y, z);
+    if (ch.spawn <= 0) return 0;
+    const bool nest = ch.theme == CT_NEST || ch.theme == CT_INFESTED_DEPTHS;
+    const float depth = (float)(h - y);
+    float fitMax = 0;
+    for (int g = 0; g < CMOB_N; g++) fitMax = std::max(fitMax, ch.fit[g]);
+    v3 sp = spawnPoint();
+    const bool nearStart = std::hypot(x - sp.x, z - sp.z) < 250 && depth < 60;
+    uint32_t hs = ghash3(x, y, z, seed + 3909);
+    float w[CAVE_MOBS_N] = {};
+    for (int i = 0; i < CAVE_MOBS_N; i++) {
+        const CaveMob& m = CAVE_MOBS[i];
+        const Species& s = SPECIES[m.species];
+        float v = smoothstepf(m.depthLo - 40.0f, m.depthLo + 40.0f, depth) * smoothstepf(m.depthHi + 40.0f, m.depthHi - 40.0f, depth);
+        if (m.depthLo == 0) v = smoothstepf(m.depthHi + 40.0f, m.depthHi - 40.0f, depth);
+        if (v <= 0) continue;
+        float f = 0;
+        for (int g = 0; g < CMOB_N; g++) if (m.habitat & (1 << g)) f = std::max(f, ch.fit[g]);
+        if (m.habitat & 128) f = std::max(f, 0.35f + 0.4f * fitMax);
+        if (m.habitat & 256) { if (nest) f = std::max(f, 1.0f) * 3; }
+        v *= f;
+        if (s.flags & MF_RARE) v *= 0.25f;
+        if (s.temper == MT_HOSTILE) { v *= 0.3f + 0.7f * std::min(1.0f, ch.danger); if (nearStart) v = 0; }
+        w[i] = v * std::min(1.0f, ch.spawn);
+    }
+    int n = 0;
+    while (n < cap) {
+        int best = -1;
+        for (int i = 0; i < CAVE_MOBS_N; i++) if (w[i] > 0.02f && (best < 0 || w[i] > w[best])) best = i;
+        if (best < 0) break;
+        const Species& s = SPECIES[CAVE_MOBS[best].species];
+        int g = s.groupLo + (int)((hs >> ((n * 5) & 31)) % (uint32_t)(s.groupHi - s.groupLo + 1));
+        if (nest && (CAVE_MOBS[best].habitat & 256)) g = std::min(40, g * 2);  // (the nest's swarm)
+        out[n++] = {CAVE_MOBS[best].species, std::min(1.0f, w[best]), (uint8_t)g};
         w[best] = 0;
     }
     return n;

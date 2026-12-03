@@ -229,3 +229,14 @@ v57: rare natural sights (found anywhere the ground suits them, not tied to a bi
 - 6 new blocks: bleached bone, fossil bone, mammoth ivory, ammonite stone, amber, meteoric iron.
 - Every kind is within 128 km of anywhere tested (usually 1-6 km). Gen::findSite finds the nearest of each kind.
 Playtest: wander dry sedimentary hills for a dinosaur, walk a beach for a whale, go to the tundra for a mammoth, and look out for arches, giant trees, crystal clusters and meteorite craters as you travel.
+
+v58: underground creatures
+- 49 kinds living underground, getting bigger and deadlier with depth:
+  - Shallow ground: moles, star-nosed moles, naked mole-rat colonies, badgers, cave rats, earthworms and giant earthworms, cave crickets, giant pill bugs, giant millipedes, two kinds of bat, blind cave fish, cave salamanders, ice beetles in cold caves.
+  - To 600 down: giant dung, rhinoceros and stag beetles, bombardier beetles, giant ant colonies (workers and soldiers), cave spiders, giant centipedes and scorpions, glow-worms, olms, fungal crawlers, crystal mites, cave stalkers.
+  - To 1,200: giant cave mantises, giant cockroach swarms, stone-boring rock worms, crystal beetles, spore moths, giant ticks, giant leeches, magma slugs.
+  - To 2,400: giant termite soldiers and their huge queen in infested caves, lava beetles, ash crawlers, deep stalkers, giant cave snails, blind cave crabs.
+  - The deepest: ember wyrms (huge worms), obsidian beetles, magma eels, the ancient giant mole, deep crystal mite swarms.
+- Which ones appear depends on the depth and the cave (wet, fungal, cold, hot, crystal, beast lairs); nests and infested caves get swarms twice the size.
+- They are in the J field guide's Creatures section with the surface animals.
+Playtest: go down a cave near the surface for moles and worms, then dig down past 600 and 1,200 to meet the giant beetles, ants and mantises.

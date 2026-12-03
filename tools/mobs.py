@@ -198,6 +198,92 @@ PLANS = ['quad', 'bird', 'wader', 'soar', 'bat', 'primate', 'hop', 'lizard', 'sn
 WAYS = ['graze', 'browse', 'small', 'burrow', 'climb', 'hop', 'flock', 'fly', 'soar', 'swim', 'school', 'bottom', 'swarm', 'hunt', 'scav', 'prey']
 FLAGS = {'n': 1, 'd': 2, 'h': 4, 'p': 8, 'v': 16, 'r': 32, 'a': 64, 's': 128, 'g': 256, 'w': 512}
 
+# Underground creatures (v58): spawned in caves by depth and cave type (Gen::spawnCave), not by biome.
+# name | plan | len,height | c1,c2 | group | way | flags | layers lo-hi | habitat | hp,damage,temper
+# layers: 0 the shallow ground (0-150 down), 1 to 600, 2 to 1200, 3 to 1800, 4 to 2400, 5 to the floor.
+# habitat letters (Gen::CMOB_*): f flyer caves, a wet (pools, streams), u fungal, c cold, h hot, x crystal, b beast lairs,
+# * anywhere; n: many more in nests and infested caves.
+CAVE = r"""
+# ---- the shallow ground: burrowers, worms, small things
+mole | quad | 0.35,0.2 | 3a3436,c89a8a | 1-1 | burrow | | 0-0 | * | 6,1,SKITTISH
+star-nosed mole | quad | 0.4,0.2 | 2a2426,e07a8a | 1-2 | burrow | | 0-1 | a* | 6,1,SKITTISH
+naked mole-rat | quad | 0.3,0.15 | e0a8a0,c08880 | 4-12 | burrow | | 0-1 | *n | 3,1,SKITTISH
+badger | quad | 0.9,0.4 | 6a6a6a,f0f0f0 | 1-3 | burrow | p | 0-0 | * | 18,6,NEUTRAL
+cave rat | quad | 0.4,0.2 | 5a4e44,a08a7a | 2-6 | small | | 0-2 | *n | 4,1,SKITTISH
+earthworm | snake | 0.3,0.05 | c07a6a,a05a4e | 3-10 | burrow | | 0-0 | * | 1,0,PASSIVE
+giant earthworm | snake | 3.0,0.5 | c0786a,8a4e44 | 1-2 | burrow | | 0-1 | *u | 40,0,PASSIVE
+cave cricket | bug | 0.5,0.4 | b09a70,6a5a40 | 3-10 | hop | | 0-2 | * | 4,0,SKITTISH
+giant pill bug | bug | 1.0,0.5 | 7a7a80,4a4a52 | 1-4 | small | | 0-2 | ua | 20,0,PASSIVE
+giant millipede | bug | 2.0,0.3 | 3a1e14,c06020 | 1-1 | small | pv | 0-2 | u | 25,5,NEUTRAL
+horseshoe bat | bat | 0.1,0.05 | 6a5444,8a7058 | 6-20 | fly | | 0-1 | f | 3,0,FLYING
+long-eared bat | bat | 0.12,0.05 | 8a6a50,a88a70 | 4-12 | fly | | 0-2 | f | 3,0,FLYING
+blind cave fish | fish | 0.3,0.1 | f0d8d0,e0b0b0 | 3-8 | school | a | 0-4 | a | 3,0,SWIMMING
+cave salamander | lizard | 0.5,0.15 | e6c0c0,f09a9a | 1-3 | swim | a | 0-3 | a | 3,0,SKITTISH
+ice beetle | bug | 0.8,0.45 | 99ccf2,4c7399 | 2-4 | hunt | h | 0-4 | c | 18,6,HOSTILE
+# ---- layers 1-2: giant beetles, ant colonies, hunters
+giant dung beetle | bug | 1.0,0.6 | 2a2420,4a3a2a | 1-2 | small | | 1-2 | b* | 25,0,PASSIVE
+giant rhinoceros beetle | bug | 1.6,0.8 | 3a2414,6a4a2a | 1-1 | small | p | 1-3 | ub | 45,8,NEUTRAL
+giant stag beetle | bug | 1.4,0.7 | 4a2416,8a4a24 | 1-2 | small | p | 1-2 | b | 35,9,NEUTRAL
+bombardier beetle | bug | 0.9,0.5 | d07a20,1a2a3a | 1-3 | small | p | 1-3 | h* | 18,7,NEUTRAL
+giant ant worker | bug | 1.0,0.5 | 6a2a14,3a1a0a | 3-8 | swarm | p | 1-3 | bn | 15,4,NEUTRAL
+giant ant soldier | bug | 1.4,0.7 | 7a2010,2a0e06 | 1-4 | hunt | h | 1-3 | bn | 30,9,HOSTILE
+cave spider | bug | 0.9,0.5 | 2e2828,8c1a1a | 2-5 | hunt | hv | 1-3 | bn | 14,7,HOSTILE
+giant centipede | bug | 2.4,0.35 | 8a2a10,e0a030 | 1-1 | hunt | hv | 1-3 | b | 35,11,HOSTILE
+giant scorpion | bug | 1.6,0.6 | 6a4a24,2a1a10 | 1-2 | hunt | hv | 1-4 | hb | 40,12,HOSTILE
+glow-worm | slug | 0.15,0.05 | 60e0a0,a0f0c0 | 6-20 | small | g | 1-2 | ua | 1,0,PASSIVE
+olm | lizard | 0.3,0.06 | f0c8c0,e09090 | 1-3 | swim | a | 1-3 | a | 3,0,SKITTISH
+fungal crawler | bug | 1.0,0.5 | 8c6699,66e6b2 | 1-3 | hunt | hg | 1-4 | u | 16,6,HOSTILE
+crystal mite | bug | 0.35,0.25 | bf8cf2,e6d9ff | 3-8 | swarm | hg | 1-4 | x | 4,3,HOSTILE
+cave stalker | quad | 1.8,1.6 | 26262e,b2d9f2 | 1-1 | hunt | h | 1-3 | b | 50,15,HOSTILE
+# ---- layers 2-3
+giant cave mantis | bug | 2.0,1.4 | b0c8b8,6a8a7a | 1-1 | hunt | h | 2-3 | ub | 45,13,HOSTILE
+giant cockroach | bug | 1.2,0.4 | 6a3a1a,a06a30 | 3-10 | swarm | | 2-3 | *n | 12,2,SKITTISH
+rock worm | snake | 4.0,0.8 | 6a6460,4a4440 | 1-1 | burrow | p | 2-4 | * | 80,12,NEUTRAL
+crystal beetle | bug | 1.0,0.6 | a080e0,e0d0ff | 2-5 | small | gp | 2-4 | x | 30,6,NEUTRAL
+spore moth | moth | 1.2,0.4 | a09070,e0d0a0 | 2-6 | swarm | g | 2-3 | uf | 6,0,FLYING
+giant tick | bug | 0.8,0.6 | 4a2a20,8a5a40 | 1-3 | hunt | h | 2-3 | b | 18,6,HOSTILE
+giant leech | slug | 1.5,0.2 | 2a2a1e,6a3a28 | 1-2 | hunt | ha | 1-3 | a | 20,6,HOSTILE
+magma slug | slug | 1.0,0.4 | 331e1a,ff7319 | 1-3 | hunt | hg | 2-5 | h | 20,10,HOSTILE
+# ---- layers 3-4
+giant termite soldier | bug | 1.6,0.8 | e0c890,7a3a10 | 2-6 | hunt | h | 3-4 | bn | 35,10,HOSTILE
+giant termite queen | bug | 5.0,1.6 | f0e0c0,a06a30 | 1-1 | small | r | 3-4 | n | 200,0,PASSIVE
+lava beetle | bug | 1.2,0.6 | 2a1a14,ff6a10 | 1-3 | small | gp | 3-5 | h | 40,10,NEUTRAL
+ash crawler | bug | 1.8,0.4 | 5a5450,a09a90 | 1-3 | hunt | h | 3-4 | h | 40,11,HOSTILE
+deep stalker | quad | 2.2,1.6 | 1a1a20,a0d0f0 | 1-1 | hunt | h | 3-5 | b | 80,20,HOSTILE
+giant cave snail | slug | 1.6,1.2 | b0a890,6a5a48 | 1-3 | small | | 3-4 | ua | 50,0,PASSIVE
+blind cave crab | crab | 1.0,0.5 | f0ece0,d0c0b0 | 1-4 | bottom | p | 2-4 | a | 25,6,NEUTRAL
+# ---- layer 5 and the hot deep
+ember wyrm | snake | 10.0,1.6 | 3a1a10,ff7a20 | 1-1 | hunt | hgr | 5-5 | h | 300,30,HOSTILE
+obsidian beetle | bug | 1.6,0.8 | 1a141e,6a4aa0 | 1-3 | small | p | 4-5 | hx | 70,14,NEUTRAL
+magma eel | eel | 2.5,0.4 | 2a1410,ff8a20 | 1-2 | hunt | hg | 4-5 | h | 50,14,HOSTILE
+ancient giant mole | quad | 4.0,2.0 | 2a2426,e08a8a | 1-1 | burrow | pr | 4-5 | * | 220,24,NEUTRAL
+deep crystal mite | bug | 0.5,0.3 | c090ff,ffffff | 8-20 | swarm | hg | 4-5 | xn | 6,3,HOSTILE
+"""
+LAYERS = [(0, 150), (150, 600), (600, 1200), (1200, 1800), (1800, 2400), (2400, 3100)]
+HAB = {'f': 1, 'a': 2, 'u': 4, 'c': 8, 'h': 16, 'x': 32, 'b': 64, '*': 128, 'n': 256}
+
+
+def parse_cave():
+    out = []
+    for line in CAVE.strip().split('\n'):
+        line = line.strip()
+        if not line or line.startswith('#'): continue
+        f = [x.strip() for x in re.split(r'\s*\|\s*', line)]
+        name, plan, size, cols, grp, way, flags, lay, hab, st = f
+        L, H = [float(v) for v in size.split(',')]
+        c1, c2 = cols.split(',')
+        lo, hi = [int(v) for v in grp.split('-')]
+        assert plan in PLANS and way in WAYS, name
+        fl = 0
+        for ch in flags: fl |= FLAGS[ch]
+        a, b = [int(v) for v in lay.split('-')]
+        hm = 0
+        for ch in hab: hm |= HAB[ch]
+        hp, dmg, tm = st.split(',')
+        out.append(dict(name=name, match=None, plan=plan, L=L, H=H, c1=int(c1, 16), c2=int(c2, 16), lo=lo, hi=hi, way=way, fl=fl,
+                        dLo=LAYERS[a][0], dHi=LAYERS[b][1], hab=hm, st=(int(hp), int(dmg), tm)))
+    return out
+
 
 def parse():
     out = []
@@ -271,6 +357,7 @@ ALIASES = {'cool rainforest (temperate rainforest)': 'cool rainforest', 'flooded
 def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
     cat = parse()
+    ns = len(cat)
     texts = biome_texts(root)
     enums = biome_enum(root)
     rows = []  # (enum, species index, weight)
@@ -317,20 +404,35 @@ def main():
          '// (the player has 100); damage: per bite or blow (0: harmless); flags: MF_*.',
          'struct Species { const char* name; uint8_t plan, way; float len, height; uint8_t c1[3], c2[3]; uint8_t groupLo, groupHi; uint16_t flags; float speed; uint16_t hp; uint8_t damage, temper; };',
          'inline const Species SPECIES[] = {']
+    cave = parse_cave()
+    cat = cat + cave
     for sp in cat:
         spd, hp, dmg, tm = stats(sp)
+        if 'st' in sp:
+            hp, dmg, tm = sp['st']
+            if sp['plan'] == 'bug': spd = round(1.5 + 2 * min(sp['L'], 2.0), 1)  # (giant insects run)
+            if sp['plan'] == 'snake' and sp['L'] > 2: spd = 2.5
         o.append('    {"%s", MP_%s, MW_%s, %.2ff, %.2ff, %s, %s, %d, %d, %d, %.1ff, %d, %d, MT_%s},' % (sp['name'], sp['plan'].upper(), sp['way'].upper(), sp['L'], sp['H'], col(sp['c1']), col(sp['c2']), sp['lo'], sp['hi'], sp['fl'], spd, hp, dmg, tm))
     o.append('};')
     o.append('constexpr int SPECIES_N = %d;' % len(cat))
+    o.append('constexpr int SURFACE_SPECIES_N = %d;  // (then the underground ones, CAVE_MOBS)' % ns)
     o.append('struct BiomeMob { int16_t biome; uint16_t species; float weight; };')
     o.append('inline const BiomeMob BIOME_MOBS[] = {')
     for en, i, w in rows: o.append('    {%s, %d, %.2ff},  // %s' % (en, i, w, cat[i]['name']))
     o.append('};')
+    o.append('// Underground: each kind, its depth below the ground (blocks), the cave habitats it lives in (bits: 1 flyer caves,')
+    o.append('// 2 wet, 4 fungal, 8 cold, 16 hot, 32 crystal, 64 beast lairs, 128 anywhere; 256 swarms in nests and infested caves).')
+    o.append('struct CaveMob { uint16_t species; int16_t depthLo, depthHi; uint16_t habitat; };')
+    o.append('inline const CaveMob CAVE_MOBS[] = {')
+    for i, sp in enumerate(cave): o.append('    {%d, %d, %d, %d},  // %s' % (ns + i, sp['dLo'], sp['dHi'], sp['hab'], sp['name']))
+    o.append('};')
+    o.append('constexpr int CAVE_MOBS_N = %d;' % len(cave))
     open(os.path.join(root, 'src', 'mob_data.h'), 'w', encoding='utf-8').write('\n'.join(o) + '\n')
     used = {i for _, i, _ in rows}
     print('wrote src/mob_data.h: %d species (%d placed), %d biome entries' % (len(cat), len(used), len(rows)))
-    for i, sp in enumerate(cat):
+    for i, sp in enumerate(cat[:ns]):
         if i not in used: print('  unused:', sp['name'])
+    print('  + %d underground kinds' % len(cave))
 
 
 if __name__ == '__main__':

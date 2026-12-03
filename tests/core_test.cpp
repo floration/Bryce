@@ -1,6 +1,7 @@
 // Headless tests of the rebuilt world, pack and crafting (no window, no GPU).
 #include "../src/recipes.h"
 #include "../src/voxel.h"
+#include "../src/mob_data.h"
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -247,6 +248,23 @@ static void testSeasonsSpawns() {
         for (int i = 0; i < n; i++) CHECK(o[i].mob >= Gen::MOB_BAT || o[i].mob == Gen::MOB_FISH);
     }
     CHECK(any > 0);
+    // the underground roster: something at every depth, small burrowers near the top, big things only deep
+    int found = 0;
+    for (int d : {20, 300, 900, 1500, 2100, 2700}) {
+        int got = 0;
+        for (int t = 0; t < 40 && !got; t++) {
+            int x = (int)sp.x + 300 + t * 97, z = (int)sp.z - 200 + t * 61;
+            Gen::SpawnOption o[8];
+            int n = w.gen.spawnCave(x, w.gen.surface(x, z) - d, z, 0.5f, 0.5f, o, 8);
+            for (int i = 0; i < n; i++) {
+                CHECK(o[i].mob >= SURFACE_SPECIES_N && o[i].mob < SPECIES_N);
+                if (d < 200) CHECK(SPECIES[o[i].mob].hp < 100);
+            }
+            got = n;
+        }
+        found += got > 0;
+    }
+    CHECK(found >= 5);
 }
 
 // Rare natural sights: every kind within 128 km of a far spot, and a meteorite's iron really in the world.
