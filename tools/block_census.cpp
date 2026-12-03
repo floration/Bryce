@@ -38,7 +38,7 @@ int main(int argc, char** argv) {
             Gen::Landmark m = W.gen.landmark(sp.x + i, sp.z + j);
             if (m.kind > 0) spots.push_back({(float)m.x, (float)m.z});
         }
-    std::vector<long long> cnt(256, 0);
+    std::vector<long long> cnt(B_COUNT, 0);
     for (size_t k = 0; k < spots.size(); k++) {
         int cx = (int)std::floor(spots[k].first / CS), cz = (int)std::floor(spots[k].second / CS);
         Chunk* c = W.chunk(cx, cz, true);

@@ -1,0 +1,6 @@
+look-alike pairs (surface mix overlap >= 85%):
+   86%  meadow  ~  aspen parkland
+   85%  warm reef shallows  ~  rocky intertidal
+   89%  warm reef shallows  ~  coral reef
+   86%  coral atoll  ~  tropical lagoon
+229 biomes audited (1 with no 3x3-chunk patch within 40000 blocks), 4 look-alike pairs; 222 biomes distinct from all others
