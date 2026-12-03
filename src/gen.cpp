@@ -2497,18 +2497,19 @@ static uint8_t rockIn(const RockColumn& r, int y) {
             static const uint8_t OLD[4] = {B_SLATE, B_SANDSTONE, B_SLATE, B_LIMESTONE};
             return OLD[ghash(L, 31, r.layerSeed) % 4];
         }
-        if (y >= (int)r.uncY - 1 && y <= (int)r.uncY + 1 && r.uncY > -1e8f) return B_GRAVEL;  // (the basal conglomerate)
+        if (y >= (int)r.uncY - 1 && y <= (int)r.uncY + 1 && r.uncY > -1e8f) return B_CONGLOMERATE;  // (the basal conglomerate)
         // layer boundaries every 6-14 blocks along the dipping bedding
         float yy = y + r.tilt;
         int L = (int)std::floor(yy / 10.0f);
         float frac = yy / 10.0f - L;
         float cut = 0.3f + 0.4f * ((ghash(L, 7, r.layerSeed) & 255) / 255.0f);  // uneven layer thicknesses
         int layer = L * 2 + (frac > cut);
-        static const uint8_t KINDS[5] = {B_SANDSTONE, B_LIMESTONE, B_SLATE, B_STONE, B_LIMESTONE};
+        static const uint8_t KINDS[7] = {B_SANDSTONE, B_LIMESTONE, B_SHALE, B_SLATE, B_STONE, B_LIMESTONE, B_SHALE};
         uint32_t lh = ghash(layer, 3, r.layerSeed);
+        if (lh % 19 == 4) return B_CONGLOMERATE;  // (now and then a pebble bed: an old river channel)
         if (lh % 23 == 0 && frac > cut && frac < cut + 0.15f) return B_COAL_ORE;  // (a thin coal seam on top of some beds)
         if (lh % 13 == 1 && rnd3(r.x, y, r.z, r.layerSeed + 41) < 0.06f) return B_FOSSIL;  // (fossil beds: shells and bones through some layers)
-        uint8_t k = KINDS[lh % 5];
+        uint8_t k = KINDS[lh % 7];
         if (k == B_SANDSTONE) {
             // red beds, and cross-bedding: thin laminae slanting across each bed (old dunes and river bars)
             uint8_t other = r.red ? B_SANDSTONE : B_RED_SANDSTONE;
@@ -2518,7 +2519,7 @@ static uint8_t rockIn(const RockColumn& r, int y) {
             if (lam - 4 * std::floor(lam / 4) < (r.red ? 1.0f : 0.6f)) k = other;
         } else if (k == B_LIMESTONE) {
             if (rnd3(r.x, y, r.z, r.layerSeed + 43) < 0.006f) return B_FLINT_BAND;  // (flint nodules)
-        } else if (k == B_SLATE) {
+        } else if (k == B_SLATE || k == B_SHALE) {
             float c = rnd3(r.x, y, r.z, r.layerSeed + 44);
             if (c < 0.003f) return B_SEPTARIAN;      // (septarian concretions)
             if (c < 0.007f) return B_BOG_IRON;       // (ironstone nodules)
@@ -2543,7 +2544,7 @@ static const uint8_t BAND_ROCKS[][3] = {  // (the middle one is the most common)
     {0, 0, 0},                                    // 0: the skin (the provinces)
     {B_SANDSTONE, BAND_LAYERED, B_STONE},         // 1
     {B_SLATE, B_LIMESTONE, B_SLATE},              // 2
-    {B_MARBLE, B_SCHIST, B_GNEISS},               // 3
+    {B_QUARTZITE, B_SCHIST, B_GNEISS},            // 3 (quartzite: the sandstone baked hard)
     {B_SLATE, B_STONE, B_GRANITE},                // 4
     {B_MARBLE, B_SCHIST, B_GNEISS},               // 5
     {B_GRANITE, B_STONE, B_GABBRO},               // 6
@@ -2681,7 +2682,7 @@ static uint8_t plutonAt(const Gen& g, const Pluton* ps, int n, int x, int y, int
             float r = rnd3(x, y, z, g.seed + 2615);
             return r < 0.3f ? B_GARNET : r < 0.48f ? B_MAGNETITE : r < 0.6f ? B_COPPER_ORE : r < 0.66f ? B_SCHEELITE : B_MARBLE;
         }
-        if (q < 1.24f && (host == B_SLATE || host == B_SANDSTONE || host == B_RED_SANDSTONE || host == B_STONE || host == B_SCHIST)) return B_HORNFELS;  // (baked by the heat)
+        if (q < 1.24f && (host == B_SLATE || host == B_SHALE || host == B_SANDSTONE || host == B_RED_SANDSTONE || host == B_STONE || host == B_SCHIST)) return B_HORNFELS;  // (baked by the heat)
         if (q < 1.4f && isHostRock(host) && vnoise3(x / 5.0f, y / 14.0f, z / 5.0f, g.seed + 2616) > 0.82f) {  // vein swarm
             float r = rnd3(x, y, z, g.seed + 2617);
             return r < 0.8f ? B_QUARTZ : r < 0.9f ? B_TIN_ORE : B_WOLFRAMITE;
@@ -2841,8 +2842,8 @@ static uint8_t bandRock(const Gen& g, const RockBands& rb, int j, const RockColu
     int L = (int)std::floor(yy / 20.0f);
     float cut = 0.3f + 0.4f * ((ghash(L, 9, g.seed + 874) & 255) / 255.0f);
     int layer = L * 2 + (yy / 20.0f - L > cut);
-    static const uint8_t KINDS[5] = {B_SANDSTONE, B_SLATE, B_LIMESTONE, B_STONE, B_SLATE};
-    return KINDS[ghash(layer, 5, g.seed + 875) % 5];
+    static const uint8_t KINDS[9] = {B_SANDSTONE, B_SHALE, B_LIMESTONE, B_STONE, B_SLATE, B_SANDSTONE, B_SHALE, B_LIMESTONE, B_CONGLOMERATE};
+    return KINDS[ghash(layer, 5, g.seed + 875) % 9];
 }
 // ---------------- rock detail (round 2) ----------------
 // Salt domes: in the sedimentary basins, columns of rock salt that rose through the beds from the deep salt, a cap
@@ -3187,7 +3188,7 @@ static uint8_t podTier(const Gen& g, const OreCol& oc, int x, int y, int z, int 
     float fade = tier == 0 ? smoothstepf(300, 60, (float)depth) : smoothstepf((float)D0[tier], D0[tier] + 120.0f, (float)depth) * smoothstepf((float)D1[tier], D1[tier] - 200.0f, (float)depth);
     fade *= 1 - 0.7f * smoothstepf(500, 2200, (float)depth);  // (the everyday ores thin out with depth)
     if (r > P[tier] * (0.55f + 0.9f * dist) * fade) return host;
-    bool strata = host == B_SANDSTONE || host == B_SLATE || host == B_LIMESTONE || host == B_DOLOSTONE;
+    bool strata = host == B_SANDSTONE || host == B_SLATE || host == B_SHALE || host == B_LIMESTONE || host == B_DOLOSTONE;
     uint8_t ore;
     switch (kind) {
     case 0: if (!strata && host != B_STONE) return host; ore = B_COAL_ORE; break;
@@ -4407,6 +4408,15 @@ void Gen::column(Chunk& c) const {
                 }
             }
             int bi = biome((float)wx, (float)wz, (float)h);
+            // the soils under the turf: loam in the meadows and broadleaf woods (the good farm soil), silt on the river
+            // floodplains, clay-rich soil in the warm humid lands; scree on steep high slopes under the cliffs
+            if (!under && sub == B_DIRT) {
+                if (rv.hw >= 1.5f && rv.d < rv.hw + 30 + 20 * rv.hw && h <= rv.level + 4) sub = B_SILT;
+                else if (bi == BI_MEADOW || bi == BI_FOREST) sub = B_LOAM;
+                else if (bi == BI_WARM_FOREST || bi == BI_SAVANNA) sub = B_CLAY_SOIL;
+            }
+            if (!under && slope >= 3 && h > SEA + 50 && (top == B_STONE || top == B_GRAVEL || isRock(top)) &&
+                vnoise(wx / 11.0f, wz / 11.0f, seed + 3621) > 0.45f) { top = B_SCREE; sub = B_SCREE; soil = std::max(soil, 2); }
             k.ground = (int16_t)h; k.water = (int16_t)wt; k.top = top; k.sub = sub;
             k.liq = B_WATER;
             if (under && wt > SEA) {  // a lake above the sea in hot country is lava
@@ -5238,7 +5248,7 @@ static int caveThemeCell(const Gen& g, int cx, int cy, int cz) {
     climateAt(g, px, pz, std::max(h, (float)SEA), T, M);
     float veg = vegAt(g, px, pz, h), fun = fungiAt(g, px, pz, h), volc = volcAt(g, px, pz), salt = saltAt(g, px, pz, h);
     uint8_t rock = g.rockAt((int)px, (int)py, (int)pz);
-    bool carb = rock == B_LIMESTONE || rock == B_DOLOSTONE || rock == B_MARBLE, sed = carb || rock == B_SANDSTONE || rock == B_SLATE;
+    bool carb = rock == B_LIMESTONE || rock == B_DOLOSTONE || rock == B_MARBLE, sed = carb || rock == B_SANDSTONE || rock == B_SLATE || rock == B_SHALE || rock == B_CONGLOMERATE;
     bool crys = rock == B_GRANITE || rock == B_GNEISS || rock == B_SCHIST;
     float wet = smoothstepf(0.4f, 0.75f, M), dry = smoothstepf(0.4f, 0.2f, M), mild = smoothstepf(0.15f, 0.3f, T);
     float shallow = smoothstepf(420, 150, depth), deepish = smoothstepf(300, 1500, depth);
@@ -5877,7 +5887,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     }
                     if (wthick && depth >= k.soil && depth < k.soil + wthick && isHostRock(b)) {
                         float r = rnd3(wx, y, wz, seed + 3201);
-                        b = wk == 1 ? (depth > k.soil + wthick / 2 ? (r < 0.85f ? B_SAPROLITE : b) : r < 0.6f ? B_LATERITE : r < 0.85f ? B_KAOLIN : b) : wk == 5 ? (r < 0.85f ? B_SAPROLITE : B_KAOLIN) : wk == 2 ? B_CALCITE : wk == 3 ? (depth < k.soil + 2 || r < 0.7f ? B_PERMAFROST : b) : (r < 0.45f ? B_GRAVEL : b);
+                        b = wk == 1 ? (depth > k.soil + wthick / 2 ? (r < 0.85f ? B_SAPROLITE : b) : r < 0.6f ? B_LATERITE : r < 0.85f ? B_KAOLIN : b) : wk == 5 ? (r < 0.85f ? B_SAPROLITE : B_KAOLIN) : wk == 2 ? B_CALCITE : wk == 3 ? (depth < k.soil + 2 || r < 0.7f ? B_PERMAFROST : b) : (r < 0.45f ? B_REGOLITH : r < 0.55f ? B_GRAVEL : b);
                     } else if (wk == 3 && depth < k.soil && (b == B_DIRT || b == B_GRAVEL || b == B_SAND)) b = B_PERMAFROST;  // (frozen subsoil)
                     // aquifers: in the strata, sandstone beds at a water table are porous and soaked (sand and water)
                     if (b == B_SANDSTONE && depth > 12 && depth < 400 && inWaterTable(*this, wx, y, wz, wtOff) && rnd3(wx, y, wz, seed + 3202) < 0.55f)

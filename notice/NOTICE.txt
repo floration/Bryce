@@ -46,3 +46,7 @@ v43: liquids
 - Mud, tar and quicksand hold you: slow to move, you sink and can barely climb out. Hot water and acid hurt. Under any liquid the view takes its colour.
 - Runny liquids still fill a gap once when you dig beside them; thick ones stay put. The settling pass handles all the runny ones.
 Playtest: walk into quicksand on a river bar, swim a river mouth (brackish), find a tar pit and a mud pot, dig into an oil reservoir deep down.
+
+v43b: the rest of the natural blocks
+- Checked every deposit, rock, soil and fluid in the design's catalog against the game (docs/catalog-check.md). Added the eight that were missing: loam (meadow and broadleaf soil), silt (river floodplains), clay soil (warm humid lands), shale (in the layered rock), conglomerate (pebble beds, and at old erosion surfaces), quartzite (deep metamorphic band), scree (steep high slopes), regolith (broken weathered rock under the soil).
+Playtest: dig under a meadow (loam) and a floodplain (silt); look at a cliff in layered rock for shale and pebble beds.

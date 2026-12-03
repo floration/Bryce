@@ -28,6 +28,7 @@ enum Tex : uint8_t {
     TX_MOSS, TX_MYCELIUM, TX_GLOWCAP, TX_HANGING_ROOTS, TX_CAVE_VINES, TX_GLOW_MOSS, TX_LICHEN, TX_ICICLE, TX_BLUE_ICE, TX_PERMAFROST, TX_FROST_CRYSTAL, TX_PUFFBALL, TX_AMETHYST, TX_CALCITE, TX_CRYSTAL_SHARD, TX_DRIPSTONE, TX_STALACTITE, TX_FOSSIL, TX_SULFUR_CRYSTAL, TX_ACID, TX_WEB, TX_RESIN, TX_EGGS, TX_BONES, TX_BLIGHT, TX_FERN, TX_FLOWERS_Y, TX_FLOWERS_R, TX_FLOWERS_B, TX_HEATHER, TX_BERRY_BUSH, TX_SHRUB, TX_DEAD_BUSH, TX_CACTUS, TX_SUCCULENT, TX_LILY_PAD, TX_SEAGRASS_BED, TX_CORAL_RED, TX_CORAL_YELLOW, TX_ACACIA_SIDE, TX_ACACIA_LEAVES, TX_JUNGLE_SIDE, TX_JUNGLE_LEAVES, TX_WILLOW_LEAVES, TX_PALM_SIDE, TX_PALM_LEAVES, 
     TX_PAHOEHOE, TX_AA, TX_COLUMN_BASALT_TOP, TX_COLUMN_BASALT, TX_PILLOW_BASALT, TX_PUMICE, TX_PETRIFIED_WOOD, TX_FULGURITE, TX_IMPACT_GLASS, TX_SELENITE, TX_NODULES, TX_HORNFELS, TX_SAPROLITE, TX_RED_SANDSTONE, TX_SEPTARIAN, TX_REACTOR_ORE,
     TX_SALT_WATER, TX_BRACKISH_WATER, TX_MUDDY_WATER, TX_MUD_POOL, TX_TAR_POOL, TX_CRUDE_OIL, TX_BRINE, TX_SLUSH, TX_HOT_WATER, TX_QUICKSAND,
+    TX_LOAM, TX_SILT, TX_CLAY_SOIL, TX_SHALE, TX_CONGLOMERATE, TX_QUARTZITE, TX_SCREE, TX_REGOLITH,
     TX_COUNT
 };
 
@@ -79,6 +80,8 @@ enum Block : uint8_t {
     B_PAHOEHOE, B_AA, B_COLUMN_BASALT, B_PILLOW_BASALT, B_PUMICE, B_PETRIFIED_WOOD, B_FULGURITE, B_IMPACT_GLASS, B_SELENITE, B_NODULES, B_HORNFELS, B_SAPROLITE, B_RED_SANDSTONE, B_SEPTARIAN, B_REACTOR_ORE,
     // liquids: sea and brackish water, muddy water, mud, tar, crude oil, brine, slush, hot spring water, quicksand
     B_SALT_WATER, B_BRACKISH_WATER, B_MUDDY_WATER, B_MUD_POOL, B_TAR_POOL, B_CRUDE_OIL, B_BRINE, B_SLUSH, B_HOT_WATER, B_QUICKSAND,
+    // the rest of the design's natural roster: soils (loam, silt, clay soil), shale, conglomerate, quartzite, scree, regolith
+    B_LOAM, B_SILT, B_CLAY_SOIL, B_SHALE, B_CONGLOMERATE, B_QUARTZITE, B_SCREE, B_REGOLITH,
     B_COUNT
 };
 enum Shape : uint8_t { SH_CUBE, SH_LIQUID, SH_CROSS, SH_FLAT, SH_MODEL, SH_NONE };
@@ -157,7 +160,7 @@ inline uint8_t depositXrayTex(uint8_t b) {
     default: return TX_XRAY_MINERAL;  // fireclay, flint, quartz
     }
 }
-inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT) || (b >= B_SCHIST && b <= B_GABBRO); }
+inline bool isRock(uint8_t b) { return b == B_STONE || (b >= B_GRANITE && b <= B_BASALT) || (b >= B_SCHIST && b <= B_GABBRO) || b == B_RED_SANDSTONE || b == B_HORNFELS || (b >= B_SHALE && b <= B_QUARTZITE); }
 // Host rocks the deposit pass makes (not resources in themselves, but quarried like rock)
 inline bool isHostRock(uint8_t b) { return isRock(b) || b == B_DOLOSTONE || b == B_SERPENTINITE || b == B_CARBONATITE; }
 // Rock is harder the deeper it lies (squeezed and recrystallised), in five layers: each step down adds 4 to the
