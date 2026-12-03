@@ -1085,6 +1085,58 @@ static float reliefAt(const Gen& g, float x, float z, float base) {
 // deep) and sinkholes (round shafts; below the sea they fill as pools). Away from the start.
 struct RockColumn { int province; float tilt; uint32_t layerSeed; float p, v; int x, z; uint8_t setting; float uncY, dipx, dipz; };  // setting: 0 plain, 1 volcanic arc, 2 rift, 3 old craton; uncY: unconformity (old strata)  // (p, v: the province fields, for ragged contacts)
 static RockColumn rockColumn(const Gen& g, int x, int z);
+// Diamond country: on old craton cores, fields of kimberlite pipes (3-8 in a few hundred blocks, cells of 2500)
+// rising from the bedrock floor as narrow dikes and flaring into carrot-shaped pipes near the top; garnet
+// indicator grains through them and, rarely, diamond-bearing pockets.
+struct GeoNode { uint8_t setting; float hgt, age, dipx, dipz; };
+static GeoNode geoNode(const Gen& g, int gx, int gz);
+struct KPipe { float x, z, r, lx, lz; };
+static int kimbField(const Gen& g, int cx, int cz, KPipe* out) {
+    struct Slot { int cx = INT32_MIN, cz = 0; uint32_t key = 0; int n; KPipe p[8]; };
+    static thread_local Slot cache[16];
+    Slot& sl = cache[(ghash(cx, cz, 89) >> 8) & 15];
+    if (!(sl.cx == cx && sl.cz == cz && sl.key == g.key())) {
+        sl.cx = cx; sl.cz = cz; sl.key = g.key(); sl.n = 0;
+        float fx = cx * 2500.0f + 600 + rnd(cx, cz, g.seed + 3001) * 1300, fz = cz * 2500.0f + 600 + rnd(cx, cz, g.seed + 3002) * 1300;
+        if (geoNode(g, fdiv((int)fx, 64), fdiv((int)fz, 64)).setting == 3 || rnd(cx, cz, g.seed + 3003) < 0.04f) {
+            int n = 3 + (int)(rnd(cx, cz, g.seed + 3004) * 6);
+            for (int i = 0; i < n; i++) {
+                KPipe& k = sl.p[sl.n++];
+                float a = rnd(cx + i, cz, g.seed + 3005) * 6.2832f, d = 60 + 300 * rnd(cx + i, cz, g.seed + 3006);
+                k.x = fx + std::cos(a) * d; k.z = fz + std::sin(a) * d;
+                k.r = 7 + 14 * rnd(cx + i, cz, g.seed + 3007);
+                k.lx = (rnd(cx + i, cz, g.seed + 3008) - 0.5f) * 0.15f; k.lz = (rnd(cx + i, cz, g.seed + 3009) - 0.5f) * 0.15f;
+            }
+        }
+    }
+    for (int i = 0; i < sl.n; i++) out[i] = sl.p[i];
+    return sl.n;
+}
+static int kimbNear(const Gen& g, int x0, int z0, int x1, int z1, KPipe* out, int maxN) {
+    int n = 0;
+    KPipe f[8];
+    for (int cx = fdiv(x0, 2500) - 1; cx <= fdiv(x1, 2500); cx++)
+        for (int cz = fdiv(z0, 2500) - 1; cz <= fdiv(z1, 2500); cz++) {
+            int m = kimbField(g, cx, cz, f);
+            for (int i = 0; i < m && n < maxN; i++) {
+                float rr = f[i].r * 1.2f + 3200 * 0.075f + 4;  // (with the lean over the full depth)
+                if (f[i].x + rr >= x0 && f[i].x - rr <= x1 && f[i].z + rr >= z0 && f[i].z - rr <= z1) out[n++] = f[i];
+            }
+        }
+    return n;
+}
+static uint8_t kimbAt(const Gen& g, const KPipe* ps, int n, int x, int y, int z, int depth, uint8_t host) {
+    for (int i = 0; i < n; i++) {
+        const KPipe& k = ps[i];
+        float ax = k.x + k.lx * y, az = k.z + k.lz * y;
+        float rad = std::max(1.6f, k.r * (1 - depth / 900.0f)) * (0.85f + 0.3f * vnoise3(x / 7.0f, y / 7.0f, z / 7.0f, g.seed + 3011));
+        float dx = x + 0.5f - ax, dz = z + 0.5f - az;
+        if (dx * dx + dz * dz >= rad * rad) continue;
+        float r = rnd3(x, y, z, g.seed + 3012);
+        return r < 0.004f ? B_DIAMOND_GRAVEL : r < 0.05f ? B_GARNET : B_KIMBERLITE;
+    }
+    return host;
+}
 // Meteorite craters: very rare (one in a few 4800-block cells), 100-440 across: a bowl with a raised rim and
 // ejecta apron; big ones have a central peak. Under the floor shattered rock (breccia) and impact glass, and at
 // the middle the buried iron-nickel of the impactor.
@@ -1802,7 +1854,6 @@ float Gen::treeChance(float x, float z, float h, uint8_t& leaf) const {
 // The tectonic setting under a place decides its rock families (on a 64-block grid, cached): volcanic arcs lay
 // down tuff, basalt and cinder beds; rifts flood basalt; old craton cores show banded iron and greenstone; old
 // strata are cut by an unconformity (steeply tilted old beds planed off under flat younger ones).
-struct GeoNode { uint8_t setting; float hgt, age, dipx, dipz; };
 static GeoNode geoNode(const Gen& g, int gx, int gz) {
     struct Slot { int gx = INT32_MIN, gz = 0; uint32_t key = 0; GeoNode n; };
     static thread_local Slot cache[256];
@@ -1885,6 +1936,7 @@ static uint8_t rockIn(const RockColumn& r, int y) {
         static const uint8_t KINDS[5] = {B_SANDSTONE, B_LIMESTONE, B_SLATE, B_STONE, B_LIMESTONE};
         uint32_t lh = ghash(layer, 3, r.layerSeed);
         if (lh % 23 == 0 && frac > cut && frac < cut + 0.15f) return B_COAL_ORE;  // (a thin coal seam on top of some beds)
+        if (lh % 13 == 1 && rnd3(r.x, y, r.z, r.layerSeed + 41) < 0.06f) return B_FOSSIL;  // (fossil beds: shells and bones through some layers)
         return KINDS[lh % 5];
     }
     }
@@ -4598,9 +4650,11 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                 if (l + 8 >= y0 && l - 5 <= y1) urv = true;
             }
     }
+    KPipe kp[6];
+    int nkp = y0 <= maxG - 6 ? kimbNear(*this, x0, z0, x0 + CS, z0 + CS, kp, 6) : 0;
     Pluton plu[4];
     int nplu = y0 <= maxG - 40 ? plutonsNear(*this, x0, y0, z0, x0 + CS, y1, z0 + CS, plu, 4) : 0;
-    if (!decoHere && !deep && !lava && !tubes && !geo && !nplu && !urv && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
+    if (!decoHere && !deep && !lava && !tubes && !geo && !nplu && !nkp && !urv && !nm && !ncis && !ndbs && y1 < c.minGround - CAVE_DEPTH - 72 && y0 > YFLOOR && !podsIn(*this, x0, y0, z0, c.minGround, maxG) && !lumpsIn(*this, x0, y0, z0)) {
         uint8_t u = uniformBand(*this, c, x0, z0, y0, y1);  // the deep basement: one rock all through
         if (u) { out.uniform = u; return; }
     }
@@ -4679,6 +4733,7 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                         uint8_t lb = lumpAt(*this, wx, y, wz, depth, bj, b);
                         b = lb != b ? lb : oreAt(*this, rc, oc, wx, y, wz, depth, b);
                         if (nplu) b = plutonAt(*this, plu, nplu, wx, y, wz, b);
+                        if (nkp) b = kimbAt(*this, kp, nkp, wx, y, wz, depth, b);
                         if (crt.on && crq < 1.15f && depth < crt.D * (0.9f - 0.5f * crq)) {  // the shattered ground under a crater
                             float rr = rnd3(wx, y, wz, seed + 2911);
                             if (crq < 0.13f && depth < 26 && depth > 3) b = rr < 0.55f ? B_MAGNETITE : rr < 0.85f ? B_PENTLANDITE : B_NATIVE_COPPER;  // the impactor's iron-nickel
