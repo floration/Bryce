@@ -240,6 +240,7 @@ static bool placeBlock(int x, int y, int z, BlockId b) {
     if (solidBlock(b) && mx.x > x && mn.x < x + 1 && mx.y > y && mn.y < y + 1 && mx.z > z && mn.z < z + 1) return false;
     if (isCover(cur) && BLOCKS[cur].drop >= 0) giveOrDrop(BLOCKS[cur].drop, BLOCKS[cur].dropN, blockCentre(x, y, z));
     W.set(x, y, z, b);
+    if (b == B_BEACON) beaconPlaced(x, y, z);
     sndAt(SND_PLACE, blockCentre(x, y, z), 0.7f, 0.9f + 0.2f * (float)((x * 7 + z * 3) & 3) / 3);
     if (isStation(b)) {
         float a = (float)std::atan2(PL.pos.x - (x + 0.5), (z + 0.5) - PL.pos.z);  // facing the player
@@ -395,6 +396,7 @@ void newWorld(uint32_t seed, bool fixture) {
     g_facing.clear();
     g_drops.clear();
     g_arrows.clear();
+    beaconsClear();
     for (auto& a : g_armor) a = Slot{};
     PK.clear();
     {   // the survival needs start fresh; the difficulty stays as chosen

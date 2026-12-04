@@ -221,6 +221,7 @@ static int iconOf(int item) {
     case IT_COPPER_INGOT: return ICON_COPPER_INGOT; case IT_TIN_INGOT: return ICON_TIN_INGOT; case IT_BRONZE_INGOT: return ICON_BRONZE_INGOT;
     case IT_IRON_BLOOM: return ICON_IRON_BLOOM; case IT_IRON_INGOT: return ICON_IRON_INGOT; case IT_LEAD_INGOT: return ICON_LEAD_INGOT;
     case IT_SILVER_INGOT: return ICON_SILVER_INGOT; case IT_GOLD_INGOT: return ICON_GOLD_INGOT;
+    case blockItem(B_BEACON): return ICON_BEACON;
     case IT_WATCH: return ICON_WATCH; case IT_THERMOMETER: return ICON_THERMOMETER;
     case IT_ARROW: return ICON_ARROW; case IT_BOW: return ICON_BOW; case IT_FLINT_SPEAR: return ICON_FLINT_SPEAR;
     case IT_COPPER_SPEAR: return ICON_COPPER_SPEAR; case IT_BRONZE_SPEAR: return ICON_BRONZE_SPEAR;
@@ -1067,11 +1068,16 @@ static void hud(float W_, float H_, float dt) {
     float tw = textW(tb, 15 * U);
     rect(W_ - tw - 22 * U, 9 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});  // readable over bright cloud
     text(W_ - tw - 14 * U, 14 * U, 15 * U, tb, A(C_PARCH, 0.95f));
-    // position (the block the feet are in)
-    snprintf(tb, sizeof tb, "X %d  Y %d  Z %d", (int)std::floor(PL.pos.x), (int)std::floor(PL.pos.y), (int)std::floor(PL.pos.z));
-    tw = textW(tb, 15 * U);
-    rect(W_ - tw - 22 * U, 38 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});
-    text(W_ - tw - 14 * U, 43 * U, 15 * U, tb, A(C_PARCH, 0.95f));
+    // position (the block the feet are in): exact with GPS, the chunk in range of a nav tower, otherwise nothing
+    int ncx, ncz;
+    bool gps = gpsOn(), nav = !gps && navChunk(ncx, ncz);
+    if (gps || nav) {
+        if (gps) snprintf(tb, sizeof tb, "X %d  Y %d  Z %d", (int)std::floor(PL.pos.x), (int)std::floor(PL.pos.y), (int)std::floor(PL.pos.z));
+        else snprintf(tb, sizeof tb, "Chunk %d, %d (nav tower)", ncx, ncz);
+        tw = textW(tb, 15 * U);
+        rect(W_ - tw - 22 * U, 38 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});
+        text(W_ - tw - 14 * U, 43 * U, 15 * U, tb, A(C_PARCH, 0.95f));
+    }
     genMapPanel(W_, H_);
     surveyPanel(W_, H_);
 }

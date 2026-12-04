@@ -111,6 +111,7 @@ enum Block : uint16_t {
     B_CAMPFIRE, B_CAMPFIRE_LIT,  // (v80: the campfire, unlit and burning: light is baked per block, so lighting it swaps the block)
     B_BEDROLL, B_BED,            // (v82: sleep and your respawn point)
     B_SMELTER, B_SMELTER_LIT, B_ANVIL,  // (v84: metal)
+    B_BEACON,                           // (v92: a nav tower's beacon)
     B_COUNT,
     // (marks: the plant runs)
     B_LOGS_FIRST = B_SPRUCE_LOG, B_LOGS_LAST = B_HAZEL_LOG, B_LEAVES_FIRST = B_SPRUCE_NEEDLES, B_LEAVES_LAST = B_COCONUT_FRONDS, B_SHRUBS_FIRST = B_GORSE, B_SHRUBS_LAST = B_ALOE, B_FLOWERS_FIRST = B_POPPY, B_FLOWERS_LAST = B_HEATH_ORCHID, B_SAPLINGS_FIRST = B_OAK_SAPLING, B_SAPLINGS_LAST = B_COCONUT_SAPLING, B_GRASSES_FIRST = B_SHORT_GRASS, B_GRASSES_LAST = B_BAMBOO_SHOOTS, B_CROPS_FIRST = B_WILD_WHEAT, B_CROPS_LAST = B_HOPS, B_WATER_PLANTS_FIRST = B_LOTUS, B_WATER_PLANTS_LAST = B_ENCRUSTING_SPONGE, B_CAVE_PLANTS_FIRST = B_BLIND_FERN, B_CAVE_PLANTS_LAST = B_GLOW_LICHEN, B_MUSHROOMS_FIRST = B_BUTTON_MUSHROOM, B_MUSHROOMS_LAST = B_GHOST_FUNGUS, B_GIANT_CAPS_FIRST = B_MUSH_CAP_BLUE, B_GIANT_CAPS_LAST = B_MUSH_CAP_WHITE, B_FEATURES_FIRST = B_BEE_NEST, B_FEATURES_LAST = B_CANDLE, B_GEO_ROCKS_FIRST = B_ANDESITE, B_GEO_ROCKS_LAST = B_OIL_SHALE, B_SOILS_FIRST = B_LOESS, B_SOILS_LAST = B_TERRA_ROSSA, B_GEMS_FIRST = B_RUBY, B_GEMS_LAST = B_GEM_GRAVEL, B_GEO_ORES_FIRST = B_CINNABAR, B_GEO_ORES_LAST = B_BISMUTH, B_LOGS2_FIRST = B_ASH_LOG, B_LOGS2_LAST = B_EBONY_LOG, B_LEAVES2_FIRST = B_ASH_LEAVES, B_LEAVES2_LAST = B_EBONY_LEAVES, B_SAPLINGS2_FIRST = B_ASH_SAPLING, B_SAPLINGS2_LAST = B_EBONY_SAPLING
@@ -184,13 +185,13 @@ inline int blockEmit(BlockId b) {
     if (b >= B_COUNT) return b == 4096 + 257 ? 14 : b == 4096 + 265 ? 15 : 0;  // (built blocks: the torch and lantern, build.h)
     if (int e = plantEmit(b)) return e;
     if (isLava(b)) return 15;
-    switch (b) { case B_CAMPFIRE_LIT: return 14; case B_SMELTER_LIT: return 12; case B_GLOWCAP: return 10; case B_GLOW_MOSS: return 8; case B_FROST_CRYSTAL: return 3; case B_AMETHYST: return 4; case B_CRYSTAL_SHARD: return 6; case B_SULFUR_CRYSTAL: return 3; case B_ACID: return 2; case B_EGGS: return 1; case B_BLIGHT: return 2; case B_REACTOR_ORE: return 7; case B_SELENITE: return 2; default: return 0; }
+    switch (b) { case B_CAMPFIRE_LIT: return 14; case B_SMELTER_LIT: return 12; case B_BEACON: return 7; case B_GLOWCAP: return 10; case B_GLOW_MOSS: return 8; case B_FROST_CRYSTAL: return 3; case B_AMETHYST: return 4; case B_CRYSTAL_SHARD: return 6; case B_SULFUR_CRYSTAL: return 3; case B_ACID: return 2; case B_EGGS: return 1; case B_BLIGHT: return 2; case B_REACTOR_ORE: return 7; case B_SELENITE: return 2; default: return 0; }
 }
 inline bool isCover(BlockId b) { return b < BLOCK_MAX && (BLOCKS[b].shape == SH_CROSS || BLOCKS[b].shape == SH_FLAT); }
 inline bool isCampfire(BlockId b) { return b == B_CAMPFIRE || b == B_CAMPFIRE_LIT; }
 inline bool isBed(BlockId b) { return b == B_BEDROLL || b == B_BED; }
 inline bool isSmelter(BlockId b) { return b == B_SMELTER || b == B_SMELTER_LIT; }
-inline bool isStation(BlockId b) { return (b >= B_STUDY && b <= B_PINBOARD) || isCampfire(b) || isBed(b) || isSmelter(b) || b == B_ANVIL; }
+inline bool isStation(BlockId b) { return (b >= B_STUDY && b <= B_PINBOARD) || isCampfire(b) || isBed(b) || isSmelter(b) || b == B_ANVIL || b == B_BEACON; }
 inline bool isOre(BlockId b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
 // Every ore or mined mineral deposit (the first four ores plus the named deposits), and its tile in the ore view.
 // (isOre is kept to the first four, whose ore-view tiles are contiguous.)

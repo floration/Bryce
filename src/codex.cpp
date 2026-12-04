@@ -154,11 +154,13 @@ void codexUpdate(float dt) {
         s_lines.push_back(t);
         if (isHostRock(b)) {
             static const char* LN[5] = {"1 (softest)", "2", "3", "4", "5 (hardest)"};
-            snprintf(t, sizeof t, "Rock layer %s, Y %d", LN[hardnessLayer(x, y, z)], y);
+            if (gpsOn()) snprintf(t, sizeof t, "Rock layer %s, Y %d", LN[hardnessLayer(x, y, z)], y);
+            else snprintf(t, sizeof t, "Rock layer %s", LN[hardnessLayer(x, y, z)]);
             s_lines.push_back(t);
         }
     } else s_lines.push_back("Looking at: nothing in reach");
-    snprintf(t, sizeof t, "Here: Y %d, %d blocks %s the ground", py, std::abs(ground - py), py <= ground ? "under" : "over");
+    if (gpsOn()) snprintf(t, sizeof t, "Here: Y %d, %d blocks %s the ground", py, std::abs(ground - py), py <= ground ? "under" : "over");
+    else snprintf(t, sizeof t, "Here: %d blocks %s the ground", std::abs(ground - py), py <= ground ? "under" : "over");
     s_lines.push_back(t);
     {  // the region (named from its geology and biome), re-read every 32 blocks moved
         static char region[96] = "";
