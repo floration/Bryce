@@ -159,6 +159,13 @@ const AnvilRecipe ANVIL[] = {
     {"Bronze pick", IT_BRONZE_PICK, IT_BRONZE_INGOT, 3, 2}, {"Bronze shovel", IT_BRONZE_SHOVEL, IT_BRONZE_INGOT, 1, 2},
     {"Iron knife", IT_IRON_KNIFE, IT_IRON_INGOT, 1, 1}, {"Iron axe", IT_IRON_AXE, IT_IRON_INGOT, 2, 2},
     {"Iron pick", IT_IRON_PICK, IT_IRON_INGOT, 3, 2}, {"Iron shovel", IT_IRON_SHOVEL, IT_IRON_INGOT, 1, 2},
+    // (v85: weapons and metal armour)
+    {"Copper spear", IT_COPPER_SPEAR, IT_COPPER_INGOT, 2, 2}, {"Bronze spear", IT_BRONZE_SPEAR, IT_BRONZE_INGOT, 2, 2},
+    {"Bronze sword", IT_BRONZE_SWORD, IT_BRONZE_INGOT, 3, 1}, {"Iron sword", IT_IRON_SWORD, IT_IRON_INGOT, 3, 1},
+    {"Bronze helm", armorItem(3, 0), IT_BRONZE_INGOT, 3, 0}, {"Bronze cuirass", armorItem(3, 1), IT_BRONZE_INGOT, 6, 0},
+    {"Bronze greaves", armorItem(3, 2), IT_BRONZE_INGOT, 5, 0}, {"Bronze boots", armorItem(3, 3), IT_BRONZE_INGOT, 2, 0},
+    {"Iron helm", armorItem(4, 0), IT_IRON_INGOT, 3, 0}, {"Iron cuirass", armorItem(4, 1), IT_IRON_INGOT, 6, 0},
+    {"Iron greaves", armorItem(4, 2), IT_IRON_INGOT, 5, 0}, {"Iron boots", armorItem(4, 3), IT_IRON_INGOT, 2, 0},
 };
 const int ANVIL_COUNT = sizeof(ANVIL) / sizeof(*ANVIL);
 static Slot* packHammer() {
@@ -187,14 +194,20 @@ void anvilMake(int i) {
     giveOrDrop(r.out, 1, PL.pos);
     useHammer();
     sndPlay(SND_PLACE, 0.9f, 1.8f);
-    say(std::string("You hammer out ") + (isToolItem(r.out) ? "a " : "") + itemName(r.out) + ".");
+    say(std::string("You hammer out ") + (toolLife(r.out) > 0 || isArmorItem(r.out) ? "a " : "") + itemName(r.out) + ".");
 }
 int metalOfTool(int item) {
+    switch (item) {
+    case IT_COPPER_SPEAR: return IT_COPPER_INGOT;
+    case IT_BRONZE_SPEAR: case IT_BRONZE_SWORD: return IT_BRONZE_INGOT;
+    case IT_IRON_SWORD: return IT_IRON_INGOT;
+    case IT_FLINT_SPEAR: case IT_BOW: return -1;
+    }
     switch (toolTier(item)) { case 2: return IT_COPPER_INGOT; case 3: return IT_BRONZE_INGOT; case 4: return IT_IRON_INGOT; default: return -1; }
 }
 const char* repairBlocked(const Slot& s) {
-    if (!isToolItem(s.item)) return "Hold a metal tool to mend it";
-    if (metalOfTool(s.item) < 0) return "Stone tools can't be mended: make a new one";
+    if (toolLife(s.item) <= 0) return "Hold a metal tool or weapon to mend it";
+    if (metalOfTool(s.item) < 0) return "Only metal can be mended: make a new one";
     if (!s.wear) return "It isn't worn";
     if (!packHammer()) return "Needs a hammer in your pack";
     if (PK.count(metalOfTool(s.item)) < 1) return "Needs an ingot of its metal";

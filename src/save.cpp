@@ -45,6 +45,7 @@ bool saveGame() {
     firesSave(f);
     put(f, (uint8_t)g_hasBed); put(f, g_bedPos);  // (v82: your bed, the respawn point)
     smeltersSave(f);
+    armorSave(f);
     farmSave(f);  // (phase 8: crops and saplings growing)
     bool ok = !ferror(f);
     fclose(f);
@@ -95,7 +96,7 @@ bool loadGame() {
             if (get(f, hb) && get(f, g_bedPos)) {
                 g_hasBed = hb != 0 && isBed(W.get(g_bedPos[0], g_bedPos[1], g_bedPos[2]));
                 if (!smeltersLoad(f)) g_smelters.clear();  // (v84 on)
-                else if (!farmLoad(f)) farmClear();
+                else if (armorLoad(f) && !farmLoad(f)) farmClear();  // (v85 on: armour; v87 on: crops)
             }
         }
         PL.fallFrom = PL.pos.y;

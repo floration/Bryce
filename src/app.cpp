@@ -560,9 +560,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             } else {
                 updatePlayer(dt, !menu && keys['W'], !menu && keys['S'], !menu && keys['A'], !menu && keys['D'], !menu && keys[VK_SPACE], keys[VK_SHIFT], keys['C'] || keys[VK_CONTROL]);
             }
+            g_rmbDown = mouseR && !menu;
             updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu, keys['C'] || keys[VK_CONTROL]);
             if (!shotMode) updateNeeds(dt, mouseR && !menu);
             updateDrops(dt);
+            updateArrows(dt);
             updateStations(dt);
             updateFires(dt);
             updateFarm(dt);

@@ -574,3 +574,30 @@ v85: glass and windows, planks for every wood, storage, lanterns and trapdoors
 - Trapdoor (workbench: 3 planks gives 2, with an axe). Put it against the side of a block and it hinges there. On a floor it lies on the bottom of the cell, under a ceiling at the top. Right click to swing it open or shut.
 Playtest: fire a slot of sand hard and make a window of panes in a wall. Saw a birch or cedar log into planks and build with them. Fill a chest, break it and check everything drops. Put a lantern in a dark room and a trapdoor over a ladder shaft.
 Known limit: glass more than 96 blocks away isn't drawn (it uses the same faces as plants).
+
+v86: weapons, the bow and armour
+- Spears reach further than tools (6.5 blocks against 5). The flint spear is a pack recipe (2 flint, 2 sticks and cordage, with a knife) and hits for 10. Copper (13) and bronze (16) spears are made at the anvil.
+- Swords hit hardest and swing faster: bronze sword 18, iron sword 22, both made at the anvil. Weapons wear like tools. Metal ones are mended at the anvil with one ingot of their metal.
+- Bow (pack: 3 sticks and 2 sinew or 2 guts, with a knife). Arrows (pack: 2 sticks, 1 flint and 2 feathers give 4). With the bow in hand, hold right click to draw (a bar under the crosshair fills) and let go to shoot. A full draw flies furthest and hits hardest (up to 20). Arrows drop with distance, so aim high for far shots. Walk over them where they land to pick them up again; most survive.
+- Armour: the pack screen has four Wearing slots (head, body, legs, feet). Put a piece on its slot to wear it.
+  - Hide (pack recipes, with hides and sinew) cuts damage a little and adds a little warmth.
+  - Fur (fur pelts and sinew) is warm: a full set adds 16 to how warm you feel.
+  - Chitin (chitin and cordage, or a turtle shell for the body) protects better.
+  - Bronze and iron are made at the anvil and protect best: a full iron set cuts creature and hail damage by half.
+- The pack screen shows your total damage cut and warmth. What you wear drops in the pile with everything else when you die.
+Playtest: make a flint spear and a bow with some arrows and hunt something skittish. Put on a hide or fur set on a cold night and watch your warmth. Later, make bronze armour and a sword at the anvil.
+
+v87: crops, saplings and bread (phase 8, first build)
+- Tilling: hold a shovel and right click the top of grass, dirt or another soil to till it. Tilled soil next to water (within 4 blocks, on its level or one below) shows darker: it's watered.
+- Planting: hold a wild crop and right click tilled soil. There are 15 crops: wheat, barley, flax, cotton, potatoes, carrots, beans, rice, maize, squash, sugar cane, coffee, cacao, grapes and hops. Elsewhere the wild crop still eats or sets down as before.
+- Growing: crops go sprout, seedling, young, then ripe, in 3 to 6 world days when they like where they are. Each crop has its own liked temperature and rain, read from the climate and season where it stands.
+  - Too cold or too hot, it slows or stops.
+  - Too dry, it slows. Water within 4 blocks makes up for little rain.
+  - Rice barely grows without water right beside it.
+  - Frost kills tender crops (cotton, potatoes, beans, rice, maize, squash, cane, coffee, cacao). Wheat, barley, flax, carrots, grapes and hops are hardy.
+  - Fields keep growing while you're away and catch up when you come back.
+- Right click a crop to hear how it's doing and why it's slow, with about how many days are left.
+- Harvest: break a ripe crop for 3 of it (seed to plant again plus some to eat). An unripe crop gives back its seed.
+- Saplings: leaves now drop their sapling 1 time in 10. Plant a sapling on grass, dirt, sand or tilled soil and it grows into its own kind of tree in about 5 days in a mild season. A tree needs open space above it, and it waits if there's no room.
+- Quern (workbench: 4 stone, with a hammer). Hold wheat, barley, rice or maize and right click the quern for flour (crouch to grind the whole stack). Lay flour on a campfire to bake bread, a filling staple.
+Playtest: find wild wheat, till a patch beside a stream with a shovel and plant it. Right click it to see the estimate, sleep or wait a few days, then harvest. Grind flour and bake bread. Plant a sapling. Try potatoes somewhere cold to see the frost warning.

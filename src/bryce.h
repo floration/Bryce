@@ -105,6 +105,21 @@ const char* repairBlocked(const Slot& s);
 void repairHeld();
 void smeltersSave(FILE* f);
 bool smeltersLoad(FILE* f);
+// ---------------- combat.cpp (v85): weapons, the bow, armour ----------------
+struct WeaponStats { float dmg, reach, cd; };
+WeaponStats weaponStats(int item);
+struct Arrow { dv3 p; v3 v; float dmg = 0, age = 0; };
+extern std::vector<Arrow> g_arrows;
+extern Slot g_armor[4];
+extern float g_bowDraw;
+extern bool g_rmbDown;
+float armorCut();
+float armorWarmth();
+float armored(float dmg);
+bool bowUpdate(float dt, bool rmb);
+void updateArrows(float dt);
+void armorSave(FILE* f);
+bool armorLoad(FILE* f);
 // play.cpp: used tools
 void giveSlot(const Slot& s, dv3 at);
 void wearHeld(int n);

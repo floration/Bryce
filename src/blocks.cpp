@@ -541,7 +541,15 @@ static const char* MAT_NAMES[] = {"Stick", "Flint", "Plant fiber", "Cordage", "C
 static const char* MAT2_NAMES[] = {"Fur pelt", "Blubber", "Turtle shell", "Fish oil", "Berries", "Lodestone compass", "Map",
                                    "Cooked red meat", "Cooked fowl", "Cooked organ meat", "Cooked fish", "Roast grubs", "Roast vegetables", "Cooked beans", "Parched grain", "Cooked mushrooms",
                                    "Pot of stew", "Pot of boiled water", "Waterskin (empty)", "Waterskin (1/4)", "Waterskin (2/4)", "Waterskin (3/4)", "Waterskin (full)",
-                                   "Charcoal", "Copper ingot", "Tin ingot", "Bronze ingot", "Iron bloom", "Iron ingot", "Lead ingot", "Silver ingot", "Gold ingot"};
+                                   "Charcoal", "Copper ingot", "Tin ingot", "Bronze ingot", "Iron bloom", "Iron ingot", "Lead ingot", "Silver ingot", "Gold ingot",
+                                   "Arrow"};
+static const char* WEAPON_NAMES[] = {"Flint spear", "Copper spear", "Bronze spear", "Bronze sword", "Iron sword", "Bow"};
+static_assert(sizeof(WEAPON_NAMES) / sizeof(*WEAPON_NAMES) == IT_LAST_WEAPON - IT_WEAPON0, "weapon names");
+static const char* ARMOR_NAMES[] = {"Hide cap", "Hide tunic", "Hide leggings", "Hide boots",
+                                    "Fur hood", "Fur coat", "Fur leggings", "Fur boots",
+                                    "Chitin helm", "Chitin cuirass", "Chitin greaves", "Chitin boots",
+                                    "Bronze helm", "Bronze cuirass", "Bronze greaves", "Bronze boots",
+                                    "Iron helm", "Iron cuirass", "Iron greaves", "Iron boots"};
 static_assert(IT_LAST_MATERIAL <= IT_KNIFE, "materials run into the tools");
 static_assert(sizeof(MAT_NAMES) / sizeof(*MAT_NAMES) == IT_LAST_MATERIAL - IT_STICK && sizeof(MAT2_NAMES) / sizeof(*MAT2_NAMES) == IT_LAST_MATERIAL2 - IT_MAT2, "item names");
 static const char* TOOL_NAMES[] = {"Flint knife", "Stone axe", "Stone hammer", "Digging stick",
@@ -558,7 +566,7 @@ bool validItem(int id) {
     if (int b = itemBlockId(id)) return itemBlock(id) != B_AIR || b == B_GRASS;
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return true;
     if (id >= IT_MAT2 && id < IT_LAST_MATERIAL2) return true;
-    if (isToolItem(id)) return true;
+    if (isToolItem(id) || isWeaponItem(id) || isArmorItem(id)) return true;
     return isDocItem(id);
 }
 
@@ -568,6 +576,8 @@ const char* itemName(int id) {
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return MAT_NAMES[id - IT_STICK];
     if (id >= IT_MAT2 && id < IT_LAST_MATERIAL2) return MAT2_NAMES[id - IT_MAT2];
     if (isToolItem(id)) return TOOL_NAMES[id - IT_KNIFE];
+    if (isWeaponItem(id)) return WEAPON_NAMES[id - IT_WEAPON0];
+    if (isArmorItem(id)) return ARMOR_NAMES[id - IT_ARMOR0];
     if (isDocItem(id)) return "Written document";
     if (isUniqueItem(id)) return UNIQUE_DROPS[id - ID_UNIQUE].name;
     return "?";
@@ -575,7 +585,7 @@ const char* itemName(int id) {
 
 int stackMax(int id) {
     if (id == IT_WORKBENCH || id == IT_DOOR) return 16;
-    if (isDocItem(id) || isToolItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
+    if (isDocItem(id) || isToolItem(id) || isWeaponItem(id) || isArmorItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
     if (id == IT_STEW || id == IT_POT_BOILED) return 4;
     if (id == blockItem(B_CAMPFIRE)) return 4;
     if (id == blockItem(B_BEDROLL) || id == blockItem(B_BED)) return 1;
@@ -614,6 +624,7 @@ int toolKind(int id) {
 int toolTier(int id) { return isToolItem(id) ? 1 + (id - IT_KNIFE) / 4 : 0; }
 int toolLife(int id) {
     static const int L[5] = {0, 120, 250, 450, 800};
+    if (isWeaponItem(id)) { static const int WL[6] = {100, 250, 450, 450, 800, 200}; return WL[id - IT_WEAPON0]; }
     return L[toolTier(id)];
 }
 const char* tierName(int t) {
