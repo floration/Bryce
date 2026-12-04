@@ -260,6 +260,7 @@ int mobsTie(int x, int y, int z); // tie every creature on a lead to the post he
 int mobsLed();
 int mobCrook(int i);              // drive it (and its group) along with you for a while; returns how many
 int mobKindAt(int i);
+bool mobPosAt(int i, dv3& p);    // where mob i is (false: no such mob)
 void mobsNear(float r, std::vector<int>& kinds);  // kinds of the mobs within r blocks
 int mobCount();
 void mobsClear();

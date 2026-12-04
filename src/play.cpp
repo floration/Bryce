@@ -328,6 +328,7 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     g_useCd = 0.2f;
     int held = heldItem();
     if (!g_spectator && toolUse(held, hit, x, y, z, nx, ny, nz)) return;  // fishing, the cast net, chisel, bug net
+    if (hit && !g_spectator && contentUseOn(held, x, y, z)) return;  // (content hooks: put out a fire ... content.h)
     if (hit && isStation(W.get(x, y, z)) && stationUse(x, y, z)) return;
     if (hit && isBuilt(W.get(x, y, z)) && !g_spectator && buildUse(x, y, z)) return;  // doors, gates, the workbench
     if (hit && !g_spectator && farmUse(held, x, y, z, nx, ny, nz, crouch)) return;  // till, plant, ask a crop, grind

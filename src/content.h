@@ -193,7 +193,8 @@ struct CRecipe {
 
 // ---------------- stations ----------------
 enum CStationType : uint8_t { ST_MAKE, ST_PROCESS };
-enum CNeed : uint8_t { NEED_NONE, NEED_WATER, NEED_BLOCK, NEED_SKY, NEED_FIRE, NEED_LOG, NEED_SALTWATER };
+enum CNeed : uint8_t { NEED_NONE, NEED_WATER, NEED_BLOCK, NEED_SKY, NEED_FIRE, NEED_LOG, NEED_SALTWATER,
+                       NEED_CUSTOM };  // NEED_CUSTOM: asked of the world hooks below (needArg is the hook's own)
 struct CStation {
     CRef item;                 // the station's item (its block is the item's block)
     uint8_t type = ST_MAKE;
@@ -329,3 +330,19 @@ const char* contentStatus(int64_t key);                   // a PROCESS station's
 void contentSave(FILE* f);
 bool contentLoad(FILE* f);
 void contentClear();
+// World hooks (not headless): a chunk's world file (src/world_<chunk>.cpp, listed in build.ps1) may register them.
+// need: a NEED_CUSTOM station's need here (return -1: not mine, 0 unmet, 1 met); useBlock: right-click on a content
+// block, before its CU_ use (true: handled); useOn: right-click with an item in hand on any block, before stations and
+// campfires get it (true: handled); useHeld: right-click with an item in hand, after everything else (true: handled);
+// update: every frame with the PROCESS stations. Any pointer may be null.
+struct ContentHooks {
+    const char* name;
+    int (*need)(const CStation& st, int x, int y, int z);
+    bool (*useBlock)(int x, int y, int z);
+    bool (*useOn)(int held, int x, int y, int z);
+    bool (*useHeld)(int held);
+    void (*update)(float dt);
+};
+bool contentUseOn(int held, int x, int y, int z);  // play.cpp: the hooks' useOn
+struct ContentHookReg { explicit ContentHookReg(const ContentHooks& h); };
+#define CONTENT_HOOKS(nm, ...) static ContentHookReg s_contentHooks_##nm(ContentHooks{#nm, __VA_ARGS__})

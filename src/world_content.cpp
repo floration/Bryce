@@ -8,6 +8,10 @@
 std::unordered_map<int64_t, CProcState> g_cproc;
 static std::unordered_map<int64_t, const char*> s_status;
 
+// the world hooks of the chunks (content.h)
+static std::vector<ContentHooks>& hooks() { static std::vector<ContentHooks> v; return v; }
+ContentHookReg::ContentHookReg(const ContentHooks& h) { hooks().push_back(h); }
+
 static bool loadedAt(int64_t k, int& x, int& y, int& z) {
     unpackKey(k, x, y, z);
     return W.chunk(fdiv(x, CS), fdiv(z, CS), false) != nullptr;
@@ -35,11 +39,15 @@ bool contentNeedMet(const CStation& st, int x, int y, int z) {
                     if (st.need == NEED_BLOCK ? b == st.needArg : (b == B_CAMPFIRE_LIT || b == B_SMELTER_LIT || isLava(b))) return true;
                 }
         return false;
+    case NEED_CUSTOM:
+        for (auto& h : hooks()) if (h.need) { int r = h.need(st, x, y, z); if (r >= 0) return r > 0; }
+        return false;
     default: return true;
     }
 }
 
 void contentWorldUpdate(float dt) {
+    for (auto& h : hooks()) if (h.update) h.update(dt);
     for (auto& kv : g_cproc) {
         int x, y, z;
         if (!loadedAt(kv.first, x, y, z)) continue;
@@ -64,6 +72,7 @@ bool contentUse(int x, int y, int z) {
     const CBlock* d = contentBlockDef(b);
     if (!d) return false;
     int64_t k = blockKey(x, y, z);
+    for (auto& h : hooks()) if (h.useBlock && h.useBlock(x, y, z)) return true;
     if (const CStation* st = contentStationAt(b)) {
         if (st->type == ST_PROCESS) g_cproc[k];
         openScreen(k, b);
@@ -115,7 +124,12 @@ bool contentUse(int x, int y, int z) {
     }
 }
 
+bool contentUseOn(int held, int x, int y, int z) {
+    for (auto& h : hooks()) if (h.useOn && h.useOn(held, x, y, z)) return true;
+    return false;
+}
 bool contentUseHeld(int held) {
+    for (auto& h : hooks()) if (h.useHeld && h.useHeld(held)) return true;
     if (!isContentItem(held)) return false;
     if (contentHasTag(held, "music")) {
         static int note = 0;

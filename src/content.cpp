@@ -60,7 +60,7 @@ template <class T, int N> static T& keepAlive() { static T* v = new T(); return 
 #define s_tiles keepAlive<std::vector<TexRef>, 5>()                   // painted tile k: CONTENT_TILE0 + k
 static int s_count = 0;
 
-// Groups (refs <= -100)
+// Groups (built-in: G_LOG -100 counting up; item tags: G_TAG0 -200 counting down)
 enum { G_LOG = -100, G_PLANKS, G_ROCK, G_GEM, G_FLOWER, G_SAPLING, G_ORE, G_DRESSED, G_LIMESTONE, G_SALT, G_GRAIN, G_MUSHROOM, G_TAG0 = -200 };
 static const char* GROUP_NAME[] = {"log", "planks", "rock", "gem", "flower", "sapling", "ore", "dressed stone", "limestone", "salt", "grain", "mushroom"};
 
@@ -289,9 +289,9 @@ float contentFuelSecs(int item, int* heat) {
 bool contentInGroup(int g, int item) {
     if (g >= 0) return g == item;
     if (item < 0) return false;
-    if (g <= G_LOG && g > G_TAG0 && isContentItem(item)) {  // a content item joins a built-in group by its tag ("log", "salt" ...)
+    if (g >= G_LOG && g < G_LOG + (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME)) && isContentItem(item)) {  // a content item joins a built-in group by its tag ("log", "salt" ...)
         const CItem* c = contentItem(item);
-        int k = G_LOG - g;
+        int k = g - G_LOG;  // (the built-in groups count up from G_LOG)
         if (!c || !c->tags || k >= (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME))) return false;
         std::string tags = std::string(" ") + c->tags + " ", want = std::string(" ") + GROUP_NAME[k] + " ";
         return tags.find(want) != std::string::npos;
@@ -345,7 +345,7 @@ bool contentTake(Pack& p, int ref, int n) {
 }
 std::string contentRefName(int ref) {
     if (ref >= 0) return itemName(ref);
-    if (ref <= G_LOG && ref > G_LOG - (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME))) return std::string("any ") + GROUP_NAME[G_LOG - ref];
+    if (ref >= G_LOG && ref < G_LOG + (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME))) return std::string("any ") + GROUP_NAME[ref - G_LOG];
     if (ref <= G_TAG0 && G_TAG0 - ref < (int)s_tags.size()) return "any " + s_tags[G_TAG0 - ref];
     return "?";
 }

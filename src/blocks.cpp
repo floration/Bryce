@@ -566,7 +566,7 @@ bool validItem(int id) {
     if (isContentItem(id)) return contentValid(id);  // (the tech tree's content, content.h)
     if (isUniqueItem(id)) return true;
     if (isBuildItem(id)) return buildItemValid(id);
-    if (int b = itemBlockId(id)) return itemBlock(id) != B_AIR || b == B_GRASS;
+    if (int b = itemBlockId(id)) return itemBlock(id) != B_AIR || b == B_GRASS || BLOCKS[b].drop == id;  // (a plant's own drop: seeds, roots, flowers)
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return true;
     if (id >= IT_MAT2 && id < IT_LAST_MATERIAL2) return true;
     if (isToolItem(id) || isWeaponItem(id) || isArmorItem(id)) return true;
