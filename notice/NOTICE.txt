@@ -636,3 +636,29 @@ v91: the bucket, the lead and the shepherd's crook
   - Right click a tied animal to lead it again, or a led one (empty hand or lead) to take the lead off.
 - Shepherd's crook (by hand: 3 sticks and 1 cordage, with a knife). Right click an animal to drive it and the rest of its herd nearby along with you for about 45 seconds. Lead a herd into a fenced field, then shut the gate.
 Playtest: fill a bucket at a stream, water a dry field and pour a block of water. Lead an animal home and tie it to a fence. Use the crook to bring a herd into a pen.
+
+v92: no coordinates without GPS, and nav towers
+- The X/Y/Z readout at the top right is gone, and the survey (G) no longer gives your Y. You find your way with the compass, the map and landmarks.
+- Nav tower beacon (workbench: 2 copper ingots, 4 planks and 2 cordage, with a hammer). Set it on top of something tall, at least 12 blocks above the ground beneath it. Within range it shows your chunk ("Chunk 12, -40") where the coordinates used to be. Range is 32 blocks for every block of height: 12 up reaches 384 blocks, 30 up reaches 960. Right click a beacon to check its height and reach. It glows a little at night.
+- Exact X/Y/Z comes back once GPS satellites are in orbit. That's late in the tech tree and isn't built yet.
+Playtest: check the coordinates are gone. Then build a tall pillar, put a beacon on top, and walk away from it to see where the chunk readout stops.
+
+v93: the title screen and your worlds
+- The game now opens on a title screen over a slowly turning landscape, with a list of your worlds (name, difficulty, seed, time played and when you last played).
+- Play: pick a world and press Play selected world, or double click it.
+- New world: give it a name, a seed (leave it blank for a random one; a number or any words work) and a difficulty, then Create and play.
+- Rename, Copy and Delete the selected world. Delete asks first.
+- Settings (field of view, mouse sensitivity, full-detail chunks, volume, VSync, fullscreen) from the title or the pause menu.
+- Quit game from the title.
+- Pause menu (Esc): Resume, Settings, Difficulty, Save and return to title, Save and quit game. New world has moved off it to the title screen.
+- Each world lives in its own folder, saves\<name>\ next to the exe. Your old world.sav moves in as "My world" the first time you start.
+Playtest: start the game, check your old world shows as My world and plays where you left it. Make a new world with a seed, return to title, rename it, copy it, delete the copy. Try the settings from both menus.
+
+v94: softer light, and a torch in your hand
+- Ambient occlusion: inside corners, the foot of walls, the ground under overhangs and the spaces between blocks darken softly, so shapes read in 3D instead of flat.
+- Smooth lighting: light now blends across each face corner to corner instead of one flat level per block face. Torchlight fades in a smooth pool, and shade under trees and cliffs has soft edges.
+- Plants are a little darker at their roots than their tips, so meadows and fields have depth.
+- Held light: hold a torch, lantern, candle or glow jar (anything that gives light when placed) and it lights the area around you as you walk, smoothly, with a gentle flicker for flames. It lights mobs and items too. Faces turned away from it get less.
+- Torches, lanterns and other glowing things lying on the ground also light around them (the nearest three).
+- Cost: the meshes split a little more where light changes, and the held light is a few sums per pixel, so fps should stay about where it was. If you see a drop, tell me where.
+Playtest: dig into a hillside or stand by a tree and look at the corners and the shade. At night, hold a torch and walk into a cave, then drop it and step back.

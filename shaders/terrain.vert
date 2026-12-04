@@ -15,8 +15,17 @@ layout(location = 4) out float alpha;
 layout(location = 5) out vec3 tuv;
 layout(location = 6) out vec3 lnrm;
 void main() {
-    float uu = float(pk & 511u) / 16.0, vv = float((pk >> 9) & 1023u) / 16.0, tile = float(tl);
+    float uu = float(pk & 511u) / 16.0, vv = float((pk >> 9) & 1023u) / 16.0, tile = float(tl & 4095u);
     float sky = float((pk >> 19) & 15u), blk = float((pk >> 23) & 15u);
+    // Smooth lighting and ambient occlusion (mesh.cpp vxPatch): each corner carries the light averaged over the
+    // open cells around it (quarter levels) and how many solid blocks crowd it.
+    float aoF = 1.0;
+    if ((tl & 4096u) != 0u) {
+        sky = float((tl >> 15) & 63u) * 0.25;
+        blk = float((tl >> 21) & 63u) * 0.25;
+        uint ao = (tl >> 13) & 3u;
+        aoF = ao == 0u ? 0.5 : ao == 1u ? 0.67 : ao == 2u ? 0.84 : 1.0;
+    }
     uint si = (pk >> 27) & 7u;
     // si: the face direction 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z; 6 sprites and flat cover
     float shade = si <= 1u ? 0.6 : si == 2u ? 1.0 : si == 3u ? 0.5 : si <= 5u ? 0.8 : 0.85;
@@ -27,11 +36,12 @@ void main() {
     float sl = sky * day, bl = blk;
     float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(max(sl, bl), u.lightInfo.w * 15.0)), 1.6);
     vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
-    wc = tint * (bright * pow(shade, 1.5) * 1.2) * sunShade(n, sky / 15.0);  // softer face shade than full display terms
+    float faceMul = pow(shade, 1.5) * 1.2 * aoF;  // softer face shade than full display terms
+    wc = tint * (bright * faceMul) * sunShade(n, sky / 15.0);
     wp = pos + place.off.xyz;
-    wn = vec3(0.0, 1.0, 0.0);
+    wn = si <= 5u ? n : vec3(0.0);  // (for the moving lights in lit.frag; 0: sprites, lit from any side)
     tuv = vec3(uu, vv, tile + 1.0);
-    lnrm = vec3(0.0);
+    lnrm = vec3(faceMul, 0.0, 0.0);
     mat = vec4(0.0, 0.0, 0.0, 2.0);
     alpha = 1.0;
     gl_Position = u.vp * vec4(pos + place.off.xyz, 1.0);

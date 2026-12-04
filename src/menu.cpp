@@ -1,0 +1,505 @@
+// The title screen and the worlds: each world lives in its own folder under saves\ next to the exe (world.sav, the
+// game itself, and world.ini, its name, seed, difficulty and play time). From the title you play, make, rename, copy
+// and delete worlds, and open the settings. The pause menu (Esc in a world) is here too.
+#include "bryce.h"
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+#include <ctime>
+
+std::string g_worldDir;
+
+static const v4 C_BRASS{0.878f, 0.706f, 0.361f, 1}, C_PARCH{0.937f, 0.890f, 0.784f, 1}, C_DIM{0.62f, 0.56f, 0.47f, 1};
+static const v4 C_EMBER{0.85f, 0.42f, 0.30f, 1};
+
+// ---------------- the worlds on disk ----------------
+struct WorldInfo {
+    std::string folder;  // under saves\ (stays the same when the world is renamed)
+    std::string name;
+    uint32_t seed = 0;
+    int diff = surv::NORMAL;
+    int64_t created = 0, played = 0;  // unix time
+    double playSecs = 0;
+    bool hasSave = false;
+};
+static std::vector<WorldInfo> g_worlds;
+static WorldInfo g_cur;  // the world being played
+static double g_playSecs = 0;
+
+static std::string savesDir() { return g_dir + "saves\\"; }
+static std::string folderPath(const std::string& folder) { return savesDir() + folder + "\\"; }
+static bool fileExists(const std::string& p) { DWORD a = GetFileAttributesA(p.c_str()); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
+static bool dirExists(const std::string& p) { DWORD a = GetFileAttributesA(p.c_str()); return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY); }
+
+static bool readInfo(const std::string& folder, WorldInfo& w) {
+    w = WorldInfo{};
+    w.folder = folder;
+    w.name = folder;
+    std::string dir = folderPath(folder);
+    w.hasSave = fileExists(dir + "world.sav");
+    FILE* f = fopen((dir + "world.ini").c_str(), "r");
+    if (!f) return w.hasSave;
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        std::string l = line;
+        while (!l.empty() && (l.back() == '\n' || l.back() == '\r')) l.pop_back();
+        auto val = [&](const char* key) -> const char* {
+            size_t n = strlen(key);
+            if (l.compare(0, n, key) != 0) return nullptr;
+            const char* p = l.c_str() + n;
+            while (*p == ' ') p++;
+            if (*p != '=') return nullptr;
+            p++;
+            while (*p == ' ') p++;
+            return p;
+        };
+        if (const char* v = val("name")) { if (*v) w.name = v; }
+        else if (const char* v = val("seed")) w.seed = (uint32_t)strtoul(v, nullptr, 10);
+        else if (const char* v = val("difficulty")) w.diff = std::max(0, std::min((int)surv::DIFF_N - 1, atoi(v)));
+        else if (const char* v = val("created")) w.created = strtoll(v, nullptr, 10);
+        else if (const char* v = val("played")) w.played = strtoll(v, nullptr, 10);
+        else if (const char* v = val("playtime")) w.playSecs = atof(v);
+    }
+    fclose(f);
+    return true;
+}
+static void writeInfo(const WorldInfo& w) {
+    FILE* f = fopen((folderPath(w.folder) + "world.ini").c_str(), "w");
+    if (!f) return;
+    fprintf(f, "name = %s\nseed = %u\ndifficulty = %d\ncreated = %lld\nplayed = %lld\nplaytime = %.0f\n", w.name.c_str(), w.seed, w.diff,
+            (long long)w.created, (long long)w.played, w.playSecs);
+    fclose(f);
+}
+static void scanWorlds() {
+    g_worlds.clear();
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA((savesDir() + "*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == '.') continue;
+        WorldInfo w;
+        if (readInfo(fd.cFileName, w)) g_worlds.push_back(w);
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    std::sort(g_worlds.begin(), g_worlds.end(), [](const WorldInfo& a, const WorldInfo& b) {
+        return a.played != b.played ? a.played > b.played : a.name < b.name;
+    });
+}
+// A folder name from a world's name: letters, digits, spaces, - and _; a number added if it's taken.
+static std::string newFolder(const std::string& name) {
+    std::string base;
+    for (char c : name)
+        if (isalnum((unsigned char)c) || c == ' ' || c == '-' || c == '_') base += c;
+    while (!base.empty() && base.back() == ' ') base.pop_back();
+    while (!base.empty() && base[0] == ' ') base.erase(base.begin());
+    if (base.empty()) base = "World";
+    if (base.size() > 40) base.resize(40);
+    std::string f = base;
+    for (int i = 2; dirExists(folderPath(f)) || fileExists(savesDir() + f); i++) f = base + " " + std::to_string(i);
+    return f;
+}
+static std::string uniqueName(const std::string& want) {
+    auto taken = [](const std::string& n) { for (auto& w : g_worlds) if (w.name == n) return true; return false; };
+    if (!taken(want)) return want;
+    for (int i = 2;; i++) { std::string n = want + " (" + std::to_string(i) + ")"; if (!taken(n)) return n; }
+}
+// Every file in a world's folder (worlds hold no subfolders).
+template <class F> static void eachFile(const std::string& dir, F fn) {
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA((dir + "*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do { if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) fn(std::string(fd.cFileName)); } while (FindNextFileA(h, &fd));
+    FindClose(h);
+}
+static bool deleteWorld(const WorldInfo& w) {
+    std::string dir = folderPath(w.folder);
+    eachFile(dir, [&](const std::string& f) { DeleteFileA((dir + f).c_str()); });
+    return RemoveDirectoryA(dir.c_str()) != 0;
+}
+static bool copyWorld(const WorldInfo& w) {
+    WorldInfo c = w;
+    c.name = uniqueName(w.name + " copy");
+    c.folder = newFolder(c.name);
+    std::string from = folderPath(w.folder), to = folderPath(c.folder);
+    if (!CreateDirectoryA(to.c_str(), nullptr)) return false;
+    bool ok = true;
+    eachFile(from, [&](const std::string& f) { if (f != "world.sav.tmp") ok = ok && CopyFileA((from + f).c_str(), (to + f).c_str(), TRUE); });
+    c.created = c.played = (int64_t)time(nullptr);  // (at the top of the list)
+    writeInfo(c);
+    return ok;
+}
+
+// A seed from what was typed: a number as it is, words hashed, nothing a random one.
+static uint32_t seedFrom(const std::string& s) {
+    std::string t = s;
+    while (!t.empty() && t.back() == ' ') t.pop_back();
+    if (t.empty()) return (uint32_t)GetTickCount() ^ (uint32_t)time(nullptr) * 2654435761u;
+    bool num = true;
+    for (size_t i = 0; i < t.size(); i++) num = num && (isdigit((unsigned char)t[i]) || (i == 0 && t[i] == '-'));
+    if (num && t.size() <= 11) return (uint32_t)strtoll(t.c_str(), nullptr, 10);
+    uint32_t h = 2166136261u;  // FNV-1a
+    for (unsigned char c : t) { h ^= c; h *= 16777619u; }
+    return h;
+}
+
+// ---------------- playing a world ----------------
+static void playWorld(const WorldInfo& w) {
+    g_cur = w;
+    g_worldDir = folderPath(w.folder);
+    clearMessages();
+    bool loaded = false;
+    if (w.hasSave) {
+        loaded = loadGame();
+        if (!loaded) {  // (keep the file that couldn't be read rather than writing over it)
+            std::string bad = g_worldDir + "world.sav", keep = g_worldDir + "world.sav.unreadable";
+            MoveFileExA(bad.c_str(), keep.c_str(), MOVEFILE_REPLACE_EXISTING);
+        }
+    }
+    if (!loaded) {
+        g_surv.diff = (uint8_t)w.diff;
+        newWorld(w.seed, false);
+    }
+    g_cur.seed = W.gen.seed;
+    g_playSecs = g_cur.playSecs;
+    g_cur.played = (int64_t)time(nullptr);
+    g_screen = SCR_NONE;
+    g_spectator = g_xray = g_caveView = false;
+    saveGame();  // (a new world is on disk at once; world.ini gets the time it was opened)
+}
+void worldSaved() {
+    if (g_worldDir.empty()) return;
+    g_cur.seed = W.gen.seed;
+    g_cur.diff = g_surv.diff;
+    g_cur.playSecs = g_playSecs;
+    g_cur.played = (int64_t)time(nullptr);
+    writeInfo(g_cur);
+}
+void menuTick(float dt) { if (!g_worldDir.empty()) g_playSecs += dt; }
+
+// ---------------- the pages ----------------
+enum Page { P_LIST, P_NEW, P_RENAME, P_DELETE, P_SETTINGS };
+static int g_page = P_LIST, g_pausePage = P_LIST;
+static int g_sel = -1, g_scroll = 0;
+static std::string g_status;  // a line under the list (what went wrong, what was done)
+static std::string g_fName, g_fSeed;
+static int g_fDiff = surv::NORMAL;
+static int g_focus = 0;  // the text field being typed in
+
+void menuInit() {
+    CreateDirectoryA(savesDir().c_str(), nullptr);
+    scanWorlds();
+    // A world from before the title screen (world.sav next to the exe) becomes the first world in the list.
+    std::string old = g_dir + "world.sav";
+    if (fileExists(old)) {
+        WorldInfo w;
+        w.name = uniqueName("My world");
+        w.folder = newFolder(w.name);
+        if (CreateDirectoryA(folderPath(w.folder).c_str(), nullptr) && MoveFileA(old.c_str(), (folderPath(w.folder) + "world.sav").c_str())) {
+            if (FILE* f = fopen((folderPath(w.folder) + "world.sav").c_str(), "rb")) {  // (the seed is the third word)
+                uint32_t hd[3] = {};
+                if (fread(hd, 4, 3, f) == 3) w.seed = hd[2];
+                fclose(f);
+            }
+            w.created = w.played = (int64_t)time(nullptr);
+            writeInfo(w);
+            logf("moved world.sav into saves\\%s\\\n", w.folder.c_str());
+            scanWorlds();
+        }
+    }
+    // The backdrop: the landscape of the world played last (never saved), the camera turning slowly over it.
+    newWorld(g_worlds.empty() ? 1u : g_worlds[0].seed, false);
+    clearMessages();
+    g_worldDir.clear();
+    g_screen = SCR_TITLE;
+    g_page = P_LIST;
+    g_sel = g_worlds.empty() ? -1 : 0;
+}
+
+void menuToTitle() {
+    saveGame();
+    g_worldDir.clear();
+    g_screen = SCR_TITLE;
+    g_page = g_pausePage = P_LIST;
+    g_spectator = g_xray = g_caveView = false;
+    scanWorlds();
+    g_sel = g_worlds.empty() ? -1 : 0;
+    g_scroll = 0;
+    g_status.clear();
+}
+
+bool menuBack() {
+    g_focus = 0;
+    if (g_screen == SCR_TITLE) { if (g_page != P_LIST) { g_page = P_LIST; return true; } return false; }
+    if (g_screen == SCR_PAUSE && g_pausePage != P_LIST) { g_pausePage = P_LIST; return true; }
+    return false;
+}
+
+// A one-line text field: click to type in it; Enter returns true.
+static bool textField(float x, float y, float w, float h, std::string& s, int id, size_t maxLen, const char* hint) {
+    float U = uiScale();
+    bool o = uiOver(x, y, w, h);
+    if (g_click && o) g_focus = id;
+    bool on = g_focus == id, enter = false;
+    if (on) {
+        for (char c : g_typed) {
+            if (c == '\b') { if (!s.empty()) s.pop_back(); }
+            else if (c == '\r') enter = true;
+            else if (c >= 32 && c < 127 && s.size() < maxLen) s += c;
+        }
+    }
+    uiRect(x, y, w, h, on ? v4{0.10f, 0.08f, 0.06f, 0.98f} : v4{0.16f, 0.12f, 0.09f, 0.97f});
+    uiFrame(x, y, w, h, on ? C_BRASS : v4{0.878f, 0.706f, 0.361f, 0.5f}, on ? 2.0f : 1.2f);
+    float ts = 17 * U, ty = y + (h - ts) / 2;
+    if (s.empty() && !on) uiText(x + 10 * U, ty, ts, hint, C_DIM);
+    else {
+        uiText(x + 10 * U, ty, ts, s, C_PARCH);
+        if (on && (GetTickCount() / 500) % 2 == 0) uiRect(x + 10 * U + uiTextW(s, ts) + 2 * U, ty, 2 * U, ts, C_PARCH);
+    }
+    return enter;
+}
+
+static std::string ago(int64_t t) {
+    if (t <= 0) return "never";
+    time_t tt = (time_t)t;
+    struct tm* lt = localtime(&tt);
+    if (!lt) return "?";
+    char b[64];
+    strftime(b, sizeof b, "%b %d, %Y %H:%M", lt);
+    return b;
+}
+static std::string hours(double s) {
+    int m = (int)(s / 60);
+    char b[32];
+    if (m < 60) snprintf(b, sizeof b, "%d min", m);
+    else snprintf(b, sizeof b, "%d h %d min", m / 60, m % 60);
+    return b;
+}
+
+// The settings: the same page from the title and from the pause menu.
+static void settingsPage(float x, float y, float w) {
+    float U = uiScale(), bh = 40 * U, gap = 50 * U;
+    uiTextC(x + w / 2, y, 22 * U, "Settings", C_BRASS);
+    y += 44 * U;
+    if (uiSlider(x, y, w, bh, "Field of view", g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
+    y += gap;
+    if (uiSlider(x, y, w, bh, "Mouse sensitivity", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
+    y += gap;
+    extern int g_viewChunks;
+    float vc = (float)g_viewChunks;
+    if (uiSlider(x, y, w, bh, "Full-detail chunks", vc, 4, 32, "%.0f")) { g_viewChunks = (int)(vc + 0.5f); g_settingsDirty = true; }
+    y += gap;
+    float vol = g_volume * 100;
+    if (uiSlider(x, y, w, bh, "Sound volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
+    y += gap;
+    float hw = (w - 10 * U) / 2;
+    if (uiButton(x, y, hw, bh, R.vsync ? "VSync: on" : "VSync: off")) { R.vsync = !R.vsync; R.requestResize(); g_settingsDirty = true; }
+    if (uiButton(x + hw + 10 * U, y, hw, bh, isFullscreen() ? "Fullscreen: on (F11)" : "Fullscreen: off (F11)")) g_wantFullscreen = true;
+    y += gap;
+}
+
+static void diffLine(float x, float y, float w, int d) {
+    static const char* WHAT[surv::DIFF_N] = {
+        "Only health counts; nothing attacks.",
+        "Needs drain at half rate.",
+        "The game as it is meant to be played.",
+        "Needs drain 1.5 times as fast; neutral creatures attack.",
+        "Needs x2, neutral creatures attack, sickness and damage doubled."};
+    uiWrap(x, y, w, 14 * uiScale(), WHAT[std::max(0, std::min((int)surv::DIFF_N - 1, d))], C_DIM);
+}
+
+static void listPage(float W_, float H_) {
+    float U = uiScale();
+    float w = std::min(W_ - 40 * U, 680 * U), x = (W_ - w) / 2;
+    float top = H_ * 0.08f;
+    uiTextC(W_ / 2, top, 64 * U, "BRYCE", C_BRASS);
+    float y = top + 84 * U;
+    float bh = 42 * U, gapB = 8 * U;
+    float buttonsH = 3 * bh + 2 * gapB + 30 * U;
+    float listH = std::max(120 * U, H_ - y - buttonsH - 40 * U);
+    uiPanel(x, y, w, listH);
+    float row = 58 * U;
+    int vis = std::max(1, (int)((listH - 12 * U) / row));
+    int n = (int)g_worlds.size();
+    if (uiOver(x, y, w, listH)) g_scroll -= g_wheelMenu;
+    g_scroll = std::max(0, std::min(std::max(0, n - vis), g_scroll));
+    if (n == 0) uiTextC(W_ / 2, y + listH / 2 - 10 * U, 17 * U, "No worlds yet. Make one with New world.", C_DIM);
+    static DWORD lastClick = 0;
+    static int lastIdx = -1;
+    bool play = false;
+    for (int k = 0; k < vis && k + g_scroll < n; k++) {
+        int i = k + g_scroll;
+        const WorldInfo& wi = g_worlds[i];
+        float ry = y + 6 * U + k * row, rx = x + 6 * U, rw = w - 12 * U;
+        bool o = uiOver(rx, ry, rw, row - 4 * U);
+        uiRect(rx, ry, rw, row - 4 * U, i == g_sel ? v4{0.36f, 0.27f, 0.17f, 0.97f} : o ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.18f, 0.14f, 0.10f, 0.8f});
+        if (i == g_sel) uiFrame(rx, ry, rw, row - 4 * U, C_BRASS, 1.5f);
+        uiText(rx + 12 * U, ry + 7 * U, 19 * U, wi.name, C_PARCH);
+        std::string sub = std::string(surv::diffName(wi.diff)) + "   seed " + std::to_string(wi.seed) + "   played " + hours(wi.playSecs) +
+                          "   last " + ago(wi.played) + (wi.hasSave ? "" : "   (not started)");
+        uiHudText(rx + 12 * U, ry + 32 * U, 14 * U, sub, C_DIM);
+        if (o && g_click) {
+            DWORD now = GetTickCount();
+            if (lastIdx == i && now - lastClick < 400) play = true;
+            lastClick = now; lastIdx = i; g_sel = i;
+            g_status.clear();
+            g_click = false;
+        }
+    }
+    if (n > vis) {  // where the list is scrolled to
+        float th = listH * vis / n, ty = y + (listH - th) * g_scroll / std::max(1, n - vis);
+        uiRect(x + w - 5 * U, ty, 3 * U, th, {0.878f, 0.706f, 0.361f, 0.6f});
+    }
+    bool has = g_sel >= 0 && g_sel < n;
+    y += listH + 12 * U;
+    if (!g_status.empty()) uiTextC(W_ / 2, y, 15 * U, g_status, C_EMBER);
+    y += 24 * U;
+    float hw = (w - gapB) / 2, tw = (w - 2 * gapB) / 3;
+    if (uiButton(x, y, hw, bh, "Play selected world", has) || (play && has)) { playWorld(g_worlds[g_sel]); return; }
+    if (uiButton(x + hw + gapB, y, hw, bh, "New world")) {
+        g_page = P_NEW;
+        g_fName = uniqueName("New world");
+        g_fSeed.clear();
+        g_fDiff = surv::NORMAL;
+        g_focus = 1;
+        g_click = false;
+        return;
+    }
+    y += bh + gapB;
+    if (uiButton(x, y, tw, bh, "Rename", has)) { g_page = P_RENAME; g_fName = g_worlds[g_sel].name; g_focus = 1; g_click = false; return; }
+    if (uiButton(x + tw + gapB, y, tw, bh, "Copy", has)) {
+        bool ok = copyWorld(g_worlds[g_sel]);
+        scanWorlds();
+        g_sel = g_worlds.empty() ? -1 : 0;
+        g_scroll = 0;
+        g_status = ok ? "Copied: " + g_worlds[0].name : "Couldn't copy all of that world.";
+    }
+    if (uiButton(x + 2 * (tw + gapB), y, tw, bh, "Delete", has)) { g_page = P_DELETE; g_click = false; return; }
+    y += bh + gapB;
+    if (uiButton(x, y, hw, bh, "Settings")) { g_page = P_SETTINGS; g_click = false; return; }
+    extern bool g_wantQuit;
+    if (uiButton(x + hw + gapB, y, hw, bh, "Quit game")) g_wantQuit = true;
+}
+
+static void newPage(float W_, float H_) {
+    float U = uiScale();
+    float w = std::min(W_ - 40 * U, 480 * U), x = (W_ - w) / 2, ph = 420 * U, y = (H_ - ph) / 2;
+    uiPanel(x, y, w, ph);
+    float ix = x + 24 * U, iw = w - 48 * U;
+    uiTextC(W_ / 2, y + 16 * U, 22 * U, "New world", C_BRASS);
+    float yy = y + 60 * U;
+    uiText(ix, yy, 15 * U, "Name", C_DIM);
+    bool enter = textField(ix, yy + 20 * U, iw, 40 * U, g_fName, 1, 40, "New world");
+    yy += 76 * U;
+    uiText(ix, yy, 15 * U, "Seed (blank for a random one; words work too)", C_DIM);
+    enter = textField(ix, yy + 20 * U, iw, 40 * U, g_fSeed, 2, 32, "Random") || enter;
+    yy += 76 * U;
+    if (uiButton(ix, yy, iw, 40 * U, std::string("Difficulty: ") + surv::diffName(g_fDiff))) g_fDiff = (g_fDiff + 1) % surv::DIFF_N;
+    diffLine(ix, yy + 48 * U, iw, g_fDiff);
+    yy = y + ph - 60 * U;
+    float hw = (iw - 10 * U) / 2;
+    if (uiButton(ix, yy, hw, 40 * U, "Create and play") || enter) {
+        WorldInfo w;
+        std::string nm = g_fName;
+        while (!nm.empty() && nm.back() == ' ') nm.pop_back();
+        w.name = uniqueName(nm.empty() ? "New world" : nm);
+        w.folder = newFolder(w.name);
+        w.seed = seedFrom(g_fSeed);
+        w.diff = g_fDiff;
+        w.created = (int64_t)time(nullptr);
+        if (!CreateDirectoryA(folderPath(w.folder).c_str(), nullptr)) { g_status = "Couldn't make the world's folder."; g_page = P_LIST; return; }
+        writeInfo(w);
+        g_focus = 0;
+        g_page = P_LIST;
+        playWorld(w);
+        scanWorlds();
+        g_sel = 0;
+        return;
+    }
+    if (uiButton(ix + hw + 10 * U, yy, hw, 40 * U, "Cancel")) { g_page = P_LIST; g_focus = 0; }
+}
+
+static void renamePage(float W_, float H_) {
+    float U = uiScale();
+    if (g_sel < 0 || g_sel >= (int)g_worlds.size()) { g_page = P_LIST; return; }
+    float w = std::min(W_ - 40 * U, 480 * U), x = (W_ - w) / 2, ph = 190 * U, y = (H_ - ph) / 2;
+    uiPanel(x, y, w, ph);
+    float ix = x + 24 * U, iw = w - 48 * U;
+    uiTextC(W_ / 2, y + 16 * U, 22 * U, "Rename world", C_BRASS);
+    bool enter = textField(ix, y + 60 * U, iw, 40 * U, g_fName, 1, 40, "Name");
+    float hw = (iw - 10 * U) / 2, by = y + ph - 60 * U;
+    if (uiButton(ix, by, hw, 40 * U, "Rename") || enter) {
+        std::string nm = g_fName;
+        while (!nm.empty() && nm.back() == ' ') nm.pop_back();
+        WorldInfo& wi = g_worlds[g_sel];
+        if (!nm.empty() && nm != wi.name) { wi.name = uniqueName(nm); writeInfo(wi); }
+        g_page = P_LIST; g_focus = 0;
+        return;
+    }
+    if (uiButton(ix + hw + 10 * U, by, hw, 40 * U, "Cancel")) { g_page = P_LIST; g_focus = 0; }
+}
+
+static void deletePage(float W_, float H_) {
+    float U = uiScale();
+    if (g_sel < 0 || g_sel >= (int)g_worlds.size()) { g_page = P_LIST; return; }
+    float w = std::min(W_ - 40 * U, 480 * U), x = (W_ - w) / 2, ph = 190 * U, y = (H_ - ph) / 2;
+    uiPanel(x, y, w, ph);
+    float ix = x + 24 * U, iw = w - 48 * U;
+    uiTextC(W_ / 2, y + 16 * U, 22 * U, "Delete world", C_BRASS);
+    uiWrap(ix, y + 56 * U, iw, 16 * U, "Delete \"" + g_worlds[g_sel].name + "\" for good? It can't be brought back.", C_PARCH);
+    float hw = (iw - 10 * U) / 2, by = y + ph - 60 * U;
+    if (uiButton(ix, by, hw, 40 * U, "Delete it")) {
+        std::string nm = g_worlds[g_sel].name;
+        g_status = deleteWorld(g_worlds[g_sel]) ? "Deleted " + nm + "." : "Couldn't delete all of " + nm + ".";
+        scanWorlds();
+        g_sel = g_worlds.empty() ? -1 : std::min(g_sel, (int)g_worlds.size() - 1);
+        g_page = P_LIST;
+        return;
+    }
+    if (uiButton(ix + hw + 10 * U, by, hw, 40 * U, "Keep it")) g_page = P_LIST;
+}
+
+void drawTitle(float W_, float H_) {
+    float U = uiScale();
+    uiRect(0, 0, W_, H_, {0.03f, 0.025f, 0.02f, 0.45f});
+    if (g_page == P_LIST) listPage(W_, H_);
+    else if (g_page == P_NEW) newPage(W_, H_);
+    else if (g_page == P_RENAME) renamePage(W_, H_);
+    else if (g_page == P_DELETE) deletePage(W_, H_);
+    else if (g_page == P_SETTINGS) {
+        float w = std::min(W_ - 40 * U, 420 * U), x = (W_ - w) / 2, ph = 400 * U, y = (H_ - ph) / 2;
+        uiPanel(x, y, w, ph);
+        settingsPage(x + 24 * U, y + 16 * U, w - 48 * U);
+        if (uiButton(x + 24 * U, y + ph - 58 * U, w - 48 * U, 40 * U, "Back")) g_page = P_LIST;
+    }
+}
+
+void drawPause(float W_, float H_) {
+    float U = uiScale();
+    uiRect(0, 0, W_, H_, {0, 0, 0, 0.5f});
+    float w = 360 * U, x = (W_ - w) / 2;
+    if (g_pausePage == P_SETTINGS) {
+        float ph = 400 * U, y = (H_ - ph) / 2;
+        uiPanel(x, y, w, ph);
+        settingsPage(x + 20 * U, y + 16 * U, w - 40 * U);
+        if (uiButton(x + 20 * U, y + ph - 58 * U, w - 40 * U, 40 * U, "Back")) g_pausePage = P_LIST;
+        return;
+    }
+    float ph = 400 * U, y = (H_ - ph) / 2;
+    uiPanel(x, y, w, ph);
+    uiTextC(W_ / 2, y + 14 * U, 24 * U, "Paused", C_BRASS);
+    uiTextC(W_ / 2, y + 44 * U, 15 * U, g_cur.name, C_DIM);
+    extern bool g_wantResume, g_wantQuit;
+    float bx = x + 20 * U, bw = w - 40 * U, by = y + 74 * U, step = 50 * U;
+    if (uiButton(bx, by, bw, 40 * U, "Resume")) g_wantResume = true;
+    by += step;
+    if (uiButton(bx, by, bw, 40 * U, "Settings")) { g_pausePage = P_SETTINGS; g_click = false; return; }
+    by += step;
+    if (uiButton(bx, by, bw, 40 * U, std::string("Difficulty: ") + surv::diffName(g_surv.diff))) {
+        g_surv.diff = (uint8_t)((g_surv.diff + 1) % surv::DIFF_N);
+    }
+    diffLine(bx, by + 44 * U, bw, g_surv.diff);
+    by += step + 24 * U;
+    if (uiButton(bx, by, bw, 40 * U, "Save and return to title")) { g_wantTitle = true; g_pausePage = P_LIST; }
+    by += step;
+    if (uiButton(bx, by, bw, 40 * U, "Save and quit game")) g_wantQuit = true;
+}

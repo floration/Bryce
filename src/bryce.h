@@ -120,6 +120,21 @@ bool bowUpdate(float dt, bool rmb);
 void updateArrows(float dt);
 void armorSave(FILE* f);
 bool armorLoad(FILE* f);
+// ---------------- GPS (v92): exact coordinates only once satellites are up ----------------
+// g_gpsLaunched is a world flag (saved) for the tech tree to set when GPS satellites are in orbit; g_gpsReceiverItem,
+// if the tech tree sets it (>= 0), must also be carried. Until then the HUD and survey show no X/Y/Z (spectator excepted).
+extern bool g_gpsLaunched;
+extern int g_gpsReceiverItem;
+bool gpsOn();
+// Nav towers (nav.cpp): a beacon 12+ blocks above the ground gives your chunk within 32 blocks per block of rise.
+float beaconRange(int x, int y, int z);
+int beaconRise(int x, int y, int z);
+void beaconPlaced(int x, int y, int z);
+void beaconGone(int x, int y, int z);
+bool navChunk(int& cx, int& cz);
+void beaconsSave(FILE* f);
+bool beaconsLoad(FILE* f);
+void beaconsClear();
 // play.cpp: used tools
 void giveSlot(const Slot& s, dv3 at);
 void wearHeld(int n);
@@ -165,7 +180,7 @@ void newWorld(uint32_t seed, bool fixture);
 dv3 blockCentre(int x, int y, int z);
 
 // ---------------- station.cpp (pottery in the world) ----------------
-enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH };
+enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE };
 // Building blocks in the world (build.cpp)
 bool buildPlace(int item, int x, int y, int z, int nx, int ny, int nz);  // place a built item at the aimed face
 bool buildUse(int x, int y, int z);              // RMB: doors and gates open and shut, the workbench opens
@@ -221,6 +236,7 @@ void collectOreSlots(std::vector<TDraw>& out, bool caves);  // ore faces only, o
 extern bool g_xray, g_caveView;
 bool distantVisible();             // false when shut in where no distant terrain can be seen
 void drawModels();                  // stations, drops, held item, break overlay, water
+void movingLights(FrameUBO& U);       // held torch and glowing drops: the frame's moving lights (mesh.cpp)
 // ---------------- ui.cpp ----------------
 void drawUI(float dt);
 extern float g_mouseX, g_mouseY;
@@ -296,6 +312,33 @@ void mobsSave(FILE* f);
 bool mobsLoad(FILE* f);
 bool saveGame();
 bool loadGame();
+
+// ---------------- menu.cpp: the title screen, the worlds (saves\<folder>\), settings and the pause menu ----------------
+extern std::string g_worldDir;  // folder of the world being played, with a trailing slash ("" on the title screen: nothing is saved)
+extern std::string g_typed;     // characters typed this frame (text fields)
+extern bool g_wantTitle, g_wantFullscreen;
+void menuInit();                // at startup: an old world.sav moves into saves\, the title opens over a backdrop
+void drawTitle(float W, float H);
+void drawPause(float W, float H);
+void menuToTitle();             // save, close the world, show the list
+bool menuBack();                // Esc on the title or pause: back one page (false: nothing to go back from)
+void menuTick(float dt);        // play time
+void worldSaved();              // after a save: the world's world.ini
+void clearMessages();           // (ui.cpp)
+bool isFullscreen();            // (app.cpp)
+float uiScale();
+void uiRect(float x, float y, float w, float h, v4 c);
+void uiFrame(float x, float y, float w, float h, v4 c, float t);
+void uiPanel(float x, float y, float w, float h);
+void uiText(float x, float y, float size, const std::string& s, v4 c);
+void uiTextC(float cx, float y, float size, const std::string& s, v4 c);
+float uiTextW(const std::string& s, float size);
+void uiHudText(float x, float y, float size, const std::string& s, v4 c);
+float uiHudW(const std::string& s, float size);
+float uiWrap(float x, float y, float w, float size, const std::string& s, v4 c);
+bool uiOver(float x, float y, float w, float h);
+bool uiButton(float x, float y, float w, float h, const std::string& label, bool enabled = true);
+bool uiSlider(float x, float y, float w, float h, const char* label, float& v, float lo, float hi, const char* fmt);
 
 // Live world-gen tuning (worldgen_live.cpp): build\worldgen.ini knobs, F9/F10 regenerate, M map overlay.
 struct GenMapImage { int n = 0; float cx = 0, cz = 0, bpp = 1; int mode = 0; const char* name = ""; bool valid = false; std::vector<v3> rgb; };

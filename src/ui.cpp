@@ -29,6 +29,8 @@ void say(const std::string& s, bool good) {
     logf("say: %s\n", s.c_str());
 }
 
+void clearMessages() { g_msgs.clear(); g_notes.clear(); }  // (a world is opened from the title screen)
+
 // ---------------- drawing primitives ----------------
 static float U = 1;  // UI scale (1 at 720 lines)
 static const v4 C_PANEL{0.118f, 0.090f, 0.071f, 0.94f}, C_SLOT{0.180f, 0.141f, 0.106f, 0.95f}, C_SLOT_HI{0.29f, 0.22f, 0.15f, 0.95f};
@@ -167,6 +169,21 @@ static bool slider(float x, float y, float w, float h, const char* label, float&
     return v != old;
 }
 
+// The same primitives for the title screen, world list, settings and pause menu (menu.cpp).
+float uiScale() { return U; }
+void uiRect(float x, float y, float w, float h, v4 c) { rect(x, y, w, h, c); }
+void uiFrame(float x, float y, float w, float h, v4 c, float t) { frame(x, y, w, h, c, t); }
+void uiPanel(float x, float y, float w, float h) { panel(x, y, w, h); }
+void uiText(float x, float y, float size, const std::string& s, v4 c) { text(x, y, size, s, c); }
+void uiTextC(float cx, float y, float size, const std::string& s, v4 c) { textC(cx, y, size, s, c); }
+float uiTextW(const std::string& s, float size) { return textW(s.c_str(), size); }
+void uiHudText(float x, float y, float size, const std::string& s, v4 c) { hudText(x, y, size, s, c); }
+float uiHudW(const std::string& s, float size) { return hudW(s, size); }
+float uiWrap(float x, float y, float w, float size, const std::string& s, v4 c) { return wrapText(x, y, w, size, s, c); }
+bool uiOver(float x, float y, float w, float h) { return over(x, y, w, h); }
+bool uiButton(float x, float y, float w, float h, const std::string& label, bool enabled) { return button(x, y, w, h, label, enabled); }
+bool uiSlider(float x, float y, float w, float h, const char* label, float& v, float lo, float hi, const char* fmt) { return slider(x, y, w, h, label, v, lo, hi, fmt); }
+
 // ---------------- item icons ----------------
 static int iconOf(int item) {
     switch (item) {
@@ -205,6 +222,7 @@ static int iconOf(int item) {
     case IT_COPPER_INGOT: return ICON_COPPER_INGOT; case IT_TIN_INGOT: return ICON_TIN_INGOT; case IT_BRONZE_INGOT: return ICON_BRONZE_INGOT;
     case IT_IRON_BLOOM: return ICON_IRON_BLOOM; case IT_IRON_INGOT: return ICON_IRON_INGOT; case IT_LEAD_INGOT: return ICON_LEAD_INGOT;
     case IT_SILVER_INGOT: return ICON_SILVER_INGOT; case IT_GOLD_INGOT: return ICON_GOLD_INGOT;
+    case blockItem(B_BEACON): return ICON_BEACON;
     case IT_WATCH: return ICON_WATCH; case IT_THERMOMETER: return ICON_THERMOMETER;
     case IT_ARROW: return ICON_ARROW; case IT_BOW: return ICON_BOW; case IT_FLINT_SPEAR: return ICON_FLINT_SPEAR;
     case IT_COPPER_SPEAR: return ICON_COPPER_SPEAR; case IT_BRONZE_SPEAR: return ICON_BRONZE_SPEAR;
@@ -1192,11 +1210,16 @@ static void hud(float W_, float H_, float dt) {
     float tw = textW(tb, 15 * U);
     rect(W_ - tw - 22 * U, 9 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});  // readable over bright cloud
     text(W_ - tw - 14 * U, 14 * U, 15 * U, tb, A(C_PARCH, 0.95f));
-    // position (the block the feet are in)
-    snprintf(tb, sizeof tb, "X %d  Y %d  Z %d", (int)std::floor(PL.pos.x), (int)std::floor(PL.pos.y), (int)std::floor(PL.pos.z));
-    tw = textW(tb, 15 * U);
-    rect(W_ - tw - 22 * U, 38 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});
-    text(W_ - tw - 14 * U, 43 * U, 15 * U, tb, A(C_PARCH, 0.95f));
+    // position (the block the feet are in): exact with GPS, the chunk in range of a nav tower, otherwise nothing
+    int ncx, ncz;
+    bool gps = gpsOn(), nav = !gps && navChunk(ncx, ncz);
+    if (gps || nav) {
+        if (gps) snprintf(tb, sizeof tb, "X %d  Y %d  Z %d", (int)std::floor(PL.pos.x), (int)std::floor(PL.pos.y), (int)std::floor(PL.pos.z));
+        else snprintf(tb, sizeof tb, "Chunk %d, %d (nav tower)", ncx, ncz);
+        tw = textW(tb, 15 * U);
+        rect(W_ - tw - 22 * U, 38 * U, tw + 16 * U, 25 * U, {0.08f, 0.06f, 0.05f, 0.45f});
+        text(W_ - tw - 14 * U, 43 * U, 15 * U, tb, A(C_PARCH, 0.95f));
+    }
     genMapPanel(W_, H_);
     surveyPanel(W_, H_);
 }
@@ -1348,31 +1371,8 @@ void drawUI(float dt) {
     }
     if (g_screen == SCR_READ) reader(W_, H_);
     if (g_screen == SCR_CODEX) codexScreen(W_, H_);
-    if (g_screen == SCR_PAUSE) {
-        rect(0, 0, W_, H_, {0, 0, 0, 0.5f});
-        float w = 340 * U, x = (W_ - w) / 2, y = H_ * 0.3f;
-        panel(x, y, w, 480 * U);
-        textC(W_ / 2, y + 16 * U, 24 * U, "Bryce", C_BRASS);
-        extern bool g_wantResume, g_wantNew, g_wantQuit;
-        if (button(x + 20 * U, y + 60 * U, w - 40 * U, 40 * U, "Resume")) g_wantResume = true;
-        if (slider(x + 20 * U, y + 110 * U, w - 40 * U, 40 * U, "Field of view", g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
-        if (slider(x + 20 * U, y + 160 * U, w - 40 * U, 40 * U, "Sensitivity", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
-        extern int g_viewChunks;
-        float vc = (float)g_viewChunks;
-        if (slider(x + 20 * U, y + 210 * U, w - 40 * U, 40 * U, "Full-detail chunks", vc, 4, 32, "%.0f")) {
-            g_viewChunks = (int)(vc + 0.5f);
-            g_settingsDirty = true;
-        }
-        extern float g_volume;
-        float vol = g_volume * 100;
-        if (slider(x + 20 * U, y + 260 * U, w - 40 * U, 40 * U, "Sound volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
-        if (button(x + 20 * U, y + 310 * U, w - 40 * U, 40 * U, std::string("Difficulty: ") + surv::diffName(g_surv.diff))) {
-            g_surv.diff = (uint8_t)((g_surv.diff + 1) % surv::DIFF_N);
-            say(std::string("Difficulty: ") + surv::diffName(g_surv.diff) + (g_surv.diff == surv::PEACEFUL ? " (only health; nothing attacks)" : g_surv.diff == surv::EASY ? " (needs drain at half rate)" : g_surv.diff == surv::NORMAL ? "" : g_surv.diff == surv::EXPERT ? " (needs x1.5; neutral creatures attack)" : " (needs x2, neutral creatures attack, sickness x2, damage x2)"));
-        }
-        if (button(x + 20 * U, y + 360 * U, w - 40 * U, 40 * U, "New world")) g_wantNew = true;
-        if (button(x + 20 * U, y + 410 * U, w - 40 * U, 40 * U, "Save and quit")) g_wantQuit = true;
-    }
+    if (g_screen == SCR_PAUSE) drawPause(W_, H_);  // (menu.cpp)
+    if (g_screen == SCR_TITLE) drawTitle(W_, H_);
     g_click = g_rclick = false;
     g_wheelMenu = 0;
 }

@@ -63,6 +63,7 @@ void stationGone(int x, int y, int z, BlockId b) {
     if (isBed(b)) bedGone(x, y, z);
     if (isSmelter(b)) smelterGone(k, c);
     if (isContentBlock(b)) contentGone(k, x, y, z);
+    if (b == B_BEACON) beaconGone(x, y, z);
     if (b == B_RACK) {
         auto it = g_pot.racks.find(k);
         if (it != g_pot.racks.end()) { giveOrDrop(pot::rackDismantle(it->second), c); g_pot.racks.erase(it); }
@@ -97,6 +98,12 @@ bool stationUse(int x, int y, int z) {
     if (isBed(b)) { sleepInBed(x, y, z); return true; }
     if (isSmelter(b)) { if (!smelterUse(x, y, z)) open(k, B_SMELTER); return true; }
     if (b == B_ANVIL) { open(k, B_ANVIL); return true; }
+    if (b == B_BEACON) {
+        float r = beaconRange(x, y, z);
+        if (r > 0) say("Nav tower: " + std::to_string(beaconRise(x, y, z)) + " blocks above the ground, reaching " + std::to_string((int)r) + " blocks.");
+        else say("Too low to work: a beacon must stand at least 12 blocks above the ground.", false);
+        return true;
+    }
     if (b == B_RACK && pot::isGreenware(held)) {
         if (pot::rackPut(g_pot.racks[k], held)) takeHeld(1);
         else say("The rack is full.", false);
@@ -296,6 +303,10 @@ void stationHint(int x, int y, int z, BlockId b) {
     } else if (isSmelter(b)) {
         const char* st = smelterStatus(k);
         snprintf(s, sizeof s, "Smelter: %s (right-click%s)", b == B_SMELTER_LIT ? (st ? st : "smelting") : "cold", b == B_SMELTER_LIT ? "" : "; flint lights it");
+    } else if (b == B_BEACON) {
+        float r = beaconRange(x, y, z);
+        if (r > 0) snprintf(s, sizeof s, "Nav tower beacon: %d above the ground, reaches %d blocks", beaconRise(x, y, z), (int)r);
+        else snprintf(s, sizeof s, "Nav tower beacon: too low (needs 12+ blocks above the ground)");
     } else if (b == B_ANVIL) {
         snprintf(s, sizeof s, "Stone anvil: right-click to shape metal (needs a hammer in your pack)");
     } else if (isBed(b)) {

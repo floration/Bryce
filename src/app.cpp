@@ -20,7 +20,8 @@ bool g_smoke = false;
 std::string g_dir;
 int g_viewChunks = 32;  // full-detail chunks; distant terrain beyond (lod.cpp)
 float g_fps = 60;
-bool g_wantResume = false, g_wantNew = false, g_wantQuit = false;
+bool g_wantResume = false, g_wantQuit = false, g_wantTitle = false, g_wantFullscreen = false;
+std::string g_typed;
 
 static HWND g_hwnd;
 static bool g_running = true, g_captured = false, g_fullscreen = false;
@@ -31,6 +32,7 @@ float g_fov = 90, g_sens = 1;
 static float mdx = 0, mdy = 0;
 static int wheel = 0;
 static WINDOWPLACEMENT g_wpPrev{sizeof(WINDOWPLACEMENT)};
+bool isFullscreen() { return g_fullscreen; }
 static const float DAY_LEN = surv::DAY_LEN;  // a full world day is 24 real minutes (sunrise and sunset move with the season: survival.cpp)
 
 static bool pressed(int k) { return keys[k] && !keysPrev[k]; }
@@ -83,6 +85,9 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT m, WPARAM wp, LPARAM lp) {
     case WM_KEYDOWN: case WM_SYSKEYDOWN:
         if (wp < 256) keys[wp] = true;
         if (m == WM_SYSKEYDOWN && wp == VK_F4) break;
+        return 0;
+    case WM_CHAR:  // (text fields on the title screen)
+        if (wp < 128 && g_typed.size() < 64) g_typed += (char)wp;
         return 0;
     case WM_KEYUP: case WM_SYSKEYUP:
         if (wp < 256) keys[wp] = false;
@@ -286,6 +291,7 @@ static void frame(float dt) {
     float fogD = under ? (eyeB == B_WATER || isWaterLike(eyeB) ? 0.08f : 0.6f) : 0.00009f * (1.0f + 12.0f * g_rain);
     if (!under && !g_xray && !g_caveView) weatherFrame(U, fogD, daylight);  // fog, dust, blizzards, lightning (weather.cpp)
     U.lightInfo = {0, 1, daylight, g_xray || g_caveView ? 1.0f : g_spectator ? 0.55f : 0.0f};  // w: the spectator sees in the dark
+    if (!g_xray && !g_caveView) movingLights(U);  // (a held torch; lightInfo.x counts them)
     U.shadow = {0, 1, 1, 0};
     U.params = {(float)g_time, fogD, (float)R.width, (float)R.height};
     // scene
@@ -392,7 +398,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (!g_smoke) sndInit();
 
     genLiveInit(cmdLine);  // world-gen knobs (build\worldgen.ini) before the world is made
-    if (g_smoke || fixture || !loadGame()) newWorld(g_smoke ? 1 : (uint32_t)GetTickCount(), fixture);
+    if (g_smoke || fixture) newWorld(g_smoke ? 1 : (uint32_t)GetTickCount(), fixture);
+    else menuInit();  // the title screen: pick, make, rename, copy or delete a world (menu.cpp)
     if (!shotPath.empty()) { if (shotTod >= 0) g_tod = shotTod; PL.pitch = shotPitch; PL.yaw = shotYaw; g_sunIsClock = true; }  // (shots: -tod is the sun's time, as before)
     if (startInCave) {
         int x = (int)std::floor(PL.pos.x), z = (int)std::floor(PL.pos.z), y = W.topSolid(x, z) - 24;
@@ -444,7 +451,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     int shotStart = 0;  // frame the current shot of a list began on
     bool loaded = false;
     int loadedAt = 0;
-    if (!g_smoke) setCapture(true);
+    if (!g_smoke && g_screen != SCR_TITLE) setCapture(true);
 
     LARGE_INTEGER freq, last, now;
     QueryPerformanceFrequency(&freq);
@@ -470,7 +477,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         // menus
         if (pressed(VK_ESCAPE)) {
             if (g_screen == SCR_NONE) { g_screen = SCR_PAUSE; setCapture(false); }
-            else if (g_screen == SCR_PAUSE) g_wantResume = true;
+            else if (g_screen == SCR_TITLE) menuBack();
+            else if (g_screen == SCR_PAUSE) { if (!menuBack()) g_wantResume = true; }
             else { if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
         if (pressed('E') && (g_screen == SCR_NONE || g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_READ || g_screen == SCR_BENCH)) {
@@ -480,7 +488,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (pressed('J') && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
         if (pressed(VK_F11)) toggleFullscreen();
         if (g_wantResume) { g_wantResume = false; g_screen = SCR_NONE; }
-        if (g_wantNew) { g_wantNew = false; newWorld((uint32_t)GetTickCount(), false); g_screen = SCR_NONE; g_spectator = g_xray = g_caveView = false; }
+        if (g_wantFullscreen) { g_wantFullscreen = false; toggleFullscreen(); }
+        if (g_wantTitle) { g_wantTitle = false; menuToTitle(); }
         if (g_wantQuit) { g_running = false; break; }
         bool menu = g_screen != SCR_NONE;
         genLiveUpdate(dt, !menu && pressed(VK_F9), !menu && pressed(VK_F10), !menu && pressed('M'), keys[VK_SHIFT], keys[VK_CONTROL]);
@@ -531,7 +540,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         // world
         LARGE_INTEGER p0, p1, p2, p3;
         QueryPerformanceCounter(&p0);
-        bool paused = g_screen == SCR_PAUSE;
+        bool paused = g_screen == SCR_PAUSE || g_screen == SCR_TITLE;
+        if (g_screen == SCR_TITLE) { PL.yaw += dt * 0.025f; PL.pitch = -0.05f; }  // (the backdrop turns slowly)
+        else if (!g_smoke) menuTick(dt);
         if (!paused) {
             g_time += dt;
             g_tod = std::fmod(g_tod + dt / DAY_LEN, 1.0f);
@@ -600,10 +611,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             QueryPerformanceCounter(&prevEnd);
         }
         memcpy(keysPrev, keys, sizeof keys);
+        g_typed.clear();
         frameNo++;
         if (!g_smoke) {
             saveT += dt;
-            if (saveT > 60) { saveT = 0; saveGame(); }
+            if (saveT > 60) { saveT = 0; if (g_screen != SCR_TITLE) saveGame(); }
         } else {
             if (frameNo == 40 && !shotMode) smokeSelfTest();
             if (frameNo == 60) smokeStart = (double)now.QuadPart / freq.QuadPart;

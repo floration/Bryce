@@ -77,6 +77,48 @@ static void quad(v3 a, v3 b, v3 c, v3 d, float sky, float blk, float shade, int 
     quadUV(a, b, c, d, sky, blk, shade, tile, 0, 0, uw, vh);
 }
 
+// Smooth lighting and ambient occlusion, per vertex, in the tile word of the last quad emitted (see terrain.vert):
+// bits 0..11 tile, 12 smooth flag, 13..14 occlusion 0 (dark corner) .. 3 (open), 15..20 sky and 21..26 block light
+// in quarter levels (0..60). ex[i]: occlusion | sky4 << 2 | block4 << 8 for vertex i (cornerLight's packing).
+static inline uint32_t vxBits(uint32_t e) { return 4096u | (e & 3u) << 13 | ((e >> 2) & 63u) << 15 | ((e >> 8) & 63u) << 21; }
+static void vxPatch(const uint32_t ex[4]) {
+    size_t e = V->size();
+    TVertex* q = &(*V)[e - 4];
+    for (int i = 0; i < 4; i++) q[i].t = (q[i].t & 4095u) | vxBits(ex[i]);
+    // The quad is two triangles split on its 0-2 diagonal; split on 1-3 instead when that pair is brighter, so a
+    // single dark corner shades smoothly instead of streaking along the split.
+    auto br = [&](int i) { return (int)(ex[i] & 3u) * 64 + (int)std::max((ex[i] >> 2) & 63u, (ex[i] >> 8) & 63u); };
+    if (br(1) + br(3) > br(0) + br(2)) { TVertex a = q[0]; q[0] = q[1]; q[1] = q[2]; q[2] = q[3]; q[3] = a; }
+}
+// The four corners of a face whose open side is the grid cell g (padded grid coordinates), in the face's plane
+// axes du, dv. Corner (cu, cv) packs into 14 bits at (cu * 2 + cv) * 14: occlusion (2 bits: 3 minus the solid
+// blocks among the two sides and the diagonal, 0 when both sides are solid), then the sky and block light
+// averaged over the open cells of the four around the corner, in quarter levels (6 bits each).
+static uint64_t cornerLight(const int g[3], int du, int dv) {
+    int i0 = pidx(g[0], g[1], g[2]);
+    int s0 = SKY[i0], b0 = std::min<int>(BLK[i0], 15);
+    uint64_t out = 0;
+    for (int cu = 0; cu < 2; cu++)
+        for (int cv = 0; cv < 2; cv++) {
+            int a[3] = {g[0], g[1], g[2]}, b[3] = {g[0], g[1], g[2]};
+            a[du] += cu ? 1 : -1;
+            b[dv] += cv ? 1 : -1;
+            int c[3] = {a[0], a[1], a[2]};
+            c[dv] = b[dv];
+            int ia = pidx(a[0], a[1], a[2]), ib = pidx(b[0], b[1], b[2]), ic = pidx(c[0], c[1], c[2]);
+            bool oa = OPQ[ia], ob = OPQ[ib], oc = (oa && ob) || OPQ[ic];
+            int ao = (oa && ob) ? 0 : 3 - (int)oa - (int)ob - (int)oc;
+            int s = s0, bl = b0, n = 1;
+            if (!oa) { s += SKY[ia]; bl += std::min<int>(BLK[ia], 15); n++; }
+            if (!ob) { s += SKY[ib]; bl += std::min<int>(BLK[ib], 15); n++; }
+            if (!oc) { s += SKY[ic]; bl += std::min<int>(BLK[ic], 15); n++; }
+            uint64_t e = (uint64_t)ao | (uint64_t)((s * 4 + n / 2) / n) << 2 | (uint64_t)((bl * 4 + n / 2) / n) << 8;
+            out |= e << ((cu * 2 + cv) * 14);
+        }
+    return out;
+}
+static inline uint32_t cornerOf(uint64_t k, int cu, int cv) { return (uint32_t)(k >> ((cu * 2 + cv) * 14)) & 16383u; }
+
 static inline int faceTile(BlockId b, int dir) {
     const BlockDef& d = BLOCKS[b];
     return dir == 2 ? d.top : dir == 3 ? d.bottom : d.side;
@@ -94,6 +136,7 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
     const int y0 = 1, y1 = SH;
     static const float SHADE[6] = {0.6f, 0.6f, 1.0f, 0.5f, 0.8f, 0.8f};
     static std::vector<uint32_t> mask;
+    static std::vector<uint64_t> mask2;  // per face cell: its corners' light and occlusion (cornerLight)
     for (int dir = 0; dir < 6; dir++) {
         at[dir] = (uint32_t)(VS.size() / 4);
         int axis = dir / 2, sgn = (dir & 1) ? -1 : 1;
@@ -103,6 +146,7 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
         int lo[3] = {0, y0, 0};
         int nu = dims[du], nv = dims[dv];
         mask.assign((size_t)nu * nv, 0);
+        mask2.assign((size_t)nu * nv, 0);
         for (int s = 0; s < dims[axis]; s++) {
             int sl = lo[axis] + s;
             // build the mask: key = tile+1 | sky << 12 | block << 16 (0: no face)
@@ -123,6 +167,8 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                             // grassed all over, so slopes read as continuous turf.
                             if ((b == B_GRASS || b == B_DRY_GRASS) && axis != 1 && T[pidx(n[0] + 1, n[1] - 1, n[2] + 1)] == b) tile = BLOCKS[b].top;
                             key = (uint32_t)(tile + 1) | ((uint32_t)SKY[ni] << 12) | ((uint32_t)BLK[ni] << 16);
+                            int g[3] = {n[0] + 1, n[1], n[2] + 1};
+                            mask2[v * nu + u] = cornerLight(g, du, dv);
                         }
                     }
                     mask[v * nu + u] = key;
@@ -132,12 +178,13 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                 for (int u = 0; u < nu;) {
                     uint32_t k = mask[v * nu + u];
                     if (!k) { u++; continue; }
+                    uint64_t k2 = mask2[v * nu + u];  // (only faces with the same corners merge, so the shading stays exact)
                     int w = 1;
-                    while (u + w < nu && mask[v * nu + u + w] == k) w++;
+                    while (u + w < nu && mask[v * nu + u + w] == k && mask2[v * nu + u + w] == k2) w++;
                     int h = 1;
                     bool ok = true;
                     while (v + h < nv && ok) {
-                        for (int q = 0; q < w; q++) if (mask[(v + h) * nu + u + q] != k) { ok = false; break; }
+                        for (int q = 0; q < w; q++) if (mask[(v + h) * nu + u + q] != k || mask2[(v + h) * nu + u + q] != k2) { ok = false; break; }
                         if (ok) h++;
                     }
                     for (int dv2 = 0; dv2 < h; dv2++)
@@ -157,15 +204,16 @@ static void greedy(int ox, int oy, int oz, uint32_t at[7]) {
                     float sky = ((k >> 12) & 15) / 15.0f, blk = ((k >> 16) & 15) / 15.0f;
                     g_faceDir = dir;
                     float fw = (float)w, fh = (float)h;
+                    uint32_t c00 = cornerOf(k2, 0, 0), c01 = cornerOf(k2, 0, 1), c10 = cornerOf(k2, 1, 0), c11 = cornerOf(k2, 1, 1);
                     if (axis == 1) {  // top / bottom: u = x, v = z
                         // wound counter-clockwise seen from outside, like the sides: the terrain pipeline culls back faces
-                        if (sgn > 0) quad(P(0, 0), P(0, fh), P(fw, fh), P(fw, 0), sky, blk, SHADE[dir], tile, fw, fh);
-                        else quad(P(0, fh), P(0, 0), P(fw, 0), P(fw, fh), sky, blk, SHADE[dir], tile, fw, fh);
+                        if (sgn > 0) { quad(P(0, 0), P(0, fh), P(fw, fh), P(fw, 0), sky, blk, SHADE[dir], tile, fw, fh); uint32_t ex[4] = {c00, c01, c11, c10}; vxPatch(ex); }
+                        else { quad(P(0, fh), P(0, 0), P(fw, 0), P(fw, fh), sky, blk, SHADE[dir], tile, fw, fh); uint32_t ex[4] = {c01, c00, c10, c11}; vxPatch(ex); }
                     } else {  // sides: v runs up (y); the texture's top row at the top
                         // a = bottom-left, b = top-left, c = top-right, d = bottom-right as seen from outside
                         bool flip = (axis == 0) ? (sgn < 0) : (sgn > 0);
-                        if (!flip) quad(P(0, 0), P(0, fh), P(fw, fh), P(fw, 0), sky, blk, SHADE[dir], tile, fw, fh);
-                        else quad(P(fw, 0), P(fw, fh), P(0, fh), P(0, 0), sky, blk, SHADE[dir], tile, fw, fh);
+                        if (!flip) { quad(P(0, 0), P(0, fh), P(fw, fh), P(fw, 0), sky, blk, SHADE[dir], tile, fw, fh); uint32_t ex[4] = {c00, c01, c11, c10}; vxPatch(ex); }
+                        else { quad(P(fw, 0), P(fw, fh), P(0, fh), P(0, 0), sky, blk, SHADE[dir], tile, fw, fh); uint32_t ex[4] = {c10, c11, c01, c00}; vxPatch(ex); }
                     }
                     u += w;
                 }
@@ -408,11 +456,14 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 if (sh == SH_CROSS) {
                     int tile = BLOCKS[b].side;
                     float h = b == B_REEDS ? 1.4f : 0.9f, e = 0.15f;
-                    quad({X + e, Y, Z + e}, {X + e, Y + h, Z + e}, {X + 1 - e, Y + h, Z + 1 - e}, {X + 1 - e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1);
-                    quad({X + 1 - e, Y, Z + e}, {X + 1 - e, Y + h, Z + e}, {X + e, Y + h, Z + 1 - e}, {X + e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1);
+                    // a little darker at the roots than the tips (as if shaded by the plants around), so a meadow has depth
+                    uint32_t lit = (uint32_t)SKY[li] * 4 << 2 | (uint32_t)std::min<int>(BLK[li], 15) * 4 << 8;
+                    uint32_t ex[4] = {lit | 1u, lit | 3u, lit | 3u, lit | 1u};
+                    quad({X + e, Y, Z + e}, {X + e, Y + h, Z + e}, {X + 1 - e, Y + h, Z + 1 - e}, {X + 1 - e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1); vxPatch(ex);
+                    quad({X + 1 - e, Y, Z + e}, {X + 1 - e, Y + h, Z + e}, {X + e, Y + h, Z + 1 - e}, {X + e, Y, Z + 1 - e}, sky, blk, 0.85f, tile, 1, 1); vxPatch(ex);
                     // and their backs (the pipeline culls back faces)
-                    quad({X + 1 - e, Y, Z + 1 - e}, {X + 1 - e, Y + h, Z + 1 - e}, {X + e, Y + h, Z + e}, {X + e, Y, Z + e}, sky, blk, 0.85f, tile, 1, 1);
-                    quad({X + e, Y, Z + 1 - e}, {X + e, Y + h, Z + 1 - e}, {X + 1 - e, Y + h, Z + e}, {X + 1 - e, Y, Z + e}, sky, blk, 0.85f, tile, 1, 1);
+                    quad({X + 1 - e, Y, Z + 1 - e}, {X + 1 - e, Y + h, Z + 1 - e}, {X + e, Y + h, Z + e}, {X + e, Y, Z + e}, sky, blk, 0.85f, tile, 1, 1); vxPatch(ex);
+                    quad({X + e, Y, Z + 1 - e}, {X + e, Y + h, Z + 1 - e}, {X + 1 - e, Y + h, Z + e}, {X + 1 - e, Y, Z + e}, sky, blk, 0.85f, tile, 1, 1); vxPatch(ex);
                 } else if (sh == SH_FLAT) {
                     float yy = Y + 0.03f;
                     quad({X, yy, Z}, {X, yy, Z + 1}, {X + 1, yy, Z + 1}, {X + 1, yy, Z}, sky, blk, 1.0f, BLOCKS[b].top, 1, 1);  // faces up
@@ -910,6 +961,12 @@ static void stationModel(int x, int y, int z, BlockId b) {
         if (lit) B(0.4f, 0.98f, 0.4f, 0.6f, 1.0f, 0.6f, {1.0f, 0.5f, 0.12f}, -1, 1.4f);
         break;
     }
+    case B_BEACON:  // a mast on a small base, a lamp at the top
+        B(0.3f, 0, 0.3f, 0.7f, 0.12f, 0.7f, W1, TX_PLANKS);
+        B(0.45f, 0.12f, 0.45f, 0.55f, 0.85f, 0.55f, {0.75f, 0.45f, 0.25f}, -1);
+        B(0.25f, 0.5f, 0.48f, 0.75f, 0.54f, 0.52f, {0.75f, 0.45f, 0.25f}, -1);
+        B(0.4f, 0.85f, 0.4f, 0.6f, 1.0f, 0.6f, {1.0f, 0.35f, 0.25f}, -1, 1.6f);
+        break;
     case B_ANVIL:  // a squared stone on a stump
         B(0.25f, 0, 0.25f, 0.75f, 0.45f, 0.75f, W1, TX_LOG_SIDE);
         B(0.1f, 0.45f, 0.3f, 0.9f, 0.8f, 0.7f, W1, TX_COBBLE);
@@ -960,6 +1017,50 @@ static void stationModel(int x, int y, int z, BlockId b) {
         break;
     default: break;
     }
+}
+
+// Moving lights for the frame (lit.frag movingLight): a light-giving block held in the hand (a torch, a lantern,
+// a candle...) and the nearest few lying on the ground. They light whatever is near, smoothly and per pixel,
+// without touching the meshes; placed light sources stay baked in as block light.
+static v3 emitTint(BlockId b) {
+    if (b == B_TORCH || b == B_CANDLE || b == B_CAMPFIRE_LIT || isLava(b)) return {1.0f, 0.8f, 0.56f};
+    if (b == B_LANTERN || b == B_SMELTER_LIT || b == B_GLOW_JAR) return {1.0f, 0.88f, 0.66f};
+    return {0.62f, 0.86f, 1.0f};  // glowing plants, fungi and crystals: a cool light
+}
+void movingLights(FrameUBO& U) {
+    int n = 0;
+    auto add = [&](v3 p, float lvl, v3 col) { U.lightPos[n] = V4(p, lvl); U.lightCol[n] = V4(col, 0); n++; };
+    float t = (float)g_time;
+    BlockId hb = heldItem() >= 0 ? itemBlock(heldItem()) : (BlockId)B_AIR;
+    if (int e = blockEmit(hb); e > 0 && !g_spectator) {
+        v3 right = norm(cross(g_fwd, {0, 1, 0}));
+        v3 p = rel(g_eye) + g_fwd * 0.5f + right * 0.35f - v3{0, 0.3f, 0};
+        // a flame flickers a little; a lamp holds steady
+        float fl = (hb == B_TORCH || hb == B_CANDLE) ? 0.35f * std::sin(t * 9.1f) * std::sin(t * 5.3f + 1.7f) + 0.2f * std::sin(t * 17.0f) : 0.0f;
+        add(p, (float)e + fl, emitTint(hb));
+    }
+    // glowing things on the ground: the nearest three within 32 blocks
+    struct Near { float d2; v3 p; float lvl; v3 col; };
+    Near best[3];
+    int nb = 0;
+    for (auto& d : g_drops) {
+        BlockId b = itemBlock(d.item);
+        int e = blockEmit(b);
+        if (e <= 0) continue;
+        v3 p = rel(d.p) + v3{0, 0.3f, 0};
+        v3 dv = p - rel(g_eye);
+        float d2 = dot(dv, dv);
+        if (d2 > 32.0f * 32.0f) continue;
+        Near q{d2, p, (float)e - 2.0f, emitTint(b)};  // (a dropped torch lies on its side: a bit dimmer)
+        if (nb < 3) best[nb++] = q;
+        else {
+            int w = 0;
+            for (int i = 1; i < 3; i++) if (best[i].d2 > best[w].d2) w = i;
+            if (q.d2 < best[w].d2) best[w] = q;
+        }
+    }
+    for (int i = 0; i < nb; i++) add(best[i].p, best[i].lvl, best[i].col);
+    U.lightInfo.x = (float)n;
 }
 
 void drawModels() {
