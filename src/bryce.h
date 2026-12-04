@@ -114,12 +114,13 @@ bool smeltersLoad(FILE* f);
 // ---------------- combat.cpp (v85): weapons, the bow, armour ----------------
 struct WeaponStats { float dmg, reach, cd; };
 WeaponStats weaponStats(int item);
-struct Arrow { dv3 p; v3 v; float dmg = 0, age = 0; };
+struct Arrow { dv3 p; v3 v; float dmg = 0, age = 0; int item = IT_ARROW; };  // (item: what falls where it lands)
 extern std::vector<Arrow> g_arrows;
 extern Slot g_armor[4];
 extern float g_bowDraw;
 extern bool g_rmbDown;
 float armorCut();
+bool wornTag(const char* tag);  // a worn piece carries this content tag (rainproof, gasmask, divehelm: content_b2.cpp)
 float armorWarmth();
 float armored(float dmg);
 bool bowUpdate(float dt, bool rmb);
@@ -280,6 +281,7 @@ int mobsTie(int x, int y, int z); // tie every creature on a lead to the post he
 int mobsLed();
 int mobCrook(int i);              // drive it (and its group) along with you for a while; returns how many
 int mobKindAt(int i);
+bool mobPosAt(int i, dv3& p);    // where mob i is (false: no such mob)
 void mobsNear(float r, std::vector<int>& kinds);  // kinds of the mobs within r blocks
 int mobCount();
 void mobsClear();

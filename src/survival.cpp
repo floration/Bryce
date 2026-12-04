@@ -1,6 +1,7 @@
 // Survival needs: the rules (see survival.h). All rates are from the design doc "Bryce survival needs", per real
 // minute on the 24-minute day, at Normal difficulty.
 #include "survival.h"
+#include "content.h"
 #include "blocks.h"
 #include "build.h"  // (bread, phase 8)
 #include "unique_data.h"
@@ -377,6 +378,7 @@ static const Food F_MUSH_COOKED  {10,   0,     0,   0, 15,   0,  0, 0, false};
 static const Food F_STEW         {50,  30,    15,  15, 15,   4,  0, 0, false};
 
 const Food* foodOf(int item) {
+    if (const Food* c = contentFood(item)) return c;  // (the tech tree's food, drink and medicine, content.h)
     switch (item) {
     case IT_COOKED_MEAT: return &F_RED_COOKED;
     case IT_COOKED_FOWL: return &F_FOWL_COOKED;

@@ -1,5 +1,8 @@
 // The player: walking, swimming, breaking and placing blocks, items on the ground, death and the start.
 #include "bryce.h"
+#include "content.h"
+#include "content_b2.h"
+#include "content_b4.h"
 #include <algorithm>
 #include <cmath>
 
@@ -124,6 +127,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     PL.headInWater = isLiquid(W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)));
     LiquidDef LQ = liquidDef(bodyLiq);  // (each liquid drags its own way: mud, tar and quicksand hold you fast)
     float speed = (PL.inWater ? 2.6f * LQ.drag / 0.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f) * g_fx.moveMul;
+    speed *= contentMoveMul(heldItem(), bodyLiq, W.get(fx, (int)std::floor(PL.pos.y + 0.05f), fz), W.get(fx, (int)std::floor(PL.pos.y - 0.05f), fz));  // (a held vehicle: content_b4.h)
     bool moving = dot(want, want) > 0;
     g_actSprint = sprint && moving && !crouch && !PL.inWater;
     g_actSwim = PL.inWater && (moving || jump);
@@ -187,7 +191,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     }
     // Breath and recovery.
     if (PL.headInWater) {
-        PL.air -= dt;
+        PL.air -= dt * (wornTag("divehelm") ? 0.2f : 1.0f);  // (a diving helmet: five times the breath)
         if (PL.air < 0) hurtPlayer(10 * dt, "You drowned.");
     } else {
         PL.air = std::min(10.0f, PL.air + dt * 3);  // (health comes back by the survival rules: needs.cpp)
@@ -209,7 +213,12 @@ static void breakBlock(int x, int y, int z) {
     buildBroken(x, y, z, b);
     farmBroken(x, y, z, b);
     sndAt(SND_BREAK, c, 0.8f, isRock(b) || isHostRock(b) ? 1.3f : isLeaves(b) || isCover(b) ? 1.8f : 1.0f);
-    if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
+    std::vector<std::pair<int, int>> extra;  // (the tech tree's gathering: bark, nuts, herbs, ice and snow blocks ...)
+    static auto rnd01 = []() { return (float)(rand() & 32767) / 32768.0f; };
+    bool replaced = !g_spectator && contentDrops(b, heldItem(), rnd01, extra);
+    for (auto& e : extra) giveOrDrop(e.first, e.second, c);
+    if (replaced) {}
+    else if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
     else if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);
     // Ground cover on top falls with it.
@@ -234,6 +243,7 @@ static bool placeBlock(int x, int y, int z, BlockId b) {
     if (isCover(cur) && BLOCKS[cur].drop >= 0) giveOrDrop(BLOCKS[cur].drop, BLOCKS[cur].dropN, blockCentre(x, y, z));
     W.set(x, y, z, b);
     if (b == B_BEACON) beaconPlaced(x, y, z);
+    if (isContentBlock(b)) contentPlaced(x, y, z);  // (the tech tree's world hooks: content.h)
     sndAt(SND_PLACE, blockCentre(x, y, z), 0.7f, 0.9f + 0.2f * (float)((x * 7 + z * 3) & 3) / 3);
     if (isStation(b)) {
         float a = (float)std::atan2(PL.pos.x - (x + 0.5), (z + 0.5) - PL.pos.z);  // facing the player
@@ -309,11 +319,12 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
         g_breakProg = 0;
         g_breakY = -999;
     }
-    if (bowUpdate(dt, rmb) || heldItem() == IT_BOW) return;  // (the bow has the right button: draw and loose)
+    if (bowUpdate(dt, rmb) || b2Launcher(heldItem())) return;  // (the bow has the right button: draw and loose)
     if (!rmb || g_useCd > 0) return;
     g_useCd = 0.2f;
     int held = heldItem();
     if (!g_spectator && toolUse(held, hit, x, y, z, nx, ny, nz)) return;  // fishing, the cast net, chisel, bug net
+    if (hit && !g_spectator && contentUseOn(held, x, y, z)) return;  // (content hooks: put out a fire ... content.h)
     if (hit && isStation(W.get(x, y, z)) && stationUse(x, y, z)) return;
     if (hit && isBuilt(W.get(x, y, z)) && !g_spectator && buildUse(x, y, z)) return;  // doors, gates, the workbench
     if (hit && !g_spectator && farmUse(held, x, y, z, nx, ny, nz, crouch)) return;  // till, plant, ask a crop, grind
@@ -322,6 +333,7 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     if (needsUse(hit, x, y, z, crouch)) return;  // eat, drink (a pot, or a sip of water by hand), nap on the ground
     if (held == IT_POT_WATER) { potPour(); return; }  // (crouch to pour it out)
     if (isDocItem(held)) { g_readDoc = held; g_readBoardKey = -1; g_screen = SCR_READ; return; }
+    if (contentUseHeld(held)) return;  // (instruments, fireworks: content.h)
     BlockId pb = itemBlock(held);
     if (pb != B_AIR && hit) {
         int px = x + nx, py = y + ny, pz = z + nz;
@@ -419,6 +431,7 @@ void newWorld(uint32_t seed, bool fixture) {
     g_pot.clear();
     g_store.clear();
     farmClear();
+    contentClear();
     mapClear();
     g_facing.clear();
     g_drops.clear();

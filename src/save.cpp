@@ -1,5 +1,6 @@
 // Saving: one file next to the exe. A fresh format for the rebuilt game ("BRYR"); older Bryce saves are not read.
 #include "bryce.h"
+#include "content.h"
 #include <cstring>
 
 static const uint32_t MAGIC = 0x52595242;  // "BRYR"
@@ -55,6 +56,7 @@ bool saveGame() {
     beaconsSave(f);  // (v92: nav towers and GPS)
     fluidsSave(f);   // (v95: flowing water and lava)
     knownSave(f);    // (v101: what you have come across, for the recipe lists)
+    contentSave(f);  // (the tech tree's PROCESS stations, content.h)
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -112,7 +114,8 @@ bool loadGame() {
                 else if (!mapLoad(f)) mapClear();          // (v99 on: the paper map)
                 else if (!beaconsLoad(f)) {}               // (v92 on: nav towers)
                 else if (!fluidsLoad(f)) {}                // (v95 on: flowing liquids)
-                else knownLoad(f);                         // (v101 on: what you have come across)
+                else if (!knownLoad(f)) {}                 // (v101 on: what you have come across)
+                else if (!contentLoad(f)) contentClear();  // (v102 on: the tech tree's stations)
             }
         }
         PL.fallFrom = PL.pos.y;
