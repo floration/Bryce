@@ -1,6 +1,7 @@
 // Headless tests for the pottery loop: state, inventory transfers and save/reload. No window or GPU.
 // Build and run:  tests\run_tests.bat   (or: g++ -std=c++17 -Isrc tests/pottery_test.cpp src/pottery_core.cpp -o pottery_test)
 #include "../src/pottery_core.h"
+#include "../src/build.h"
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -263,6 +264,23 @@ static void testTrialCounts() {
     CHECK(pot::recordPending(nb, log) == 1 && nb.e[0].count == 4);
 }
 
+// Sand melts into glass in a hard firing; a steady one leaves it sand. Not a pottery trial.
+static void testGlass() {
+    for (int mode = 0; mode < 2; mode++) {
+        pot::TrialLog log;
+        pot::Kiln k;
+        for (int i = 0; i < pot::GLASS_SAND + 1; i++) CHECK(pot::kilnLoad(k, IT_SAND));
+        CHECK(kilnCount(k, IT_SAND) == pot::GLASS_SAND + 1 && k.ware[0].count == pot::GLASS_SAND && k.ware[1].count == 1);
+        k.fuel = Slot{(int16_t)IT_LOG, 1};
+        k.mode = (uint8_t)(mode ? pot::HARD : pot::STEADY);
+        CHECK(pot::kilnStart(k));
+        for (int i = 0; i < 400 && k.phase != pot::DONE; i++) pot::kilnTick(k, 1.0f, log);
+        CHECK(k.phase == pot::DONE && log.v.empty());
+        if (mode) CHECK(kilnCount(k, IT_GLASS) == pot::GLASS_SAND + 1 && k.outcome[0] == pot::O_GLASS);
+        else CHECK(kilnCount(k, IT_SAND) == pot::GLASS_SAND + 1 && k.outcome[0] == pot::O_SAND_COOL);
+    }
+}
+
 int main() {
     testStudy();
     testRack();
@@ -272,6 +290,7 @@ int main() {
     testKnowledge();
     testShaping();
     testTrialCounts();
+    testGlass();
     printf("pottery tests: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

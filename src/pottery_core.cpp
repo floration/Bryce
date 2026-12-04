@@ -1,5 +1,6 @@
 // Pottery rules and state (no window, GPU or game globals; see pottery_core.h).
 #include "pottery_core.h"
+#include "build.h"  // IT_GLASS
 #include <algorithm>
 #include <cstring>
 
@@ -79,7 +80,7 @@ const char* kilnCantStart(const Kiln& k) {
     if (k.phase == DONE) return "Unload the last firing first";
     bool any = false;
     for (auto& s : k.ware) any |= s.item >= 0;
-    if (!any) return "Load a pot first";
+    if (!any) return "Load a pot or sand first";
     if (k.fuel.item < 0 || !isKilnFuel(k.fuel.item) || k.fuel.count < 1) return "Needs a log for fuel";
     return nullptr;
 }
@@ -92,6 +93,8 @@ bool kilnStart(Kiln& k) {
     for (int i = 0; i < KILN_SLOTS; i++) { k.outcome[i] = O_NONE; k.loadedDry[i] = (uint8_t)(k.ware[i].item >= 0 ? dryOf(k.ware[i].item) : 0); }
     return true;
 }
+bool isGlassSand(int item) { return item == IT_SAND || item == blockItem(B_SILICA_SAND); }
+bool kilnLoadable(int item) { return isGreenware(item) || isGlassSand(item); }
 bool kilnTick(Kiln& k, float dt, TrialLog& log) {
     if (k.phase != FIRING) return false;
     k.t += dt;
@@ -101,6 +104,12 @@ bool kilnTick(Kiln& k, float dt, TrialLog& log) {
     for (int i = 0; i < KILN_SLOTS; i++) {
         Slot& s = k.ware[i];
         if (s.item < 0) { k.outcome[i] = O_NONE; continue; }
+        if (isGlassSand(s.item)) {  // (not a pottery trial)
+            k.loadedDry[i] = 0;
+            if (k.mode == HARD) { k.outcome[i] = O_GLASS; s.item = (int16_t)IT_GLASS; }
+            else k.outcome[i] = O_SAND_COOL;
+            continue;
+        }
         int d = dryOf(s.item);
         int o = d == WET ? O_BURST_WET : d == LEATHER ? O_CRACK_DAMP : k.mode == HARD ? O_CRACK_HEAT : O_INTACT;
         k.outcome[i] = (uint8_t)o;
@@ -120,6 +129,8 @@ const char* outcomeText(int o) {
     case O_BURST_WET: return "Burst: the wet clay boiled inside the walls and blew the pot apart.";
     case O_CRACK_DAMP: return "Cracked: it was still damp at the core; steam split the base as it heated.";
     case O_CRACK_HEAT: return "Uneven heat: the hard fire ran hotter on the firebox side than this rough kiln can even out.";
+    case O_GLASS: return "Glass: the sand ran together in the hard fire and set clear as it cooled.";
+    case O_SAND_COOL: return "Still sand: a steady fire isn't hot enough to melt it. Fire it hard.";
     default: return "";
     }
 }
@@ -129,11 +140,16 @@ const char* outcomeShort(int o) {
     case O_BURST_WET: return "burst (wet)";
     case O_CRACK_DAMP: return "cracked (damp)";
     case O_CRACK_HEAT: return "cracked (uneven heat)";
+    case O_GLASS: return "glass";
+    case O_SAND_COOL: return "not hot enough";
     default: return "";
     }
 }
 bool kilnLoad(Kiln& k, int item) {
-    if (k.phase != IDLE || !isGreenware(item)) return false;
+    if (k.phase != IDLE || !kilnLoadable(item)) return false;
+    if (isGlassSand(item))
+        for (auto& s : k.ware)
+            if (s.item == item && s.count < GLASS_SAND) { s.count++; return true; }
     for (auto& s : k.ware)
         if (s.item < 0) { s = Slot{(int16_t)item, 1}; return true; }
     return false;

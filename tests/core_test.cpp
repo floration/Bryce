@@ -402,6 +402,30 @@ static void testBuilding() {
     CHECK(partBoxesImpl(B_DOOR0 + 0, none, true, bx) == 1 && bx[0].z0 > 0.8f && bx[0].x1 == 1);
     CHECK(partBoxesImpl(B_DOOR0 + 4, none, true, bx) == 1 && bx[0].x1 < 0.2f && bx[0].z1 == 1);
     CHECK(partBoxesImpl(B_DOOR0 + 1, none, true, bx) == 1 && bx[0].x0 < 0.2f && bx[0].z1 == 1);  // facing +x: across x
+    // step 2: every wood has planks from its own log, glass panes join their neighbours, trapdoors, storage
+    for (int wd = 0; wd < BUILD_WOODS; wd++) {
+        CHECK(woodLog(wd) != B_AIR && isLog(woodLog(wd)));
+        BenchOpt o[16];
+        int n = benchOptions(blockItem(woodLog(wd)), o, 16);
+        CHECK(n == 1 && o[0].out == cubeItem((BlockId)(B_PLANKS0 + wd)) && buildItemValid(o[0].out));
+        CHECK(buildItemValid(shapeItem(MAT_WOOD0 + wd, SK_GATE)));
+    }
+    CHECK(partBoxesImpl(B_PANE, none, true, bx) == 3);  // alone: a pane along x
+    BlockId glassN[4] = {(BlockId)B_PANE, B_AIR, B_AIR, B_AIR};
+    CHECK(partBoxesImpl(B_PANE, glassN, true, bx) == 2 && bx[1].z0 == 0);
+    CHECK(partBoxesImpl(B_TRAP0, none, true, bx) == 1 && bx[0].y1 < 0.2f);
+    CHECK(partBoxesImpl(B_TRAP0 + 8, none, true, bx) == 1 && bx[0].y0 > 0.8f);
+    CHECK(partBoxesImpl(B_TRAP0 + 4, none, true, bx) == 1 && bx[0].y1 == 1 && bx[0].z1 < 0.2f);
+    CHECK(containerSlots(B_CHEST) == 24 && buildItemBlock(IT_CHEST) == B_CHEST && buildItemBlock(IT_PANE) == B_PANE);
+    CHECK(blockEmit((BlockId)B_LANTERN) == 15 && !opaqueBlock((BlockId)B_GLASS) && solidBlock((BlockId)B_GLASS));
+    {
+        BenchOpt o[16];
+        CHECK(benchOptions(IT_GLASS, o, 16) == 1 && o[0].out == IT_PANE);
+        int n = benchFixed(o, 16);
+        bool lantern = false;
+        for (int i = 0; i < n; i++) lantern |= o[i].out == IT_LANTERN && o[i].in2 == IT_TORCH;
+        CHECK(lantern);
+    }
     // built blocks survive a save and reload
     w.set(x, y, z, stoneVariant(3, 1));
     w.set(x, y + 1, z, (BlockId)(B_DOOR0 + 9));

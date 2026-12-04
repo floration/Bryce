@@ -288,6 +288,10 @@ static void partFaces(int gx, int gy, int gz, float X, float Y, float Z, BlockId
     static const int N[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
     static const float SHADE[6] = {0.6f, 0.6f, 1.0f, 0.5f, 0.8f, 0.8f};
     int self = pidx(gx, gy, gz);
+    // Glass is drawn with the cut-out faces (see-through where its tile is clear), from both sides.
+    bool glassy = isGlassy(b);
+    std::vector<TVertex>* keepV = V;
+    if (glassy) V = &VC;
     for (int i = 0; i < n; i++) {
         const PBox& q = bx[i];
         float x0 = X + q.x0, x1 = X + q.x1, y0 = Y + q.y0, y1 = Y + q.y1, z0 = Z + q.z0, z1 = Z + q.z1;
@@ -297,6 +301,7 @@ static void partFaces(int gx, int gy, int gz, float X, float Y, float Z, BlockId
             if (edge) {
                 int ni = pidx(gx + N[f][0], gy + N[f][1], gz + N[f][2]);
                 if (OPQ[ni]) continue;
+                if (glassy && T[ni] == b) continue;  // (glass against glass: one clear sheet)
                 li = ni;
             }
             float sky = SKY[li] / 15.0f, blk = std::max(BLK[li], BLK[self]) / 15.0f;
@@ -311,8 +316,14 @@ static void partFaces(int gx, int gy, int gz, float X, float Y, float Z, BlockId
             case 4: quadUV({x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, {x0, y0, z1}, sky, blk, SHADE[f], tile, 1 - q.x1, sv0, 1 - q.x0, sv1); break;
             case 5: quadUV({x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0}, sky, blk, SHADE[f], tile, q.x0, sv0, q.x1, sv1); break;
             }
+            if (glassy) {  // the same quad turned round, so the far side shows through the near one
+                size_t e = V->size();
+                TVertex a = (*V)[e - 4], bq = (*V)[e - 3], c = (*V)[e - 2], d = (*V)[e - 1];
+                V->push_back(d); V->push_back(c); V->push_back(bq); V->push_back(a);
+            }
         }
     }
+    V = keepV;
     g_faceDir = -1;
 }
 

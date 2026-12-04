@@ -180,7 +180,7 @@ inline float lavaHeat(BlockId b) { static const float H[5] = {0, 1.0f, 1.6f, 2.4
 inline int lavaFlowTicks(BlockId b) { static const int T[5] = {0, 10, 16, 26, 40}; return T[lavaKind(b)]; }
 inline int plantEmit(BlockId b) { switch (b) { case B_GLOW_FERN: return 6; case B_CRYSTAL_FLOWER: return 7; case B_GLOW_LICHEN: return 5; case B_BLUE_GLOWCAP: return 9; case B_DEEP_PURPLECAP: return 4; case B_GHOST_FUNGUS: return 6; case B_MUSH_CAP_BLUE: return 10; case B_CANDLE: return 11; case B_GLOW_JAR: return 12; default: return 0; } }  // (tools/plants.py)
 inline int blockEmit(BlockId b) {
-    if (b >= B_COUNT) return b == 4096 + 257 ? 14 : 0;  // (built blocks: the torch, B_TORCH in build.h)
+    if (b >= B_COUNT) return b == 4096 + 257 ? 14 : b == 4096 + 265 ? 15 : 0;  // (built blocks: the torch and lantern, build.h)
     if (int e = plantEmit(b)) return e;
     if (isLava(b)) return 15;
     switch (b) { case B_CAMPFIRE_LIT: return 14; case B_GLOWCAP: return 10; case B_GLOW_MOSS: return 8; case B_FROST_CRYSTAL: return 3; case B_AMETHYST: return 4; case B_CRYSTAL_SHARD: return 6; case B_SULFUR_CRYSTAL: return 3; case B_ACID: return 2; case B_EGGS: return 1; case B_BLIGHT: return 2; case B_REACTOR_ORE: return 7; case B_SELENITE: return 2; default: return 0; }

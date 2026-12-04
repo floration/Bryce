@@ -16,6 +16,8 @@ static const char* keep(const std::string& s) {
 static std::string lower(std::string s) { if (!s.empty() && s[0] >= 'A' && s[0] <= 'Z') s[0] = (char)(s[0] - 'A' + 'a'); return s; }
 
 static const char* s_itemName[ITEM_BUILD_END - ITEM_BUILD0];
+static BlockId s_woodLog[BUILD_WOODS];  // the log each wood's planks are sawn from
+BlockId woodLog(int w) { return w >= 0 && w < BUILD_WOODS ? s_woodLog[w] : B_AIR; }
 
 void buildFillBlocks() {
     static bool done = false;
@@ -32,6 +34,18 @@ void buildFillBlocks() {
         BUILD_MAT[MAT_STONE0 + 3 * k] = {raw, BLOCKS[raw].side, MF_STONE, keep(n)};
         BUILD_MAT[MAT_STONE0 + 3 * k + 1] = {stoneVariant(k, 0), (uint16_t)(BUILD_TILE0 + 3 * k), MF_STONE, keep(n + " brick")};
         BUILD_MAT[MAT_STONE0 + 3 * k + 2] = {stoneVariant(k, 1), (uint16_t)(BUILD_TILE0 + 3 * k + 1), MF_STONE, keep("Smooth " + lower(n))};
+    }
+    // each wood's planks
+    for (int w = 0; w < BUILD_WOODS; w++) {
+        std::string log = BUILD_WOOD_LOG[w];
+        s_woodLog[w] = B_AIR;
+        for (int b = 0; b < B_COUNT; b++)
+            if (BLOCKS[b].name && log == BLOCKS[b].name) { s_woodLog[w] = (BlockId)b; break; }
+        std::string wood = log.substr(0, log.size() - 4);  // (" log")
+        BlockId pb = (BlockId)(B_PLANKS0 + w);
+        const BlockDef& pl = BLOCKS[B_PLANKS];
+        BLOCKS[pb] = {keep(wood + " planks"), SH_CUBE, (uint16_t)(BT_WOOD0 + w), (uint16_t)(BT_WOOD0 + w), (uint16_t)(BT_WOOD0 + w), pl.hardness, pl.tool, pl.needs, cubeItem(pb), 1, true};
+        BUILD_MAT[MAT_WOOD0 + w] = {pb, (uint16_t)(BT_WOOD0 + w), MF_WOOD, keep(wood + " plank")};
     }
     // built cubes: stone variants
     for (int k = 0; k < BUILD_STONES; k++) {
@@ -50,6 +64,13 @@ void buildFillBlocks() {
     BLOCKS[B_WORKBENCH] = {"Workbench", SH_PART, BT_BENCH_TOP, TX_PLANKS, TX_PLANKS, 1.5f, TOOL_AXE, TOOL_NONE, IT_WORKBENCH, 1, true};
     BLOCKS[B_TORCH] = {"Torch", SH_PART_OPEN, BT_TORCH, TX_LOG_SIDE, TX_LOG_SIDE, 0.1f, TOOL_NONE, TOOL_NONE, IT_TORCH, 1, true};
     for (int f = 0; f < 4; f++) BLOCKS[B_LADDER0 + f] = {"Ladder", SH_PART_OPEN, TX_PLANKS, TX_PLANKS, TX_PLANKS, 0.6f, TOOL_AXE, TOOL_NONE, IT_LADDER, 1, true};
+    BLOCKS[B_CHEST] = {"Chest", SH_PART, BT_CHEST_TOP, BT_CHEST_SIDE, BT_CHEST_TOP, 1.5f, TOOL_AXE, TOOL_NONE, IT_CHEST, 1, true};
+    BLOCKS[B_BASKET] = {"Basket", SH_PART, BT_BASKET, BT_BASKET, BT_BASKET, 0.5f, TOOL_NONE, TOOL_NONE, IT_BASKET, 1, true};
+    BLOCKS[B_JAR] = {"Storage jar", SH_PART, BT_JAR, BT_JAR, BT_JAR, 0.8f, TOOL_NONE, TOOL_NONE, IT_JAR, 1, false};
+    BLOCKS[B_LANTERN] = {"Lantern", SH_PART, BT_LANTERN, BT_LANTERN, BT_LANTERN, 0.3f, TOOL_NONE, TOOL_NONE, IT_LANTERN, 1, false};
+    BLOCKS[B_GLASS] = {"Glass", SH_PART, BT_GLASS, BT_GLASS, BT_GLASS, 0.4f, TOOL_NONE, TOOL_NONE, IT_GLASS, 1, false};
+    BLOCKS[B_PANE] = {"Glass pane", SH_PART, BT_GLASS, BT_GLASS, BT_GLASS, 0.3f, TOOL_NONE, TOOL_NONE, IT_PANE, 1, false};
+    for (int s = 0; s < 16; s++) BLOCKS[B_TRAP0 + s] = {"Trapdoor", SH_PART, BT_TRAPDOOR, BT_TRAPDOOR, BT_TRAPDOOR, 1.2f, TOOL_AXE, TOOL_NONE, IT_TRAPDOOR, 1, true};
     for (int s = 0; s < 16; s++) {
         bool up = s >= 8;
         BLOCKS[B_DOOR0 + s] = {"Door", SH_PART, (uint16_t)(up ? BT_DOOR_TOP : BT_DOOR_LOW), (uint16_t)(up ? BT_DOOR_TOP : BT_DOOR_LOW), TX_PLANKS, 1.5f, TOOL_AXE, TOOL_NONE, IT_DOOR, 1, true};
@@ -61,8 +82,9 @@ void buildFillBlocks() {
         std::string n = M.name;
         const char* slab = keep(n + " slab");
         const char* stairs = keep(n + (M.family == MF_SOFT ? " roof" : " stairs"));
-        const char* post = keep(M.family == MF_WOOD ? std::string("Fence") : n + " wall");
-        const char* gate = keep("Fence gate");
+        std::string wood = m >= MAT_WOOD0 ? n.substr(0, n.size() - 6) + " " : "";  // ("Birch plank" -> "Birch ")
+        const char* post = keep(M.family == MF_WOOD ? wood + (wood.empty() ? "Fence" : "fence") : n + " wall");
+        const char* gate = keep(wood + (wood.empty() ? "Fence gate" : "fence gate"));
         float hard = std::max(0.5f, base.hardness * 0.7f);
         for (int f = 0; f < F_FORMS; f++) {
             BlockId b = shapedBlock(m, f);
@@ -81,6 +103,13 @@ void buildFillBlocks() {
     s_itemName[IT_TORCH - ITEM_BUILD0] = "Torch";
     s_itemName[IT_LADDER - ITEM_BUILD0] = "Ladder";
     s_itemName[IT_DOOR - ITEM_BUILD0] = "Door";
+    s_itemName[IT_GLASS - ITEM_BUILD0] = "Glass";
+    s_itemName[IT_PANE - ITEM_BUILD0] = "Glass pane";
+    s_itemName[IT_CHEST - ITEM_BUILD0] = "Chest";
+    s_itemName[IT_BASKET - ITEM_BUILD0] = "Basket";
+    s_itemName[IT_JAR - ITEM_BUILD0] = "Storage jar";
+    s_itemName[IT_LANTERN - ITEM_BUILD0] = "Lantern";
+    s_itemName[IT_TRAPDOOR - ITEM_BUILD0] = "Trapdoor";
     for (int m = 0; m < BUILD_MATS; m++) {
         s_itemName[shapeItem(m, SK_SLAB) - ITEM_BUILD0] = BLOCKS[shapedBlock(m, F_SLAB)].name;
         s_itemName[shapeItem(m, SK_STAIRS) - ITEM_BUILD0] = BLOCKS[shapedBlock(m, F_STAIRS)].name;
@@ -100,6 +129,13 @@ BlockId buildItemBlock(int id) {
     if (id == IT_TORCH) return (BlockId)B_TORCH;
     if (id == IT_LADDER) return (BlockId)B_LADDER0;
     if (id == IT_DOOR) return (BlockId)B_DOOR0;
+    if (id == IT_GLASS) return (BlockId)B_GLASS;
+    if (id == IT_PANE) return (BlockId)B_PANE;
+    if (id == IT_CHEST) return (BlockId)B_CHEST;
+    if (id == IT_BASKET) return (BlockId)B_BASKET;
+    if (id == IT_JAR) return (BlockId)B_JAR;
+    if (id == IT_LANTERN) return (BlockId)B_LANTERN;
+    if (id == IT_TRAPDOOR) return (BlockId)B_TRAP0;
     int m = buildItemMat(id), k = buildItemKind(id);
     return shapedBlock(m, k == SK_SLAB ? F_SLAB : k == SK_STAIRS ? F_STAIRS : k == SK_POST ? F_POST : F_GATE);
 }
@@ -108,6 +144,7 @@ int buildItemTile(int id) {
     if (id == IT_TORCH) return BT_TORCH;
     if (id == IT_LADDER) return TX_PLANKS;
     if (id == IT_DOOR) return BT_DOOR_LOW;
+    if (id == IT_CHEST) return BT_CHEST_SIDE;
     BlockId b = buildItemBlock(id);
     return b ? BLOCKS[b].side : TX_NONE;
 }
@@ -133,6 +170,10 @@ int benchOptions(int item, BenchOpt* out, int max) {
         if (M.family == MF_STONE) add(shapeItem(m, SK_POST), 1, 1, tool, "A low wall that joins its neighbours");
         if (M.family == MF_WOOD) { add(shapeItem(m, SK_POST), 2, 1, tool, "Fence posts and rails"); add(shapeItem(m, SK_GATE), 1, 2, tool, "Opens with a right click"); }
     }
+    // a log sawn into its own wood's planks; glass cut into panes
+    for (int w = 0; w < BUILD_WOODS; w++)
+        if (s_woodLog[w] && blockItem(s_woodLog[w]) == item) add(cubeItem((BlockId)(B_PLANKS0 + w)), 3, 1, TOOL_AXE, "Saw into boards");
+    if (item == IT_GLASS) add(IT_PANE, 3, 1, TOOL_NONE, "Score and snap into panes");
     // dressing a stone: raw stone (or cobble for plain stone) into bricks, smooth and chiseled blocks
     for (int k = 0; k < BUILD_STONES; k++) {
         int raw = k == 0 ? (int)IT_COBBLE : blockItem(BUILD_STONE_BLOCK[k]);
@@ -148,9 +189,16 @@ int benchOptions(int item, BenchOpt* out, int max) {
 }
 int benchFixed(BenchOpt* out, int max) {
     int n = 0;
-    auto add = [&](int o, int on, int in, int inN, int tool, const char* what) { if (n < max) out[n++] = {o, on, in, inN, tool, what}; };
+    auto add = [&](int o, int on, int in, int inN, int tool, const char* what, int in2 = -1, int in2N = 0) {
+        if (n < max) out[n++] = {o, on, in, inN, tool, what, in2, in2N};
+    };
     add(IT_DOOR, 1, IT_PLANKS, 6, TOOL_AXE, "Two blocks tall; right click to open");
+    add(IT_TRAPDOOR, 2, IT_PLANKS, 3, TOOL_AXE, "A hatch in a floor or ceiling; right click to open");
     add(IT_LADDER, 3, IT_STICK, 7, TOOL_KNIFE, "Hang it on a wall and climb");
+    add(IT_CHEST, 1, IT_PLANKS, 8, TOOL_AXE, "Keeps 24 stacks; right click to open");
+    add(IT_BASKET, 1, IT_REED, 8, TOOL_KNIFE, "Woven reeds; keeps 9 stacks");
+    add(IT_JAR, 1, IT_POT, 2, TOOL_NONE, "Two fired pots sealed with clay; keeps 6 stacks", IT_CLAY, 1);
+    add(IT_LANTERN, 1, IT_PANE, 4, TOOL_KNIFE, "A torch boxed in glass: a steady, bright light", IT_TORCH, 1);
     return n;
 }
 
@@ -192,6 +240,35 @@ int partBoxesImpl(BlockId b, const BlockId side[4], bool collide, PBox* out) {
         int f = b - B_LADDER0;  // against the wall on side f
         put(2 * S, 0, 0, 4 * S, 1, 2 * S, f); put(12 * S, 0, 0, 14 * S, 1, 2 * S, f);
         for (int r = 0; r < 4; r++) put(4 * S, (2 + 4 * r) * S, 0.5f * S, 12 * S, (3.5f + 4 * r) * S, 1.5f * S, f);
+        return n;
+    }
+    if (b == B_CHEST) { put(S, 0, S, 1 - S, 14 * S, 1 - S); return n; }
+    if (b == B_BASKET) { put(2 * S, 0, 2 * S, 14 * S, 10 * S, 14 * S); return n; }
+    if (b == B_JAR) {
+        if (collide) { put(3 * S, 0, 3 * S, 13 * S, 14 * S, 13 * S); return n; }
+        put(3 * S, 0, 3 * S, 13 * S, 11 * S, 13 * S); put(5 * S, 11 * S, 5 * S, 11 * S, 14 * S, 11 * S);
+        return n;
+    }
+    if (b == B_LANTERN) {
+        put(5 * S, 0, 5 * S, 11 * S, 8 * S, 11 * S);
+        if (!collide) { put(6 * S, 8 * S, 6 * S, 10 * S, 9 * S, 10 * S, 0, TX_LOG_SIDE, TX_LOG_SIDE); put(7.5f * S, 9 * S, 6.5f * S, 8.5f * S, 11 * S, 9.5f * S, 0, TX_LOG_SIDE, TX_LOG_SIDE); }
+        return n;
+    }
+    if (b == B_GLASS) { put(0, 0, 0, 1, 1, 1); return n; }
+    if (b == B_PANE) {
+        put(7 * S, 0, 7 * S, 9 * S, 1, 9 * S);
+        bool any = false;
+        for (int f = 0; f < 4; f++)
+            if (joins(side[f])) { put(7 * S, 0, 0, 9 * S, 1, 7 * S, f); any = true; }
+        if (!any) { put(7 * S, 0, 0, 9 * S, 1, 7 * S, 1); put(7 * S, 0, 0, 9 * S, 1, 7 * S, 3); }
+        return n;
+    }
+    if (isTrapdoor(b)) {
+        int s = b - B_TRAP0, f = s & 3;
+        bool top = s & 8, open = s & 4;
+        if (open) put(0, 0, 0, 1, 1, 3 * S, f);  // swung up against its hinge side
+        else if (top) put(0, 13 * S, 0, 1, 1, 1);
+        else put(0, 0, 0, 1, 3 * S, 1);
         return n;
     }
     if (isDoor(b)) {

@@ -20,7 +20,37 @@ STONES = [
 ]
 VARIANTS = ['bricks', 'smooth', 'chiseled']
 # Other built tiles, after the stone variants
-OTHER = ['THATCH', 'DAUB', 'DOOR_LOW', 'DOOR_TOP', 'BENCH_TOP', 'TORCH']
+OTHER = ['THATCH', 'DAUB', 'DOOR_LOW', 'DOOR_TOP', 'BENCH_TOP', 'TORCH',
+         'GLASS', 'LANTERN', 'CHEST_TOP', 'CHEST_SIDE', 'BASKET', 'JAR', 'TRAPDOOR']
+# Woods that get their own planks (oak keeps the plain planks); found by the log's name in src/blocks.cpp.
+SKIP_LOGS = ('Oak log', 'Mossy log', 'Hollow log', 'Charred log')
+
+
+# The colour of each wood's boards (heartwood), by the log's name; a wood not listed is coloured from its bark.
+WOOD_COLOUR = {
+    'Birch log': (214, 192, 146), 'Pine log': (206, 170, 112), 'Acacia log': (184, 96, 52), 'Jungle log': (160, 110, 72),
+    'Palm log': (176, 140, 96), 'Spruce log': (196, 160, 108), 'Cedar log': (176, 98, 62), 'Redwood log': (156, 70, 48),
+    'Cypress log': (196, 164, 116), 'Maple log': (220, 190, 140), 'Beech log': (210, 166, 120), 'Cherry log': (170, 88, 60),
+    'Olive log': (190, 160, 104), 'Cork oak log': (170, 132, 92), 'Eucalyptus log': (168, 92, 70), 'Baobab log': (200, 180, 148),
+    'Mangrove log': (140, 62, 48), 'Joshua tree log': (190, 176, 140), 'Dragon tree log': (176, 120, 96),
+    'Mahogany log': (128, 56, 40), 'Aspen log': (226, 210, 172), 'Juniper log': (182, 112, 82), 'Rubber tree log': (214, 196, 160),
+    'Teak log': (170, 120, 64), 'Kapok log': (220, 200, 164), 'Poplar log': (216, 204, 160), 'Alder log': (196, 120, 80),
+    'Apple log': (190, 136, 100), 'Hazel log': (204, 170, 128), 'Ash log': (220, 200, 158), 'Elm log': (168, 120, 82),
+    'Linden log': (224, 204, 164), 'Chestnut log': (160, 110, 66), 'Walnut log': (98, 66, 46), 'Yew log': (190, 104, 60),
+    'Hemlock log': (198, 168, 122), 'Ginkgo log': (222, 202, 150), 'Monkey puzzle log': (204, 176, 132),
+    'Banyan log': (184, 152, 116), 'Date palm log': (164, 128, 88), 'Bristlecone pine log': (196, 150, 96),
+    'Ebony log': (52, 40, 36),
+}
+
+
+def woods():
+    """(log block name, top tile name) for each wood with its own planks, in blocks.cpp order."""
+    import re
+    src = open(os.path.join(ROOT, 'src', 'blocks.cpp')).read()
+    out = []
+    for m in re.finditer(r'\{"([^"]* log)", SH_CUBE, TX_(\w+), TX_(\w+)', src):
+        if m.group(1) not in SKIP_LOGS and m.group(1) not in [w for w, _ in out]: out.append((m.group(1), m.group(3)))
+    return out
 
 
 def tex_indices():
@@ -184,6 +214,89 @@ def torch_head():
     return out
 
 
+def glass():
+    out = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); o = out.load()
+    for i in range(16):
+        for (x, y) in ((i, 0), (i, 15), (0, i), (15, i)): o[x, y] = (200, 222, 228, 255)
+    for (x, y) in ((3, 4), (4, 3), (5, 2), (3, 5), (10, 12), (11, 11), (12, 10)): o[x, y] = (236, 246, 250, 255)  # glints
+    return out
+
+
+def lantern():
+    out = Image.new('RGBA', (16, 16)); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 7.5) ** 2 + (y - 8.5) ** 2) ** 0.5
+            o[x, y] = ((255, 236, 160) if d < 3.5 else (246, 196, 96) if d < 6 else (214, 150, 70)) + (255,)
+    for i in range(16):
+        for (x, y) in ((i, 0), (i, 15), (0, i), (15, i), (7, i), (8, i)): o[x, y] = (70, 52, 34, 255)
+    return out
+
+
+def chest(top):
+    out = Image.new('RGBA', (16, 16)); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            k = y if not top else x
+            c = (146, 104, 58) if (k // 4) % 2 else (130, 92, 52)
+            if k % 4 == 0: c = (96, 66, 38)
+            o[x, y] = c + (255,)
+    for i in range(16):
+        for (x, y) in ((i, 0), (i, 15), (0, i), (15, i)): o[x, y] = (72, 48, 28, 255)
+    if not top:
+        for x in range(16): o[x, 6] = (72, 48, 28, 255)  # the lid's edge
+        for (x, y) in ((7, 6), (8, 6), (7, 7), (8, 7), (7, 8), (8, 8)): o[x, y] = (186, 160, 110, 255)  # a bone toggle
+    return out
+
+
+def basket():
+    out = Image.new('RGBA', (16, 16)); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            over = ((x // 2) + (y // 2)) % 2
+            c = (196, 160, 92) if over else (160, 124, 66)
+            if (x % 2 == 1 and not over) or (y % 2 == 1 and over): c = _scale(c, 0.82)
+            o[x, y] = c + (255,)
+    return out
+
+
+def jar():
+    r = random.Random(47)
+    out = Image.new('RGBA', (16, 16)); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            v = r.random()
+            c = (176, 98, 58) if v < 0.7 else (160, 86, 50) if v < 0.92 else (190, 112, 68)
+            if y in (3, 12): c = (120, 64, 38)
+            o[x, y] = c + (255,)
+    return out
+
+
+def trapdoor():
+    out = door(False); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            if 4 <= x <= 11 and 4 <= y <= 11 and (x in (4, 11) or y in (4, 11)): o[x, y] = (84, 60, 36, 255)
+    return out
+
+
+def planks_for(plank, name, bark):
+    """The plain plank tile coloured like the wood (WOOD_COLOUR, or the bark lightened)."""
+    p, t = plank.load(), bark.load()
+    if name in WOOD_COLOUR: want = WOOD_COLOUR[name]
+    else:
+        tc = [t[x, y] for x in range(16) for y in range(16)]
+        want = _mix(tuple(sum(c[i] for c in tc) / len(tc) for i in range(3)), (220, 190, 140), 0.5)
+    pc = [p[x, y] for x in range(16) for y in range(16)]
+    have = sum(_lum(c) for c in pc) / len(pc)
+    out = Image.new('RGBA', (16, 16)); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            k = _lum(p[x, y]) / max(1, have)
+            o[x, y] = _scale(want, k) + (255,)
+    return out
+
+
 def tiles(atlas, tex):
     """Built tiles in order (index i goes at BUILD_TILE0 + i), cut from the finished atlas."""
     def tile(name):
@@ -193,7 +306,11 @@ def tiles(atlas, tex):
     for k, (n, _) in enumerate(STONES):
         t = tile(n)
         out += [bricks(t, 100 + k), smooth(t, 200 + k), chiseled(t, 300 + k)]
-    out += [thatch(), daub(), door(False), door(True), bench_top(), torch_head()]
+    out += [thatch(), daub(), door(False), door(True), bench_top(), torch_head(),
+            glass(), lantern(), chest(True), chest(False), basket(), jar(), trapdoor()]
+    plank = tile('PLANKS')
+    for name, bark in woods():
+        out.append(planks_for(plank, name, tile(bark)))
     return out
 
 
@@ -206,9 +323,13 @@ def write_header():
              'static const char* const BUILD_STONE_NAME[BUILD_STONES] = {' + ', '.join('"%s"' % d for _, d in STONES) + '};']
     t = BUILD_TILE0 + 3 * len(STONES)
     lines.append('enum BuildTile { ' + ', '.join('BT_%s = %d' % (n, t + i) for i, n in enumerate(OTHER)) + ', BT_END };')
+    w = woods()
+    lines.append('constexpr int BUILD_WOODS = %d;  // woods with their own planks: tile BT_WOOD0 + i' % len(w))
+    lines.append('constexpr int BT_WOOD0 = BT_END;')
+    lines.append('static const char* const BUILD_WOOD_LOG[BUILD_WOODS] = {' + ', '.join('"%s"' % n for n, _ in w) + '};')
     with open(os.path.join(ROOT, 'src', 'build_data.h'), 'w') as f:
         f.write('\n'.join(lines) + '\n')
 
 
 def count():
-    return 3 * len(STONES) + len(OTHER)
+    return 3 * len(STONES) + len(OTHER) + len(woods())

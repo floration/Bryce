@@ -382,9 +382,16 @@ static void kilnPanel(float x, float y, float w, float s) {
                 sl = Slot{PK.cursor.item, 1};
                 k.loadedDry[i] = (uint8_t)pot::dryOf(PK.cursor.item);
                 if (--PK.cursor.count <= 0) PK.cursor = Slot{};
+            } else if (PK.cursor.item >= 0 && idle && pot::isGlassSand(PK.cursor.item) && (sl.item < 0 || sl.item == PK.cursor.item)) {
+                int have = sl.item < 0 ? 0 : sl.count, n = std::min((int)PK.cursor.count, pot::GLASS_SAND - have);
+                if (n > 0) {
+                    sl = Slot{PK.cursor.item, (int16_t)(have + n)};
+                    PK.cursor.count = (int16_t)(PK.cursor.count - n);
+                    if (PK.cursor.count <= 0) PK.cursor = Slot{};
+                }
             }
         }
-        if (k.phase == pot::DONE && k.outcome[i]) text(sx, sy + s + 2 * U, 12 * U, pot::outcomeShort(k.outcome[i]), k.outcome[i] == pot::O_INTACT ? C_MOSS : C_EMBER);
+        if (k.phase == pot::DONE && k.outcome[i]) text(sx, sy + s + 2 * U, 12 * U, pot::outcomeShort(k.outcome[i]), (k.outcome[i] == pot::O_INTACT || k.outcome[i] == pot::O_GLASS) ? C_MOSS : C_EMBER);
     }
     float fy = y + 44 * U + s + 26 * U;
     text(x + 16 * U, fy + s * 0.3f, 15 * U, "Fuel", C_PARCH);
@@ -405,7 +412,7 @@ static void kilnPanel(float x, float y, float w, float s) {
             if (pot::kilnStart(k)) say(k.mode == pot::HARD ? "You build the fire up hard and fast." : "You bring the fire up slowly and hold it.");
         }
         wrapText(x + 16 * U, by + 86 * U, w - 32 * U, 13 * U,
-                 "Steady takes longer. Hard is quick. Each firing burns one log. A rough kiln is rough: what you learn here goes in your notebook.", C_DIM);
+                 "Steady takes longer. Hard is quick. Each firing burns one log. A rough kiln is rough: what you learn here goes in your notebook. Sand (up to 8 a slot) melts into glass in a hard fire.", C_DIM);
     } else if (k.phase == pot::FIRING) {
         float f = k.t / std::max(1.0f, k.tMax);
         text(x + 16 * U, by, 16 * U, k.mode == pot::HARD ? "Firing hard..." : "Firing steadily...", C_BRASS);
@@ -533,6 +540,26 @@ static void pilePanel(float x, float y, float w, float s) {
     if (button(x + 16 * U, by, w - 32 * U, 34 * U, "Take everything", true)) {
         for (auto& sl : st) if (sl.item >= 0) { int left = addSlot(PK.s, PACK, sl); sl.count = (int16_t)left; if (!left) sl = Slot{}; }
     }
+}
+
+// A chest, basket or storage jar.
+static void storePanel(float x, float y, float w, float s) {
+    auto& st = g_store[g_openKey];
+    if ((int)st.size() < containerSlots(g_openBlock)) st.resize(containerSlots(g_openBlock));
+    text(x + 12 * U, y + 10 * U, 19 * U, BLOCKS[g_openBlock].name, C_BRASS);
+    int per = std::max(1, (int)((w - 32 * U) / (s + 6 * U)));
+    for (size_t i = 0; i < st.size(); i++) {
+        float sx = x + 16 * U + (i % per) * (s + 6 * U), sy = y + 44 * U + (i / per) * (s + 6 * U);
+        if (over(sx, sy, s, s) && g_shift && g_click && st[i].item >= 0) {
+            int left = addSlot(PK.s, PACK, st[i]);
+            st[i].count = (int16_t)left;
+            if (!left) st[i] = Slot{};
+            g_click = false;
+        }
+        slotUI(sx, sy, s, st[i]);
+    }
+    float by = y + 44 * U + ((st.size() + per - 1) / per) * (s + 6 * U) + 10 * U;
+    wrapText(x + 16 * U, by, w - 32 * U, 13 * U, "Shift-click moves a stack between your pack and this. Breaking it spills what's inside.", C_DIM);
 }
 
 // ---------------- reader ----------------
@@ -947,6 +974,7 @@ static void benchRow(float x, float ry, float w, float row, const BenchOpt& o) {
     if (o.outN > 1) nm += " x" + std::to_string(o.outN);
     text(x + 52 * U, ry + 4 * U, 16 * U, nm, why ? C_DIM : C_PARCH);
     std::string in = std::to_string(o.inN) + " " + itemName(o.inItem);
+    if (o.in2 >= 0) in += ", " + std::to_string(o.in2N) + " " + itemName(o.in2);
     if (o.tool) in += o.tool == TOOL_AXE ? "  (axe)" : o.tool == TOOL_KNIFE ? "  (knife)" : o.tool == TOOL_HAMMER ? "  (hammer)" : "";
     text(x + 52 * U, ry + 23 * U, 13 * U, in, why && strcmp(why, "Missing materials") == 0 ? C_EMBER : C_DIM);
     if (on) g_tip = why ? std::string(o.what) + "  [" + why + "]" : std::string(o.what) + "  (shift-click: make many)";
@@ -1037,7 +1065,7 @@ void drawUI(float dt) {
             case B_STUDY: studyPanel(px, y0, pw, ph, s); break;
             case B_PILE: pilePanel(px, y0, pw, s); break;
             case B_CAMPFIRE: firePanel(px, y0, pw, s); break;
-            default: break;
+            default: if (isContainer(g_openBlock)) storePanel(px, y0, pw, s); break;
             }
         }
         // the stack on the cursor follows the mouse

@@ -78,6 +78,12 @@ bool buildPlace(int item, int x, int y, int z, int nx, int ny, int nz) {
         b = (BlockId)(B_LADDER0 + wall);
     } else if (item == IT_TORCH) {
         if (!solidBlock(W.get(px, py - 1, pz))) { say("A torch stands on top of a block.", false); return false; }
+    } else if (item == IT_LANTERN) {
+        if (!solidBlock(W.get(px, py - 1, pz))) { say("A lantern stands on top of a block.", false); return false; }
+    } else if (item == IT_TRAPDOOR) {
+        // hinged on the block it was put against, or on the far side when put on a floor or under a ceiling
+        int hinge = nx > 0 ? 3 : nx < 0 ? 1 : nz > 0 ? 0 : nz < 0 ? 2 : f;
+        b = (BlockId)(B_TRAP0 + (upper ? 8 : 0) + hinge);
     } else if (item == IT_DOOR) {
         if (!freeCell(px, py + 1, pz)) { say("A door needs two blocks of room.", false); return false; }
         if (!solidBlock(W.get(px, py - 1, pz))) { say("A door needs solid ground under it.", false); return false; }
@@ -107,6 +113,22 @@ bool buildUse(int x, int y, int z) {
         sndAt(SND_PLACE, blockCentre(x, y, z), 0.6f, (s & 4) ? 0.8f : 1.1f);
         return true;
     }
+    if (isTrapdoor(b)) {
+        BlockId nb = (BlockId)(b ^ 4);
+        if (hitsPlayer(x, y, z, nb)) return true;
+        W.set(x, y, z, nb);
+        sndAt(SND_PLACE, blockCentre(x, y, z), 0.6f, ((b - B_TRAP0) & 4) ? 0.8f : 1.1f);
+        return true;
+    }
+    if (isContainer(b)) {
+        int64_t k = blockKey(x, y, z);
+        auto& st = g_store[k];
+        if ((int)st.size() < containerSlots(b)) st.resize(containerSlots(b));
+        g_openKey = k;
+        g_openBlock = b;
+        g_screen = SCR_STATION;
+        return true;
+    }
     if (isGate(b)) {
         int g = shapeForm(b) - F_GATE;
         BlockId nb = shapedBlock(shapeMat(b), F_GATE + (g ^ 2));
@@ -120,6 +142,13 @@ bool buildUse(int x, int y, int z) {
 
 // After a built piece is broken: a door goes as a pair (the broken half dropped the door).
 void buildBroken(int x, int y, int z, BlockId b) {
+    if (isContainer(b)) {  // what was inside spills out
+        int64_t k = blockKey(x, y, z);
+        auto st = g_store.find(k);
+        if (st != g_store.end()) { giveOrDrop(st->second, blockCentre(x, y, z)); g_store.erase(st); }
+        if (g_openKey == k) { g_openKey = -1; if (g_screen == SCR_STATION) g_screen = SCR_NONE; }
+        return;
+    }
     if (!isDoor(b)) return;
     int other = (b - B_DOOR0) >= 8 ? y - 1 : y + 1;
     if (isDoor(W.get(x, other, z))) W.set(x, other, z, B_AIR);
@@ -136,15 +165,17 @@ static bool hasToolKind(int kind) {
 }
 const char* benchBlocked(const BenchOpt& o) {
     if (!hasToolKind(o.tool)) return o.tool == TOOL_HAMMER ? "Needs a stone hammer" : o.tool == TOOL_AXE ? "Needs a stone axe" : "Needs a flint knife";
-    if (PK.count(o.inItem) < o.inN) return "Missing materials";
+    if (PK.count(o.inItem) < o.inN || (o.in2 >= 0 && PK.count(o.in2) < o.in2N)) return "Missing materials";
     Pack t = PK;
     t.remove(o.inItem, o.inN);
+    if (o.in2 >= 0) t.remove(o.in2, o.in2N);
     if (t.room(o.out) < o.outN) return "No room in your pack";
     return nullptr;
 }
 bool benchMake(const BenchOpt& o) {
     if (benchBlocked(o)) return false;
     PK.remove(o.inItem, o.inN);
+    if (o.in2 >= 0) PK.remove(o.in2, o.in2N);
     PK.add(o.out, o.outN);
     say(std::string("Made ") + (o.outN > 1 ? std::to_string(o.outN) + " " : "") + itemName(o.out) + ".");
     sndAt(SND_PLACE, g_eye, 0.5f, 1.2f);
