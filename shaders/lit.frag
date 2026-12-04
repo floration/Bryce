@@ -26,6 +26,25 @@ vec4 tileTex(float tile, vec2 uv) {
 //   2  terrain (chunk mesh): tuv.xy = uv in blocks, tuv.z = tile + 1, the normal slot = {sky, block} light 0..1
 //   100 + tile: a textured cube (stations, drops, held blocks), uv from the unit cube; mat.x = top tile + 1 (0: same)
 // Light for everything but terrain: mat.y = sky * 16 + block, of the cell the object is in.
+// Moving lights (a held torch, glowing things on the ground): u.lightPos[i] xyz where, w its light level; they light
+// the way block light does, level falling 1 a block, but smoothly and per pixel. n: the surface normal (0: any side).
+float movingLight(vec3 p, vec3 n, out vec3 tint) {
+    float best = 0.0;
+    tint = vec3(1.0, 0.85, 0.66);
+    int cnt = int(u.lightInfo.x + 0.5);
+    for (int i = 0; i < cnt; i++) {
+        vec3 L = u.lightPos[i].xyz - p;
+        float d = length(L);
+        float lvl = u.lightPos[i].w - d;
+        if (lvl <= 0.0) continue;
+        float facing = dot(n, n) > 0.5 ? 0.55 + 0.45 * max(dot(n, L / max(d, 1e-3)), 0.0) : 1.0;  // (faces turned away get less)
+        lvl -= (1.0 - facing) * 4.0;
+        if (lvl > best) { best = lvl; tint = u.lightCol[i].rgb; }
+    }
+    return best;
+}
+float lightCurve(float level) { return 0.02 + 0.98 * pow(pow(0.8, 15.0 - level), 1.6); }
+
 void main() {
     int type = int(mat.w + 0.5);
     if (type == 3) {  // distant terrain: plain colour, lit per vertex (lod.vert)
@@ -35,7 +54,13 @@ void main() {
     if (type == 2) {  // terrain: light already worked out per vertex (terrain.vert)
         vec4 t = tileTex(tuv.z - 1.0, tuv.xy);
         if (CUTOUT != 0 && t.a < 0.5) discard;  // cut-out plants
-        o = vec4(tonemap(applyFog(wc * t.rgb, wp)), 1.0);
+        vec3 lc = wc;
+        if (u.lightInfo.x > 0.5) {
+            vec3 mt;
+            float ml = movingLight(wp, wn, mt);
+            if (ml > 0.0) lc = max(lc, mt * (lightCurve(ml) * lnrm.x));
+        }
+        o = vec4(tonemap(applyFog(lc * t.rgb, wp)), 1.0);
         return;
     }
     vec3 base = pow(max(wc, vec3(0.0)), vec3(2.2));  // colours and face shades are authored in display (sRGB) terms
@@ -59,8 +84,14 @@ void main() {
     // Classic block light: the brighter of sky (scaled by daylight) and block light, on a 0.8^n curve.
     float day = u.lightInfo.z;
     float sl = sky * 15.0 * day, bl = blk * 15.0;
+    vec3 btint = vec3(1.0, 0.85, 0.66);
+    if (u.lightInfo.x > 0.5) {  // a held torch lights mobs and things too
+        vec3 mt;
+        float ml = movingLight(wp, vec3(0.0), mt);
+        if (ml > bl) { bl = ml; btint = mt; }
+    }
     float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(max(sl, bl), u.lightInfo.w * 15.0)), 1.6);  // the classic curve, in display terms
-    vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
+    vec3 tint = bl > sl ? btint : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     vec3 col = base * bright * tint * shade * 1.2;
     if (type == 1) {  // water: tinted, with a little sky reflection
         vec3 V = normalize(u.cam.xyz - wp);

@@ -290,6 +290,7 @@ static void frame(float dt) {
     float fogD = under ? (eyeB == B_WATER || isWaterLike(eyeB) ? 0.08f : 0.6f) : 0.00009f * (1.0f + 12.0f * g_rain);
     if (!under && !g_xray && !g_caveView) weatherFrame(U, fogD, daylight);  // fog, dust, blizzards, lightning (weather.cpp)
     U.lightInfo = {0, 1, daylight, g_xray || g_caveView ? 1.0f : g_spectator ? 0.55f : 0.0f};  // w: the spectator sees in the dark
+    if (!g_xray && !g_caveView) movingLights(U);  // (a held torch; lightInfo.x counts them)
     U.shadow = {0, 1, 1, 0};
     U.params = {(float)g_time, fogD, (float)R.width, (float)R.height};
     // scene

@@ -653,3 +653,12 @@ v93: the title screen and your worlds
 - Pause menu (Esc): Resume, Settings, Difficulty, Save and return to title, Save and quit game. New world has moved off it to the title screen.
 - Each world lives in its own folder, saves\<name>\ next to the exe. Your old world.sav moves in as "My world" the first time you start.
 Playtest: start the game, check your old world shows as My world and plays where you left it. Make a new world with a seed, return to title, rename it, copy it, delete the copy. Try the settings from both menus.
+
+v94: softer light, and a torch in your hand
+- Ambient occlusion: inside corners, the foot of walls, the ground under overhangs and the spaces between blocks darken softly, so shapes read in 3D instead of flat.
+- Smooth lighting: light now blends across each face corner to corner instead of one flat level per block face. Torchlight fades in a smooth pool, and shade under trees and cliffs has soft edges.
+- Plants are a little darker at their roots than their tips, so meadows and fields have depth.
+- Held light: hold a torch, lantern, candle or glow jar (anything that gives light when placed) and it lights the area around you as you walk, smoothly, with a gentle flicker for flames. It lights mobs and items too. Faces turned away from it get less.
+- Torches, lanterns and other glowing things lying on the ground also light around them (the nearest three).
+- Cost: the meshes split a little more where light changes, and the held light is a few sums per pixel, so fps should stay about where it was. If you see a drop, tell me where.
+Playtest: dig into a hillside or stand by a tree and look at the corners and the shade. At night, hold a torch and walk into a cave, then drop it and step back.

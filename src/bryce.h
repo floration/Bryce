@@ -236,6 +236,7 @@ void collectOreSlots(std::vector<TDraw>& out, bool caves);  // ore faces only, o
 extern bool g_xray, g_caveView;
 bool distantVisible();             // false when shut in where no distant terrain can be seen
 void drawModels();                  // stations, drops, held item, break overlay, water
+void movingLights(FrameUBO& U);       // held torch and glowing drops: the frame's moving lights (mesh.cpp)
 // ---------------- ui.cpp ----------------
 void drawUI(float dt);
 extern float g_mouseX, g_mouseY;
