@@ -247,7 +247,16 @@ static void frame(float dt) {
     g_orgZ = (int)std::floor(g_eye.z / ORG_STEP) * ORG_STEP;
     v3 eye = rel(g_eye);
     float aspect = R.height ? (float)R.width / R.height : 1.0f;
-    float vfov = 2.0f * std::atan(std::tan(g_fov * PI / 180.0f * 0.5f) / aspect);  // g_fov is horizontal
+    float fovNow = g_fov;
+    {  // (v109) a spyglass held up (right button) looks four times closer; a telescope stand is used by right clicking it
+        static int glass = -2;
+        if (glass == -2) { glass = contentResolve(CRef("spyglass")); if (glass < 0) glass = -1; }
+        static float zoom = 1;
+        float want = glass >= 0 && heldItem() == glass && g_rmbDown && g_screen == SCR_NONE ? 4.0f : 1.0f;
+        zoom += (want - zoom) * std::min(1.0f, dt * 10);
+        fovNow = 2.0f * std::atan(std::tan(g_fov * PI / 180.0f * 0.5f) / zoom) * 180.0f / PI;
+    }
+    float vfov = 2.0f * std::atan(std::tan(fovNow * PI / 180.0f * 0.5f) / aspect);  // g_fov is horizontal
     m4 view = lookDir(eye, g_fwd, {0, 1, 0});
     m4 proj = perspective(vfov, aspect, 0.05f, 2000.0f);
     g_VP = proj * view;
@@ -618,6 +627,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateTools(dt);
             updateMap(dt);
             updateHabitats(dt);
+            updateMining(dt);
             updateSmelters(dt);
             contentWorldUpdate(dt);  // (the tech tree's PROCESS stations)
             if (!shotMode) codexUpdate(dt);

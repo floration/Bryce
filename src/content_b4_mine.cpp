@@ -114,7 +114,7 @@ static const CItem ITEMS[] = {
     cMat(7196, "meter", "Electrical meter", IC_DEVICE, 0x3a3a3a, "Needle and coil (reading circuits is not built yet)").stack(1),
     cPlace(7197, "corerig", "Pilot core rig", 3788, "A small drill rig (reading the grade below is not built yet)"),
     cMat(7198, "survey", "Survey kit", IC_DEVICE, 0x5a5a3a, "Resistivity and seismic gear (surveying is not built yet)").stack(1),
-    cMat(7199, "spyglass", "Spyglass", IC_ROD, BRASSC, "A brass spyglass (zooming is not built yet)").stack(1),
+    cMat(7199, "spyglass", "Spyglass", IC_ROD, BRASSC, "A brass spyglass: hold the right button to look four times closer").stack(1),
     cMat(7200, "sextant", "Sextant and astrolabe", IC_DEVICE, BRASSC, "Latitude from the sun and stars (sightings are not built yet)").stack(1),
     cPlace(7201, "barometer", "Barometer", 3789, "Mercury in a glass tube (storm forecasts are not built yet)"),
     cPlace(7202, "vane", "Weather vane", 3790, "Cups and a vane (wind readings are not built yet)"),

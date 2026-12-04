@@ -288,6 +288,11 @@ int mobsOwned();
 int mobPetToggle(int i);   // a tame dog or fox: 1 stay, 2 follow, 0 not a pet
 bool mobsMouserNear(dv3 at, float r);
 // habitat.cpp (v107): habitat posts draw wild creatures that fit the built conditions
+// mining.cpp (v109): blasting powder, cave-ins and props
+bool mineUse(int held, bool hit, int x, int y, int z);
+void mineCheckRoof(int x, int y, int z);  // (after digging or a blast underground)
+void updateMining(float dt);
+void miningClear();
 void habitatClear();
 void habitatPlaced(int x, int y, int z);
 bool habitatUse(int x, int y, int z);

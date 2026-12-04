@@ -759,7 +759,7 @@ v105: livestock you own, babies and breeding
 Playtest: hold wheat near some sheep and lead two to a pen. Feed both, wait a day and look for a lamb. Shear one, milk one into a pot. Feed a few chickens and collect eggs the next day.
 
 v106: riding, and a dog and a fox of your own
-- Riding: right click your own (fed) adult horse with an empty hand to climb on. W rides, Ctrl gallops, Space jumps 2 blocks, and it walks straight up 1-block steps. C gets you down. Horses are fastest (2.1x walking), then reindeer, camels, donkeys, and llamas, yak, buffalo and cattle at a plod.
+- Riding: right click your own (fed) adult horse with an empty hand to climb on. W rides, Shift gallops, Space jumps 2 blocks, and it walks straight up 1-block steps. C or Ctrl gets you down. Horses are fastest (2.1x walking), then reindeer, camels, donkeys, and llamas, yak, buffalo and cattle at a plod.
 - Dogs: a wolf, coyote or dingo can be tamed. Feed it raw meat; it takes a few tries (a wild wolf will bite you while you try). A tame one follows at your heel, growls when something hostile comes near, and goes for it.
 - Foxes: a fox, arctic fox or lynx can be tamed with raw fish or fowl. A tame one within 12 blocks keeps birds off your ripe grain, like a scarecrow.
 - Right click a tame dog or fox with an empty hand to make it stay, and again to have it follow.
@@ -788,3 +788,10 @@ v108: habitat farming
 - What they need, roughly: grazers 25 squares of grass inside a fence of 12 posts; browsers shrubs, saplings or low leaves inside a fence; ground birds grass and a shrub or log; waders shallow water with mud or reeds; frogs shallow fresh water with plants; fish a pond of 20 squares; turtles water with a sandy bank; lizards and snakes sand or rock in the sun; insects flowers or rotting logs.
 - Only creatures from this kind of land come (a prairie post draws prairie animals). Bats and sea giants can't be farmed this way yet.
 Playtest: fence off a grassy field, put a habitat post in it, right click it, then wait a few hours of game time nearby. Dig a shallow pond with reeds and try a second post.
+
+v109: blasting, cave-ins and props, and the spyglass
+- Blasting powder: right click rock or earth with it to set a charge. The fuse burns 4 seconds, then rock and ore within 2 blocks break. Ore always drops, plain rock about half the time. Stand well back: it hurts within 5 blocks.
+- Cave-ins: underground, a working you dig yourself can come down if it gets wide with nothing holding the roof. Natural caves don't fall in. When a working opens about 14 squares under a roof, it creaks. Past about 20 open squares with no props, each block you dig may bring the roof down. The roof drops as gravel, and it hurts if you're under it.
+- Props: a fence post, wall, gate, log, ladder, mine prop or adit frame standing in the working holds the roof, about one for every 16 open squares.
+- Spyglass: hold the right button with it in hand to look four times closer.
+Playtest: dig a wide room 10 or more blocks underground and listen for the creak. Keep digging without props, then try again with a post or two. Blast a rock face with powder. Look at a far hill through the spyglass.

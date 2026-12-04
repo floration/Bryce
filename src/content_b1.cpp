@@ -107,7 +107,7 @@ static const CItem ITEMS[] = {
     cPlace(5130, "shingle", "Wood shingles", 3050, "Split wooden shingles: a roof slab").stack(64),
     cPlace(5131, "shelf", "Shelves", 3051, "Wall shelves: keeps 6 stacks"),
     cPlace(5132, "hearth", "Stone hearth", 3052, "An enclosed hearth: burns fuel for warmth and light, and cooks"),
-    cPlace(5133, "props", "Mine prop", 3053, "A timber prop for mine roofs (cave-ins are not built yet)").stack(64),
+    cPlace(5133, "props", "Mine prop", 3053, "A timber prop for mine roofs: one holds about 16 open squares of a working against cave-ins").stack(64),
     cPlace(5134, "crate", "Crate", 3054, "A wooden crate: keeps 12 stacks"),
     cMat(5135, "plaster", "Plaster", IC_POWDER, 0xf4f0e8, "Burned gypsum: smooth walls"),
     cPlace(5136, "", "Plaster wall", 3055, "Smooth white plaster").stack(64),

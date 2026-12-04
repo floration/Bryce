@@ -110,7 +110,7 @@ static const CItem ITEMS[] = {
     cMat(GEM_POLISHED, "gems", "Polished gem", IC_GEM, 0xd04060, "A gem ground smooth on the grindstone: jewellery and inlays"),
     cMat(GEM_FACETED, "", "Faceted gem", IC_GEM, 0x60c0e0, "A gem cut with flat facets on the wheel: it flashes"),
     cMat(DIAMOND_GRIT, "indu", "Industrial diamond", IC_POWDER, 0xe8f0f8, "Crushed kimberlite diamonds: tips for the fastest tools"),
-    cMat(BLAST_POWDER, "powder", "Blasting powder", IC_POWDER, 0x303030, "Charcoal, sulfur and saltpetre: fireworks (blasting rock open is not built yet)"),
+    cMat(BLAST_POWDER, "powder", "Blasting powder", IC_POWDER, 0x303030, "Charcoal, sulfur and saltpetre: right click rock with it to set a charge (a 4 second fuse, then rock and ore within 2 blocks break)"),
     cMat(MATCHES, "fuels", "Matches", IC_ROD, 0xc83a30, "Sulfur-tipped sticks: strike one to light a campfire (each is used up)").group("firestarter match").stack(32),
     cFuel(LAMP_OIL, "", "Lamp oil", IC_BOTTLE, 0xd8c060, 150, 1, "Crude oil distilled clean: fills lamps, and burns long"),
     cPlace(WASH_PLANT, "concentrator", "Wash plant", BK_WASH_PLANT, "A crusher, jig and sluice by water: three ores out of every two put in"),

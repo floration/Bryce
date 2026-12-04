@@ -94,7 +94,7 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
             }
             if (held < 0 && mobRideable(mi) && !mobHandled(mi)) {  // (v106) climb on your horse
                 int r = mobMount(mi);
-                if (r == 1) { say("You climb on the " + nm + ". W to ride, Ctrl to sprint, Space to jump, C to get down."); return true; }
+                if (r == 1) { say("You climb on the " + nm + ". W to ride, Shift to gallop, Space to jump, C or Ctrl to get down."); return true; }
                 if (r == -2) { say("This " + nm + " is too young to ride.", false); return true; }
                 if (r == -1) { say("The " + nm + " won't let you on. Feed it first.", false); return true; }
             }

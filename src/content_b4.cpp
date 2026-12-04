@@ -250,7 +250,7 @@ static const CItem ITEMS[] = {
     cMat(6860, "wedges", "Iron wedges", IC_BLADE, IRONC, "Split stone and logs: the quarry's tools (needed in your pack)").stack(16),
     cMat(6861, "ironware", "Ironware", IC_GEAR, IRONC, "Nails, hinges, latches and chain links: fittings for stoves, safes and wagons"),
     cMat(6862, "railstock", "Rail stock", IC_BAR, 0x6a6a72, "Forged iron rail: lay track"),
-    cPlace(6863, "adit", "Adit frame", 3640, "A timbered mine entrance with a drainage ditch (drainage and cave-ins are not built yet)"),
+    cPlace(6863, "adit", "Adit frame", 3640, "A timbered mine entrance with a drainage ditch (it holds the roof like a prop; drainage is not built yet)"),
     cFuel(6864, "coke", "Coke", IC_LUMP, 0x3a3a40, 200, 3, "Coal baked in a clamp or retort: burns hot enough for iron and steel"),
     cMat(6865, "magnesia", "Magnesia lining", IC_BRICK, 0xe0dcd0, "Burned magnesite: furnace lining that stands the hottest fires"),
     cPlace(6866, "cupola", "Cupola furnace", 3634, "A coke-fired shaft furnace: melts iron to cast stoves, pans and parts in moulds"),
