@@ -386,6 +386,7 @@ void newWorld(uint32_t seed, bool fixture) {
     g_pot.clear();
     g_store.clear();
     farmClear();
+    mapClear();
     g_facing.clear();
     g_drops.clear();
     g_arrows.clear();
