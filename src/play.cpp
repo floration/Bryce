@@ -72,8 +72,9 @@ static void edgeHint() {
 // Walking into something at most half a block high (a slab, a stair) lifts you onto it.
 static bool stepUp(dv3& q, bool onGround) {
     if (!onGround) return false;
-    double t = W.boxTop({q.x - P_W / 2, q.y, q.z - P_W / 2}, {q.x + P_W / 2, q.y + 0.55, q.z + P_W / 2});
-    if (t < -1e29 || t > q.y + 0.51) return false;
+    double up = mobRiding() ? 1.05 : 0.55;  // (a mount walks up a whole block)
+    double t = W.boxTop({q.x - P_W / 2, q.y, q.z - P_W / 2}, {q.x + P_W / 2, q.y + up, q.z + P_W / 2});
+    if (t < -1e29 || t > q.y + up - 0.04) return false;
     dv3 s{q.x, t + 0.001, q.z};
     if (boxAt(s)) return false;
     q = s;
@@ -114,6 +115,9 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
         return;
     }
     if (PL.hp <= 0) return;
+    if (mobRiding() && crouch) { say(std::string("You get down from the ") + mobRiddenName() + ".", false); mobDismount(); crouch = false; }
+    const float rideMul = mobRideMul();
+    if (rideMul > 0) crouch = false;
     v3 f{std::sin(PL.yaw), 0, -std::cos(PL.yaw)}, r{std::cos(PL.yaw), 0, std::sin(PL.yaw)};
     v3 want{0, 0, 0};
     if (fwd) want += f;
@@ -128,7 +132,8 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     PL.headInWater = isLiquid(W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)));
     LiquidDef LQ = liquidDef(bodyLiq);  // (each liquid drags its own way: mud, tar and quicksand hold you fast)
     float speed = (PL.inWater ? 2.6f * LQ.drag / 0.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f) * g_fx.moveMul;
-    speed *= contentMoveMul(heldItem(), bodyLiq, W.get(fx, (int)std::floor(PL.pos.y + 0.05f), fz), W.get(fx, (int)std::floor(PL.pos.y - 0.05f), fz));  // (a held vehicle: content_b4.h)
+    if (rideMul > 0 && !PL.inWater) speed = (sprint ? 6.2f : 4.3f) * rideMul;  // (riding: the animal's pace)
+    else speed *= contentMoveMul(heldItem(), bodyLiq, W.get(fx, (int)std::floor(PL.pos.y + 0.05f), fz), W.get(fx, (int)std::floor(PL.pos.y - 0.05f), fz));  // (a held vehicle: content_b4.h)
     bool moving = dot(want, want) > 0;
     g_actSprint = sprint && moving && !crouch && !PL.inWater;
     g_actSwim = PL.inWater && (moving || jump);
@@ -149,7 +154,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
         PL.fallFrom = PL.pos.y;
     } else {
         PL.vel.y -= 28.0f * dt;
-        if (jump && PL.onGround) { PL.vel.y = 8.4f; g_jumps++; }  // clears 1.25 blocks
+        if (jump && PL.onGround) { PL.vel.y = rideMul > 0 ? 10.4f : 8.4f; g_jumps++; }  // clears 1.25 blocks (2 on a horse)
     }
     PL.vel.y = std::max(PL.vel.y, -40.0f);
     // Move one axis at a time against the blocks.

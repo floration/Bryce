@@ -234,7 +234,7 @@ static void logFrameStats() {
 static size_t g_slotsDrawn;
 static void frame(float dt) {
     // camera
-    float eyeH = P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);
+    float eyeH = mobRiding() ? P_EYE + mobRideHeight() * 0.5f : P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);  // (riding: you sit higher)
     g_eye = PL.pos + v3{0, eyeH, 0};
     {   // the view: wobbling (poisoned, feverish, salt-sick) and shivering (cold) move it a little
         float t = (float)std::fmod(g_time, 10000.0);

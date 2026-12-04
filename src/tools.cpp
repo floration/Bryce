@@ -74,6 +74,7 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
             std::string nm = mobName(mi);
             int r = held >= 0 ? mobFeed(mi, held) : 0;
             if (r == 1) { takeHeld(1); say(mobStatus(mi)); return true; }
+            if (r == 3) { takeHeld(1); say("The " + nm + " eats, and watches you. Try again.", false); return true; }
             if (r == 2) { say("The " + nm + " isn't hungry. " + mobStatus(mi), false); return true; }
             int out = -1, outN = 0;
             std::string why;
@@ -85,6 +86,17 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
                 giveOrDrop(out, outN, PL.pos);
                 say(held == IT_POT ? "You milk the " + nm + "." : "You shear the " + nm + ".");
                 return true;
+            }
+            if (held < 0) {
+                int pt = mobPetToggle(mi);
+                if (pt == 1) { say("Your " + nm + " stays here."); return true; }
+                if (pt == 2) { say("Your " + nm + " follows you again."); return true; }
+            }
+            if (held < 0 && mobRideable(mi) && !mobHandled(mi)) {  // (v106) climb on your horse
+                int r = mobMount(mi);
+                if (r == 1) { say("You climb on the " + nm + ". W to ride, Ctrl to sprint, Space to jump, C to get down."); return true; }
+                if (r == -2) { say("This " + nm + " is too young to ride.", false); return true; }
+                if (r == -1) { say("The " + nm + " won't let you on. Feed it first.", false); return true; }
             }
             if (held < 0 && !mobHandled(mi) && !mobStatus(mi).empty()) { say(mobStatus(mi), false); return true; }
         }

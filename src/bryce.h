@@ -285,6 +285,15 @@ int mobProduce(int i, int held, int& out, int& outN, std::string& why);  // milk
 std::string mobStatus(int i);  // one line about livestock (empty: not livestock)
 bool mobLikes(int kind, int item);
 int mobsOwned();
+int mobPetToggle(int i);   // a tame dog or fox: 1 stay, 2 follow, 0 not a pet
+bool mobsMouserNear(dv3 at, float r);
+bool mobRideable(int i);   // (v106)
+int mobMount(int i);       // 1 on, -1 not yours, -2 too young, 0 can't be ridden
+void mobDismount();
+bool mobRiding();
+float mobRideMul();        // speed times walking (0: not riding)
+float mobRideHeight();     // how much higher you sit
+const char* mobRiddenName();
 bool mobHandled(int i);  // on a lead or tied
 const char* livestockText(int kind);  // the field guide line for livestock (null: not livestock)
 int mobCrook(int i);              // drive it (and its group) along with you for a while; returns how many

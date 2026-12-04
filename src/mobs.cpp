@@ -237,6 +237,7 @@ struct MobE {
     float age = 1e9f, fed = 0, breedT = 0, prodT = 0, woolT = 0;
 };
 static std::vector<MobE> g_mobs;
+static uint32_t g_rideId = 0;  // (v106) the animal you sit on, 0 none
 bool g_mobsInShots = false;
 static uint32_t g_nextId = 1;
 static float g_spawnT = 0;
@@ -437,7 +438,7 @@ static void goTo(MobE& m, dv3 goal, float speed) {
 // ---------------- behaviour ----------------
 // Does this creature go for the player? Peaceful: nothing does. Expert and Master: the neutral ones too.
 static bool attacksPlayer(const Body& b, const MobE& m) {
-    if (g_surv.diff == surv::PEACEFUL) return false;
+    if (g_surv.diff == surv::PEACEFUL || m.owned) return false;
     return b.behave == BH_HOSTILE || m.angry || (b.behave == BH_NEUTRAL && g_surv.diff >= surv::EXPERT);
 }
 static void mobBites(float dmg, const Body& b, int kind) {
@@ -472,6 +473,7 @@ static std::unordered_map<uint32_t, int> g_leader;
 // ground (land hunters on land, swimmers in water, raptors on small things in the open).
 static bool canPrey(const MobE& P, const Body& pb, const KindInfo& pi, const MobE& Q) {
     if (Q.dead || Q.kind == P.kind || Q.hp <= 0) return false;
+    if (P.owned || Q.owned) return false;  // (tame ones don't hunt for themselves; yours aren't hunted... by each other, at least)
     const Body& qb = body(Q.kind);
     const KindInfo& qi = kindInfo(Q.kind);
     if (qi.hunter && qb.hp >= pb.hp * 0.5f) return false;
@@ -484,7 +486,7 @@ static bool canPrey(const MobE& P, const Body& pb, const KindInfo& pi, const Mob
 
 // ---------------- livestock (v105) ----------------
 // About twenty kinds can be owned: fed by hand they're yours, they follow food, breed, and give eggs, milk or fleece.
-enum { LV_NONE, LV_GRAZER, LV_FOWL, LV_PIG, LV_SMALL };
+enum { LV_NONE, LV_GRAZER, LV_FOWL, LV_PIG, LV_SMALL, LV_DOG, LV_CAT };
 static int livestockOf(int kind) {
     if (kind < 0 || kind >= SPECIES_N) return LV_NONE;
     static int cache[SPECIES_N];
@@ -500,6 +502,8 @@ static int livestockOf(int kind) {
             for (const char* f : F) if (!strcmp(n, f)) v = LV_FOWL;
             if (!strcmp(n, "pig") || !strcmp(n, "wild boar")) v = LV_PIG;
             if (!strcmp(n, "rabbit")) v = LV_SMALL;
+            if (!strcmp(n, "wolf") || !strcmp(n, "coyote") || !strcmp(n, "dingo")) v = LV_DOG;
+            if (!strcmp(n, "fox") || !strcmp(n, "arctic fox") || !strcmp(n, "lynx")) v = LV_CAT;
             cache[k] = v;
         }
     }
@@ -531,6 +535,8 @@ bool mobLikes(int kind, int item) {
     case LV_FOWL: return crop >= 0;
     case LV_PIG: return crop >= 0 || isFruitItem(item) || item == IT_NUTS;
     case LV_SMALL: return crop >= 0 || item == IT_APPLE;
+    case LV_DOG: return item == IT_RAW_MEAT || item == IT_DARK_MEAT || item == IT_WHITE_MEAT;
+    case LV_CAT: return item == IT_RAW_FISH || item == IT_WHITE_MEAT;
     }
     return false;
 }
@@ -542,7 +548,8 @@ static const char* babyWord(int kind) {
     if (!strcmp(n, "mountain goat") || !strcmp(n, "goat")) return "kid";
     if (!strcmp(n, "wild horse") || !strcmp(n, "horse") || !strcmp(n, "donkey")) return "foal";
     if (!strcmp(n, "pig") || !strcmp(n, "wild boar")) return "piglet";
-    if (!strcmp(n, "rabbit")) return "kit";
+    if (!strcmp(n, "rabbit") || !strcmp(n, "fox") || !strcmp(n, "arctic fox") || !strcmp(n, "lynx")) return "kit";
+    if (!strcmp(n, "wolf") || !strcmp(n, "coyote") || !strcmp(n, "dingo")) return "pup";
     if (!strcmp(n, "duck")) return "duckling";
     if (!strcmp(n, "goose")) return "gosling";
     if (!strcmp(n, "chicken") || !strcmp(n, "turkey")) return "chick";
@@ -577,6 +584,45 @@ static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP
         if (d > keep) {
             float sp = b.speed * (d > 8 ? 1.2f : 0.7f);
             if (!m.hasGoal || dist2(m.goal, at) > 4 || m.pathN == 0) goTo(m, at, sp);
+            m.wantSpeed = sp;
+        } else { m.hasGoal = false; m.wantSpeed = 0; m.think = 1.0f + frand(); }
+        return;
+    }
+    // 1b2. a tame dog or fox: at your heel (or staying put); dogs go for anything hostile near you and growl first
+    if (m.owned && (livestockOf(m.kind) == LV_DOG || livestockOf(m.kind) == LV_CAT)) {
+        m.asleep = false; m.alarm = 0; m.fleeFrom = 0;
+        m.think = 0.35f;
+        if (livestockOf(m.kind) == LV_DOG) {
+            MobE* foe = mobById(m.prey);
+            if (foe && (foe->dead || dist2(foe->p, PL.pos) > 20 * 20)) { foe = nullptr; m.prey = 0; }
+            if (!foe) {
+                double best = 14 * 14;
+                for (auto& q : g_mobs) {
+                    if (q.dead || q.owned || &q == &m) continue;
+                    if (!attacksPlayer(body(q.kind), q)) continue;
+                    double d = dist2(q.p, PL.pos);
+                    if (d < best) { best = d; foe = &q; }
+                }
+                if (foe) {
+                    m.prey = foe->id;
+                    static float lastGrowl = -100;
+                    if (g_time - lastGrowl > 30) { lastGrowl = (float)g_time; say(std::string("Your ") + b.name + " growls: a " + body(foe->kind).name + " is near!", false); }
+                }
+            }
+            if (foe) {
+                float sp = b.speed * 1.2f;
+                if (!m.hasGoal || dist2(m.goal, foe->p) > 4 || m.pathN == 0) goTo(m, foe->p, sp);
+                m.wantSpeed = sp;
+                m.angry = false;
+                return;
+            }
+        }
+        m.prey = 0;
+        if (m.tied) return;  // (told to stay)
+        float d = distP;
+        if (d > 3.5f) {
+            float sp = b.speed * (d > 10 ? 1.2f : 0.7f);
+            if (!m.hasGoal || dist2(m.goal, PL.pos) > 4 || m.pathN == 0) goTo(m, PL.pos, sp);
             m.wantSpeed = sp;
         } else { m.hasGoal = false; m.wantSpeed = 0; m.think = 1.0f + frand(); }
         return;
@@ -943,6 +989,16 @@ void updateMobs(float dt) {
             m.prodT = std::max(0.0f, m.prodT - dt);
             m.woolT = std::max(0.0f, m.woolT - dt);
         }
+        if (g_rideId && m.id == g_rideId) {  // ridden: it goes where you go
+            double mv = std::sqrt((PL.pos.x - m.p.x) * (PL.pos.x - m.p.x) + (PL.pos.z - m.p.z) * (PL.pos.z - m.p.z));
+            m.anim += (float)mv * 2.2f / std::max(0.6f, b.len * 0.5f);
+            m.p = PL.pos; m.lastP = m.p;
+            m.yaw = m.wantYaw = PL.yaw;
+            m.wantSpeed = (float)(mv / std::max(dt, 1e-3f));
+            m.onGround = PL.onGround; m.alarm = 0; m.asleep = false; m.hasGoal = false; m.herdT = 0;
+            m.hurt = std::max(0.0f, m.hurt - dt);
+            continue;
+        }
         m.hurt = std::max(0.0f, m.hurt - dt);
         m.atkCd = std::max(0.0f, m.atkCd - dt);
         m.rest = std::max(0.0f, m.rest - dt);
@@ -981,6 +1037,11 @@ void updateMobs(float dt) {
         }
     }
     livestockTick(dt);
+    if (g_rideId) {
+        bool alive = false;
+        for (auto& m : g_mobs) if (m.id == g_rideId && !m.dead) alive = true;
+        if (!alive || PL.hp <= 0 || g_spectator) g_rideId = 0;
+    }
     g_mobs.erase(std::remove_if(g_mobs.begin(), g_mobs.end(), [](const MobE& m) { return m.dead; }), g_mobs.end());
 }
 
@@ -1038,6 +1099,7 @@ void mobsSave(FILE* f) {
 }
 bool mobsLoad(FILE* f) {
     g_mobs.clear();
+    g_rideId = 0;
     uint32_t n = 0;
     if (fread(&n, 4, 1, f) != 1 || n > 4096) return false;
     std::unordered_map<std::string, int> byName;
@@ -1078,6 +1140,7 @@ int mobAimed(dv3 eye, v3 dir, float maxT, float* tHit) {
     float bt = maxT;
     for (size_t i = 0; i < g_mobs.size(); i++) {
         const MobE& m = g_mobs[i];
+        if (g_rideId && m.id == g_rideId) continue;  // (not the one you're on)
         const Body& b = body(m.kind);
         float r = std::max(0.25f, std::max(b.wid, b.len) * 0.5f), h = std::max(0.3f, b.hgt);
         double mn[3] = {m.p.x - r, m.p.y, m.p.z - r}, mx[3] = {m.p.x + r, m.p.y + h, m.p.z + r};
@@ -1134,8 +1197,12 @@ int mobCrook(int i) {  // drive it and the rest of its group near it along with 
 int mobFeed(int i, int item) {  // 1 fed, 2 not hungry, 0 doesn't eat that (or isn't livestock)
     if (i < 0 || i >= (int)g_mobs.size()) return 0;
     MobE& m = g_mobs[i];
-    if (!mobLikes(m.kind, item) || m.angry) return 0;
+    int lv = livestockOf(m.kind);
+    bool pet = lv == LV_DOG || lv == LV_CAT;
+    if (!mobLikes(m.kind, item) || (m.angry && !pet)) return 0;
     if (m.owned && m.fed > surv::DAY_LEN * 0.75f) return 2;
+    if (pet && !m.owned && frand() < 0.6f) { m.angry = false; m.alarm = 0; m.fleeFrom = 0; m.think = 2; return 3; }  // (it takes a few)
+    if (pet) { m.angry = false; m.prey = 0; }
     m.owned = true;
     m.fed = surv::DAY_LEN;
     m.alarm = 0; m.fleeFrom = 0; m.think = 0;
@@ -1194,10 +1261,61 @@ const char* livestockText(int kind) {
     case LV_FOWL: return "Livestock. Feed it any seed or grain to make it yours. Lays an egg a day while fed.";
     case LV_PIG: return "Livestock. Feed it seeds, roots, fruit or nuts to make it yours.";
     case LV_SMALL: return "Livestock. Feed it greens, roots or an apple to make it yours.";
+    case LV_DOG: return "Can be tamed: feed it raw meat a few times. A tame one follows you, growls when danger is near and fights it. Right click it to make it stay or follow.";
+    case LV_CAT: return "Can be tamed: feed it raw fish or fowl a few times. A tame one keeps birds off your crops (within 12 blocks). Right click it to make it stay or follow.";
     }
     return nullptr;
 }
+// A tame dog or fox: right click with an empty hand to make it stay or follow again. Returns 1 stay, 2 follow, 0 not a pet.
+int mobPetToggle(int i) {
+    if (i < 0 || i >= (int)g_mobs.size()) return 0;
+    MobE& m = g_mobs[i];
+    int lv = livestockOf(m.kind);
+    if (!m.owned || (lv != LV_DOG && lv != LV_CAT)) return 0;
+    if (m.tied) { m.tied = false; m.think = 0; return 2; }
+    m.tied = true; m.tie = m.p; m.wantSpeed = 0; m.hasGoal = false;
+    return 1;
+}
+bool mobsMouserNear(dv3 at, float r) {
+    for (auto& m : g_mobs)
+        if (m.owned && !m.dead && livestockOf(m.kind) == LV_CAT && dist2(m.p, at) < r * r) return true;
+    return false;
+}
+
 int mobsOwned() { int n = 0; for (auto& m : g_mobs) n += m.owned && !m.dead; return n; }
+
+// ---------------- riding (v106): horses, donkeys, camels, reindeer, llamas and yak of your own ----------------
+static float rideMulOf(int kind) {
+    if (kind < 0 || kind >= SPECIES_N) return 0;
+    const char* n = SPECIES[kind].name;
+    if (!strcmp(n, "wild horse") || !strcmp(n, "horse")) return 2.1f;
+    if (!strcmp(n, "camel")) return 1.7f;
+    if (!strcmp(n, "reindeer")) return 1.8f;
+    if (!strcmp(n, "donkey")) return 1.5f;
+    if (!strcmp(n, "llama") || !strcmp(n, "yak") || !strcmp(n, "water buffalo") || !strcmp(n, "cattle")) return 1.3f;
+    return 0;
+}
+static MobE* ridden() {
+    if (!g_rideId) return nullptr;
+    for (auto& m : g_mobs) if (m.id == g_rideId && !m.dead) return &m;
+    return nullptr;
+}
+bool mobRideable(int i) { return i >= 0 && i < (int)g_mobs.size() && rideMulOf(g_mobs[i].kind) > 0; }
+// 1 on, -1 wild (feed it first), -2 too young, 0 can't be ridden
+int mobMount(int i) {
+    if (!mobRideable(i)) return 0;
+    MobE& m = g_mobs[i];
+    if (!m.owned) return -1;
+    if (mobBaby(m)) return -2;
+    m.led = m.tied = false;
+    g_rideId = m.id;
+    return 1;
+}
+void mobDismount() { g_rideId = 0; }
+bool mobRiding() { return ridden() != nullptr; }
+float mobRideMul() { MobE* m = ridden(); return m ? rideMulOf(m->kind) : 0; }
+float mobRideHeight() { MobE* m = ridden(); return m ? std::min(1.0f, body(m->kind).hgt * 0.6f) : 0; }
+const char* mobRiddenName() { MobE* m = ridden(); return m ? body(m->kind).name : ""; }
 
 const char* mobName(int i) { return i >= 0 && i < (int)g_mobs.size() ? body(g_mobs[i].kind).name : ""; }
 // What a creature leaves when killed: meat, hide and bone from mammals and reptiles (more from bigger ones), meat and

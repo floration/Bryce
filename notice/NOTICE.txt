@@ -757,3 +757,11 @@ v105: livestock you own, babies and breeding
 - Milk a cow, goat, sheep, yak, buffalo, camel, llama, reindeer or donkey with an empty pot, once a day while it's fed. Shear sheep, goats, llamas and yak with shears for raw fleece every three days.
 - The field guide page for each of them says what it eats and gives.
 Playtest: hold wheat near some sheep and lead two to a pen. Feed both, wait a day and look for a lamb. Shear one, milk one into a pot. Feed a few chickens and collect eggs the next day.
+
+v106: riding, and a dog and a fox of your own
+- Riding: right click your own (fed) adult horse with an empty hand to climb on. W rides, Ctrl gallops, Space jumps 2 blocks, and it walks straight up 1-block steps. C gets you down. Horses are fastest (2.1x walking), then reindeer, camels, donkeys, and llamas, yak, buffalo and cattle at a plod.
+- Dogs: a wolf, coyote or dingo can be tamed. Feed it raw meat; it takes a few tries (a wild wolf will bite you while you try). A tame one follows at your heel, growls when something hostile comes near, and goes for it.
+- Foxes: a fox, arctic fox or lynx can be tamed with raw fish or fowl. A tame one within 12 blocks keeps birds off your ripe grain, like a scarecrow.
+- Right click a tame dog or fox with an empty hand to make it stay, and again to have it follow.
+- Tame ones don't hunt your animals, and they stay when you go far away.
+Playtest: tame a horse (feed it grain), climb on and ride up a hill. Tame a wolf with meat, walk at night and watch it take on what comes. Tame a fox and leave it by your wheat.

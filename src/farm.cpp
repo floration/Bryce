@@ -153,13 +153,13 @@ static bool growPlot(int x, int y, int z, Plot& p, double now) {
         h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
         float pDay = 0.25f;  // (the chance of a raid on an unguarded ripe crop in a day, checked once a minute)
         if ((h % 100000) / 100000.0f < pDay / (surv::DAY_LEN / 60)) {  // (one roll a minute: the hash changes each minute)
-            bool guarded = false;
+            bool guarded = mobsMouserNear(blockCentre(x, y, z), 12);  // (v106: a tame fox or lynx keeps birds off too)
             for (int dy = -2; dy <= 2 && !guarded; dy++)
                 for (int dz = -8; dz <= 8 && !guarded; dz++)
                     for (int dx = -8; dx <= 8 && !guarded; dx++) guarded = W.get(x + dx, y + dy, z + dz) == B_SCARECROW;
             if (!guarded) {
                 p.prog = 0.7f;
-                if (len(PL.pos - blockCentre(x, y, z)) < 40) say(std::string("Birds are at your ripe ") + CROP_DEF[crop].name + ". A scarecrow keeps them off.", false);
+                if (len(PL.pos - blockCentre(x, y, z)) < 40) say(std::string("Birds are at your ripe ") + CROP_DEF[crop].name + ". A scarecrow or a tame fox keeps them off.", false);
             }
         }
     }
