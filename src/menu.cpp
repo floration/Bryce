@@ -228,8 +228,11 @@ void menuToTitle() {
     g_status.clear();
 }
 
+// (the Controls tab: which tab, and the action waiting for its new key)
+static int g_setTab = 0, g_rebind = -1;
 bool menuBack() {
     g_focus = 0;
+    g_rebind = -1;
     if (g_screen == SCR_TITLE) { if (g_page != P_LIST) { g_page = P_LIST; return true; } return false; }
     if (g_screen == SCR_PAUSE && g_pausePage != P_LIST) { g_pausePage = P_LIST; return true; }
     return false;
@@ -276,38 +279,59 @@ static std::string hours(double s) {
     return b;
 }
 
-// The settings: the same page from the title and from the pause menu.
+// The settings: the same page from the title and from the pause menu. Two tabs: Game and Controls (v115).
 static void settingsPage(float x, float y, float w) {
     float U = uiScale(), bh = 40 * U, gap = 50 * U;
-    uiTextC(x + w / 2, y, 22 * U, "Settings", C_BRASS);
-    y += 44 * U;
-    if (uiSlider(x, y, w, bh, "Field of view", g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
-    y += gap;
-    if (uiSlider(x, y, w, bh, "Mouse sensitivity", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
+    float hw = (w - 10 * U) / 2;
+    if (uiButton(x, y, hw, 34 * U, g_setTab == 0 ? "[ Game ]" : "Game")) { g_setTab = 0; g_rebind = -1; }
+    if (uiButton(x + hw + 10 * U, y, hw, 34 * U, g_setTab == 1 ? "[ Controls ]" : "Controls")) { g_setTab = 1; g_rebind = -1; }
+    y += 46 * U;
+    if (g_setTab == 1) {  // each action: click, then press the key for it (Esc cancels)
+        if (g_rebind >= 0 && g_lastKey >= 0) {
+            if (g_lastKey != VK_ESCAPE && g_lastKey != VK_LBUTTON) {
+                for (int i = 0; i < BIND_N; i++) if (i != g_rebind && g_bind[i] == g_lastKey) g_bind[i] = g_bind[g_rebind];  // (a swap: no key does two things)
+                g_bind[g_rebind] = g_lastKey;
+                g_settingsDirty = true;
+            }
+            g_rebind = -1;
+        }
+        float rh = 34 * U, rg = 40 * U;
+        for (int i = 0; i < BIND_N; i++) {
+            float cx = x + (i % 2) * (hw + 10 * U), cy = y + (i / 2) * rg;
+            std::string lab = std::string(BIND_LABEL[i]) + ": " + (g_rebind == i ? "press a key..." : keyName(g_bind[i]));
+            if (uiButton(cx, cy, hw, rh, lab)) { g_rebind = i; g_lastKey = -1; }
+        }
+        y += ((BIND_N + 1) / 2) * rg + 6 * U;
+        uiTextC(x + w / 2, y, 13 * U, "Ctrl always crouches too. The mouse buttons and 1-9 stay as they are.", C_DIM);
+        y += 24 * U;
+        if (uiButton(x, y, w, 34 * U, "Default keys")) {
+            static const int DEF[BIND_N] = {'W', 'S', 'A', 'D', VK_SPACE, VK_SHIFT, 'C', 'E', 'Q', 'J', 'M', 'H'};
+            for (int i = 0; i < BIND_N; i++) g_bind[i] = DEF[i];
+            g_settingsDirty = true;
+        }
+        return;
+    }
+    if (uiSlider(x, y, hw, bh, "Field of view", g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
+    if (uiSlider(x + hw + 10 * U, y, hw, bh, "Mouse speed", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
     y += gap;
     extern int g_viewChunks;
     float vc = (float)g_viewChunks;
-    if (uiSlider(x, y, w, bh, "Full-detail chunks", vc, 4, 32, "%.0f")) { g_viewChunks = (int)(vc + 0.5f); g_settingsDirty = true; }
-    y += gap;
+    if (uiSlider(x, y, hw, bh, "Detail distance", vc, 4, 32, "%.0f")) { g_viewChunks = (int)(vc + 0.5f); g_settingsDirty = true; }
     float vol = g_volume * 100;
-    if (uiSlider(x, y, w, bh, "Sound volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
+    if (uiSlider(x + hw + 10 * U, y, hw, bh, "Volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
     y += gap;
-    float hw = (w - 10 * U) / 2;
-    {   // (v113) effects and ambience under the master volume; brightness and interface size; inverted mouse
-        float fx = g_fxVol * 100, am = g_ambVol * 100;
-        if (uiSlider(x, y, hw, bh, "Effects", fx, 0, 100, "%.0f")) { g_fxVol = fx / 100; g_settingsDirty = true; }
-        if (uiSlider(x + hw + 10 * U, y, hw, bh, "Ambience", am, 0, 100, "%.0f")) { g_ambVol = am / 100; g_settingsDirty = true; }
-        y += gap;
-        if (uiSlider(x, y, hw, bh, "Brightness", g_bright, 0.6f, 1.6f, "%.2f")) g_settingsDirty = true;
-        float um = g_uiMul;
-        if (uiSlider(x + hw + 10 * U, y, hw, bh, "Interface size", um, 0.75f, 1.5f, "%.2f")) { g_uiMul = um; g_settingsDirty = true; }
-        y += gap;
-        if (uiButton(x, y, hw, bh, g_invertY ? "Invert mouse: on" : "Invert mouse: off")) { g_invertY = !g_invertY; g_settingsDirty = true; }
-        y += gap;
-    }
-    if (uiButton(x, y, hw, bh, R.vsync ? "VSync: on" : "VSync: off")) { R.vsync = !R.vsync; R.requestResize(); g_settingsDirty = true; }
-    if (uiButton(x + hw + 10 * U, y, hw, bh, isFullscreen() ? "Fullscreen: on (F11)" : "Fullscreen: off (F11)")) g_wantFullscreen = true;
+    float fx = g_fxVol * 100, am = g_ambVol * 100;
+    if (uiSlider(x, y, hw, bh, "Effects", fx, 0, 100, "%.0f")) { g_fxVol = fx / 100; g_settingsDirty = true; }
+    if (uiSlider(x + hw + 10 * U, y, hw, bh, "Ambience", am, 0, 100, "%.0f")) { g_ambVol = am / 100; g_settingsDirty = true; }
     y += gap;
+    if (uiSlider(x, y, hw, bh, "Brightness", g_bright, 0.6f, 1.6f, "%.2f")) g_settingsDirty = true;
+    float um = g_uiMul;
+    if (uiSlider(x + hw + 10 * U, y, hw, bh, "Interface size", um, 0.75f, 1.5f, "%.2f")) { g_uiMul = um; g_settingsDirty = true; }
+    y += gap;
+    if (uiButton(x, y, hw, bh, g_invertY ? "Invert mouse: on" : "Invert mouse: off")) { g_invertY = !g_invertY; g_settingsDirty = true; }
+    if (uiButton(x + hw + 10 * U, y, hw, bh, R.vsync ? "VSync: on" : "VSync: off")) { R.vsync = !R.vsync; R.requestResize(); g_settingsDirty = true; }
+    y += gap;
+    if (uiButton(x, y, w, bh, isFullscreen() ? "Fullscreen: on (F11)" : "Fullscreen: off (F11)")) g_wantFullscreen = true;
 }
 
 static void diffLine(float x, float y, float w, int d) {
@@ -479,7 +503,7 @@ void drawTitle(float W_, float H_) {
     else if (g_page == P_RENAME) renamePage(W_, H_);
     else if (g_page == P_DELETE) deletePage(W_, H_);
     else if (g_page == P_SETTINGS) {
-        float w = std::min(W_ - 40 * U, 420 * U), x = (W_ - w) / 2, ph = 400 * U, y = (H_ - ph) / 2;
+        float w = std::min(W_ - 40 * U, 620 * U), x = (W_ - w) / 2, ph = std::min(H_ - 20 * U, 440 * U), y = (H_ - ph) / 2;
         uiPanel(x, y, w, ph);
         settingsPage(x + 24 * U, y + 16 * U, w - 48 * U);
         if (uiButton(x + 24 * U, y + ph - 58 * U, w - 48 * U, 40 * U, "Back")) g_page = P_LIST;
@@ -491,7 +515,9 @@ void drawPause(float W_, float H_) {
     uiRect(0, 0, W_, H_, {0, 0, 0, 0.5f});
     float w = 360 * U, x = (W_ - w) / 2;
     if (g_pausePage == P_SETTINGS) {
-        float ph = 400 * U, y = (H_ - ph) / 2;
+        float sw = std::min(W_ - 40 * U, 620 * U), sx = (W_ - sw) / 2;
+        float ph = std::min(H_ - 20 * U, 440 * U), y = (H_ - ph) / 2;
+        float x = sx, w = sw;
         uiPanel(x, y, w, ph);
         settingsPage(x + 20 * U, y + 16 * U, w - 40 * U);
         if (uiButton(x + 20 * U, y + ph - 58 * U, w - 40 * U, 40 * U, "Back")) g_pausePage = P_LIST;

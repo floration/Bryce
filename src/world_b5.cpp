@@ -670,6 +670,7 @@ static void launchShip(int x, int y, int z) {
     sndAt(SND_THUNDER_NEAR, blockCentre(x, y, z), 1.0f, 0.6f);
     giveOrDrop(B5I_victory, 1, PL.pos);
     notice("VICTORY: the seed ship is away!");
+    g_screen = SCR_ENDING;  // (v115: the ending page, ui.cpp)
     say("The seed ship rises on a column of light and folds out of the sky. Far away, the first batch lands on another world and the "
         "seed begins to build. You won Bryce. (A keepsake is in your pack; the return beacon and the interstellar link answer now.)");
 }

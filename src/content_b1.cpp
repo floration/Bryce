@@ -112,7 +112,7 @@ static const CItem ITEMS[] = {
     cMat(5135, "plaster", "Plaster", IC_POWDER, 0xf4f0e8, "Burned gypsum: smooth walls"),
     cPlace(5136, "", "Plaster wall", 3055, "Smooth white plaster").stack(64),
     cPlace(5137, "concrete", "Concrete", 3056, "Lime, gypsum, sand and gravel set hard").stack(64),
-    cPlace(5138, "road", "Packed earth path", 3057, "Rammed earth: a path (walking faster on roads is not built yet)").stack(64),
+    cPlace(5138, "road", "Packed earth path", 3057, "Rammed earth: a path (a little faster to walk or drive on)").stack(64),
     cPlace(5139, "", "Paving slab", 3058, "Dressed stone laid flat").stack(64),
     cPlace(5140, "", "Asphalt", 3059, "Tar and gravel rolled smooth").stack(64),
     cPlace(5141, "chimney", "Chimney brick", 3060, "Brick for chimneys and flues").stack(64),

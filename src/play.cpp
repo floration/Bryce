@@ -152,6 +152,16 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     } else if (onLadder()) {  // climbing: Space or walking into it goes up, crouch holds on, else a slow slide
         PL.vel.y = jump || fwd ? 3.0f : crouch ? 0.0f : std::max(PL.vel.y - 28.0f * dt, -2.2f);
         PL.fallFrom = PL.pos.y;
+    } else if (int am = rideMul > 0 ? 0 : contentAirMode(heldItem(), nullptr); am == 1) {  // (v115: a held aircraft flies)
+        float climb = jump ? 7.0f : crouch ? -7.0f : 0.0f;
+        PL.vel.y += (climb - PL.vel.y) * std::min(1.0f, 4.0f * dt);
+        PL.fallFrom = PL.pos.y;
+    } else if (am == 2 && !PL.onGround) {  // (the glider: a slow sink, and the glider's speed forward)
+        float gm = 1;
+        contentAirMode(heldItem(), &gm);
+        PL.vel.y = std::max(PL.vel.y - 28.0f * dt, -2.5f);
+        if (moving) { PL.vel.x = want.x * 4.3f * gm; PL.vel.z = want.z * 4.3f * gm; }
+        PL.fallFrom = PL.pos.y;
     } else {
         PL.vel.y -= 28.0f * dt;
         if (jump && PL.onGround) { PL.vel.y = rideMul > 0 ? 10.4f : 8.4f; g_jumps++; }  // clears 1.25 blocks (2 on a horse)

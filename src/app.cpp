@@ -21,6 +21,23 @@ bool g_smoke = false;
 bool g_dev = false;
 float g_bright = 1.0f, g_uiMul = 1.0f;
 bool g_invertY = false;
+int g_bind[BIND_N] = {'W', 'S', 'A', 'D', VK_SPACE, VK_SHIFT, 'C', 'E', 'Q', 'J', 'M', 'H'};
+const char* const BIND_NAME[BIND_N] = {"forward", "back", "left", "right", "jump", "sprint", "crouch", "pack", "drop", "guide", "map", "goals"};
+const char* const BIND_LABEL[BIND_N] = {"Forward", "Back", "Left", "Right", "Jump / swim up", "Sprint", "Crouch", "Pack and crafting", "Drop one", "Field guide", "Map", "Show goals"};
+int g_lastKey = -1;
+std::string keyName(int vk) {
+    switch (vk) {
+    case VK_SPACE: return "Space"; case VK_SHIFT: return "Shift"; case VK_CONTROL: return "Ctrl"; case VK_MENU: return "Alt";
+    case VK_TAB: return "Tab"; case VK_RETURN: return "Enter"; case VK_BACK: return "Backspace"; case VK_CAPITAL: return "Caps Lock";
+    case VK_UP: return "Up"; case VK_DOWN: return "Down"; case VK_LEFT: return "Left"; case VK_RIGHT: return "Right";
+    }
+    if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9')) return std::string(1, (char)vk);
+    char b[64] = {};
+    UINT sc = MapVirtualKeyA((UINT)vk, MAPVK_VK_TO_VSC);
+    if (sc && GetKeyNameTextA((LONG)(sc << 16), b, sizeof b) > 0) return b;
+    snprintf(b, sizeof b, "Key %d", vk);
+    return b;
+}
 std::string g_dir;
 int g_viewChunks = 32;  // full-detail chunks; distant terrain beyond (lod.cpp)
 float g_fps = 60;
@@ -87,7 +104,7 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT m, WPARAM wp, LPARAM lp) {
         break;
     }
     case WM_KEYDOWN: case WM_SYSKEYDOWN:
-        if (wp < 256) keys[wp] = true;
+        if (wp < 256) { if (!keys[wp]) g_lastKey = (int)wp; keys[wp] = true; }
         if (m == WM_SYSKEYDOWN && wp == VK_F4) break;
         return 0;
     case WM_CHAR:  // (text fields on the title screen)
@@ -147,6 +164,11 @@ static void loadSettings() {
         if (sscanf(line, "brightness = %f", &fv) == 1) g_bright = clampf(fv, 0.6f, 1.6f);
         if (sscanf(line, "ui_scale = %f", &fv) == 1) g_uiMul = clampf(fv, 0.75f, 1.5f);
         if (sscanf(line, "invert_mouse = %d", &v) == 1) g_invertY = v != 0;
+        for (int i = 0; i < BIND_N; i++) {
+            char k[48];
+            snprintf(k, sizeof k, "key_%s = %%d", BIND_NAME[i]);
+            if (sscanf(line, k, &v) == 1 && v > 0 && v < 256) g_bind[i] = v;
+        }
         // keys from the earlier Bryce settings file
         if (sscanf(line, "sens = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
     }
@@ -157,6 +179,7 @@ static void saveSettings() {
     if (!f) return;
     fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nvolume = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_volume);
     fprintf(f, "effects_volume = %.2f\nambient_volume = %.2f\nbrightness = %.2f\nui_scale = %.2f\ninvert_mouse = %d\n", g_fxVol, g_ambVol, g_bright, g_uiMul, g_invertY ? 1 : 0);
+    for (int i = 0; i < BIND_N; i++) fprintf(f, "key_%s = %d\n", BIND_NAME[i], g_bind[i]);
     fclose(f);
 }
 
@@ -243,7 +266,7 @@ static void logFrameStats() {
 static size_t g_slotsDrawn;
 static void frame(float dt) {
     // camera
-    float eyeH = mobRiding() ? P_EYE + mobRideHeight() * 0.5f : P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);  // (riding: you sit higher)
+    float eyeH = mobRiding() ? P_EYE + mobRideHeight() * 0.5f : P_EYE - (keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL] ? 0.25f : 0);  // (riding: you sit higher)
     g_eye = PL.pos + v3{0, eyeH, 0};
     {   // the view: wobbling (poisoned, feverish, salt-sick) and shivering (cold) move it a little
         float t = (float)std::fmod(g_time, 10000.0);
@@ -525,11 +548,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             else if (g_screen == SCR_PAUSE) { if (!menuBack()) g_wantResume = true; }
             else { craftGridReturn(); if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
-        if (pressed('E') && !g_textFocus && (g_screen == SCR_NONE || g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_READ || g_screen == SCR_BENCH)) {
+        if (pressed(g_bind[BI_PACK]) && !g_textFocus && (g_screen == SCR_NONE || g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_READ || g_screen == SCR_BENCH)) {
             if (g_screen == SCR_NONE) g_screen = SCR_PACK;
             else { craftGridReturn(); if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
-        bool mapKey = pressed('M');
+        bool mapKey = pressed(g_bind[BI_MAP]);
         if (mapKey && !g_spectator && (g_screen == SCR_NONE || g_screen == SCR_MAP)) {  // the paper map (with one in the pack)
             bool has = false;
             for (auto& s : PK.s) has |= s.item == IT_MAP;
@@ -538,7 +561,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             else say("You have no map. Make one from 2 paper and a cordage.", false);
             mapKey = false;
         }
-        if (pressed('J') && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
+        if (pressed(g_bind[BI_GUIDE]) && !g_textFocus && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
         if (pressed(VK_F11)) toggleFullscreen();
         if (g_wantResume) { g_wantResume = false; g_screen = SCR_NONE; }
         if (g_wantFullscreen) { g_wantFullscreen = false; toggleFullscreen(); }
@@ -578,10 +601,10 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 away = !away;
                 PL.vel = {0, 0, 0};
             }
-            tutorialUpdate(dt, pressed('H'));
+            tutorialUpdate(dt, pressed(g_bind[BI_GOALS]));
             if (g_dev && pressed('G')) { g_survey = !g_survey; say(g_survey ? "Survey on: rock, depth, cave and ore readout (G to hide)" : "Survey off"); }
             if (g_dev && pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
-            if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you
+            if (pressed(g_bind[BI_DROP]) && heldItem() >= 0) {  // drop one in front of you
                 int it = heldItem();
                 int wr = PK.s[PL.sel].wear;
                 takeHeld(1);
@@ -594,7 +617,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         // world
         LARGE_INTEGER p0, p1, p2, p3;
         QueryPerformanceCounter(&p0);
-        bool paused = g_screen == SCR_PAUSE || g_screen == SCR_TITLE;
+        bool paused = g_screen == SCR_PAUSE || g_screen == SCR_TITLE || g_screen == SCR_ENDING;
         if (g_screen == SCR_TITLE) { PL.yaw += dt * 0.025f; PL.pitch = -0.05f; }  // (the backdrop turns slowly)
         else if (!g_smoke) menuTick(dt);
         if (!paused) {
@@ -625,10 +648,10 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 PL.yaw += dt * 0.4f;
                 updatePlayer(dt, true, false, false, false, frameNo % 90 < 10, false, false);
             } else {
-                updatePlayer(dt, !menu && keys['W'], !menu && keys['S'], !menu && keys['A'], !menu && keys['D'], !menu && keys[VK_SPACE], keys[VK_SHIFT], keys['C'] || keys[VK_CONTROL]);
+                updatePlayer(dt, !menu && keys[g_bind[BI_FWD]], !menu && keys[g_bind[BI_BACK]], !menu && keys[g_bind[BI_LEFT]], !menu && keys[g_bind[BI_RIGHT]], !menu && keys[g_bind[BI_JUMP]], keys[g_bind[BI_SPRINT]], keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL]);
             }
             g_rmbDown = mouseR && !menu;
-            updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu, keys['C'] || keys[VK_CONTROL]);
+            updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu, keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL]);
             if (!shotMode) updateNeeds(dt, mouseR && !menu);
             updateDrops(dt);
             updateKnown();

@@ -204,7 +204,7 @@ void newWorld(uint32_t seed, bool fixture);
 dv3 blockCentre(int x, int y, int z);
 
 // ---------------- station.cpp (pottery in the world) ----------------
-enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE, SCR_MAP };
+enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE, SCR_MAP, SCR_ENDING };
 // Building blocks in the world (build.cpp)
 bool buildPlace(int item, int x, int y, int z, int nx, int ny, int nz);  // place a built item at the aimed face
 bool buildUse(int x, int y, int z);              // RMB: doors and gates open and shut, the workbench opens
@@ -374,7 +374,14 @@ extern float g_volume;  // master volume 0..1 (settings.ini, pause screen)
 extern float g_fxVol, g_ambVol;  // (v113) effects and ambience, 0..1 under the master volume
 extern float g_bright;  // (v113) brightness: the exposure times this (0.6..1.6)
 extern float g_uiMul;   // (v113) interface size: the HUD and menu scale times this (0.75..1.5)
-extern bool g_invertY;  // (v113) mouse up looks down
+extern bool g_invertY;
+// Key bindings (v115): each action's virtual key (settings.ini key_<name>; the Controls tab of Settings)
+enum Bind { BI_FWD, BI_BACK, BI_LEFT, BI_RIGHT, BI_JUMP, BI_SPRINT, BI_CROUCH, BI_PACK, BI_DROP, BI_GUIDE, BI_MAP, BI_GOALS, BIND_N };
+extern int g_bind[BIND_N];
+extern const char* const BIND_NAME[BIND_N];   // ("forward", ... in settings.ini)
+extern const char* const BIND_LABEL[BIND_N];  // ("Forward", ... on the Controls tab)
+extern int g_lastKey;  // the last key pressed (a virtual key; -1 once read): for rebinding
+std::string keyName(int vk);  // (v113) mouse up looks down
 void sndInit();
 void sndShutdown();
 void sndPlay(int snd, float vol = 1, float pitch = 1, float pan = 0, float delay = 0);

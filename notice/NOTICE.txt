@@ -847,3 +847,21 @@ v114: first steps, more settings, release packaging
 - tools\package.ps1 builds and zips a release (the exe, shaders, NOTICE and a short README) into release\.
 Playtest: start a new world and follow the goal box through the first night. Press H twice. Open Settings and move
 Brightness, Interface size and the two new volumes; tick Invert mouse and look up and down.
+
+v115: vehicles and aircraft, an ending page, key rebinding
+- The motor age drives: hold the motor car (3x walking), motorbike (3.3x), bus and lorry (2.6x), electric vehicle (3x),
+  combine harvester (1.6x) or planet rover (2.5x) to drive on land; the snowmobile does 3.2x on snow and ice, and the
+  hovercraft 3x over land and water alike.
+- Aircraft fly: hold the hot air balloon (1.5x), airship (3x), helicopter (5x), biplane (6x), jet (10x) or spaceplane (12x).
+  Space climbs, crouch descends, and it holds its height otherwise. No fall damage while you hold one.
+- The glider: hold it and jump off something high; you sink slowly and glide forward at 2.5x walking speed.
+- Asphalt roads now count as roads (a little faster on foot or wheels, like the paths). The iron safe, roads and the
+  seed ship's parts no longer say "not built yet".
+- The ending: launching the seed ship now opens an ending page (the day, a short story of the climb, "You won Bryce").
+  Keep playing or go back to the title.
+- Settings now has two tabs. Game holds everything from before, laid out in two columns (the v114 settings ran off the
+  bottom of the panel). Controls lets you rebind forward, back, left, right, jump, sprint, crouch, pack, drop, field
+  guide, map and goals: click one, then press the key. A key already used by another action swaps with it. Ctrl
+  always crouches as well. "Default keys" puts them back. Kept in settings.ini.
+Playtest: open Settings > Controls, move Forward to the Up arrow and walk; set it back with Default keys. In a dev
+world (-dev, F6 to fly), or in a world that has them, hold a biplane and press Space; hold a glider and jump off a cliff.

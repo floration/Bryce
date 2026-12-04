@@ -909,6 +909,30 @@ static void reader(float W_, float H_) {
     if (button(x + w - 140 * U, by, 120 * U, 36 * U, "Close", true)) g_screen = SCR_NONE;
 }
 
+// ---------------- the ending (v115): the seed ship is away ----------------
+static void endingScreen(float W_, float H_) {
+    rect(0, 0, W_, H_, {0.02f, 0.02f, 0.05f, 0.88f});
+    float w = std::min(W_ - 40 * U, 720 * U), x = (W_ - w) / 2, y = H_ * 0.14f;
+    textC(W_ / 2, y, 44 * U, "The seed ship is away", v4{0.878f, 0.706f, 0.361f, 1});
+    y += 70 * U;
+    int days = (int)(g_time / surv::DAY_LEN) + 1;
+    char b[200];
+    snprintf(b, sizeof b, "Day %d.", days);
+    textC(W_ / 2, y, 18 * U, b, C_BRASS);
+    y += 40 * U;
+    const char* story =
+        "You came to this world with nothing but your hands. You knapped flint by a river, slept under a bank, and fired your first pot. "
+        "From copper to bronze, iron to steam, wires to chips, you built everything the seed needed, and now it has gone. "
+        "Far away, under a quiet yellow sun, the first batch has landed and the seed has started to build. "
+        "Your world is still here. The return beacon and the interstellar link answer now, and the star chart tracks the seed's days.";
+    y += wrapText(x, y, w, 17 * U, story, C_PARCH) + 30 * U;
+    textC(W_ / 2, y, 22 * U, "You won Bryce. Thank you for playing.", C_BRASS);
+    y += 60 * U;
+    float bw = 240 * U, bh = 42 * U;
+    if (button(W_ / 2 - bw - 10 * U, y, bw, bh, "Keep playing", true)) g_screen = SCR_NONE;
+    if (button(W_ / 2 + 10 * U, y, bw, bh, "Back to the title", true)) { g_screen = SCR_NONE; g_wantTitle = true; }
+}
+
 // ---------------- HUD ----------------
 // World-gen map overlay (M): the fields around the player, a pixel per 32 blocks, north up.
 static void genMapPanel(float W_, float H_) {
@@ -1887,6 +1911,7 @@ void drawUI(float dt) {
         }
     }
     if (g_screen == SCR_READ) reader(W_, H_);
+    if (g_screen == SCR_ENDING) endingScreen(W_, H_);
     if (g_screen == SCR_CODEX) codexScreen(W_, H_);
     if (g_screen == SCR_MAP) mapScreen(W_, H_);
     if (g_screen == SCR_PAUSE) drawPause(W_, H_);  // (menu.cpp)

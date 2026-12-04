@@ -148,7 +148,7 @@ std::string contentPowerHint(int x, int y, int z, const CPowerView& v) {
 }
 
 // ---------------- vehicles: the held item's speed on what is under you ----------------
-enum { MV_LAND, MV_WATER, MV_RAIL, MV_SNOW };
+enum { MV_LAND, MV_WATER, MV_RAIL, MV_SNOW, MV_AMPHI, MV_AIR, MV_GLIDE };
 struct CVehicle { int item; uint8_t mode; float mul; };
 static const CVehicle VEHICLES[] = {
     // land (not in water)
@@ -180,9 +180,30 @@ static const CVehicle VEHICLES[] = {
     {7165, MV_RAIL, 3.5f},   // electric tram
     // snow and ice
     {7154, MV_SNOW, 1.9f},   // sledge, skis, skates
+    // (v115: the motor age's vehicles drive)
+    {7458, MV_LAND, 3.0f},   // motor car
+    {7459, MV_LAND, 3.3f},   // motorbike
+    {7460, MV_LAND, 2.6f},   // bus and lorry
+    {7474, MV_LAND, 1.6f},   // combine harvester
+    {7556, MV_LAND, 3.0f},   // electric vehicle
+    {7624, MV_LAND, 2.5f},   // planet rover
+    {7466, MV_SNOW, 3.2f},   // snowmobile
+    {7504, MV_AMPHI, 3.0f},  // hovercraft: land and water
+    // (v115: aircraft: Space climbs, crouch descends, they hold their height otherwise)
+    {7156, MV_AIR, 1.5f},    // hot air balloon
+    {7157, MV_AIR, 3.0f},    // airship
+    {7505, MV_AIR, 5.0f},    // helicopter
+    {7463, MV_AIR, 6.0f},    // biplane
+    {7527, MV_AIR, 10.0f},   // jet aircraft
+    {7622, MV_AIR, 12.0f},   // spaceplane
+    {7148, MV_GLIDE, 2.5f},  // glider: jump off somewhere high
 };
 static bool isRoad(BlockId b) {
-    return b == 3057 || b == 3058 || b == 3059 || b == 3080 || b == 3081 || b == 3119 || b == BK_MACADAM;  // (B1's paths, roads and paving; macadam)
+    return b == 3057 || b == 3058 || b == 3059 || b == 3080 || b == 3081 || b == 3119 || b == BK_MACADAM || b == 3844;  // (asphalt, v115; B1's paths, roads and paving; macadam)
+}
+int contentAirMode(int held, float* mul) {
+    for (auto& v : VEHICLES) if (v.item == held && (v.mode == MV_AIR || v.mode == MV_GLIDE)) { if (mul) *mul = v.mul; return v.mode == MV_AIR ? 1 : 2; }
+    return 0;
 }
 float contentMoveMul(int held, BlockId body, BlockId feet, BlockId below) {
     bool wet = isLiquid(body);
@@ -196,6 +217,9 @@ float contentMoveMul(int held, BlockId body, BlockId feet, BlockId below) {
         case MV_WATER: return wet ? v.mul : 1.0f;
         case MV_RAIL: return rail && !wet ? v.mul : 1.0f;
         case MV_SNOW: return snow && !wet ? v.mul : road;
+        case MV_AMPHI: return v.mul;
+        case MV_AIR: return wet ? 1.0f : v.mul;
+        case MV_GLIDE: return 1.0f;  // (in the air: contentAirMode)
         }
     }
     return road;
@@ -261,7 +285,7 @@ static const CItem ITEMS[] = {
     cMat(6871, "springs", "Steel springs", IC_COIL, STEELC, "Clocks, locks, coaches and traps"),
     cMat(6872, "horseshoe", "Horseshoes", IC_SHELL, IRONC, "For wagons and coaches (shoeing a ridden horse is not built yet)"),
     cMat(6873, "chains", "Chain and anchor", IC_COIL, IRONC, "Heavy chain: skidders, anchors, cranes"),
-    cPlace(6874, "safe", "Iron safe", 3637, "A steel box with a lock: keeps 27 stacks (keeping them through death is not built yet)"),
+    cPlace(6874, "safe", "Iron safe", 3637, "A steel box with a lock: keeps 27 stacks; what is in it stays put when you die"),
     cTool(6875, "cutlery", "Steel blades", IC_BLADE, 0xc0c8d0, TOOL_KNIFE, 5, 2000, "A set of fine steel blades: cuts like a knife, and lasts longest"),
     cPlace(6876, "fences2", "Wrought iron fence", 3638, "Wrought iron railings").stack(64),
     cMat(6877, "tinplate", "Tinplate", IC_SHEET, 0xc8ccd0, "Iron sheet dipped in tin: cans and lamps"),
