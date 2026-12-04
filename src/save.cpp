@@ -1,10 +1,11 @@
-// Saving: one file next to the exe. A fresh format for the rebuilt game ("BRYR"); older Bryce saves are not read.
+// Saving: world.sav in the world's folder ("BRYR"). Version 7 keeps every part after the world in its own tagged section;
+// version 6 saves (v78-v112) are still read and backed up the first time.
 #include "bryce.h"
 #include "content.h"
 #include <cstring>
 
 static const uint32_t MAGIC = 0x52595242;  // "BRYR"
-static const uint32_t VERSION = 6;  // 6: the survival needs (v78; no older saves are read)  // 2: the tall world (Y -3071..+1024, sea at 0); 3: positions in doubles (the 2M-block world); 4: 2-byte block ids; 5: the creatures around the player
+static const uint32_t VERSION = 7;  // 7: everything after the world in tagged sections, each skipped on its own if it can't be read (v113); 6: the survival needs (v78; v6 saves are still read, and kept as world.sav.v6.bak)  // 2: the tall world (Y -3071..+1024, sea at 0); 3: positions in doubles (the 2M-block world); 4: 2-byte block ids; 5: the creatures around the player
 
 template <class T> static void put(FILE* f, const T& v) { fwrite(&v, sizeof(T), 1, f); }
 template <class T> static bool get(FILE* f, T& v) { return fread(&v, sizeof(T), 1, f) == 1; }
@@ -18,6 +19,70 @@ static bool getPos(FILE* f, dv3& p, uint32_t ver) {
 }
 
 static std::string savePath() { return g_worldDir + "world.sav"; }  // (each world in its own folder: menu.cpp)
+
+// ---- the tagged sections (version 7): a 4-letter tag, the byte length, then the part's own data ----
+// A part that can't be read is cleared and skipped on its own (logged); a part this build doesn't know is skipped.
+struct SavePart { const char* tag; void (*save)(FILE*); bool (*load)(FILE*); void (*clear)(); const char* what; };
+static void bedSave(FILE* f) { put(f, (uint8_t)g_hasBed); put(f, g_bedPos); }
+static bool bedLoad(FILE* f) {
+    uint8_t hb = 0;
+    if (!get(f, hb) || !get(f, g_bedPos)) return false;
+    g_hasBed = hb != 0 && isBed(W.get(g_bedPos[0], g_bedPos[1], g_bedPos[2]));
+    return true;
+}
+static void bedClear() { g_hasBed = false; }
+static void smeltersClear() { g_smelters.clear(); }
+static void armorClear() { for (auto& t : g_armor) t = Slot{}; }
+static void knownClear() { g_known = Known{}; }
+static void firesClear() { g_fires.clear(); }
+static const SavePart SECTIONS[] = {
+    {"MOBS", mobsSave, mobsLoad, mobsClear, "the creatures"},
+    {"FIRE", firesSave, firesLoad, firesClear, "campfires"},
+    {"BED ", bedSave, bedLoad, bedClear, "your bed"},
+    {"SMLT", smeltersSave, smeltersLoad, smeltersClear, "smelters"},
+    {"ARMR", armorSave, armorLoad, armorClear, "armour"},
+    {"FARM", farmSave, farmLoad, farmClear, "crops"},
+    {"MAP ", mapSave, mapLoad, mapClear, "the paper map"},
+    {"BEAC", beaconsSave, beaconsLoad, beaconsClear, "nav towers"},
+    {"FLUI", fluidsSave, fluidsLoad, fluidsClear, "flowing liquids"},
+    {"KNWN", knownSave, knownLoad, knownClear, "what you have come across"},
+    {"CONT", contentSave, contentLoad, contentClear, "machines and stations"},
+    {"HABT", habitatSave, habitatLoad, habitatClear, "habitat posts"},
+    {"MINE", miningSave, miningLoad, miningClear, "ventilation fans"},
+    {"RUIN", ruinsSave, ruinsLoad, ruinsClear, "ruins"},
+};
+static void saveSections(FILE* f) {
+    put(f, (uint32_t)(sizeof SECTIONS / sizeof SECTIONS[0]));
+    for (auto& sc : SECTIONS) {
+        fwrite(sc.tag, 4, 1, f);
+        long at = ftell(f);
+        put(f, (uint64_t)0);
+        sc.save(f);
+        long end = ftell(f);
+        fseek(f, at, SEEK_SET);
+        put(f, (uint64_t)(end - at - 8));
+        fseek(f, end, SEEK_SET);
+    }
+}
+// Returns how many parts were lost (0 when all were read).
+static int loadSections(FILE* f) {
+    for (auto& sc : SECTIONS) sc.clear();  // (a part missing from the file starts empty)
+    uint32_t n = 0;
+    if (!get(f, n) || n > 4096) { logf("world.sav: the parts list could not be read\n"); return 1; }
+    int lost = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        char tag[4];
+        uint64_t len = 0;
+        if (fread(tag, 4, 1, f) != 1 || !get(f, len)) { logf("world.sav: the file ends early (part %u of %u)\n", i + 1, n); return lost + 1; }
+        long start = ftell(f), end = start + (long)len;
+        const SavePart* sc = nullptr;
+        for (auto& c : SECTIONS) if (!memcmp(c.tag, tag, 4)) sc = &c;
+        if (!sc) { logf("world.sav: skipped an unknown part '%.4s' (%llu bytes)\n", tag, (unsigned long long)len); }
+        else if (!sc->load(f) || ftell(f) > end) { sc->clear(); lost++; logf("world.sav: %s could not be read; they start empty (the rest of the world is fine)\n", sc->what); }
+        fseek(f, end, SEEK_SET);
+    }
+    return lost;
+}
 
 bool saveGame() {
     if (g_smoke || g_worldDir.empty()) return false;  // (the title screen's backdrop is never saved)
@@ -46,20 +111,7 @@ bool saveGame() {
     for (auto& kv : g_facing) { put(f, kv.first); put(f, kv.second); }
     pot::save(f, g_pot);
     W.save(f);
-    mobsSave(f);
-    firesSave(f);
-    put(f, (uint8_t)g_hasBed); put(f, g_bedPos);  // (v82: your bed, the respawn point)
-    smeltersSave(f);
-    armorSave(f);
-    farmSave(f);  // (phase 8: crops and saplings growing)
-    mapSave(f);   // (v99: the paper map and pins)
-    beaconsSave(f);  // (v92: nav towers and GPS)
-    fluidsSave(f);   // (v95: flowing water and lava)
-    knownSave(f);    // (v101: what you have come across, for the recipe lists)
-    contentSave(f);  // (the tech tree's PROCESS stations, content.h)
-    habitatSave(f);  // (v107: habitat posts)
-    miningSave(f);   // (v111: ventilation fans)
-    ruinsSave(f);    // (v112: the ruins built, found and quieted)
+    saveSections(f);  // (v113: everything else, in tagged parts)
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -73,7 +125,14 @@ bool loadGame() {
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0, seed = 0;
-    bool ok = get(f, magic) && magic == MAGIC && get(f, ver) && ver == VERSION && get(f, seed);
+    bool ok = get(f, magic) && magic == MAGIC && get(f, ver) && ver >= 6 && ver <= VERSION && get(f, seed);
+    if (ok && ver < VERSION) {  // (an older save is read and kept as it was, next to the world, before it is saved in the new form)
+        char bak[16];
+        snprintf(bak, sizeof bak, ".v%u.bak", ver);
+        CopyFileA(savePath().c_str(), (savePath() + bak).c_str(), TRUE);
+        logf("world.sav is version %u: read with the old reader, kept as world.sav%s\n", ver, bak);
+    }
+    if (!ok && ver > VERSION) logf("world.sav is version %u, from a newer Bryce than this one (%u)\n", ver, VERSION);
     if (ok) {
         newWorld(seed, false);
         ok = get(f, g_time) && get(f, g_tod) && get(f, g_rain) && getPos(f, PL.pos, ver) && get(f, PL.yaw) && get(f, PL.pitch) && get(f, PL.hp) && get(f, PL.sel);
@@ -104,7 +163,11 @@ bool loadGame() {
             if (ok) g_facing[k] = v;
         }
         ok = ok && pot::load(f, g_pot) && W.load(f, ver);
-        if (ok && ver >= 5 && !mobsLoad(f)) { mobsClear(); logf("world.sav: the creatures could not be read (the world is fine)\n"); }
+        if (ok && ver >= 7) {
+            int lost = loadSections(f);
+            if (lost) say("Some parts of this save could not be read and start empty (see bryce.log).", false);
+        }
+        else if (ok && ver >= 5 && !mobsLoad(f)) { mobsClear(); logf("world.sav: the creatures could not be read (the world is fine)\n"); }
         else if (ok && !firesLoad(f)) { g_fires.clear(); logf("world.sav: no campfires saved (older v78 save)\n"); }
         else if (ok) {  // (v82 on: your bed)
             uint8_t hb = 0;

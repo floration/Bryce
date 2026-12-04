@@ -1,7 +1,7 @@
 // The field guide (J) and the survey readout (G).
 // Field guide: every natural block, biome and cave type the player has found in this world, with how much of
 // each list is complete. A block counts when you look at it within reach or break it; a biome when you stand in
-// it; a cave type when you are in an open cave space inside it. Kept per world seed in codex_<seed>.txt.
+// it; a cave type when you are in an open cave space inside it. Kept per world in that world's folder (codex.txt; v113: an older codex_<seed>.txt next to the exe is read once).
 // Survey: a geologist's readout of what you're looking at and where you stand: rock and its hardness layer,
 // depth, biome, cave type and danger, the land's age, erosion and volcanism, and the nearest ore in the rock
 // around you.
@@ -18,7 +18,7 @@
 #include <vector>
 
 bool g_survey = false;
-static uint32_t s_seed = 0xFFFFFFFFu;
+static std::string s_world = "\x01";  // (the world folder the guide belongs to; empty on the title screen, never saved)
 static std::set<int> s_blocks, s_biomes, s_caves, s_mobs;
 static std::map<int, int> s_seen, s_hunted;  // creature kind: sightings, kills
 static std::map<int, float> s_lastNear;      // (a kind counts as a new sighting after a minute out of view)
@@ -41,10 +41,10 @@ static std::vector<int> biomeIds() {  // distinct biomes in the table
     return v;
 }
 
-static std::string path(uint32_t seed) { return g_dir + "codex_" + std::to_string(seed) + ".txt"; }
+static std::string path(const std::string& world) { return world + "codex.txt"; }
 static void save() {
-    if (s_seed == 0xFFFFFFFFu || g_smoke) return;
-    FILE* f = fopen(path(s_seed).c_str(), "w");
+    if (s_world.empty() || s_world == "\x01" || g_smoke) return;
+    FILE* f = fopen(path(s_world).c_str(), "w");
     if (!f) return;
     for (int b : s_blocks) fprintf(f, "block %s\n", BLOCKS[b].name);
     for (int b : s_biomes) fprintf(f, "biome %s\n", biomeDef(b).name);
@@ -55,11 +55,16 @@ static void save() {
     fclose(f);
     s_dirty = false;
 }
-static void load(uint32_t seed) {
+static void load(const std::string& world) {
     if (s_dirty) save();
-    s_seed = seed;
+    s_world = world;
     s_blocks.clear(); s_biomes.clear(); s_caves.clear(); s_mobs.clear(); s_seen.clear(); s_hunted.clear(); s_lastNear.clear();
-    FILE* f = fopen(path(seed).c_str(), "r");
+    if (world.empty()) return;  // (the title screen's backdrop)
+    FILE* f = fopen(path(world).c_str(), "r");
+    if (!f) {  // (before v113 the guide was kept by seed next to the exe: carry it over once)
+        f = fopen((g_dir + "codex_" + std::to_string(W.gen.seed) + ".txt").c_str(), "r");
+        if (f) s_dirty = true;
+    }
     if (!f) return;
     char line[256];
     while (fgets(line, sizeof line, f)) {
@@ -92,10 +97,10 @@ static void found(const std::string& what) {
 }
 static void rankCheck() {  // (after each find: a new rank is announced)
     static std::string last;
-    static uint32_t lastSeed = 0;
+    static std::string lastSeed;
     std::string r = codexRank(codexScore(nullptr), nullptr);
-    if (lastSeed == s_seed && !last.empty() && r != last) say("Your field guide rank: " + r + ".");
-    last = r; lastSeed = s_seed;
+    if (lastSeed == s_world && !last.empty() && r != last) say("Your field guide rank: " + r + ".");
+    last = r; lastSeed = s_world;
 }
 void codexFoundBlock(BlockId b) {
     if (!codexNatural(b) || s_blocks.count(b)) return;
@@ -135,7 +140,7 @@ static void scanOre() {
 }
 
 void codexUpdate(float dt) {
-    if (W.gen.seed != s_seed) load(W.gen.seed);
+    if (g_worldDir != s_world) load(g_worldDir);
     if (g_smoke) return;
     s_saveT += dt;
     if (s_dirty && s_saveT > 20) { s_saveT = 0; save(); }

@@ -18,6 +18,7 @@ v3 g_fwd{0, 0, -1};
 int g_orgX = 0, g_orgZ = 0;
 m4 g_VP;
 bool g_smoke = false;
+bool g_dev = false;
 std::string g_dir;
 int g_viewChunks = 32;  // full-detail chunks; distant terrain beyond (lod.cpp)
 float g_fps = 60;
@@ -420,6 +421,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     extern int g_weatherForce;
     if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 80; g_weatherForce = 0; }  // shots compare across builds: standard view, FOV 80 (120 bends the edges), clear weather
     if (const char* t = strstr(cmdLine, "-view ")) g_viewChunks = std::max(4, std::min(32, atoi(t + 6)));  // (shots: a nearer view to load faster)
+    g_dev = g_smoke || strstr(cmdLine, "-dev") != nullptr;  // (a normal game has no debug keys)
     if (g_smoke) { R.vsync = false; g_spectator = false; }
     float benchFly = 0;  // -fly N (with -smoke): fly straight at N blocks a second over the land (streaming benchmark)
     if (const char* t = strstr(cmdLine, "-fly ")) benchFly = (float)atof(t + 5);
@@ -534,7 +536,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (g_wantTitle) { g_wantTitle = false; menuToTitle(); }
         if (g_wantQuit) { g_running = false; break; }
         bool menu = g_screen != SCR_NONE;
-        genLiveUpdate(dt, !menu && pressed(VK_F9), !menu && pressed(VK_F10), !menu && mapKey && g_spectator, keys[VK_SHIFT], keys[VK_CONTROL]);
+        if (g_dev) genLiveUpdate(dt, !menu && pressed(VK_F9), !menu && pressed(VK_F10), !menu && mapKey && g_spectator, keys[VK_SHIFT], keys[VK_CONTROL]);
         if (!g_smoke) setCapture(!menu && GetForegroundWindow() == g_hwnd);
         // look
         if (g_captured && !menu) {
@@ -550,9 +552,9 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 wheel = 0;
             }
             if (wheel) { PL.sel = ((PL.sel - wheel) % HOTBAR + HOTBAR) % HOTBAR; wheel = 0; }
-            if (pressed(VK_F6)) { g_spectator = !g_spectator; g_xray = g_caveView = false; flyHintT = 2.0f; g_settingsDirty = true; PL.vel = {0, 0, 0}; }
-            if (pressed(VK_F7) && g_spectator) { g_xray = !g_xray; g_caveView = false; flyHintT = 2.0f; }
-            if (pressed(VK_F5) && g_spectator) {  // (testing the far world) to 64 blocks inside the east edge, and back
+            if (g_dev && pressed(VK_F6)) { g_spectator = !g_spectator; g_xray = g_caveView = false; flyHintT = 2.0f; g_settingsDirty = true; PL.vel = {0, 0, 0}; }
+            if (g_dev && pressed(VK_F7) && g_spectator) { g_xray = !g_xray; g_caveView = false; flyHintT = 2.0f; }
+            if (g_dev && pressed(VK_F5) && g_spectator) {  // (testing the far world) to 64 blocks inside the east edge, and back
                 static bool away = false;
                 static dv3 home;
                 if (!away) {
@@ -567,8 +569,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 away = !away;
                 PL.vel = {0, 0, 0};
             }
-            if (pressed('G')) { g_survey = !g_survey; say(g_survey ? "Survey on: rock, depth, cave and ore readout (G to hide)" : "Survey off"); }
-            if (pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
+            if (g_dev && pressed('G')) { g_survey = !g_survey; say(g_survey ? "Survey on: rock, depth, cave and ore readout (G to hide)" : "Survey off"); }
+            if (g_dev && pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
             if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you
                 int it = heldItem();
                 int wr = PK.s[PL.sel].wear;

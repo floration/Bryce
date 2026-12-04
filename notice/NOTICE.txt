@@ -819,3 +819,18 @@ v112: the old ruins and the crystal guardians
 - The crystal guardian: it wakes when you walk into a hall and stays in it. It's the hardest fight in the game (420 health, heavy blows). When it falls it leaves 2 or 3 crystal cores and some crystal shards, and the hall stays quiet for good.
 - Finding a ruin or a hall puts a pin on your map.
 Playtest: walk until you find old walls, read the carved stone, and dig down where it points (bring props, a fan or a canary, food, and your best weapon and armour). Read the murals, then fight the guardian.
+
+v113: release fixes (saves, field guide, debug keys), and main is the release line again
+- The debug keys are gone from a normal game: F5 (world edge), F6 spectator, F7 ore view, F8 caves view, F9/F10 world-gen
+  reload and reseed, G survey readout, and the M overlays. F10 used to reseed and regenerate the world you were playing
+  and then autosave it. Start Bryce.exe with -dev to get them back for testing.
+- Saves are now version 7: everything after the world itself (creatures, campfires, bed, smelters, armour, crops, map,
+  nav towers, flowing liquids, recipes known, machines, habitat posts, fans, ruins) is kept in its own tagged part.
+  A part that can't be read starts empty on its own and is logged; it no longer drops every part after it.
+- Older saves (v78-v112, version 6) still load. The first time, the old file is kept as world.sav.v6.bak in the
+  world's folder, then the world is saved in the new form.
+- The field guide (J) now belongs to each world (codex.txt in the world's folder), not to the seed. Two worlds with
+  the same seed no longer share finds. Your old codex_<seed>.txt is carried over the first time you open the world.
+- All the work from v84 to v112 is now merged into main on GitHub.
+Playtest: open your existing world: it should load as before (check your bed, a smelter, the map, a crop). Press F5-F10
+and G: nothing should happen. Save and quit, reopen: everything is still there. Open the field guide (J): your finds are kept.

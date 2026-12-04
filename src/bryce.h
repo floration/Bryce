@@ -51,6 +51,7 @@ inline v3 rel(const dv3& p) { return {(float)(p.x - g_orgX), (float)p.y, (float)
 inline v3 relBlock(int x, int y, int z) { return {(float)(x - g_orgX), (float)y, (float)(z - g_orgZ)}; }
 extern m4 g_VP;
 extern bool g_smoke;
+extern bool g_dev;  // developer keys (F5-F10, G survey, M map overlays): only with -dev on the command line, or in shot/smoke runs
 extern std::string g_dir;  // folder of the exe (saves, settings)
 
 // ---------------- messages and hints ----------------
