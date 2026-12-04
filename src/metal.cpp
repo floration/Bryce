@@ -159,6 +159,8 @@ const AnvilRecipe ANVIL[] = {
     {"Bronze pick", IT_BRONZE_PICK, IT_BRONZE_INGOT, 3, 2}, {"Bronze shovel", IT_BRONZE_SHOVEL, IT_BRONZE_INGOT, 1, 2},
     {"Iron knife", IT_IRON_KNIFE, IT_IRON_INGOT, 1, 1}, {"Iron axe", IT_IRON_AXE, IT_IRON_INGOT, 2, 2},
     {"Iron pick", IT_IRON_PICK, IT_IRON_INGOT, 3, 2}, {"Iron shovel", IT_IRON_SHOVEL, IT_IRON_INGOT, 1, 2},
+    {"Copper hoe", IT_COPPER_HOE, IT_COPPER_INGOT, 2, 2}, {"Bronze hoe", IT_BRONZE_HOE, IT_BRONZE_INGOT, 2, 2},
+    {"Iron hoe", IT_IRON_HOE, IT_IRON_INGOT, 2, 2},
     // (v85: weapons and metal armour)
     {"Copper spear", IT_COPPER_SPEAR, IT_COPPER_INGOT, 2, 2}, {"Bronze spear", IT_BRONZE_SPEAR, IT_BRONZE_INGOT, 2, 2},
     {"Bronze sword", IT_BRONZE_SWORD, IT_BRONZE_INGOT, 3, 1}, {"Iron sword", IT_IRON_SWORD, IT_IRON_INGOT, 3, 1},

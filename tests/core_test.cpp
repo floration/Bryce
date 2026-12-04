@@ -465,6 +465,14 @@ static void testFarm() {
     }
     CHECK(isCover(cropBlock(0, 1)) && !solidBlock(cropBlock(0, 1)));
     CHECK(buildItemBlock(IT_BREAD) == B_AIR && buildItemBlock(IT_QUERN) == B_QUERN && buildItemValid(IT_FLOUR));
+    // hoes: tools with tiers and wear, the stone one made by hand
+    CHECK(toolLife(IT_STONE_HOE) == toolLife(IT_KNIFE) && toolLife(IT_IRON_HOE) > toolLife(IT_COPPER_HOE) && stackMax(IT_BRONZE_HOE) == 1);
+    CHECK(strcmp(itemName(IT_STONE_HOE), "Stone hoe") == 0 && buildItemBlock(IT_STONE_HOE) == B_AIR && toolTier(IT_COPPER_HOE) == 2);
+    {
+        bool hand = false;
+        for (int i = 0; i < RECIPE_COUNT; i++) hand |= RECIPES[i].out == IT_STONE_HOE && !RECIPES[i].bench;
+        CHECK(hand);
+    }
     // saplings know their trees, and leaves their saplings
     BlockId log, leaf;
     int kind;

@@ -585,7 +585,7 @@ const char* itemName(int id) {
 
 int stackMax(int id) {
     if (id == IT_WORKBENCH || id == IT_DOOR) return 16;
-    if (isDocItem(id) || isToolItem(id) || isWeaponItem(id) || isArmorItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
+    if (isDocItem(id) || isToolItem(id) || isHoe(id) || isWeaponItem(id) || isArmorItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
     if (id == IT_STEW || id == IT_POT_BOILED) return 4;
     if (id == blockItem(B_CAMPFIRE)) return 4;
     if (id == blockItem(B_BEDROLL) || id == blockItem(B_BED)) return 1;
@@ -621,7 +621,7 @@ int toolKind(int id) {
     static const uint8_t K[4] = {TOOL_KNIFE, TOOL_AXE, TOOL_HAMMER, TOOL_DIGGER};  // (each tier: knife, axe, pick, shovel)
     return K[(id - IT_KNIFE) % 4];
 }
-int toolTier(int id) { return isToolItem(id) ? 1 + (id - IT_KNIFE) / 4 : 0; }
+int toolTier(int id) { return isToolItem(id) ? 1 + (id - IT_KNIFE) / 4 : isHoe(id) ? hoeTier(id) : 0; }
 int toolLife(int id) {
     static const int L[5] = {0, 120, 250, 450, 800};
     if (isWeaponItem(id)) { static const int WL[6] = {100, 250, 450, 450, 800, 200}; return WL[id - IT_WEAPON0]; }

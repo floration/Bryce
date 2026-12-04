@@ -601,3 +601,9 @@ v87: crops, saplings and bread (phase 8, first build)
 - Saplings: leaves now drop their sapling 1 time in 10. Plant a sapling on grass, dirt, sand or tilled soil and it grows into its own kind of tree in about 5 days in a mild season. A tree needs open space above it, and it waits if there's no room.
 - Quern (workbench: 4 stone, with a hammer). Hold wheat, barley, rice or maize and right click the quern for flour (crouch to grind the whole stack). Lay flour on a campfire to bake bread, a filling staple.
 Playtest: find wild wheat, till a patch beside a stream with a shovel and plant it. Right click it to see the estimate, sleep or wait a few days, then harvest. Grind flour and bake bread. Plant a sapling. Try potatoes somewhere cold to see the frost warning.
+
+v88: the hoe
+- Tilling now uses a hoe instead of a shovel.
+- Stone hoe (by hand: 1 flint, 2 sticks, 1 cordage). Right click the top of grass, dirt or another soil to till it.
+- Copper, bronze and iron hoes at the anvil (2 ingots and 2 sticks). A metal hoe tills a row of three across the way you're looking. Hoes wear like other tools, and metal hoes can be mended at the anvil.
+Playtest: make a stone hoe and till a patch, then make a copper hoe and till rows.

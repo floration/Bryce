@@ -155,13 +155,25 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
     bool topFace = ny > 0;
     BlockId above = W.get(x, y + 1, z);
     bool open = above == B_AIR || (isCover(above) && !isCrop(above) && !isSaplingBlock(above));
-    // tilling: a shovel on the top of grass or dirt with nothing on it
-    if (toolKind(held) == TOOL_DIGGER && topFace && open) {
-        bool soil = b == B_GRASS || b == B_DIRT || b == B_LUSH_GRASS || b == B_SANDY_GRASS || b == B_DRY_GRASS || b == B_PEAT || b == B_MUD ||
-                    (b >= B_SOILS_FIRST && b <= B_SOILS_LAST) || b == B_LOAM || b == B_SILT || b == B_CLAY_SOIL;
-        if (!soil) return false;
-        if (above != B_AIR) W.set(x, y + 1, z, B_AIR);
-        W.set(x, y, z, waterNear(x, y, z) ? (BlockId)B_FARMLAND_WET : (BlockId)B_FARMLAND);
+    // tilling: a hoe on the top of grass or dirt with nothing on it (metal hoes till a row of three across your way)
+    if (isHoe(held) && topFace && open) {
+        auto soilAt = [](BlockId q) {
+            return q == B_GRASS || q == B_DIRT || q == B_LUSH_GRASS || q == B_SANDY_GRASS || q == B_DRY_GRASS || q == B_PEAT || q == B_MUD ||
+                   (q >= B_SOILS_FIRST && q <= B_SOILS_LAST) || q == B_LOAM || q == B_SILT || q == B_CLAY_SOIL;
+        };
+        auto till = [&](int tx, int tz) {
+            BlockId g = W.get(tx, y, tz), up = W.get(tx, y + 1, tz);
+            if (!soilAt(g) || !(up == B_AIR || (isCover(up) && !isCrop(up) && !isSaplingBlock(up)))) return false;
+            if (up != B_AIR) W.set(tx, y + 1, tz, B_AIR);
+            W.set(tx, y, tz, waterNear(tx, y, tz) ? (BlockId)B_FARMLAND_WET : (BlockId)B_FARMLAND);
+            return true;
+        };
+        if (!till(x, z)) return false;
+        if (hoeTier(held) >= 2) {  // a metal hoe: a row of three, across the way you look
+            bool alongX = std::fabs(g_fwd.z) > std::fabs(g_fwd.x);
+            till(x + (alongX ? 1 : 0), z + (alongX ? 0 : 1));
+            till(x - (alongX ? 1 : 0), z - (alongX ? 0 : 1));
+        }
         wearHeld(1);
         sndAt(SND_STEP_GRASS, blockCentre(x, y, z), 0.7f, 0.8f);
         return true;

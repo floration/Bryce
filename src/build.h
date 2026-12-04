@@ -79,6 +79,10 @@ constexpr int IT_WORKBENCH = ITEM_BUILD0 + 256, IT_TORCH = ITEM_BUILD0 + 257, IT
 constexpr int IT_GLASS = ITEM_BUILD0 + 260, IT_PANE = ITEM_BUILD0 + 261, IT_CHEST = ITEM_BUILD0 + 262, IT_BASKET = ITEM_BUILD0 + 263;
 constexpr int IT_JAR = ITEM_BUILD0 + 264, IT_LANTERN = ITEM_BUILD0 + 265, IT_TRAPDOOR = ITEM_BUILD0 + 266;
 constexpr int IT_FLOUR = ITEM_BUILD0 + 267, IT_BREAD = ITEM_BUILD0 + 268, IT_QUERN = ITEM_BUILD0 + 269;
+constexpr int IT_HOE0 = ITEM_BUILD0 + 270;  // hoes: stone, copper, bronze, iron (tier 1..4)
+constexpr int IT_STONE_HOE = IT_HOE0, IT_COPPER_HOE = IT_HOE0 + 1, IT_BRONZE_HOE = IT_HOE0 + 2, IT_IRON_HOE = IT_HOE0 + 3;
+inline bool isHoe(int id) { return id >= IT_HOE0 && id < IT_HOE0 + 4; }
+inline int hoeTier(int id) { return 1 + (id - IT_HOE0); }
 constexpr int ITEM_SHAPE0 = ITEM_BUILD0 + 300;  // + material * 4 + kind (0 slab, 1 stairs, 2 wall or fence, 3 gate)
 enum ShapeKind { SK_SLAB, SK_STAIRS, SK_POST, SK_GATE };
 constexpr int ITEM_BUILD_END = ITEM_SHAPE0 + BUILD_MATS * 4;

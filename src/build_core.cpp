@@ -126,6 +126,10 @@ void buildFillBlocks() {
     s_itemName[IT_FLOUR - ITEM_BUILD0] = "Flour";
     s_itemName[IT_BREAD - ITEM_BUILD0] = "Bread";
     s_itemName[IT_QUERN - ITEM_BUILD0] = "Quern";
+    s_itemName[IT_STONE_HOE - ITEM_BUILD0] = "Stone hoe";
+    s_itemName[IT_COPPER_HOE - ITEM_BUILD0] = "Copper hoe";
+    s_itemName[IT_BRONZE_HOE - ITEM_BUILD0] = "Bronze hoe";
+    s_itemName[IT_IRON_HOE - ITEM_BUILD0] = "Iron hoe";
     for (int m = 0; m < BUILD_MATS; m++) {
         s_itemName[shapeItem(m, SK_SLAB) - ITEM_BUILD0] = BLOCKS[shapedBlock(m, F_SLAB)].name;
         s_itemName[shapeItem(m, SK_STAIRS) - ITEM_BUILD0] = BLOCKS[shapedBlock(m, F_STAIRS)].name;
@@ -166,6 +170,7 @@ int buildItemTile(int id) {
     if (id == IT_FLOUR) return BT_FLOUR;
     if (id == IT_BREAD) return BT_BREAD;
     if (id == IT_QUERN) return BT_QUERN_TOP;
+    if (isHoe(id)) return BT_HOE_STONE + (id - IT_HOE0);
     BlockId b = buildItemBlock(id);
     return b ? BLOCKS[b].side : TX_NONE;
 }

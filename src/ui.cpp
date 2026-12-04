@@ -247,7 +247,7 @@ static void drawIcon(int item, float x, float y, float s) {
         int shape = k == SK_SLAB ? 1 : k == SK_STAIRS ? 2 : k == SK_POST ? 3 : k == SK_GATE ? 4 : (item == IT_DOOR || item == IT_TORCH || item == IT_LADDER) ? 5 : 0;
         float in = s * 0.1f;
         tilePixels(buildItemTile(item), x + in, y + in, s - 2 * in, 1, 1, shape);
-        bool sprite = item == IT_FLOUR || item == IT_BREAD || item == IT_PANE || item == IT_GLASS;  // (no block outline)
+        bool sprite = item == IT_FLOUR || item == IT_BREAD || item == IT_PANE || item == IT_GLASS || isHoe(item);  // (no block outline)
         if (!shape && !sprite) frame(x + in, y + in, s - 2 * in, s - 2 * in, {0, 0, 0, 0.35f}, 1);
         return;
     }

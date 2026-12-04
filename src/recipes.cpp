@@ -8,6 +8,7 @@ const Recipe RECIPES[] = {
     {"Stone axe", IT_AXE, 1, {{IT_FLINT, 1}, {IT_STICK, 2}, {IT_CORDAGE, 1}}, TOOL_NONE, "Fells trees and splits logs."},
     {"Stone hammer", IT_HAMMER, 1, {{IT_STONE, 1}, {IT_STICK, 1}, {IT_CORDAGE, 1}}, TOOL_NONE, "Breaks rock into stone."},
     {"Digging stick", IT_DIGGER, 1, {{IT_STICK, 1}}, TOOL_KNIFE, "Digs earth, sand, gravel and clay faster."},
+    {"Stone hoe", IT_STONE_HOE, 1, {{IT_FLINT, 1}, {IT_STICK, 2}, {IT_CORDAGE, 1}}, TOOL_NONE, "Right click grass or dirt to till it for planting."},
     {"Planks", IT_PLANKS, 3, {{ANY_LOG, 1}}, TOOL_AXE, "Split a log into boards."},
     {"Sticks", IT_STICK, 3, {{IT_PLANKS, 1}}, TOOL_KNIFE, "Split a board into sticks."},
     {"Paper", IT_PAPER, 2, {{IT_REED, 3}}, TOOL_KNIFE, "Flatten split reeds into sheets."},

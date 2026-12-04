@@ -22,7 +22,8 @@ VARIANTS = ['bricks', 'smooth', 'chiseled']
 # Other built tiles, after the stone variants
 OTHER = ['THATCH', 'DAUB', 'DOOR_LOW', 'DOOR_TOP', 'BENCH_TOP', 'TORCH',
          'GLASS', 'LANTERN', 'CHEST_TOP', 'CHEST_SIDE', 'BASKET', 'JAR', 'TRAPDOOR',
-         'FARMLAND', 'FARMLAND_WET', 'SPROUT', 'SEEDLING', 'QUERN_TOP', 'QUERN_SIDE', 'FLOUR', 'BREAD']
+         'FARMLAND', 'FARMLAND_WET', 'SPROUT', 'SEEDLING', 'QUERN_TOP', 'QUERN_SIDE', 'FLOUR', 'BREAD',
+         'HOE_STONE', 'HOE_COPPER', 'HOE_BRONZE', 'HOE_IRON']
 # Crops that can be planted (phase 8), in Block enum order from B_WILD_WHEAT: each gets a half-grown tile from its plant.
 CROPS = ['WILD_WHEAT', 'WILD_BARLEY', 'FLAX', 'WILD_COTTON', 'WILD_POTATO', 'WILD_CARROT', 'WILD_BEANS', 'WILD_RICE',
          'WILD_MAIZE', 'WILD_SQUASH', 'SUGAR_CANE', 'COFFEE_BUSH', 'CACAO', 'WILD_GRAPES', 'HOPS']
@@ -376,6 +377,19 @@ def bread():
     return out
 
 
+def hoe(blade):
+    """A hoe: a handle from lower left to upper right and a blade across its top."""
+    out = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); o = out.load()
+    for i in range(2, 13):  # the handle
+        o[i, 15 - i] = (122, 86, 50, 255); o[i + 1, 15 - i] = (96, 66, 38, 255)
+    dark = _scale(blade, 0.7)
+    for y in range(2, 8):  # the blade, hanging from the handle's top
+        for x in range(9, 12):
+            o[x, y] = (blade if x < 11 else dark) + (255,)
+    for x in range(8, 13): o[x, 2] = dark + (255,)
+    return out
+
+
 def tiles(atlas, tex):
     """Built tiles in order (index i goes at BUILD_TILE0 + i), cut from the finished atlas."""
     def tile(name):
@@ -387,7 +401,8 @@ def tiles(atlas, tex):
         out += [bricks(t, 100 + k), smooth(t, 200 + k), chiseled(t, 300 + k)]
     out += [thatch(), daub(), door(False), door(True), bench_top(), torch_head(),
             glass(), lantern(), chest(True), chest(False), basket(), jar(), trapdoor(),
-            farmland(tile('DIRT'), False), farmland(tile('DIRT'), True), sprout(0), sprout(1), quern(True), quern(False), flour(), bread()]
+            farmland(tile('DIRT'), False), farmland(tile('DIRT'), True), sprout(0), sprout(1), quern(True), quern(False), flour(), bread(),
+            hoe((150, 146, 140)), hoe((196, 120, 70)), hoe((190, 150, 80)), hoe((150, 154, 164))]
     plank = tile('PLANKS')
     for name, bark in woods():
         out.append(planks_for(plank, name, tile(bark)))
