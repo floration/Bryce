@@ -574,3 +574,15 @@ v85: glass and windows, planks for every wood, storage, lanterns and trapdoors
 - Trapdoor (workbench: 3 planks gives 2, with an axe). Put it against the side of a block and it hinges there. On a floor it lies on the bottom of the cell, under a ceiling at the top. Right click to swing it open or shut.
 Playtest: fire a slot of sand hard and make a window of panes in a wall. Saw a birch or cedar log into planks and build with them. Fill a chest, break it and check everything drops. Put a lantern in a dark room and a trapdoor over a ladder shaft.
 Known limit: glass more than 96 blocks away isn't drawn (it uses the same faces as plants).
+
+v86: weapons, the bow and armour
+- Spears reach further than tools (6.5 blocks against 5). The flint spear is a pack recipe (2 flint, 2 sticks and cordage, with a knife) and hits for 10. Copper (13) and bronze (16) spears are made at the anvil.
+- Swords hit hardest and swing faster: bronze sword 18, iron sword 22, both made at the anvil. Weapons wear like tools. Metal ones are mended at the anvil with one ingot of their metal.
+- Bow (pack: 3 sticks and 2 sinew or 2 guts, with a knife). Arrows (pack: 2 sticks, 1 flint and 2 feathers give 4). With the bow in hand, hold right click to draw (a bar under the crosshair fills) and let go to shoot. A full draw flies furthest and hits hardest (up to 20). Arrows drop with distance, so aim high for far shots. Walk over them where they land to pick them up again; most survive.
+- Armour: the pack screen has four Wearing slots (head, body, legs, feet). Put a piece on its slot to wear it.
+  - Hide (pack recipes, with hides and sinew) cuts damage a little and adds a little warmth.
+  - Fur (fur pelts and sinew) is warm: a full set adds 16 to how warm you feel.
+  - Chitin (chitin and cordage, or a turtle shell for the body) protects better.
+  - Bronze and iron are made at the anvil and protect best: a full iron set cuts creature and hail damage by half.
+- The pack screen shows your total damage cut and warmth. What you wear drops in the pile with everything else when you die.
+Playtest: make a flint spear and a bow with some arrows and hunt something skittish. Put on a hide or fur set on a cold night and watch your warmth. Later, make bronze armour and a sword at the anvil.
