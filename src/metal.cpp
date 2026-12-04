@@ -4,6 +4,8 @@
 //   charcoal or coal burns hot enough to smelt ore. 3 copper ingots + 1 tin ingot in the two inputs alloy to 4 bronze.
 //   Anvil: needs a hammer in your pack. Iron comes out of the smelter as a bloom and is hammered into iron here.
 #include "bryce.h"
+#include "content.h"
+#include "content_b2.h"
 #include <algorithm>
 #include <cmath>
 
@@ -36,6 +38,7 @@ int smeltsTo(int item, bool* needHot) {
     case B_GOLD_ORE: case B_GOLD_GRAVEL: out = IT_GOLD_INGOT; break;
     default:
         if (isLogItem(item) || (itemBlock(item) != B_AIR && isLog(itemBlock(item)))) { out = IT_CHARCOAL; hot = false; }
+        else out = contentSmeltOut(item, &hot);  // (the tech tree's: content.h)
         break;
     }
     if (needHot) *needHot = hot;
@@ -207,6 +210,7 @@ int metalOfTool(int item) {
     case IT_IRON_SWORD: return IT_IRON_INGOT;
     case IT_FLINT_SPEAR: case IT_BOW: return -1;
     }
+    if (isContentItem(item)) return b2MendMetal(item);  // (the tech tree's tools and weapons: content_b2.cpp)
     switch (toolTier(item)) { case 2: return IT_COPPER_INGOT; case 3: return IT_BRONZE_INGOT; case 4: return IT_IRON_INGOT; default: return -1; }
 }
 const char* repairBlocked(const Slot& s) {

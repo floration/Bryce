@@ -1,4 +1,5 @@
 #include "blocks.h"
+#include "content.h"
 #include "build.h"
 #include "unique_data.h"
 
@@ -562,9 +563,10 @@ static_assert(sizeof(TOOL_NAMES) / sizeof(*TOOL_NAMES) == IT_LAST_TOOL - IT_KNIF
 bool isUniqueItem(int id) { return id >= ID_UNIQUE && id < ID_UNIQUE + UNIQUE_N; }
 
 bool validItem(int id) {
+    if (isContentItem(id)) return contentValid(id);  // (the tech tree's content, content.h)
     if (isUniqueItem(id)) return true;
     if (isBuildItem(id)) return buildItemValid(id);
-    if (int b = itemBlockId(id)) return itemBlock(id) != B_AIR || b == B_GRASS;
+    if (int b = itemBlockId(id)) return itemBlock(id) != B_AIR || b == B_GRASS || BLOCKS[b].drop == id;  // (a plant's own drop: seeds, roots, flowers)
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return true;
     if (id >= IT_MAT2 && id < IT_LAST_MATERIAL2) return true;
     if (isToolItem(id) || isWeaponItem(id) || isArmorItem(id)) return true;
@@ -572,6 +574,7 @@ bool validItem(int id) {
 }
 
 const char* itemName(int id) {
+    if (isContentItem(id)) return contentName(id);
     if (isBuildItem(id)) return buildItemName(id);
     if (int b = itemBlockId(id)) return BLOCKS[b].name;
     if (id >= IT_STICK && id < IT_LAST_MATERIAL) return MAT_NAMES[id - IT_STICK];
@@ -585,6 +588,7 @@ const char* itemName(int id) {
 }
 
 int stackMax(int id) {
+    if (isContentItem(id)) return contentStack(id);
     if (id == IT_WORKBENCH || id == IT_DOOR) return 16;
     if (isDocItem(id) || isToolItem(id) || isHoe(id) || isFieldTool(id) || id == IT_SKEP || id == IT_BUCKET || id == IT_BUCKET_WATER || id == IT_SCARECROW || id == IT_COMPOST_BIN || isWeaponItem(id) || isArmorItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || id == IT_WATCH || id == IT_THERMOMETER || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
     if (id == IT_STEW || id == IT_POT_BOILED) return 4;
@@ -598,6 +602,7 @@ int stackMax(int id) {
 }
 
 BlockId itemBlock(int id) {
+    if (isContentItem(id)) return contentItemBlock(id);
     if (isBuildItem(id)) return buildItemBlock(id);
     if (int b = itemBlockId(id); b >= B_GEO_ROCKS_FIRST && b <= B_GEO_ORES_LAST) return (BlockId)b;  // (the rocks, soils, gems and ores of v68)
     switch (itemBlockId(id)) {
@@ -618,20 +623,22 @@ BlockId itemBlock(int id) {
 }
 
 int toolKind(int id) {
+    if (isContentItem(id)) return contentToolKind(id);
     if (!isToolItem(id)) return TOOL_NONE;
     static const uint8_t K[4] = {TOOL_KNIFE, TOOL_AXE, TOOL_HAMMER, TOOL_DIGGER};  // (each tier: knife, axe, pick, shovel)
     return K[(id - IT_KNIFE) % 4];
 }
-int toolTier(int id) { return isToolItem(id) ? 1 + (id - IT_KNIFE) / 4 : isHoe(id) ? hoeTier(id) : 0; }
+int toolTier(int id) { return isContentItem(id) ? contentToolTier(id) : isToolItem(id) ? 1 + (id - IT_KNIFE) / 4 : isHoe(id) ? hoeTier(id) : 0; }
 int toolLife(int id) {
     static const int L[5] = {0, 120, 250, 450, 800};
+    if (isContentItem(id)) return contentToolLife(id);
     if (isFieldTool(id)) return fieldToolLife(id);
     if (isWeaponItem(id)) { static const int WL[6] = {100, 250, 450, 450, 800, 200}; return WL[id - IT_WEAPON0]; }
     return L[toolTier(id)];
 }
 const char* tierName(int t) {
-    static const char* N[5] = {"bare hands", "stone", "copper", "bronze", "iron"};
-    return N[t < 0 ? 0 : t > 4 ? 4 : t];
+    static const char* N[9] = {"bare hands", "stone", "copper", "bronze", "iron", "steel", "alloy steel", "carbide", "diamond"};  // (5 on: content tools)
+    return N[t < 0 ? 0 : t > 8 ? 8 : t];
 }
 int tierNeeded(BlockId b, int x, int y, int z) {
     if (b >= BLOCK_MAX) return 0;
@@ -653,7 +660,7 @@ float toolSpeed(int id, BlockId b) {
     int k = toolKind(id);
     if (k != TOOL_NONE && k == BLOCKS[b].tool) {
         static const float TIER[5] = {1, 1, 1.35f, 1.7f, 2.1f};  // (higher tiers break faster)
-        return (k == TOOL_AXE ? 4.5f : 3.0f) * TIER[toolTier(id)];
+        return (k == TOOL_AXE ? 4.5f : 3.0f) * (toolTier(id) > 4 ? 2.1f + 0.4f * (toolTier(id) - 4) : TIER[std::max(0, toolTier(id))]);  // (content tools: steel 5 and up)
     }
     return 1;
 }

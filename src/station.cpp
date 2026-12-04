@@ -1,6 +1,7 @@
 // Pottery in the world: the stations as blocks, using them, the water test, pinned documents, the
 // dropped-belongings pile. The rules themselves are in pottery_core.cpp.
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 
 pot::State g_pot;
@@ -61,6 +62,7 @@ void stationGone(int x, int y, int z, BlockId b) {
     if (isCampfire(b)) fireGone(k, c);
     if (isBed(b)) bedGone(x, y, z);
     if (isSmelter(b)) smelterGone(k, c);
+    if (isContentBlock(b)) contentGone(k, x, y, z);
     if (b == B_BEACON) beaconGone(x, y, z);
     if (b == B_RACK) {
         auto it = g_pot.racks.find(k);
@@ -91,6 +93,7 @@ bool stationUse(int x, int y, int z) {
     if (!isStation(b)) return false;
     int64_t k = blockKey(x, y, z);
     int held = heldItem();
+    if (isContentBlock(b)) return contentUse(x, y, z);  // (the tech tree's blocks: world_content.cpp)
     if (isCampfire(b)) { if (!fireUse(x, y, z)) { g_fires[k]; open(k, B_CAMPFIRE); } return true; }
     if (isBed(b)) { sleepInBed(x, y, z); return true; }
     if (isSmelter(b)) { if (!smelterUse(x, y, z)) open(k, B_SMELTER); return true; }
@@ -149,6 +152,7 @@ void stationShiftClick(Slot& sl) {
     if (g_openKey < 0 || sl.item < 0) return;
     if (g_openBlock == B_CAMPFIRE) fireShiftClick(sl);
     else if (g_openBlock == B_SMELTER) smelterShiftClick(sl);
+    else if (isContentBlock(g_openBlock)) contentShiftClick(sl);
     else if (g_openBlock == B_RACK) {
         auto& r = g_pot.racks[g_openKey];
         while (sl.count > 0 && pot::rackPut(r, sl.item)) sl.count--;
@@ -223,7 +227,7 @@ void updateStations(float dt) {
         bool roofed = false;
         Chunk* c = W.chunk(fdiv(x, CS), fdiv(z, CS), false);
         if (c) {
-            roofed = W.skyTop(x, z) > y;  // anything solid overhead, however high
+            roofed = W.roofOver(x, y, z);  // anything solid overhead (slabs and stairs too)
             for (int yy = y + 1; yy <= y + 24 && !roofed; yy++) roofed = isLeaves(W.get(x, yy, z));  // or a canopy
         }
         pot::rackTick(kv.second, dt, g_rain > 0.3f && !roofed);
@@ -278,6 +282,7 @@ void stationHint(int x, int y, int z, BlockId b) {
     int64_t k = blockKey(x, y, z);
     char s[200];
     s[0] = 0;
+    if (isContentBlock(b)) { g_hint = contentHint(x, y, z); return; }
     if (b == B_RACK) {
         auto it = g_pot.racks.find(k);
         int w = 0, l = 0, d = 0;

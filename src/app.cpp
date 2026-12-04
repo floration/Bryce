@@ -1,5 +1,6 @@
 // Bryce (rebuilt): window, input, the main loop and the frame. Raw Win32 + Vulkan.
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <exception>
 #include <cstdio>
@@ -341,6 +342,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     SetUnhandledExceptionFilter(crashFilter);
     std::set_terminate(crashTerminate);
     atexit(exitNote);
+    contentInit();  // (the tech tree's items and blocks: before anything reads BLOCKS)
     fluidsInit();
     bool validate = strstr(cmdLine, "-validate") != nullptr;
     int smokeFrames = 0;
@@ -501,11 +503,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (g_screen == SCR_NONE) { g_screen = SCR_PAUSE; setCapture(false); }
             else if (g_screen == SCR_TITLE) menuBack();
             else if (g_screen == SCR_PAUSE) { if (!menuBack()) g_wantResume = true; }
-            else { if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
+            else { craftGridReturn(); if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
-        if (pressed('E') && (g_screen == SCR_NONE || g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_READ || g_screen == SCR_BENCH)) {
+        if (pressed('E') && !g_textFocus && (g_screen == SCR_NONE || g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_READ || g_screen == SCR_BENCH)) {
             if (g_screen == SCR_NONE) g_screen = SCR_PACK;
-            else { if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
+            else { craftGridReturn(); if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
         bool mapKey = pressed('M');
         if (mapKey && !g_spectator && (g_screen == SCR_NONE || g_screen == SCR_MAP)) {  // the paper map (with one in the pack)
@@ -608,6 +610,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu, keys['C'] || keys[VK_CONTROL]);
             if (!shotMode) updateNeeds(dt, mouseR && !menu);
             updateDrops(dt);
+            updateKnown();
             updateArrows(dt);
             updateStations(dt);
             updateFires(dt);
@@ -615,6 +618,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateTools(dt);
             updateMap(dt);
             updateSmelters(dt);
+            contentWorldUpdate(dt);  // (the tech tree's PROCESS stations)
             if (!shotMode) codexUpdate(dt);
             if (!shotMode || g_mobsInShots) updateMobs(dt);
             if (!shotMode) updateWeather(dt);

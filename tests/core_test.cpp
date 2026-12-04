@@ -4,6 +4,7 @@
 #include "../src/voxel.h"
 #include "../src/build.h"
 #include "../src/mob_data.h"
+#include "../src/content.h"
 #include <cstring>
 #include <cmath>
 #include <cstdio>
@@ -35,6 +36,13 @@ static void testStart(uint32_t seed) {
     CHECK(sy > w.gen.river(sp.x, sp.z).level && sy > SEA);          // on dry land, above the river
     CHECK(!w.solid(sx, sy, sz) && !w.solid(sx, sy + 1, sz));  // room to stand
     CHECK(w.solid(sx, sy - 1, sz));
+    {   // rain cover: a glass (or slab) roof overhead counts, though it lets the sunlight through
+        bool open = !w.roofOver(sx, sy, sz);
+        w.set(sx, sy + 4, sz, (BlockId)B_GLASS);
+        CHECK(!open || w.roofOver(sx, sy, sz));
+        CHECK(w.skyTop(sx, sz) < sy + 4);
+        w.set(sx, sy + 4, sz, B_AIR);
+    }
     float water = nearest(w, sx, sz, 24, B_WATER), clay = nearest(w, sx, sz, 24, B_CLAY);
     float logs = std::min(nearest(w, sx, sz, 40, B_LOG) < 0 ? 999 : nearest(w, sx, sz, 40, B_LOG),
                           std::min(nearest(w, sx, sz, 40, B_BIRCH_LOG) < 0 ? 999 : nearest(w, sx, sz, 40, B_BIRCH_LOG),
@@ -489,11 +497,189 @@ static void testFarm() {
         for (int i = 0; i < RECIPE_COUNT; i++) hand |= RECIPES[i].out == id && !RECIPES[i].bench;
         CHECK(hand);
     }
+    {   // the crafting grid (v101): shapeless, at least the amounts, exact first; recipes show once their inputs are known
+        Slot g[9];
+        g[0] = Slot{(int16_t)IT_FIBER, 7};
+        int m[8], k = gridMatches(g, 9, false, m, 8);
+        CHECK(k >= 1 && RECIPES[m[0]].out == IT_CORDAGE && gridTimes(g, 9, RECIPES[m[0]]) == 2);
+        CHECK(gridTake(g, 9, RECIPES[m[0]]) && g[0].count == 4);
+        g[1] = Slot{(int16_t)IT_STONE, 1};
+        CHECK(gridMatches(g, 9, false, m, 8) == 0);  // (an extra kind: nothing)
+        Slot h[9];
+        h[0] = Slot{(int16_t)IT_PINE_LOG, 1};
+        k = gridMatches(h, 9, false, m, 8);
+        CHECK(k == 1 && RECIPES[m[0]].out == IT_PLANKS);
+        h[0] = Slot{(int16_t)IT_PLANKS, 4}; h[1] = Slot{(int16_t)IT_STICK, 4}; h[2] = Slot{(int16_t)IT_CORDAGE, 1};
+        CHECK(gridMatches(h, 9, true, m, 8) >= 1 && RECIPES[m[0]].out == IT_WORKBENCH);
+        Known kn;
+        int cord = -1;
+        for (int i = 0; i < RECIPE_COUNT; i++) if (RECIPES[i].out == IT_CORDAGE && RECIPES[i].in[0].item == IT_FIBER) cord = i;
+        CHECK(cord >= 0 && !recipeKnown(kn, RECIPES[cord]));
+        CHECK(kn.mark(IT_FIBER) && !kn.mark(IT_FIBER) && recipeKnown(kn, RECIPES[cord]));
+    }
     // saplings know their trees, and leaves their saplings
     BlockId log, leaf;
     int kind;
     CHECK(Gen::saplingTree(B_BIRCH_SAPLING, log, leaf, kind) && log == B_BIRCH_LOG && leaf == B_BIRCH_LEAVES);
     CHECK(Gen::leafSapling(B_LEAVES) == B_OAK_SAPLING && Gen::leafSapling(B_STONE) == B_AIR);
+}
+
+
+// ---------------- the content framework (content.h) ----------------
+// A small chunk of its own (ids 7990-7999 and blocks 4090-4095 are kept for tests).
+static const CItem T_ITEMS[] = {
+    cMat(7990, "t_board", "Test board", IC_PLANK, 0xa07040, "A test material"),
+    cFood(7991, "", "Test bun", IC_FOOD, 0xd0a060, food(20, 0, 15), "A test food").left(IT_POT),
+    cFuel(7992, "", "Test coke", IC_LUMP, 0x303030, 120, 3, "A hot test fuel"),
+    cTool(7993, "", "Test steel pick", IC_TOOL, 0xb0b8c0, TOOL_HAMMER, 5, 900, "A test tool"),
+    cPlace(7994, "t_lamp", "Test lamp", 4090, "A test lamp"),
+    cPlace(7995, "", "Test furnace", 4091, "A test PROCESS station"),
+    cMat(7996, "", "Test ash", IC_POWDER, 0xc0c0c0, "A test byproduct").group("testdust"),
+    cMed(7997, "", "Test salve", IC_JAR, 0x60a040, surv::S_WOUND, "A test medicine"),
+};
+static const CBlock T_BLOCKS[] = {
+    {4090, 7994, "Test lamp", CF_SMALL, CT(CT_LAMP, 0xe0b040), CT(CT_LAMP, 0xe0b040), 0.3f, TOOL_NONE, 13},
+    {4091, 7995, "Test furnace", CF_CUBE, CT(CT_BRICK, 0x904030), CT(CT_MACHINE, 0x605850), 3.0f, TOOL_HAMMER},
+};
+static const CRecipe T_RECIPES[] = {
+    {"Test boards", 7990, 2, {{"planks", 1}, {IT_STICK, 1}}, AT_HAND, TOOL_KNIFE},
+    {"Test lamp", "t_lamp", 1, {{"t_board", 2}, {"#testdust", 1}}, AT_BENCH},
+    {"Waits for others", 7990, 1, {{"no_such_item", 1}}, AT_HAND},
+};
+static const CStation T_STATIONS[] = {
+    {7995, ST_PROCESS, "Test furnace", "Bakes boards.", 1, true, 0},
+};
+static const CProc T_PROCS[] = {
+    {7995, {{"t_board", 2}}, 7991, 1, 10.0f, 3, 7996, 1, "Bake"},
+    {AT_CAMPFIRE, {{7990, 1}}, 7996, 1, 5.0f},
+};
+CONTENT_CHUNK(tests, CONTENT_ARR(T_ITEMS), CONTENT_ARR(T_BLOCKS), CONTENT_ARR(T_RECIPES), CONTENT_ARR(T_STATIONS), CONTENT_ARR(T_PROCS));
+
+static void testContent() {
+    contentInit();
+    // the registry and the game's hooks
+    CHECK(contentCount() >= 8);
+    CHECK(validItem(7990) && strcmp(itemName(7990), "Test board") == 0 && stackMax(7990) == 64);
+    CHECK(!validItem(7998) && !validItem(4999) && contentItem(7998) == nullptr);  // (unused ids are not items)
+    CHECK(itemBlock(7994) == 4090 && BLOCKS[4090].drop == 7994 && blockEmit(4090) == 13 && !isStation(4090));
+    CHECK(isStation(4091) && contentStationAt(4091) != nullptr && solidBlock(4091) && opaqueBlock(4091));
+    CHECK(toolKind(7993) == TOOL_HAMMER && toolTier(7993) == 5 && toolLife(7993) == 900 && stackMax(7993) == 1);
+    CHECK(toolSpeed(7993, B_STONE) > toolSpeed(IT_IRON_PICK, B_STONE));
+    CHECK(surv::foodOf(7991) != nullptr && surv::foodOf(7991)->hunger == 20 && contentLeftover(7991) == IT_POT);
+    CHECK(contentCures(7997) == surv::S_WOUND && surv::foodOf(7997) != nullptr);
+    int heat = 0;
+    CHECK(contentFuelSecs(7992, &heat) == 120 && heat == 3 && contentFuelSecs(IT_CHARCOAL, &heat) > 0 && heat == 2);
+    CHECK(contentResolve(CRef("t_board")) == 7990 && contentResolve(CRef("cord")) == IT_CORDAGE && contentResolve(CRef("no_such_item")) == -1);
+    CHECK(contentInGroup(contentResolve(CRef("#log")), IT_BIRCH_LOG) && contentInGroup(contentResolve(CRef("#testdust")), 7996));
+    CHECK(contentTile(CT(CT_LAMP, 0xe0b040)) >= CONTENT_TILE0 && contentTile(CT(CT_LAMP, 0xe0b040)) < CONTENT_TILE_END);
+    {   // icons and tiles have pixels
+        uint8_t px[16 * 16 * 4];
+        int on = 0;
+        contentIconPixels(7990, px);
+        for (int i = 0; i < 256; i++) on += px[i * 4 + 3] > 0;
+        CHECK(on > 20);
+        contentTilePixels(BLOCKS[4091].top, px);
+        CHECK(px[3] == 255);
+    }
+    bool waits = false;
+    for (auto& u : contentUnresolved()) if (u.find("no_such_item") != std::string::npos) waits = true;
+    CHECK(waits);  // a recipe naming an item no chunk makes is held back, not broken
+    // every registered chunk: items, blocks, recipes and stations hang together
+    for (int id = CONTENT_ITEM0; id < CONTENT_ITEM_END; id++) {
+        const CItem* c = contentItem(id);
+        if (!c) continue;
+        CHECK(validItem(id) && itemName(id)[0] && stackMax(id) >= 1);
+        if (c->block >= 0) {
+            bool ok = itemBlock(id) == c->block && BLOCKS[c->block].name && BLOCKS[c->block].drop == id;
+            if (!ok) printf("  content item %d (%s): its block %d doesn't place or give it back\n", id, c->name, c->block);
+            CHECK(ok);
+        }
+    }
+    for (auto& r : contentRecipes()) CHECK(validItem(r.out) && r.outN > 0);
+    for (auto& r : contentProcs()) CHECK(validItem(r.out) && r.secs > 0);
+    // crafting from the pack: all or nothing, nothing made or lost
+    std::vector<int> hand, bench;
+    contentRecipesAt(AT_HAND, hand);
+    contentRecipesAt(AT_BENCH, bench);
+    int boards = -1, lamp = -1;
+    for (int i : hand) if (contentRecipes()[i].out == 7990) boards = i;
+    for (int i : bench) if (contentRecipes()[i].out == 7994) lamp = i;
+    CHECK(boards >= 0 && lamp >= 0);
+    Pack p;
+    p.clear();
+    p.add(IT_PLANKS, 3);
+    p.add(IT_STICK, 3);
+    std::string msg;
+    CHECK(contentCraftBlocked(p, boards) != nullptr && !contentCraft(p, boards, msg));  // no knife
+    CHECK(p.count(IT_PLANKS) == 3 && p.count(7990) == 0);
+    p.add(IT_KNIFE, 1);
+    CHECK(contentCraft(p, boards, msg) && p.count(IT_PLANKS) == 2 && p.count(IT_STICK) == 2 && p.count(7990) == 2 && p.count(IT_KNIFE) == 1);
+    CHECK(contentCraftBlocked(p, lamp) != nullptr);  // no ash yet
+    p.add(7996, 1);
+    CHECK(contentCraft(p, lamp, msg) && p.count(7990) == 0 && p.count(7996) == 0 && p.count(7994) == 1);
+    // a full pack: the recipe is refused and nothing changes
+    Pack f;
+    f.clear();
+    for (int i = 0; i < PACK; i++) f.s[i] = Slot{(int16_t)IT_FLINT, 64};
+    f.s[0] = Slot{(int16_t)IT_PLANKS, 2}; f.s[1] = Slot{(int16_t)IT_STICK, 2}; f.s[2] = Slot{(int16_t)IT_KNIFE, 1};  // (none of them frees a slot)
+    CHECK(contentCraftBlocked(f, boards) != nullptr && f.count(IT_PLANKS) == 2);
+    // a PROCESS station: fuel, heat, a timer, a byproduct
+    const CStation* st = contentStationAt(4091);
+    CProcState s;
+    s.in[0] = Slot{7990, 5};
+    CHECK(contentProcTick(*st, s, 1, true) != nullptr);  // no fuel
+    s.fuel = Slot{(int16_t)IT_CHARCOAL, 2};
+    CHECK(contentProcTick(*st, s, 1, true) != nullptr && s.fuel.count == 2);  // charcoal is not hot enough (3)
+    s.fuel = Slot{7992, 1};
+    for (int t = 0; t < 25; t++) contentProcTick(*st, s, 1, true);
+    CHECK(s.out[0].item == 7991 && s.out[0].count == 2 && s.out[1].item == 7996 && s.out[1].count == 2 && s.in[0].count == 1 && s.fuel.item < 0);
+    CHECK(contentProcTick(*st, s, 1, false) != nullptr);  // its need not met: it waits
+    float secs = 0;
+    CHECK(contentCampfireOut(7990, &secs) == 7996 && secs == 5);
+    // chunk b1: drops, a kiln, a heater, a station that makes from nothing
+    {
+        static auto one = []() { return 0.0f; };  // every chance hits
+        std::vector<std::pair<int, int>> d;
+        CHECK(contentDrops(B_ICE, IT_HAMMER, one, d) && d.size() == 1 && d[0].first == 5005);
+        d.clear();
+        CHECK(!contentDrops(B_ICE, -1, one, d) && d.empty());  // bare hands: the ice's own drop
+        d.clear();
+        CHECK(!contentDrops(B_HAZEL_LEAVES, -1, one, d) && d.size() == 1 && d[0].first == 5000);
+        CHECK(contentHasTag(5021, "firestarter") && contentHasTag(5034, "umbrella") && contentHasTag(5081, "alkali"));
+        const CStation* kiln = contentStationAt(3030);
+        CHECK(kiln && kiln->type == ST_PROCESS);
+        CProcState k;
+        k.in[0] = Slot{(int16_t)blockItem(B_LIMESTONE), 1};
+        k.fuel = Slot{(int16_t)IT_STICK, 8};
+        CHECK(contentProcTick(*kiln, k, 1, true) != nullptr);  // sticks are not hot enough to burn lime
+        k.fuel = Slot{(int16_t)IT_CHARCOAL, 4};
+        for (int t = 0; t < 45; t++) contentProcTick(*kiln, k, 1, true);
+        CHECK(k.out[0].item == 5073 && k.out[0].count == 2);
+        const CStation* pan = contentStationAt(3003);
+        CProcState sp;
+        for (int t = 0; t < 125; t++) contentProcTick(*pan, sp, 1, true);
+        CHECK(sp.out[0].item == 5012 && sp.out[0].count == 1);
+        const CStation* hearth = contentStationAt(3052);
+        CProcState h;
+        h.fuel = Slot{(int16_t)IT_STICK, 2};
+        contentProcTick(*hearth, h, 1, true);
+        CHECK(h.burn > 0);  // a heater burns with nothing to cook
+        const CStation* fp = contentStationAt(3061);
+        CProcState f2;
+        f2.in[0] = Slot{(int16_t)IT_RAW_MEAT, 1};
+        f2.fuel = Slot{(int16_t)IT_STICK, 8};
+        for (int t = 0; t < 20; t++) contentProcTick(*fp, f2, 1, true);
+        CHECK(f2.out[0].item == IT_COOKED_MEAT);  // the fireplace runs the hearth's recipes
+        Pack q;
+        q.clear();
+        q.add(IT_CORDAGE, 3);
+        int rope = -1;
+        for (int i = 0; i < (int)contentRecipes().size(); i++) if (contentRecipes()[i].out == 5024) rope = i;
+        CHECK(rope >= 0 && contentCraft(q, rope, msg) && q.count(5024) == 1 && q.count(IT_CORDAGE) == 0);
+    }
+    printf("content: %d items, %d recipes, %d processes, %d painted tiles, %zu waiting\n", contentCount(), (int)contentRecipes().size(),
+           (int)contentProcs().size(), contentTilesUsed(), contentUnresolved().size());
+    for (auto& u : contentUnresolved()) if (u.find("tests:") != 0) printf("  %s\n", u.c_str());
 }
 
 int main() {
@@ -509,6 +695,7 @@ int main() {
     testSurvival();
     testTools();
     testBuilding();
+    testContent();
     printf("core tests: %d passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;
 }

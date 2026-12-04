@@ -124,7 +124,7 @@ void ambience(float dt) {
     int ex = (int)std::floor(g_eye.x), ey = (int)std::floor(g_eye.y), ez = (int)std::floor(g_eye.z);
     if (!loadedCol(ex, ez)) return;
     int sky = W.skyTop(ex, ez);
-    g_roofed = ey < sky;
+    g_roofed = ey < sky || W.roofOver(ex, ey, ez);  // (a slab or stair roof counts)
     int top = W.topSolid(ex, ez);
     g_depth = std::max(0.0f, (float)(top - ey));
     // sample: water (sea level water counts as sea), lava, leaves, open sky around
@@ -214,7 +214,7 @@ void hail(float dt) {
     static float hitT = 0, warnT = 0, tickT = 0;
     warnT -= dt; tickT -= dt;
     if (tickT <= 0) { tickT = 0.04f + frand() * 0.15f / h; sndPlay(SND_STEP_STONE, 0.25f * h * (g_roofed ? 0.4f : 1), 1.6f + frand() * 0.8f, (frand() - 0.5f) * 1.6f); }
-    if (!openSky(ex, ey, ez) || PL.headInWater) return;
+    if (!openSky(ex, ey, ez) || W.roofOver(ex, ey, ez) || PL.headInWater) return;
     hitT -= dt * h;
     if (hitT > 0) return;
     hitT = 0.8f + frand() * 0.8f;
@@ -339,6 +339,7 @@ void drawWeather() {
             if (jitter > 0) { x += std::sin(t * 1.3 + hs * 40) * jitter; z += std::cos(t * 1.1 + hx * 40) * jitter; }
             int ix = (int)std::floor(x), iz = (int)std::floor(z), iy = (int)std::floor(y);
             if (!openSky(ix, iy, iz)) continue;  // (under a roof, a tree, or in the ground: nothing)
+            if (std::fabs(x - E.x) < 8 && std::fabs(z - E.z) < 8 && W.roofOver(ix, iy, iz)) continue;  // (a slab or stair roof, close by)
             v3 c = rel({x, y, z});
             if (sizeL > sizeW) {  // a streak along its fall
                 v3 dir = norm(v3{wind.x * drift, -sp, wind.z * drift});

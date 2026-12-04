@@ -702,3 +702,41 @@ v99: the paper map
 - Left click the map to add your own pin (up to 40). Right click a pin to take it off. Your pins also show on the compass strip at the top.
 - The map is saved with the world.
 Playtest: make a map, walk a few hundred blocks, press M. Zoom in and out, add a pin at a lake, walk away and check the strip points back to it.
+v100: slabs and stairs keep the rain off
+- Slabs, stairs, roof pieces, glass and other solid shaped blocks now count as a roof, the same as full blocks. That applies to:
+  - The bed and bedroll roof rule (warm and rested, no rain soaking).
+  - Rain and hail on you.
+  - Campfires going out in the rain.
+  - Drying racks.
+  - Rain watering crops.
+  - Smoke building up indoors.
+- Leaves, fences, torches and ladders still let the rain through.
+Playtest: build a hut with a slab roof, sleep in a bedroll under it in the rain, and check you wake well rested and dry.
+
+v101: crafting grid and recipe book
+- Crafting is a grid now (2x2 in the pack, 3x3 at the workbench, which makes hand recipes too). Shift-click the result to make as many as you can.
+- Recipes only show once you've held each of their ingredients, and a message tells you when you can make something new.
+- Fix: nav towers and flowing water/lava were not read back from a save after v99. They are now.
+
+v102: the whole tech tree goes in (about 1,140 new items, 580 new blocks)
+- A new content system holds the tree's items, blocks, recipes and stations as data. Everything from stage 1 to the seed ship now has items, recipes and working stations. Hand and workbench recipes from the tree appear in the v101 recipe book once you've held their inputs (click one to make it; shift-click makes up to 16). Stations come in two kinds: make stations, which open a recipe list, and timed stations, which take inputs and fuel and work over time. A station that needs water, sky, fire, sea water, power or a nearby block says so when you look at it.
+- Early game: nuts, bark, herbs, sap, sea salt, ice and snow blocks, a fire drill, rope, wicker, rushlights, ink and quill, a sundial, bookcases, better kilns (up to hard firing), a potter's wheel, bricks, lime, mortar, concrete, five grades of glass, bottles, mirrors, porcelain, a hearth and fireplace, roads, wells, palisades, and about 50 pieces of furniture and decoration, including seats you can rest on.
+- Metal and craft: zinc, brass, pewter, electrum and the rare metals in a crucible furnace. Steel, alloy, carbide and diamond tool tiers (5 to 8). Cloth, linen, cotton, silk, leather, knitwear, chain mail, steel plate, shields, crossbows and slings. A cure for every sickness. Ten dyes.
+- Food and water: an oven, smokehouse, cauldron, drying frame, fermenting crock, cheese press, churn and fruit press. About 40 new foods and drinks with real hunger, thirst and diet values. Coops, hutches and milking stands need the animals nearby. Greenhouses, fish farms, taps, water towers, desalination, toilets, baths, fire extinguishers and sprinklers.
+- Mechanical power: treadwheels, water wheels, windmills, horse gins, tide mills and steam engines drive the machines that touch them through line shafts. Look at any machine to see what the line gives and takes. 49 machines need power: mills, saws, crushers, lathes, pumps and the steam hammer.
+- Ironworks, steam and mining: forge, steel, coke, cupola, boilers, canning, brickworks, crushing ore into nuggets, sluices, flotation and a blast furnace. Vehicles held in hand speed you up on the right ground (boats, carts, minecarts on rails, sleds), and roads make walking 1.2 times faster.
+- Electricity and beyond: about 25 kinds of generator, cables, poles and pylons, batteries and switches. Electric lamps light up when powered. Then motors, conveyors, lifts, radios, computers, chips, robots, chemistry, rare earth magnets, reactors, rockets and teleporter pads. Launching survey satellites turns on GPS. The seed ship ends the game.
+- The radio nav beacon (v96) is made at the workbench from a radio set, copper wire, copper ingots and planks. It works only while a powered electric network touches it.
+- Not finished, and each item's description says so: vehicles beyond a speed boost (about 15 can't be driven), cooling (fridges are storage), food spoilage, water carried by aqueducts and dams, and some instruments with no effect yet. Pouch, pack frame and backpack are placed stashes, not extra pack slots. A few recipes wait for the farming thread's compost, plough and walking map.
+Playtest: make a fire drill, rope and a potter's wheel, then fire bricks in the updraft kiln. Cook in the clay oven and smokehouse. Build a water wheel beside a stream with a line shaft to a gristmill and look at the mill. Later, put a generator, cable and an electric lamp together and watch the lamp light. Tell me anything that has no recipe, can't be placed or does nothing.
+
+v103: the pack screen, classic layout
+- E opens one compact panel: armour slots and a figure top left, the 2x2 crafting grid top right, the pack and hotbar below.
+- The recipe book opens on the left (the book button under the panel shows or hides it). Tabs down its edge: All, tools and weapons, things to wear, materials, fire and light, camp and building.
+  - Search box (click it and type; E doesn't close the screen while you type), and an "Only what I can make" switch.
+  - Tiles you can make have a brass edge; dim ones are missing something. Pages turn with the arrows or the wheel.
+  - Click a tile to lay its items into the grid. If you're missing something, the grid shows what it needs, faded. Shift-click a tile to make one at once.
+  - Tech tree recipes are in the book too; click one to make it straight away (shift-click: up to 16).
+- When the same items make several things (axe, hoe, sickle, spear), the < > buttons beside the result choose.
+- The workbench uses the same panel with a 3x3 grid. "Cut and dress" (top left) opens the shapes and stone dressing where the book goes.
+Playtest: open the pack on a new world, pick up fibre, sticks and flint, and find them in the book. Click a recipe you can't make yet and check the faded grid. Search "axe". At a workbench, make cordage in the 3x3 grid, then try Cut and dress.

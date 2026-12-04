@@ -2,6 +2,7 @@
 // (meat, fish, grubs, roots, beans, grain, mushrooms, a pot of water to boil) and makes stew. It goes out when the
 // fuel runs out, or in heavy rain without cover. Cooking is done on the fire itself (right-click it).
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <cmath>
 
@@ -33,9 +34,13 @@ int cookedOf(int item) {
     case IT_POT_WATER: return IT_POT_BOILED;
     case IT_FLOUR: return IT_BREAD;  // (phase 8)
     }
-    return -1;
+    return contentCampfireOut(item, nullptr);  // (the tech tree's: content.h)
 }
-float cookTime(int item) { return item == IT_POT_WATER ? 30.0f : 15.0f; }
+float cookTime(int item) {
+    float s;
+    if (contentCampfireOut(item, &s) >= 0) return s;
+    return item == IT_POT_WATER ? 30.0f : 15.0f;
+}
 
 static bool fireLoaded(int64_t k, int& x, int& y, int& z) {
     unpackKey(k, x, y, z);
@@ -56,7 +61,7 @@ bool fireLight(int64_t k) {
         if (--f.fuel.count <= 0) f.fuel = Slot{};
     }
     extern float g_rain;
-    if (g_rain > 0.6f && W.skyTop(x, z) <= y) { say("The rain puts out your sparks. Build it under cover.", false); return false; }
+    if (g_rain > 0.6f && !W.roofOver(x, y, z)) { say("The rain puts out your sparks. Build it under cover.", false); return false; }
     setLit(x, y, z, true);
     sndAt(SND_PLACE, blockCentre(x, y, z), 0.6f, 1.6f);
     say("You strike flint and the tinder catches. The fire is lit.");
@@ -72,7 +77,7 @@ void updateFires(float dt) {
         bool lit = W.get(x, y, z) == B_CAMPFIRE_LIT;
         if (!lit) continue;
         // heavy rain on an open fire puts it out
-        if (g_rain > 0.6f && W.skyTop(x, z) <= y) {
+        if (g_rain > 0.6f && !W.roofOver(x, y, z)) {
             f.rainT += dt;
             if (f.rainT > 20) { setLit(x, y, z, false); f.rainT = 0; if (len(blockCentre(x, y, z) - PL.pos) < 24) say("The rain has put the campfire out.", false); continue; }
         } else f.rainT = 0;
@@ -130,7 +135,7 @@ bool fireUse(int x, int y, int z) {
     Fire& f = g_fires[k];
     int held = heldItem();
     bool lit = W.get(x, y, z) == B_CAMPFIRE_LIT;
-    if (held == IT_FLINT && !lit) { fireLight(k); return true; }
+    if ((held == IT_FLINT || contentHasTag(held, "firestarter")) && !lit) { fireLight(k); if (contentHasTag(held, "match")) takeHeld(1); return true; }  // (a match is used up)
     if (held >= 0 && fireFuel(held) > 0 && cookedOf(held) < 0 && (f.fuel.item < 0 || (f.fuel.item == held && f.fuel.count < stackMax(held)))) {
         f.fuel = Slot{(int16_t)held, (int16_t)(f.fuel.item < 0 ? 1 : f.fuel.count + 1)};
         takeHeld(1);

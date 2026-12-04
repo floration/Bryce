@@ -2,9 +2,13 @@
 #define ATLAS_PIXELS
 #include "atlas_data.h"
 #include "vkr.h"
+#include "content.h"
 #include <cstring>
 
+// The atlas is taller than the generated one when the content tiles (content.h) reach past it.
+int atlasRows() { return ATLAS_H > CONTENT_TILE_END ? ATLAS_H : CONTENT_TILE_END; }  // (16 tiles a row of 16 pixels: rows = tiles)
 void paintBlockAtlas(std::vector<uint8_t>& px) {
-    px.resize((size_t)256 * ATLAS_H * 4);
-    memcpy(px.data(), ATLAS_RGBA, px.size());
+    px.assign((size_t)256 * atlasRows() * 4, 0);
+    memcpy(px.data(), ATLAS_RGBA, (size_t)256 * ATLAS_H * 4);
+    contentPaintAtlas(px.data(), atlasRows());  // (the tech tree's block patterns, from CONTENT_TILE0)
 }

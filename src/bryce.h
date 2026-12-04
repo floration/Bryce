@@ -65,6 +65,13 @@ void giveOrDrop(const std::vector<Slot>& items, dv3 at);
 void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch);
 void updateInteract(float dt, bool lmb, bool rmbPressed, bool crouch = false);
 void updateDrops(float dt);
+extern Known g_known;  // (v101) everything you have held: recipes show once you've held their ingredients
+void updateKnown();    // notes what is in the pack; says which hand recipes just became known
+void knownSave(FILE* f);
+extern Slot g_grid[9];   // (v101) the crafting grid on the pack and workbench screens
+void craftGridReturn();
+extern bool g_textFocus;  // a text box in a menu has the keys (E doesn't close it)  // its contents back into the pack (or dropped), when the screen closes
+bool knownLoad(FILE* f);
 bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz);
 extern float g_breakProg;
 extern int g_breakX, g_breakY, g_breakZ;
@@ -108,12 +115,13 @@ bool smeltersLoad(FILE* f);
 // ---------------- combat.cpp (v85): weapons, the bow, armour ----------------
 struct WeaponStats { float dmg, reach, cd; };
 WeaponStats weaponStats(int item);
-struct Arrow { dv3 p; v3 v; float dmg = 0, age = 0; };
+struct Arrow { dv3 p; v3 v; float dmg = 0, age = 0; int item = IT_ARROW; };  // (item: what falls where it lands)
 extern std::vector<Arrow> g_arrows;
 extern Slot g_armor[4];
 extern float g_bowDraw;
 extern bool g_rmbDown;
 float armorCut();
+bool wornTag(const char* tag);  // a worn piece carries this content tag (rainproof, gasmask, divehelm: content_b2.cpp)
 float armorWarmth();
 float armored(float dmg);
 bool bowUpdate(float dt, bool rmb);
@@ -274,6 +282,7 @@ int mobsTie(int x, int y, int z); // tie every creature on a lead to the post he
 int mobsLed();
 int mobCrook(int i);              // drive it (and its group) along with you for a while; returns how many
 int mobKindAt(int i);
+bool mobPosAt(int i, dv3& p);    // where mob i is (false: no such mob)
 void mobsNear(float r, std::vector<int>& kinds);  // kinds of the mobs within r blocks
 int mobCount();
 void mobsClear();
