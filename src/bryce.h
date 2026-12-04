@@ -280,6 +280,22 @@ const char* mobName(int i);
 int mobLeadUse(int i, bool put);  // the lead on a creature: 1 on (put), 2 off, 3 untied from its post, 0 nothing done
 int mobsTie(int x, int y, int z); // tie every creature on a lead to the post here; returns how many
 int mobsLed();
+int mobFeed(int i, int item);  // (v105) 1 fed (now yours), 2 not hungry, 0 doesn't eat that
+int mobProduce(int i, int held, int& out, int& outN, std::string& why);  // milk (empty pot) or fleece (shears): 1, 0 n/a, -1 not ready
+std::string mobStatus(int i);  // one line about livestock (empty: not livestock)
+bool mobLikes(int kind, int item);
+int mobsOwned();
+int mobPetToggle(int i);   // a tame dog or fox: 1 stay, 2 follow, 0 not a pet
+bool mobsMouserNear(dv3 at, float r);
+bool mobRideable(int i);   // (v106)
+int mobMount(int i);       // 1 on, -1 not yours, -2 too young, 0 can't be ridden
+void mobDismount();
+bool mobRiding();
+float mobRideMul();        // speed times walking (0: not riding)
+float mobRideHeight();     // how much higher you sit
+const char* mobRiddenName();
+bool mobHandled(int i);  // on a lead or tied
+const char* livestockText(int kind);  // the field guide line for livestock (null: not livestock)
 int mobCrook(int i);              // drive it (and its group) along with you for a while; returns how many
 int mobKindAt(int i);
 bool mobPosAt(int i, dv3& p);    // where mob i is (false: no such mob)
@@ -291,7 +307,7 @@ int mobKindByIndex(int i);
 const char* mobKindName(int kind);
 
 // ---------------- codex.cpp (field guide J, survey readout G) ----------------
-struct CodexItem { std::string name; bool found; };
+struct CodexItem { std::string name; bool found; int id = -1; };
 struct CodexSection { std::string title; std::vector<CodexItem> items; int found, total; };
 extern bool g_survey;
 void codexUpdate(float dt);
@@ -299,6 +315,11 @@ void codexShutdown();
 void codexFoundBlock(BlockId b);
 const std::vector<std::string>& surveyLines();
 void codexSections(std::vector<CodexSection>& out);
+void codexHunted(int kind);                                      // (mobs.cpp: you killed one)
+void codexCreaturePage(int kind, std::vector<std::string>& out);  // a creature's page, line by line
+bool codexCreatureFound(int kind);
+int codexScore(int* best);                                       // discovery points (and the most there are)
+const char* codexRank(int score, int* next);                     // the rank's name (and the score for the next)
 
 // ---------------- audio.cpp (all sound is synthesized: no files) ----------------
 enum Snd {

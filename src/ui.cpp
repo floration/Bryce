@@ -956,10 +956,33 @@ static void codexScreen(float W_, float H_) {
     codexSections(secs);
     int f = 0, t = 0;
     for (auto& s : secs) { f += s.found; t += s.total; }
-    char b[160];
+    char b[200];
+    static int page = -1;  // (a creature's page, open over the lists)
     snprintf(b, sizeof b, "Field guide: %d of %d found (%d%%)", f, t, t ? f * 100 / t : 0);
     text(x + 18 * U, y + 12 * U, 21 * U, b, C_BRASS);
-    textC(x + w - 120 * U, y + 16 * U, 13 * U, "scroll to read, J or Esc to close", C_DIM);
+    {
+        int best = 0, next = 0, sc = codexScore(&best);
+        const char* rk = codexRank(sc, &next);
+        if (next > 0) snprintf(b, sizeof b, "%s: %d points (next rank at %d)", rk, sc, next);
+        else snprintf(b, sizeof b, "%s: %d points", rk, sc);
+        text(x + 18 * U + textW("Field guide: 0000 of 0000 found (100%)", 21 * U) + 24 * U, y + 16 * U, 15 * U, b, C_PARCH);
+    }
+    textC(x + w - 150 * U, y + 16 * U, 13 * U, page >= 0 ? "click to go back" : "click a creature to read about it; J or Esc to close", C_DIM);
+    if (page >= 0) {
+        std::vector<std::string> L;
+        codexCreaturePage(page, L);
+        float px = x + 60 * U, py = y + 70 * U, pw = w - 120 * U;
+        rect(px - 20 * U, py - 20 * U, pw + 40 * U, h - 110 * U, A(C_PANEL, 0.97f));
+        frame(px - 20 * U, py - 20 * U, pw + 40 * U, h - 110 * U, C_BRASS, 2);
+        for (size_t i = 0; i < L.size(); i++) {
+            float sz = i == 0 ? 24 * U : 16 * U;
+            if (i == 0) { text(px, py, sz, L[i], C_BRASS); py += 40 * U; }
+            else py += wrapText(px, py, pw, sz, L[i], C_PARCH) + 10 * U;
+        }
+        if (g_click || g_rclick) page = -1;
+        g_wheelMenu = 0;
+        return;
+    }
     float cw = (w - 36 * U) / secs.size(), top = y + 52 * U, bottom = y + h - 16 * U, lh = 18 * U;
     g_codexScroll = std::max(0, g_codexScroll - g_wheelMenu * 3);
     for (size_t i = 0; i < secs.size(); i++) {
@@ -971,7 +994,12 @@ static void codexScreen(float W_, float H_) {
         rect(cx, top + 22 * U, (cw - 20 * U) * (s.total ? (float)s.found / s.total : 0), 4 * U, C_BRASS);
         float cy = top + 34 * U - g_codexScroll * lh;
         for (auto& it : s.items) {
-            if (cy >= top + 30 * U && cy + lh < bottom) text(cx, cy, 14 * U, it.name, it.found ? C_PARCH : C_DIM);
+            if (cy >= top + 30 * U && cy + lh < bottom) {
+                bool hot = it.found && it.id >= 0 && over(cx, cy, cw - 20 * U, lh);
+                if (hot) rect(cx - 4 * U, cy - 1 * U, cw - 16 * U, lh, {1, 1, 1, 0.08f});
+                text(cx, cy, 14 * U, it.name, hot ? C_BRASS : it.found ? C_PARCH : C_DIM);
+                if (hot && g_click) { page = it.id; g_click = false; }
+            }
             cy += lh;
         }
     }

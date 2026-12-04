@@ -2,6 +2,7 @@
 #include "bryce.h"
 #include "content.h"
 #include <algorithm>
+#include <exception>
 #include <cstdio>
 #include <cstring>
 
@@ -233,7 +234,7 @@ static void logFrameStats() {
 static size_t g_slotsDrawn;
 static void frame(float dt) {
     // camera
-    float eyeH = P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);
+    float eyeH = mobRiding() ? P_EYE + mobRideHeight() * 0.5f : P_EYE - (keys['C'] || keys[VK_CONTROL] ? 0.25f : 0);  // (riding: you sit higher)
     g_eye = PL.pos + v3{0, eyeH, 0};
     {   // the view: wobbling (poisoned, feverish, salt-sick) and shivering (cold) move it a little
         float t = (float)std::fmod(g_time, 10000.0);
@@ -317,8 +318,30 @@ static void frame(float dt) {
     g_profRender = (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart;
 }
 
+// ---------------- crash notes: a silent quit leaves its reason in bryce_log.txt ----------------
+static LONG WINAPI crashFilter(EXCEPTION_POINTERS* e) {
+    HMODULE mod = nullptr;
+    void* at = e->ExceptionRecord->ExceptionAddress;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)at, &mod);
+    char name[MAX_PATH] = "?";
+    if (mod) GetModuleFileNameA(mod, name, MAX_PATH);
+    logf("CRASH: exception 0x%08lx at %p (%s +0x%llx), thread %lu\n", e->ExceptionRecord->ExceptionCode, at, name,
+         (unsigned long long)((char*)at - (char*)mod), GetCurrentThreadId());
+    if (e->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && e->ExceptionRecord->NumberParameters >= 2)
+        logf("CRASH: %s address %p\n", e->ExceptionRecord->ExceptionInformation[0] ? "writing" : "reading", (void*)e->ExceptionRecord->ExceptionInformation[1]);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+static void crashTerminate() {
+    logf("CRASH: std::terminate (an uncaught C++ exception), thread %lu\n", GetCurrentThreadId());
+    abort();
+}
+static void exitNote() { logf("exit\n"); }
+
 int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     g_dir = exeDir();
+    SetUnhandledExceptionFilter(crashFilter);
+    std::set_terminate(crashTerminate);
+    atexit(exitNote);
     contentInit();  // (the tech tree's items and blocks: before anything reads BLOCKS)
     fluidsInit();
     bool validate = strstr(cmdLine, "-validate") != nullptr;
