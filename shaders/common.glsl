@@ -257,6 +257,8 @@ vec3 fogColor(vec3 d) {
 
 // Sun-angle shading on top of the classic face shades: faces turned to the sun a little brighter, faces turned
 // away darker, in daylight and only as far as the sky reaches the face (sky 0..1), so big slopes read in relief.
+// How bright block light (torches, lamps, lava, a held torch) is against sky light of the same level.
+const float BLOCK_GAIN = 2.0;
 float sunShade(vec3 n, float sky) {
     float day = u.lightInfo.z;
     float ndl = dot(n, normalize(u.sun.xyz));

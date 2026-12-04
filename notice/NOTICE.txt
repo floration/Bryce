@@ -675,3 +675,7 @@ Playtest: dig a channel from a pond and watch it fill, then pour a bucket on a h
 v96: the nav beacon waits for electricity
 - The beacon recipe is gone from the workbench. It's now a Radio nav beacon that comes with electricity, later in the tech tree, and it will need power to work. Until then you navigate with the compass, the map and landmarks.
 - It works the same as before once you have it: set 12 or more blocks above the ground, and powered, it shows your chunk within 32 blocks per block of height.
+
+v97: brighter torches
+- Torches and every other light source (lanterns, candles, campfires, lava, glowing plants) are now twice as bright, and so is the torch you hold. Their glow also carries about 2 blocks farther before it fades.
+Playtest: place a torch in a dark cave and hold another one, and check the brightness looks right.

@@ -34,8 +34,11 @@ void main() {
     // Classic block light: the brighter of sky (scaled by daylight) and block light, on a 0.8^n curve.
     float day = u.lightInfo.z;
     float sl = sky * day, bl = blk;
-    float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(max(sl, bl), u.lightInfo.w * 15.0)), 1.6);
-    vec3 tint = bl > sl ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
+    // Block light (torches, lamps, lava...) counts twice as bright as the same sky level (BLOCK_GAIN, common.glsl).
+    float bs = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(sl, u.lightInfo.w * 15.0)), 1.6);
+    float bb = bl > 0.0 ? BLOCK_GAIN * pow(pow(0.8, 15.0 - bl), 1.6) : 0.0;
+    float bright = max(bs, bb);
+    vec3 tint = bb > bs ? vec3(1.0, 0.85, 0.66) : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     float faceMul = pow(shade, 1.5) * 1.2 * aoF;  // softer face shade than full display terms
     wc = tint * (bright * faceMul) * sunShade(n, sky / 15.0);
     wp = pos + place.off.xyz;
