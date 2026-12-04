@@ -5,6 +5,8 @@
 //   Armour: four places (head, body, legs, feet) worn from the pack screen. Each piece cuts creature and hail damage;
 //   fur and hide also keep you warm.
 #include "bryce.h"
+#include "content.h"
+#include "content_b2.h"
 #include <algorithm>
 #include <cmath>
 
@@ -24,6 +26,7 @@ WeaponStats weaponStats(int item) {
     case IT_IRON_SWORD: return {22, 5.0f, 0.45f};
     case IT_BOW: return {3, 5.0f, 0.45f};  // (a bow is a poor club)
     }
+    { float d, r, c; if (b2WeaponStats(item, d, r, c)) return {d, r, c}; }  // (the tech tree's swords, daggers, maces, polearms)
     int t = toolKind(item);
     float dmg = t == TOOL_AXE ? 9 : t == TOOL_HAMMER ? 8 : t == TOOL_KNIFE ? 7 : t == TOOL_DIGGER ? 5 : 3;
     if (t != TOOL_NONE) dmg += 3 * (toolTier(item) - 1);  // (metal strikes harder)
@@ -35,12 +38,17 @@ static const float ARMOR_CUT[5] = {0.04f, 0.04f, 0.07f, 0.10f, 0.13f};  // each 
 static const float ARMOR_WARM[5] = {1.25f, 4.0f, 0, 0, 0};             // each piece: hide +5 a full set, fur +16
 float armorCut() {
     float c = 0;
-    for (auto& s : g_armor) if (isArmorItem(s.item)) c += ARMOR_CUT[armorMat(s.item)];
+    for (auto& s : g_armor) if (isArmorItem(s.item)) c += ARMOR_CUT[armorMat(s.item)]; else if (s.item >= 0) c += contentWearCut(s.item);
+    if (contentHasTag(heldItem(), "shield")) c += contentWearCut(heldItem());  // (a shield in the hand)
     return std::min(0.6f, c);
+}
+bool wornTag(const char* tag) {
+    for (auto& s : g_armor) if (s.item >= 0 && contentHasTag(s.item, tag)) return true;
+    return false;
 }
 float armorWarmth() {
     float w = 0;
-    for (auto& s : g_armor) if (isArmorItem(s.item)) w += ARMOR_WARM[armorMat(s.item)];
+    for (auto& s : g_armor) if (isArmorItem(s.item)) w += ARMOR_WARM[armorMat(s.item)]; else if (s.item >= 0) w += contentWearWarmth(s.item);
     return w;
 }
 float armored(float dmg) { return dmg * (1.0f - armorCut()); }
@@ -50,20 +58,30 @@ float armored(float dmg) { return dmg * (1.0f - armorCut()); }
 // has the right button (nothing else should use it).
 bool bowUpdate(float dt, bool) {
     bool rmb = g_rmbDown;
-    if (heldItem() != IT_BOW || g_spectator || g_screen != SCR_NONE) { g_bowDraw = 0; return false; }
+    int held = heldItem(), launcher = b2Launcher(held);  // (the bow, and the tech tree's crossbow, sling and throwing spear)
+    if (!launcher || g_spectator || g_screen != SCR_NONE) { g_bowDraw = 0; return false; }
+    float bonus = 0;
+    int ammo = b2Ammo(launcher, held, PK, &bonus);
     if (rmb) {
-        if (g_bowDraw == 0 && PK.count(IT_ARROW) <= 0) { static float t = 0; if ((t -= dt) <= 0) { t = 2; say("No arrows: make some (sticks, flint and feathers).", false); } return true; }
-        g_bowDraw = std::min(1.0f, g_bowDraw + dt);
+        if (g_bowDraw == 0 && ammo < 0) {
+            static float t = 0;
+            if ((t -= dt) <= 0) { t = 2; say(launcher == B2_CROSSBOW ? "No bolts: make some at the anvil." : launcher == B2_SLING ? "No stones for the sling: carry some cobble." : "No arrows: make some (sticks, flint and feathers).", false); }
+            return true;
+        }
+        g_bowDraw = std::min(1.0f, g_bowDraw + dt * b2DrawRate(launcher, PK));
         return true;
     }
-    if (g_bowDraw > 0.15f && PK.remove(IT_ARROW, 1)) {
+    if (g_bowDraw > 0.15f && ammo >= 0 && PK.remove(ammo, 1)) {
         Arrow a;
+        float speed, dmg;
+        b2Shot(launcher, g_bowDraw, speed, dmg);
         a.p = g_eye + g_fwd * 0.6f;
-        a.v = g_fwd * (12.0f + 26.0f * g_bowDraw);
-        a.dmg = 5 + 15 * g_bowDraw;
+        a.v = g_fwd * speed;
+        a.dmg = dmg + bonus;
+        a.item = ammo;
         g_arrows.push_back(a);
         sndPlay(SND_PLACE, 0.5f, 2.2f);
-        wearHeld(1);
+        if (launcher != B2_JAVELIN) wearHeld(1);
     }
     g_bowDraw = 0;
     return false;
@@ -82,13 +100,13 @@ void updateArrows(float dt) {
             int mi = mobAimed(a.p, dir, sl, &tm);
             if (mi >= 0) {
                 hitMob(mi, a.dmg, dir);
-                if (crand() < 0.6f) { Drop d{a.p + dir * tm, IT_ARROW, 1, 0}; g_drops.push_back(d); }  // (it falls where it hit, mostly)
+                if (crand() < (a.item == IT_ARROW ? 0.6f : 0.9f)) { Drop d{a.p + dir * tm, a.item, 1, 0}; g_drops.push_back(d); }  // (it falls where it hit, mostly)
                 g_arrows.erase(g_arrows.begin() + i); i--;
                 continue;
             }
             dv3 np = a.p + step;
             if (solidBlock(W.get((int)std::floor(np.x), (int)std::floor(np.y), (int)std::floor(np.z))) || np.y < YMIN) {
-                if (crand() < 0.85f) { Drop d{a.p, IT_ARROW, 1, 0}; g_drops.push_back(d); }
+                if (crand() < (a.item == IT_ARROW ? 0.85f : 0.95f)) { Drop d{a.p, a.item, 1, 0}; g_drops.push_back(d); }
                 sndAt(SND_PLACE, a.p, 0.3f, 2.0f);
                 done = true;
             } else a.p = np;

@@ -1,6 +1,7 @@
 // The game side of the survival needs (the rules are in survival.cpp): how warm the spot feels, bad air, what the
 // player is doing, eating, drinking and sleeping, harm and death, the sun's hours.
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <cmath>
 
@@ -93,6 +94,10 @@ static void samplePlace(float dt) {
                     P.nearFire = true;
                     if (W.roofOver(px + dx, py + dy, pz + dz)) roofFires++;  // no open sky over it: its smoke stays in
                 } else if ((b == B_HOT_ROCK || b == B_GEYSER) && d <= 2.5f) heat = std::max(heat, 10.0f);
+                else if (isContentBlock(b) && d <= 5) {  // (the tech tree's hearths and braziers)
+                    float w = contentWarmthAt(px + dx, py + dy, pz + dz, b);
+                    if (w > 0) { heat = std::max(heat, w * clampf(1.15f - d / 6.0f, 0.3f, 1.0f)); P.nearFire = true; }
+                }
                 else if (b == B_SULFUR && d <= 2.5f && roofed) fumes = std::max(fumes, 0.5f);
             }
     f += heat;
@@ -112,6 +117,7 @@ static void samplePlace(float dt) {
     }
     if (fumes > 0 && (roofed || depth > 2)) drain += fumes;
     if (g_dustT > 0) drain += 0.5f;
+    if (wornTag("gasmask")) drain *= 0.25f;  // (the tech tree's gas mask)
     P.airDrain = drain;
     P.airCap = PL.pos.y > 700 ? 70.0f : 100.0f;
     g_place = P;
@@ -191,6 +197,9 @@ static void updateUse(float dt, bool held) {
         if (surv::eat(g_surv, g_useItem, m, nrand())) {
             takeHeld(1);
             if (g_useItem == IT_STEW) giveOrDrop(IT_POT, 1, PL.pos);
+            if (int lo = contentLeftover(g_useItem); lo >= 0) giveOrDrop(lo, 1, PL.pos);  // (content: the bowl or bottle back)
+            if (int c = contentCures(g_useItem); c >= 0 && surv::hasSick(g_surv, c)) { surv::cure(g_surv, c); m.push_back(std::string("The ") + surv::sickName(c) + " eases."); }
+            if (contentHasTag(g_useItem, "cureall") && !g_surv.sick.empty()) { g_surv.sick.clear(); m.push_back("Every sickness fades."); }
             sndPlay(SND_STEP_GRASS, 0.5f, 0.6f);
             if (heldItem() != g_useItem) g_use = U_NONE;
         } else g_use = U_NONE;
@@ -272,7 +281,7 @@ bool trySleep(bool forced) {
         g_hasBed = true;
         g_bedPos[0] = g_bedX; g_bedPos[1] = g_bedY; g_bedPos[2] = g_bedZ;
     }
-    for (float t = 0; t < skip; t += 5) { updateStations(std::min(5.0f, skip - t)); updateFires(std::min(5.0f, skip - t)); updateSmelters(std::min(5.0f, skip - t)); }  // (kilns, racks and fires keep working)
+    for (float t = 0; t < skip; t += 5) { updateStations(std::min(5.0f, skip - t)); updateFires(std::min(5.0f, skip - t)); updateSmelters(std::min(5.0f, skip - t)); contentWorldUpdate(std::min(5.0f, skip - t)); }  // (kilns, racks and fires keep working)
     g_time += skip;
     g_tod = std::fmod(g_tod + skip / surv::DAY_LEN, 1.0f);
     g_sleepFade = 3.0f;
@@ -301,7 +310,7 @@ void updateNeeds(float dt, bool rmbHeld) {
     g_jumps = 0;
     a.inWater = PL.inWater;
     a.night = g_sunT < 0.25f || g_sunT > 0.75f;
-    a.rainOn = g_rain > 0.3f && !wxRoofed() && !wxSnowing() && wxDepth() < 1;
+    a.rainOn = g_rain > 0.3f && !wxRoofed() && !wxSnowing() && wxDepth() < 1 && !contentHasTag(heldItem(), "umbrella") && !wornTag("rainproof");
     a.hotWater = g_place.hotWater;
     a.nearFire = g_place.nearFire;
     a.feltTemp = g_place.felt;

@@ -1047,6 +1047,7 @@ static void mobDrops(int kind, dv3 at, bool knife) {
     }
 }
 int mobKindAt(int i) { return i >= 0 && i < (int)g_mobs.size() ? g_mobs[i].kind : -1; }
+bool mobPosAt(int i, dv3& p) { if (i < 0 || i >= (int)g_mobs.size()) return false; p = g_mobs[i].p; return true; }  // (content hooks: animals by a coop)
 void hitMob(int i, float dmg, v3 dir) {
     if (i < 0 || i >= (int)g_mobs.size()) return;
     MobE& m = g_mobs[i];

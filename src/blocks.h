@@ -181,7 +181,10 @@ inline int lavaKind(BlockId b) { return b == B_LAVA ? 1 : b >= B_LAVA2 && b <= B
 inline float lavaHeat(BlockId b) { static const float H[5] = {0, 1.0f, 1.6f, 2.4f, 3.5f}; return H[lavaKind(b)]; }
 inline int lavaFlowTicks(BlockId b) { static const int T[5] = {0, 10, 16, 26, 40}; return T[lavaKind(b)]; }
 inline int plantEmit(BlockId b) { switch (b) { case B_GLOW_FERN: return 6; case B_CRYSTAL_FLOWER: return 7; case B_GLOW_LICHEN: return 5; case B_BLUE_GLOWCAP: return 9; case B_DEEP_PURPLECAP: return 4; case B_GHOST_FUNGUS: return 6; case B_MUSH_CAP_BLUE: return 10; case B_CANDLE: return 11; case B_GLOW_JAR: return 12; default: return 0; } }  // (tools/plants.py)
+// Content blocks (content.h, ids 3000-4095): their light and whether a right-click uses them, filled at start-up.
+extern uint8_t CONTENT_EMIT[1096], CONTENT_STATION[1096];
 inline int blockEmit(BlockId b) {
+    if (b >= 3000 && b < 4096) return CONTENT_EMIT[b - 3000];
     if (b >= B_COUNT) return b == 4096 + 257 ? 14 : b == 4096 + 265 ? 15 : 0;  // (built blocks: the torch and lantern, build.h)
     if (int e = plantEmit(b)) return e;
     if (isLava(b)) return 15;
@@ -191,7 +194,7 @@ inline bool isCover(BlockId b) { return b < BLOCK_MAX && (BLOCKS[b].shape == SH_
 inline bool isCampfire(BlockId b) { return b == B_CAMPFIRE || b == B_CAMPFIRE_LIT; }
 inline bool isBed(BlockId b) { return b == B_BEDROLL || b == B_BED; }
 inline bool isSmelter(BlockId b) { return b == B_SMELTER || b == B_SMELTER_LIT; }
-inline bool isStation(BlockId b) { return (b >= B_STUDY && b <= B_PINBOARD) || isCampfire(b) || isBed(b) || isSmelter(b) || b == B_ANVIL || b == B_BEACON; }
+inline bool isStation(BlockId b) { return (b >= B_STUDY && b <= B_PINBOARD) || isCampfire(b) || isBed(b) || isSmelter(b) || b == B_ANVIL || b == B_BEACON || (b >= 3000 && b < 4096 && CONTENT_STATION[b - 3000]); }
 inline bool isOre(BlockId b) { return b >= B_COAL_ORE && b <= B_IRON_ORE; }
 // Every ore or mined mineral deposit (the first four ores plus the named deposits), and its tile in the ore view.
 // (isOre is kept to the first four, whose ore-view tiles are contiguous.)
