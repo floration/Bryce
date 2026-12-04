@@ -9,8 +9,30 @@
 struct Plot { float prog = 0; double last = 0; };
 static std::unordered_map<int64_t, Plot> g_plots;  // planted crops and saplings, by block
 static float g_farmAcc = 0;
+struct Hive { float honey = 0; double last = 0; };
+static std::unordered_map<int64_t, Hive> g_hives;  // skeps with bees in them, by block
 
-void farmClear() { g_plots.clear(); g_farmAcc = 0; }
+void farmClear() { g_plots.clear(); g_hives.clear(); g_farmAcc = 0; }
+
+// Bees from a skep within 8 blocks make crops set better: they grow a quarter faster.
+static bool beesNear(int x, int y, int z) {
+    for (auto& kv : g_hives) {
+        int hx, hy, hz;
+        unpackKey(kv.first, hx, hy, hz);
+        if (std::abs(hx - x) <= 8 && std::abs(hz - z) <= 8 && std::abs(hy - y) <= 4) return true;
+    }
+    return false;
+}
+static int flowersNear(int x, int y, int z) {
+    int n = 0;
+    for (int dy = -2; dy <= 2; dy++)
+        for (int dz = -5; dz <= 5; dz++)
+            for (int dx = -5; dx <= 5; dx++) {
+                BlockId b = W.get(x + dx, y + dy, z + dz);
+                if (isFlowerPlant(b) || isShrubPlant(b) || (isCrop(b) && cropStage(b) >= 2)) n++;
+            }
+    return n;
+}
 
 static bool loadedAt(int x, int y, int z) {
     if (y <= YMIN || y >= YMAX) return false;
@@ -84,11 +106,13 @@ static bool growPlot(int x, int y, int z, Plot& p, double now) {
     int crop = cropOf(b);
     bool sap = isSaplingBlock(b);
     if (crop < 0 && !sap) return false;  // (broken or replaced)
+    bool bees = crop >= 0 && beesNear(x, y, z);
     double t = p.last;
     while (t < now) {
         double step = std::min(now - t, (double)surv::DAY_LEN / 4);
         GrowCond c = condAt(x, y, z, t + step * 0.5);
         GrowRate r = cropRate(crop, c);
+        if (crop >= 0 && bees) r.perDay *= 1.25f;
         t += step;
         if (r.dies && crop >= 0 && cropStage(b) < 3) {  // (a ripe crop has done its growing)
             W.set(x, y, z, B_AIR);
@@ -113,10 +137,28 @@ static bool growPlot(int x, int y, int z, Plot& p, double now) {
     return true;
 }
 
+// Honey: a skep with flowers around it fills with comb over the days (up to 4), worked out from the time passed.
+static void growHive(int x, int y, int z, Hive& h, double now) {
+    float days = (float)((now - h.last) / surv::DAY_LEN);
+    h.last = now;
+    Gen::Season se = W.gen.seasonAt((float)x, (float)z, (float)y, W.gen.yearAt(now, surv::DAY_LEN));
+    int fl = std::min(12, flowersNear(x, y, z));
+    float perDay = fl == 0 ? 0 : (0.25f + 0.06f * fl) * se.growth;  // (little in winter)
+    h.honey = std::min(4.0f, h.honey + perDay * days);
+}
+
 void updateFarm(float dt) {
     g_farmAcc += dt;
     if (g_farmAcc < 2.0f) return;
     g_farmAcc = 0;
+    for (auto it = g_hives.begin(); it != g_hives.end();) {
+        int x, y, z;
+        unpackKey(it->first, x, y, z);
+        if (!loadedAt(x, y, z)) { ++it; continue; }
+        if (W.get(x, y, z) != B_SKEP_FULL) { it = g_hives.erase(it); continue; }
+        growHive(x, y, z, it->second, g_time);
+        ++it;
+    }
     for (auto it = g_plots.begin(); it != g_plots.end();) {
         int x, y, z;
         unpackKey(it->first, x, y, z);
@@ -141,6 +183,30 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
         auto it = g_plots.find(blockKey(x, y, z));
         float prog = it != g_plots.end() ? it->second.prog : (cropStage(b) == 3 ? 1.0f : 0.0f);
         say(growReason(cropOf(b), condAt(x, y, z, g_time), prog), true);
+        return true;
+    }
+    if (b == B_SKEP && held == IT_SWARM) {
+        W.set(x, y, z, B_SKEP_FULL);
+        g_hives[blockKey(x, y, z)] = Hive{0, g_time};
+        takeHeld(1);
+        say("The bees settle in. With flowers nearby they'll make honey, and crops within 8 blocks will grow faster.");
+        return true;
+    }
+    if (b == B_SKEP) { say("An empty skep. Catch a swarm from a wild bee nest with a bug net and put it in.", false); return true; }
+    if (b == B_SKEP_FULL) {
+        Hive& h = g_hives[blockKey(x, y, z)];
+        if (h.last == 0) h.last = g_time;
+        growHive(x, y, z, h, g_time);
+        int combs = (int)h.honey;
+        if (combs <= 0) {
+            int fl = flowersNear(x, y, z);
+            say(fl == 0 ? "The bees have no flowers to work: plant some within 5 blocks." : "No comb ready yet. Come back in a day or so.", false);
+            return true;
+        }
+        h.honey -= combs;
+        giveOrDrop(IT_HONEYCOMB, combs, blockCentre(x, y, z));
+        if (combs >= 2) giveOrDrop(IT_BEESWAX, 1, blockCentre(x, y, z));
+        say("You take " + std::to_string(combs) + " honeycomb" + (combs > 1 ? "s" : "") + " from the skep.");
         return true;
     }
     if (b == B_QUERN) {
@@ -213,6 +279,9 @@ void farmSave(FILE* f) {
     uint32_t n = (uint32_t)g_plots.size();
     fwrite(&n, 4, 1, f);
     for (auto& kv : g_plots) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second.prog, 4, 1, f); fwrite(&kv.second.last, 8, 1, f); }
+    n = (uint32_t)g_hives.size();  // (v89 on: skeps with bees)
+    fwrite(&n, 4, 1, f);
+    for (auto& kv : g_hives) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second.honey, 4, 1, f); fwrite(&kv.second.last, 8, 1, f); }
 }
 bool farmLoad(FILE* f) {
     g_plots.clear();
@@ -222,6 +291,13 @@ bool farmLoad(FILE* f) {
         int64_t k; Plot p;
         if (fread(&k, 8, 1, f) != 1 || fread(&p.prog, 4, 1, f) != 1 || fread(&p.last, 8, 1, f) != 1) return false;
         g_plots[k] = p;
+    }
+    g_hives.clear();
+    if (fread(&n, 4, 1, f) != 1 || n > 100000) return true;  // (a v87 or v88 save: no hives yet)
+    for (uint32_t i = 0; i < n; i++) {
+        int64_t k; Hive h;
+        if (fread(&k, 8, 1, f) != 1 || fread(&h.honey, 4, 1, f) != 1 || fread(&h.last, 8, 1, f) != 1) return true;
+        g_hives[k] = h;
     }
     return true;
 }

@@ -408,7 +408,7 @@ static void testBuilding() {
         CHECK(woodLog(wd) != B_AIR && isLog(woodLog(wd)));
         BenchOpt o[16];
         int n = benchOptions(blockItem(woodLog(wd)), o, 16);
-        CHECK(n == 1 && o[0].out == cubeItem((BlockId)(B_PLANKS0 + wd)) && buildItemValid(o[0].out));
+        CHECK(n == 2 && o[0].out == cubeItem((BlockId)(B_PLANKS0 + wd)) && buildItemValid(o[0].out) && o[1].tool == TOOL_SAW_ITEM && o[1].outN > o[0].outN);
         CHECK(buildItemValid(shapeItem(MAT_WOOD0 + wd, SK_GATE)));
     }
     CHECK(partBoxesImpl(B_PANE, none, true, bx) == 3);  // alone: a pane along x
@@ -471,6 +471,14 @@ static void testFarm() {
     {
         bool hand = false;
         for (int i = 0; i < RECIPE_COUNT; i++) hand |= RECIPES[i].out == IT_STONE_HOE && !RECIPES[i].bench;
+        CHECK(hand);
+    }
+    // the field tools wear, stack alone and have names and icons; the hand ones are hand recipes
+    for (int id = IT_SHEARS; id <= IT_BUG_NET; id++) CHECK(toolLife(id) > 0 && stackMax(id) == 1 && buildItemValid(id) && buildItemBlock(id) == B_AIR);
+    CHECK(buildItemBlock(IT_SKEP) == B_SKEP && buildItemValid(IT_SWARM) && BLOCKS[B_SKEP_FULL].drop == IT_SKEP);
+    for (int id : {IT_FISHING_ROD, IT_SICKLE, IT_BUG_NET}) {
+        bool hand = false;
+        for (int i = 0; i < RECIPE_COUNT; i++) hand |= RECIPES[i].out == id && !RECIPES[i].bench;
         CHECK(hand);
     }
     // saplings know their trees, and leaves their saplings

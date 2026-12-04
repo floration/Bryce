@@ -130,6 +130,10 @@ void farmBroken(int x, int y, int z, BlockId b);
 void farmSave(FILE* f);
 bool farmLoad(FILE* f);
 void farmClear();
+// field tools (tools.cpp)
+void updateTools(float dt);
+bool toolUse(int held, bool hit, int x, int y, int z);
+bool toolHarvest(int x, int y, int z, BlockId b);
 // needs.cpp: beds and your respawn point
 extern bool g_hasBed;
 extern int g_bedPos[3];

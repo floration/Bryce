@@ -164,7 +164,8 @@ static bool hasToolKind(int kind) {
     return false;
 }
 const char* benchBlocked(const BenchOpt& o) {
-    if (!hasToolKind(o.tool)) return o.tool == TOOL_HAMMER ? "Needs a stone hammer" : o.tool == TOOL_AXE ? "Needs a stone axe" : "Needs a flint knife";
+    if (o.tool == TOOL_SAW_ITEM) { if (PK.count(IT_SAW) < 1) return "Needs a saw"; }
+    else if (!hasToolKind(o.tool)) return o.tool == TOOL_HAMMER ? "Needs a stone hammer" : o.tool == TOOL_AXE ? "Needs a stone axe" : "Needs a flint knife";
     if (PK.count(o.inItem) < o.inN || (o.in2 >= 0 && PK.count(o.in2) < o.in2N)) return "Missing materials";
     Pack t = PK;
     t.remove(o.inItem, o.inN);
@@ -176,6 +177,12 @@ bool benchMake(const BenchOpt& o) {
     if (benchBlocked(o)) return false;
     PK.remove(o.inItem, o.inN);
     if (o.in2 >= 0) PK.remove(o.in2, o.in2N);
+    if (o.tool == TOOL_SAW_ITEM)  // (the saw wears with each log)
+        for (auto& s : PK.s)
+            if (s.item == IT_SAW) {
+                if (++s.wear >= fieldToolLife(IT_SAW)) { say("Your saw breaks.", false); s = Slot{}; }
+                break;
+            }
     PK.add(o.out, o.outN);
     say(std::string("Made ") + (o.outN > 1 ? std::to_string(o.outN) + " " : "") + itemName(o.out) + ".");
     sndAt(SND_PLACE, g_eye, 0.5f, 1.2f);

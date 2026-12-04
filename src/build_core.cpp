@@ -73,6 +73,8 @@ void buildFillBlocks() {
     // phase 8: tilled ground, the quern and planted crops
     BLOCKS[B_FARMLAND] = {"Tilled soil", SH_CUBE, BT_FARMLAND, TX_DIRT, TX_DIRT, BLOCKS[B_DIRT].hardness, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false};
     BLOCKS[B_FARMLAND_WET] = {"Tilled soil (watered)", SH_CUBE, BT_FARMLAND_WET, TX_DIRT, TX_DIRT, BLOCKS[B_DIRT].hardness, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false};
+    BLOCKS[B_SKEP] = {"Skep", SH_PART, BT_SKEP, BT_SKEP, BT_SKEP, 0.5f, TOOL_NONE, TOOL_NONE, IT_SKEP, 1, true};
+    BLOCKS[B_SKEP_FULL] = {"Skep with bees", SH_PART, BT_SKEP_FULL, BT_SKEP_FULL, BT_SKEP_FULL, 0.5f, TOOL_NONE, TOOL_NONE, IT_SKEP, 1, true};
     BLOCKS[B_QUERN] = {"Quern", SH_PART, BT_QUERN_TOP, BT_QUERN_SIDE, BT_QUERN_SIDE, 3.0f, TOOL_HAMMER, TOOL_NONE, IT_QUERN, 1, false};
     for (int c = 0; c < FARM_CROPS; c++) {
         std::string n = CROP_DEF[c].name;
@@ -126,6 +128,10 @@ void buildFillBlocks() {
     s_itemName[IT_FLOUR - ITEM_BUILD0] = "Flour";
     s_itemName[IT_BREAD - ITEM_BUILD0] = "Bread";
     s_itemName[IT_QUERN - ITEM_BUILD0] = "Quern";
+    {
+        static const char* N[9] = {"Shears", "Fishing rod", "Chisel", "Saw", "Sickle", "Cast net", "Bug net", "Bee swarm", "Skep"};
+        for (int i = 0; i < 9; i++) s_itemName[IT_SHEARS + i - ITEM_BUILD0] = N[i];
+    }
     s_itemName[IT_STONE_HOE - ITEM_BUILD0] = "Stone hoe";
     s_itemName[IT_COPPER_HOE - ITEM_BUILD0] = "Copper hoe";
     s_itemName[IT_BRONZE_HOE - ITEM_BUILD0] = "Bronze hoe";
@@ -157,6 +163,7 @@ BlockId buildItemBlock(int id) {
     if (id == IT_LANTERN) return (BlockId)B_LANTERN;
     if (id == IT_TRAPDOOR) return (BlockId)B_TRAP0;
     if (id == IT_QUERN) return (BlockId)B_QUERN;
+    if (id == IT_SKEP) return (BlockId)B_SKEP;
     if (id < ITEM_SHAPE0) return B_AIR;  // (flour, bread: not blocks)
     int m = buildItemMat(id), k = buildItemKind(id);
     return shapedBlock(m, k == SK_SLAB ? F_SLAB : k == SK_STAIRS ? F_STAIRS : k == SK_POST ? F_POST : F_GATE);
@@ -171,6 +178,8 @@ int buildItemTile(int id) {
     if (id == IT_BREAD) return BT_BREAD;
     if (id == IT_QUERN) return BT_QUERN_TOP;
     if (isHoe(id)) return BT_HOE_STONE + (id - IT_HOE0);
+    if (id >= IT_SHEARS && id <= IT_SWARM) return BT_SHEARS + (id - IT_SHEARS);
+    if (id == IT_SKEP) return BT_SKEP;
     BlockId b = buildItemBlock(id);
     return b ? BLOCKS[b].side : TX_NONE;
 }
@@ -198,7 +207,11 @@ int benchOptions(int item, BenchOpt* out, int max) {
     }
     // a log sawn into its own wood's planks; glass cut into panes
     for (int w = 0; w < BUILD_WOODS; w++)
-        if (s_woodLog[w] && blockItem(s_woodLog[w]) == item) add(cubeItem((BlockId)(B_PLANKS0 + w)), 3, 1, TOOL_AXE, "Saw into boards");
+        if (s_woodLog[w] && blockItem(s_woodLog[w]) == item) {
+            add(cubeItem((BlockId)(B_PLANKS0 + w)), 3, 1, TOOL_AXE, "Split into boards");
+            add(cubeItem((BlockId)(B_PLANKS0 + w)), 5, 1, TOOL_SAW_ITEM, "Saw into boards: more from each log");
+        }
+    if (item == IT_LOG) add(IT_PLANKS, 5, 1, TOOL_SAW_ITEM, "Saw into boards: more from each log");
     if (item == IT_GLASS) add(IT_PANE, 3, 1, TOOL_NONE, "Score and snap into panes");
     // dressing a stone: raw stone (or cobble for plain stone) into bricks, smooth and chiseled blocks
     for (int k = 0; k < BUILD_STONES; k++) {
@@ -224,6 +237,8 @@ int benchFixed(BenchOpt* out, int max) {
     add(IT_CHEST, 1, IT_PLANKS, 8, TOOL_AXE, "Keeps 24 stacks; right click to open");
     add(IT_BASKET, 1, IT_REED, 8, TOOL_KNIFE, "Woven reeds; keeps 9 stacks");
     add(IT_JAR, 1, IT_POT, 2, TOOL_NONE, "Two fired pots sealed with clay; keeps 6 stacks", IT_CLAY, 1);
+    add(IT_CAST_NET, 1, IT_CORDAGE, 8, TOOL_KNIFE, "Throw it on water for several fish at once", IT_STONE, 3);
+    add(IT_SKEP, 1, IT_REED, 8, TOOL_KNIFE, "A straw hive: put a swarm in it for honey and wax", IT_CORDAGE, 2);
     add(IT_QUERN, 1, IT_STONE, 4, TOOL_HAMMER, "Two grinding stones: right click it holding grain to make flour");
     add(IT_LANTERN, 1, IT_PANE, 4, TOOL_KNIFE, "A torch boxed in glass: a steady, bright light", IT_TORCH, 1);
     return n;
@@ -282,6 +297,10 @@ int partBoxesImpl(BlockId b, const BlockId side[4], bool collide, PBox* out) {
         return n;
     }
     if (b == B_GLASS) { put(0, 0, 0, 1, 1, 1); return n; }
+    if (b == B_SKEP || b == B_SKEP_FULL) {
+        put(2 * S, 0, 2 * S, 14 * S, 6 * S, 14 * S); put(3 * S, 6 * S, 3 * S, 13 * S, 10 * S, 13 * S); put(5 * S, 10 * S, 5 * S, 11 * S, 13 * S, 11 * S);
+        return n;
+    }
     if (b == B_QUERN) {
         if (collide) { put(S, 0, S, 1 - S, 11 * S, 1 - S); return n; }
         put(S, 0, S, 1 - S, 5 * S, 1 - S); put(2 * S, 6 * S, 2 * S, 14 * S, 11 * S, 14 * S);

@@ -209,7 +209,8 @@ static void breakBlock(int x, int y, int z) {
     buildBroken(x, y, z, b);
     farmBroken(x, y, z, b);
     sndAt(SND_BREAK, c, 0.8f, isRock(b) || isHostRock(b) ? 1.3f : isLeaves(b) || isCover(b) ? 1.8f : 1.0f);
-    if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
+    if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
+    else if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);
     // Ground cover on top falls with it.
     BlockId up = W.get(x, y + 1, z);
@@ -318,6 +319,7 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     if (!rmb || g_useCd > 0) return;
     g_useCd = 0.2f;
     int held = heldItem();
+    if (!g_spectator && toolUse(held, hit, x, y, z)) return;  // fishing, the cast net, chisel, bug net
     if (hit && isStation(W.get(x, y, z)) && stationUse(x, y, z)) return;
     if (hit && isBuilt(W.get(x, y, z)) && !g_spectator && buildUse(x, y, z)) return;  // doors, gates, the workbench
     if (hit && !g_spectator && farmUse(held, x, y, z, nx, ny, nz, crouch)) return;  // till, plant, ask a crop, grind

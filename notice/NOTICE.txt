@@ -607,3 +607,14 @@ v88: the hoe
 - Stone hoe (by hand: 1 flint, 2 sticks, 1 cordage). Right click the top of grass, dirt or another soil to till it.
 - Copper, bronze and iron hoes at the anvil (2 ingots and 2 sticks). A metal hoe tills a row of three across the way you're looking. Hoes wear like other tools, and metal hoes can be mended at the anvil.
 Playtest: make a stone hoe and till a patch, then make a copper hoe and till rows.
+
+v89: field tools, and bees
+- Shears (anvil: 2 copper). Breaking leaves gives their sapling about 1 time in 3 (otherwise a stick). Grass and shrubs give 2 fibre.
+- Fishing rod (by hand: 3 sticks, 2 cordage, 1 bone, with a knife). Right click water to cast. When "A fish bites!" shows, right click within about a second and a half to land it. Fish bite faster in the rain. Walking off or switching items reels in.
+- Cast net (workbench: 8 cordage and 3 stones, with a knife). Right click a decent stretch of water for up to 4 fish at once. Gather it in for 12 seconds between throws.
+- Chisel (anvil: 1 copper, 1 stick). Right click a placed stone to dress it where it stands: raw stone into bricks, then smooth, then chiseled, and round again.
+- Saw (anvil: 2 copper, 1 stick). At the workbench it saws a log into 5 planks instead of 3 (oak into plain planks, other woods into their own).
+- Sickle (by hand: 2 flint, 1 stick, 1 cordage). Breaking a ripe crop cuts every ripe one of the same crop around it too, with one extra from each. Grass gives fibre.
+- Bug net (by hand: 2 sticks, 4 fibre, with a knife). Right click a wild bee nest or bumblebee nest to catch a bee swarm (one a day per nest).
+- Skep (workbench: 8 reeds and 2 cordage, with a knife). Place it, then right click it holding a swarm. With flowers (or flowering crops) within 5 blocks the bees make honeycomb over the days, up to 4. Right click the skep to take it, with beeswax when there's 2 or more. Crops within 8 blocks of a skep with bees grow a quarter faster.
+Playtest: catch a fish with the rod, then throw the net. Chisel a wall of stone into bricks. Saw a log at the bench. Cut a ripe field with the sickle. Net a swarm, set up a skep by a flower patch and a field, and come back for honey.

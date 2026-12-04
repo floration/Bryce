@@ -247,7 +247,7 @@ static void drawIcon(int item, float x, float y, float s) {
         int shape = k == SK_SLAB ? 1 : k == SK_STAIRS ? 2 : k == SK_POST ? 3 : k == SK_GATE ? 4 : (item == IT_DOOR || item == IT_TORCH || item == IT_LADDER) ? 5 : 0;
         float in = s * 0.1f;
         tilePixels(buildItemTile(item), x + in, y + in, s - 2 * in, 1, 1, shape);
-        bool sprite = item == IT_FLOUR || item == IT_BREAD || item == IT_PANE || item == IT_GLASS || isHoe(item);  // (no block outline)
+        bool sprite = item == IT_FLOUR || item == IT_BREAD || item == IT_PANE || item == IT_GLASS || isHoe(item) || (item >= IT_SHEARS && item <= IT_SWARM);  // (no block outline)
         if (!shape && !sprite) frame(x + in, y + in, s - 2 * in, s - 2 * in, {0, 0, 0, 0.35f}, 1);
         return;
     }
@@ -1070,7 +1070,8 @@ static void benchRow(float x, float ry, float w, float row, const BenchOpt& o) {
     text(x + 52 * U, ry + 4 * U, 16 * U, nm, why ? C_DIM : C_PARCH);
     std::string in = std::to_string(o.inN) + " " + itemName(o.inItem);
     if (o.in2 >= 0) in += ", " + std::to_string(o.in2N) + " " + itemName(o.in2);
-    if (o.tool) in += o.tool == TOOL_AXE ? "  (axe)" : o.tool == TOOL_KNIFE ? "  (knife)" : o.tool == TOOL_HAMMER ? "  (hammer)" : "";
+    if (o.tool == TOOL_SAW_ITEM) in += "  (saw)";
+    else if (o.tool) in += o.tool == TOOL_AXE ? "  (axe)" : o.tool == TOOL_KNIFE ? "  (knife)" : o.tool == TOOL_HAMMER ? "  (hammer)" : "";
     text(x + 52 * U, ry + 23 * U, 13 * U, in, why && strcmp(why, "Missing materials") == 0 ? C_EMBER : C_DIM);
     if (on) g_tip = why ? std::string(o.what) + "  [" + why + "]" : std::string(o.what) + "  (shift-click: make many)";
     if (on && g_click && !why) {

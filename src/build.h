@@ -22,6 +22,7 @@ constexpr int B_JAR = SPEC0 + 8, B_LANTERN = SPEC0 + 9, B_GLASS = SPEC0 + 10, B_
 constexpr int B_FARMLAND = SPEC0 + 12, B_FARMLAND_WET = SPEC0 + 13, B_QUERN = SPEC0 + 14;  // (phase 8)
 constexpr int B_DOOR0 = SPEC0 + 16;             // + upper * 8 + open * 4 + facing
 constexpr int B_TRAP0 = SPEC0 + 32;             // trapdoor: + top * 8 + open * 4 + facing (the hinge side)
+constexpr int B_SKEP = SPEC0 + 48, B_SKEP_FULL = SPEC0 + 49;  // a straw hive, empty and with bees in it
 constexpr int B_CROP0 = SPEC0 + 64;             // planted crop c at stage s (0 sprout, 1 seedling, 2 half grown, 3 ripe): + c * 4 + s
 constexpr int SPEC_END = B_CROP0 + FARM_CROPS * 4;
 static_assert(SPEC_END <= BUILD_BASE + 512, "special pieces run into the shaped blocks");
@@ -81,6 +82,13 @@ constexpr int IT_JAR = ITEM_BUILD0 + 264, IT_LANTERN = ITEM_BUILD0 + 265, IT_TRA
 constexpr int IT_FLOUR = ITEM_BUILD0 + 267, IT_BREAD = ITEM_BUILD0 + 268, IT_QUERN = ITEM_BUILD0 + 269;
 constexpr int IT_HOE0 = ITEM_BUILD0 + 270;  // hoes: stone, copper, bronze, iron (tier 1..4)
 constexpr int IT_STONE_HOE = IT_HOE0, IT_COPPER_HOE = IT_HOE0 + 1, IT_BRONZE_HOE = IT_HOE0 + 2, IT_IRON_HOE = IT_HOE0 + 3;
+// Field tools (one kind each, they wear like other tools): shears, fishing rod, chisel, saw, sickle, cast net, bug net
+constexpr int IT_SHEARS = ITEM_BUILD0 + 274, IT_FISHING_ROD = ITEM_BUILD0 + 275, IT_CHISEL = ITEM_BUILD0 + 276, IT_SAW = ITEM_BUILD0 + 277;
+constexpr int IT_SICKLE = ITEM_BUILD0 + 278, IT_CAST_NET = ITEM_BUILD0 + 279, IT_BUG_NET = ITEM_BUILD0 + 280;
+constexpr int IT_SWARM = ITEM_BUILD0 + 281, IT_SKEP = ITEM_BUILD0 + 282;  // a caught swarm of bees, and a straw hive
+inline bool isFieldTool(int id) { return id >= IT_SHEARS && id <= IT_BUG_NET; }
+inline int fieldToolLife(int id) { static const int L[7] = {200, 150, 150, 300, 200, 60, 100}; return isFieldTool(id) ? L[id - IT_SHEARS] : 0; }
+constexpr int TOOL_SAW_ITEM = 100;  // BenchOpt.tool: needs the saw (an item, not a tool kind)
 inline bool isHoe(int id) { return id >= IT_HOE0 && id < IT_HOE0 + 4; }
 inline int hoeTier(int id) { return 1 + (id - IT_HOE0); }
 constexpr int ITEM_SHAPE0 = ITEM_BUILD0 + 300;  // + material * 4 + kind (0 slab, 1 stairs, 2 wall or fence, 3 gate)

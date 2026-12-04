@@ -23,7 +23,8 @@ VARIANTS = ['bricks', 'smooth', 'chiseled']
 OTHER = ['THATCH', 'DAUB', 'DOOR_LOW', 'DOOR_TOP', 'BENCH_TOP', 'TORCH',
          'GLASS', 'LANTERN', 'CHEST_TOP', 'CHEST_SIDE', 'BASKET', 'JAR', 'TRAPDOOR',
          'FARMLAND', 'FARMLAND_WET', 'SPROUT', 'SEEDLING', 'QUERN_TOP', 'QUERN_SIDE', 'FLOUR', 'BREAD',
-         'HOE_STONE', 'HOE_COPPER', 'HOE_BRONZE', 'HOE_IRON']
+         'HOE_STONE', 'HOE_COPPER', 'HOE_BRONZE', 'HOE_IRON',
+         'SHEARS', 'ROD', 'CHISEL', 'SAW', 'SICKLE', 'CAST_NET', 'BUG_NET', 'SWARM', 'SKEP', 'SKEP_FULL']
 # Crops that can be planted (phase 8), in Block enum order from B_WILD_WHEAT: each gets a half-grown tile from its plant.
 CROPS = ['WILD_WHEAT', 'WILD_BARLEY', 'FLAX', 'WILD_COTTON', 'WILD_POTATO', 'WILD_CARROT', 'WILD_BEANS', 'WILD_RICE',
          'WILD_MAIZE', 'WILD_SQUASH', 'SUGAR_CANE', 'COFFEE_BUSH', 'CACAO', 'WILD_GRAPES', 'HOPS']
@@ -390,6 +391,111 @@ def hoe(blade):
     return out
 
 
+def _sprite():
+    out = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    return out, out.load()
+
+
+def _line(o, x0, y0, x1, y1, c):
+    n = max(abs(x1 - x0), abs(y1 - y0), 1)
+    for i in range(n + 1):
+        o[int(round(x0 + (x1 - x0) * i / n)), int(round(y0 + (y1 - y0) * i / n))] = c + (255,)
+
+
+WOOD, WOOD_D, COPPER, METAL, CORD = (122, 86, 50), (90, 62, 36), (196, 120, 70), (160, 164, 172), (196, 176, 126)
+
+
+def shears():
+    out, o = _sprite()
+    _line(o, 3, 2, 10, 11, COPPER); _line(o, 12, 2, 5, 11, _scale(COPPER, 0.8))
+    for (cx, cy) in ((4, 13), (11, 13)):
+        for a in range(-1, 2):
+            o[cx + a, cy - 1] = WOOD + (255,); o[cx + a, cy + 1] = WOOD + (255,); o[cx - 1, cy + a] = WOOD + (255,); o[cx + 1, cy + a] = WOOD + (255,)
+    return out
+
+
+def rod():
+    out, o = _sprite()
+    _line(o, 1, 15, 13, 1, WOOD)
+    _line(o, 13, 1, 14, 12, (220, 220, 210))
+    o[14, 13] = (200, 60, 50, 255); o[14, 12] = (240, 240, 240, 255)  # the float
+    return out
+
+
+def chisel():
+    out, o = _sprite()
+    _line(o, 3, 13, 8, 8, WOOD); _line(o, 4, 13, 9, 8, WOOD_D)
+    _line(o, 9, 7, 13, 3, COPPER); _line(o, 10, 7, 13, 4, _scale(COPPER, 0.8))
+    return out
+
+
+def saw():
+    out, o = _sprite()
+    for x in range(4, 15):
+        for y in range(6, 10 if x < 13 else 8): o[x, y] = METAL + (255,)
+    for x in range(4, 15, 2): o[x, 10 if x < 13 else 8] = _scale(METAL, 0.7) + (255,)
+    for y in range(5, 12):
+        for x in range(1, 4): o[x, y] = WOOD + (255,)
+    o[2, 8] = (0, 0, 0, 0)
+    return out
+
+
+def sickle():
+    out, o = _sprite()
+    _line(o, 3, 14, 6, 10, WOOD)
+    import math
+    for i in range(18):
+        a = math.pi * (0.75 + i / 14)
+        x, y = 9 + 5 * math.cos(a), 7 + 5 * math.sin(a)
+        if 0 <= x < 16 and 0 <= y < 16: o[int(x), int(y)] = (120, 118, 112, 255)
+    return out
+
+
+def cast_net():
+    out, o = _sprite()
+    for y in range(3, 15):
+        w = (y - 2) // 2 + 1
+        for x in range(8 - w, 8 + w):
+            if (x + y) % 3 == 0 or (x - y) % 3 == 0: o[x, y] = CORD + (255,)
+    for x in range(3, 14, 2): o[x, 14] = (110, 110, 110, 255)  # weights
+    return out
+
+
+def bug_net():
+    out, o = _sprite()
+    _line(o, 2, 15, 8, 9, WOOD)
+    for y in range(2, 10):
+        for x in range(8, 15):
+            if ((x - 11) / 3.5) ** 2 + ((y - 5.5) / 4) ** 2 < 1:
+                edge = ((x - 11) / 3.5) ** 2 + ((y - 5.5) / 4) ** 2 > 0.6
+                o[x, y] = (230, 230, 220, 255) if edge or (x + y) % 2 == 0 else (0, 0, 0, 0)
+    return out
+
+
+def swarm():
+    out, o = _sprite()
+    r = random.Random(81)
+    for i in range(14):
+        x, y = 4 + r.randrange(9), 4 + r.randrange(9)
+        o[x, y] = (230, 180, 40, 255); o[min(15, x + 1), y] = (40, 30, 20, 255)
+    return out
+
+
+def skep(full):
+    out = Image.new('RGBA', (16, 16)); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            c = (200, 168, 104) if (y // 2) % 2 else (176, 144, 84)
+            if (x + (y // 2) * 3) % 6 == 0: c = _scale(c, 0.85)
+            o[x, y] = c + (255,)
+    for y in range(11, 15):  # the entrance
+        for x in range(6, 10):
+            if y > 12 or 7 <= x <= 8: o[x, y] = (40, 30, 20, 255)
+    if full:
+        for (x, y) in ((5, 10), (10, 9), (9, 11), (4, 12), (11, 12)): o[x, y] = (230, 180, 40, 255)
+    return out
+
+
 def tiles(atlas, tex):
     """Built tiles in order (index i goes at BUILD_TILE0 + i), cut from the finished atlas."""
     def tile(name):
@@ -402,7 +508,8 @@ def tiles(atlas, tex):
     out += [thatch(), daub(), door(False), door(True), bench_top(), torch_head(),
             glass(), lantern(), chest(True), chest(False), basket(), jar(), trapdoor(),
             farmland(tile('DIRT'), False), farmland(tile('DIRT'), True), sprout(0), sprout(1), quern(True), quern(False), flour(), bread(),
-            hoe((150, 146, 140)), hoe((196, 120, 70)), hoe((190, 150, 80)), hoe((150, 154, 164))]
+            hoe((150, 146, 140)), hoe((196, 120, 70)), hoe((190, 150, 80)), hoe((150, 154, 164)),
+            shears(), rod(), chisel(), saw(), sickle(), cast_net(), bug_net(), swarm(), skep(False), skep(True)]
     plank = tile('PLANKS')
     for name, bark in woods():
         out.append(planks_for(plank, name, tile(bark)))
