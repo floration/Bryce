@@ -247,6 +247,7 @@ static bool placeBlock(int x, int y, int z, BlockId b) {
     if (isCover(cur) && BLOCKS[cur].drop >= 0) giveOrDrop(BLOCKS[cur].drop, BLOCKS[cur].dropN, blockCentre(x, y, z));
     W.set(x, y, z, b);
     if (b == B_BEACON) beaconPlaced(x, y, z);
+    if (isContentBlock(b)) contentPlaced(x, y, z);  // (the tech tree's world hooks: content.h)
     sndAt(SND_PLACE, blockCentre(x, y, z), 0.7f, 0.9f + 0.2f * (float)((x * 7 + z * 3) & 3) / 3);
     if (isStation(b)) {
         float a = (float)std::atan2(PL.pos.x - (x + 0.5), (z + 0.5) - PL.pos.z);  // facing the player

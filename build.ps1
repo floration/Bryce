@@ -55,6 +55,7 @@ RunAll $jobs
 $srcs = 'app','play','codex','mobs','mob_models','worldgen_live','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','stream','voxel','gen','blocks','pack','recipes','pottery_core','audio','weather','survival','needs','campfire','metal','combat','nav','build','build_core','farm','farm_core','tools','menu'
 # the tech tree's content: content.cpp, content_art.cpp, world_content.cpp and every builder's src\content_<chunk>.cpp (content.h)
 $srcs += 'world_content'
+$srcs += 'world_b5'  # (Builder 5: electricity and the chunk's right-click effects; not headless)
 $srcs += @(Get-ChildItem src\content*.cpp | ForEach-Object { $_.BaseName })
 $headerTime = (Get-ChildItem src\*.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
 $flags = @('-std=c++17', '-O2', '-march=x86-64-v2', '-Wall', '-Wno-missing-field-initializers', "-I`"$sdk\Include`"")

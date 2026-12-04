@@ -8,12 +8,21 @@
 std::unordered_map<int64_t, CProcState> g_cproc;
 static std::unordered_map<int64_t, const char*> s_status;
 
+// world hooks (content.h): registered at start-up by the chunks' world-side files
+static std::vector<ContentWorldHook>& hooks() { static std::vector<ContentWorldHook> h; return h; }
+ContentWorldHookReg::ContentWorldHookReg(const ContentWorldHook& h) { hooks().push_back(h); }
+void contentPlaced(int x, int y, int z) {
+    BlockId b = W.get(x, y, z);
+    for (auto& h : hooks()) if (h.placed) h.placed(x, y, z, b);
+}
+
 static bool loadedAt(int64_t k, int& x, int& y, int& z) {
     unpackKey(k, x, y, z);
     return W.chunk(fdiv(x, CS), fdiv(z, CS), false) != nullptr;
 }
 
 bool contentNeedMet(const CStation& st, int x, int y, int z) {
+    for (auto& h : hooks()) if (h.need) { int r = h.need(st, x, y, z); if (r >= 0) return r > 0; }
     static const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
     switch (st.need) {
     case NEED_WATER:
@@ -40,6 +49,7 @@ bool contentNeedMet(const CStation& st, int x, int y, int z) {
 }
 
 void contentWorldUpdate(float dt) {
+    for (auto& h : hooks()) if (h.update) h.update(dt);
     for (auto& kv : g_cproc) {
         int x, y, z;
         if (!loadedAt(kv.first, x, y, z)) continue;
@@ -63,6 +73,7 @@ bool contentUse(int x, int y, int z) {
     BlockId b = W.get(x, y, z);
     const CBlock* d = contentBlockDef(b);
     if (!d) return false;
+    for (auto& h : hooks()) if (h.use && h.use(x, y, z)) return true;
     int64_t k = blockKey(x, y, z);
     if (const CStation* st = contentStationAt(b)) {
         if (st->type == ST_PROCESS) g_cproc[k];
@@ -117,6 +128,7 @@ bool contentUse(int x, int y, int z) {
 
 bool contentUseHeld(int held) {
     if (!isContentItem(held)) return false;
+    for (auto& h : hooks()) if (h.useHeld && h.useHeld(held)) return true;
     if (contentHasTag(held, "music")) {
         static int note = 0;
         static const float P[8] = {1.0f, 1.12f, 1.26f, 1.33f, 1.5f, 1.68f, 1.89f, 2.0f};
@@ -143,6 +155,7 @@ float contentWarmthAt(int x, int y, int z, BlockId b) {
 }
 
 void contentGone(int64_t k, int x, int y, int z) {
+    for (auto& h : hooks()) if (h.gone) h.gone(k, x, y, z);
     auto it = g_cproc.find(k);
     if (it == g_cproc.end()) return;
     std::vector<Slot> v;
@@ -178,6 +191,7 @@ std::string contentHint(int x, int y, int z) {
     BlockId b = W.get(x, y, z);
     const CBlock* d = contentBlockDef(b);
     if (!d) return BLOCKS[b].name ? BLOCKS[b].name : "";
+    for (auto& h : hooks()) { std::string o; if (h.hint && h.hint(x, y, z, o)) return o; }
     if (const CStation* st = contentStationAt(b)) {
         if (st->type == ST_MAKE) return std::string(st->name) + " (right-click to make things)";
         const char* s = contentStatus(blockKey(x, y, z));
@@ -208,6 +222,16 @@ void contentSave(FILE* f) {
         put(f, s.in[0]); put(f, s.in[1]); put(f, s.fuel); put(f, s.out[0]); put(f, s.out[1]);
         put(f, s.prog); put(f, s.burn); put(f, s.burnMax); put(f, s.heat);
     }
+    // the hooks' sections: tag, length, data; a zero tag ends them (older saves simply end here)
+    for (auto& h : hooks()) {
+        if (!h.saveTag || !h.save) continue;
+        put(f, h.saveTag); put(f, (uint32_t)0);
+        long at = ftell(f);
+        h.save(f);
+        long end = ftell(f);
+        fseek(f, at - 4, SEEK_SET); put(f, (uint32_t)(end - at)); fseek(f, end, SEEK_SET);
+    }
+    put(f, (uint32_t)0);
 }
 bool contentLoad(FILE* f) {
     g_cproc.clear();
@@ -222,6 +246,16 @@ bool contentLoad(FILE* f) {
         if (!ok) return false;
         g_cproc[k] = s;
     }
+    for (auto& h : hooks()) if (h.clear) h.clear();
+    uint32_t t = 0, len = 0;
+    while (get(f, t) && t != 0 && get(f, len)) {  // (a section no hook knows is skipped)
+        long at = ftell(f);
+        for (auto& h : hooks()) if (h.saveTag == t && h.load && !h.load(f) && h.clear) h.clear();
+        fseek(f, at + (long)len, SEEK_SET);
+    }
     return true;
 }
-void contentClear() { g_cproc.clear(); s_status.clear(); }
+void contentClear() {
+    g_cproc.clear(); s_status.clear();
+    for (auto& h : hooks()) if (h.clear) h.clear();
+}

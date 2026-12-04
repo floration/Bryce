@@ -329,3 +329,23 @@ const char* contentStatus(int64_t key);                   // a PROCESS station's
 void contentSave(FILE* f);
 bool contentLoad(FILE* f);
 void contentClear();
+
+// ---------------- world hooks: a chunk's own world-side code (src/world_<chunk>.cpp: not headless) ----------------
+// world_content.cpp calls every registered hook; a hook ignores what isn't its own. Any pointer may be null.
+struct ContentWorldHook {
+    const char* name;
+    uint32_t saveTag;                                       // its own tagged save section (0: saves nothing)
+    void (*update)(float dt);                               // every frame (and through slept time)
+    int (*need)(const CStation& st, int x, int y, int z);   // -1: not its business; 0: unmet; 1: met
+    bool (*use)(int x, int y, int z);                       // RMB on a content block: true = handled
+    bool (*useHeld)(int held);                              // RMB with a content item in hand: true = handled
+    void (*placed)(int x, int y, int z, BlockId b);         // the player placed a content block
+    void (*gone)(int64_t key, int x, int y, int z);         // a content station was broken
+    bool (*hint)(int x, int y, int z, std::string& out);    // the line under the crosshair: true = use out
+    void (*save)(FILE* f);
+    bool (*load)(FILE* f);
+    void (*clear)();
+};
+struct ContentWorldHookReg { explicit ContentWorldHookReg(const ContentWorldHook& h); };
+#define CONTENT_WORLD_HOOK(nm, ...) static ContentWorldHookReg s_contentHook_##nm(ContentWorldHook{#nm, __VA_ARGS__})
+void contentPlaced(int x, int y, int z);                  // play.cpp, after the player places a content block
