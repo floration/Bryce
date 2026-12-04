@@ -5,6 +5,7 @@
 #include "content_b4.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 Player PL;
 Pack PK;
