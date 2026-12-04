@@ -298,6 +298,7 @@ void codexCreaturePage(int kind, std::vector<std::string>& out) {
             out.push_back(t);
             break;
         }
+    if (const char* lt = livestockText(kind)) out.push_back(lt);
     int seen = s_seen.count(kind) ? s_seen[kind] : 0, hunted = s_hunted.count(kind) ? s_hunted[kind] : 0;
     snprintf(t, sizeof t, "Your notes: seen %d %s, hunted %d.", seen, seen == 1 ? "time" : "times", hunted);
     out.push_back(t);

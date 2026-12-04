@@ -747,3 +747,13 @@ v104: creature pages and your discovery rank
 - Discovery points: a block is 1, a creature 3 (a rare one 10), a biome or a cave type 5. Your rank shows at the top of the guide, from Newcomer through Wanderer, Trailfinder, Naturalist, Explorer, Surveyor and Pathfinder to Cartographer of the world, and a new rank is announced.
 - (Prospecting and rafts/canoes are already in through the tech tree: the gold pan, the raft and the dugout canoe.)
 Playtest: open J, click a deer or rabbit you've met, and read its page. Hunt one and check the count goes up. Walk into a new biome and watch the points rise.
+
+v105: livestock you own, babies and breeding
+- About twenty animals are livestock: cattle, sheep, goats, yak, water buffalo, llama, camel, reindeer, horses and donkeys; chickens, ducks, geese and turkeys; pigs and wild boar; rabbits.
+- Hold their food and they come to you from up to 12 blocks: grain, straw or an apple for grazers, any seed for fowl, crops, fruit or nuts for pigs, greens for rabbits.
+- Right click one with its food to feed it. A fed animal is yours: it stays put when you walk away, and it doesn't run from you. Right click your animal with an empty hand to see how it's doing.
+- Two fed adults of a kind near each other have a baby (a lamb, calf, kid, foal, piglet, chick ...) about once a day. Babies are small and grow up in two days, faster if you feed them. Ten or more of a kind in one spot is too crowded to breed.
+- Fed hens, ducks, geese and turkeys lay an egg a day.
+- Milk a cow, goat, sheep, yak, buffalo, camel, llama, reindeer or donkey with an empty pot, once a day while it's fed. Shear sheep, goats, llamas and yak with shears for raw fleece every three days.
+- The field guide page for each of them says what it eats and gives.
+Playtest: hold wheat near some sheep and lead two to a pen. Feed both, wait a day and look for a lamb. Shear one, milk one into a pot. Feed a few chickens and collect eggs the next day.

@@ -63,6 +63,32 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
         say(n > 1 ? "You tie them to the post." : "You tie it to the post. Right click it to lead it again.");
         return true;
     }
+    {  // livestock (v105): feed it what it likes, milk it into an empty pot, shear it
+        float t;
+        int mi = mobAimed(g_eye, g_fwd, 4.5f, &t);
+        if (mi >= 0 && hit) {  // (a block in front of it comes first)
+            double dx = x + 0.5 - g_eye.x, dy = y + 0.5 - g_eye.y, dz = z + 0.5 - g_eye.z;
+            if (std::sqrt(dx * dx + dy * dy + dz * dz) < t - 0.6) mi = -1;
+        }
+        if (mi >= 0) {
+            std::string nm = mobName(mi);
+            int r = held >= 0 ? mobFeed(mi, held) : 0;
+            if (r == 1) { takeHeld(1); say(mobStatus(mi)); return true; }
+            if (r == 2) { say("The " + nm + " isn't hungry. " + mobStatus(mi), false); return true; }
+            int out = -1, outN = 0;
+            std::string why;
+            int p = mobProduce(mi, held, out, outN, why);
+            if (p == -1) { say(why, false); return true; }
+            if (p == 1) {
+                if (held == IT_POT) takeHeld(1);
+                else wearHeld(1);
+                giveOrDrop(out, outN, PL.pos);
+                say(held == IT_POT ? "You milk the " + nm + "." : "You shear the " + nm + ".");
+                return true;
+            }
+            if (held < 0 && !mobHandled(mi) && !mobStatus(mi).empty()) { say(mobStatus(mi), false); return true; }
+        }
+    }
     if (held == IT_LEAD || held == IT_CROOK || held < 0) {
         float t;
         int mi = mobAimed(g_eye, g_fwd, 4.5f, &t);

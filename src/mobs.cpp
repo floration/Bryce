@@ -11,6 +11,8 @@
 #include "mob_data.h"
 #include "unique_data.h"
 #include "atlas_data.h"
+#include "build.h"
+#include "content.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -230,6 +232,9 @@ struct MobE {
     bool led = false, tied = false;
     dv3 tie{0, 0, 0};
     float herdT = 0;
+    // livestock (v105): yours once fed; age in seconds (babies grow up in two days); fed, breeding and product timers
+    bool owned = false;
+    float age = 1e9f, fed = 0, breedT = 0, prodT = 0, woolT = 0;
 };
 static std::vector<MobE> g_mobs;
 bool g_mobsInShots = false;
@@ -477,6 +482,73 @@ static bool canPrey(const MobE& P, const Body& pb, const KindInfo& pi, const Mob
     return std::fabs((float)(Q.p.y - P.p.y)) < 6;
 }
 
+// ---------------- livestock (v105) ----------------
+// About twenty kinds can be owned: fed by hand they're yours, they follow food, breed, and give eggs, milk or fleece.
+enum { LV_NONE, LV_GRAZER, LV_FOWL, LV_PIG, LV_SMALL };
+static int livestockOf(int kind) {
+    if (kind < 0 || kind >= SPECIES_N) return LV_NONE;
+    static int cache[SPECIES_N];
+    static bool init = false;
+    if (!init) {
+        init = true;
+        static const char* G[] = {"cattle", "sheep", "mountain goat", "goat", "yak", "water buffalo", "llama", "alpaca", "camel", "reindeer", "wild horse", "horse", "donkey"};
+        static const char* F[] = {"chicken", "duck", "goose", "turkey"};
+        for (int k = 0; k < SPECIES_N; k++) {
+            const char* n = SPECIES[k].name;
+            int v = LV_NONE;
+            for (const char* g : G) if (!strcmp(n, g)) v = LV_GRAZER;
+            for (const char* f : F) if (!strcmp(n, f)) v = LV_FOWL;
+            if (!strcmp(n, "pig") || !strcmp(n, "wild boar")) v = LV_PIG;
+            if (!strcmp(n, "rabbit")) v = LV_SMALL;
+            cache[k] = v;
+        }
+    }
+    return cache[kind];
+}
+static bool isMilker(int kind) {
+    static const char* M[] = {"cattle", "mountain goat", "goat", "sheep", "yak", "water buffalo", "camel", "llama", "reindeer", "donkey"};
+    if (kind < 0 || kind >= SPECIES_N) return false;
+    for (const char* n : M) if (!strcmp(SPECIES[kind].name, n)) return true;
+    return false;
+}
+static bool isFleecy(int kind) {
+    if (kind < 0 || kind >= SPECIES_N) return false;
+    const char* n = SPECIES[kind].name;
+    return !strcmp(n, "sheep") || !strcmp(n, "mountain goat") || !strcmp(n, "goat") || !strcmp(n, "llama") || !strcmp(n, "alpaca") || !strcmp(n, "yak");
+}
+static const float ADULT_AGE = 2 * surv::DAY_LEN;
+static bool isFruitItem(int it) { return it >= IT_APPLE && it <= IT_BANANA; }
+static int contentId(const char* tree) { int id = contentResolve(CRef(tree)); return id >= 0 ? id : -1; }
+// Does this kind eat what you hold: grazers grain, straw and fodder; fowl any seed; pigs nearly anything grown; rabbits greens
+bool mobLikes(int kind, int item) {
+    int lv = livestockOf(kind);
+    if (!lv || item < 0) return false;
+    int crop = cropOfSeed(item);
+    static int straw = -2;
+    if (straw == -2) straw = contentId("straw");
+    switch (lv) {
+    case LV_GRAZER: return crop == 0 || crop == 1 || crop == 7 || crop == 8 || (straw >= 0 && item == straw) || item == IT_APPLE;
+    case LV_FOWL: return crop >= 0;
+    case LV_PIG: return crop >= 0 || isFruitItem(item) || item == IT_NUTS;
+    case LV_SMALL: return crop >= 0 || item == IT_APPLE;
+    }
+    return false;
+}
+static bool mobBaby(const MobE& m) { return m.age < ADULT_AGE; }
+static const char* babyWord(int kind) {
+    const char* n = kind >= 0 && kind < SPECIES_N ? SPECIES[kind].name : "";
+    if (!strcmp(n, "sheep")) return "lamb";
+    if (!strcmp(n, "cattle") || !strcmp(n, "yak") || !strcmp(n, "water buffalo") || !strcmp(n, "camel") || !strcmp(n, "reindeer")) return "calf";
+    if (!strcmp(n, "mountain goat") || !strcmp(n, "goat")) return "kid";
+    if (!strcmp(n, "wild horse") || !strcmp(n, "horse") || !strcmp(n, "donkey")) return "foal";
+    if (!strcmp(n, "pig") || !strcmp(n, "wild boar")) return "piglet";
+    if (!strcmp(n, "rabbit")) return "kit";
+    if (!strcmp(n, "duck")) return "duckling";
+    if (!strcmp(n, "goose")) return "gosling";
+    if (!strcmp(n, "chicken") || !strcmp(n, "turkey")) return "chick";
+    return "young one";
+}
+
 static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP) {
     m.think = 0.8f + frand() * 1.6f;
     const bool awake = activeNow(I) || m.alarm > 0 || m.angry || m.hurt > 0;
@@ -509,10 +581,21 @@ static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP
         } else { m.hasGoal = false; m.wantSpeed = 0; m.think = 1.0f + frand(); }
         return;
     }
+    // 1c. livestock: they come to food in your hand (from 12 blocks), and yours don't run from you
+    if (livestockOf(m.kind) && canSee && distP < 12 && mobLikes(m.kind, heldItem())) {
+        m.asleep = false; m.alarm = 0; m.fleeFrom = 0;
+        m.think = 0.4f;
+        if (distP > 2.2f) {
+            float sp = b.speed * 0.6f;
+            if (!m.hasGoal || dist2(m.goal, PL.pos) > 4 || m.pathN == 0) goTo(m, PL.pos, sp);
+            m.wantSpeed = sp;
+        } else { m.hasGoal = false; m.wantSpeed = 0; m.wantYaw = std::atan2(toP.x, -toP.z); }
+        return;
+    }
     // 2. running: from the player (the skittish, or anything hurt), or from a predator that is after it
     MobE* threat = mobById(m.fleeFrom);
     if (threat && (threat->prey != m.id && dist2(threat->p, m.p) > 18 * 18)) { threat = nullptr; m.fleeFrom = 0; }
-    bool fromPlayer = canSee && (b.behave == BH_SKITTISH || (b.behave != BH_HOSTILE && m.hurt > 0)) && distP < (m.asleep ? 5.0f : 8 + 6 * m.alarm);
+    bool fromPlayer = canSee && !(m.owned && m.hurt <= 0) && (b.behave == BH_SKITTISH || (b.behave != BH_HOSTILE && m.hurt > 0)) && distP < (m.asleep ? 5.0f : 8 + 6 * m.alarm);
     if (fromPlayer || threat) {
         dv3 from = threat ? threat->p : PL.pos;
         float away = yawTo(from, m.p) + (frand() - 0.5f) * 0.8f;
@@ -776,6 +859,57 @@ static void bitePrey(MobE& m, const Body& b, MobE& q) {
     }
 }
 
+// Every two seconds: hens lay, and two fed adults of a kind near each other have young (not when crowded).
+static void livestockTick(float dt) {
+    static float t = 0;
+    t += dt;
+    if (t < 2) return;
+    t = 0;
+    static int egg = -2;
+    if (egg == -2) egg = contentId("eggs");
+    size_t n0 = g_mobs.size();
+    for (size_t i = 0; i < n0; i++) {
+        MobE& a = g_mobs[i];
+        if (a.dead || !a.owned || mobBaby(a) || a.fed <= 0) continue;
+        if (!loadedAt((int)std::floor(a.p.x), (int)std::floor(a.p.z))) continue;
+        int lv = livestockOf(a.kind);
+        if (lv == LV_FOWL && a.prodT <= 0 && egg >= 0) {
+            a.prodT = surv::DAY_LEN * (0.8f + 0.4f * frand());
+            g_drops.push_back({a.p + dv3{0, 0.2, 0}, egg, 1, 0});
+        }
+        if (a.breedT > 0) continue;
+        int crowd = 0, mate = -1;
+        for (size_t j = 0; j < n0; j++) {
+            if (j == i) continue;
+            const MobE& b = g_mobs[j];
+            if (b.dead || b.kind != a.kind) continue;
+            double d = dist2(a.p, b.p);
+            if (d < 10 * 10) crowd++;
+            if (mate < 0 && d < 5 * 5 && b.owned && !mobBaby(b) && b.fed > 0 && b.breedT <= 0) mate = (int)j;
+        }
+        if (mate < 0) continue;
+        MobE& b = g_mobs[mate];
+        if (crowd >= 10) {  // too many in one place: no young, and they say so now and then
+            a.breedT = b.breedT = surv::DAY_LEN * 0.25f;
+            if (dist2(a.p, PL.pos) < 24 * 24) say(std::string("Your ") + body(a.kind).name + " are too crowded to breed. Give them more room.", false);
+            continue;
+        }
+        MobE c = a;
+        c.id = g_nextId++;
+        c.age = 0;
+        c.fed = 0; c.breedT = 0; c.prodT = 0; c.woolT = 0;
+        c.led = c.tied = false; c.herdT = 0; c.angry = false;
+        c.hp = body(a.kind).hp * 0.5f;
+        c.p = a.p + dv3{(frand() - 0.5) * 0.8, 0.1, (frand() - 0.5) * 0.8};
+        c.lastP = c.p; c.hasGoal = false; c.pathN = 0;
+        a.breedT = b.breedT = surv::DAY_LEN;
+        a.fed *= 0.5f; b.fed *= 0.5f;
+        if (dist2(a.p, PL.pos) < 32 * 32) say(std::string("A ") + babyWord(a.kind) + " is born to your " + body(a.kind).name + "!");
+        g_mobs.push_back(c);
+        return;  // (one a tick; the vector may have moved)
+    }
+}
+
 void updateMobs(float dt) {
     if (g_smoke && !g_mobsInShots) return;
     // spawn a little at a time around the player
@@ -797,11 +931,18 @@ void updateMobs(float dt) {
         v3 toP{(float)(PL.pos.x - m.p.x), (float)(PL.pos.y - m.p.y), (float)(PL.pos.z - m.p.z)};
         float distP = std::sqrt(toP.x * toP.x + toP.z * toP.z);
         // despawn far away (and anything that fell out of the world); wait (frozen) where the world isn't loaded yet
-        if ((distP > 110 && !m.tied && !m.led) || m.p.y < YMIN) { m.dead = true; continue; }
+        if ((distP > 110 && !m.tied && !m.led && !m.owned) || m.p.y < YMIN) { m.dead = true; continue; }
         if (m.herdT > 0) m.herdT -= dt;
         if (m.led && distP > 20) { m.led = false; say(std::string("The lead slips off the ") + body(m.kind).name + ".", false); giveOrDrop(IT_LEAD, 1, PL.pos); }
         if (!loadedAt((int)std::floor(m.p.x), (int)std::floor(m.p.z))) continue;
         m.t += dt;
+        if (m.age < ADULT_AGE) m.age += dt;
+        if (m.owned) {
+            m.fed = std::max(0.0f, m.fed - dt);
+            m.breedT = std::max(0.0f, m.breedT - dt);
+            m.prodT = std::max(0.0f, m.prodT - dt);
+            m.woolT = std::max(0.0f, m.woolT - dt);
+        }
         m.hurt = std::max(0.0f, m.hurt - dt);
         m.atkCd = std::max(0.0f, m.atkCd - dt);
         m.rest = std::max(0.0f, m.rest - dt);
@@ -839,6 +980,7 @@ void updateMobs(float dt) {
             if (I.call != 255 && distP < 48) mobSound(m, I.call, 1.0f, I.callPitch * (0.92f + 0.16f * frand()));
         }
     }
+    livestockTick(dt);
     g_mobs.erase(std::remove_if(g_mobs.begin(), g_mobs.end(), [](const MobE& m) { return m.dead; }), g_mobs.end());
 }
 
@@ -887,9 +1029,11 @@ void mobsSave(FILE* f) {
         fwrite(fl, sizeof fl, 1, f);
         uint32_t ids[2] = {m.id, m.group};
         fwrite(ids, sizeof ids, 1, f);
-        uint8_t mood = (m.angry ? 1 : 0) | (m.tied ? 2 : 0) | (m.led ? 4 : 0);
+        bool lv = m.owned || m.age < ADULT_AGE;
+        uint8_t mood = (m.angry ? 1 : 0) | (m.tied ? 2 : 0) | (m.led ? 4 : 0) | (lv ? 8 : 0);
         fwrite(&mood, 1, 1, f);
         if (m.tied) fwrite(&m.tie, sizeof m.tie, 1, f);  // (v91)
+        if (lv) { float L[6] = {m.owned ? 1.0f : 0.0f, m.age, m.fed, m.breedT, m.prodT, m.woolT}; fwrite(L, sizeof L, 1, f); }  // (v105)
     }
 }
 bool mobsLoad(FILE* f) {
@@ -914,6 +1058,11 @@ bool mobsLoad(FILE* f) {
         m.angry = mood & 1;
         m.tied = mood & 2; m.led = mood & 4;
         if (m.tied && fread(&m.tie, sizeof m.tie, 1, f) != 1) return false;
+        if (mood & 8) {
+            float L[6];
+            if (fread(L, sizeof L, 1, f) != 1) return false;
+            m.owned = L[0] > 0.5f; m.age = L[1]; m.fed = L[2]; m.breedT = L[3]; m.prodT = L[4]; m.woolT = L[5];
+        }
         m.flyY = (float)m.p.y; m.lastP = m.p;
         m.callT = 4 + frand() * 30;
         g_nextId = std::max(g_nextId, std::max(m.id, m.group) + 1);
@@ -980,6 +1129,76 @@ int mobCrook(int i) {  // drive it and the rest of its group near it along with 
         }
     return n;
 }
+// ---------------- livestock: the player's side ----------------
+// Feed it what it likes: it's yours from then on (it stays, comes to food, and won't run from you).
+int mobFeed(int i, int item) {  // 1 fed, 2 not hungry, 0 doesn't eat that (or isn't livestock)
+    if (i < 0 || i >= (int)g_mobs.size()) return 0;
+    MobE& m = g_mobs[i];
+    if (!mobLikes(m.kind, item) || m.angry) return 0;
+    if (m.owned && m.fed > surv::DAY_LEN * 0.75f) return 2;
+    m.owned = true;
+    m.fed = surv::DAY_LEN;
+    m.alarm = 0; m.fleeFrom = 0; m.think = 0;
+    if (m.age < ADULT_AGE) m.age = std::min(ADULT_AGE, m.age + ADULT_AGE * 0.1f);  // (fed young grow a little faster)
+    return 1;
+}
+// Milk into an empty pot, or fleece with the shears. 1 done, 0 not this one, -1 not ready (why in `why`).
+int mobProduce(int i, int held, int& out, int& outN, std::string& why) {
+    if (i < 0 || i >= (int)g_mobs.size()) return 0;
+    MobE& m = g_mobs[i];
+    const char* nm = body(m.kind).name;
+    bool milk = held == IT_POT && isMilker(m.kind), shear = held == IT_SHEARS && isFleecy(m.kind);
+    if (!milk && !shear) return 0;
+    if (!m.owned) { why = std::string("The ") + nm + " won't stand for it. Feed it first."; return -1; }
+    if (mobBaby(m)) { why = std::string("This ") + nm + " is too young."; return -1; }
+    if (milk) {
+        if (m.fed <= 0) { why = std::string("The ") + nm + " is hungry and gives no milk. Feed it."; return -1; }
+        if (m.prodT > 0) { why = std::string("The ") + nm + " has no more milk yet (about " + std::to_string((int)std::ceil(m.prodT / (surv::DAY_LEN / 24.0f))) + " h)."; return -1; }
+        out = contentId("milk"); outN = 1;
+        if (out < 0) return 0;
+        m.prodT = surv::DAY_LEN;
+        return 1;
+    }
+    if (m.woolT > 0) { why = std::string("The ") + nm + "'s fleece hasn't grown back yet."; return -1; }
+    out = contentId("fleece"); outN = 1 + (int)(frand() * 3);
+    if (out < 0) { out = IT_WOOL; outN = 1 + (int)(frand() * 2); }
+    m.woolT = 3 * surv::DAY_LEN;
+    return 1;
+}
+// One line about an animal of yours: age, hunger, and what it gives next.
+std::string mobStatus(int i) {
+    if (i < 0 || i >= (int)g_mobs.size()) return "";
+    const MobE& m = g_mobs[i];
+    if (!m.owned && !livestockOf(m.kind)) return "";
+    std::string s = std::string(m.owned ? "Your " : "A wild ") + (mobBaby(m) ? std::string(babyWord(m.kind)) + " (" + body(m.kind).name + ")" : std::string(body(m.kind).name)) + ": ";
+    if (!m.owned) return s + "feed it to make it yours.";
+    s += m.fed > 0 ? "fed" : "hungry";
+    float hr = surv::DAY_LEN / 24.0f;
+    if (mobBaby(m)) s += ", grown in about " + std::to_string((int)std::ceil((ADULT_AGE - m.age) / hr)) + " h";
+    else {
+        if (m.breedT > 0) s += ", ready to breed in " + std::to_string((int)std::ceil(m.breedT / hr)) + " h";
+        else s += m.fed > 0 ? ", ready to breed (another fed one nearby)" : ", will breed when fed";
+        if (isMilker(m.kind)) s += m.prodT > 0 ? ", milk in " + std::to_string((int)std::ceil(m.prodT / hr)) + " h" : ", milk ready (empty pot)";
+        if (isFleecy(m.kind)) s += m.woolT > 0 ? ", fleece in " + std::to_string((int)std::ceil(m.woolT / hr)) + " h" : ", fleece ready (shears)";
+        if (livestockOf(m.kind) == LV_FOWL) s += m.fed > 0 ? ", laying" : ", not laying";
+    }
+    return s + ".";
+}
+bool mobHandled(int i) { return i >= 0 && i < (int)g_mobs.size() && (g_mobs[i].led || g_mobs[i].tied); }
+// For the field guide: what a kind of livestock eats and gives (null: not livestock)
+const char* livestockText(int kind) {
+    switch (livestockOf(kind)) {
+    case LV_GRAZER: return isFleecy(kind) ? "Livestock. Feed it grain, straw or apples to make it yours. Gives milk (an empty pot) and fleece (shears)."
+                         : isMilker(kind) ? "Livestock. Feed it grain, straw or apples to make it yours. Gives milk (an empty pot)."
+                                          : "Livestock. Feed it grain, straw or apples to make it yours.";
+    case LV_FOWL: return "Livestock. Feed it any seed or grain to make it yours. Lays an egg a day while fed.";
+    case LV_PIG: return "Livestock. Feed it seeds, roots, fruit or nuts to make it yours.";
+    case LV_SMALL: return "Livestock. Feed it greens, roots or an apple to make it yours.";
+    }
+    return nullptr;
+}
+int mobsOwned() { int n = 0; for (auto& m : g_mobs) n += m.owned && !m.dead; return n; }
+
 const char* mobName(int i) { return i >= 0 && i < (int)g_mobs.size() ? body(g_mobs[i].kind).name : ""; }
 // What a creature leaves when killed: meat, hide and bone from mammals and reptiles (more from bigger ones), meat and
 // feathers from birds, fish from fish, chitin from insects, spiders and crabs.
@@ -1106,7 +1325,8 @@ void mobBoxes(std::vector<MobBox>& out) {
         const Body& b = body(m.kind);
         double dx = m.p.x - g_eye.x, dz = m.p.z - g_eye.z;
         if (dx * dx + dz * dz > 100.0 * 100) continue;
-        MobLook look{b.name, b.plan, b.len, b.hgt, b.wid, b.c1, b.c2};
+        float sc = m.age < ADULT_AGE ? 0.45f + 0.55f * m.age / ADULT_AGE : 1.0f;
+        MobLook look{b.name, b.plan, b.len * sc, b.hgt * sc, b.wid * sc, b.c1, b.c2};
         if (m.kind >= 0 && m.kind < SPECIES_N && m.kind < CAVE_BASE) { look.species = m.kind; look.mp = SPECIES[m.kind].plan; look.way = SPECIES[m.kind].way; }
         MobPose pose{m.p, m.yaw, m.t, m.anim, m.hurt > 0, m.wantSpeed < 0.05f && m.alarm <= 0 && !m.angry && m.onGround};
         mobModel(look, pose, out);
