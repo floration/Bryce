@@ -81,6 +81,24 @@ void contentWorldUpdate(float dt) {
         if (!st || st->type != ST_PROCESS) continue;
         s_status[kv.first] = contentProcTick(*st, kv.second, dt, contentNeedMet(*st, x, y, z));
     }
+    // the steam mine pump (content_b4_steam.cpp, block 3674) drains flooded workings while it has power: two water
+    // blocks every two seconds, nearest first, within 6 blocks (the electric sump pump in world_b5.cpp takes one within 4)
+    static float drainT = 0;
+    drainT += dt;
+    if (drainT < 2.0f) return;
+    drainT = 0;
+    for (auto& kv : g_cproc) {
+        int x, y, z;
+        if (!loadedAt(kv.first, x, y, z) || W.get(x, y, z) != (BlockId)3674) continue;
+        const CStation* st = contentStationAt(W.get(x, y, z));
+        if (!st || !contentNeedMet(*st, x, y, z)) continue;
+        int taken = 0;
+        for (int r = 1; r <= 6 && taken < 2; r++)
+            for (int dy = r; dy >= -r && taken < 2; dy--)
+                for (int dz = -r; dz <= r && taken < 2; dz++)
+                    for (int dx = -r; dx <= r && taken < 2; dx++)
+                        if (isWaterLike(W.get(x + dx, y + dy, z + dz))) { W.set(x + dx, y + dy, z + dz, B_AIR); taken++; }
+    }
 }
 const char* contentStatus(int64_t k) {
     auto it = s_status.find(k);
