@@ -1,6 +1,7 @@
 // Building blocks, headless part: the material table, the BLOCKS entries past B_COUNT, item names and the boxes
 // each shaped block is made of (used for drawing and for bumping into it). See build.h.
 #include "build.h"
+#include "content.h"
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -260,6 +261,7 @@ static PBox turn(PBox b, int f) {
     return b;
 }
 int partBoxesImpl(BlockId b, const BlockId side[4], bool collide, PBox* out) {
+    if (isContentBlock(b)) return contentPartBoxes(b, collide, out);  // (the tech tree's blocks, content.h)
     int n = 0;
     const BlockDef& d = BLOCKS[b];
     int tt = d.top, ts = d.side;

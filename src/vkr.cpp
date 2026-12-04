@@ -1548,13 +1548,14 @@ static float srgbToLin(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((
 static float linToSrgb(float c) { return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1 / 2.4f) - 0.055f; }
 void Renderer::createAtlas() {
     const int A = 256, T = 16, MIPS = 5;  // rows of 16 tiles of 16x16 texels; mips 16, 8, 4, 2, 1
-    int LAYERS = ATLAS_H;  // (16 tiles a row of 16 pixels)
+    const int ROWS = atlasRows();  // (taller than ATLAS_H once the content tiles are in: atlas.cpp)
+    int LAYERS = ROWS;  // (16 tiles a row of 16 pixels)
     {
         VkPhysicalDeviceProperties pr;
         vkGetPhysicalDeviceProperties(phys, &pr);
         if ((uint32_t)LAYERS > pr.limits.maxImageArrayLayers) { logf("GPU allows %u texture layers of %d; tiles past it go blank\n", pr.limits.maxImageArrayLayers, LAYERS); LAYERS = (int)pr.limits.maxImageArrayLayers; }
     }
-    std::vector<uint8_t> px((size_t)A * ATLAS_H * 4, 128);
+    std::vector<uint8_t> px((size_t)A * ROWS * 4, 128);
     paintBlockAtlas(px);  // textures.cpp
     blockPx = px;
     // The GPU copy holds the true sRGB colours (the painted atlas is halved) in an sRGB image, so sampling

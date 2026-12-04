@@ -1,6 +1,7 @@
 // The game side of the survival needs (the rules are in survival.cpp): how warm the spot feels, bad air, what the
 // player is doing, eating, drinking and sleeping, harm and death, the sun's hours.
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <cmath>
 
@@ -191,6 +192,8 @@ static void updateUse(float dt, bool held) {
         if (surv::eat(g_surv, g_useItem, m, nrand())) {
             takeHeld(1);
             if (g_useItem == IT_STEW) giveOrDrop(IT_POT, 1, PL.pos);
+            if (int lo = contentLeftover(g_useItem); lo >= 0) giveOrDrop(lo, 1, PL.pos);  // (content: the bowl or bottle back)
+            if (int c = contentCures(g_useItem); c >= 0 && surv::hasSick(g_surv, c)) { surv::cure(g_surv, c); m.push_back(std::string("The ") + surv::sickName(c) + " eases."); }
             sndPlay(SND_STEP_GRASS, 0.5f, 0.6f);
             if (heldItem() != g_useItem) g_use = U_NONE;
         } else g_use = U_NONE;
@@ -272,7 +275,7 @@ bool trySleep(bool forced) {
         g_hasBed = true;
         g_bedPos[0] = g_bedX; g_bedPos[1] = g_bedY; g_bedPos[2] = g_bedZ;
     }
-    for (float t = 0; t < skip; t += 5) { updateStations(std::min(5.0f, skip - t)); updateFires(std::min(5.0f, skip - t)); updateSmelters(std::min(5.0f, skip - t)); }  // (kilns, racks and fires keep working)
+    for (float t = 0; t < skip; t += 5) { updateStations(std::min(5.0f, skip - t)); updateFires(std::min(5.0f, skip - t)); updateSmelters(std::min(5.0f, skip - t)); contentWorldUpdate(std::min(5.0f, skip - t)); }  // (kilns, racks and fires keep working)
     g_time += skip;
     g_tod = std::fmod(g_tod + skip / surv::DAY_LEN, 1.0f);
     g_sleepFade = 3.0f;

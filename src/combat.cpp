@@ -5,6 +5,7 @@
 //   Armour: four places (head, body, legs, feet) worn from the pack screen. Each piece cuts creature and hail damage;
 //   fur and hide also keep you warm.
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <cmath>
 
@@ -35,12 +36,12 @@ static const float ARMOR_CUT[5] = {0.04f, 0.04f, 0.07f, 0.10f, 0.13f};  // each 
 static const float ARMOR_WARM[5] = {1.25f, 4.0f, 0, 0, 0};             // each piece: hide +5 a full set, fur +16
 float armorCut() {
     float c = 0;
-    for (auto& s : g_armor) if (isArmorItem(s.item)) c += ARMOR_CUT[armorMat(s.item)];
+    for (auto& s : g_armor) if (isArmorItem(s.item)) c += ARMOR_CUT[armorMat(s.item)]; else if (s.item >= 0) c += contentWearCut(s.item);
     return std::min(0.6f, c);
 }
 float armorWarmth() {
     float w = 0;
-    for (auto& s : g_armor) if (isArmorItem(s.item)) w += ARMOR_WARM[armorMat(s.item)];
+    for (auto& s : g_armor) if (isArmorItem(s.item)) w += ARMOR_WARM[armorMat(s.item)]; else if (s.item >= 0) w += contentWearWarmth(s.item);
     return w;
 }
 float armored(float dmg) { return dmg * (1.0f - armorCut()); }

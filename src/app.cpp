@@ -1,5 +1,6 @@
 // Bryce (rebuilt): window, input, the main loop and the frame. Raw Win32 + Vulkan.
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -312,6 +313,7 @@ static void frame(float dt) {
 
 int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     g_dir = exeDir();
+    contentInit();  // (the tech tree's items and blocks: before anything reads BLOCKS)
     bool validate = strstr(cmdLine, "-validate") != nullptr;
     int smokeFrames = 0;
     if (const char* s = strstr(cmdLine, "-smoke")) { g_smoke = true; smokeFrames = atoi(s + 6); if (smokeFrames <= 0) smokeFrames = 300; }
@@ -570,6 +572,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateFarm(dt);
             updateTools(dt);
             updateSmelters(dt);
+            contentWorldUpdate(dt);  // (the tech tree's PROCESS stations)
             if (!shotMode) codexUpdate(dt);
             if (!shotMode || g_mobsInShots) updateMobs(dt);
             if (!shotMode) updateWeather(dt);

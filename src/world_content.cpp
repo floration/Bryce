@@ -1,0 +1,194 @@
+// The content framework in the world (content.h): PROCESS stations running in loaded chunks, right-click uses of
+// content blocks (stations, storage, seats, sundials ...), what breaking one gives back, hints and saving.
+#include "bryce.h"
+#include "content.h"
+#include <algorithm>
+#include <cmath>
+
+std::unordered_map<int64_t, CProcState> g_cproc;
+static std::unordered_map<int64_t, const char*> s_status;
+
+static bool loadedAt(int64_t k, int& x, int& y, int& z) {
+    unpackKey(k, x, y, z);
+    return W.chunk(fdiv(x, CS), fdiv(z, CS), false) != nullptr;
+}
+
+bool contentNeedMet(const CStation& st, int x, int y, int z) {
+    static const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
+    switch (st.need) {
+    case NEED_WATER:
+        for (auto& d : D) if (isWaterLike(W.get(x + d[0], y + d[1], z + d[2]))) return true;
+        return false;
+    case NEED_SKY: return W.skyTop(x, z) <= y;
+    case NEED_FIRE:
+    case NEED_BLOCK:
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++) {
+                    BlockId b = W.get(x + dx, y + dy, z + dz);
+                    if (st.need == NEED_BLOCK ? b == st.needArg : (b == B_CAMPFIRE_LIT || b == B_SMELTER_LIT || isLava(b))) return true;
+                }
+        return false;
+    default: return true;
+    }
+}
+
+void contentWorldUpdate(float dt) {
+    for (auto& kv : g_cproc) {
+        int x, y, z;
+        if (!loadedAt(kv.first, x, y, z)) continue;
+        const CStation* st = contentStationAt(W.get(x, y, z));
+        if (!st || st->type != ST_PROCESS) continue;
+        s_status[kv.first] = contentProcTick(*st, kv.second, dt, contentNeedMet(*st, x, y, z));
+    }
+}
+const char* contentStatus(int64_t k) {
+    auto it = s_status.find(k);
+    return it == s_status.end() ? "Put in something to work" : it->second;
+}
+
+static void openScreen(int64_t k, BlockId b) {
+    g_openKey = k;
+    g_openBlock = b;
+    g_screen = SCR_STATION;
+}
+
+bool contentUse(int x, int y, int z) {
+    BlockId b = W.get(x, y, z);
+    const CBlock* d = contentBlockDef(b);
+    if (!d) return false;
+    int64_t k = blockKey(x, y, z);
+    if (const CStation* st = contentStationAt(b)) {
+        if (st->type == ST_PROCESS) g_cproc[k];
+        openScreen(k, b);
+        return true;
+    }
+    switch (d->use) {
+    case CU_STORAGE: {
+        auto& s = g_store[k];
+        if ((int)s.size() < d->useArg) s.resize(std::max(1, std::min(64, d->useArg)));
+        openScreen(k, b);
+        return true;
+    }
+    case CU_SIT:
+        g_surv.rest = std::min(100.0f, g_surv.rest + 3);
+        say(std::string("You sit on the ") + d->name + " a moment and catch your breath.");
+        return true;
+    case CU_TIME: {
+        if (d->useArg == 1 && W.skyTop(x, z) > y + 1) { say(std::string("The ") + d->name + " is in shade: it needs the open sky.", false); return true; }
+        int mins = (int)(g_tod * 24 * 60);
+        char s[96];
+        snprintf(s, sizeof s, "%s: about %d:%02d.", d->name, mins / 60, (mins % 60) / 5 * 5);
+        say(s);
+        return true;
+    }
+    case CU_SEASON: {
+        float yt = W.gen.yearAt(g_time);
+        auto se = W.gen.seasonAt((float)x, (float)z, (float)y, yt);
+        // days to the next quarter of the year (yearAt's own scale: one world day further on)
+        float perDay = std::fmod(W.gen.yearAt(g_time + surv::DAY_LEN) - yt + 1.0f, 1.0f);
+        float q = std::fmod(yt * 4 + 0.5f, 1.0f);  // (the seasons turn at the midpoints between the quarter marks)
+        char s[160];
+        int left = perDay > 0 ? (int)std::ceil((1 - q) / 4 / perDay) : 0;
+        snprintf(s, sizeof s, "%s: %s, about %d day%s to the next season.", d->name, Gen::seasonName(se.season), left, left == 1 ? "" : "s");
+        say(s);
+        return true;
+    }
+    case CU_TEXT: {
+        const CItem* it = contentItem(d->item);
+        say(std::string(d->name) + ": " + (it && it->desc ? it->desc : ""));
+        return true;
+    }
+    case CU_MUSIC: {
+        static int note = 0;
+        static const float P[8] = {1.0f, 1.12f, 1.26f, 1.33f, 1.5f, 1.68f, 1.89f, 2.0f};
+        sndAt(SND_CALL_CHIRP, blockCentre(x, y, z), 0.6f, P[note++ % 8] * 0.5f);
+        return true;
+    }
+    default: return false;
+    }
+}
+
+void contentGone(int64_t k, int x, int y, int z) {
+    auto it = g_cproc.find(k);
+    if (it == g_cproc.end()) return;
+    std::vector<Slot> v;
+    contentProcSlots(it->second, v);
+    giveOrDrop(v, blockCentre(x, y, z));
+    g_cproc.erase(it);
+    s_status.erase(k);
+}
+
+static void moveInto(Slot& dst, Slot& sl) {
+    if (dst.item >= 0 && dst.item != sl.item) return;
+    int have = dst.item < 0 ? 0 : dst.count, n = std::min((int)sl.count, stackMax(sl.item) - have);
+    if (n <= 0) return;
+    dst = Slot{sl.item, (int16_t)(have + n), sl.wear};
+    sl.count = (int16_t)(sl.count - n);
+}
+void contentShiftClick(Slot& sl) {
+    const CStation* st = contentStationAt(g_openBlock);
+    const CBlock* d = contentBlockDef(g_openBlock);
+    if (st && st->type == ST_PROCESS) {
+        CProcState& s = g_cproc[g_openKey];
+        int at = contentStationItem(*st);
+        if (contentProcInput(at, sl.item)) for (int i = 0; i < std::max(1, std::min(2, (int)st->inputs)) && sl.count > 0; i++) moveInto(s.in[i], sl);
+        else if (st->fuel && contentFuelSecs(sl.item, nullptr) > 0) moveInto(s.fuel, sl);
+    } else if (d && d->use == CU_STORAGE) {
+        auto& v = g_store[g_openKey];
+        sl.count = (int16_t)addSlot(v.data(), (int)v.size(), sl);
+    }
+    if (sl.count <= 0) sl = Slot{};
+}
+
+std::string contentHint(int x, int y, int z) {
+    BlockId b = W.get(x, y, z);
+    const CBlock* d = contentBlockDef(b);
+    if (!d) return BLOCKS[b].name ? BLOCKS[b].name : "";
+    if (const CStation* st = contentStationAt(b)) {
+        if (st->type == ST_MAKE) return std::string(st->name) + " (right-click to make things)";
+        const char* s = contentStatus(blockKey(x, y, z));
+        if (!contentNeedMet(*st, x, y, z) && st->needText && st->needText[0]) s = st->needText;
+        return std::string(st->name) + ": " + (s ? s : "working") + " (right-click)";
+    }
+    switch (d->use) {
+    case CU_STORAGE: return std::string(d->name) + " (right-click to open)";
+    case CU_SIT: return std::string(d->name) + " (right-click to sit)";
+    case CU_TIME: return std::string(d->name) + " (right-click: the time)";
+    case CU_SEASON: return std::string(d->name) + " (right-click: the season)";
+    case CU_TEXT: return std::string(d->name) + " (right-click to read)";
+    case CU_MUSIC: return std::string(d->name) + " (right-click to play)";
+    default: return d->name;
+    }
+}
+
+// ---------------- saving ----------------
+template <class T> static void put(FILE* f, const T& v) { fwrite(&v, sizeof(T), 1, f); }
+template <class T> static bool get(FILE* f, T& v) { return fread(&v, sizeof(T), 1, f) == 1; }
+static const uint32_t CONTENT_SAVE_TAG = 0x544E4F43;  // "CONT"
+void contentSave(FILE* f) {
+    put(f, CONTENT_SAVE_TAG);
+    put(f, (uint32_t)g_cproc.size());
+    for (auto& kv : g_cproc) {
+        const CProcState& s = kv.second;
+        put(f, kv.first);
+        put(f, s.in[0]); put(f, s.in[1]); put(f, s.fuel); put(f, s.out[0]); put(f, s.out[1]);
+        put(f, s.prog); put(f, s.burn); put(f, s.burnMax); put(f, s.heat);
+    }
+}
+bool contentLoad(FILE* f) {
+    g_cproc.clear();
+    s_status.clear();
+    uint32_t tag = 0, n = 0;
+    if (!get(f, tag) || tag != CONTENT_SAVE_TAG || !get(f, n) || n > 1000000) return false;
+    for (uint32_t i = 0; i < n; i++) {
+        int64_t k;
+        CProcState s;
+        bool ok = get(f, k) && get(f, s.in[0]) && get(f, s.in[1]) && get(f, s.fuel) && get(f, s.out[0]) && get(f, s.out[1]) &&
+                  get(f, s.prog) && get(f, s.burn) && get(f, s.burnMax) && get(f, s.heat);
+        if (!ok) return false;
+        g_cproc[k] = s;
+    }
+    return true;
+}
+void contentClear() { g_cproc.clear(); s_status.clear(); }

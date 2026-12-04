@@ -2,6 +2,7 @@
 // (meat, fish, grubs, roots, beans, grain, mushrooms, a pot of water to boil) and makes stew. It goes out when the
 // fuel runs out, or in heavy rain without cover. Cooking is done on the fire itself (right-click it).
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <cmath>
 
@@ -33,9 +34,13 @@ int cookedOf(int item) {
     case IT_POT_WATER: return IT_POT_BOILED;
     case IT_FLOUR: return IT_BREAD;  // (phase 8)
     }
-    return -1;
+    return contentCampfireOut(item, nullptr);  // (the tech tree's: content.h)
 }
-float cookTime(int item) { return item == IT_POT_WATER ? 30.0f : 15.0f; }
+float cookTime(int item) {
+    float s;
+    if (contentCampfireOut(item, &s) >= 0) return s;
+    return item == IT_POT_WATER ? 30.0f : 15.0f;
+}
 
 static bool fireLoaded(int64_t k, int& x, int& y, int& z) {
     unpackKey(k, x, y, z);

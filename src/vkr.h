@@ -46,7 +46,8 @@ enum Tile { TL_GRASS_TOP, TL_GRASS_SIDE, TL_DIRT, TL_SAND, TL_STONE, TL_SNOW, TL
             // connected glass: TL_GLASS_CT + mask of borders still drawn (1 top, 2 bottom, 4 left, 8 right)
             TL_GLASS_CT, TL_GLASS_CT_END = TL_GLASS_CT + 15,
             TL_RED_SAND, TL_REDWOOD_SIDE, TL_PALM_SIDE, TL_SMOKED_WOOD, TL_TNT_SIDE, TL_TNT_TOP, TL_LAVA, TL_COUNT };
-// Paint every tile of the block atlas (256 x ATLAS_H; atlas.cpp).
+// Paint every tile of the block atlas (256 x atlasRows(); atlas.cpp).
+int atlasRows();
 void paintBlockAtlas(std::vector<uint8_t>& px);
 // mat: x = gloss (0..1), y = reflectivity, z = emissive, w = material type (0 solid, 1 water, 2 terrain)
 struct Instance { float m[16]; float col[4]; float mat[4]; };

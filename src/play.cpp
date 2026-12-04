@@ -1,5 +1,6 @@
 // The player: walking, swimming, breaking and placing blocks, items on the ground, death and the start.
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <cmath>
 
@@ -392,6 +393,7 @@ void newWorld(uint32_t seed, bool fixture) {
     g_pot.clear();
     g_store.clear();
     farmClear();
+    contentClear();
     g_facing.clear();
     g_drops.clear();
     g_arrows.clear();

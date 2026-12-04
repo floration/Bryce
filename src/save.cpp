@@ -1,5 +1,6 @@
 // Saving: one file next to the exe. A fresh format for the rebuilt game ("BRYR"); older Bryce saves are not read.
 #include "bryce.h"
+#include "content.h"
 #include <cstring>
 
 static const uint32_t MAGIC = 0x52595242;  // "BRYR"
@@ -47,6 +48,7 @@ bool saveGame() {
     smeltersSave(f);
     armorSave(f);
     farmSave(f);  // (phase 8: crops and saplings growing)
+    contentSave(f);  // (the tech tree's PROCESS stations, content.h)
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -96,7 +98,10 @@ bool loadGame() {
             if (get(f, hb) && get(f, g_bedPos)) {
                 g_hasBed = hb != 0 && isBed(W.get(g_bedPos[0], g_bedPos[1], g_bedPos[2]));
                 if (!smeltersLoad(f)) g_smelters.clear();  // (v84 on)
-                else if (armorLoad(f) && !farmLoad(f)) farmClear();  // (v85 on: armour; v87 on: crops)
+                else if (armorLoad(f)) {  // (v85 on: armour; v87 on: crops; then the tech tree's stations)
+                    if (!farmLoad(f)) farmClear();
+                    else if (!contentLoad(f)) contentClear();
+                }
             }
         }
         PL.fallFrom = PL.pos.y;
