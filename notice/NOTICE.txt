@@ -608,7 +608,12 @@ v88: the hoe
 - Copper, bronze and iron hoes at the anvil (2 ingots and 2 sticks). A metal hoe tills a row of three across the way you're looking. Hoes wear like other tools, and metal hoes can be mended at the anvil.
 Playtest: make a stone hoe and till a patch, then make a copper hoe and till rows.
 
-v89: field tools, and bees
+v89: time and temperature in words, until you make a watch or a thermometer
+- The clock on the band now says only night, morning, noon or evening. Make a Pocket watch at the anvil (2 bronze ingots) and carry it to see the exact time again.
+- Body temperature on the band (and in the pack's Body panel) shows as a word: very cold, cold, cool, normal, warm, hot or very hot. Make a Thermometer at the anvil (1 silver ingot) and carry it to see the number too.
+Playtest: check the band reads in words on a new world, then make a watch and a thermometer and see the numbers come back.
+
+v90: field tools, and bees
 - Shears (anvil: 2 copper). Breaking leaves gives their sapling about 1 time in 3 (otherwise a stick). Grass and shrubs give 2 fibre.
 - Fishing rod (by hand: 3 sticks, 2 cordage, 1 bone, with a knife). Right click water to cast. When "A fish bites!" shows, right click within about a second and a half to land it. Fish bite faster in the rain. Walking off or switching items reels in.
 - Cast net (workbench: 8 cordage and 3 stones, with a knife). Right click a decent stretch of water for up to 4 fish at once. Gather it in for 12 seconds between throws.
