@@ -25,7 +25,8 @@ OTHER = ['THATCH', 'DAUB', 'DOOR_LOW', 'DOOR_TOP', 'BENCH_TOP', 'TORCH',
          'FARMLAND', 'FARMLAND_WET', 'SPROUT', 'SEEDLING', 'QUERN_TOP', 'QUERN_SIDE', 'FLOUR', 'BREAD',
          'HOE_STONE', 'HOE_COPPER', 'HOE_BRONZE', 'HOE_IRON',
          'SHEARS', 'ROD', 'CHISEL', 'SAW', 'SICKLE', 'CAST_NET', 'BUG_NET', 'SWARM', 'SKEP', 'SKEP_FULL',
-         'LEAD', 'CROOK', 'BUCKET', 'BUCKET_WATER']
+         'LEAD', 'CROOK', 'BUCKET', 'BUCKET_WATER',
+         'COMPOST', 'SCARECROW', 'COMPOST_BIN', 'APPLE', 'CHERRIES', 'OLIVES', 'NUTS', 'DATES', 'COCONUT', 'BANANA']
 # Crops that can be planted (phase 8), in Block enum order from B_WILD_WHEAT: each gets a half-grown tile from its plant.
 CROPS = ['WILD_WHEAT', 'WILD_BARLEY', 'FLAX', 'WILD_COTTON', 'WILD_POTATO', 'WILD_CARROT', 'WILD_BEANS', 'WILD_RICE',
          'WILD_MAIZE', 'WILD_SQUASH', 'SUGAR_CANE', 'COFFEE_BUSH', 'CACAO', 'WILD_GRAPES', 'HOPS']
@@ -536,6 +537,66 @@ def bucket(full):
     return out
 
 
+def compost():
+    r = random.Random(91)
+    out, o = _sprite()
+    for y in range(6, 15):
+        for x in range(2, 14):
+            if ((x - 7.5) / 6) ** 2 + ((y - 11) / 4.5) ** 2 < 1:
+                v = r.random()
+                o[x, y] = ((70, 50, 32) if v < 0.6 else (90, 66, 40) if v < 0.85 else (100, 120, 50)) + (255,)
+    return out
+
+
+def scarecrow():
+    out, o = _sprite()
+    _line(o, 8, 4, 8, 15, WOOD); _line(o, 2, 7, 14, 7, WOOD)
+    for y in range(1, 5):
+        for x in range(6, 11): o[x, y] = (210, 180, 110, 255)  # a sack head
+    o[7, 2] = (40, 30, 20, 255); o[9, 2] = (40, 30, 20, 255)
+    for x in range(4, 14): o[x, 1] = (170, 130, 60, 255)  # straw hat brim
+    for y in range(8, 12):
+        for x in range(5, 12): o[x, y] = (120, 60, 50, 255)  # a coat
+    return out
+
+
+def bin_side():
+    out = Image.new('RGBA', (16, 16)); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            c = WOOD if (y // 4) % 2 else _scale(WOOD, 0.85)
+            if y % 4 == 3: c = (60, 44, 28)  # gaps between the slats
+            if x in (0, 15): c = WOOD_D
+            o[x, y] = c + (255,)
+    return out
+
+
+def fruit(col, n, r0, leaf=True):
+    out, o = _sprite()
+    import math
+    spots = [(8, 9)] if n == 1 else [(5, 9), (10, 8), (8, 12)][:n]
+    for (cx, cy) in spots:
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - cx, y - cy)
+                if d < r0: o[x, y] = (_scale(col, 1.15) if x < cx and y < cy else col) + (255,)
+    if leaf:
+        cx, cy = spots[0]
+        o[cx, cy - r0] = (90, 60, 30, 255); o[cx + 1, cy - r0 - 1] = (80, 150, 60, 255); o[cx + 2, cy - r0 - 1] = (80, 150, 60, 255)
+    return out
+
+
+def banana():
+    out, o = _sprite()
+    import math
+    for i in range(3):
+        for t in range(12):
+            a = math.pi * (0.15 + t / 16)
+            x, y = 8 + 6 * math.cos(a) - i, 4 + 8 * math.sin(a) - i
+            o[int(x), int(y)] = (236, 210, 70, 255); o[int(x), int(y) + 1] = (210, 180, 50, 255)
+    return out
+
+
 def tiles(atlas, tex):
     """Built tiles in order (index i goes at BUILD_TILE0 + i), cut from the finished atlas."""
     def tile(name):
@@ -550,7 +611,9 @@ def tiles(atlas, tex):
             farmland(tile('DIRT'), False), farmland(tile('DIRT'), True), sprout(0), sprout(1), quern(True), quern(False), flour(), bread(),
             hoe((150, 146, 140)), hoe((196, 120, 70)), hoe((190, 150, 80)), hoe((150, 154, 164)),
             shears(), rod(), chisel(), saw(), sickle(), cast_net(), bug_net(), swarm(), skep(False), skep(True),
-            lead(), crook(), bucket(False), bucket(True)]
+            lead(), crook(), bucket(False), bucket(True),
+            compost(), scarecrow(), bin_side(), fruit((200, 40, 40), 1, 4), fruit((170, 20, 40), 2, 2.5), fruit((90, 110, 50), 3, 2, False),
+            fruit((150, 100, 60), 3, 2.2, False), fruit((120, 70, 40), 3, 2, False), fruit((110, 80, 50), 1, 5, False), banana()]
     plank = tile('PLANKS')
     for name, bark in woods():
         out.append(planks_for(plank, name, tile(bark)))
