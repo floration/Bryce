@@ -812,6 +812,7 @@ static const CRecipe RECIPES_[] = {
     {"Land restoration rig", 7589, 1, {{"robots", 1}, {"sapl", 4}, {IT_DIRT, 8}}, "rig", TOOL_NONE, 0},
     {"Maintenance bot dock", 7590, 1, {{"robots", 1}, {"controller", 1}}, "rig", TOOL_NONE, 0},
     {"Habitat builder", 7591, 1, {{"robots", 1}, {"greenhouse", 1}, {"aquarium", 1}}, "rig", TOOL_NONE, 0},
+    {"Habitat builder (habitat posts)", 7591, 1, {{"robots", 1}, {"habitat", 2}}, "rig", TOOL_NONE, 0},
     {"Lineage museum", 7592, 1, {{"canvas", 1}, {"wallscreen", 1}}, "rig", TOOL_NONE, 0},
     {"Lineage display", 7592, 1, {{IT_PLANKS, 4}, {"display", 1}}, AT_BENCH, TOOL_NONE, 0},
     {"Simulator", 7593, 1, {{"database", 1}}, "datacenter", TOOL_NONE, 0},
