@@ -679,3 +679,19 @@ v96: the nav beacon waits for electricity
 v97: brighter torches
 - Torches and every other light source (lanterns, candles, campfires, lava, glowing plants) are now twice as bright, and so is the torch you hold. Their glow also carries about 2 blocks farther before it fades.
 Playtest: place a torch in a dark cave and hold another one, and check the brightness looks right.
+
+v98: worn soil and compost, the scarecrow, fruit and nut trees, coppicing
+- Soil wears out: each ripe crop harvested from tilled soil takes a quarter of its fertility. Worn soil grows crops slower, down to about a third of the speed. Right click a crop and it tells you when the soil is worn out.
+  - Beans put it back: harvesting ripe beans restores the soil, so rotate a bean crop through your fields.
+- Compost bin (workbench: 6 planks, with an axe).
+  - Right click it holding plant waste to put it in: fibre, reeds, any crop, berries, fruit, guts, saplings, flowers. Crouch to put in the whole stack (up to 16).
+  - Every 4 rot down into 1 compost in about a world day. Right click the bin to dig it out.
+  - Right click tilled soil or a crop with compost to make the 3 by 3 around it rich again. That's a little better than fresh soil.
+- Scarecrow (workbench: 3 sticks and 4 fibre, with a knife). Birds now raid ripe wheat, barley, rice and maize now and then, knocking a ripe crop back to young. A scarecrow within 8 blocks keeps them off.
+- Fruit and nuts: right click the leaves of a fruiting tree in summer or autumn (all year in the tropics) to pick from that branch. Each branch gives once a day, and not every branch bears.
+  - Apple, cherry and olive trees give apples, cherries and olives.
+  - Chestnut, walnut and hazel give nuts.
+  - Date palms, coconut palms and bananas give dates, coconuts and bananas.
+  - All of it is food. Nuts and coconut are rich.
+- Coppicing: right click a hazel, ash, alder or poplar trunk with a knife for 3 straight rods (sticks). It grows back by the next day, and the tree stays standing.
+Playtest: harvest the same patch of wheat twice and check the worn-soil message. Then compost it, or grow beans there. Leave a ripe wheat field without a scarecrow for a day. Pick apples in summer. Cut rods from a hazel.

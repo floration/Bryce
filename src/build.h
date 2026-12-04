@@ -89,7 +89,7 @@ constexpr int IT_SICKLE = ITEM_BUILD0 + 278, IT_CAST_NET = ITEM_BUILD0 + 279, IT
 constexpr int IT_SWARM = ITEM_BUILD0 + 281, IT_SKEP = ITEM_BUILD0 + 282;  // a caught swarm of bees, and a straw hive
 // v91: the lead (put on an animal, it follows you; on a fence post it stays), the shepherd's crook, the bucket
 constexpr int IT_LEAD = ITEM_BUILD0 + 283, IT_CROOK = ITEM_BUILD0 + 284, IT_BUCKET = ITEM_BUILD0 + 285, IT_BUCKET_WATER = ITEM_BUILD0 + 286;
-// v97: compost and its bin, the scarecrow, and fruit and nuts picked from trees in season
+// v98: compost and its bin, the scarecrow, and fruit and nuts picked from trees in season
 constexpr int IT_COMPOST = ITEM_BUILD0 + 287, IT_SCARECROW = ITEM_BUILD0 + 288, IT_COMPOST_BIN = ITEM_BUILD0 + 289;
 constexpr int IT_APPLE = ITEM_BUILD0 + 290, IT_CHERRIES = ITEM_BUILD0 + 291, IT_OLIVES = ITEM_BUILD0 + 292, IT_NUTS = ITEM_BUILD0 + 293;
 constexpr int IT_DATES = ITEM_BUILD0 + 294, IT_COCONUT = ITEM_BUILD0 + 295, IT_BANANA = ITEM_BUILD0 + 296;

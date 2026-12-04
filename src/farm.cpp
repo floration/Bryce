@@ -386,7 +386,7 @@ void farmSave(FILE* f) {
     n = (uint32_t)g_hives.size();  // (v89 on: skeps with bees)
     fwrite(&n, 4, 1, f);
     for (auto& kv : g_hives) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second.honey, 4, 1, f); fwrite(&kv.second.last, 8, 1, f); }
-    n = (uint32_t)g_fert.size();  // (v97 on: soil fertility and compost bins)
+    n = (uint32_t)g_fert.size();  // (v98 on: soil fertility and compost bins)
     fwrite(&n, 4, 1, f);
     for (auto& kv : g_fert) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second, 4, 1, f); }
     n = (uint32_t)g_compost.size();
