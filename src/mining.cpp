@@ -151,3 +151,149 @@ void updateMining(float dt) {
     }
 }
 void miningClear() { g_charges.clear(); g_dug.clear(); g_dugOrder.clear(); }
+
+// ---------------- the assay and the prospecting instruments (v110) ----------------
+// Balance scales (right click them holding ore): what it is, how much metal is in it, what it smelts to.
+// Metal detector: the nearest metal ore within 12 blocks. Geiger counter: uranium within 24. Echo sounder: the
+// water's depth here and the deepest near. Spectroscope: the elements in the rock you look at.
+struct Assay { int block; const char* metal; int pct; const char* note; };
+static const Assay ASSAYS[] = {
+    {B_COAL_ORE, "carbon", 80, "a fuel, not a metal: it burns hot"},
+    {B_COPPER_ORE, "copper", 35, "with iron and sulfur in it"},
+    {B_NATIVE_COPPER, "copper", 95, "almost pure"},
+    {B_MALACHITE, "copper", 57, "the green copper ore"},
+    {B_TIN_ORE, "tin", 78, "cassiterite: heavy and dark"},
+    {B_TIN_GRAVEL, "tin", 60, "washed down from veins upstream"},
+    {B_IRON_ORE, "iron", 65, "hematite: it streaks red"},
+    {B_MAGNETITE, "iron", 72, "it pulls a compass needle"},
+    {B_BOG_IRON, "iron", 40, "laid down in wet ground"},
+    {B_GALENA, "lead", 86, "it often carries silver"},
+    {B_SPHALERITE, "zinc", 60, "with copper it makes brass"},
+    {B_GOLD_ORE, "gold", 1, "a little gold in a lot of quartz"},
+    {B_GOLD_GRAVEL, "gold", 3, "washed gold: pan it"},
+    {B_SILVER_ORE, "silver", 20, ""},
+    {B_PENTLANDITE, "nickel", 30, "with iron and sulfur"},
+    {B_LATERITE, "nickel", 2, "a weathered red earth"},
+    {B_SCHEELITE, "tungsten", 60, "it glows blue under ultraviolet"},
+    {B_WOLFRAMITE, "tungsten", 60, "heavy and black"},
+    {B_BAUXITE, "aluminium", 50, "it needs electricity to win the metal"},
+    {B_MAGNESITE, "magnesium", 28, ""},
+    {B_CHROMITE, "chromium", 46, "for steel that never rusts"},
+    {B_MANGANESE, "manganese", 60, "for tough steel"},
+    {B_MOLYBDENITE, "molybdenum", 60, "soft and greasy like graphite"},
+    {B_SPODUMENE, "lithium", 3, ""},
+    {B_BASTNASITE, "rare earths", 70, "for magnets"},
+    {B_PYROCHLORE, "niobium", 50, ""},
+    {B_MONAZITE_SAND, "rare earths", 60, "with a little thorium"},
+    {B_REE_CLAY, "rare earths", 1, "a trace, but easy to leach"},
+    {B_ILMENITE_SAND, "titanium", 30, "with iron"},
+    {B_RUTILE, "titanium", 60, ""},
+    {B_URANINITE, "uranium", 80, "radioactive: don't keep it close"},
+    {B_CINNABAR, "mercury", 86, "poisonous fumes when roasted"},
+};
+static const Assay* assayOf(int b) { for (auto& a : ASSAYS) if (a.block == b) return &a; return nullptr; }
+static const char* compassWord(double dx, double dz) {
+    static const char* N[8] = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+    double a = std::atan2(dx, -dz);  // (north is -z)
+    int i = (int)std::floor((a / (2 * PI)) * 8 + 0.5);
+    return N[((i % 8) + 8) % 8];
+}
+static std::string whereFrom(int x, int y, int z) {
+    double dx = x + 0.5 - PL.pos.x, dy = y + 0.5 - (PL.pos.y + 1), dz = z + 0.5 - PL.pos.z;
+    int d = (int)std::round(std::sqrt(dx * dx + dy * dy + dz * dz));
+    std::string s = "about " + std::to_string(d) + " blocks";
+    if (dx * dx + dz * dz > 4) s += std::string(" ") + compassWord(dx, dz);
+    if (dy < -2) s += ", below"; else if (dy > 2) s += ", above";
+    return s;
+}
+static int contentId(const char* t) { int id = contentResolve(CRef(t)); return id >= 0 ? id : -1; }
+// the nearest block within r that matches
+template <class F> static bool nearest(int r, F match, int& bx, int& by, int& bz, BlockId& bb) {
+    int px = (int)std::floor(PL.pos.x), py = (int)std::floor(PL.pos.y + 1), pz = (int)std::floor(PL.pos.z);
+    int best = 1 << 30;
+    for (int y = py - r; y <= py + r; y++) {
+        if (y < YMIN || y > YMAX) continue;
+        for (int z = pz - r; z <= pz + r; z++)
+            for (int x = px - r; x <= px + r; x++) {
+                int d = (x - px) * (x - px) + (y - py) * (y - py) + (z - pz) * (z - pz);
+                if (d >= best || d > r * r) continue;
+                BlockId b = W.get(x, y, z);
+                if (!match(b)) continue;
+                best = d; bb = b; bx = x; by = y; bz = z;
+            }
+    }
+    return best < (1 << 30);
+}
+static bool metallic(BlockId b) { const Assay* a = assayOf(b); return a && b != B_COAL_ORE; }
+
+bool mineDevice(int held, bool hit, int x, int y, int z) {
+    if (held < 0) return false;
+    // the balance scales (the tech tree's block 3206) with ore in hand
+    if (hit && W.get(x, y, z) == 3206 && held < B_COUNT) {
+        const Assay* a = assayOf(held);
+        bool hot = false;
+        int out = smeltsTo(held, &hot);
+        if (!a && out < 0) { say(std::string("The scales can't make anything of ") + BLOCKS[held].name + ". Weigh an ore.", false); return true; }
+        std::string s = std::string("Assay: ") + BLOCKS[held].name;
+        if (a) s += std::string(", about ") + std::to_string(a->pct) + "% " + a->metal + (a->note[0] ? std::string(" (") + a->note + ")" : "");
+        if (out >= 0) s += std::string(". Smelts to ") + itemName(out) + (hot ? " in a hot fire (charcoal or coal)." : ".");
+        else s += ". Nothing here smelts it yet.";
+        say(s);
+        return true;
+    }
+    static int detector = -2, geiger = -2, sonar = -2, spectro = -2;
+    if (detector == -2) { detector = contentId("metaldet"); geiger = contentId("geiger"); sonar = contentId("sonar"); spectro = contentId("spectroscope"); }
+    int bx, by, bz; BlockId bb = 0;
+    if (held == detector && detector >= 0) {
+        if (nearest(12, metallic, bx, by, bz, bb)) {
+            int d = (int)std::round(std::sqrt((bx - PL.pos.x) * (bx - PL.pos.x) + (by - PL.pos.y) * (by - PL.pos.y) + (bz - PL.pos.z) * (bz - PL.pos.z)));
+            say(std::string(d < 4 ? "Beep-beep-beep! " : d < 8 ? "Beep-beep. " : "Beep. ") + "Metal: " + assayOf(bb)->metal + ", " + whereFrom(bx, by, bz) + ".");
+        } else say("The detector is quiet: no metal ore within 12 blocks.", false);
+        return true;
+    }
+    if (held == geiger && geiger >= 0) {
+        if (nearest(24, [](BlockId b) { return b == B_URANINITE; }, bx, by, bz, bb)) {
+            double d = std::sqrt((bx - PL.pos.x) * (bx - PL.pos.x) + (by - PL.pos.y) * (by - PL.pos.y) + (bz - PL.pos.z) * (bz - PL.pos.z));
+            say(std::string(d < 6 ? "Click-click-click-click! " : d < 14 ? "Click-click. " : "Click. ") + "Uranium, " + whereFrom(bx, by, bz) + ".");
+        } else say("A slow tick now and then: nothing radioactive within 24 blocks.", false);
+        return true;
+    }
+    if (held == sonar && sonar >= 0) {
+        int px = (int)std::floor(PL.pos.x), pz = (int)std::floor(PL.pos.z), py = (int)std::floor(PL.pos.y);
+        auto depth = [&](int cx, int cz) {
+            int y = py + 2;
+            while (y > py - 4 && !isWaterLike(W.get(cx, y, cz))) y--;  // (the surface near you)
+            if (!isWaterLike(W.get(cx, y, cz))) return 0;
+            int d = 0;
+            while (d < 200 && isWaterLike(W.get(cx, y - d, cz))) d++;
+            return d;
+        };
+        int here = depth(px, pz), deep = 0, dx = 0, dz = 0;
+        for (int z = -16; z <= 16; z += 2)
+            for (int x = -16; x <= 16; x += 2) { int d = depth(px + x, pz + z); if (d > deep) { deep = d; dx = x; dz = z; } }
+        if (!here && !deep) { say("No water under you to sound.", false); return true; }
+        std::string s = "Echo: " + std::to_string(here) + " blocks of water under you";
+        if (deep > here) s += std::string("; deepest near, ") + std::to_string(deep) + " blocks, to the " + compassWord(dx, dz);
+        say(s + ".");
+        return true;
+    }
+    if (held == spectro && spectro >= 0 && hit) {
+        BlockId b = W.get(x, y, z);
+        const Assay* a = assayOf(b);
+        std::string s = std::string("Spectrum of ") + BLOCKS[b].name + ": ";
+        if (a) s += std::string("strong lines of ") + a->metal + ", with oxygen and silicon";
+        else if (isHostRock(b)) s += "silicon, oxygen, aluminium, iron, calcium, sodium and potassium (common rock)";
+        else if (b == B_HALITE || b == B_BRINE_ROCK) s += "sodium and chlorine (salt)";
+        else if (b == B_GYPSUM) s += "calcium, sulfur and oxygen";
+        else if (b == B_FLUORITE) s += "calcium and fluorine";
+        else if (b == B_BORAX) s += "sodium and boron";
+        else if (b == B_POTASH || b == B_TRONA) s += "potassium and sodium salts";
+        else if (b == B_PHOSPHORITE) s += "phosphorus and calcium";
+        else if (b == B_GRAPHITE || b == B_KIMBERLITE || b == B_DIAMOND_GRAVEL) s += "carbon";
+        else if (isLeaves(b) || isLog(b) || isCover(b)) s += "carbon, hydrogen and oxygen (living matter)";
+        else s += "nothing unusual";
+        say(s + ".");
+        return true;
+    }
+    return false;
+}

@@ -75,7 +75,7 @@ static const CItem ITEMS[] = {
     cMat(CU_PIPE, "cupipe", "Copper pipe", IC_PIPE, COPPER, "Rolled copper tube: stills, water lines and heaters"),
     cPlace(STILL, "still", "Copper still", BK_STILL, "A pot still over a fire: spirits, medicines, lamp oil and essences"),
     cPlace(GRINDSTONE, "grindstone", "Grindstone", BK_GRINDSTONE, "A sandstone wheel on a frame: polishes gems and grinds hard things (sharpening tools is not built yet)"),
-    cPlace(SCALES, "scales", "Balance scales", BK_SCALES, "Bronze pans on a beam: weigh ore and medicine (an assay readout is not built yet)"),
+    cPlace(SCALES, "scales", "Balance scales", BK_SCALES, "Bronze pans on a beam: right click it holding ore for an assay (how much metal, and what it smelts to)"),
     cMat(GOLD_RING, "jewel", "Gold ring", IC_COIL, GOLD, "A plain gold band: a keepsake or a gift").group("jewellery").stack(16),
     cMat(BROOCH, "", "Brooch", IC_GEM, SILVER, "A silver or gilt brooch: a keepsake or a gift").group("jewellery").stack(16),
     cWear(CIRCLET, "", "Gold circlet", IC_COIL, GOLD, 0, 0.0f, 0, "A gold band for the brow: worn on the head (for show: no protection)"),

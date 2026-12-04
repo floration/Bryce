@@ -290,7 +290,8 @@ bool mobsMouserNear(dv3 at, float r);
 // habitat.cpp (v107): habitat posts draw wild creatures that fit the built conditions
 // mining.cpp (v109): blasting powder, cave-ins and props
 bool mineUse(int held, bool hit, int x, int y, int z);
-void mineCheckRoof(int x, int y, int z);  // (after digging or a blast underground)
+void mineCheckRoof(int x, int y, int z);
+bool mineDevice(int held, bool hit, int x, int y, int z);  // (v110) the assay and prospecting instruments  // (after digging or a blast underground)
 void updateMining(float dt);
 void miningClear();
 void habitatClear();

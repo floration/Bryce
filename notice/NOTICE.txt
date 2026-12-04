@@ -795,3 +795,11 @@ v109: blasting, cave-ins and props, and the spyglass
 - Props: a fence post, wall, gate, log, ladder, mine prop or adit frame standing in the working holds the roof, about one for every 16 open squares.
 - Spyglass: hold the right button with it in hand to look four times closer.
 Playtest: dig a wide room 10 or more blocks underground and listen for the creak. Keep digging without props, then try again with a post or two. Blast a rock face with powder. Look at a far hill through the spyglass.
+
+v110: assaying ore, and the prospecting instruments
+- Balance scales: right click them holding ore for an assay. It names the ore, how much metal is in it (galena about 86% lead, malachite 57% copper, gold ore about 1% gold...), a note (galena carries silver, magnetite pulls a compass needle, sphalerite with copper makes brass), and what it smelts to.
+- Metal detector: right click with it for the nearest metal ore within 12 blocks: what metal, how far, which way, and above or below. It beeps faster the closer it is.
+- Geiger counter: right click for uranium within 24 blocks.
+- Echo sounder: right click on water for its depth under you and the deepest spot within 16 blocks.
+- Spectroscope: right click a block to read the elements in it.
+Playtest: put some galena or copper ore on the scales. Walk a hillside with the metal detector and dig where it points. Sound a lake.

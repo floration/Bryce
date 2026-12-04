@@ -34,7 +34,7 @@ static const CItem ITEMS[] = {
     cPlace(6931, "semaphore", "Semaphore tower", 3656, "A mast with arms to pass messages (passing them is not built yet)"),
     cMat(6932, "theodolite", "Theodolite and level", IC_DEVICE, BRASSC, "A sighting telescope on a graduated circle (surveying grades is not built yet)").stack(1),
     cPlace(6933, "lab", "Chemistry lab", 3657, "Flasks, still and scales: the table of elements, spectroscopes, assays"),
-    cMat(6934, "spectroscope", "Spectroscope", IC_DEVICE, BRASSC, "A prism in a brass tube (reading the elements in a rock is not built yet)").stack(1),
+    cMat(6934, "spectroscope", "Spectroscope", IC_DEVICE, BRASSC, "A prism in a brass tube: right click a block to read the elements in it").stack(1),
     cPlace(6935, "periodic", "Table of elements", 3658, "A chart of every element found so far: right-click to read"),
     cMat(6936, "steelneedle", "Steel needles and pins", IC_NEEDLE, 0xc0c8d0, "Fine needles: the sewing machine's batches need them (in your pack)").stack(16),
     cWear(6937, "rubberboots", "Rubber boots", IC_CLOTH, 0x2a2a2a, 3, 0.03f, 5, "Dry feet in mud and water"),
