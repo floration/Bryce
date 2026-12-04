@@ -16,10 +16,10 @@ static bool getPos(FILE* f, dv3& p, uint32_t ver) {
     return true;
 }
 
-static std::string savePath() { return g_dir + "world.sav"; }
+static std::string savePath() { return g_worldDir + "world.sav"; }  // (each world in its own folder: menu.cpp)
 
 bool saveGame() {
-    if (g_smoke) return false;
+    if (g_smoke || g_worldDir.empty()) return false;  // (the title screen's backdrop is never saved)
     std::string tmp = savePath() + ".tmp";
     FILE* f = fopen(tmp.c_str(), "wb");
     if (!f) return false;
@@ -51,10 +51,12 @@ bool saveGame() {
     fclose(f);
     if (!ok) return false;
     MoveFileExA(tmp.c_str(), savePath().c_str(), MOVEFILE_REPLACE_EXISTING);
+    worldSaved();
     return true;
 }
 
 bool loadGame() {
+    if (g_worldDir.empty()) return false;
     FILE* f = fopen(savePath().c_str(), "rb");
     if (!f) return false;
     uint32_t magic = 0, ver = 0, seed = 0;
