@@ -496,6 +496,26 @@ static void testFarm() {
         for (int i = 0; i < RECIPE_COUNT; i++) hand |= RECIPES[i].out == id && !RECIPES[i].bench;
         CHECK(hand);
     }
+    {   // the crafting grid (v101): shapeless, at least the amounts, exact first; recipes show once their inputs are known
+        Slot g[9];
+        g[0] = Slot{(int16_t)IT_FIBER, 7};
+        int m[8], k = gridMatches(g, 9, false, m, 8);
+        CHECK(k >= 1 && RECIPES[m[0]].out == IT_CORDAGE && gridTimes(g, 9, RECIPES[m[0]]) == 2);
+        CHECK(gridTake(g, 9, RECIPES[m[0]]) && g[0].count == 4);
+        g[1] = Slot{(int16_t)IT_STONE, 1};
+        CHECK(gridMatches(g, 9, false, m, 8) == 0);  // (an extra kind: nothing)
+        Slot h[9];
+        h[0] = Slot{(int16_t)IT_PINE_LOG, 1};
+        k = gridMatches(h, 9, false, m, 8);
+        CHECK(k == 1 && RECIPES[m[0]].out == IT_PLANKS);
+        h[0] = Slot{(int16_t)IT_PLANKS, 4}; h[1] = Slot{(int16_t)IT_STICK, 4}; h[2] = Slot{(int16_t)IT_CORDAGE, 1};
+        CHECK(gridMatches(h, 9, true, m, 8) >= 1 && RECIPES[m[0]].out == IT_WORKBENCH);
+        Known kn;
+        int cord = -1;
+        for (int i = 0; i < RECIPE_COUNT; i++) if (RECIPES[i].out == IT_CORDAGE && RECIPES[i].in[0].item == IT_FIBER) cord = i;
+        CHECK(cord >= 0 && !recipeKnown(kn, RECIPES[cord]));
+        CHECK(kn.mark(IT_FIBER) && !kn.mark(IT_FIBER) && recipeKnown(kn, RECIPES[cord]));
+    }
     // saplings know their trees, and leaves their saplings
     BlockId log, leaf;
     int kind;

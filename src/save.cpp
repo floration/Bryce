@@ -28,8 +28,12 @@ bool saveGame() {
     put(f, PL.pos); put(f, PL.yaw); put(f, PL.pitch); put(f, PL.hp); put(f, PL.sel);
     surv::save(f, g_surv);
     put(f, (uint8_t)g_hasDeathPos); put(f, g_deathPos);
-    for (auto& s : PK.s) put(f, s);
-    put(f, PK.cursor);
+    {   // the pack, with whatever is in the crafting grid put back in it (v101)
+        Pack t = PK;
+        for (auto& g : g_grid) if (g.item >= 0) addSlot(t.s, PACK, g);
+        for (auto& s : t.s) put(f, s);
+        put(f, t.cursor);
+    }
     put(f, (uint32_t)g_drops.size());
     for (auto& d : g_drops) { put(f, d.p); put(f, d.item); put(f, d.count); put(f, d.wear); }
     put(f, (uint32_t)g_store.size());
@@ -50,6 +54,7 @@ bool saveGame() {
     mapSave(f);   // (v99: the paper map and pins)
     beaconsSave(f);  // (v92: nav towers and GPS)
     fluidsSave(f);   // (v95: flowing water and lava)
+    knownSave(f);    // (v101: what you have come across, for the recipe lists)
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -100,9 +105,14 @@ bool loadGame() {
             uint8_t hb = 0;
             if (get(f, hb) && get(f, g_bedPos)) {
                 g_hasBed = hb != 0 && isBed(W.get(g_bedPos[0], g_bedPos[1], g_bedPos[2]));
+                // each later part only if the one before it was there (older saves stop early)
                 if (!smeltersLoad(f)) g_smelters.clear();  // (v84 on)
-                else if (armorLoad(f)) { if (!farmLoad(f)) farmClear(); else if (!mapLoad(f)) mapClear(); }  // (v85 on: armour; v87 on: crops)
-                else if (beaconsLoad(f)) fluidsLoad(f);             // (v92 on; v95 on: flowing liquids)
+                else if (!armorLoad(f)) {}                 // (v85 on: armour)
+                else if (!farmLoad(f)) farmClear();        // (v87 on: crops)
+                else if (!mapLoad(f)) mapClear();          // (v99 on: the paper map)
+                else if (!beaconsLoad(f)) {}               // (v92 on: nav towers)
+                else if (!fluidsLoad(f)) {}                // (v95 on: flowing liquids)
+                else knownLoad(f);                         // (v101 on: what you have come across)
             }
         }
         PL.fallFrom = PL.pos.y;

@@ -78,9 +78,68 @@ int have(Pack& p, int item) {
     return p.count(item);
 }
 
-static bool hasTool(Pack& p, int kind) {
+bool recipeKnown(const Known& k, const Recipe& r) {
+    for (auto& g : r.in) {
+        if (g.n <= 0) continue;
+        if (g.item == ANY_LOG ? !(k.has(IT_LOG) || k.has(IT_BIRCH_LOG) || k.has(IT_PINE_LOG)) : !k.has(g.item)) return false;
+    }
+    return true;
+}
+
+bool packHasTool(Pack& p, int kind) {
     for (auto& s : p.s) if (s.item >= 0 && toolKind(s.item) == kind) return true;
     return false;
+}
+static bool hasTool(Pack& p, int kind) { return packHasTool(p, kind); }
+const char* toolName(int kind) {
+    return kind == TOOL_AXE ? "a stone axe" : kind == TOOL_KNIFE ? "a flint knife" : kind == TOOL_HAMMER ? "a stone hammer" : "a digging stick";
+}
+
+static bool isLog(int it) { return it == IT_LOG || it == IT_BIRCH_LOG || it == IT_PINE_LOG; }
+static int gridKey(int it) { return isLog(it) ? ANY_LOG : it; }
+static int gridCount(const Slot* g, int n, int key) {
+    int c = 0;
+    for (int i = 0; i < n; i++) if (g[i].item >= 0 && gridKey(g[i].item) == key) c += g[i].count;
+    return c;
+}
+int gridTimes(const Slot* g, int n, const Recipe& r) {
+    // every kind in the slots must be one of the recipe's
+    for (int i = 0; i < n; i++) {
+        if (g[i].item < 0) continue;
+        bool in = false;
+        for (auto& x : r.in) in |= x.n > 0 && x.item == gridKey(g[i].item);
+        if (!in) return 0;
+    }
+    int t = 1 << 30;
+    for (auto& x : r.in) if (x.n > 0) t = std::min(t, gridCount(g, n, x.item) / x.n);
+    return t == (1 << 30) ? 0 : t;
+}
+int gridMatches(const Slot* g, int n, bool bench, int* out, int max) {
+    int k = 0;
+    for (int pass = 0; pass < 2; pass++)  // exact amounts first, then the rest
+        for (int i = 0; i < RECIPE_COUNT && k < max; i++) {
+            const Recipe& r = RECIPES[i];
+            if (r.bench && !bench) continue;
+            if (gridTimes(g, n, r) < 1) continue;
+            bool exact = true;
+            for (auto& x : r.in) if (x.n > 0 && gridCount(g, n, x.item) != x.n) exact = false;
+            if (exact == (pass == 0)) out[k++] = i;
+        }
+    return k;
+}
+bool gridTake(Slot* g, int n, const Recipe& r) {
+    if (gridTimes(g, n, r) < 1) return false;
+    for (auto& x : r.in) {
+        int need = x.n;
+        for (int i = 0; i < n && need > 0; i++)
+            if (g[i].item >= 0 && gridKey(g[i].item) == x.item) {
+                int k = std::min(need, (int)g[i].count);
+                g[i].count = (int16_t)(g[i].count - k);
+                need -= k;
+                if (g[i].count <= 0) g[i] = Slot{};
+            }
+    }
+    return true;
 }
 
 const char* craftBlocked(Pack& p, const Recipe& r) {
