@@ -740,3 +740,10 @@ v103: the pack screen, classic layout
 - When the same items make several things (axe, hoe, sickle, spear), the < > buttons beside the result choose.
 - The workbench uses the same panel with a 3x3 grid. "Cut and dress" (top left) opens the shapes and stone dressing where the book goes.
 Playtest: open the pack on a new world, pick up fibre, sticks and flint, and find them in the book. Click a recipe you can't make yet and check the faded grid. Search "axe". At a workbench, make cordage in the 3x3 grid, then try Cut and dress.
+
+v104: creature pages and your discovery rank
+- In the field guide (J), click any creature you've found to open its page: how it behaves, what it eats or hunts, group size, size, speed, health and bite, when it's about (night, dusk, summer), whether it's venomous or rare, and where it lives. Places you've been are named; the rest are counted as places you haven't been yet. Cave creatures show how deep they live.
+- Each page keeps your notes: how many times you've seen it and how many you've hunted.
+- Discovery points: a block is 1, a creature 3 (a rare one 10), a biome or a cave type 5. Your rank shows at the top of the guide, from Newcomer through Wanderer, Trailfinder, Naturalist, Explorer, Surveyor and Pathfinder to Cartographer of the world, and a new rank is announced.
+- (Prospecting and rafts/canoes are already in through the tech tree: the gold pan, the raft and the dugout canoe.)
+Playtest: open J, click a deer or rabbit you've met, and read its page. Hunt one and check the count goes up. Walk into a new biome and watch the points rise.

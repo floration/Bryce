@@ -291,7 +291,7 @@ int mobKindByIndex(int i);
 const char* mobKindName(int kind);
 
 // ---------------- codex.cpp (field guide J, survey readout G) ----------------
-struct CodexItem { std::string name; bool found; };
+struct CodexItem { std::string name; bool found; int id = -1; };
 struct CodexSection { std::string title; std::vector<CodexItem> items; int found, total; };
 extern bool g_survey;
 void codexUpdate(float dt);
@@ -299,6 +299,11 @@ void codexShutdown();
 void codexFoundBlock(BlockId b);
 const std::vector<std::string>& surveyLines();
 void codexSections(std::vector<CodexSection>& out);
+void codexHunted(int kind);                                      // (mobs.cpp: you killed one)
+void codexCreaturePage(int kind, std::vector<std::string>& out);  // a creature's page, line by line
+bool codexCreatureFound(int kind);
+int codexScore(int* best);                                       // discovery points (and the most there are)
+const char* codexRank(int score, int* next);                     // the rank's name (and the score for the next)
 
 // ---------------- audio.cpp (all sound is synthesized: no files) ----------------
 enum Snd {

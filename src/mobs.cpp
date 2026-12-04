@@ -1066,6 +1066,7 @@ void hitMob(int i, float dmg, v3 dir) {
     if (m.hp <= 0) {
         mobSound(m, SND_MOB_DIE, 1.0f, 1.6f - std::min(0.8f, b.len * 0.3f));
         say(std::string("You killed the ") + b.name + ".");
+        codexHunted(m.kind);
         mobDrops(m.kind, m.p, toolKind(heldItem()) == TOOL_KNIFE);
         g_mobs[i] = g_mobs.back();
         g_mobs.pop_back();

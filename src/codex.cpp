@@ -7,8 +7,11 @@
 // around you.
 #include "bryce.h"
 #include "biomes.h"
+#include "mob_data.h"
+#include <map>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <set>
 #include <string>
@@ -17,6 +20,8 @@
 bool g_survey = false;
 static uint32_t s_seed = 0xFFFFFFFFu;
 static std::set<int> s_blocks, s_biomes, s_caves, s_mobs;
+static std::map<int, int> s_seen, s_hunted;  // creature kind: sightings, kills
+static std::map<int, float> s_lastNear;      // (a kind counts as a new sighting after a minute out of view)
 static bool s_dirty = false;
 static float s_saveT = 0, s_lookT = 0, s_oreT = 0;
 static std::vector<std::string> s_lines;
@@ -45,13 +50,15 @@ static void save() {
     for (int b : s_biomes) fprintf(f, "biome %s\n", biomeDef(b).name);
     for (int c : s_caves) fprintf(f, "cave %s\n", Gen::caveThemeName(c));
     for (int m : s_mobs) fprintf(f, "creature %s\n", mobKindName(m));
+    for (auto& kv : s_seen) fprintf(f, "seen %d %s\n", kv.second, mobKindName(kv.first));
+    for (auto& kv : s_hunted) fprintf(f, "hunted %d %s\n", kv.second, mobKindName(kv.first));
     fclose(f);
     s_dirty = false;
 }
 static void load(uint32_t seed) {
     if (s_dirty) save();
     s_seed = seed;
-    s_blocks.clear(); s_biomes.clear(); s_caves.clear(); s_mobs.clear();
+    s_blocks.clear(); s_biomes.clear(); s_caves.clear(); s_mobs.clear(); s_seen.clear(); s_hunted.clear(); s_lastNear.clear();
     FILE* f = fopen(path(seed).c_str(), "r");
     if (!f) return;
     char line[256];
@@ -64,14 +71,31 @@ static void load(uint32_t seed) {
         if ((v = is("block ")) != "\x01") { for (int b = 0; b < B_COUNT; b++) if (codexNatural(b) && v == BLOCKS[b].name) s_blocks.insert(b); }
         else if ((v = is("biome ")) != "\x01") { for (int b = 0; b < BI_COUNT; b++) if (v == biomeDef(b).name) { s_biomes.insert(b); break; } }
         else if ((v = is("creature ")) != "\x01") { for (int i = 0; i < mobKindCount(); i++) if (v == mobKindName(mobKindByIndex(i))) { s_mobs.insert(mobKindByIndex(i)); break; } }
+        else if ((v = is("seen ")) != "\x01" || (v = is("hunted ")) != "\x01") {
+            auto& M = s[0] == 's' ? s_seen : s_hunted;
+            int n = atoi(v.c_str());
+            size_t sp = v.find(' ');
+            if (sp == std::string::npos) continue;
+            std::string nm = v.substr(sp + 1);
+            for (int i = 0; i < mobKindCount(); i++) if (nm == mobKindName(mobKindByIndex(i))) { M[mobKindByIndex(i)] = n; break; }
+        }
         else if ((v = is("cave ")) != "\x01") { for (int c = 0; c < Gen::CT_N; c++) if (v == Gen::caveThemeName(c)) s_caves.insert(c); }
     }
     fclose(f);
 }
 
+int codexScore(int* best);
+const char* codexRank(int score, int* next);
 static void found(const std::string& what) {
     s_dirty = true;
     say("New in your field guide: " + what + " (J)");
+}
+static void rankCheck() {  // (after each find: a new rank is announced)
+    static std::string last;
+    static uint32_t lastSeed = 0;
+    std::string r = codexRank(codexScore(nullptr), nullptr);
+    if (lastSeed == s_seed && !last.empty() && r != last) say("Your field guide rank: " + r + ".");
+    last = r; lastSeed = s_seed;
 }
 void codexFoundBlock(BlockId b) {
     if (!codexNatural(b) || s_blocks.count(b)) return;
@@ -136,8 +160,16 @@ void codexUpdate(float dt) {
     {  // creatures seen up close
         static std::vector<int> nearKinds;
         mobsNear(16, nearKinds);
-        for (int k : nearKinds) if (!s_mobs.count(k)) { s_mobs.insert(k); found(mobKindName(k)); }
+        static float clock = 0;
+        clock += 0.25f;
+        for (int k : nearKinds) {
+            if (!s_mobs.count(k)) { s_mobs.insert(k); found(mobKindName(k)); }
+            auto it = s_lastNear.find(k);
+            if (it == s_lastNear.end() || clock - it->second > 60) { s_seen[k]++; s_dirty = true; }
+            s_lastNear[k] = clock;
+        }
     }
+    rankCheck();
     if (!g_survey) return;
     s_oreT -= 0.25f;
     if (s_oreT <= 0) { s_oreT = 1.0f; scanOre(); }
@@ -196,6 +228,100 @@ void codexSections(std::vector<CodexSection>& out) {
     CodexSection c{"Cave types", {}, 0, 0};
     for (int t = 0; t < Gen::CT_N; t++) { bool f = s_caves.count(t) > 0; c.items.push_back({f ? Gen::caveThemeName(t) : "???", f}); c.total++; c.found += f; }
     CodexSection mb{"Creatures", {}, 0, 0};
-    for (int i = 0; i < mobKindCount(); i++) { int k = mobKindByIndex(i); bool f = s_mobs.count(k) > 0; mb.items.push_back({f ? mobKindName(k) : "???", f}); mb.total++; mb.found += f; }
+    for (int i = 0; i < mobKindCount(); i++) { int k = mobKindByIndex(i); bool f = s_mobs.count(k) > 0; mb.items.push_back({f ? mobKindName(k) : "???", f, k}); mb.total++; mb.found += f; }
     out.push_back(a); out.push_back(bi); out.push_back(c); out.push_back(mb);
+}
+
+// ---------------- creature pages and the discovery score ----------------
+void codexHunted(int kind) {
+    s_hunted[kind]++;
+    s_dirty = true;
+}
+
+static std::string titleCase(const char* n) {
+    std::string s(n);
+    if (!s.empty()) s[0] = (char)toupper((unsigned char)s[0]);
+    return s;
+}
+// A creature's page: what the roster knows about it, where it lives, and your own notes.
+void codexCreaturePage(int kind, std::vector<std::string>& out) {
+    out.clear();
+    if (kind < 0 || kind >= SPECIES_N) return;
+    const Species& S = SPECIES[kind];
+    char t[400];
+    static const char* TEMPER[] = {"Pays you no mind.", "Shy: it runs when you come near.", "Leaves you be, but fights back when hurt.",
+                                   "Dangerous: it attacks on sight.", "Lives in a herd, and the herd runs together.", "Bolts for its burrow when startled.",
+                                   "A flier.", "A swimmer."};
+    static const char* WAY[] = {"grazes on open grass", "browses leaves and shoots", "forages close to the ground", "digs burrows", "climbs",
+                                "hops", "moves in flocks", "flies", "soars on rising air", "swims", "swims in schools", "keeps to the bottom",
+                                "swarms", "hunts other animals", "scavenges", "is hunted by many"};
+    out.push_back(titleCase(S.name));
+    std::string line = TEMPER[S.temper < 8 ? S.temper : 0];
+    line += std::string(" It ") + WAY[S.way < MW_N ? S.way : 0] + ".";
+    out.push_back(line);
+    if (S.groupHi > 1) snprintf(t, sizeof t, "Seen in groups of %d to %d.", std::max<int>(1, S.groupLo), S.groupHi);
+    else snprintf(t, sizeof t, "Usually alone.");
+    out.push_back(t);
+    snprintf(t, sizeof t, "Size: %.1f m long, %.1f m tall. Top speed about %.0f m/s. Health %d%s.", S.len, S.height, S.speed, S.hp,
+             S.damage ? (", bite or blow " + std::to_string(S.damage)).c_str() : "");
+    out.push_back(t);
+    std::string notes;
+    if (S.flags & MF_NIGHT) notes += " Comes out at night.";
+    else if (S.flags & MF_DUSK) notes += " Most active at dawn and dusk.";
+    if (S.flags & MF_VENOM) notes += " Venomous.";
+    if (S.flags & MF_RARE) notes += " Rare.";
+    if (S.flags & MF_SUMMER) notes += " Only about in summer.";
+    if (S.flags & MF_GLOW) notes += " It glows.";
+    if (S.flags & MF_WHITE_WINTER) notes += " Turns white in winter.";
+    if (S.flags & MF_PROVOKED) notes += " Easily provoked.";
+    if (!notes.empty()) out.push_back(notes.substr(1));
+    // where it lives: biomes you've found are named, the rest are hinted at
+    std::vector<std::string> known;
+    int unknown = 0;
+    std::set<std::string> named;
+    for (const BiomeMob& bm : BIOME_MOBS)
+        if (bm.species == kind) {
+            const char* bn = biomeDef(bm.biome).name;
+            if (!named.insert(bn).second) continue;
+            if (s_biomes.count(bm.biome)) known.push_back(bn);
+            else unknown++;
+        }
+    if (!known.empty() || unknown) {
+        line = "Lives in: ";
+        for (size_t i = 0; i < known.size(); i++) line += (i ? ", " : "") + known[i];
+        if (unknown) line += (known.empty() ? "" : ", and ") + std::to_string(unknown) + (unknown == 1 ? " place" : " places") + " you haven't been";
+        out.push_back(line + ".");
+    }
+    for (const CaveMob& cm : CAVE_MOBS)
+        if (cm.species == kind) {
+            snprintf(t, sizeof t, "Lives underground, %d to %d blocks down.", cm.depthLo, cm.depthHi);
+            out.push_back(t);
+            break;
+        }
+    int seen = s_seen.count(kind) ? s_seen[kind] : 0, hunted = s_hunted.count(kind) ? s_hunted[kind] : 0;
+    snprintf(t, sizeof t, "Your notes: seen %d %s, hunted %d.", seen, seen == 1 ? "time" : "times", hunted);
+    out.push_back(t);
+}
+bool codexCreatureFound(int kind) { return s_mobs.count(kind) > 0; }
+
+// Discovery: a block is worth 1, a creature 3 (a rare one 10), a biome or a cave type 5.
+static int creaturePoints(int k) { return k >= 0 && k < SPECIES_N && (SPECIES[k].flags & MF_RARE) ? 10 : 3; }
+int codexScore(int* best) {
+    int s = (int)s_blocks.size() + 5 * (int)(s_biomes.size() + s_caves.size()), b = 0;
+    for (int k : s_mobs) s += creaturePoints(k);
+    if (best) {
+        for (int x = 0; x < B_COUNT; x++) b += codexNatural(x);
+        b += 5 * ((int)biomeIds().size() + Gen::CT_N);
+        for (int i = 0; i < mobKindCount(); i++) b += creaturePoints(mobKindByIndex(i));
+        *best = b;
+    }
+    return s;
+}
+const char* codexRank(int score, int* next) {
+    static const int AT[] = {0, 25, 75, 150, 300, 500, 800, 1200};
+    static const char* NAME[] = {"Newcomer", "Wanderer", "Trailfinder", "Naturalist", "Explorer", "Surveyor", "Pathfinder", "Cartographer of the world"};
+    int r = 0;
+    while (r + 1 < 8 && score >= AT[r + 1]) r++;
+    if (next) *next = r + 1 < 8 ? AT[r + 1] : -1;
+    return NAME[r];
 }
