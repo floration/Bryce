@@ -86,8 +86,13 @@ constexpr int IT_STONE_HOE = IT_HOE0, IT_COPPER_HOE = IT_HOE0 + 1, IT_BRONZE_HOE
 constexpr int IT_SHEARS = ITEM_BUILD0 + 274, IT_FISHING_ROD = ITEM_BUILD0 + 275, IT_CHISEL = ITEM_BUILD0 + 276, IT_SAW = ITEM_BUILD0 + 277;
 constexpr int IT_SICKLE = ITEM_BUILD0 + 278, IT_CAST_NET = ITEM_BUILD0 + 279, IT_BUG_NET = ITEM_BUILD0 + 280;
 constexpr int IT_SWARM = ITEM_BUILD0 + 281, IT_SKEP = ITEM_BUILD0 + 282;  // a caught swarm of bees, and a straw hive
-inline bool isFieldTool(int id) { return id >= IT_SHEARS && id <= IT_BUG_NET; }
-inline int fieldToolLife(int id) { static const int L[7] = {200, 150, 150, 300, 200, 60, 100}; return isFieldTool(id) ? L[id - IT_SHEARS] : 0; }
+// v91: the lead (put on an animal, it follows you; on a fence post it stays), the shepherd's crook, the bucket
+constexpr int IT_LEAD = ITEM_BUILD0 + 283, IT_CROOK = ITEM_BUILD0 + 284, IT_BUCKET = ITEM_BUILD0 + 285, IT_BUCKET_WATER = ITEM_BUILD0 + 286;
+inline bool isFieldTool(int id) { return (id >= IT_SHEARS && id <= IT_BUG_NET) || id == IT_CROOK; }
+inline int fieldToolLife(int id) {
+    static const int L[7] = {200, 150, 150, 300, 200, 60, 100};
+    return id == IT_CROOK ? 300 : isFieldTool(id) ? L[id - IT_SHEARS] : 0;
+}
 constexpr int TOOL_SAW_ITEM = 100;  // BenchOpt.tool: needs the saw (an item, not a tool kind)
 inline bool isHoe(int id) { return id >= IT_HOE0 && id < IT_HOE0 + 4; }
 inline int hoeTier(int id) { return 1 + (id - IT_HOE0); }

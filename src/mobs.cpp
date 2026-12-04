@@ -226,6 +226,10 @@ struct MobE {
     bool hasGoal = false;
     float repath = 0, goalSpeed = 0;
     dv3 lastP{0, 0, 0};
+    // handled by the player (v91): on a lead, tied to a post, or driven with the crook for a while
+    bool led = false, tied = false;
+    dv3 tie{0, 0, 0};
+    float herdT = 0;
 };
 static std::vector<MobE> g_mobs;
 bool g_mobsInShots = false;
@@ -489,6 +493,20 @@ static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP
         if (I.move == MV_WALK && distP > 2.5f) {
             if (!m.hasGoal || dist2(m.goal, PL.pos) > 4 || m.pathN == 0) goTo(m, PL.pos, m.wantSpeed);
         } else { m.hasGoal = false; m.wantYaw = std::atan2(toP.x, -toP.z); }
+        return;
+    }
+    // 1b. handled: on a lead it follows you, tied it stays by its post, under the crook it goes with you
+    if (m.led || m.tied || m.herdT > 0) {
+        m.asleep = false; m.alarm = 0; m.fleeFrom = 0; m.prey = 0;
+        m.think = 0.4f;
+        dv3 at = m.tied && !m.led ? m.tie : PL.pos;
+        float keep = m.led ? 2.5f : m.tied ? 2.0f : 5.0f + (m.id % 5);
+        float d = std::sqrt(dist2(at, m.p));
+        if (d > keep) {
+            float sp = b.speed * (d > 8 ? 1.2f : 0.7f);
+            if (!m.hasGoal || dist2(m.goal, at) > 4 || m.pathN == 0) goTo(m, at, sp);
+            m.wantSpeed = sp;
+        } else { m.hasGoal = false; m.wantSpeed = 0; m.think = 1.0f + frand(); }
         return;
     }
     // 2. running: from the player (the skittish, or anything hurt), or from a predator that is after it
@@ -779,7 +797,9 @@ void updateMobs(float dt) {
         v3 toP{(float)(PL.pos.x - m.p.x), (float)(PL.pos.y - m.p.y), (float)(PL.pos.z - m.p.z)};
         float distP = std::sqrt(toP.x * toP.x + toP.z * toP.z);
         // despawn far away (and anything that fell out of the world); wait (frozen) where the world isn't loaded yet
-        if (distP > 110 || m.p.y < YMIN) { m.dead = true; continue; }
+        if ((distP > 110 && !m.tied && !m.led) || m.p.y < YMIN) { m.dead = true; continue; }
+        if (m.herdT > 0) m.herdT -= dt;
+        if (m.led && distP > 20) { m.led = false; say(std::string("The lead slips off the ") + body(m.kind).name + ".", false); giveOrDrop(IT_LEAD, 1, PL.pos); }
         if (!loadedAt((int)std::floor(m.p.x), (int)std::floor(m.p.z))) continue;
         m.t += dt;
         m.hurt = std::max(0.0f, m.hurt - dt);
@@ -867,8 +887,9 @@ void mobsSave(FILE* f) {
         fwrite(fl, sizeof fl, 1, f);
         uint32_t ids[2] = {m.id, m.group};
         fwrite(ids, sizeof ids, 1, f);
-        uint8_t mood = (m.angry ? 1 : 0);
+        uint8_t mood = (m.angry ? 1 : 0) | (m.tied ? 2 : 0) | (m.led ? 4 : 0);
         fwrite(&mood, 1, 1, f);
+        if (m.tied) fwrite(&m.tie, sizeof m.tie, 1, f);  // (v91)
     }
 }
 bool mobsLoad(FILE* f) {
@@ -891,6 +912,8 @@ bool mobsLoad(FILE* f) {
         m.yaw = m.wantYaw = fl[0]; m.hp = fl[1]; m.hunger = fl[2]; m.alt = fl[3]; m.depth = fl[4];
         m.id = ids[0]; m.group = ids[1];
         m.angry = mood & 1;
+        m.tied = mood & 2; m.led = mood & 4;
+        if (m.tied && fread(&m.tie, sizeof m.tie, 1, f) != 1) return false;
         m.flyY = (float)m.p.y; m.lastP = m.p;
         m.callT = 4 + frand() * 30;
         g_nextId = std::max(g_nextId, std::max(m.id, m.group) + 1);
@@ -923,6 +946,39 @@ int mobAimed(dv3 eye, v3 dir, float maxT, float* tHit) {
     }
     if (tHit) *tHit = bt;
     return best;
+}
+// ---------------- handling animals (v91: the lead and the crook) ----------------
+// Can the player handle this one: a walking animal that isn't a predator or hostile.
+static bool handleable(const MobE& m) {
+    const Body& b = body(m.kind);
+    const KindInfo& I = kindInfo(m.kind);
+    return I.move == MV_WALK && !I.hunter && b.behave != BH_HOSTILE && !m.angry;
+}
+int mobLeadUse(int i, bool put) {  // 1 put on, 2 taken off (give the lead back), 0 can't (or nothing to do), 3 untied from a post (still led)
+    if (i < 0 || i >= (int)g_mobs.size()) return 0;
+    MobE& m = g_mobs[i];
+    if (m.tied) { m.tied = false; m.led = true; m.think = 0; return 3; }
+    if (m.led) { m.led = false; m.think = 0; return 2; }
+    if (!put || !handleable(m)) return 0;
+    m.led = true; m.herdT = 0; m.think = 0;
+    return 1;
+}
+int mobsTie(int x, int y, int z) {
+    int n = 0;
+    for (auto& m : g_mobs)
+        if (m.led && !m.dead) { m.led = false; m.tied = true; m.tie = dv3{x + 0.5, (double)y, z + 0.5}; m.think = 0; n++; }
+    return n;
+}
+int mobsLed() { int n = 0; for (auto& m : g_mobs) n += m.led && !m.dead; return n; }
+int mobCrook(int i) {  // drive it and the rest of its group near it along with you for a while
+    if (i < 0 || i >= (int)g_mobs.size() || !handleable(g_mobs[i])) return 0;
+    MobE& m0 = g_mobs[i];
+    int n = 0;
+    for (auto& m : g_mobs)
+        if (!m.dead && !m.led && !m.tied && (&m == &m0 || (m0.group && m.group == m0.group)) && dist2(m.p, m0.p) < 16 * 16 && handleable(m)) {
+            m.herdT = 45; m.think = 0; n++;
+        }
+    return n;
 }
 const char* mobName(int i) { return i >= 0 && i < (int)g_mobs.size() ? body(g_mobs[i].kind).name : ""; }
 // What a creature leaves when killed: meat, hide and bone from mammals and reptiles (more from bigger ones), meat and

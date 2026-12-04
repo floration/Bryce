@@ -132,7 +132,8 @@ bool farmLoad(FILE* f);
 void farmClear();
 // field tools (tools.cpp)
 void updateTools(float dt);
-bool toolUse(int held, bool hit, int x, int y, int z);
+bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz);
+void farmWater(int x, int y, int z);  // a bucket of water on the field here: watered for a day
 bool toolHarvest(int x, int y, int z, BlockId b);
 // needs.cpp: beds and your respawn point
 extern bool g_hasBed;
@@ -237,6 +238,10 @@ void mobBoxes(std::vector<MobBox>& out);
 int mobAimed(dv3 eye, v3 dir, float maxT, float* tHit);  // index of the mob in the line of sight, or -1
 void hitMob(int i, float dmg, v3 dir);
 const char* mobName(int i);
+int mobLeadUse(int i, bool put);  // the lead on a creature: 1 on (put), 2 off, 3 untied from its post, 0 nothing done
+int mobsTie(int x, int y, int z); // tie every creature on a lead to the post here; returns how many
+int mobsLed();
+int mobCrook(int i);              // drive it (and its group) along with you for a while; returns how many
 int mobKindAt(int i);
 void mobsNear(float r, std::vector<int>& kinds);  // kinds of the mobs within r blocks
 int mobCount();

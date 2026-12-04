@@ -56,7 +56,59 @@ void updateTools(float dt) {
 }
 
 // Right click with a field tool. True when it did something.
-bool toolUse(int held, bool hit, int x, int y, int z) {
+bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
+    // animals: a post ties whatever you're leading; the lead goes on or comes off; the crook drives a herd
+    if (hit && isPostLike(W.get(x, y, z)) && mobsLed() > 0) {
+        int n = mobsTie(x, y, z);
+        say(n > 1 ? "You tie them to the post." : "You tie it to the post. Right click it to lead it again.");
+        return true;
+    }
+    if (held == IT_LEAD || held == IT_CROOK || held < 0) {
+        float t;
+        int mi = mobAimed(g_eye, g_fwd, 4.5f, &t);
+        if (mi >= 0 && held == IT_CROOK) {
+            int n = mobCrook(mi);
+            if (!n) { say(std::string("The ") + mobName(mi) + " won't be driven.", false); return true; }
+            wearHeld(1);
+            say(n > 1 ? "You gather the herd: " + std::to_string(n) + " follow you for a while." : std::string("The ") + mobName(mi) + " follows you for a while.");
+            return true;
+        }
+        if (mi >= 0) {
+            std::string nm = mobName(mi);
+            int r = mobLeadUse(mi, held == IT_LEAD);
+            if (r == 0 && held == IT_LEAD) { say("The " + nm + " won't take a lead.", false); return true; }
+            if (r == 1) { takeHeld(1); say("The " + nm + " is on the lead and follows you. Right click a fence post to tie it."); return true; }
+            if (r == 2) { giveOrDrop(IT_LEAD, 1, PL.pos); say("You take the lead off the " + nm + "."); return true; }
+            if (r == 3) { say("You untie the " + nm + ". It follows you again."); return true; }
+        }
+    }
+    if (held == IT_BUCKET || held == IT_BUCKET_WATER) {
+        int wx, wy, wz;
+        if (held == IT_BUCKET) {
+            if (!aimWater(5, wx, wy, wz)) return false;
+            PK.s[PL.sel] = Slot{(int16_t)IT_BUCKET_WATER, 1};
+            sndAt(SND_SPLASH, blockCentre(wx, wy, wz), 0.5f, 1.3f);
+            return true;
+        }
+        if (!hit) return false;
+        BlockId b = W.get(x, y, z);
+        if (isFarmland(b) || isCrop(b) || isFarmland(W.get(x, y - 1, z))) {
+            int fy = isFarmland(b) ? y : y - 1;
+            farmWater(x, fy, z);
+            PK.s[PL.sel] = Slot{(int16_t)IT_BUCKET, 1};
+            sndAt(SND_SPLASH, blockCentre(x, y, z), 0.5f, 1.1f);
+            say("You water the field around it. It counts as watered for a day.");
+            return true;
+        }
+        // poured out: a block of water where you aim (to start a ditch or a pond)
+        int px = x + nx, py = y + ny, pz = z + nz;
+        BlockId c = W.get(px, py, pz);
+        if (!(c == B_AIR || (isCover(c) && !isCrop(c)))) return true;
+        W.set(px, py, pz, B_WATER);
+        PK.s[PL.sel] = Slot{(int16_t)IT_BUCKET, 1};
+        sndAt(SND_SPLASH, blockCentre(px, py, pz), 0.7f, 1.0f);
+        return true;
+    }
     if (held == IT_FISHING_ROD) {
         if (g_fishState == FISH_BITE) {
             int n = g_toolRng.f() < 0.2f ? 2 : 1;

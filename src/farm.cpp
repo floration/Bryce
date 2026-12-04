@@ -9,10 +9,23 @@
 struct Plot { float prog = 0; double last = 0; };
 static std::unordered_map<int64_t, Plot> g_plots;  // planted crops and saplings, by block
 static float g_farmAcc = 0;
+static std::unordered_map<int64_t, double> g_wetUntil;  // tilled soil watered from a bucket, until this world time
 struct Hive { float honey = 0; double last = 0; };
 static std::unordered_map<int64_t, Hive> g_hives;  // skeps with bees in them, by block
 
-void farmClear() { g_plots.clear(); g_hives.clear(); g_farmAcc = 0; }
+void farmClear() { g_plots.clear(); g_hives.clear(); g_wetUntil.clear(); g_farmAcc = 0; }
+void farmWater(int x, int y, int z) {
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++)
+            if (isFarmland(W.get(x + dx, y, z + dz))) {
+                g_wetUntil[blockKey(x + dx, y, z + dz)] = g_time + surv::DAY_LEN;
+                W.set(x + dx, y, z + dz, B_FARMLAND_WET);
+            }
+}
+static bool bucketWet(int x, int y, int z, double t) {
+    auto it = g_wetUntil.find(blockKey(x, y, z));
+    return it != g_wetUntil.end() && it->second > t;
+}
 
 // Bees from a skep within 8 blocks make crops set better: they grow a quarter faster.
 static bool beesNear(int x, int y, int z) {
@@ -53,7 +66,7 @@ static GrowCond condAt(int x, int y, int z, double t) {
     c.temp = se.temp;
     c.frost = se.frozen;
     c.rain = std::min(1.0f, W.gen.rainfall((float)x, (float)z) * se.rain);
-    c.watered = waterNear(x, y - 1, z) || (g_rain > 0.5f && W.skyTop(x, z) <= y);
+    c.watered = waterNear(x, y - 1, z) || bucketWet(x, y - 1, z, t) || (g_rain > 0.5f && W.skyTop(x, z) <= y);
     return c;
 }
 static int cropOf(BlockId b) { return isCrop(b) ? cropKind(b) : -1; }
@@ -125,7 +138,7 @@ static bool growPlot(int x, int y, int z, Plot& p, double now) {
     // the ground shows whether it's watered
     BlockId g = W.get(x, y - 1, z);
     if (isFarmland(g)) {
-        BlockId want = waterNear(x, y - 1, z) ? (BlockId)B_FARMLAND_WET : (BlockId)B_FARMLAND;
+        BlockId want = waterNear(x, y - 1, z) || bucketWet(x, y - 1, z, now) ? (BlockId)B_FARMLAND_WET : (BlockId)B_FARMLAND;
         if (want != g) W.set(x, y - 1, z, want);
     }
     if (crop >= 0) {

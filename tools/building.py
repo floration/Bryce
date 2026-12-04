@@ -24,7 +24,8 @@ OTHER = ['THATCH', 'DAUB', 'DOOR_LOW', 'DOOR_TOP', 'BENCH_TOP', 'TORCH',
          'GLASS', 'LANTERN', 'CHEST_TOP', 'CHEST_SIDE', 'BASKET', 'JAR', 'TRAPDOOR',
          'FARMLAND', 'FARMLAND_WET', 'SPROUT', 'SEEDLING', 'QUERN_TOP', 'QUERN_SIDE', 'FLOUR', 'BREAD',
          'HOE_STONE', 'HOE_COPPER', 'HOE_BRONZE', 'HOE_IRON',
-         'SHEARS', 'ROD', 'CHISEL', 'SAW', 'SICKLE', 'CAST_NET', 'BUG_NET', 'SWARM', 'SKEP', 'SKEP_FULL']
+         'SHEARS', 'ROD', 'CHISEL', 'SAW', 'SICKLE', 'CAST_NET', 'BUG_NET', 'SWARM', 'SKEP', 'SKEP_FULL',
+         'LEAD', 'CROOK', 'BUCKET', 'BUCKET_WATER']
 # Crops that can be planted (phase 8), in Block enum order from B_WILD_WHEAT: each gets a half-grown tile from its plant.
 CROPS = ['WILD_WHEAT', 'WILD_BARLEY', 'FLAX', 'WILD_COTTON', 'WILD_POTATO', 'WILD_CARROT', 'WILD_BEANS', 'WILD_RICE',
          'WILD_MAIZE', 'WILD_SQUASH', 'SUGAR_CANE', 'COFFEE_BUSH', 'CACAO', 'WILD_GRAPES', 'HOPS']
@@ -496,6 +497,45 @@ def skep(full):
     return out
 
 
+def lead():
+    out, o = _sprite()
+    import math
+    for i in range(40):
+        a = i / 40 * 2 * math.pi
+        x, y = 8 + 5 * math.cos(a), 7 + 4 * math.sin(a)
+        o[int(x), int(y)] = CORD + (255,)
+    _line(o, 8, 11, 6, 15, CORD)
+    return out
+
+
+def crook():
+    out, o = _sprite()
+    _line(o, 4, 15, 9, 4, WOOD)
+    import math
+    for i in range(14):
+        a = math.pi * (1.0 + i / 13)
+        o[int(11 + 2.5 * math.cos(a) + 0.5), int(4 + 2.5 * math.sin(a) + 0.5)] = WOOD + (255,)
+    o[13, 5] = WOOD + (255,); o[13, 6] = WOOD + (255,)
+    return out
+
+
+def bucket(full):
+    out, o = _sprite()
+    for y in range(5, 15):
+        w = 5 - (y - 5) // 4
+        for x in range(8 - w, 8 + w):
+            c = WOOD if (x % 3) else WOOD_D
+            if y in (7, 12): c = (90, 90, 96)
+            o[x, y] = c + (255,)
+    if full:
+        for x in range(4, 12): o[x, 5] = (70, 120, 200, 255)
+    import math
+    for i in range(16):
+        a = math.pi * (1.0 + i / 15)
+        o[int(8 + 4.5 * math.cos(a) + 0.5), int(5 + 4 * math.sin(a) + 0.5)] = (90, 90, 96, 255)
+    return out
+
+
 def tiles(atlas, tex):
     """Built tiles in order (index i goes at BUILD_TILE0 + i), cut from the finished atlas."""
     def tile(name):
@@ -509,7 +549,8 @@ def tiles(atlas, tex):
             glass(), lantern(), chest(True), chest(False), basket(), jar(), trapdoor(),
             farmland(tile('DIRT'), False), farmland(tile('DIRT'), True), sprout(0), sprout(1), quern(True), quern(False), flour(), bread(),
             hoe((150, 146, 140)), hoe((196, 120, 70)), hoe((190, 150, 80)), hoe((150, 154, 164)),
-            shears(), rod(), chisel(), saw(), sickle(), cast_net(), bug_net(), swarm(), skep(False), skep(True)]
+            shears(), rod(), chisel(), saw(), sickle(), cast_net(), bug_net(), swarm(), skep(False), skep(True),
+            lead(), crook(), bucket(False), bucket(True)]
     plank = tile('PLANKS')
     for name, bark in woods():
         out.append(planks_for(plank, name, tile(bark)))

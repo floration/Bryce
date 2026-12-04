@@ -585,7 +585,7 @@ const char* itemName(int id) {
 
 int stackMax(int id) {
     if (id == IT_WORKBENCH || id == IT_DOOR) return 16;
-    if (isDocItem(id) || isToolItem(id) || isHoe(id) || isFieldTool(id) || id == IT_SKEP || isWeaponItem(id) || isArmorItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || id == IT_WATCH || id == IT_THERMOMETER || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
+    if (isDocItem(id) || isToolItem(id) || isHoe(id) || isFieldTool(id) || id == IT_SKEP || id == IT_BUCKET || id == IT_BUCKET_WATER || isWeaponItem(id) || isArmorItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || id == IT_WATCH || id == IT_THERMOMETER || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
     if (id == IT_STEW || id == IT_POT_BOILED) return 4;
     if (id == blockItem(B_CAMPFIRE)) return 4;
     if (id == blockItem(B_BEDROLL) || id == blockItem(B_BED)) return 1;

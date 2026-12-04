@@ -475,8 +475,9 @@ static void testFarm() {
     }
     // the field tools wear, stack alone and have names and icons; the hand ones are hand recipes
     for (int id = IT_SHEARS; id <= IT_BUG_NET; id++) CHECK(toolLife(id) > 0 && stackMax(id) == 1 && buildItemValid(id) && buildItemBlock(id) == B_AIR);
+    CHECK(toolLife(IT_CROOK) > 0 && stackMax(IT_BUCKET_WATER) == 1 && buildItemValid(IT_LEAD) && buildItemBlock(IT_BUCKET) == B_AIR && strcmp(itemName(IT_BUCKET_WATER), "Bucket of water") == 0);
     CHECK(buildItemBlock(IT_SKEP) == B_SKEP && buildItemValid(IT_SWARM) && BLOCKS[B_SKEP_FULL].drop == IT_SKEP);
-    for (int id : {IT_FISHING_ROD, IT_SICKLE, IT_BUG_NET}) {
+    for (int id : {IT_FISHING_ROD, IT_SICKLE, IT_BUG_NET, IT_LEAD, IT_CROOK}) {
         bool hand = false;
         for (int i = 0; i < RECIPE_COUNT; i++) hand |= RECIPES[i].out == id && !RECIPES[i].bench;
         CHECK(hand);

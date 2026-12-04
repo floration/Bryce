@@ -131,6 +131,8 @@ void buildFillBlocks() {
     {
         static const char* N[9] = {"Shears", "Fishing rod", "Chisel", "Saw", "Sickle", "Cast net", "Bug net", "Bee swarm", "Skep"};
         for (int i = 0; i < 9; i++) s_itemName[IT_SHEARS + i - ITEM_BUILD0] = N[i];
+        static const char* M[4] = {"Lead", "Shepherd's crook", "Bucket", "Bucket of water"};
+        for (int i = 0; i < 4; i++) s_itemName[IT_LEAD + i - ITEM_BUILD0] = M[i];
     }
     s_itemName[IT_STONE_HOE - ITEM_BUILD0] = "Stone hoe";
     s_itemName[IT_COPPER_HOE - ITEM_BUILD0] = "Copper hoe";
@@ -180,6 +182,7 @@ int buildItemTile(int id) {
     if (isHoe(id)) return BT_HOE_STONE + (id - IT_HOE0);
     if (id >= IT_SHEARS && id <= IT_SWARM) return BT_SHEARS + (id - IT_SHEARS);
     if (id == IT_SKEP) return BT_SKEP;
+    if (id >= IT_LEAD && id <= IT_BUCKET_WATER) return BT_LEAD + (id - IT_LEAD);
     BlockId b = buildItemBlock(id);
     return b ? BLOCKS[b].side : TX_NONE;
 }
@@ -237,6 +240,7 @@ int benchFixed(BenchOpt* out, int max) {
     add(IT_CHEST, 1, IT_PLANKS, 8, TOOL_AXE, "Keeps 24 stacks; right click to open");
     add(IT_BASKET, 1, IT_REED, 8, TOOL_KNIFE, "Woven reeds; keeps 9 stacks");
     add(IT_JAR, 1, IT_POT, 2, TOOL_NONE, "Two fired pots sealed with clay; keeps 6 stacks", IT_CLAY, 1);
+    add(IT_BUCKET, 1, IT_PLANKS, 5, TOOL_AXE, "Carries water: water a field, or pour it out to start a ditch", IT_CORDAGE, 1);
     add(IT_CAST_NET, 1, IT_CORDAGE, 8, TOOL_KNIFE, "Throw it on water for several fish at once", IT_STONE, 3);
     add(IT_SKEP, 1, IT_REED, 8, TOOL_KNIFE, "A straw hive: put a swarm in it for honey and wax", IT_CORDAGE, 2);
     add(IT_QUERN, 1, IT_STONE, 4, TOOL_HAMMER, "Two grinding stones: right click it holding grain to make flour");
