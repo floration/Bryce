@@ -99,6 +99,7 @@ static void samplePlace(float dt) {
     if (roofFires > 0 && P.closed) fumes = std::max(fumes, std::min(3.0f, 1.0f + roofFires));  // smoke from a fire in a closed room
     if (heat >= 15) P.nearFire = true;
     if (g_actSprint || g_actWork) f += 5;  // effort warms
+    f += armorWarmth();                    // hide and fur
     BlockId body = W.get(px, (int)std::floor(PL.pos.y + 0.4f), pz);
     P.hotWater = body == B_HOT_WATER;
     if (P.hotWater) f += 20;

@@ -253,8 +253,17 @@ enum Item : int {
     IT_STEW, IT_POT_BOILED, IT_SKIN_EMPTY, IT_SKIN_1, IT_SKIN_2, IT_SKIN_3, IT_SKIN_FULL,
     // (v84: metal)
     IT_CHARCOAL, IT_COPPER_INGOT, IT_TIN_INGOT, IT_BRONZE_INGOT, IT_IRON_BLOOM, IT_IRON_INGOT, IT_LEAD_INGOT, IT_SILVER_INGOT, IT_GOLD_INGOT,
+    IT_ARROW,  // (v85)
     IT_LAST_MATERIAL2,
+    // (v85: weapons, worn like tools; armour in four places: head, body, legs, feet, in hide, fur, chitin, bronze, iron)
+    IT_WEAPON0 = 360, IT_FLINT_SPEAR = IT_WEAPON0, IT_COPPER_SPEAR, IT_BRONZE_SPEAR, IT_BRONZE_SWORD, IT_IRON_SWORD, IT_BOW, IT_LAST_WEAPON,
+    IT_ARMOR0 = 380, IT_LAST_ARMOR = IT_ARMOR0 + 20,
 };
+inline bool isWeaponItem(int id) { return id >= IT_WEAPON0 && id < IT_LAST_WEAPON; }
+inline bool isArmorItem(int id) { return id >= IT_ARMOR0 && id < IT_LAST_ARMOR; }
+inline int armorPart(int id) { return (id - IT_ARMOR0) % 4; }      // 0 head, 1 body, 2 legs, 3 feet
+inline int armorMat(int id) { return (id - IT_ARMOR0) / 4; }       // 0 hide, 1 fur, 2 chitin, 3 bronze, 4 iron
+constexpr int armorItem(int mat, int part) { return IT_ARMOR0 + mat * 4 + part; }
 constexpr int ID_DOC = 1000, MAX_DOCS = 999;
 constexpr int ID_BLOCK_HI = 2000;
 constexpr int ID_UNIQUE = 4000, MAX_UNIQUE = 1000;  // each creature's own drop: ID_UNIQUE + its index in UNIQUE_DROPS (unique_data.h)
@@ -272,7 +281,7 @@ BlockId itemBlock(int id);     // block placed by this item, B_AIR if none
 int toolKind(int id);          // ToolKind of a tool item
 // Tool tiers (v83): 0 the bare hand, 1 stone, 2 copper, 3 bronze, 4 iron. Each use wears a tool; at toolLife it breaks.
 int toolTier(int id);
-int toolLife(int id);
+int toolLife(int id);         // (tools and weapons: uses before it breaks; 0 for anything else)
 const char* tierName(int tier);
 // The pick tier a block needs before it will break at all (0: anything breaks it). Deep rock layers and the
 // harder ores are gated: copper for iron ores, gold and the second rock layer, bronze for gems, iron for the deep rare ores.

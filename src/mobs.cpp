@@ -439,7 +439,7 @@ static void mobBites(float dmg, const Body& b, int kind) {
     bitten(dmg, venom, b.len, scav);
     static char why[96];
     snprintf(why, sizeof why, "You were killed by a %s.", b.name);
-    hurtPlayer(dmg, why);
+    hurtPlayer(armored(dmg), why);  // (armour cuts it)
 }
 // Any hostile creature (to the player, at this difficulty) awake within r blocks: no sleeping.
 bool hostileNear(float r) {
@@ -809,7 +809,7 @@ void updateMobs(float dt) {
             bitten(d, true, b.len, false);
             static char why[96];
             snprintf(why, sizeof why, "You were stung to death by a %s.", b.name);
-            hurtPlayer(d, why);
+            hurtPlayer(armored(d), why);
             m.atkCd = 2.0f;
         }
         // its voice now and then (more often when alarmed or angry; night kinds at night ...)

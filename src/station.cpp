@@ -251,6 +251,7 @@ void deathPile(dv3 at) {
     std::vector<Slot> all;
     for (auto& s : PK.s) if (s.item >= 0) { all.push_back(s); s = Slot{}; }
     if (PK.cursor.item >= 0) { all.push_back(PK.cursor); PK.cursor = Slot{}; }
+    for (auto& a : g_armor) if (a.item >= 0) { all.push_back(a); a = Slot{}; }  // (what you wore, too)
     if (all.empty()) return;
     int x = (int)std::floor(at.x), y = (int)std::floor(at.y + 0.2f), z = (int)std::floor(at.z);
     for (int k = 0; k < 20; k++, y++) {

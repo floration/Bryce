@@ -42,7 +42,7 @@ void giveSlot(const Slot& s, dv3 at) {
 // Wear the held tool by one use; it breaks at the end of its life.
 void wearHeld(int n) {
     Slot& s = PK.s[PL.sel];
-    if (!isToolItem(s.item) || g_spectator) return;
+    if (toolLife(s.item) <= 0 || g_spectator) return;
     s.wear = (uint16_t)(s.wear + n);
     int life = toolLife(s.item);
     if (s.wear >= life) {
@@ -262,8 +262,9 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     {
         static float atkCd = 0;
         atkCd = std::max(0.0f, atkCd - dt);
-        float tMob = REACH;
-        int mi = mobAimed(g_eye, g_fwd, REACH, &tMob);
+        WeaponStats ws = weaponStats(heldItem());
+        float tMob = ws.reach;
+        int mi = mobAimed(g_eye, g_fwd, ws.reach, &tMob);
         if (mi >= 0) {
             dv3 bc = hit ? blockCentre(x, y, z) : g_eye;
             double bd = hit ? std::sqrt((bc.x - g_eye.x) * (bc.x - g_eye.x) + (bc.y - g_eye.y) * (bc.y - g_eye.y) + (bc.z - g_eye.z) * (bc.z - g_eye.z)) - 0.5 : 1e9;
@@ -271,12 +272,10 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
                 g_hint = mobName(mi);
                 if (lmb) g_actWork = true;
                 if (lmb && atkCd <= 0 && !g_spectator) {
-                    int t = toolKind(heldItem());
-                    float dmg = t == TOOL_AXE ? 9 : t == TOOL_HAMMER ? 8 : t == TOOL_KNIFE ? 7 : t == TOOL_DIGGER ? 5 : 3;
-                    if (t != TOOL_NONE) dmg += 3 * (toolTier(heldItem()) - 1);  // (metal strikes harder)
-                    hitMob(mi, dmg, g_fwd);
-                    wearHeld(1);
-                    atkCd = 0.45f / std::max(0.3f, g_fx.workMul);  // (very hungry, cramping or tired: slower swings)
+                    bool wears = toolLife(heldItem()) > 0 && heldItem() != IT_BOW;
+                    hitMob(mi, ws.dmg, g_fwd);
+                    if (wears) wearHeld(1);
+                    atkCd = ws.cd / std::max(0.3f, g_fx.workMul);  // (very hungry, cramping or tired: slower swings)
                 }
                 g_breakProg = 0;
                 g_breakY = -999;
@@ -314,6 +313,7 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
         g_breakProg = 0;
         g_breakY = -999;
     }
+    if (bowUpdate(dt, rmb) || heldItem() == IT_BOW) return;  // (the bow has the right button: draw and loose)
     if (!rmb || g_useCd > 0) return;
     g_useCd = 0.2f;
     int held = heldItem();
@@ -389,6 +389,8 @@ void newWorld(uint32_t seed, bool fixture) {
     g_store.clear();
     g_facing.clear();
     g_drops.clear();
+    g_arrows.clear();
+    for (auto& a : g_armor) a = Slot{};
     PK.clear();
     {   // the survival needs start fresh; the difficulty stays as chosen
         uint8_t d = g_surv.diff;

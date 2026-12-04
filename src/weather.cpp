@@ -219,7 +219,7 @@ void hail(float dt) {
     if (hitT > 0) return;
     hitT = 0.8f + frand() * 0.8f;
     if (warnT <= 0) { say("Hail! Get under a roof or a tree.", false); warnT = 20; }
-    hurtPlayer(1.5f + frand() * 1.5f, "You were battered to death by hail.");
+    hurtPlayer(armored(1.5f + frand() * 1.5f), "You were battered to death by hail.");
 }
 // Rain fills the seas and lakes back up: where the world made water (the sea, lakes, ponds, rivers) and a hole has
 // been dug or drained in it, open to the sky, rain puts the water back a block at a time, from the bottom up. Only

@@ -989,6 +989,12 @@ void drawModels() {
         int tile = b != B_AIR ? BLOCKS[b].side : -1;
         DL.opaque[MESH_CUBE].push_back(inst(M, tile >= 0 ? v3{1, 1, 1} : v3{0.75f, 0.6f, 0.4f}, 1, light, tile >= 0 ? 100.0f + tile : 0));
     }
+    for (auto& a : g_arrows) {  // arrows in flight: a thin shaft along the way it flies
+        int light = lightAt((int)std::floor(a.p.x), (int)std::floor(a.p.y), (int)std::floor(a.p.z));
+        float yaw = std::atan2(a.v.x, a.v.z), pitch = std::atan2(a.v.y, std::sqrt(a.v.x * a.v.x + a.v.z * a.v.z));
+        m4 M = translate(rel(a.p)) * rotY(yaw) * rotX(-pitch) * scale({0.04f, 0.04f, 0.7f});
+        DL.opaque[MESH_CUBE].push_back(inst(M, v3{0.55f, 0.42f, 0.28f}, 1, light, 0));
+    }
     // mobs: boxes in each mob's frame (+Z ahead), lit by the light where it stands
     {
         static std::vector<MobBox> boxes;

@@ -204,7 +204,11 @@ static int iconOf(int item) {
     case IT_COPPER_INGOT: return ICON_COPPER_INGOT; case IT_TIN_INGOT: return ICON_TIN_INGOT; case IT_BRONZE_INGOT: return ICON_BRONZE_INGOT;
     case IT_IRON_BLOOM: return ICON_IRON_BLOOM; case IT_IRON_INGOT: return ICON_IRON_INGOT; case IT_LEAD_INGOT: return ICON_LEAD_INGOT;
     case IT_SILVER_INGOT: return ICON_SILVER_INGOT; case IT_GOLD_INGOT: return ICON_GOLD_INGOT;
+    case IT_ARROW: return ICON_ARROW; case IT_BOW: return ICON_BOW; case IT_FLINT_SPEAR: return ICON_FLINT_SPEAR;
+    case IT_COPPER_SPEAR: return ICON_COPPER_SPEAR; case IT_BRONZE_SPEAR: return ICON_BRONZE_SPEAR;
+    case IT_BRONZE_SWORD: return ICON_BRONZE_SWORD; case IT_IRON_SWORD: return ICON_IRON_SWORD;
     }
+    if (isArmorItem(item)) return ICON_ARMOR_0 + (item - IT_ARMOR0);
     if (isDocItem(item)) {
         pot::Doc* d = docOfItem(item);
         int k = d ? d->kind : pot::PAGE;
@@ -259,7 +263,7 @@ static void slotBox(float x, float y, float s, const Slot& sl, bool hi = false) 
     rect(x, y + 2, 2, s - 2, {0.04f, 0.03f, 0.02f, 0.55f});
     if (sl.item < 0) return;
     drawIcon(sl.item, x + s * 0.12f, y + s * 0.12f, s * 0.76f);
-    if (sl.wear > 0 && isToolItem(sl.item)) {  // what's left of a tool's life
+    if (sl.wear > 0 && toolLife(sl.item) > 0) {  // what's left of a tool's life
         float f = 1.0f - (float)sl.wear / std::max(1, toolLife(sl.item));
         rect(x + s * 0.12f, y + s - s * 0.14f, s * 0.76f, s * 0.07f, {0.05f, 0.04f, 0.03f, 0.9f});
         rect(x + s * 0.12f, y + s - s * 0.14f, s * 0.76f * f, s * 0.07f, f > 0.5f ? C_MOSS : f > 0.2f ? C_BRASS : C_EMBER);
@@ -277,7 +281,7 @@ static bool slotUI(float x, float y, float s, Slot& sl, bool canPut = true) {
     slotBox(x, y, s, sl, o);
     if (o && sl.item >= 0) {
         g_tip = itemLabel(sl.item);
-        if (isToolItem(sl.item)) g_tip += "  (" + std::to_string(toolLife(sl.item) - sl.wear) + " of " + std::to_string(toolLife(sl.item)) + " uses left)";
+        if (toolLife(sl.item) > 0) g_tip += "  (" + std::to_string(toolLife(sl.item) - sl.wear) + " of " + std::to_string(toolLife(sl.item)) + " uses left)";
     }
     if (o && (g_click || g_rclick)) {
         if (!canPut && PK.cursor.item >= 0) {
@@ -952,6 +956,10 @@ static void hud(float W_, float H_, float dt) {
         rect(cx - 30 * U, cy + 18 * U, 60 * U, 5 * U, {0, 0, 0, 0.5f});
         rect(cx - 30 * U, cy + 18 * U, 60 * U * std::min(1.0f, g_breakProg), 5 * U, C_BRASS);
     }
+    if (g_bowDraw > 0) {  // the bow, drawn
+        rect(cx - 30 * U, cy + 18 * U, 60 * U, 5 * U, {0, 0, 0, 0.5f});
+        rect(cx - 30 * U, cy + 18 * U, 60 * U * g_bowDraw, 5 * U, g_bowDraw >= 1 ? C_GOLD : C_PARCH);
+    }
     if (!g_hint.empty() && g_screen == SCR_NONE) hudTextC(cx, cy + 30 * U, 16 * U, g_hint, A(C_PARCH, 0.9f));
     // hotbar
     float s = 46 * U, gap = 4 * U, bw = HOTBAR * (s + gap) - gap, bx = (W_ - bw) / 2, by = H_ - s - 14 * U;
@@ -1110,7 +1118,28 @@ void drawUI(float dt) {
         wrapText(x0 + 16 * U, y0 + 44 * U, gw, 13 * U,
                  "Click to pick up and put down, right-click for half or one, shift-click to move a stack across. Esc or E closes.", C_DIM);
         float gridTop = y0 + ph - 4 * (s + gap) - 3 * gap - 16 * U;
-        if (gridTop - (y0 + 84 * U) > 200 * U) bodyPanel(x0 + 16 * U, y0 + 84 * U, gw);
+        float armY = gridTop - s - 14 * U;  // what you wear: head, body, legs, feet
+        {
+            static const char* PART[4] = {"Head", "Body", "Legs", "Feet"};
+            hudText(x0 + 16 * U, armY + s * 0.3f, 14 * U, "Wearing", C_PARCH);
+            for (int i = 0; i < 4; i++) {
+                float ax = x0 + 90 * U + i * (s + gap);
+                Slot& a = g_armor[i];
+                bool o = over(ax, armY, s, s);
+                slotBox(ax, armY, s, a, o);
+                if (a.item < 0) hudTextC(ax + s / 2, armY + s * 0.36f, 10 * U, PART[i], C_DIM);
+                if (o) g_tip = a.item >= 0 ? itemLabel(a.item) : std::string(PART[i]) + ": put armour for the " + PART[i] + " here";
+                if (o && g_click) {
+                    Slot& c = PK.cursor;
+                    if (c.item < 0 || (isArmorItem(c.item) && armorPart(c.item) == i && c.count == 1)) std::swap(a, c);
+                    else say("That isn't worn there.", false);
+                }
+            }
+            char cut[64];
+            snprintf(cut, sizeof cut, "-%d%% damage, +%d warmth", (int)std::round(armorCut() * 100), (int)std::round(armorWarmth()));
+            hudText(x0 + 100 * U + 4 * (s + gap), armY + s * 0.3f, 13 * U, cut, C_DIM);
+        }
+        if (armY - (y0 + 84 * U) > 196 * U) bodyPanel(x0 + 16 * U, y0 + 84 * U, gw);
         float px = x0 + gw + 52 * U;
         if (g_screen == SCR_PACK) recipeList(px, y0, pw, ph);
         else if (g_screen == SCR_BENCH) { panel(px, y0, pw, ph); benchScreen(px, y0, pw, ph); }
