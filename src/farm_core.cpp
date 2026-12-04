@@ -43,7 +43,7 @@ GrowRate cropRate(int crop, const GrowCond& c) {
     // too dry slows it a lot, too wet only somewhat; a paddy crop without standing water nearby barely grows
     r.rainF = rain < d.rLo ? std::max(0.15f, rain / d.rLo) : rain > d.rHi ? std::max(0.5f, 1 - (rain - d.rHi) * 2) : 1.0f;
     if (d.paddy && !c.watered) r.rainF = std::min(r.rainF, 0.25f);
-    r.perDay = r.dies ? 0 : r.tempF * r.rainF / d.days;
+    r.perDay = r.dies ? 0 : r.tempF * r.rainF / d.days * (crop < 0 ? 1.0f : 0.35f + 0.65f * std::min(1.2f, c.fert));
     return r;
 }
 
@@ -58,6 +58,7 @@ std::string growReason(int crop, const GrowCond& c, float progress) {
     else if (r.tempF < 0.7f) why = c.temp < d.tLo ? "a bit cold, growing slowly" : "a bit hot, growing slowly";
     if (d.paddy && !c.watered) why += std::string(why.empty() ? "" : "; ") + "rice wants water right beside the field";
     else if (r.rainF < 0.7f) why += std::string(why.empty() ? "" : "; ") + (rainOf(d, c) < d.rLo ? "too dry: dig a ditch so water is within 4 blocks" : "too wet here");
+    if (crop >= 0 && c.fert < 0.6f) why += std::string(why.empty() ? "" : "; ") + "the soil is worn out: dig in compost, or grow beans on it a season";
     if (why.empty()) why = "growing well";
     if (r.perDay > 0) {
         float days = (1 - progress) / r.perDay;

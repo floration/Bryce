@@ -22,7 +22,8 @@ constexpr int B_JAR = SPEC0 + 8, B_LANTERN = SPEC0 + 9, B_GLASS = SPEC0 + 10, B_
 constexpr int B_FARMLAND = SPEC0 + 12, B_FARMLAND_WET = SPEC0 + 13, B_QUERN = SPEC0 + 14;  // (phase 8)
 constexpr int B_DOOR0 = SPEC0 + 16;             // + upper * 8 + open * 4 + facing
 constexpr int B_TRAP0 = SPEC0 + 32;             // trapdoor: + top * 8 + open * 4 + facing (the hinge side)
-constexpr int B_SKEP = SPEC0 + 48, B_SKEP_FULL = SPEC0 + 49;  // a straw hive, empty and with bees in it
+constexpr int B_SKEP = SPEC0 + 48, B_SKEP_FULL = SPEC0 + 49;
+constexpr int B_SCARECROW = SPEC0 + 50, B_COMPOST_BIN = SPEC0 + 51;  // a straw hive, empty and with bees in it
 constexpr int B_CROP0 = SPEC0 + 64;             // planted crop c at stage s (0 sprout, 1 seedling, 2 half grown, 3 ripe): + c * 4 + s
 constexpr int SPEC_END = B_CROP0 + FARM_CROPS * 4;
 static_assert(SPEC_END <= BUILD_BASE + 512, "special pieces run into the shaped blocks");
@@ -88,6 +89,10 @@ constexpr int IT_SICKLE = ITEM_BUILD0 + 278, IT_CAST_NET = ITEM_BUILD0 + 279, IT
 constexpr int IT_SWARM = ITEM_BUILD0 + 281, IT_SKEP = ITEM_BUILD0 + 282;  // a caught swarm of bees, and a straw hive
 // v91: the lead (put on an animal, it follows you; on a fence post it stays), the shepherd's crook, the bucket
 constexpr int IT_LEAD = ITEM_BUILD0 + 283, IT_CROOK = ITEM_BUILD0 + 284, IT_BUCKET = ITEM_BUILD0 + 285, IT_BUCKET_WATER = ITEM_BUILD0 + 286;
+// v98: compost and its bin, the scarecrow, and fruit and nuts picked from trees in season
+constexpr int IT_COMPOST = ITEM_BUILD0 + 287, IT_SCARECROW = ITEM_BUILD0 + 288, IT_COMPOST_BIN = ITEM_BUILD0 + 289;
+constexpr int IT_APPLE = ITEM_BUILD0 + 290, IT_CHERRIES = ITEM_BUILD0 + 291, IT_OLIVES = ITEM_BUILD0 + 292, IT_NUTS = ITEM_BUILD0 + 293;
+constexpr int IT_DATES = ITEM_BUILD0 + 294, IT_COCONUT = ITEM_BUILD0 + 295, IT_BANANA = ITEM_BUILD0 + 296;
 inline bool isFieldTool(int id) { return (id >= IT_SHEARS && id <= IT_BUG_NET) || id == IT_CROOK; }
 inline int fieldToolLife(int id) {
     static const int L[7] = {200, 150, 150, 300, 200, 60, 100};
@@ -142,7 +147,7 @@ template <class NB> int partBoxes(BlockId b, NB nb, bool collide, PBox* out) {
 struct CropDef { const char* name; float tMin, tLo, tHi, tMax, rLo, rHi; bool tender, paddy; float days; };
 extern const CropDef CROP_DEF[FARM_CROPS];
 // The growing conditions at a plot and how fast it grows there (fraction of the way to ripe per world day).
-struct GrowCond { float temp, rain; bool watered, frost; };
+struct GrowCond { float temp, rain; bool watered, frost; float fert = 1; };  // fert: the soil's fertility 0..1.2
 struct GrowRate { float perDay; float tempF, rainF; bool dies; };
 GrowRate cropRate(int crop, const GrowCond& c);  // crop -1: a sapling (any tree, 5 days in a mild season)
 std::string growReason(int crop, const GrowCond& c, float progress);  // what the player is told on a right click

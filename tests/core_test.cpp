@@ -462,6 +462,13 @@ static void testFarm() {
     GrowCond hotDry{0.75f, 0.4f, false, false};
     CHECK(cropRate(7, hotDry).perDay < cropRate(7, GrowCond{0.75f, 0.4f, true, false}).perDay);  // rice wants water
     CHECK(growReason(0, cold, 0).find("too cold") != std::string::npos);
+    GrowCond worn = mild; worn.fert = 0.2f;
+    CHECK(cropRate(0, worn).perDay < cropRate(0, mild).perDay * 0.6f && growReason(0, worn, 0).find("worn out") != std::string::npos);
+    GrowCond rich = mild; rich.fert = 1.2f;
+    CHECK(cropRate(0, rich).perDay > cropRate(0, mild).perDay);
+    for (int id = IT_COMPOST; id <= IT_BANANA; id++) CHECK(buildItemValid(id));
+    CHECK(buildItemBlock(IT_SCARECROW) == B_SCARECROW && buildItemBlock(IT_COMPOST_BIN) == B_COMPOST_BIN && buildItemBlock(IT_APPLE) == B_AIR);
+    CHECK(surv::foodOf(IT_APPLE) && surv::foodOf(IT_NUTS) && surv::foodOf(IT_COCONUT));
     CHECK(growReason(0, mild, 1).find("ripe") != std::string::npos);
     CHECK(growReason(-1, mild, 0).find("tree") != std::string::npos);
     // crops are their own blocks, give seed back, and more when ripe

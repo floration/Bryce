@@ -353,6 +353,8 @@ static const Food F_FRUIT        {10,   8,     0,   0, 15,   0,  0, 0, false};
 static const Food F_ROOT_RAW     {10,   0,    12,   0,  0,   0,  0, 0, false};
 static const Food F_BEANS_RAW    { 5,   0,     5,   5,  0,   0,  S_UPSET, 0.30f, false};
 static const Food F_GRAIN_RAW    { 4,  -1,     6,   0,  0,   0,  0, 0, false};
+static const Food F_NUTS         { 8,   0,     3,   7,  2,   0,  0, 0, true};   // (v98: picked from trees)
+static const Food F_COCONUT      {10,   8,     0,   2,  6,   0,  0, 0, true};
 static const Food F_BREAD        {22,  -2,    24,   2,  0,   1,  0, 0, false};  // (phase 8: flour baked on a campfire)
 static const Food F_SQUASH       { 8,   3,     4,   0, 10,   0,  0, 0, false};
 static const Food F_CANE         { 4,   4,     0,   0,  2,   0,  0, 0, true};
@@ -400,6 +402,9 @@ const Food* foodOf(int item) {
     case blockItem(B_WILD_WHEAT): case blockItem(B_WILD_BARLEY): case blockItem(B_WILD_RICE): case blockItem(B_WILD_MAIZE): return &F_GRAIN_RAW;
     case blockItem(B_WILD_SQUASH): return &F_SQUASH;
     case IT_BREAD: return &F_BREAD;
+    case IT_APPLE: case IT_CHERRIES: case IT_OLIVES: case IT_DATES: case IT_BANANA: return &F_FRUIT;
+    case IT_NUTS: return &F_NUTS;
+    case IT_COCONUT: return &F_COCONUT;
     case blockItem(B_SUGAR_CANE): return &F_CANE;
     case blockItem(B_BUTTON_MUSHROOM): case blockItem(B_FIELD_MUSHROOM): case blockItem(B_MOREL): case blockItem(B_CHANTERELLE):
     case blockItem(B_PORCINI): case blockItem(B_OYSTER_MUSHROOM): case blockItem(B_INKCAP): case blockItem(B_PUFFBALL): return &F_MUSHROOM;
