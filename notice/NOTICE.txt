@@ -623,3 +623,16 @@ v90: field tools, and bees
 - Bug net (by hand: 2 sticks, 4 fibre, with a knife). Right click a wild bee nest or bumblebee nest to catch a bee swarm (one a day per nest).
 - Skep (workbench: 8 reeds and 2 cordage, with a knife). Place it, then right click it holding a swarm. With flowers (or flowering crops) within 5 blocks the bees make honeycomb over the days, up to 4. Right click the skep to take it, with beeswax when there's 2 or more. Crops within 8 blocks of a skep with bees grow a quarter faster.
 Playtest: catch a fish with the rod, then throw the net. Chisel a wall of stone into bricks. Saw a log at the bench. Cut a ripe field with the sickle. Net a swarm, set up a skep by a flower patch and a field, and come back for honey.
+
+v91: the bucket, the lead and the shepherd's crook
+- Bucket (workbench: 5 planks and 1 cordage, with an axe).
+  - Right click water to fill it. The water stays where it was.
+  - With a full bucket, right click tilled soil or a crop to water the 3 by 3 around it. It counts as watered for a world day.
+  - Right click anywhere else to pour out a block of water, to start a ditch or a pond.
+- Lead (by hand: 3 cordage).
+  - Right click a calm animal (not a predator or anything hostile) to put the lead on. It follows you.
+  - Walk more than 20 blocks off and it slips; you get the lead back.
+  - Right click a fence post to tie whatever you're leading to it. It stays near the post, even when you go far away.
+  - Right click a tied animal to lead it again, or a led one (empty hand or lead) to take the lead off.
+- Shepherd's crook (by hand: 3 sticks and 1 cordage, with a knife). Right click an animal to drive it and the rest of its herd nearby along with you for about 45 seconds. Lead a herd into a fenced field, then shut the gate.
+Playtest: fill a bucket at a stream, water a dry field and pour a block of water. Lead an animal home and tie it to a fence. Use the crook to bring a herd into a pen.
