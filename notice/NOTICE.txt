@@ -636,3 +636,9 @@ v91: the bucket, the lead and the shepherd's crook
   - Right click a tied animal to lead it again, or a led one (empty hand or lead) to take the lead off.
 - Shepherd's crook (by hand: 3 sticks and 1 cordage, with a knife). Right click an animal to drive it and the rest of its herd nearby along with you for about 45 seconds. Lead a herd into a fenced field, then shut the gate.
 Playtest: fill a bucket at a stream, water a dry field and pour a block of water. Lead an animal home and tie it to a fence. Use the crook to bring a herd into a pen.
+
+v92: no coordinates without GPS, and nav towers
+- The X/Y/Z readout at the top right is gone, and the survey (G) no longer gives your Y. You find your way with the compass, the map and landmarks.
+- Nav tower beacon (workbench: 2 copper ingots, 4 planks and 2 cordage, with a hammer). Set it on top of something tall, at least 12 blocks above the ground beneath it. Within range it shows your chunk ("Chunk 12, -40") where the coordinates used to be. Range is 32 blocks for every block of height: 12 up reaches 384 blocks, 30 up reaches 960. Right click a beacon to check its height and reach. It glows a little at night.
+- Exact X/Y/Z comes back once GPS satellites are in orbit. That's late in the tech tree and isn't built yet.
+Playtest: check the coordinates are gone. Then build a tall pillar, put a beacon on top, and walk away from it to see where the chunk readout stops.

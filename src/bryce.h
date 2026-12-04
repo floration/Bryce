@@ -120,6 +120,21 @@ bool bowUpdate(float dt, bool rmb);
 void updateArrows(float dt);
 void armorSave(FILE* f);
 bool armorLoad(FILE* f);
+// ---------------- GPS (v92): exact coordinates only once satellites are up ----------------
+// g_gpsLaunched is a world flag (saved) for the tech tree to set when GPS satellites are in orbit; g_gpsReceiverItem,
+// if the tech tree sets it (>= 0), must also be carried. Until then the HUD and survey show no X/Y/Z (spectator excepted).
+extern bool g_gpsLaunched;
+extern int g_gpsReceiverItem;
+bool gpsOn();
+// Nav towers (nav.cpp): a beacon 12+ blocks above the ground gives your chunk within 32 blocks per block of rise.
+float beaconRange(int x, int y, int z);
+int beaconRise(int x, int y, int z);
+void beaconPlaced(int x, int y, int z);
+void beaconGone(int x, int y, int z);
+bool navChunk(int& cx, int& cz);
+void beaconsSave(FILE* f);
+bool beaconsLoad(FILE* f);
+void beaconsClear();
 // play.cpp: used tools
 void giveSlot(const Slot& s, dv3 at);
 void wearHeld(int n);

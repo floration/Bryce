@@ -65,6 +65,7 @@ const Recipe RECIPES[] = {
     {"Turtle-shell cuirass", armorItem(2, 1), 1, {{IT_TURTLE_SHELL, 1}, {IT_CORDAGE, 2}}, TOOL_KNIFE, "A turtle's shell strapped on: as good as chitin."},
     {"Chitin greaves", armorItem(2, 2), 1, {{IT_CHITIN, 5}, {IT_CORDAGE, 1}}, TOOL_KNIFE, "Hard plates from insects and crabs: better protection than hide."},
     {"Chitin boots", armorItem(2, 3), 1, {{IT_CHITIN, 2}, {IT_CORDAGE, 1}}, TOOL_KNIFE, "Hard plates from insects and crabs: better protection than hide."},
+    {"Nav tower beacon", blockItem(B_BEACON), 1, {{IT_COPPER_INGOT, 2}, {IT_PLANKS, 4}, {IT_CORDAGE, 2}}, TOOL_HAMMER, "A copper mast with a light. Set it on top of a tall tower (12+ blocks above the ground): within 32 blocks per block of height it tells you your chunk.", true},
     {"Campfire", blockItem(B_CAMPFIRE), 1, {{IT_STICK, 4}, {IT_STONE, 3}}, TOOL_NONE, "A ring of stones and a pile of sticks. Light it with flint; it warms, lights the dark and cooks."},
     {"Waterskin", IT_SKIN_EMPTY, 1, {{IT_HIDE, 1}, {IT_SINEW, 1}}, TOOL_KNIFE, "A hide sewn with sinew: carries four drinks. Right-click water with it to fill it."},
     {"Lodestone compass", IT_COMPASS, 1, {{blockItem(B_MAGNETITE), 1}, {IT_CORDAGE, 1}}, TOOL_HAMMER, "Chip a sliver of lodestone and hang it on a cord: it turns to the north. Shows your heading on the band."},
