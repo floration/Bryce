@@ -333,8 +333,12 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     if (hit && !g_spectator && contentUseOn(held, x, y, z)) return;  // (content hooks: put out a fire ... content.h)
     if (hit && isStation(W.get(x, y, z)) && stationUse(x, y, z)) return;
     if (hit && isBuilt(W.get(x, y, z)) && !g_spectator && buildUse(x, y, z)) return;  // doors, gates, the workbench
+    if (hit && !g_spectator && !crouch && habitatUse(x, y, z)) return;  // (v107: what this habitat suits)
     if (hit && !g_spectator && farmUse(held, x, y, z, nx, ny, nz, crouch)) return;  // till, plant, ask a crop, grind
-    if (hit && isBuildItem(held) && buildItemBlock(held)) { if (buildPlace(held, x, y, z, nx, ny, nz)) takeHeld(1); return; }
+    if (hit && isBuildItem(held) && buildItemBlock(held)) {
+        if (buildPlace(held, x, y, z, nx, ny, nz)) { takeHeld(1); if (held == IT_HABITAT) habitatPlaced(x + nx, y + ny, z + nz); }
+        return;
+    }
     if (held == IT_POT && potFill()) return;
     if (needsUse(hit, x, y, z, crouch)) return;  // eat, drink (a pot, or a sip of water by hand), nap on the ground
     if (held == IT_POT_WATER) { potPour(); return; }  // (crouch to pour it out)
@@ -439,6 +443,7 @@ void newWorld(uint32_t seed, bool fixture) {
     farmClear();
     contentClear();
     mapClear();
+    habitatClear();
     g_facing.clear();
     g_drops.clear();
     g_arrows.clear();

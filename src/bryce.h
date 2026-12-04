@@ -287,6 +287,17 @@ bool mobLikes(int kind, int item);
 int mobsOwned();
 int mobPetToggle(int i);   // a tame dog or fox: 1 stay, 2 follow, 0 not a pet
 bool mobsMouserNear(dv3 at, float r);
+// habitat.cpp (v107): habitat posts draw wild creatures that fit the built conditions
+void habitatClear();
+void habitatPlaced(int x, int y, int z);
+bool habitatUse(int x, int y, int z);
+void updateHabitats(float dt);
+void habitatSave(FILE* f);
+bool habitatLoad(FILE* f);
+bool mobSettle(int kind, dv3 at, dv3 home);       // (v107) a wild one arrives and stays near home
+int mobsHomedNear(dv3 home, float r, int kind);   // settled or owned ones near (kind -1: any)
+bool mobSwims(int kind);
+bool mobFlies(int kind);
 bool mobRideable(int i);   // (v106)
 int mobMount(int i);       // 1 on, -1 not yours, -2 too young, 0 can't be ridden
 void mobDismount();

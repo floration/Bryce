@@ -57,6 +57,7 @@ bool saveGame() {
     fluidsSave(f);   // (v95: flowing water and lava)
     knownSave(f);    // (v101: what you have come across, for the recipe lists)
     contentSave(f);  // (the tech tree's PROCESS stations, content.h)
+    habitatSave(f);  // (v107: habitat posts)
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -116,6 +117,7 @@ bool loadGame() {
                 else if (!fluidsLoad(f)) {}                // (v95 on: flowing liquids)
                 else if (!knownLoad(f)) {}                 // (v101 on: what you have come across)
                 else if (!contentLoad(f)) contentClear();  // (v102 on: the tech tree's stations)
+                else if (!habitatLoad(f)) habitatClear();  // (v107 on: habitat posts)
             }
         }
         PL.fallFrom = PL.pos.y;

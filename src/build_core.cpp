@@ -77,6 +77,7 @@ void buildFillBlocks() {
     BLOCKS[B_SKEP] = {"Skep", SH_PART, BT_SKEP, BT_SKEP, BT_SKEP, 0.5f, TOOL_NONE, TOOL_NONE, IT_SKEP, 1, true};
     BLOCKS[B_SKEP_FULL] = {"Skep with bees", SH_PART, BT_SKEP_FULL, BT_SKEP_FULL, BT_SKEP_FULL, 0.5f, TOOL_NONE, TOOL_NONE, IT_SKEP, 1, true};
     BLOCKS[B_SCARECROW] = {"Scarecrow", SH_PART, BT_THATCH, TX_LOG_SIDE, TX_LOG_SIDE, 0.5f, TOOL_NONE, TOOL_NONE, IT_SCARECROW, 1, true};
+    BLOCKS[B_HABITAT] = {"Habitat post", SH_PART, TX_LOG_SIDE, TX_LOG_SIDE, TX_LOG_SIDE, 0.5f, TOOL_NONE, TOOL_NONE, IT_HABITAT, 1, true};
     BLOCKS[B_COMPOST_BIN] = {"Compost bin", SH_PART, BT_COMPOST, BT_COMPOST_BIN, BT_COMPOST_BIN, 1.0f, TOOL_AXE, TOOL_NONE, IT_COMPOST_BIN, 1, true};
     BLOCKS[B_QUERN] = {"Quern", SH_PART, BT_QUERN_TOP, BT_QUERN_SIDE, BT_QUERN_SIDE, 3.0f, TOOL_HAMMER, TOOL_NONE, IT_QUERN, 1, false};
     for (int c = 0; c < FARM_CROPS; c++) {
@@ -138,6 +139,7 @@ void buildFillBlocks() {
                                     "Apple", "Cherries", "Olives", "Nuts", "Dates", "Coconut", "Banana"};
         for (int i = 0; i < 14; i++) s_itemName[IT_LEAD + i - ITEM_BUILD0] = M[i];
     }
+    s_itemName[IT_HABITAT - ITEM_BUILD0] = "Habitat post";
     s_itemName[IT_STONE_HOE - ITEM_BUILD0] = "Stone hoe";
     s_itemName[IT_COPPER_HOE - ITEM_BUILD0] = "Copper hoe";
     s_itemName[IT_BRONZE_HOE - ITEM_BUILD0] = "Bronze hoe";
@@ -171,6 +173,7 @@ BlockId buildItemBlock(int id) {
     if (id == IT_QUERN) return (BlockId)B_QUERN;
     if (id == IT_SKEP) return (BlockId)B_SKEP;
     if (id == IT_SCARECROW) return (BlockId)B_SCARECROW;
+    if (id == IT_HABITAT) return (BlockId)B_HABITAT;
     if (id == IT_COMPOST_BIN) return (BlockId)B_COMPOST_BIN;
     if (id < ITEM_SHAPE0) return B_AIR;  // (flour, bread: not blocks)
     int m = buildItemMat(id), k = buildItemKind(id);
@@ -190,6 +193,7 @@ int buildItemTile(int id) {
     if (id == IT_SKEP) return BT_SKEP;
     if (id >= IT_LEAD && id <= IT_BUCKET_WATER) return BT_LEAD + (id - IT_LEAD);
     if (id >= IT_COMPOST && id <= IT_BANANA) return BT_COMPOST + (id - IT_COMPOST);
+    if (id == IT_HABITAT) return BT_HABITAT;
     BlockId b = buildItemBlock(id);
     return b ? BLOCKS[b].side : TX_NONE;
 }
@@ -252,6 +256,7 @@ int benchFixed(BenchOpt* out, int max) {
     add(IT_SKEP, 1, IT_REED, 8, TOOL_KNIFE, "A straw hive: put a swarm in it for honey and wax", IT_CORDAGE, 2);
     add(IT_COMPOST_BIN, 1, IT_PLANKS, 6, TOOL_AXE, "Plant waste rots down into compost for worn-out soil");
     add(IT_SCARECROW, 1, IT_STICK, 3, TOOL_KNIFE, "Keeps birds off ripe grain within 8 blocks", IT_FIBER, 4);
+    add(IT_HABITAT, 1, IT_PLANKS, 2, TOOL_KNIFE, "Set it in a place you've built for animals: wild ones that fit settle there. Right click it to see what fits", IT_STICK, 2);
     add(IT_QUERN, 1, IT_STONE, 4, TOOL_HAMMER, "Two grinding stones: right click it holding grain to make flour");
     add(IT_LANTERN, 1, IT_PANE, 4, TOOL_KNIFE, "A torch boxed in glass: a steady, bright light", IT_TORCH, 1);
     return n;
@@ -311,6 +316,12 @@ int partBoxesImpl(BlockId b, const BlockId side[4], bool collide, PBox* out) {
         return n;
     }
     if (b == B_GLASS) { put(0, 0, 0, 1, 1, 1); return n; }
+    if (b == B_HABITAT) {  // a post with a carved board on top
+        if (collide) { put(7 * S, 0, 7 * S, 9 * S, 1, 9 * S); return n; }
+        put(7 * S, 0, 7 * S, 9 * S, 12 * S, 9 * S, 0, TX_LOG_SIDE, TX_LOG_SIDE);
+        put(3 * S, 11 * S, 7.5f * S, 13 * S, 16 * S, 8.5f * S, 0, BT_HABITAT, BT_HABITAT);
+        return n;
+    }
     if (b == B_SCARECROW) {
         if (collide) { put(7 * S, 0, 7 * S, 9 * S, 1, 9 * S); return n; }
         put(7 * S, 0, 7 * S, 9 * S, 1, 9 * S, 0, TX_LOG_SIDE, TX_LOG_SIDE);

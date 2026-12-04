@@ -23,7 +23,8 @@ constexpr int B_FARMLAND = SPEC0 + 12, B_FARMLAND_WET = SPEC0 + 13, B_QUERN = SP
 constexpr int B_DOOR0 = SPEC0 + 16;             // + upper * 8 + open * 4 + facing
 constexpr int B_TRAP0 = SPEC0 + 32;             // trapdoor: + top * 8 + open * 4 + facing (the hinge side)
 constexpr int B_SKEP = SPEC0 + 48, B_SKEP_FULL = SPEC0 + 49;
-constexpr int B_SCARECROW = SPEC0 + 50, B_COMPOST_BIN = SPEC0 + 51;  // a straw hive, empty and with bees in it
+constexpr int B_SCARECROW = SPEC0 + 50, B_COMPOST_BIN = SPEC0 + 51;
+constexpr int B_HABITAT = SPEC0 + 52;  // (v107) a habitat post: wild creatures settle where their conditions are built  // a straw hive, empty and with bees in it
 constexpr int B_CROP0 = SPEC0 + 64;             // planted crop c at stage s (0 sprout, 1 seedling, 2 half grown, 3 ripe): + c * 4 + s
 constexpr int SPEC_END = B_CROP0 + FARM_CROPS * 4;
 static_assert(SPEC_END <= BUILD_BASE + 512, "special pieces run into the shaped blocks");
@@ -93,6 +94,7 @@ constexpr int IT_LEAD = ITEM_BUILD0 + 283, IT_CROOK = ITEM_BUILD0 + 284, IT_BUCK
 constexpr int IT_COMPOST = ITEM_BUILD0 + 287, IT_SCARECROW = ITEM_BUILD0 + 288, IT_COMPOST_BIN = ITEM_BUILD0 + 289;
 constexpr int IT_APPLE = ITEM_BUILD0 + 290, IT_CHERRIES = ITEM_BUILD0 + 291, IT_OLIVES = ITEM_BUILD0 + 292, IT_NUTS = ITEM_BUILD0 + 293;
 constexpr int IT_DATES = ITEM_BUILD0 + 294, IT_COCONUT = ITEM_BUILD0 + 295, IT_BANANA = ITEM_BUILD0 + 296;
+constexpr int IT_HABITAT = ITEM_BUILD0 + 297;
 inline bool isFieldTool(int id) { return (id >= IT_SHEARS && id <= IT_BUG_NET) || id == IT_CROOK; }
 inline int fieldToolLife(int id) {
     static const int L[7] = {200, 150, 150, 300, 200, 60, 100};

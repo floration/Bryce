@@ -26,7 +26,7 @@ OTHER = ['THATCH', 'DAUB', 'DOOR_LOW', 'DOOR_TOP', 'BENCH_TOP', 'TORCH',
          'HOE_STONE', 'HOE_COPPER', 'HOE_BRONZE', 'HOE_IRON',
          'SHEARS', 'ROD', 'CHISEL', 'SAW', 'SICKLE', 'CAST_NET', 'BUG_NET', 'SWARM', 'SKEP', 'SKEP_FULL',
          'LEAD', 'CROOK', 'BUCKET', 'BUCKET_WATER',
-         'COMPOST', 'SCARECROW', 'COMPOST_BIN', 'APPLE', 'CHERRIES', 'OLIVES', 'NUTS', 'DATES', 'COCONUT', 'BANANA']
+         'COMPOST', 'SCARECROW', 'COMPOST_BIN', 'APPLE', 'CHERRIES', 'OLIVES', 'NUTS', 'DATES', 'COCONUT', 'BANANA', 'HABITAT']
 # Crops that can be planted (phase 8), in Block enum order from B_WILD_WHEAT: each gets a half-grown tile from its plant.
 CROPS = ['WILD_WHEAT', 'WILD_BARLEY', 'FLAX', 'WILD_COTTON', 'WILD_POTATO', 'WILD_CARROT', 'WILD_BEANS', 'WILD_RICE',
          'WILD_MAIZE', 'WILD_SQUASH', 'SUGAR_CANE', 'COFFEE_BUSH', 'CACAO', 'WILD_GRAPES', 'HOPS']
@@ -560,6 +560,17 @@ def scarecrow():
     return out
 
 
+def habitat_board():  # a board with a carved animal track (and the post below it, for the icon)
+    out, o = _sprite()
+    _line(o, 8, 8, 8, 15, WOOD_D)
+    for y in range(1, 9):
+        for x in range(1, 15):
+            o[x, y] = (WOOD_D if x in (1, 14) or y in (1, 8) else WOOD) + (255,)
+    for (x, y) in ((5, 4), (7, 3), (9, 3), (11, 4), (6, 6), (7, 6), (8, 6), (9, 6), (10, 6), (7, 5), (8, 5), (9, 5)):
+        o[x, y] = (60, 44, 28, 255)  # a paw print
+    return out
+
+
 def bin_side():
     out = Image.new('RGBA', (16, 16)); o = out.load()
     for y in range(16):
@@ -613,7 +624,7 @@ def tiles(atlas, tex):
             shears(), rod(), chisel(), saw(), sickle(), cast_net(), bug_net(), swarm(), skep(False), skep(True),
             lead(), crook(), bucket(False), bucket(True),
             compost(), scarecrow(), bin_side(), fruit((200, 40, 40), 1, 4), fruit((170, 20, 40), 2, 2.5), fruit((90, 110, 50), 3, 2, False),
-            fruit((150, 100, 60), 3, 2.2, False), fruit((120, 70, 40), 3, 2, False), fruit((110, 80, 50), 1, 5, False), banana()]
+            fruit((150, 100, 60), 3, 2.2, False), fruit((120, 70, 40), 3, 2, False), fruit((110, 80, 50), 1, 5, False), banana(), habitat_board()]
     plank = tile('PLANKS')
     for name, bark in woods():
         out.append(planks_for(plank, name, tile(bark)))

@@ -617,6 +617,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateFarm(dt);
             updateTools(dt);
             updateMap(dt);
+            updateHabitats(dt);
             updateSmelters(dt);
             contentWorldUpdate(dt);  // (the tech tree's PROCESS stations)
             if (!shotMode) codexUpdate(dt);

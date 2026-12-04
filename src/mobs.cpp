@@ -235,6 +235,9 @@ struct MobE {
     // livestock (v105): yours once fed; age in seconds (babies grow up in two days); fed, breeding and product timers
     bool owned = false;
     float age = 1e9f, fed = 0, breedT = 0, prodT = 0, woolT = 0;
+    // a home (v107): settled at a habitat post, it stays near it and doesn't wander off or despawn
+    bool homed = false;
+    dv3 home{0, 0, 0};
 };
 static std::vector<MobE> g_mobs;
 static uint32_t g_rideId = 0;  // (v106) the animal you sit on, 0 none
@@ -638,6 +641,13 @@ static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP
         } else { m.hasGoal = false; m.wantSpeed = 0; m.wantYaw = std::atan2(toP.x, -toP.z); }
         return;
     }
+    // 1d. settled at a habitat: it keeps within 8 blocks of home (unless it's running from something)
+    if (m.homed && !m.owned && dist2(m.p, m.home) > 9 * 9 && m.alarm <= 0) {
+        float sp = b.speed * 0.6f;
+        if (!m.hasGoal || dist2(m.goal, m.home) > 4 || m.pathN == 0) goTo(m, m.home, sp);
+        m.wantSpeed = sp;
+        return;
+    }
     // 2. running: from the player (the skittish, or anything hurt), or from a predator that is after it
     MobE* threat = mobById(m.fleeFrom);
     if (threat && (threat->prey != m.id && dist2(threat->p, m.p) > 18 * 18)) { threat = nullptr; m.fleeFrom = 0; }
@@ -977,7 +987,7 @@ void updateMobs(float dt) {
         v3 toP{(float)(PL.pos.x - m.p.x), (float)(PL.pos.y - m.p.y), (float)(PL.pos.z - m.p.z)};
         float distP = std::sqrt(toP.x * toP.x + toP.z * toP.z);
         // despawn far away (and anything that fell out of the world); wait (frozen) where the world isn't loaded yet
-        if ((distP > 110 && !m.tied && !m.led && !m.owned) || m.p.y < YMIN) { m.dead = true; continue; }
+        if ((distP > 110 && !m.tied && !m.led && !m.owned && !m.homed) || m.p.y < YMIN) { m.dead = true; continue; }
         if (m.herdT > 0) m.herdT -= dt;
         if (m.led && distP > 20) { m.led = false; say(std::string("The lead slips off the ") + body(m.kind).name + ".", false); giveOrDrop(IT_LEAD, 1, PL.pos); }
         if (!loadedAt((int)std::floor(m.p.x), (int)std::floor(m.p.z))) continue;
@@ -1090,11 +1100,13 @@ void mobsSave(FILE* f) {
         fwrite(fl, sizeof fl, 1, f);
         uint32_t ids[2] = {m.id, m.group};
         fwrite(ids, sizeof ids, 1, f);
-        bool lv = m.owned || m.age < ADULT_AGE;
+        bool lv = m.owned || m.age < ADULT_AGE || m.homed;
         uint8_t mood = (m.angry ? 1 : 0) | (m.tied ? 2 : 0) | (m.led ? 4 : 0) | (lv ? 8 : 0);
         fwrite(&mood, 1, 1, f);
         if (m.tied) fwrite(&m.tie, sizeof m.tie, 1, f);  // (v91)
-        if (lv) { float L[6] = {m.owned ? 1.0f : 0.0f, m.age, m.fed, m.breedT, m.prodT, m.woolT}; fwrite(L, sizeof L, 1, f); }  // (v105)
+        if (lv) { float L[6] = {(m.owned ? 1.0f : 0.0f) + 2.0f, m.age, m.fed, m.breedT, m.prodT, m.woolT}; fwrite(L, sizeof L, 1, f); }  // (v105)
+        uint8_t ext = m.homed ? 1 : 0;  // (v107: a home)
+        if (lv) { fwrite(&ext, 1, 1, f); if (m.homed) fwrite(&m.home, sizeof m.home, 1, f); }
     }
 }
 bool mobsLoad(FILE* f) {
@@ -1123,7 +1135,12 @@ bool mobsLoad(FILE* f) {
         if (mood & 8) {
             float L[6];
             if (fread(L, sizeof L, 1, f) != 1) return false;
-            m.owned = L[0] > 0.5f; m.age = L[1]; m.fed = L[2]; m.breedT = L[3]; m.prodT = L[4]; m.woolT = L[5];
+            m.owned = std::fmod(L[0], 2.0f) > 0.5f; m.age = L[1]; m.fed = L[2]; m.breedT = L[3]; m.prodT = L[4]; m.woolT = L[5];
+            if (L[0] > 1.5f) {  // (v107 and on: the home byte follows)
+                uint8_t ext = 0;
+                if (fread(&ext, 1, 1, f) != 1) return false;
+                if (ext & 1) { if (fread(&m.home, sizeof m.home, 1, f) != 1) return false; m.homed = true; }
+            }
         }
         m.flyY = (float)m.p.y; m.lastP = m.p;
         m.callT = 4 + frand() * 30;
@@ -1281,6 +1298,37 @@ bool mobsMouserNear(dv3 at, float r) {
         if (m.owned && !m.dead && livestockOf(m.kind) == LV_CAT && dist2(m.p, at) < r * r) return true;
     return false;
 }
+
+// ---------------- habitats (v107): a wild one that settles at a habitat post ----------------
+bool mobSettle(int kind, dv3 at, dv3 home) {
+    if (kind < 0 || kind >= SPECIES_N || g_mobs.size() >= 90) return false;
+    const Body& b = body(kind);
+    const KindInfo& I = kindInfo(kind);
+    MobE m;
+    m.kind = kind;
+    m.id = g_nextId++;
+    m.group = m.id;
+    m.p = at;
+    if (I.move == MV_FLY) { m.alt = 3 + frand() * 4; m.p.y += m.alt; m.flyY = (float)m.p.y; }
+    m.hp = b.hp;
+    m.yaw = m.wantYaw = frand() * 6.2831853f;
+    m.t = frand() * 10;
+    m.hunger = frand();
+    m.depth = 0.2f + 0.6f * frand();
+    m.callT = 4 + frand() * 30;
+    m.lastP = m.p;
+    m.homed = true; m.home = home;
+    g_mobs.push_back(m);
+    return true;
+}
+int mobsHomedNear(dv3 home, float r, int kind) {
+    int n = 0;
+    for (auto& m : g_mobs)
+        if (!m.dead && (kind < 0 || m.kind == kind) && (m.homed || m.owned) && dist2(m.p, home) < r * r) n++;
+    return n;
+}
+bool mobSwims(int kind) { return kindInfo(kind).move == MV_SWIM; }
+bool mobFlies(int kind) { return kindInfo(kind).move == MV_FLY; }
 
 int mobsOwned() { int n = 0; for (auto& m : g_mobs) n += m.owned && !m.dead; return n; }
 
