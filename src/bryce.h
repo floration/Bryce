@@ -84,6 +84,27 @@ void updateFires(float dt);
 const char* stewBlocked(int64_t k);
 void makeStew(int64_t k);
 void firesSave(FILE* f);
+// ---------------- metal.cpp (v84): the smelter and the anvil ----------------
+struct Smelter { float burn = 0, prog = 0; bool hot = false; Slot fuel; Slot in[2]; Slot out; };
+extern std::unordered_map<int64_t, Smelter> g_smelters;
+float smeltFuel(int item, bool* hot);
+int smeltsTo(int item, bool* needHot);
+const char* smelterStatus(int64_t k);
+bool smelterLight(int64_t k);
+void updateSmelters(float dt);
+bool smelterUse(int x, int y, int z);
+void smelterGone(int64_t k, dv3 c);
+void smelterShiftClick(Slot& sl);
+struct AnvilRecipe { const char* name; int out, metal, metalN, sticks; };
+extern const AnvilRecipe ANVIL[];
+extern const int ANVIL_COUNT;
+const char* anvilBlocked(int i);
+void anvilMake(int i);
+int metalOfTool(int item);
+const char* repairBlocked(const Slot& s);
+void repairHeld();
+void smeltersSave(FILE* f);
+bool smeltersLoad(FILE* f);
 // play.cpp: used tools
 void giveSlot(const Slot& s, dv3 at);
 void wearHeld(int n);

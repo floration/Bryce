@@ -60,6 +60,7 @@ void stationGone(int x, int y, int z, BlockId b) {
     dv3 c = blockCentre(x, y, z);
     if (isCampfire(b)) fireGone(k, c);
     if (isBed(b)) bedGone(x, y, z);
+    if (isSmelter(b)) smelterGone(k, c);
     if (b == B_RACK) {
         auto it = g_pot.racks.find(k);
         if (it != g_pot.racks.end()) { giveOrDrop(pot::rackDismantle(it->second), c); g_pot.racks.erase(it); }
@@ -91,6 +92,8 @@ bool stationUse(int x, int y, int z) {
     int held = heldItem();
     if (isCampfire(b)) { if (!fireUse(x, y, z)) { g_fires[k]; open(k, B_CAMPFIRE); } return true; }
     if (isBed(b)) { sleepInBed(x, y, z); return true; }
+    if (isSmelter(b)) { if (!smelterUse(x, y, z)) open(k, B_SMELTER); return true; }
+    if (b == B_ANVIL) { open(k, B_ANVIL); return true; }
     if (b == B_RACK && pot::isGreenware(held)) {
         if (pot::rackPut(g_pot.racks[k], held)) takeHeld(1);
         else say("The rack is full.", false);
@@ -137,6 +140,7 @@ void pinboardTake() {
 void stationShiftClick(Slot& sl) {
     if (g_openKey < 0 || sl.item < 0) return;
     if (g_openBlock == B_CAMPFIRE) fireShiftClick(sl);
+    else if (g_openBlock == B_SMELTER) smelterShiftClick(sl);
     else if (g_openBlock == B_RACK) {
         auto& r = g_pot.racks[g_openKey];
         while (sl.count > 0 && pot::rackPut(r, sl.item)) sl.count--;
@@ -283,6 +287,11 @@ void stationHint(int x, int y, int z, BlockId b) {
         } else {
             snprintf(s, sizeof s, "Rough kiln: cooled, ready to unload (right-click)");
         }
+    } else if (isSmelter(b)) {
+        const char* st = smelterStatus(k);
+        snprintf(s, sizeof s, "Smelter: %s (right-click%s)", b == B_SMELTER_LIT ? (st ? st : "smelting") : "cold", b == B_SMELTER_LIT ? "" : "; flint lights it");
+    } else if (b == B_ANVIL) {
+        snprintf(s, sizeof s, "Stone anvil: right-click to shape metal (needs a hammer in your pack)");
     } else if (isBed(b)) {
         bool mine = g_hasBed && g_bedPos[0] == x && g_bedPos[1] == y && g_bedPos[2] == z;
         snprintf(s, sizeof s, "%s: right-click to sleep%s", b == B_BED ? "Bed" : "Bedroll", mine ? " (you wake here)" : "");

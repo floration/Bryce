@@ -537,3 +537,25 @@ v83: tool tiers and wear
 - The copper, bronze and iron tools already exist as items, but there's no way to make them yet. They come with the smelter and anvil in the next build.
 - Dropping a worn tool (Q) or leaving it in a pile keeps its wear.
 Playtest: chop and mine with stone tools until one breaks, watch the bar go down, then try to mine iron ore with the stone hammer.
+
+v84: smelting, the anvil and metal tools
+- Smelter (workbench: 8 stones, 4 clay and 2 fireclay). Right click it to open it. It has two input slots, a fuel slot and an output slot. Strike flint (hold flint and right click, or use the button) to light it. It keeps working while you're away, warms you nearby, and smokes up a closed room.
+- Charcoal: wood burns too cool to smelt, but logs put in the input slots char into charcoal (20 s each) over a wood fire. Charcoal, coal, lignite or anthracite in the fuel slot burns hot enough to smelt.
+- Ore into metal (hot fire, 25 s each):
+  - Copper ore, native copper and malachite give copper.
+  - Tin ore and tin gravel give tin.
+  - Galena gives lead.
+  - Silver ore gives silver.
+  - Gold gives gold.
+  - Iron ore, bog iron, magnetite and laterite give an iron bloom.
+- Bronze: put 3 copper ingots in one input slot and 1 tin ingot in the other for 4 bronze ingots.
+- Stone anvil (workbench: 6 stones, with a hammer). Right click it to open its own list, with a hammer anywhere in your pack.
+  - Hammer an iron bloom into an iron ingot.
+  - Make copper, bronze and iron tools from ingots plus sticks: a knife (1 ingot), an axe (2), a pick (3) or a shovel (1).
+  - Each job wears your hammer once.
+  - Hold a worn metal tool and press Mend to restore it with one ingot of its metal. Stone tools can't be mended.
+- The path through the tiers:
+  - A copper pick mines iron ore and gold.
+  - Bronze mines gems.
+  - Iron mines the deepest ores and rock.
+Playtest: build a smelter and an anvil, char a few logs, smelt native copper or malachite into ingots, make a copper pick and mine iron ore with it. Then make bronze from copper and tin.
