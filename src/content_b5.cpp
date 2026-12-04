@@ -333,7 +333,7 @@ static const CItem ITEMS[] = {
     cPlace(7724, "dewater", "Sump pump", 3988, "A sump pump: while powered it pumps away the water within 4 blocks, a block at a time (10 power)"),
     cPlace(7725, "wells", "Production well", 3989, "Production well: oil and gas from the deep, water into bottles, and helium from gas (20 power)"),
     cPlace(7726, "inject", "Solution mine", 3990, "Solution mining: water pumped down brings potash up (20 power)"),
-    cMat(7727, "core", "Crystal core", IC_GEM, 0x80ffb0, "A crystal core: now and then found in deep crystal shards and reactor ore (crystal guardians are not built yet)").stack(16),
+    cMat(7727, "core", "Crystal core", IC_GEM, 0x80ffb0, "A crystal core: now and then found in deep crystal shards and reactor ore, and 2 or 3 from each crystal guardian of the deep halls").stack(16),
     cTool(7728, "crystaltools", "Crystal pick", IC_TOOL, 0x80ffb0, TOOL_HAMMER, 6, 4000, "A light crystal pick that breaks anything; right-click to sense ore through rock"),
     cPlace(7729, "cavefarm", "Cave fish pond", 3991, "A cave fish pond: a fish grows into three, no light or sky needed"),
     cMat(7730, "canary", "Canary cage", IC_DEVICE, 0x4a4a52, "A canary in a wicker cage: carried, it stops singing when the air in a mine turns stale, before you start to choke").stack(1),

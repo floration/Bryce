@@ -308,6 +308,15 @@ bool mobSettle(int kind, dv3 at, dv3 home);       // (v107) a wild one arrives a
 int mobsHomedNear(dv3 home, float r, int kind);   // settled or owned ones near (kind -1: any)
 bool mobSwims(int kind);
 bool mobFlies(int kind);
+bool mobSpawnGuardian(dv3 at, dv3 home);  // (v112) the crystal guardian of a deep ruin
+int mobsGuardiansNear(dv3 at, float r);
+void ruinGuardianFell(dv3 at);            // (ruins.cpp: a guardian was killed here)
+// ruins.cpp (v112): surface ruins and deep halls of the crystal people
+void updateRuins(float dt);
+bool ruinUse(int x, int y, int z);        // a carved stone or a mural
+void ruinsClear();
+void ruinsSave(FILE* f);
+bool ruinsLoad(FILE* f);
 bool mobRideable(int i);   // (v106)
 int mobMount(int i);       // 1 on, -1 not yours, -2 too young, 0 can't be ridden
 void mobDismount();

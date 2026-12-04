@@ -810,3 +810,12 @@ v111: stale air in deep mines, ventilation fans and the canary
 - Canary cage: carry one and it stops singing when the air turns stale, 20 seconds before you start to choke.
 - A gas mask still cuts the loss to a quarter.
 Playtest: dig a long tunnel 30 or more blocks down and keep going until the air bar shows. Then set a fan, or dig a shaft to the sky. Try it again with a canary in your pack.
+
+v112: the old ruins and the crystal guardians
+- Ruins of the crystal people now stand in the world. Most 640-block stretches of land hold a small surface ruin: broken walls on an old floor, an old kiln, and a carved stone by the doorway.
+- Right click the carved stone: it shows the great hall under the earth, how far down and which way.
+- Every stretch holds a great hall 300 to 2,600 blocks down. It has marble walls and floor, calcite pillars, glow jars, a dead crystal machine on a dais, and a carved mural in the middle of each wall. The hall is built into the rock when you get within 64 blocks of it.
+- The murals: two show the next hall (how far, which way, deeper or higher), and two show the rarest ore in the rock around the hall.
+- The crystal guardian: it wakes when you walk into a hall and stays in it. It's the hardest fight in the game (420 health, heavy blows). When it falls it leaves 2 or 3 crystal cores and some crystal shards, and the hall stays quiet for good.
+- Finding a ruin or a hall puts a pin on your map.
+Playtest: walk until you find old walls, read the carved stone, and dig down where it points (bring props, a fan or a canary, food, and your best weapon and armour). Read the murals, then fight the guardian.

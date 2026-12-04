@@ -139,7 +139,10 @@ static Body bodyFor(int kind) {
     return withFlags(b);
 }
 static std::vector<Body> g_species, g_cave;
+constexpr int GUARDIAN_KIND = 5000;  // (v112) the crystal guardian of a deep ruin: not in the roster
+static const Body GUARDIAN_BODY{"crystal guardian", PN_BIG, BH_HOSTILE, 2.4f, 3.2f, 1.4f, {0.55f, 0.85f, 0.75f}, {0.75f, 0.55f, 0.95f}, 3.8f, 420, 22};
 static const Body& body(int kind) {
+    if (kind == GUARDIAN_KIND) return GUARDIAN_BODY;
     if (g_species.empty()) {
         for (int k = 0; k < SPECIES_N; k++) g_species.push_back(bodyFor(k));
         for (int k = 0; k < Gen::MOB_N; k++) g_cave.push_back(bodyFor(CAVE_BASE + k));
@@ -186,6 +189,10 @@ static const KindInfo& kindInfo(int kind) {
             I.flock = S.way == MW_FLOCK || S.way == MW_SCHOOL || S.way == MW_SWARM || S.way == MW_GRAZE || S.temper == MT_HERDING;
             I.call = (uint8_t)voiceOf(b, k, I.callPitch);
         }
+    }
+    if (kind == GUARDIAN_KIND) {
+        static KindInfo G{MV_WALK, false, false, true, false, 7, (uint8_t)SND_CALL_ROAR, 0.45f, false};
+        return G;
     }
     return g_info[kind >= 0 && kind < SPECIES_N ? kind : 0];
 }
@@ -1116,6 +1123,7 @@ bool mobsLoad(FILE* f) {
     if (fread(&n, 4, 1, f) != 1 || n > 4096) return false;
     std::unordered_map<std::string, int> byName;
     for (int k = 0; k < SPECIES_N; k++) byName.emplace(body(k).name, k);
+    byName.emplace(GUARDIAN_BODY.name, GUARDIAN_KIND);
     for (uint32_t i = 0; i < n; i++) {
         uint8_t l = 0;
         char nm[256] = {};
@@ -1330,6 +1338,28 @@ int mobsHomedNear(dv3 home, float r, int kind) {
 bool mobSwims(int kind) { return kindInfo(kind).move == MV_SWIM; }
 bool mobFlies(int kind) { return kindInfo(kind).move == MV_FLY; }
 
+// (v112) a crystal guardian wakes at a deep ruin and keeps to it
+bool mobSpawnGuardian(dv3 at, dv3 home) {
+    MobE m;
+    m.kind = GUARDIAN_KIND;
+    m.id = g_nextId++;
+    m.group = m.id;
+    m.p = at;
+    m.hp = GUARDIAN_BODY.hp;
+    m.yaw = m.wantYaw = frand() * 6.2831853f;
+    m.lastP = m.p;
+    m.homed = true; m.home = home;
+    m.callT = 3;
+    m.angry = true;
+    g_mobs.push_back(m);
+    return true;
+}
+int mobsGuardiansNear(dv3 at, float r) {
+    int n = 0;
+    for (auto& m : g_mobs) if (!m.dead && m.kind == GUARDIAN_KIND && dist2(m.p, at) < r * r) n++;
+    return n;
+}
+
 int mobsOwned() { int n = 0; for (auto& m : g_mobs) n += m.owned && !m.dead; return n; }
 
 // ---------------- riding (v106): horses, donkeys, camels, reindeer, llamas and yak of your own ----------------
@@ -1369,6 +1399,13 @@ const char* mobName(int i) { return i >= 0 && i < (int)g_mobs.size() ? body(g_mo
 // What a creature leaves when killed: meat, hide and bone from mammals and reptiles (more from bigger ones), meat and
 // feathers from birds, fish from fish, chitin from insects, spiders and crabs.
 static void mobDrops(int kind, dv3 at, bool knife) {
+    if (kind == GUARDIAN_KIND) {  // crystal cores (the tech tree's), and the ruin is quiet
+        int core = contentResolve(CRef("core"));
+        if (core >= 0) g_drops.push_back({at + dv3{0, 0.5, 0}, core, 2 + (int)(frand() * 2), 0});
+        g_drops.push_back({at + dv3{0.3, 0.5, 0}, (int)B_CRYSTAL_SHARD, 4, 0});
+        ruinGuardianFell(at);
+        return;
+    }
     if (kind < 0 || kind >= SPECIES_N) return;
     const Species& s = SPECIES[kind];
     const float mass = s.len * std::max(s.height, 0.1f) * std::max(std::min(s.len, s.height), 0.1f);

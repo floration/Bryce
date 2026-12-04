@@ -335,7 +335,8 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     if (hit && isStation(W.get(x, y, z)) && stationUse(x, y, z)) return;
     if (hit && isBuilt(W.get(x, y, z)) && !g_spectator && buildUse(x, y, z)) return;  // doors, gates, the workbench
     if (!g_spectator && mineUse(held, hit, x, y, z)) return;  // (v109: blasting powder)
-    if (hit && !g_spectator && !crouch && habitatUse(x, y, z)) return;  // (v107: what this habitat suits)
+    if (hit && !g_spectator && !crouch && habitatUse(x, y, z)) return;
+    if (hit && !g_spectator && !crouch && ruinUse(x, y, z)) return;  // (v112: carvings and murals)  // (v107: what this habitat suits)
     if (hit && !g_spectator && farmUse(held, x, y, z, nx, ny, nz, crouch)) return;  // till, plant, ask a crop, grind
     if (hit && isBuildItem(held) && buildItemBlock(held)) {
         if (buildPlace(held, x, y, z, nx, ny, nz)) { takeHeld(1); if (held == IT_HABITAT) habitatPlaced(x + nx, y + ny, z + nz); }
@@ -447,6 +448,7 @@ void newWorld(uint32_t seed, bool fixture) {
     mapClear();
     habitatClear();
     miningClear();
+    ruinsClear();
     g_facing.clear();
     g_drops.clear();
     g_arrows.clear();
