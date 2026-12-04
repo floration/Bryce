@@ -662,3 +662,12 @@ v94: softer light, and a torch in your hand
 - Torches, lanterns and other glowing things lying on the ground also light around them (the nearest three).
 - Cost: the meshes split a little more where light changes, and the held light is a few sums per pixel, so fps should stay about where it was. If you see a drop, tell me where.
 Playtest: dig into a hillside or stand by a tree and look at the corners and the shade. At night, hold a torch and walk into a cave, then drop it and step back.
+
+v95: water and lava flow, and trees come down
+- Water flows. Dig beside a lake or river, break into a flooded cave or pour a bucket, and the water runs into the gap, falls as far as it can, then spreads out in a thinning sheet up to 7 blocks from its source. Flowing water is drawn lower the farther it has spread.
+- Take the source away (fill your bucket from a puddle you poured, or block it off) and the flow drains away behind it. A gap with water on two sides fills for good, so a hole dug in a lake becomes lake again.
+- Filling a bucket now takes the block of water. Poured water flows, so you can dig a ditch from a stream to your field and the water follows it.
+- Lava flows too, slower and only 3 blocks sideways (deeper lava is slower still). Where lava meets water, a lava source turns to obsidian and flowing lava to cobble.
+- Rain still fills dug-out lakes from the bottom up, and that water now spreads too.
+- Felling: break a log and every log above it that no longer stands on the ground comes down at once. With an axe you get all the wood at the cut. The leaves come down too and leave a few saplings and sticks; carry shears and you save about twice as many saplings. A wide trunk only falls when the whole width is cut, and log walls you built that stand on something stay put.
+Playtest: dig a channel from a pond and watch it fill, then pour a bucket on a hillside. Chop the bottom log of a tree with an axe. Find lava and pour water next to it.
