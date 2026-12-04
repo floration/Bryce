@@ -69,7 +69,8 @@ extern Known g_known;  // (v101) everything you have held: recipes show once you
 void updateKnown();    // notes what is in the pack; says which hand recipes just became known
 void knownSave(FILE* f);
 extern Slot g_grid[9];   // (v101) the crafting grid on the pack and workbench screens
-void craftGridReturn();  // its contents back into the pack (or dropped), when the screen closes
+void craftGridReturn();
+extern bool g_textFocus;  // a text box in a menu has the keys (E doesn't close it)  // its contents back into the pack (or dropped), when the screen closes
 bool knownLoad(FILE* f);
 bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz);
 extern float g_breakProg;

@@ -1188,8 +1188,10 @@ static void benchRow(float x, float ry, float w, float row, const BenchOpt& o) {
 
 // ---------------- the crafting grid and the recipe book (v101) ----------------
 Slot g_grid[9];
+bool g_textFocus = false;  // (v102) the recipe book's search box has the keys
 static int g_gridPick = 0, g_bookScroll = 0;
 void craftGridReturn() {
+    g_textFocus = false;
     for (auto& sl : g_grid) {
         if (sl.item < 0) continue;
         int left = addSlot(PK.s, PACK, sl);
@@ -1230,66 +1232,6 @@ static bool gridMakeOnce(int i, bool toPack) {
     else PK.cursor.count = (int16_t)(PK.cursor.count + r.outN);
     return true;
 }
-// The grid, the arrow and what it makes. Returns the height used.
-static float gridPanel(float x, float y, float w, bool bench, bool title = true) {
-    int n = bench ? 3 : 2;
-    float s = 44 * U, gap = 5 * U, gx = x + 16 * U, gy = y + 36 * U;
-    if (title) text(x + 12 * U, y + 8 * U, 19 * U, "Crafting", C_BRASS);
-    for (int j = 0; j < n; j++)
-        for (int i = 0; i < n; i++) {
-            Slot& sl = g_grid[j * 3 + i];
-            float sx = gx + i * (s + gap), sy = gy + j * (s + gap);
-            if (over(sx, sy, s, s) && g_shift && g_click && sl.item >= 0) {  // shift-click: back to the pack
-                int left = addSlot(PK.s, PACK, sl);
-                if (left < sl.count) { sl.count = (int16_t)left; if (!left) sl = Slot{}; }
-                g_click = false;
-            }
-            slotUI(sx, sy, s, sl);
-        }
-    float gw = n * s + (n - 1) * gap, ax = gx + gw + 14 * U, my = gy + (n * s + (n - 1) * gap) / 2;
-    text(ax, my - 11 * U, 22 * U, "->", C_DIM);
-    float ox = ax + 36 * U, oy = my - s / 2;
-    int m[8];
-    int k = gridMatches(g_grid, 9, bench, m, 8);
-    if (g_gridPick >= k) g_gridPick = 0;
-    bool o = over(ox, oy, s, s);
-    rect(ox - 3 * U, oy - 3 * U, s + 6 * U, s + 6 * U, A(C_BRASS, k ? 0.6f : 0.2f));
-    slotBox(ox, oy, s, Slot{}, o && k);
-    bool empty = true;
-    for (auto& sl : g_grid) if (sl.item >= 0) empty = false;
-    float tx = ox + s + 12 * U, tw = x + w - tx - 10 * U;
-    if (!k) {
-        wrapText(tx, oy - 4 * U, tw, 13 * U, empty ? "Put things in the grid, or pick a recipe below." : "That doesn't make anything.", C_DIM);
-        return gy - y + n * s + (n - 1) * gap + 12 * U;
-    }
-    const Recipe& r = RECIPES[m[g_gridPick]];
-    recipeIcon(r.out, ox + s * 0.12f, oy + s * 0.12f, s * 0.76f);
-    if (r.outN > 1) { std::string c = std::to_string(r.outN); text(ox + s - textW(c.c_str(), s * 0.34f) - 3, oy + s - s * 0.34f - 1, s * 0.34f, c, C_PARCH); }
-    bool tool = r.tool == TOOL_NONE || packHasTool(PK, r.tool);
-    text(tx, oy - 2 * U, 15 * U, r.name, tool ? C_PARCH : C_DIM);
-    int times = gridTimes(g_grid, 9, r);
-    if (!tool) text(tx, oy + 18 * U, 12.5f * U, std::string("Needs ") + toolName(r.tool) + " in your pack", C_EMBER);
-    else if (times > 1) text(tx, oy + 18 * U, 12.5f * U, "Enough for " + std::to_string(times) + " (shift-click: all)", C_DIM);
-    if (k > 1) {  // the same things make more than one recipe: choose
-        float by = oy + 36 * U, bw = 26 * U;
-        if (button(tx, by, bw, 22 * U, "<")) g_gridPick = (g_gridPick + k - 1) % k;
-        std::string c = std::to_string(g_gridPick + 1) + " of " + std::to_string(k);
-        text(tx + bw + 8 * U, by + 3 * U, 13 * U, c, C_DIM);
-        if (button(tx + bw + 16 * U + textW(c.c_str(), 13 * U), by, bw, 22 * U, ">")) g_gridPick = (g_gridPick + 1) % k;
-    }
-    if (o) g_tip = std::string(r.hint) + (tool ? "  (click: take it, shift-click: make all into your pack)" : "");
-    if (o && g_click) {
-        g_click = false;
-        if (!tool) say(std::string("Needs ") + toolName(r.tool) + ".", false);
-        else if (g_shift) {
-            int made = 0;
-            while (made < 64 && gridMakeOnce(m[g_gridPick], true)) made++;
-            if (made) say("Made " + std::to_string(made * r.outN) + " " + r.name + ".");
-            else say("No room in your pack.", false);
-        } else if (!gridMakeOnce(m[g_gridPick], false)) say("Put down what you're holding first.", false);
-    }
-    return gy - y + n * s + (n - 1) * gap + 12 * U;
-}
 // Fill the grid with one making of a recipe from the pack (what was in the grid goes back first).
 static bool gridFill(const Recipe& r, bool bench) {
     craftGridReturn();
@@ -1314,88 +1256,9 @@ static bool gridFill(const Recipe& r, bool bench) {
     }
     return true;
 }
-// One recipe in the book: click puts it in the grid, shift-click makes one straight into the pack.
-static void bookRow(float x, float ry, float w, float row, int i, bool can, bool bench) {
-    const Recipe& r = RECIPES[i];
-    bool o = over(x + 6 * U, ry, w - 18 * U, row - 4 * U);
-    rect(x + 6 * U, ry, w - 18 * U, row - 4 * U, o ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.16f, 0.12f, 0.09f, 0.9f});
-    recipeIcon(r.out, x + 10 * U, ry + 4 * U, 32 * U);
-    std::string nm = r.name;
-    if (r.outN > 1) nm += " x" + std::to_string(r.outN);
-    bool tool = r.tool == TOOL_NONE || packHasTool(PK, r.tool);
-    text(x + 50 * U, ry + 3 * U, 15 * U, nm, can && tool ? C_PARCH : C_DIM);
-    std::string in;
-    for (auto& g : r.in) {
-        if (g.n <= 0) continue;
-        if (!in.empty()) in += ", ";
-        in += std::to_string(g.n) + " " + (g.item == ANY_LOG ? "log" : itemName(g.item));
-    }
-    if (r.tool) in += r.tool == TOOL_AXE ? "  (axe)" : r.tool == TOOL_KNIFE ? "  (knife)" : r.tool == TOOL_HAMMER ? "  (hammer)" : "";
-    text(x + 50 * U, ry + 21 * U, 12.5f * U, in, !can ? C_EMBER : tool ? C_DIM : C_EMBER);
-    if (o) g_tip = std::string(r.hint) + (can ? (tool ? "  (click: put it in the grid, shift-click: make one)" : std::string("  [Needs ") + toolName(r.tool) + "]") : "  [Missing materials]");
-    if (o && g_click) {
-        g_click = false;
-        if (g_shift) {
-            craftGridReturn();
-            pot::Result res = craft(PK, i, g_pot);
-            say(res.msg, res.ok);
-        } else if (!gridFill(r, bench)) say("Missing materials.", false);
-    }
-}
-static void benchRow(float x, float ry, float w, float row, const BenchOpt& o);
-// The recipes you know, those you can make first. The bench's book also lists its doors, ladders and so on.
-static void bookList(float x, float y, float w, float h, bool bench) {
-    std::vector<int> can, cant;
-    int hidden = 0;
-    Pack t = PK;  // what you have: the pack and the grid
-    for (auto& sl : g_grid) if (sl.item >= 0) addSlot(t.s, PACK, sl);
-    for (int i = 0; i < RECIPE_COUNT; i++) {
-        const Recipe& r = RECIPES[i];
-        if (r.bench && !bench) continue;
-        if (!recipeKnown(g_known, r)) { hidden++; continue; }
-        bool ok = true;
-        for (auto& g : r.in) if (g.n > 0 && have(t, g.item) < g.n) ok = false;
-        (ok ? can : cant).push_back(i);
-    }
-    BenchOpt fx[16];
-    int nf = bench ? benchFixed(fx, 16) : 0;
-    text(x + 12 * U, y, 16 * U, "Recipes you know", C_BRASS);
-    if (hidden) {
-        std::string hs = std::to_string(hidden) + " still to find";
-        text(x + w - textW(hs.c_str(), 12.5f * U) - 14 * U, y + 3 * U, 12.5f * U, hs, C_DIM);
-    }
-    float top = y + 24 * U, row = 44 * U, lh = h - 30 * U;
-    int total = (int)(can.size() + cant.size()) + nf;
-    if (!total) {
-        wrapText(x + 12 * U, top + 4 * U, w - 24 * U, 13 * U, "None yet. Pick up what lies about: tall grass gives fibre, and there are sticks, stones and flint on the ground.", C_DIM);
-        return;
-    }
-    int visible = std::max(1, (int)(lh / row));
-    if (over(x, top, w, lh)) g_bookScroll -= g_wheelMenu;
-    g_bookScroll = std::max(0, std::min(total - visible, g_bookScroll));
-    for (int k = 0; k < visible && k + g_bookScroll < total; k++) {
-        int i = k + g_bookScroll;
-        float ry = top + k * row;
-        if (i < (int)can.size()) bookRow(x, ry, w, row, can[i], true, bench);
-        else if (i < (int)(can.size() + cant.size())) bookRow(x, ry, w, row, cant[i - can.size()], false, bench);
-        else benchRow(x, ry, w - 12 * U, row, fx[i - can.size() - cant.size()]);
-    }
-    scrollBar(x + w - 12 * U, top, visible * row - 4 * U, total, visible, g_bookScroll);
-    if (g_bookScroll + visible < total) textC(x + w / 2, top + visible * row - 2 * U, 11.5f * U, "scroll for more", C_DIM);
-}
 static int g_benchTab = 0;  // 0 make (stations, doors, ladders ...), 1 cut and dress (shapes and stone)
-static void benchScreen(float x, float y, float w, float h) {
-    text(x + 12 * U, y + 10 * U, 19 * U, "Workbench", C_BRASS);
-    {
-        float bw = 120 * U, bx = x + w - 2 * bw - 16 * U;
-        if (button(bx, y + 6 * U, bw, 28 * U, g_benchTab == 0 ? "> Make" : "Make")) { g_benchTab = 0; g_benchScroll = 0; }
-        if (button(bx + bw + 4 * U, y + 6 * U, bw, 28 * U, g_benchTab == 1 ? "> Cut and dress" : "Cut and dress")) { g_benchTab = 1; g_benchScroll = 0; }
-    }
-    if (g_benchTab == 0) {  // the 3x3 grid (hand recipes too) and the book
-        float gh = gridPanel(x, y + 6 * U, w, true, false);
-        bookList(x, y + 6 * U + gh, w, h - 6 * U - gh - 6 * U, true);
-        return;
-    }
+static void benchScreen(float x, float y, float w, float h) {  // (v102: the bench's cut and dress, beside the pack)
+    text(x + 12 * U, y + 10 * U, 19 * U, "Cut and dress", C_BRASS);
     // the materials the bench can work, from the pack
     std::vector<int> mats;
     BenchOpt tmp[16];
@@ -1425,6 +1288,324 @@ static void benchScreen(float x, float y, float w, float h) {
     scrollBar(x + w - 12 * U, top, visible * row - 4 * U, (int)rows.size(), visible, g_benchScroll);
 }
 
+
+// ---------------- the classic pack screen (v102): one panel with the figure, the grid and the pack; the recipe
+// book opens beside it ----------------
+static bool g_bookOpen = true, g_bookCanOnly = false;
+static int g_bookTab = 0, g_bookPage = 0, g_ghost = -1;
+static std::string g_bookSearch;
+enum { CAT_ALL, CAT_TOOLS, CAT_WEAR, CAT_MATS, CAT_FIRE, CAT_CAMP, CAT_N };
+static int recipeCat(int out) {
+    if (isArmorItem(out)) return CAT_WEAR;
+    if (toolKind(out) != TOOL_NONE || toolLife(out) > 0) return CAT_TOOLS;
+    switch (out) {
+    case IT_FISHING_ROD: case IT_SICKLE: case IT_LEAD: case IT_CROOK: case IT_BUG_NET: case IT_STONE_HOE: case IT_FLINT_SPEAR:
+    case IT_BOW: case IT_ARROW: case IT_SKIN_EMPTY: case IT_COMPASS: case IT_MAP: return CAT_TOOLS;
+    case IT_CORDAGE: case IT_PLANKS: case IT_STICK: case IT_PAPER: case IT_BONE: case IT_BEESWAX: case IT_WHALE_OIL: case ID_NEW_NOTEBOOK: return CAT_MATS;
+    case IT_TORCH: return CAT_FIRE;
+    }
+    if (out == blockItem(B_CANDLE) || out == blockItem(B_CAMPFIRE) || out == blockItem(B_GLOW_JAR)) return CAT_FIRE;
+    return CAT_CAMP;
+}
+static const char* CAT_NAME[CAT_N] = {"All", "Tools and weapons", "Things to wear", "Materials", "Fire and light", "Camp and building"};
+static std::string lower(std::string t) { for (auto& c : t) c = (char)tolower((unsigned char)c); return t; }
+static std::string recipeInputs(const Recipe& r) {
+    std::string in;
+    for (auto& g : r.in) {
+        if (g.n <= 0) continue;
+        if (!in.empty()) in += ", ";
+        in += std::to_string(g.n) + " " + (g.item == ANY_LOG ? "log" : itemName(g.item));
+    }
+    if (r.tool) in += std::string(" (with ") + toolName(r.tool) + ")";
+    return in;
+}
+// A slot's worth of faded icon: what the chosen recipe needs, shown in the empty grid.
+static void ghostIcon(int item, int n, float x, float y, float s) {
+    drawIcon(item, x + s * 0.12f, y + s * 0.12f, s * 0.76f);
+    rect(x, y, s, s, A(C_SLOT, 0.62f));
+    if (n > 1) { std::string c = std::to_string(n); text(x + s - textW(c.c_str(), s * 0.34f) - 3, y + s - s * 0.34f - 1, s * 0.34f, c, C_DIM); }
+}
+// The grid (n x n), the arrow and what it makes, with its top-left at x,y. Returns the width used.
+static void craftBox(float x, float y, float s, bool bench) {
+    int n = bench ? 3 : 2;
+    float gap = s * 0.1f;
+    text(x, y, 15 * U, bench ? "Workbench" : "Crafting", C_PARCH);
+    float gy = y + 22 * U;
+    bool empty = true;
+    for (auto& sl : g_grid) if (sl.item >= 0) empty = false;
+    if (!empty) g_ghost = -1;
+    // the ghost: the chosen recipe's things, laid out in order
+    std::vector<std::pair<int, int>> ghost;
+    if (g_ghost >= 0) for (auto& g : RECIPES[g_ghost].in) if (g.n > 0) ghost.push_back({g.item == ANY_LOG ? IT_LOG : g.item, g.n});
+    static const int SMALL[4] = {0, 1, 3, 4};
+    for (int k = 0; k < n * n; k++) {
+        int idx = bench ? k : SMALL[k];
+        Slot& sl = g_grid[idx];
+        float sx = x + (k % n) * (s + gap), sy = gy + (k / n) * (s + gap);
+        if (over(sx, sy, s, s) && g_shift && g_click && sl.item >= 0) {  // shift-click: back to the pack
+            int left = addSlot(PK.s, PACK, sl);
+            if (left < sl.count) { sl.count = (int16_t)left; if (!left) sl = Slot{}; }
+            g_click = false;
+        }
+        slotUI(sx, sy, s, sl);
+        if (sl.item < 0 && k < (int)ghost.size()) ghostIcon(ghost[k].first, ghost[k].second, sx, sy, s);
+    }
+    float gw = n * s + (n - 1) * gap, my = gy + gw / 2;
+    float ax = x + gw + 12 * U;
+    text(ax, my - 11 * U, 22 * U, "->", C_DIM);
+    float os = s + 8 * U, ox = ax + 34 * U, oy = my - os / 2;
+    int m[8];
+    int k = gridMatches(g_grid, 9, bench, m, 8);
+    if (g_gridPick >= k) g_gridPick = 0;
+    bool o = over(ox, oy, os, os);
+    rect(ox - 3 * U, oy - 3 * U, os + 6 * U, os + 6 * U, A(C_BRASS, k ? 0.6f : 0.2f));
+    slotBox(ox, oy, os, Slot{}, o && k);
+    float ly = gy + gw + 6 * U;  // the line under the grid
+    if (!k) {
+        if (g_ghost >= 0) {
+            const Recipe& r = RECIPES[g_ghost];
+            recipeIcon(r.out, ox + os * 0.12f, oy + os * 0.12f, os * 0.76f);
+            rect(ox, oy, os, os, A(C_SLOT, 0.62f));
+            text(x, ly, 13 * U, std::string(r.name) + ": you're missing some of it", C_EMBER);
+        } else if (!empty) text(x, ly, 13 * U, "That doesn't make anything.", C_DIM);
+        return;
+    }
+    const Recipe& r = RECIPES[m[g_gridPick]];
+    recipeIcon(r.out, ox + os * 0.12f, oy + os * 0.12f, os * 0.76f);
+    if (r.outN > 1) { std::string c = std::to_string(r.outN); text(ox + os - textW(c.c_str(), os * 0.34f) - 3, oy + os - os * 0.34f - 1, os * 0.34f, c, C_PARCH); }
+    bool tool = r.tool == TOOL_NONE || packHasTool(PK, r.tool);
+    std::string line = tool ? std::string(r.name) : std::string(r.name) + ": needs " + toolName(r.tool);
+    text(x, ly, 13 * U, line, tool ? C_PARCH : C_EMBER);
+    if (k > 1) {  // the same things make more than one recipe: choose
+        float bw = 22 * U, bx = ox + os + 10 * U, by = my - 11 * U;
+        if (button(bx, by - 13 * U, bw, 22 * U, "<")) g_gridPick = (g_gridPick + k - 1) % k;
+        if (button(bx, by + 13 * U, bw, 22 * U, ">")) g_gridPick = (g_gridPick + 1) % k;
+        text(bx + bw + 6 * U, by + 3 * U, 12 * U, std::to_string(g_gridPick + 1) + "/" + std::to_string(k), C_DIM);
+    }
+    int times = gridTimes(g_grid, 9, r);
+    if (o) g_tip = std::string(r.hint) + (tool ? (times > 1 ? "  (click: take one, shift-click: make all " + std::to_string(times) + ")" : std::string("  (click: take it)")) : "");
+    if (o && g_click) {
+        g_click = false;
+        if (!tool) say(std::string("Needs ") + toolName(r.tool) + ".", false);
+        else if (g_shift) {
+            int made = 0;
+            while (made < 64 && gridMakeOnce(m[g_gridPick], true)) made++;
+            if (made) say("Made " + std::to_string(made * r.outN) + " " + r.name + ".");
+            else say("No room in your pack.", false);
+        } else if (!gridMakeOnce(m[g_gridPick], false)) say("Put down what you're holding first.", false);
+    }
+}
+// You: the armour slots and a figure (the pack screen's top left).
+static void wornBox(float x, float y, float s) {
+    float gap = s * 0.1f;
+    static const char* PART[4] = {"Head", "Body", "Legs", "Feet"};
+    for (int i = 0; i < 4; i++) {
+        float ay = y + i * (s + gap);
+        Slot& a = g_armor[i];
+        bool o = over(x, ay, s, s);
+        slotBox(x, ay, s, a, o);
+        if (a.item < 0) hudTextC(x + s / 2, ay + s * 0.36f, 10 * U, PART[i], C_DIM);
+        if (o) g_tip = a.item >= 0 ? itemLabel(a.item) : std::string(PART[i]) + ": put armour for the " + PART[i] + " here";
+        if (o && g_click) {
+            Slot& c = PK.cursor;
+            if (c.item < 0 || (isArmorItem(c.item) && armorPart(c.item) == i && c.count == 1)) std::swap(a, c);
+            else say("That isn't worn there.", false);
+        }
+    }
+    float fx = x + s + 8 * U, fw = 2 * s + 16 * U, fh = 4 * s + 3 * gap;
+    rect(fx, y, fw, fh, {0.08f, 0.06f, 0.045f, 1});
+    frame(fx, y, fw, fh, {0.04f, 0.03f, 0.02f, 1}, 2);
+    {   // a plain figure, in the armour's colours where worn
+        float c = fx + fw / 2, u = fh / 150;
+        v4 skin{0.42f, 0.33f, 0.20f, 1};
+        auto part = [&](int i) { return g_armor[i].item >= 0 ? v4{0.62f, 0.47f, 0.31f, 1} : skin; };
+        rect(c - 12 * u, y + 12 * u, 24 * u, 24 * u, part(0));
+        rect(c - 14 * u, y + 38 * u, 28 * u, 44 * u, part(1));
+        rect(c - 24 * u, y + 38 * u, 9 * u, 40 * u, part(1));
+        rect(c + 15 * u, y + 38 * u, 9 * u, 40 * u, part(1));
+        rect(c - 13 * u, y + 83 * u, 12 * u, 40 * u, part(2));
+        rect(c + 1 * u, y + 83 * u, 12 * u, 40 * u, part(2));
+        rect(c - 14 * u, y + 123 * u, 13 * u, 12 * u, part(3));
+        rect(c + 1 * u, y + 123 * u, 13 * u, 12 * u, part(3));
+    }
+    if (over(fx, y, fw, fh)) {
+        char cut[96];
+        snprintf(cut, sizeof cut, "What you wear: -%d%% damage, +%d warmth", (int)std::round(armorCut() * 100), (int)std::round(armorWarmth()));
+        g_tip = cut;
+    }
+}
+static void benchScreen(float x, float y, float w, float h);
+// The recipe book: tabs down its left edge, a search box, a filter, pages of tiles.
+static void recipeBook(float x, float y, float w, float h, bool bench) {
+    float tabW = 40 * U, bx = x + tabW, bw = w - tabW;
+    // the tabs
+    static const int TAB_ICON[CAT_N] = {-1, IT_AXE, armorItem(0, 1), IT_CORDAGE, IT_TORCH, IT_WORKBENCH};
+    for (int t = 0; t < CAT_N; t++) {
+        float ty = y + 10 * U + t * (tabW + 4 * U);
+        bool on = g_bookTab == t, o = over(x, ty, tabW, tabW);
+        rect(x + (on ? 0 : 4 * U), ty, tabW - (on ? 0 : 4 * U), tabW, on ? C_PANEL : (o ? C_SLOT_HI : C_SLOT));
+        if (TAB_ICON[t] >= 0) drawIcon(TAB_ICON[t], x + 9 * U, ty + 7 * U, 26 * U);
+        else textC(x + tabW / 2 + 2 * U, ty + 11 * U, 13 * U, "All", on ? C_PARCH : C_DIM);
+        if (o) g_tip = CAT_NAME[t];
+        if (o && g_click) { g_bookTab = t; g_bookPage = 0; g_click = false; }
+    }
+    panel(bx, y, bw, h);
+    float pad = 12 * U, cx = bx + pad, cw = bw - 2 * pad, cy = y + pad;
+    // search
+    {
+        float sh = 28 * U;
+        bool o = over(cx, cy, cw, sh);
+        if (g_click) { g_textFocus = o; if (o) g_click = false; }
+        if (g_textFocus) {
+            for (char c : g_typed) {
+                if (c == '\b') { if (!g_bookSearch.empty()) g_bookSearch.pop_back(); }
+                else if (c == '\r' || c == 27) g_textFocus = false;
+                else if (c >= 32 && c < 127 && g_bookSearch.size() < 24) g_bookSearch += c;
+            }
+            g_bookPage = 0;
+        }
+        rect(cx, cy, cw, sh, g_textFocus ? v4{0.10f, 0.08f, 0.06f, 0.98f} : v4{0.16f, 0.12f, 0.09f, 0.97f});
+        frame(cx, cy, cw, sh, g_textFocus ? C_BRASS : A(C_BRASS, 0.5f), g_textFocus ? 2.0f : 1.2f);
+        bool blink = g_textFocus && std::fmod(g_time * 2, 2.0) < 1;
+        if (g_bookSearch.empty() && !g_textFocus) text(cx + 8 * U, cy + 6 * U, 14 * U, "Search", C_DIM);
+        else text(cx + 8 * U, cy + 6 * U, 14 * U, g_bookSearch + (blink ? "_" : ""), C_PARCH);
+        cy += sh + 8 * U;
+    }
+    // the filter
+    {
+        float bs = 16 * U;
+        bool o = over(cx, cy, cw, bs);
+        rect(cx, cy, bs, bs, C_SLOT);
+        frame(cx, cy, bs, bs, C_BRASS, 1.2f);
+        if (g_bookCanOnly) rect(cx + 4 * U, cy + 4 * U, bs - 8 * U, bs - 8 * U, C_BRASS);
+        text(cx + bs + 8 * U, cy, 13 * U, "Only what I can make", o ? C_PARCH : C_DIM);
+        if (o && g_click) { g_bookCanOnly = !g_bookCanOnly; g_bookPage = 0; g_click = false; }
+        cy += bs + 10 * U;
+    }
+    // what to list
+    struct Entry { int recipe, fixed; bool can; };
+    std::vector<Entry> list;
+    int hidden = 0;
+    Pack t = PK;  // what you have: the pack and the grid
+    for (auto& sl : g_grid) if (sl.item >= 0) addSlot(t.s, PACK, sl);
+    std::string q = lower(g_bookSearch);
+    for (int i = 0; i < RECIPE_COUNT; i++) {
+        const Recipe& r = RECIPES[i];
+        if (r.bench && !bench) continue;
+        if (!recipeKnown(g_known, r)) { hidden++; continue; }
+        if (g_bookTab != CAT_ALL && recipeCat(r.out) != g_bookTab) continue;
+        if (!q.empty() && lower(r.name).find(q) == std::string::npos && lower(recipeInputs(r)).find(q) == std::string::npos) continue;
+        bool ok = r.tool == TOOL_NONE || packHasTool(PK, r.tool);
+        for (auto& g : r.in) if (g.n > 0 && have(t, g.item) < g.n) ok = false;
+        if (g_bookCanOnly && !ok) continue;
+        list.push_back({i, -1, ok});
+    }
+    BenchOpt fx[16];
+    int nf = bench ? benchFixed(fx, 16) : 0;
+    if (g_bookTab == CAT_ALL || g_bookTab == CAT_CAMP)
+        for (int i = 0; i < nf; i++) {
+            bool ok = !benchBlocked(fx[i]);
+            if (!q.empty() && lower(itemName(fx[i].out)).find(q) == std::string::npos) continue;
+            if (g_bookCanOnly && !ok) continue;
+            list.push_back({-1, i, ok});
+        }
+    std::stable_sort(list.begin(), list.end(), [](const Entry& a, const Entry& b) { return a.can > b.can; });
+    // the tiles, a page at a time
+    float ts = 46 * U, tg = 5 * U, footer = 50 * U;
+    int cols = std::max(1, (int)((cw + tg) / (ts + tg))), rows = std::max(1, (int)((y + h - footer - cy + tg) / (ts + tg)));
+    int per = cols * rows, pages = std::max(1, ((int)list.size() + per - 1) / per);
+    if (over(bx, y, bw, h)) g_bookPage -= g_wheelMenu;
+    g_bookPage = std::max(0, std::min(pages - 1, g_bookPage));
+    if (list.empty())
+        wrapText(cx, cy, cw, 13 * U, hidden && !g_bookCanOnly && q.empty() && g_bookTab == CAT_ALL ? "Nothing yet. Pick up what lies about: tall grass gives fibre, and there are sticks, stones and flint on the ground." : "Nothing here.", C_DIM);
+    for (int k = 0; k < per && g_bookPage * per + k < (int)list.size(); k++) {
+        const Entry& e = list[g_bookPage * per + k];
+        float tx = cx + (k % cols) * (ts + tg), ty = cy + (k / cols) * (ts + tg);
+        bool o = over(tx, ty, ts, ts);
+        int out = e.recipe >= 0 ? RECIPES[e.recipe].out : fx[e.fixed].out;
+        rect(tx, ty, ts, ts, o ? C_SLOT_HI : C_SLOT);
+        recipeIcon(out, tx + ts * 0.14f, ty + ts * 0.14f, ts * 0.72f);
+        if (!e.can) rect(tx, ty, ts, ts, {0.06f, 0.04f, 0.03f, 0.55f});
+        bool chosen = e.recipe >= 0 && e.recipe == g_ghost;
+        frame(tx, ty, ts, ts, chosen ? C_PARCH : e.can ? A(C_BRASS, 0.8f) : v4{0, 0, 0, 0.4f}, chosen ? 2.0f : 1.2f);
+        if (e.recipe >= 0) {
+            const Recipe& r = RECIPES[e.recipe];
+            if (r.outN > 1) { std::string c = std::to_string(r.outN); text(tx + ts - textW(c.c_str(), ts * 0.3f) - 3, ty + ts - ts * 0.3f - 1, ts * 0.3f, c, C_PARCH); }
+            if (o) g_tip = std::string(r.name) + ": " + recipeInputs(r) + (e.can ? "" : "  [missing something]");
+            if (o && g_click) {
+                g_click = false;
+                if (g_shift) { craftGridReturn(); pot::Result res = craft(PK, e.recipe, g_pot); say(res.msg, res.ok); }
+                else if (gridFill(r, bench)) g_ghost = -1;
+                else g_ghost = e.recipe;  // (missing something: show it faded in the grid)
+            }
+        } else {
+            const BenchOpt& b = fx[e.fixed];
+            if (b.outN > 1) { std::string c = std::to_string(b.outN); text(tx + ts - textW(c.c_str(), ts * 0.3f) - 3, ty + ts - ts * 0.3f - 1, ts * 0.3f, c, C_PARCH); }
+            std::string in = std::to_string(b.inN) + " " + itemName(b.inItem);
+            if (b.in2 >= 0) in += ", " + std::to_string(b.in2N) + " " + itemName(b.in2);
+            if (o) { const char* why = benchBlocked(b); g_tip = std::string(itemName(b.out)) + ": " + in + (why ? std::string("  [") + why + "]" : "  (shift-click: make many)"); }
+            if (o && g_click) { g_click = false; int n = g_shift ? 16 : 1; for (int i = 0; i < n && benchMake(b); i++) {} }
+        }
+    }
+    // pages and what's left to find
+    float py = y + h - footer + 6 * U;
+    if (pages > 1) {
+        float bwid = 26 * U, mid = bx + bw / 2;
+        if (button(mid - 60 * U, py, bwid, 22 * U, "<", g_bookPage > 0)) g_bookPage--;
+        textC(mid, py + 3 * U, 13 * U, std::to_string(g_bookPage + 1) + " / " + std::to_string(pages), C_DIM);
+        if (button(mid + 60 * U - bwid, py, bwid, 22 * U, ">", g_bookPage < pages - 1)) g_bookPage++;
+    }
+    if (hidden) textC(bx + bw / 2, py + 26 * U, 12 * U, std::to_string(hidden) + " more to find", C_DIM);
+}
+static void classicScreen(float W_, float H_) {
+    bool bench = g_screen == SCR_BENCH;
+    float s = 44 * U, gap = s * 0.1f, pad = 14 * U;
+    float gw = 9 * s + 8 * gap, iw = gw + 2 * pad;
+    float top = 4 * s + 3 * gap + 6 * U;
+    float ih = pad + top + 14 * U + 18 * U + 3 * s + 2 * gap + gap * 3 + s + pad;
+    float bookW = 40 * U + 5 * (46 * U) + 4 * (5 * U) + 24 * U + 4 * U, sep = 10 * U;
+    bool book = g_bookOpen || (bench && g_benchTab == 1);
+    if (bench && g_benchTab == 1) bookW = 420 * U;
+    float total = iw + (book ? bookW + sep : 0);
+    float x0 = (W_ - total) / 2, y0 = std::max(10 * U, (H_ - ih - 50 * U) / 2);
+    float ix = x0 + (book ? bookW + sep : 0);
+    if (book) {
+        if (bench && g_benchTab == 1) { panel(x0, y0, bookW, ih); benchScreen(x0, y0, bookW, ih); }
+        else recipeBook(x0, y0, bookW, ih, bench);
+    } else { g_textFocus = false; g_ghost = -1; }
+    panel(ix, y0, iw, ih);
+    // top: you (pack) or the bench's two modes, and the grid
+    float ty = y0 + pad;
+    if (!bench) wornBox(ix + pad, ty, s);
+    else {
+        float bw = 130 * U;
+        if (button(ix + pad, ty + 22 * U, bw, 30 * U, g_benchTab == 0 ? "> Make" : "Make")) g_benchTab = 0;
+        if (button(ix + pad, ty + 58 * U, bw, 30 * U, g_benchTab == 1 ? "> Cut and dress" : "Cut and dress")) { g_benchTab = 1; g_benchScroll = 0; }
+        wrapText(ix + pad, ty + 98 * U, bw, 12 * U, g_benchTab == 0 ? "Everything you make by hand, and more." : "Shapes and dressed stone, on the left.", C_DIM);
+    }
+    int n = bench ? 3 : 2;
+    float cw = n * s + (n - 1) * gap + 12 * U + 34 * U + s + 8 * U + 44 * U;
+    craftBox(ix + iw - pad - cw, ty, s, bench);
+    // the pack and the hotbar
+    float py = y0 + pad + top + 14 * U;
+    text(ix + pad, py, 15 * U, "Pack", C_PARCH);
+    packGrid(ix + pad, py + 20 * U, s);
+    // the book's button, under the panel
+    if (!(bench && g_benchTab == 1)) {
+        float by = y0 + ih + 8 * U, bs = 40 * U;
+        bool o = over(ix, by, bs, bs);
+        rect(ix, by, bs, bs, o ? C_SLOT_HI : C_SLOT);
+        frame(ix, by, bs, bs, C_BRASS, 1.5f);
+        tilePixels(iconTile(ICON_BOOK), ix + 7 * U, by + 7 * U, bs - 14 * U, 1);
+        text(ix + bs + 10 * U, by + 12 * U, 13 * U, g_bookOpen ? "Close the recipe book" : "Recipe book", C_DIM);
+        if (o && g_click) { g_bookOpen = !g_bookOpen; g_click = false; }
+    }
+    static int opens = 0, lastScreen = -1;  // (the how-to line only for the first few times)
+    if (lastScreen != g_screen) opens++;
+    lastScreen = g_screen;
+    if (opens <= 3) textC(W_ / 2, y0 + ih + 60 * U, 13 * U, "Click to pick up and put down, right-click for half or one, shift-click to move a stack. E or Esc closes.", C_DIM);
+}
+
 void drawUI(float dt) {
     float W_ = (float)R.width, H_ = (float)R.height;
     U = std::max(0.7f, H_ / 720.0f);
@@ -1433,6 +1614,8 @@ void drawUI(float dt) {
     if (g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_BENCH) {
         rect(0, 0, W_, H_, {0, 0, 0, 0.35f});
         float s = 44 * U, gap = s * 0.1f, gw = 9 * s + 8 * gap;
+        if (g_screen != SCR_STATION) classicScreen(W_, H_);
+        else {
         float pw = 420 * U, ph = std::min(H_ - 40 * U, 600 * U);
         float total = gw + 32 * U + 20 * U + pw;
         float x0 = (W_ - total) / 2, y0 = (H_ - ph) / 2;
@@ -1472,13 +1655,7 @@ void drawUI(float dt) {
         if (!armorKnown) armY = gridTop;
         if (armY - (y0 + 84 * U) > 196 * U) bodyPanel(x0 + 16 * U, y0 + 84 * U, gw);
         float px = x0 + gw + 52 * U;
-        if (g_screen == SCR_PACK) {  // the 2x2 grid and the recipes you know
-            panel(px, y0, pw, ph);
-            float gh = gridPanel(px, y0, pw, false);
-            bookList(px, y0 + gh, pw, ph - gh - 6 * U, false);
-        }
-        else if (g_screen == SCR_BENCH) { panel(px, y0, pw, ph); benchScreen(px, y0, pw, ph); }
-        else {
+        {
             panel(px, y0, pw, ph);
             switch (g_openBlock) {
             case B_RACK: rackPanel(px, y0, pw, s); break;
@@ -1492,6 +1669,7 @@ void drawUI(float dt) {
             default: if (isContainer(g_openBlock)) storePanel(px, y0, pw, s); break;
             }
         }
+        }  // (stations)
         // the stack on the cursor follows the mouse
         if (PK.cursor.item >= 0) slotBox(g_mouseX - s / 2, g_mouseY - s / 2, s, PK.cursor);
         else if (!g_tip.empty()) {
