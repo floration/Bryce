@@ -65,6 +65,12 @@ void giveOrDrop(const std::vector<Slot>& items, dv3 at);
 void updatePlayer(float dt, bool fwd, bool back, bool left, bool right, bool jump, bool sprint, bool crouch);
 void updateInteract(float dt, bool lmb, bool rmbPressed, bool crouch = false);
 void updateDrops(float dt);
+extern Known g_known;  // (v101) everything you have held: recipes show once you've held their ingredients
+void updateKnown();    // notes what is in the pack; says which hand recipes just became known
+void knownSave(FILE* f);
+extern Slot g_grid[9];   // (v101) the crafting grid on the pack and workbench screens
+void craftGridReturn();  // its contents back into the pack (or dropped), when the screen closes
+bool knownLoad(FILE* f);
 bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz);
 extern float g_breakProg;
 extern int g_breakX, g_breakY, g_breakZ;

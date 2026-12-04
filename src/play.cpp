@@ -367,10 +367,43 @@ void updateDrops(float dt) {
     }
 }
 
+// ---------------- what you know (v101) ----------------
+Known g_known;
+static bool g_knownQuiet = true;  // the first pass after a new world or a load says nothing
+void updateKnown() {
+    bool fresh = false;
+    auto look = [&](int it) { if (it >= 0 && !g_known.has(it)) fresh = true; };
+    for (auto& sl : PK.s) look(sl.item);
+    look(PK.cursor.item);
+    for (auto& a : g_armor) look(a.item);
+    if (!fresh) { g_knownQuiet = false; return; }
+    std::vector<char> was(RECIPE_COUNT);
+    for (int i = 0; i < RECIPE_COUNT; i++) was[i] = recipeKnown(g_known, RECIPES[i]);
+    for (auto& sl : PK.s) g_known.mark(sl.item);
+    g_known.mark(PK.cursor.item);
+    for (auto& a : g_armor) g_known.mark(a.item);
+    std::string line;
+    int n = 0;
+    for (int i = 0; i < RECIPE_COUNT; i++)
+        if (!was[i] && !RECIPES[i].bench && recipeKnown(g_known, RECIPES[i])) {
+            if (n++ < 4) line += std::string(line.empty() ? "" : ", ") + RECIPES[i].name;
+        }
+    if (n > 4) line += " and " + std::to_string(n - 4) + " more";
+    if (n && !g_knownQuiet) say("New to make by hand (E): " + line + ".");
+    g_knownQuiet = false;
+}
+void knownSave(FILE* f) { fwrite("KNOW", 4, 1, f); fwrite(g_known.bits, sizeof g_known.bits, 1, f); }
+bool knownLoad(FILE* f) {
+    char tag[4];
+    if (fread(tag, 4, 1, f) != 1 || memcmp(tag, "KNOW", 4) || fread(g_known.bits, sizeof g_known.bits, 1, f) != 1) { g_known = Known{}; return false; }
+    return true;
+}
+
 // ---------------- death and the start ----------------
 void killPlayer(const char* why) {
     PL.hp = 0;
     say(why, false);
+    craftGridReturn();  // (the crafting grid's things go in the pile too)
     deathPile(PL.pos);
     g_deathPos = PL.pos;
     g_hasDeathPos = true;
@@ -407,6 +440,8 @@ void newWorld(uint32_t seed, bool fixture) {
     fluidsClear();
     for (auto& a : g_armor) a = Slot{};
     PK.clear();
+    g_known = Known{};
+    g_knownQuiet = true;
     {   // the survival needs start fresh; the difficulty stays as chosen
         uint8_t d = g_surv.diff;
         g_surv = surv::State{};
