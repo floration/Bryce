@@ -890,6 +890,20 @@ static void stationModel(int x, int y, int z, BlockId b) {
         }
         break;
     }
+    case B_SMELTER: case B_SMELTER_LIT: {  // a squat stone furnace with a chimney and a mouth at the front (-z)
+        B(0.1f, 0, 0.1f, 0.9f, 0.55f, 0.9f, W1, TX_COBBLE);
+        B(0.2f, 0.55f, 0.2f, 0.8f, 0.75f, 0.8f, W1, TX_COBBLE);
+        B(0.35f, 0.75f, 0.35f, 0.65f, 1.0f, 0.65f, W1, TX_COBBLE);  // chimney
+        bool lit = b == B_SMELTER_LIT;
+        B(0.32f, 0.08f, 0.08f, 0.68f, 0.34f, 0.1f, lit ? v3{1.0f, 0.55f, 0.15f} : v3{0.1f, 0.08f, 0.07f}, -1, lit ? 1.8f : 0.0f);  // the mouth
+        if (lit) B(0.4f, 0.98f, 0.4f, 0.6f, 1.0f, 0.6f, {1.0f, 0.5f, 0.12f}, -1, 1.4f);
+        break;
+    }
+    case B_ANVIL:  // a squared stone on a stump
+        B(0.25f, 0, 0.25f, 0.75f, 0.45f, 0.75f, W1, TX_LOG_SIDE);
+        B(0.1f, 0.45f, 0.3f, 0.9f, 0.8f, 0.7f, W1, TX_COBBLE);
+        B(0.0f, 0.62f, 0.38f, 0.1f, 0.8f, 0.62f, W1, TX_COBBLE);  // the horn
+        break;
     case B_BEDROLL:  // a hide mat rolled out, a pillow roll at the head (towards -z)
         B(0.1f, 0, 0.05f, 0.9f, 0.08f, 0.95f, {0.55f, 0.4f, 0.27f}, -1);
         B(0.12f, 0.08f, 0.3f, 0.88f, 0.14f, 0.93f, {0.45f, 0.32f, 0.2f}, -1);  // the top flap

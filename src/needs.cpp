@@ -87,6 +87,7 @@ static void samplePlace(float dt) {
                 else if (b == B_KILN && d <= 5) {
                     auto it = g_pot.kilns.find(blockKey(px + dx, py + dy, pz + dz));
                     if (it != g_pot.kilns.end() && it->second.phase == pot::FIRING) { heat = std::max(heat, 15.0f); P.nearFire = true; if (P.closed) fumes = std::max(fumes, 1.5f); }
+                } else if (b == B_SMELTER_LIT && d <= 5) { heat = std::max(heat, 15.0f); P.nearFire = true; if (P.closed) fumes = std::max(fumes, 1.5f);
                 } else if (b == B_CAMPFIRE_LIT && d <= 5.5f) {
                     heat = std::max(heat, 25.0f * clampf(1.15f - d / 6.0f, 0.3f, 1.0f));  // up to +25, more the closer
                     P.nearFire = true;
@@ -270,7 +271,7 @@ bool trySleep(bool forced) {
         g_hasBed = true;
         g_bedPos[0] = g_bedX; g_bedPos[1] = g_bedY; g_bedPos[2] = g_bedZ;
     }
-    for (float t = 0; t < skip; t += 5) { updateStations(std::min(5.0f, skip - t)); updateFires(std::min(5.0f, skip - t)); }  // (kilns, racks and fires keep working)
+    for (float t = 0; t < skip; t += 5) { updateStations(std::min(5.0f, skip - t)); updateFires(std::min(5.0f, skip - t)); updateSmelters(std::min(5.0f, skip - t)); }  // (kilns, racks and fires keep working)
     g_time += skip;
     g_tod = std::fmod(g_tod + skip / surv::DAY_LEN, 1.0f);
     g_sleepFade = 3.0f;

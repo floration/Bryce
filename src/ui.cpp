@@ -200,6 +200,10 @@ static int iconOf(int item) {
     case IT_SKIN_3: return ICON_SKIN_3; case IT_SKIN_FULL: return ICON_SKIN_FULL;
     case blockItem(B_CAMPFIRE): return ICON_CAMPFIRE;
     case blockItem(B_BEDROLL): return ICON_BEDROLL; case blockItem(B_BED): return ICON_BED;
+    case blockItem(B_SMELTER): return ICON_SMELTER; case blockItem(B_ANVIL): return ICON_ANVIL; case IT_CHARCOAL: return ICON_CHARCOAL;
+    case IT_COPPER_INGOT: return ICON_COPPER_INGOT; case IT_TIN_INGOT: return ICON_TIN_INGOT; case IT_BRONZE_INGOT: return ICON_BRONZE_INGOT;
+    case IT_IRON_BLOOM: return ICON_IRON_BLOOM; case IT_IRON_INGOT: return ICON_IRON_INGOT; case IT_LEAD_INGOT: return ICON_LEAD_INGOT;
+    case IT_SILVER_INGOT: return ICON_SILVER_INGOT; case IT_GOLD_INGOT: return ICON_GOLD_INGOT;
     }
     if (isDocItem(item)) {
         pot::Doc* d = docOfItem(item);
@@ -469,6 +473,88 @@ static void firePanel(float x, float y, float w, float s) {
     wrapText(x + 16 * U, by + 90 * U, w - 32 * U, 13 * U,
              "Raw food goes on the left; it comes off cooked on the right. A pot of water boils clean here. "
              "Sticks burn 40 s, logs 4 min. Heavy rain puts an open fire out; inside a closed room the smoke chokes you, so leave a gap to the sky.", C_DIM);
+}
+
+static void smelterPanel(float x, float y, float w, float s) {
+    Smelter& m = g_smelters[g_openKey];
+    int x0, y0, z0;
+    unpackKey(g_openKey, x0, y0, z0);
+    bool lit = W.get(x0, y0, z0) == B_SMELTER_LIT;
+    text(x + 12 * U, y + 10 * U, 19 * U, lit ? (m.hot ? "Smelter (hot)" : "Smelter (wood fire)") : "Smelter (cold)", lit ? C_EMBER : C_BRASS);
+    auto cell = [&](float sx, float sy, Slot& sl, int kind) {  // kind 0 input, 1 fuel, 2 output
+        bool o = over(sx, sy, s, s);
+        slotBox(sx, sy, s, sl, o);
+        if (!o || !g_click) return;
+        if (kind == 2) {
+            if (sl.item < 0) return;
+            if (PK.cursor.item < 0) std::swap(PK.cursor, sl);
+            else if (PK.cursor.item == sl.item && PK.cursor.count + sl.count <= stackMax(sl.item)) { PK.cursor.count = (int16_t)(PK.cursor.count + sl.count); sl = Slot{}; }
+            return;
+        }
+        bool hot;
+        bool okIn = PK.cursor.item < 0 || (kind == 0 ? (smeltsTo(PK.cursor.item, nullptr) >= 0 || PK.cursor.item == IT_COPPER_INGOT || PK.cursor.item == IT_TIN_INGOT) : smeltFuel(PK.cursor.item, &hot) > 0);
+        if (okIn) slotClick(sl, PK.cursor, false);
+        else say(kind == 0 ? "That won't smelt." : "That won't burn well.", false);
+    };
+    float iy = y + 50 * U;
+    text(x + 16 * U, iy - 4 * U, 13 * U, "Ore or logs", C_DIM);
+    cell(x + 16 * U, iy + 12 * U, m.in[0], 0);
+    cell(x + 26 * U + s, iy + 12 * U, m.in[1], 0);
+    float ox = x + w - 16 * U - s;
+    text(ox, iy - 4 * U, 13 * U, "Out", C_DIM);
+    cell(ox, iy + 12 * U, m.out, 2);
+    float bx = x + 36 * U + 2 * s, bw = ox - bx - 10 * U;
+    rect(bx, iy + 12 * U + s * 0.45f, bw, 8 * U, {0.1f, 0.08f, 0.06f, 1});
+    rect(bx, iy + 12 * U + s * 0.45f, bw * m.prog, 8 * U, C_EMBER);
+    float fy = iy + s + 34 * U;
+    text(x + 16 * U, fy + s * 0.3f, 15 * U, "Fuel", C_PARCH);
+    cell(x + 70 * U, fy, m.fuel, 1);
+    float gx = x + 82 * U + s, gw = w - (gx - x) - 16 * U;
+    rect(gx, fy + s * 0.45f, gw, 8 * U, {0.1f, 0.08f, 0.06f, 1});
+    rect(gx, fy + s * 0.45f, gw * clampf(m.burn / 90.0f, 0, 1), 8 * U, m.hot ? C_EMBER : C_BRASS);
+    float by = fy + s + 14 * U;
+    if (!lit) {
+        bool flint = PK.count(IT_FLINT) > 0;
+        if (button(x + 16 * U, by, w - 32 * U, 34 * U, flint ? "Strike flint to light it" : "Needs flint to light", flint)) smelterLight(g_openKey);
+    } else {
+        const char* st = smelterStatus(g_openKey);
+        text(x + 16 * U, by + 8 * U, 15 * U, st ? st : "Smelting...", st ? C_EMBER : C_MOSS);
+    }
+    wrapText(x + 16 * U, by + 46 * U, w - 32 * U, 13 * U,
+             "Charcoal or coal burns hot enough to smelt: copper, tin, lead, silver and gold ore become ingots, and iron ore an iron bloom "
+             "(hammer it into iron at the anvil). Put 3 copper ingots and 1 tin ingot in the two slots for 4 bronze. Wood burns too cool to smelt, "
+             "but logs put in it char into charcoal. It keeps working while you're away.", C_DIM);
+}
+
+static int g_anvilScroll = 0;
+static void anvilPanel(float x, float y, float w, float h) {
+    text(x + 12 * U, y + 10 * U, 19 * U, "Stone anvil", C_BRASS);
+    float row = 44 * U, top = y + 44 * U;
+    int visible = std::max(1, (int)((h - 190 * U) / row));
+    g_anvilScroll = std::max(0, std::min(ANVIL_COUNT - visible, g_anvilScroll - g_wheelMenu));
+    for (int k = 0; k < visible && k + g_anvilScroll < ANVIL_COUNT; k++) {
+        int i = k + g_anvilScroll;
+        const AnvilRecipe& r = ANVIL[i];
+        float ry = top + k * row;
+        const char* why = anvilBlocked(i);
+        bool o = over(x + 6 * U, ry, w - 12 * U, row - 4 * U);
+        rect(x + 6 * U, ry, w - 12 * U, row - 4 * U, o ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.16f, 0.12f, 0.09f, 0.9f});
+        drawIcon(r.out, x + 10 * U, ry + 4 * U, 32 * U);
+        text(x + 50 * U, ry + 3 * U, 16 * U, r.name, why ? C_DIM : C_PARCH);
+        std::string in = std::to_string(r.metalN) + " " + itemName(r.metal);
+        if (r.sticks) in += ", " + std::to_string(r.sticks) + " stick" + (r.sticks > 1 ? "s" : "");
+        text(x + 50 * U, ry + 22 * U, 13 * U, in, C_DIM);
+        if (o) g_tip = why ? std::string(why) : std::string("Hammer it out (wears your hammer once)");
+        if (o && g_click && !why) anvilMake(i);
+    }
+    float ry = top + visible * row + 10 * U;
+    const Slot& held = PK.s[PL.sel];
+    const char* why = repairBlocked(held);
+    std::string lbl = why ? std::string(why) : std::string("Mend the ") + itemName(held.item) + " (1 " + itemName(metalOfTool(held.item)) + ")";
+    if (button(x + 16 * U, ry, w - 32 * U, 34 * U, lbl.c_str(), !why)) repairHeld();
+    wrapText(x + 16 * U, ry + 44 * U, w - 32 * U, 13 * U,
+             "Metal is shaped here with a hammer from your pack. Copper tools last 250 uses, bronze 450, iron 800; "
+             "a worn metal tool in your hand is mended with one ingot of its metal.", C_DIM);
 }
 
 static void benchPanel(float x, float y, float w) {
@@ -1037,6 +1123,8 @@ void drawUI(float dt) {
             case B_STUDY: studyPanel(px, y0, pw, ph, s); break;
             case B_PILE: pilePanel(px, y0, pw, s); break;
             case B_CAMPFIRE: firePanel(px, y0, pw, s); break;
+            case B_SMELTER: smelterPanel(px, y0, pw, s); break;
+            case B_ANVIL: anvilPanel(px, y0, pw, ph); break;
             default: break;
             }
         }

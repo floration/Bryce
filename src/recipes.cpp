@@ -40,6 +40,8 @@ const Recipe RECIPES[] = {
     {"Bedroll", blockItem(B_BEDROLL), 1, {{IT_HIDE, 2}, {IT_FIBER, 4}}, TOOL_NONE, "Hides stuffed with plant fibre. Right-click it at night to sleep; a night in it makes it your respawn point."},
     {"Fur bedroll", blockItem(B_BEDROLL), 1, {{IT_FUR_PELT, 1}, {IT_FIBER, 4}}, TOOL_NONE, "A fur pelt over a fibre mat. Right-click it at night to sleep; a night in it makes it your respawn point."},
     {"Bed", blockItem(B_BED), 1, {{IT_PLANKS, 4}, {IT_STICK, 4}, {blockItem(B_BEDROLL), 1}}, TOOL_AXE, "A wooden frame with the bedroll on it. Rests you a little better than a bedroll when it's cold or in the open.", true},
+    {"Smelter", blockItem(B_SMELTER), 1, {{IT_STONE, 8}, {IT_CLAY, 4}, {blockItem(B_FIRECLAY), 2}}, TOOL_NONE, "A stone furnace lined with fireclay. Charcoal or coal in it smelts ore into ingots; wood in it chars logs into charcoal.", true},
+    {"Stone anvil", blockItem(B_ANVIL), 1, {{IT_STONE, 6}}, TOOL_HAMMER, "A squared block of hard stone. Shape ingots into metal tools on it, and mend worn ones (needs a hammer).", true},
     {"Campfire", blockItem(B_CAMPFIRE), 1, {{IT_STICK, 4}, {IT_STONE, 3}}, TOOL_NONE, "A ring of stones and a pile of sticks. Light it with flint; it warms, lights the dark and cooks."},
     {"Waterskin", IT_SKIN_EMPTY, 1, {{IT_HIDE, 1}, {IT_SINEW, 1}}, TOOL_KNIFE, "A hide sewn with sinew: carries four drinks. Right-click water with it to fill it."},
     {"Lodestone compass", IT_COMPASS, 1, {{blockItem(B_MAGNETITE), 1}, {IT_CORDAGE, 1}}, TOOL_HAMMER, "Chip a sliver of lodestone and hang it on a cord: it turns to the north. Shows your heading on the band."},
