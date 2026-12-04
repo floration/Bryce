@@ -863,5 +863,5 @@ v115: vehicles and aircraft, an ending page, key rebinding
   bottom of the panel). Controls lets you rebind forward, back, left, right, jump, sprint, crouch, pack, drop, field
   guide, map and goals: click one, then press the key. A key already used by another action swaps with it. Ctrl
   always crouches as well. "Default keys" puts them back. Kept in settings.ini.
-Playtest: open Settings > Controls, move Forward to the Up arrow and walk; set it back with Default keys. In a dev
-world (-dev, F6 to fly), or in a world that has them, hold a biplane and press Space; hold a glider and jump off a cliff.
+Playtest: open Settings > Controls, move Forward to the Up arrow and walk; set it back with Default keys. If a world
+of yours has a biplane, balloon or glider, hold it and press Space (or jump off a cliff with the glider).
