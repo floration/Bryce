@@ -52,7 +52,7 @@ const char* sickName(int s) {
 }
 const char* groupName(int g) { static const char* N[3] = {"staples", "protein", "produce"}; return N[g % 3]; }
 const char* tempName(float t) {
-    return t < 8 ? "freezing" : t < 20 ? "cold" : t < 35 ? "chilly" : t <= 65 ? "comfortable" : t <= 80 ? "warm" : t <= 92 ? "hot" : "overheating";
+    return t < 8 ? "very cold" : t < 20 ? "cold" : t < 35 ? "cool" : t <= 65 ? "normal" : t <= 80 ? "warm" : t <= 92 ? "hot" : "very hot";
 }
 
 State::State() { shown = (1 << N_HEALTH) | (1 << N_FOOD) | (1 << N_WATER) | (1 << N_TEMP); }

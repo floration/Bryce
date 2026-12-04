@@ -254,6 +254,7 @@ enum Item : int {
     // (v84: metal)
     IT_CHARCOAL, IT_COPPER_INGOT, IT_TIN_INGOT, IT_BRONZE_INGOT, IT_IRON_BLOOM, IT_IRON_INGOT, IT_LEAD_INGOT, IT_SILVER_INGOT, IT_GOLD_INGOT,
     IT_ARROW,  // (v85)
+    IT_WATCH, IT_THERMOMETER,  // (v89: the exact time and the exact temperature on the band)
     IT_LAST_MATERIAL2,
     // (v85: weapons, worn like tools; armour in four places: head, body, legs, feet, in hide, fur, chitin, bronze, iron)
     IT_WEAPON0 = 360, IT_FLINT_SPEAR = IT_WEAPON0, IT_COPPER_SPEAR, IT_BRONZE_SPEAR, IT_BRONZE_SWORD, IT_IRON_SWORD, IT_BOW, IT_LAST_WEAPON,

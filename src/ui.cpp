@@ -204,6 +204,7 @@ static int iconOf(int item) {
     case IT_COPPER_INGOT: return ICON_COPPER_INGOT; case IT_TIN_INGOT: return ICON_TIN_INGOT; case IT_BRONZE_INGOT: return ICON_BRONZE_INGOT;
     case IT_IRON_BLOOM: return ICON_IRON_BLOOM; case IT_IRON_INGOT: return ICON_IRON_INGOT; case IT_LEAD_INGOT: return ICON_LEAD_INGOT;
     case IT_SILVER_INGOT: return ICON_SILVER_INGOT; case IT_GOLD_INGOT: return ICON_GOLD_INGOT;
+    case IT_WATCH: return ICON_WATCH; case IT_THERMOMETER: return ICON_THERMOMETER;
     case IT_ARROW: return ICON_ARROW; case IT_BOW: return ICON_BOW; case IT_FLINT_SPEAR: return ICON_FLINT_SPEAR;
     case IT_COPPER_SPEAR: return ICON_COPPER_SPEAR; case IT_BRONZE_SPEAR: return ICON_BRONZE_SPEAR;
     case IT_BRONZE_SWORD: return ICON_BRONZE_SWORD; case IT_IRON_SWORD: return ICON_IRON_SWORD;
@@ -819,9 +820,11 @@ static float statusBand(float W_, float H_, float dt) {
     float stripW = (compass || map) ? 220 * B : 0;
     char tbuf[64], cbuf[16];
     int mins = (int)(g_tod * 24 * 60);
-    snprintf(cbuf, sizeof cbuf, "%02d:%02d", mins / 60, mins % 60);
+    if (packHas(IT_WATCH)) snprintf(cbuf, sizeof cbuf, "%02d:%02d", mins / 60, mins % 60);  // (a watch: the exact time)
+    else snprintf(cbuf, sizeof cbuf, "%s", g_sunT < 0.25f || g_sunT >= 0.75f ? "night" : g_sunT < 0.45f ? "morning" : g_sunT < 0.58f ? "noon" : "evening");
     float tempV = S.temp;
-    snprintf(tbuf, sizeof tbuf, "%d\x7f %s", (int)std::round(tempV), surv::tempName(tempV));
+    if (packHas(IT_THERMOMETER)) snprintf(tbuf, sizeof tbuf, "%d\x7f %s", (int)std::round(tempV), surv::tempName(tempV));  // (a thermometer: the number)
+    else snprintf(tbuf, sizeof tbuf, "%s", surv::tempName(tempV));
     bool showTemp = !peace;
     float total = 8 * B;
     for (auto& it : items) total += itemW(it) + 6 * B;
@@ -969,7 +972,7 @@ static void bodyPanel(float x, float y, float w) {
         float bx = x + 70 * U;
         rect(bx, ry + 4 * U, bw, 8 * U, {0, 0, 0, 0.45f});
         rect(bx, ry + 4 * U, bw * clampf(r.v / 100, 0, 1), 8 * U, r.c);
-        hudText(bx + bw + 8 * U, ry, 14 * U, std::to_string((int)std::round(r.v)), C_PARCH);
+        if (strcmp(r.name, "Warmth") || packHas(IT_THERMOMETER)) hudText(bx + bw + 8 * U, ry, 14 * U, std::to_string((int)std::round(r.v)), C_PARCH);
         if (r.note) hudText(bx + bw + 40 * U, ry, 12.5f * U, r.note, C_DIM);
         ry += 21 * U;
     }

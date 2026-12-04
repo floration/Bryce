@@ -607,3 +607,8 @@ v88: the hoe
 - Stone hoe (by hand: 1 flint, 2 sticks, 1 cordage). Right click the top of grass, dirt or another soil to till it.
 - Copper, bronze and iron hoes at the anvil (2 ingots and 2 sticks). A metal hoe tills a row of three across the way you're looking. Hoes wear like other tools, and metal hoes can be mended at the anvil.
 Playtest: make a stone hoe and till a patch, then make a copper hoe and till rows.
+
+v89: time and temperature in words, until you make a watch or a thermometer
+- The clock on the band now says only night, morning, noon or evening. Make a Pocket watch at the anvil (2 bronze ingots) and carry it to see the exact time again.
+- Body temperature on the band (and in the pack's Body panel) shows as a word: very cold, cold, cool, normal, warm, hot or very hot. Make a Thermometer at the anvil (1 silver ingot) and carry it to see the number too.
+Playtest: check the band reads in words on a new world, then make a watch and a thermometer and see the numbers come back.

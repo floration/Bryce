@@ -542,7 +542,7 @@ static const char* MAT2_NAMES[] = {"Fur pelt", "Blubber", "Turtle shell", "Fish 
                                    "Cooked red meat", "Cooked fowl", "Cooked organ meat", "Cooked fish", "Roast grubs", "Roast vegetables", "Cooked beans", "Parched grain", "Cooked mushrooms",
                                    "Pot of stew", "Pot of boiled water", "Waterskin (empty)", "Waterskin (1/4)", "Waterskin (2/4)", "Waterskin (3/4)", "Waterskin (full)",
                                    "Charcoal", "Copper ingot", "Tin ingot", "Bronze ingot", "Iron bloom", "Iron ingot", "Lead ingot", "Silver ingot", "Gold ingot",
-                                   "Arrow"};
+                                   "Arrow", "Pocket watch", "Thermometer"};
 static const char* WEAPON_NAMES[] = {"Flint spear", "Copper spear", "Bronze spear", "Bronze sword", "Iron sword", "Bow"};
 static_assert(sizeof(WEAPON_NAMES) / sizeof(*WEAPON_NAMES) == IT_LAST_WEAPON - IT_WEAPON0, "weapon names");
 static const char* ARMOR_NAMES[] = {"Hide cap", "Hide tunic", "Hide leggings", "Hide boots",
@@ -585,7 +585,7 @@ const char* itemName(int id) {
 
 int stackMax(int id) {
     if (id == IT_WORKBENCH || id == IT_DOOR) return 16;
-    if (isDocItem(id) || isToolItem(id) || isHoe(id) || isWeaponItem(id) || isArmorItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
+    if (isDocItem(id) || isToolItem(id) || isHoe(id) || isWeaponItem(id) || isArmorItem(id) || id == IT_FORMER || id == IT_COMPASS || id == IT_MAP || id == IT_WATCH || id == IT_THERMOMETER || (id >= IT_SKIN_EMPTY && id <= IT_SKIN_FULL)) return 1;
     if (id == IT_STEW || id == IT_POT_BOILED) return 4;
     if (id == blockItem(B_CAMPFIRE)) return 4;
     if (id == blockItem(B_BEDROLL) || id == blockItem(B_BED)) return 1;
