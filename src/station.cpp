@@ -98,6 +98,7 @@ bool stationUse(int x, int y, int z) {
     if (b == B_BEACON) {
         float r = beaconRange(x, y, z);
         if (r > 0) say("Nav tower: " + std::to_string(beaconRise(x, y, z)) + " blocks above the ground, reaching " + std::to_string((int)r) + " blocks.");
+        else if (beaconRise(x, y, z) >= 12) say("The beacon is dark: it needs power.", false);
         else say("Too low to work: a beacon must stand at least 12 blocks above the ground.", false);
         return true;
     }
@@ -300,8 +301,9 @@ void stationHint(int x, int y, int z, BlockId b) {
         snprintf(s, sizeof s, "Smelter: %s (right-click%s)", b == B_SMELTER_LIT ? (st ? st : "smelting") : "cold", b == B_SMELTER_LIT ? "" : "; flint lights it");
     } else if (b == B_BEACON) {
         float r = beaconRange(x, y, z);
-        if (r > 0) snprintf(s, sizeof s, "Nav tower beacon: %d above the ground, reaches %d blocks", beaconRise(x, y, z), (int)r);
-        else snprintf(s, sizeof s, "Nav tower beacon: too low (needs 12+ blocks above the ground)");
+        if (r > 0) snprintf(s, sizeof s, "Radio nav beacon: %d above the ground, reaches %d blocks", beaconRise(x, y, z), (int)r);
+        else if (beaconRise(x, y, z) >= 12) snprintf(s, sizeof s, "Radio nav beacon: dark (needs power)");
+        else snprintf(s, sizeof s, "Radio nav beacon: too low (needs 12+ blocks above the ground)");
     } else if (b == B_ANVIL) {
         snprintf(s, sizeof s, "Stone anvil: right-click to shape metal (needs a hammer in your pack)");
     } else if (isBed(b)) {

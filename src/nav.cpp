@@ -7,6 +7,7 @@
 #include <set>
 
 static std::set<int64_t> g_beacons;
+bool (*g_beaconPowered)(int x, int y, int z) = nullptr;
 bool g_gpsLaunched = false;
 int g_gpsReceiverItem = -1;
 
@@ -23,6 +24,7 @@ constexpr int BEACON_MIN_RISE = 12;  // blocks above the ground before a tower w
 float beaconRange(int x, int y, int z) {
     float rise = y - W.gen.height((float)x + 0.5f, (float)z + 0.5f);
     if (rise < BEACON_MIN_RISE) return 0;
+    if (g_beaconPowered && !g_beaconPowered(x, y, z)) return 0;  // (no power, no signal)
     return std::min(3000.0f, 32.0f * rise);
 }
 int beaconRise(int x, int y, int z) { return (int)std::floor(y - W.gen.height((float)x + 0.5f, (float)z + 0.5f)); }
@@ -30,6 +32,7 @@ int beaconRise(int x, int y, int z) { return (int)std::floor(y - W.gen.height((f
 void beaconPlaced(int x, int y, int z) {
     g_beacons.insert(blockKey(x, y, z));
     float r = beaconRange(x, y, z);
+    if (r <= 0 && g_beaconPowered && !g_beaconPowered(x, y, z) && beaconRise(x, y, z) >= BEACON_MIN_RISE) { say("The radio beacon is dark: it needs power.", false); return; }
     if (r > 0) say("The nav tower hums. Within " + std::to_string((int)r) + " blocks of it you'll know your chunk.");
     else say("The beacon is too low to reach anyone: set it at least " + std::to_string(BEACON_MIN_RISE) + " blocks above the ground, on a tall tower.", false);
 }

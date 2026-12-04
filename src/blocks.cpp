@@ -527,7 +527,7 @@ BlockDef BLOCKS[BLOCK_MAX] = {
     {"Smelter", SH_MODEL, TX_COBBLE, TX_COBBLE, TX_COBBLE, 3.0f, TOOL_HAMMER, TOOL_NONE, blockItem(B_SMELTER), 1, false},
     {"Burning smelter", SH_MODEL, TX_COBBLE, TX_COBBLE, TX_COBBLE, 3.0f, TOOL_HAMMER, TOOL_NONE, blockItem(B_SMELTER), 1, false},
     {"Stone anvil", SH_MODEL, TX_COBBLE, TX_COBBLE, TX_COBBLE, 3.0f, TOOL_HAMMER, TOOL_NONE, blockItem(B_ANVIL), 1, false},
-    {"Nav tower beacon", SH_MODEL, TX_PLANKS, TX_PLANKS, TX_PLANKS, 1.5f, TOOL_AXE, TOOL_NONE, blockItem(B_BEACON), 1, false},
+    {"Radio nav beacon", SH_MODEL, TX_PLANKS, TX_PLANKS, TX_PLANKS, 1.5f, TOOL_AXE, TOOL_NONE, blockItem(B_BEACON), 1, false},
 };
 // The built blocks past B_COUNT (build.h): filled before anything else runs.
 static const bool s_builtFilled = (buildFillBlocks(), true);

@@ -135,6 +135,9 @@ bool navChunk(int& cx, int& cz);
 void beaconsSave(FILE* f);
 bool beaconsLoad(FILE* f);
 void beaconsClear();
+// The electrical stage (tech tree) owns the beacon's recipe, and can make it need power: if set, a beacon only
+// works while this says it is powered.
+extern bool (*g_beaconPowered)(int x, int y, int z);
 // play.cpp: used tools
 void giveSlot(const Slot& s, dv3 at);
 void wearHeld(int n);

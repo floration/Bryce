@@ -671,3 +671,7 @@ v95: water and lava flow, and trees come down
 - Rain still fills dug-out lakes from the bottom up, and that water now spreads too.
 - Felling: break a log and every log above it that no longer stands on the ground comes down at once. With an axe you get all the wood at the cut. The leaves come down too and leave a few saplings and sticks; carry shears and you save about twice as many saplings. A wide trunk only falls when the whole width is cut, and log walls you built that stand on something stay put.
 Playtest: dig a channel from a pond and watch it fill, then pour a bucket on a hillside. Chop the bottom log of a tree with an axe. Find lava and pour water next to it.
+
+v96: the nav beacon waits for electricity
+- The beacon recipe is gone from the workbench. It's now a Radio nav beacon that comes with electricity, later in the tech tree, and it will need power to work. Until then you navigate with the compass, the map and landmarks.
+- It works the same as before once you have it: set 12 or more blocks above the ground, and powered, it shows your chunk within 32 blocks per block of height.
