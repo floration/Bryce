@@ -51,6 +51,8 @@ static void lightBlockerChanged(VoxelWorld& w, Chunk& c, int lx, int y, int lz, 
     top = yy;
 }
 
+void (*g_blockChanged)(int x, int y, int z) = nullptr;
+
 void VoxelWorld::set(int x, int y, int z, BlockId b) {
     if (y <= YFLOOR || y > YMAX || !inWorld(x, z)) return;
     int cx = fdiv(x, CS), cz = fdiv(z, CS);
@@ -79,6 +81,7 @@ void VoxelWorld::set(int x, int y, int z, BlockId b) {
             if (nx == cx && nz == cz) continue;
             if (Chunk* n = chunk(nx, nz, false)) { n->markDirty(s); if (ly == 0) n->markDirty(s - 1); if (ly == SH - 1) n->markDirty(s + 1); }
         }
+    if (g_blockChanged) g_blockChanged(x, y, z);
 }
 
 int VoxelWorld::topSolid(int x, int z) {

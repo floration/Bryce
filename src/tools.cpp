@@ -88,6 +88,7 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
             if (!aimWater(5, wx, wy, wz)) return false;
             PK.s[PL.sel] = Slot{(int16_t)IT_BUCKET_WATER, 1};
             sndAt(SND_SPLASH, blockCentre(wx, wy, wz), 0.5f, 1.3f);
+            if (isLiquid(W.get(wx, wy, wz))) W.set(wx, wy, wz, B_AIR);  // (the block is taken; a lake fills the gap back in)
             return true;
         }
         if (!hit) return false;

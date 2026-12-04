@@ -48,6 +48,7 @@ bool saveGame() {
     armorSave(f);
     farmSave(f);  // (phase 8: crops and saplings growing)
     beaconsSave(f);  // (v92: nav towers and GPS)
+    fluidsSave(f);   // (v95: flowing water and lava)
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -100,7 +101,7 @@ bool loadGame() {
                 g_hasBed = hb != 0 && isBed(W.get(g_bedPos[0], g_bedPos[1], g_bedPos[2]));
                 if (!smeltersLoad(f)) g_smelters.clear();  // (v84 on)
                 else if (armorLoad(f) && !farmLoad(f)) farmClear();  // (v85 on: armour; v87 on: crops)
-                else beaconsLoad(f);                                // (v92 on)
+                else if (beaconsLoad(f)) fluidsLoad(f);             // (v92 on; v95 on: flowing liquids)
             }
         }
         PL.fallFrom = PL.pos.y;

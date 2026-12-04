@@ -260,6 +260,9 @@ struct Gen {
     Fields fields(float x, float z) const;
 };
 
+// Called after every block change (set): the game hangs its flowing liquids on it (fluids.cpp). Null in the tests.
+extern void (*g_blockChanged)(int x, int y, int z);
+
 struct VoxelWorld {
     Gen gen;
     std::unordered_map<int64_t, std::unique_ptr<Chunk>> chunks;
