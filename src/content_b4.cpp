@@ -332,7 +332,7 @@ static const CRecipe RECIPES_[] = {
     {"Headrace", 6800, 2, {{IT_STONE, 4}, {IT_PLANKS, 2}}, AT_HAND, TOOL_DIGGER, 0, -1, "Dig a channel and line it: set it beside a water wheel for 2 more power."},
     {"Water wheel", 6801, 1, {{IT_PLANKS, 8}, {"bushing", 2}, {IT_STICK, 4}}, AT_BENCH, TOOL_AXE},
     {"Water wheel (bronze pins)", 6801, 1, {{IT_PLANKS, 8}, {IT_BRONZE_INGOT, 1}, {IT_STICK, 4}}, AT_BENCH, TOOL_AXE, 0, -1, "Set it beside water: 4 power to the machines joined to it."},
-    {"Windmill", 6802, 1, {{IT_PLANKS, 10}, {"cloth", 4}, {"bushing", 2}}, AT_BENCH, TOOL_AXE},
+    {"Windmill", 6802, 1, {{IT_PLANKS, 10}, {5730, 4}, {"bushing", 2}}, AT_BENCH, TOOL_AXE},
     {"Windmill (hide sails)", 6802, 1, {{IT_PLANKS, 10}, {IT_HIDE, 4}, {IT_BRONZE_INGOT, 1}, {IT_CORDAGE, 2}}, AT_BENCH, TOOL_AXE, 0, -1, "Under the open sky: 3 power, more higher up."},
     {"Horse gin", 6822, 1, {{SHAFTS, 2}, {IT_PLANKS, 4}, {IT_CORDAGE, 2}}, AT_BENCH, TOOL_AXE},
     {"Tide mill", 6820, 1, {{"wheel", 1}, {"#dressed", 4}}, AT_BENCH, TOOL_HAMMER},
@@ -346,7 +346,7 @@ static const CRecipe RECIPES_[] = {
     {"Wind pump", 6809, 1, {{"windmill", 1}, {"pump", 1}}, AT_BENCH, TOOL_HAMMER},
     {"Bucket elevator", 6810, 1, {{SHAFTS, 2}, {IT_PLANKS, 4}, {"bucket", 2}}, AT_BENCH, TOOL_AXE},
     {"Bucket elevator (pots)", 6810, 1, {{SHAFTS, 2}, {IT_PLANKS, 4}, {IT_POT, 4}}, AT_BENCH, TOOL_AXE},
-    {"Fulling mill", 6811, 1, {{SHAFTS, 1}, {IT_PLANKS, 6}, {"cloth", 1}}, AT_BENCH, TOOL_AXE},
+    {"Fulling mill", 6811, 1, {{SHAFTS, 1}, {IT_PLANKS, 6}, {"#cloth", 1}}, AT_BENCH, TOOL_AXE},
     {"Fulling mill (plain)", 6811, 1, {{SHAFTS, 1}, {IT_PLANKS, 8}}, AT_BENCH, TOOL_AXE},
     {"Paper mill", 6812, 1, {{SHAFTS, 1}, {IT_FIBER, 4}, {IT_POT_WATER, 1}, {IT_PLANKS, 4}}, AT_BENCH, TOOL_AXE},
     {"Stamp mill", 6813, 1, {{SHAFTS, 2}, {IT_IRON_INGOT, 4}, {"#log", 2}}, AT_ANVIL, TOOL_HAMMER},
@@ -467,7 +467,7 @@ static const CProc PROCS_[] = {
     {6826, {{"oilseed", 1}}, "plantoil", 1, 6, 0, -1, 0, "Plant oil"},
     // fulling, paper, spinning, turning, grinding, ginning, threshing
     {6811, {{IT_WOOL, 3}}, "felt", 1, 12, 0, -1, 0, "Felt"},
-    {6811, {{"cloth", 2}}, "felt", 1, 10, 0, -1, 0, "Felt"},
+    {6811, {{"#cloth", 2}}, "felt", 1, 10, 0, -1, 0, "Felt"},
     {6812, {{IT_FIBER, 4}, {IT_POT_WATER, 1}}, IT_PAPER, 6, 15, 0, IT_POT, 1, "Paper"},
     {6812, {{IT_REED, 4}, {IT_POT_WATER, 1}}, IT_PAPER, 6, 15, 0, IT_POT, 1, "Paper"},
     {6812, {{SAWDUST, 4}, {IT_POT_WATER, 1}}, IT_PAPER, 4, 15, 0, IT_POT, 1, "Paper"},
@@ -503,10 +503,11 @@ static const CProc PROCS_[] = {
     {6852, {{IT_IRON_BLOOM, 1}}, WROUGHT, 1, 15, 2, SLAG, 1, "Wrought iron"},
     {6852, {{WROUGHT, 2}, {IT_CHARCOAL, 1}}, STEEL, 1, 25, 3, -1, 0, "Steel"},
     {6852, {{IT_IRON_INGOT, 2}, {IT_CHARCOAL, 1}}, STEEL, 1, 25, 3, -1, 0, "Steel"},
-    {6852, {{STEEL, 1}, {ABRASIVE, 1}}, TOOLSTEEL, 1, 25, 3, -1, 0, "Tool steel"},
-    {6852, {{STEEL, 2}, {"mang", 1}}, 6918, 2, 30, 3, -1, 0, "Manganese steel"},
-    {6852, {{STEEL, 2}, {"chrome", 1}}, 6918, 2, 30, 3, -1, 0, "Chrome steel"},
-    {6852, {{STEEL, 2}, {"moly", 1}}, 6918, 2, 30, 3, -1, 0, "Molybdenum steel"},
+    {6852, {{STEEL, 1}, {ABRASIVE, 1}}, TOOLSTEEL, 1, 25, 3, -1, 0, "Tool steel (case-hardened)"},
+    {5693, {{STEEL, 2}, {IT_CHARCOAL, 1}}, TOOLSTEEL, 2, 40, 3, -1, 0, "Crucible tool steel"},
+    {6852, {{STEEL, 2}, {"ferromang", 1}}, 6918, 2, 30, 3, -1, 0, "Manganese steel"},
+    {6852, {{STEEL, 2}, {"ferrochrome", 1}}, 6918, 2, 30, 3, -1, 0, "Chrome steel"},
+    {6852, {{STEEL, 2}, {"ferromoly", 1}}, 6918, 2, 30, 3, -1, 0, "Molybdenum steel"},
     {6852, {{WROUGHT, 2}}, RAILSTOCK, 4, 15, 2, -1, 0, "Rail stock"},
     {6852, {{STEEL, 1}}, SPRINGS, 4, 15, 3, -1, 0, "Springs"},
     // the trip hammer (no fuel)
@@ -515,9 +516,10 @@ static const CProc PROCS_[] = {
     {6853, {{STEEL, 1}}, PLATE, 2, 12, 0, -1, 0, "Plate"},
     {6853, {{WROUGHT, 1}}, IRONWARE, 6, 8, 0, -1, 0, "Ironware"},
     // the cupola (coke)
-    {6866, {{IT_IRON_INGOT, 4}, {"mould", 1}}, 6867, 1, 30, 3, SLAG, 1, "Iron stove"},
-    {6866, {{IT_IRON_INGOT, 1}, {"mould", 1}}, 6868, 2, 20, 3, -1, 0, "Pans"},
+    {6866, {{"pigiron", 4}, {"mould", 1}}, 6867, 1, 30, 3, SLAG, 1, "Iron stove"},
+    {6866, {{"pigiron", 1}, {"mould", 1}}, 6868, 2, 20, 3, -1, 0, "Pans"},
     {6866, {{PELLETS, 2}}, IT_IRON_INGOT, 2, 20, 3, SLAG, 1, "Iron"},
+    {6866, {{IT_IRON_INGOT, 2}}, "pigiron", 2, 20, 3, -1, 0, "Remelt to cast iron"},
 };
 
 // ============================================================================================================

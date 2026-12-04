@@ -352,7 +352,7 @@ static const CRecipe RECIPES_[] = {
     {"Kelp line", I_KELPLINE, 1, {{ROPE, 2}, {SEAWEED, 2}, {IT_STICK, 2}}, AT_HAND},
     {"Oyster bed", I_OYSTERBED, 1, {{ROPE, 1}, {SHELLS, 4}, {IT_STONE, 4}}, AT_HAND},
     {"Duck blind", I_BLIND, 1, {{IT_REED, 8}, {IT_STICK, 4}}, AT_HAND},
-    {"Dew net", I_DEWNET, 1, {{"cloth", 2}, {IT_JAR, 1}, {IT_STICK, 4}}, AT_HAND},
+    {"Dew net", I_DEWNET, 1, {{"#cloth", 2}, {IT_JAR, 1}, {IT_STICK, 4}}, AT_HAND},
     {"Dew net (fibre)", I_DEWNET, 1, {{IT_FIBER, 10}, {IT_STICK, 4}}, AT_HAND},
     // ---------------- the workbench ----------------
     {"Clay oven", I_OVEN, 1, {{IT_CLAY, 8}, {IT_STONE, 6}, {BRICKS, 4}}, AT_BENCH, TOOL_HAMMER},

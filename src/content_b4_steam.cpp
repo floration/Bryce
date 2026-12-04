@@ -166,13 +166,13 @@ static const CRecipe RECIPES_[] = {
     {"Table of elements", 6935, 1, {{IT_PAPER, 6}, {"ink", 2}}, 6933, TOOL_NONE, 0, "quill"},
     {"Spectroscope", 6934, 1, {{"optblank", 1}, {"brass", 1}}, 6933},
     // the sewing machine (MAKE): batches
-    {"Quilts", 5243, 2, {{"cloth", 3}, {IT_FEATHER, 12}}, 6920, TOOL_NONE, 0, 6882},
-    {"Curtains", 5206, 2, {{"cloth", 3}, {"dyes", 1}}, 6920, TOOL_NONE, 0, 6882},
-    {"Banners", 5207, 2, {{"cloth", 3}, {"dyes", 1}, {IT_STICK, 2}}, 6920, TOOL_NONE, 0, 6882},
+    {"Quilts", 5243, 2, {{"#cloth", 3}, {IT_FEATHER, 12}}, 6920, TOOL_NONE, 0, 6882},
+    {"Curtains", 5206, 2, {{"#cloth", 3}, {"dyes", 1}}, 6920, TOOL_NONE, 0, 6882},
+    {"Banners", 5207, 2, {{"#cloth", 3}, {"dyes", 1}, {IT_STICK, 2}}, 6920, TOOL_NONE, 0, 6882},
     {"Belt pouches", 5025, 3, {{IT_HIDE, 2}, {IT_CORDAGE, 2}}, 6920, TOOL_NONE, 0, 6882},
     {"Hide tent walls", 5033, 8, {{IT_HIDE, 3}, {IT_STICK, 6}, {IT_CORDAGE, 1}}, 6920, TOOL_NONE, 0, 6882},
-    {"Umbrellas", 5034, 2, {{"cloth", 3}, {IT_STICK, 4}}, 6920, TOOL_NONE, 0, 6882},
-    {"Rubber boots (pair)", 6937, 1, {{RUBBER, 2}, {"cloth", 1}}, 6920, TOOL_NONE, 0, 6936},
+    {"Umbrellas", 5034, 2, {{"#cloth", 3}, {IT_STICK, 4}}, 6920, TOOL_NONE, 0, 6882},
+    {"Rubber boots (pair)", 6937, 1, {{RUBBER, 2}, {"#cloth", 1}}, 6920, TOOL_NONE, 0, 6936},
     // ---------------- steam ----------------
     {"Feedwater intake", 6970, 1, {{PLATE, 2}, {VALVES, 2}, {IT_SAND, 4}}, AT_BENCH, TOOL_HAMMER},
     {"Firebox", 6971, 1, {{"refract", 4}, {"brick", 4}, {PLATE, 2}}, AT_BENCH, TOOL_HAMMER},
@@ -200,7 +200,7 @@ static const CRecipe RECIPES_[] = {
     {"Kerosene lamp", 6989, 1, {{"kerosene", 1}, {"brass", 1}, {"clearglass", 1}}, AT_BENCH},
     {"Tin oil lamp", 6989, 1, {{"tinplate", 1}, {IT_WHALE_OIL, 1}, {IT_GLASS, 1}}, AT_BENCH, TOOL_NONE, 0, -1, "A tinplate lamp with a glass chimney, burning whale oil."},
     {"Gas lamp", 6990, 1, {{"cupipe", 2}, {"brass", 1}, {IT_GLASS, 1}}, AT_BENCH, TOOL_HAMMER},
-    {"Gas mantle lamp", 6991, 1, {{"ree", 1}, {"cloth", 1}, {"gaslight", 1}}, AT_BENCH},
+    {"Gas mantle lamp", 6991, 1, {{"ree", 1}, {"#cloth", 1}, {"gaslight", 1}}, AT_BENCH},
     {"Limelight", 6992, 1, {{"lime", 2}, {"h2", 1}}, AT_BENCH, TOOL_HAMMER},
     {"Limelight (oil flame)", 6992, 1, {{"limeprod", 2}, {IT_WHALE_OIL, 2}, {PLATE, 1}}, AT_BENCH, TOOL_HAMMER},
     {"Seismograph", 6993, 1, {{SPRINGS, 2}, {"brass", 2}, {IT_PAPER, 4}}, AT_BENCH},
@@ -272,7 +272,8 @@ static const CStation STATIONS_[] = {
 
 static const CProc PROCS_[] = {
     // rubber: latex cured with sulfur in B1's updraft kiln
-    {5070, {{"rubbertree", 2}, {"sulfur", 1}}, RUBBER, 2, 20, 1, -1, 0, "Rubber"},
+    {5070, {{"latex", 2}, {"sulfur", 1}}, RUBBER, 2, 20, 1, -1, 0, "Rubber"},
+    {5070, {{"rubbertree", 4}, {"sulfur", 1}}, RUBBER, 1, 30, 1, -1, 0, "Rubber (boiled bark)"},
     // the metal lathe (two inputs first: the first that matches runs)
     {6912, {{STEEL, 1}, {ABRASIVE, 1}}, GAUGES, 2, 15, 0, -1, 0, "Gauges"},
     {6912, {{STEEL, 1}, {IT_BRONZE_INGOT, 1}}, SHAFTSB, 2, 15, 0, -1, 0, "Shafts and bearings"},

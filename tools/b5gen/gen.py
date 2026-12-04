@@ -139,7 +139,7 @@ def R(r):
 for (st, ins, out, secs, heat, out2, nm) in PROCS:
     sat = 'AT_CAMPFIRE' if st == 'AT_CAMPFIRE' else R(st)
     if st == 'plating':
-        for m in ('ag', 'nickel', 'au'):
+        for m in ('ag', 'nickelm', 'au'):
             for k_ in range(12):
                 procs.append('    {%s, {{IT_COPPER_KNIFE + %d, 1}, {%s, 1}}, IT_COPPER_KNIFE + %d, 1, 30, 0, -1, 0, "Plate a tool"},' % (sat, k_, R(m), k_))
         continue

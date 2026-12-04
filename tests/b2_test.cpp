@@ -128,7 +128,7 @@ int main() {
     // drops: petals from flowers, flax stalks, peat bricks only with the spade
     std::vector<std::pair<int, int>> dr;
     contentDrops(B_POPPY, -1, one, dr);
-    CHECK(dr.size() == 1 && dr[0].first == 5870);
+    { bool petals = false; for (auto& x : dr) petals |= x.first == 5870; CHECK(petals); }  // (and now and then poppy heads: b6)
     dr.clear();
     CHECK(contentDrops(B_PEAT, 5622, one, dr) && dr.back().first == 5624);
     dr.clear();

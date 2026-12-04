@@ -32,7 +32,7 @@ int smeltsTo(int item, bool* needHot) {
     switch (item) {
     case B_COPPER_ORE: case B_NATIVE_COPPER: case B_MALACHITE: out = IT_COPPER_INGOT; break;
     case B_TIN_ORE: case B_TIN_GRAVEL: out = IT_TIN_INGOT; break;
-    case B_IRON_ORE: case B_BOG_IRON: case B_MAGNETITE: case B_LATERITE: out = IT_IRON_BLOOM; break;
+    case B_IRON_ORE: case B_BOG_IRON: case B_MAGNETITE: out = IT_IRON_BLOOM; break;  // (laterite: nickel, content_b6)
     case B_GALENA: out = IT_LEAD_INGOT; break;
     case B_SILVER_ORE: out = IT_SILVER_INGOT; break;
     case B_GOLD_ORE: case B_GOLD_GRAVEL: out = IT_GOLD_INGOT; break;

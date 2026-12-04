@@ -308,7 +308,8 @@ bool contentInGroup(int g, int item) {
     case G_SAPLING: return b && isSaplingBlock(bb);
     case G_ORE: return b && isDeposit(bb);
     case G_DRESSED: return isBuildItem(item) && buildItemBlock(item) >= CUBE0 && buildItemBlock(item) < CUBE0 + 3 * BUILD_STONES;
-    case G_LIMESTONE: return b == B_LIMESTONE || b == B_CHALK || b == B_MARL || b == B_SHELLS || b == B_COQUINA || b == B_CALCITE || b == B_TRAVERTINE;
+    case G_LIMESTONE: return b == B_LIMESTONE || b == B_CHALK || b == B_MARL || b == B_SHELLS || b == B_COQUINA || b == B_CALCITE || b == B_TRAVERTINE
+        || b == B_DRIPSTONE || b == B_STALACTITE || b == B_CORAL_RED || b == B_CORAL_YELLOW || b == B_BRANCH_CORAL || b == B_BRAIN_CORAL || b == B_TABLE_CORAL;
     case G_SALT: return b == B_HALITE || b == B_SALT;
     case G_GRAIN: return b == B_WILD_WHEAT || b == B_WILD_BARLEY || b == B_WILD_RICE || b == B_WILD_MAIZE;
     case G_MUSHROOM: return b == B_BUTTON_MUSHROOM || b == B_FIELD_MUSHROOM || b == B_MOREL || b == B_CHANTERELLE || b == B_PORCINI || b == B_OYSTER_MUSHROOM || b == B_INKCAP || b == B_PUFFBALL;
