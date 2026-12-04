@@ -115,6 +115,11 @@ static void builtAliases() {
         {"peat", dropOf(B_PEAT)}, {"amber", dropOf(B_AMBER)}, {"meteor", dropOf(B_METEORITE)}, {"flax", blockItem(B_FLAX)},
         {"oilseed", blockItem(B_SUNFLOWER)}, {"sapl", G_SAPLING}, {"flowers", G_FLOWER}, {"rubbertree", dropOf(B_RUBBER_LOG)},
         {"brewp", blockItem(B_HOPS)}, {"beenest", dropOf(B_BEE_NEST)}, {"nest", dropOf(B_BIRD_NEST)},
+        // (B2: the weapons and armour the survival thread built, v85)
+        {"fspear", IT_FLINT_SPEAR}, {"mspear", IT_BRONZE_SPEAR}, {"sword", IT_IRON_SWORD}, {"bow", IT_BOW}, {"arrow", IT_ARROW},
+        {"hidearm", armorItem(0, 1)}, {"furarm", armorItem(1, 1)}, {"shellarm", armorItem(2, 1)}, {"metalarm", armorItem(4, 1)},
+        // (the farming thread's field tools, which the tree lists under metal goods)
+        {"bucket", IT_BUCKET}, {"shears", IT_SHEARS}, {"sickle", IT_SICKLE}, {"saw", IT_SAW}, {"chisel", IT_CHISEL},
     };
     for (auto& a : L) if (a.id != -1) s_tree[a.t] = a.id;
     for (int g = 0; g < (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME)); g++) s_tree[std::string("#") + GROUP_NAME[g]] = G_LOG + g;
@@ -125,6 +130,8 @@ static int resolve(const CRef& r) {
     if (!r.tree) return r.id == ANY_LOG ? G_LOG : r.id;
     auto it = s_tree.find(r.tree);
     if (it != s_tree.end()) return it->second;
+    it = s_tree.find(std::string("#") + r.tree);  // (no item has the tree id, but items carry it as a tag: any of them, e.g. "dyes")
+    if (r.tree[0] != '#' && it != s_tree.end()) return it->second;
     if (r.tree[0] == '#') {  // a tag no item declares (yet)
         return -1;
     }

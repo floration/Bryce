@@ -135,7 +135,7 @@ bool fireUse(int x, int y, int z) {
     Fire& f = g_fires[k];
     int held = heldItem();
     bool lit = W.get(x, y, z) == B_CAMPFIRE_LIT;
-    if ((held == IT_FLINT || contentHasTag(held, "firestarter")) && !lit) { fireLight(k); return true; }
+    if ((held == IT_FLINT || contentHasTag(held, "firestarter")) && !lit) { fireLight(k); if (contentHasTag(held, "match")) takeHeld(1); return true; }  // (a match is used up)
     if (held >= 0 && fireFuel(held) > 0 && cookedOf(held) < 0 && (f.fuel.item < 0 || (f.fuel.item == held && f.fuel.count < stackMax(held)))) {
         f.fuel = Slot{(int16_t)held, (int16_t)(f.fuel.item < 0 ? 1 : f.fuel.count + 1)};
         takeHeld(1);

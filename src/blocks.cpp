@@ -637,8 +637,8 @@ int toolLife(int id) {
     return L[toolTier(id)];
 }
 const char* tierName(int t) {
-    static const char* N[5] = {"bare hands", "stone", "copper", "bronze", "iron"};
-    return N[t < 0 ? 0 : t > 4 ? 4 : t];
+    static const char* N[9] = {"bare hands", "stone", "copper", "bronze", "iron", "steel", "alloy steel", "carbide", "diamond"};  // (5 on: content tools)
+    return N[t < 0 ? 0 : t > 8 ? 8 : t];
 }
 int tierNeeded(BlockId b, int x, int y, int z) {
     if (b >= BLOCK_MAX) return 0;

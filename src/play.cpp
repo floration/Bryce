@@ -1,6 +1,7 @@
 // The player: walking, swimming, breaking and placing blocks, items on the ground, death and the start.
 #include "bryce.h"
 #include "content.h"
+#include "content_b2.h"
 #include <algorithm>
 #include <cmath>
 
@@ -188,7 +189,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     }
     // Breath and recovery.
     if (PL.headInWater) {
-        PL.air -= dt;
+        PL.air -= dt * (wornTag("divehelm") ? 0.2f : 1.0f);  // (a diving helmet: five times the breath)
         if (PL.air < 0) hurtPlayer(10 * dt, "You drowned.");
     } else {
         PL.air = std::min(10.0f, PL.air + dt * 3);  // (health comes back by the survival rules: needs.cpp)
@@ -322,7 +323,7 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
         g_breakProg = 0;
         g_breakY = -999;
     }
-    if (bowUpdate(dt, rmb) || heldItem() == IT_BOW) return;  // (the bow has the right button: draw and loose)
+    if (bowUpdate(dt, rmb) || b2Launcher(heldItem())) return;  // (the bow has the right button: draw and loose)
     if (!rmb || g_useCd > 0) return;
     g_useCd = 0.2f;
     int held = heldItem();

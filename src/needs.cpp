@@ -117,6 +117,7 @@ static void samplePlace(float dt) {
     }
     if (fumes > 0 && (roofed || depth > 2)) drain += fumes;
     if (g_dustT > 0) drain += 0.5f;
+    if (wornTag("gasmask")) drain *= 0.25f;  // (the tech tree's gas mask)
     P.airDrain = drain;
     P.airCap = PL.pos.y > 700 ? 70.0f : 100.0f;
     g_place = P;
@@ -198,6 +199,7 @@ static void updateUse(float dt, bool held) {
             if (g_useItem == IT_STEW) giveOrDrop(IT_POT, 1, PL.pos);
             if (int lo = contentLeftover(g_useItem); lo >= 0) giveOrDrop(lo, 1, PL.pos);  // (content: the bowl or bottle back)
             if (int c = contentCures(g_useItem); c >= 0 && surv::hasSick(g_surv, c)) { surv::cure(g_surv, c); m.push_back(std::string("The ") + surv::sickName(c) + " eases."); }
+            if (contentHasTag(g_useItem, "cureall") && !g_surv.sick.empty()) { g_surv.sick.clear(); m.push_back("Every sickness fades."); }
             sndPlay(SND_STEP_GRASS, 0.5f, 0.6f);
             if (heldItem() != g_useItem) g_use = U_NONE;
         } else g_use = U_NONE;
@@ -308,7 +310,7 @@ void updateNeeds(float dt, bool rmbHeld) {
     g_jumps = 0;
     a.inWater = PL.inWater;
     a.night = g_sunT < 0.25f || g_sunT > 0.75f;
-    a.rainOn = g_rain > 0.3f && !wxRoofed() && !wxSnowing() && wxDepth() < 1 && !contentHasTag(heldItem(), "umbrella");
+    a.rainOn = g_rain > 0.3f && !wxRoofed() && !wxSnowing() && wxDepth() < 1 && !contentHasTag(heldItem(), "umbrella") && !wornTag("rainproof");
     a.hotWater = g_place.hotWater;
     a.nearFire = g_place.nearFire;
     a.feltTemp = g_place.felt;
