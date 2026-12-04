@@ -1,6 +1,7 @@
 // The player: walking, swimming, breaking and placing blocks, items on the ground, death and the start.
 #include "bryce.h"
 #include "content.h"
+#include "content_b4.h"
 #include <algorithm>
 #include <cmath>
 
@@ -125,6 +126,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     PL.headInWater = isLiquid(W.get((int)std::floor(g_eye.x), (int)std::floor(g_eye.y), (int)std::floor(g_eye.z)));
     LiquidDef LQ = liquidDef(bodyLiq);  // (each liquid drags its own way: mud, tar and quicksand hold you fast)
     float speed = (PL.inWater ? 2.6f * LQ.drag / 0.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f) * g_fx.moveMul;
+    speed *= contentMoveMul(heldItem(), bodyLiq, W.get(fx, (int)std::floor(PL.pos.y + 0.05f), fz), W.get(fx, (int)std::floor(PL.pos.y - 0.05f), fz));  // (a held vehicle: content_b4.h)
     bool moving = dot(want, want) > 0;
     g_actSprint = sprint && moving && !crouch && !PL.inWater;
     g_actSwim = PL.inWater && (moving || jump);

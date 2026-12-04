@@ -193,7 +193,8 @@ struct CRecipe {
 
 // ---------------- stations ----------------
 enum CStationType : uint8_t { ST_MAKE, ST_PROCESS };
-enum CNeed : uint8_t { NEED_NONE, NEED_WATER, NEED_BLOCK, NEED_SKY, NEED_FIRE, NEED_LOG, NEED_SALTWATER };
+enum CNeed : uint8_t { NEED_NONE, NEED_WATER, NEED_BLOCK, NEED_SKY, NEED_FIRE, NEED_LOG, NEED_SALTWATER,
+                      NEED_POWER /* needArg: the mechanical power it takes (content_b4.h) */ };
 struct CStation {
     CRef item;                 // the station's item (its block is the item's block)
     uint8_t type = ST_MAKE;

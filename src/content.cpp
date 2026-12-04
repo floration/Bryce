@@ -115,6 +115,7 @@ static void builtAliases() {
         {"peat", dropOf(B_PEAT)}, {"amber", dropOf(B_AMBER)}, {"meteor", dropOf(B_METEORITE)}, {"flax", blockItem(B_FLAX)},
         {"oilseed", blockItem(B_SUNFLOWER)}, {"sapl", G_SAPLING}, {"flowers", G_FLOWER}, {"rubbertree", dropOf(B_RUBBER_LOG)},
         {"brewp", blockItem(B_HOPS)}, {"beenest", dropOf(B_BEE_NEST)}, {"nest", dropOf(B_BIRD_NEST)},
+        {"gravel", IT_GRAVEL}, {"watch", IT_WATCH}, {"thermometer", IT_THERMOMETER}, {"needle", IT_COMPASS}, {"compass2", IT_COMPASS},  // (B4: built items the tree lists as planned)
     };
     for (auto& a : L) if (a.id != -1) s_tree[a.t] = a.id;
     for (int g = 0; g < (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME)); g++) s_tree[std::string("#") + GROUP_NAME[g]] = G_LOG + g;

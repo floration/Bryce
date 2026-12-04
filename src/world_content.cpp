@@ -2,11 +2,28 @@
 // content blocks (stations, storage, seats, sundials ...), what breaking one gives back, hints and saving.
 #include "bryce.h"
 #include "content.h"
+#include "content_b4.h"
 #include <algorithm>
 #include <cmath>
 
 std::unordered_map<int64_t, CProcState> g_cproc;
 static std::unordered_map<int64_t, const char*> s_status;
+
+// mechanical power (content_b4.h): the world as the power rule sees it
+static BlockId pvGet(int x, int y, int z) { return W.get(x, y, z); }
+static int pvSky(int x, int z) { return W.skyTop(x, z); }
+static bool pvRunning(int x, int y, int z) {
+    auto it = g_cproc.find(blockKey(x, y, z));
+    const CStation* st = contentStationAt(W.get(x, y, z));
+    if (it == g_cproc.end() || !st || st->need == NEED_POWER || !contentNeedMet(*st, x, y, z)) return false;
+    auto s = s_status.find(it->first);
+    return it->second.burn > 0 || (s != s_status.end() && s->second == nullptr);
+}
+static float pvDist2(int x, int y, int z) {
+    double dx = PL.pos.x - (x + 0.5), dy = PL.pos.y + 0.9 - (y + 0.5), dz = PL.pos.z - (z + 0.5);
+    return (float)(dx * dx + dy * dy + dz * dz);
+}
+static const CPowerView PV{pvGet, pvSky, pvRunning, pvDist2};
 
 static bool loadedAt(int64_t k, int& x, int& y, int& z) {
     unpackKey(k, x, y, z);
@@ -26,6 +43,7 @@ bool contentNeedMet(const CStation& st, int x, int y, int z) {
     case NEED_LOG:
         for (auto& d : D) if (isLog(W.get(x + d[0], y + d[1], z + d[2]))) return true;
         return false;
+    case NEED_POWER: return contentPowerMet(x, y, z, PV);
     case NEED_FIRE:
     case NEED_BLOCK:
         for (int dy = -1; dy <= 1; dy++)
@@ -178,6 +196,8 @@ std::string contentHint(int x, int y, int z) {
     BlockId b = W.get(x, y, z);
     const CBlock* d = contentBlockDef(b);
     if (!d) return BLOCKS[b].name ? BLOCKS[b].name : "";
+    std::string power = contentPowerHint(x, y, z, PV);
+    if (!power.empty()) return power;
     if (const CStation* st = contentStationAt(b)) {
         if (st->type == ST_MAKE) return std::string(st->name) + " (right-click to make things)";
         const char* s = contentStatus(blockKey(x, y, z));
