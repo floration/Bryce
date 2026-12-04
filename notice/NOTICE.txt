@@ -781,7 +781,7 @@ The adversarial review's findings are fixed (nothing was taken out: recipes that
 Not built yet: vehicles burning fuel, new farm crops (hemp, oats, dye plants), fertiliser effects, one log item per tree species. The block texture slots are at 237 of 256.
 Playtest: open the recipe book and search for "Pot of", "rug", "ring" or "pig iron"; cut down a pine for resin and an oak for hardwood; put a bowl in a latex tap beside a rubber tree; smelt laterite for nickel; break a poppy for poppy heads and make laudanum at the still.
 
-v107: habitat farming
+v108: habitat farming
 - New: the habitat post (workbench: 2 planks and 2 sticks, with a knife). Set it in a place you've built for animals.
 - Right click the post to see the place's counts (grass, shrubs, flowers, water and how shallow, mud and reeds, sand and rock, fence posts), which creatures of these parts fit (with how many are there of how many it can hold), and what the others are missing.
 - About every three hours of game time, while you're within 80 blocks, a creature that fits arrives and settles: grazers and birds in pairs. Settled animals stay within about 8 blocks of the post and don't vanish when you go away. Feed one to make it yours.
