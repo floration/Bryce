@@ -58,7 +58,7 @@ void main() {
         if (u.lightInfo.x > 0.5) {
             vec3 mt;
             float ml = movingLight(wp, wn, mt);
-            if (ml > 0.0) lc = max(lc, mt * (lightCurve(ml) * lnrm.x));
+            if (ml > 0.0) lc = max(lc, mt * (BLOCK_GAIN * lightCurve(ml) * lnrm.x));
         }
         o = vec4(tonemap(applyFog(lc * t.rgb, wp)), 1.0);
         return;
@@ -90,8 +90,11 @@ void main() {
         float ml = movingLight(wp, vec3(0.0), mt);
         if (ml > bl) { bl = ml; btint = mt; }
     }
-    float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(max(sl, bl), u.lightInfo.w * 15.0)), 1.6);  // the classic curve, in display terms
-    vec3 tint = bl > sl ? btint : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
+    // the classic curve, in display terms; block light twice as bright (BLOCK_GAIN)
+    float bs = 0.02 + 0.98 * pow(pow(0.8, 15.0 - max(sl, u.lightInfo.w * 15.0)), 1.6);
+    float bb = bl > 0.0 ? BLOCK_GAIN * pow(pow(0.8, 15.0 - bl), 1.6) : 0.0;
+    float bright = max(bs, bb);
+    vec3 tint = bb > bs ? btint : mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
     vec3 col = base * bright * tint * shade * 1.2;
     if (type == 1) {  // water: tinted, with a little sky reflection
         vec3 V = normalize(u.cam.xyz - wp);
