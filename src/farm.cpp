@@ -10,10 +10,15 @@ struct Plot { float prog = 0; double last = 0; };
 static std::unordered_map<int64_t, Plot> g_plots;  // planted crops and saplings, by block
 static float g_farmAcc = 0;
 static std::unordered_map<int64_t, double> g_wetUntil;  // tilled soil watered from a bucket, until this world time
+static std::unordered_map<int64_t, float> g_fert;        // tilled soil's fertility where it isn't fresh (1)
+struct Compost { int greens = 0; double start = 0; int ready = 0; };
+static std::unordered_map<int64_t, Compost> g_compost;   // compost bins
+static std::unordered_map<int64_t, double> g_picked;     // a fruiting branch or coppiced log: when it was last taken
+static float fertAt(int x, int y, int z) { auto it = g_fert.find(blockKey(x, y, z)); return it == g_fert.end() ? 1.0f : it->second; }
 struct Hive { float honey = 0; double last = 0; };
 static std::unordered_map<int64_t, Hive> g_hives;  // skeps with bees in them, by block
 
-void farmClear() { g_plots.clear(); g_hives.clear(); g_wetUntil.clear(); g_farmAcc = 0; }
+void farmClear() { g_plots.clear(); g_hives.clear(); g_wetUntil.clear(); g_fert.clear(); g_compost.clear(); g_picked.clear(); g_farmAcc = 0; }
 void farmWater(int x, int y, int z) {
     for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++)
@@ -66,6 +71,7 @@ static GrowCond condAt(int x, int y, int z, double t) {
     c.temp = se.temp;
     c.frost = se.frozen;
     c.rain = std::min(1.0f, W.gen.rainfall((float)x, (float)z) * se.rain);
+    c.fert = isFarmland(W.get(x, y - 1, z)) ? fertAt(x, y - 1, z) : 1.0f;
     c.watered = waterNear(x, y - 1, z) || bucketWet(x, y - 1, z, t) || (g_rain > 0.5f && W.skyTop(x, z) <= y);
     return c;
 }
@@ -141,6 +147,22 @@ static bool growPlot(int x, int y, int z, Plot& p, double now) {
         BlockId want = waterNear(x, y - 1, z) || bucketWet(x, y - 1, z, now) ? (BlockId)B_FARMLAND_WET : (BlockId)B_FARMLAND;
         if (want != g) W.set(x, y - 1, z, want);
     }
+    // birds raid ripe grain (wheat, barley, rice, maize) unless a scarecrow stands within 8 blocks
+    if (crop >= 0 && p.prog >= 1 && (crop == 0 || crop == 1 || crop == 7 || crop == 8)) {
+        uint32_t h = (uint32_t)(x * 73856093 ^ z * 19349663) ^ (uint32_t)(now / 60);
+        h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+        float pDay = 0.25f;  // (the chance of a raid on an unguarded ripe crop in a day, checked once a minute)
+        if ((h % 100000) / 100000.0f < pDay / (surv::DAY_LEN / 60)) {  // (one roll a minute: the hash changes each minute)
+            bool guarded = false;
+            for (int dy = -2; dy <= 2 && !guarded; dy++)
+                for (int dz = -8; dz <= 8 && !guarded; dz++)
+                    for (int dx = -8; dx <= 8 && !guarded; dx++) guarded = W.get(x + dx, y + dy, z + dz) == B_SCARECROW;
+            if (!guarded) {
+                p.prog = 0.7f;
+                if (len(PL.pos - blockCentre(x, y, z)) < 40) say(std::string("Birds are at your ripe ") + CROP_DEF[crop].name + ". A scarecrow keeps them off.", false);
+            }
+        }
+    }
     if (crop >= 0) {
         int st = p.prog >= 1 ? 3 : std::min(2, (int)(p.prog * 3));
         if (st != cropStage(b)) W.set(x, y, z, cropBlock(crop, st));
@@ -196,6 +218,68 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
         auto it = g_plots.find(blockKey(x, y, z));
         float prog = it != g_plots.end() ? it->second.prog : (cropStage(b) == 3 ? 1.0f : 0.0f);
         say(growReason(cropOf(b), condAt(x, y, z, g_time), prog), true);
+        return true;
+    }
+    // fruit and nuts from a fruiting tree's leaves, in season (the tropics all year); a branch gives once a day
+    bool places = itemBlock(held) != B_AIR || (isBuildItem(held) && buildItemBlock(held));
+    if (isLeaves(b) && !places) {
+        int fruit = b == B_APPLE_LEAVES ? IT_APPLE : b == B_CHERRY_BLOSSOM ? IT_CHERRIES : b == B_OLIVE_LEAVES ? IT_OLIVES :
+                    (b == B_CHESTNUT_LEAVES || b == B_WALNUT_LEAVES || b == B_HAZEL_LEAVES) ? IT_NUTS : b == B_DATE_PALM_FRONDS ? IT_DATES :
+                    b == B_COCONUT_FRONDS ? IT_COCONUT : b == B_BANANA_LEAVES ? IT_BANANA : -1;
+        if (fruit < 0) return false;
+        Gen::Season se = W.gen.seasonAt((float)x, (float)z, (float)y, W.gen.yearAt(g_time, surv::DAY_LEN));
+        bool inSeason = se.tempBase > 0.66f || se.season == Gen::SEASON_SUMMER || se.season == Gen::SEASON_AUTUMN;
+        if (!inSeason) { say(std::string("No ") + itemName(fruit) + " now: they come in summer and autumn.", false); return true; }
+        int64_t k = blockKey(x, y, z);
+        auto it = g_picked.find(k);
+        uint32_t h = (uint32_t)(x * 92837111 ^ y * 689287499 ^ z * 283923481);
+        if ((it != g_picked.end() && g_time - it->second < surv::DAY_LEN) || (h % 3) == 0) { say("Nothing ripe on this branch. Try another.", false); return true; }
+        g_picked[k] = g_time;
+        giveOrDrop(fruit, fruit == IT_NUTS || fruit == IT_CHERRIES || fruit == IT_OLIVES || fruit == IT_DATES ? 3 : 1, blockCentre(x, y, z));
+        sndAt(SND_BREAK, blockCentre(x, y, z), 0.3f, 1.8f);
+        return true;
+    }
+    // coppicing: a knife on a hazel, ash, alder or poplar trunk takes straight rods (sticks) once a day, leaving the tree
+    if (toolKind(held) == TOOL_KNIFE && (b == B_HAZEL_LOG || b == B_ASH_LOG || b == B_ALDER_LOG || b == B_POPLAR_LOG)) {
+        int64_t k = blockKey(x, y, z);
+        auto it = g_picked.find(k);
+        if (it != g_picked.end() && g_time - it->second < surv::DAY_LEN) { say("You've cut the rods here today. They grow back by tomorrow.", false); return true; }
+        g_picked[k] = g_time;
+        giveOrDrop(IT_STICK, 3, blockCentre(x, y, z));
+        wearHeld(1);
+        sndAt(SND_BREAK, blockCentre(x, y, z), 0.4f, 1.4f);
+        return true;
+    }
+    // compost: plant waste goes in the bin and rots down in a day, 4 to 1; compost dug into tilled soil restores it
+    if (b == B_COMPOST_BIN) {
+        Compost& c = g_compost[blockKey(x, y, z)];
+        if (c.greens >= 4 && g_time - c.start >= surv::DAY_LEN) { c.ready += c.greens / 4; c.greens %= 4; c.start = g_time; }
+        bool green = held == IT_FIBER || held == IT_REED || cropOfSeed(held) >= 0 || held == IT_BERRIES || held == IT_GUTS ||
+                     (held >= IT_APPLE && held <= IT_BANANA) || held == IT_PARCHED_GRAIN || isSaplingBlock((BlockId)itemBlock(held)) ||
+                     (isCover((BlockId)itemBlock(held)) && itemBlock(held) != B_AIR);
+        if (green && c.greens < 16) {
+            int n = crouch ? std::min(16 - c.greens, PK.count(held)) : 1;
+            if (c.greens == 0) c.start = g_time;
+            for (int i = 0; i < n && takeHeld(1); i++) c.greens++;
+            say("In the bin: " + std::to_string(c.greens) + " (every 4 make 1 compost in about a day).");
+            return true;
+        }
+        if (c.ready > 0) {
+            giveOrDrop(IT_COMPOST, c.ready, blockCentre(x, y, z));
+            say("You dig out " + std::to_string(c.ready) + " compost.");
+            c.ready = 0;
+            return true;
+        }
+        say(c.greens ? "It's still rotting down. Come back in a day." : "Put plant waste in it: fibre, reeds, crop leftovers, fruit, guts.", false);
+        return true;
+    }
+    if (held == IT_COMPOST && (isFarmland(b) || (isCrop(b) && isFarmland(W.get(x, y - 1, z))))) {
+        int fy = isFarmland(b) ? y : y - 1;
+        for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++)
+                if (isFarmland(W.get(x + dx, fy, z + dz))) g_fert[blockKey(x + dx, fy, z + dz)] = 1.2f;
+        takeHeld(1);
+        say("You dig compost into the soil around it. It's rich again.");
         return true;
     }
     if (b == B_SKEP && held == IT_SWARM) {
@@ -280,6 +364,13 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
 
 // After a block is broken: leaves sometimes drop their sapling.
 void farmBroken(int x, int y, int z, BlockId b) {
+    // harvesting wears the soil; beans put back what they take, and more (rotation)
+    if (isCrop(b) && cropStage(b) == 3 && isFarmland(W.get(x, y - 1, z))) {
+        int64_t k = blockKey(x, y - 1, z);
+        float f = fertAt(x, y - 1, z);
+        f = cropKind(b) == 6 ? std::min(1.0f, f + 0.3f) : std::max(0.1f, f - 0.25f);
+        g_fert[k] = f;
+    }
     if (isLeaves(b)) {
         BlockId sap = Gen::leafSapling(b);
         uint32_t h = (uint32_t)(x * 73856093 ^ y * 19349663 ^ z * 83492791) ^ (uint32_t)(g_time * 7);
@@ -295,6 +386,12 @@ void farmSave(FILE* f) {
     n = (uint32_t)g_hives.size();  // (v89 on: skeps with bees)
     fwrite(&n, 4, 1, f);
     for (auto& kv : g_hives) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second.honey, 4, 1, f); fwrite(&kv.second.last, 8, 1, f); }
+    n = (uint32_t)g_fert.size();  // (v97 on: soil fertility and compost bins)
+    fwrite(&n, 4, 1, f);
+    for (auto& kv : g_fert) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second, 4, 1, f); }
+    n = (uint32_t)g_compost.size();
+    fwrite(&n, 4, 1, f);
+    for (auto& kv : g_compost) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second.greens, 4, 1, f); fwrite(&kv.second.start, 8, 1, f); fwrite(&kv.second.ready, 4, 1, f); }
 }
 bool farmLoad(FILE* f) {
     g_plots.clear();
@@ -311,6 +408,19 @@ bool farmLoad(FILE* f) {
         int64_t k; Hive h;
         if (fread(&k, 8, 1, f) != 1 || fread(&h.honey, 4, 1, f) != 1 || fread(&h.last, 8, 1, f) != 1) return true;
         g_hives[k] = h;
+    }
+    g_fert.clear(); g_compost.clear();
+    if (fread(&n, 4, 1, f) != 1 || n > 1000000) return true;  // (older saves: no fertility yet)
+    for (uint32_t i = 0; i < n; i++) {
+        int64_t k; float v;
+        if (fread(&k, 8, 1, f) != 1 || fread(&v, 4, 1, f) != 1) return true;
+        g_fert[k] = v;
+    }
+    if (fread(&n, 4, 1, f) != 1 || n > 100000) return true;
+    for (uint32_t i = 0; i < n; i++) {
+        int64_t k; Compost c;
+        if (fread(&k, 8, 1, f) != 1 || fread(&c.greens, 4, 1, f) != 1 || fread(&c.start, 8, 1, f) != 1 || fread(&c.ready, 4, 1, f) != 1) return true;
+        g_compost[k] = c;
     }
     return true;
 }

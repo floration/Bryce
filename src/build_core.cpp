@@ -75,6 +75,8 @@ void buildFillBlocks() {
     BLOCKS[B_FARMLAND_WET] = {"Tilled soil (watered)", SH_CUBE, BT_FARMLAND_WET, TX_DIRT, TX_DIRT, BLOCKS[B_DIRT].hardness, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false};
     BLOCKS[B_SKEP] = {"Skep", SH_PART, BT_SKEP, BT_SKEP, BT_SKEP, 0.5f, TOOL_NONE, TOOL_NONE, IT_SKEP, 1, true};
     BLOCKS[B_SKEP_FULL] = {"Skep with bees", SH_PART, BT_SKEP_FULL, BT_SKEP_FULL, BT_SKEP_FULL, 0.5f, TOOL_NONE, TOOL_NONE, IT_SKEP, 1, true};
+    BLOCKS[B_SCARECROW] = {"Scarecrow", SH_PART, BT_THATCH, TX_LOG_SIDE, TX_LOG_SIDE, 0.5f, TOOL_NONE, TOOL_NONE, IT_SCARECROW, 1, true};
+    BLOCKS[B_COMPOST_BIN] = {"Compost bin", SH_PART, BT_COMPOST, BT_COMPOST_BIN, BT_COMPOST_BIN, 1.0f, TOOL_AXE, TOOL_NONE, IT_COMPOST_BIN, 1, true};
     BLOCKS[B_QUERN] = {"Quern", SH_PART, BT_QUERN_TOP, BT_QUERN_SIDE, BT_QUERN_SIDE, 3.0f, TOOL_HAMMER, TOOL_NONE, IT_QUERN, 1, false};
     for (int c = 0; c < FARM_CROPS; c++) {
         std::string n = CROP_DEF[c].name;
@@ -131,8 +133,9 @@ void buildFillBlocks() {
     {
         static const char* N[9] = {"Shears", "Fishing rod", "Chisel", "Saw", "Sickle", "Cast net", "Bug net", "Bee swarm", "Skep"};
         for (int i = 0; i < 9; i++) s_itemName[IT_SHEARS + i - ITEM_BUILD0] = N[i];
-        static const char* M[4] = {"Lead", "Shepherd's crook", "Bucket", "Bucket of water"};
-        for (int i = 0; i < 4; i++) s_itemName[IT_LEAD + i - ITEM_BUILD0] = M[i];
+        static const char* M[14] = {"Lead", "Shepherd's crook", "Bucket", "Bucket of water", "Compost", "Scarecrow", "Compost bin",
+                                    "Apple", "Cherries", "Olives", "Nuts", "Dates", "Coconut", "Banana"};
+        for (int i = 0; i < 14; i++) s_itemName[IT_LEAD + i - ITEM_BUILD0] = M[i];
     }
     s_itemName[IT_STONE_HOE - ITEM_BUILD0] = "Stone hoe";
     s_itemName[IT_COPPER_HOE - ITEM_BUILD0] = "Copper hoe";
@@ -166,6 +169,8 @@ BlockId buildItemBlock(int id) {
     if (id == IT_TRAPDOOR) return (BlockId)B_TRAP0;
     if (id == IT_QUERN) return (BlockId)B_QUERN;
     if (id == IT_SKEP) return (BlockId)B_SKEP;
+    if (id == IT_SCARECROW) return (BlockId)B_SCARECROW;
+    if (id == IT_COMPOST_BIN) return (BlockId)B_COMPOST_BIN;
     if (id < ITEM_SHAPE0) return B_AIR;  // (flour, bread: not blocks)
     int m = buildItemMat(id), k = buildItemKind(id);
     return shapedBlock(m, k == SK_SLAB ? F_SLAB : k == SK_STAIRS ? F_STAIRS : k == SK_POST ? F_POST : F_GATE);
@@ -183,6 +188,7 @@ int buildItemTile(int id) {
     if (id >= IT_SHEARS && id <= IT_SWARM) return BT_SHEARS + (id - IT_SHEARS);
     if (id == IT_SKEP) return BT_SKEP;
     if (id >= IT_LEAD && id <= IT_BUCKET_WATER) return BT_LEAD + (id - IT_LEAD);
+    if (id >= IT_COMPOST && id <= IT_BANANA) return BT_COMPOST + (id - IT_COMPOST);
     BlockId b = buildItemBlock(id);
     return b ? BLOCKS[b].side : TX_NONE;
 }
@@ -243,6 +249,8 @@ int benchFixed(BenchOpt* out, int max) {
     add(IT_BUCKET, 1, IT_PLANKS, 5, TOOL_AXE, "Carries water: water a field, or pour it out to start a ditch", IT_CORDAGE, 1);
     add(IT_CAST_NET, 1, IT_CORDAGE, 8, TOOL_KNIFE, "Throw it on water for several fish at once", IT_STONE, 3);
     add(IT_SKEP, 1, IT_REED, 8, TOOL_KNIFE, "A straw hive: put a swarm in it for honey and wax", IT_CORDAGE, 2);
+    add(IT_COMPOST_BIN, 1, IT_PLANKS, 6, TOOL_AXE, "Plant waste rots down into compost for worn-out soil");
+    add(IT_SCARECROW, 1, IT_STICK, 3, TOOL_KNIFE, "Keeps birds off ripe grain within 8 blocks", IT_FIBER, 4);
     add(IT_QUERN, 1, IT_STONE, 4, TOOL_HAMMER, "Two grinding stones: right click it holding grain to make flour");
     add(IT_LANTERN, 1, IT_PANE, 4, TOOL_KNIFE, "A torch boxed in glass: a steady, bright light", IT_TORCH, 1);
     return n;
@@ -301,6 +309,22 @@ int partBoxesImpl(BlockId b, const BlockId side[4], bool collide, PBox* out) {
         return n;
     }
     if (b == B_GLASS) { put(0, 0, 0, 1, 1, 1); return n; }
+    if (b == B_SCARECROW) {
+        if (collide) { put(7 * S, 0, 7 * S, 9 * S, 1, 9 * S); return n; }
+        put(7 * S, 0, 7 * S, 9 * S, 1, 9 * S, 0, TX_LOG_SIDE, TX_LOG_SIDE);
+        put(1 * S, 10 * S, 7 * S, 15 * S, 11 * S, 9 * S, 0, TX_LOG_SIDE, TX_LOG_SIDE);   // the arms
+        put(5 * S, 6 * S, 6 * S, 11 * S, 11 * S, 10 * S, 0, BT_THATCH, BT_THATCH);       // the stuffed coat
+        put(6 * S, 12 * S, 6 * S, 10 * S, 16 * S, 10 * S, 0, BT_DAUB, BT_DAUB);         // the head
+        return n;
+    }
+    if (b == B_COMPOST_BIN) {
+        if (collide) { put(S, 0, S, 1 - S, 12 * S, 1 - S); return n; }
+        put(S, 0, S, 1 - S, 1 * S, 1 - S, 0, BT_COMPOST_BIN, BT_COMPOST_BIN);
+        put(S, 0, S, 1 - S, 12 * S, 2 * S, 0, BT_COMPOST_BIN, BT_COMPOST_BIN); put(S, 0, 1 - 2 * S, 1 - S, 12 * S, 1 - S, 0, BT_COMPOST_BIN, BT_COMPOST_BIN);
+        put(S, 0, 2 * S, 2 * S, 12 * S, 1 - 2 * S, 0, BT_COMPOST_BIN, BT_COMPOST_BIN); put(1 - 2 * S, 0, 2 * S, 1 - S, 12 * S, 1 - 2 * S, 0, BT_COMPOST_BIN, BT_COMPOST_BIN);
+        put(2 * S, 1 * S, 2 * S, 1 - 2 * S, 9 * S, 1 - 2 * S, 0, BT_COMPOST, BT_COMPOST);  // what's rotting inside
+        return n;
+    }
     if (b == B_SKEP || b == B_SKEP_FULL) {
         put(2 * S, 0, 2 * S, 14 * S, 6 * S, 14 * S); put(3 * S, 6 * S, 3 * S, 13 * S, 10 * S, 13 * S); put(5 * S, 10 * S, 5 * S, 11 * S, 13 * S, 11 * S);
         return n;
