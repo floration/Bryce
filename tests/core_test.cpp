@@ -36,6 +36,13 @@ static void testStart(uint32_t seed) {
     CHECK(sy > w.gen.river(sp.x, sp.z).level && sy > SEA);          // on dry land, above the river
     CHECK(!w.solid(sx, sy, sz) && !w.solid(sx, sy + 1, sz));  // room to stand
     CHECK(w.solid(sx, sy - 1, sz));
+    {   // rain cover: a glass (or slab) roof overhead counts, though it lets the sunlight through
+        bool open = !w.roofOver(sx, sy, sz);
+        w.set(sx, sy + 4, sz, (BlockId)B_GLASS);
+        CHECK(!open || w.roofOver(sx, sy, sz));
+        CHECK(w.skyTop(sx, sz) < sy + 4);
+        w.set(sx, sy + 4, sz, B_AIR);
+    }
     float water = nearest(w, sx, sz, 24, B_WATER), clay = nearest(w, sx, sz, 24, B_CLAY);
     float logs = std::min(nearest(w, sx, sz, 40, B_LOG) < 0 ? 999 : nearest(w, sx, sz, 40, B_LOG),
                           std::min(nearest(w, sx, sz, 40, B_BIRCH_LOG) < 0 ? 999 : nearest(w, sx, sz, 40, B_BIRCH_LOG),

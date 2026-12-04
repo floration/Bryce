@@ -814,6 +814,119 @@ static void contentPanel(float x, float y, float w, float h, float s) {
     if (st->help && st->help[0]) wrapText(x + 16 * U, y + h - 60 * U, w - 32 * U, 13 * U, st->help, C_DIM);
 }
 
+// ---------------- the paper map (M, with a map in the pack) ----------------
+static float g_mapZoom = 2.0f;  // screen pixels (at 720p) a block
+static v4 tileColour(int tile) {
+    static std::vector<v4> cache;
+    if (cache.empty()) cache.assign(2048, v4{-1, 0, 0, 0});
+    if (tile < 0 || tile >= 2048) return {0.5f, 0.5f, 0.5f, 1};
+    if (cache[tile].x >= 0) return cache[tile];
+    int tx = (tile % 16) * 16, ty = (tile / 16) * 16;
+    float r = 0, g = 0, b = 0, n = 0;
+    for (int j = 0; j < 16; j++)
+        for (int i = 0; i < 16; i++) {
+            const uint8_t* c = &ATLAS_RGBA[((ty + j) * 256 + tx + i) * 4];
+            if (c[3] < 128) continue;
+            r += c[0]; g += c[1]; b += c[2]; n++;
+        }
+    if (n == 0) n = 1;
+    return cache[tile] = v4{r / n / 255, g / n / 255, b / n / 255, 1};
+}
+static v4 mixv(v4 a, v4 b, float t) { return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 1}; }
+static void mapScreen(float W_, float H_) {
+    const v4 paper{0.86f, 0.81f, 0.70f, 1}, ink{0.25f, 0.18f, 0.12f, 1};
+    float w = std::min(W_ - 40 * U, 900 * U), h = H_ - 60 * U, x0 = (W_ - w) / 2, y0 = 30 * U;
+    rect(0, 0, W_, H_, {0, 0, 0, 0.45f});
+    rect(x0, y0, w, h, paper);
+    frame(x0, y0, w, h, {0.42f, 0.30f, 0.18f, 1}, 3);
+    float mx0 = x0 + 12 * U, my0 = y0 + 40 * U, mw = w - 24 * U, mh = h - 80 * U;
+    if (over(mx0, my0, mw, mh) && g_wheelMenu) g_mapZoom = clampf(g_mapZoom * (g_wheelMenu > 0 ? 1.25f : 0.8f), 0.5f, 8.0f);
+    g_wheelMenu = 0;
+    float ppb = g_mapZoom * U;  // pixels a block
+    double cxw = PL.pos.x, czw = PL.pos.z;  // (the map is centred on you)
+    auto toScr = [&](double wx, double wz, float& sx, float& sy) { sx = (float)(mx0 + mw / 2 + (wx - cxw) * ppb); sy = (float)(my0 + mh / 2 + (wz - czw) * ppb); };
+    double wx0 = cxw - mw / 2 / ppb, wx1 = cxw + mw / 2 / ppb, wz0 = czw - mh / 2 / ppb, wz1 = czw + mh / 2 / ppb;
+    int c0x = (int)std::floor(wx0 / CS), c1x = (int)std::floor(wx1 / CS), c0z = (int)std::floor(wz0 / CS), c1z = (int)std::floor(wz1 / CS);
+    float cell = 4 * ppb;
+    for (int cz = c0z; cz <= c1z; cz++)
+        for (int cx = c0x; cx <= c1x; cx++) {
+            const MapCell* m = mapCellAt(cx, cz);
+            if (!m) continue;
+            const MapCell* west = mapCellAt(cx - 1, cz);
+            const MapCell* north = mapCellAt(cx, cz - 1);
+            for (int j = 0; j < 4; j++)
+                for (int i = 0; i < 4; i++) {
+                    int k = j * 4 + i;
+                    float sx, sy;
+                    toScr(cx * CS + i * 4, cz * CS + j * 4, sx, sy);
+                    float ex = sx + cell, ey = sy + cell;
+                    if (ex < mx0 || ey < my0 || sx > mx0 + mw || sy > my0 + mh) continue;
+                    sx = std::max(sx, mx0); sy = std::max(sy, my0); ex = std::min(ex, mx0 + mw); ey = std::min(ey, my0 + mh);
+                    v4 c;
+                    if (m->col[k] & 0x8000) {
+                        float d = std::min(1.0f, (m->col[k] & 15) / 10.0f);
+                        c = mixv(v4{0.55f, 0.70f, 0.78f, 1}, v4{0.25f, 0.40f, 0.60f, 1}, d);
+                    } else {
+                        BlockId tb = (BlockId)m->col[k];
+                        c = validBlock(tb) ? tileColour(BLOCKS[tb].top) : v4{0.5f, 0.5f, 0.5f, 1};
+                        // hill shading: lit from the north-west
+                        int hw = i > 0 ? m->h[k - 1] : west ? west->h[k + 3] : m->h[k];
+                        int hn = j > 0 ? m->h[k - 4] : north ? north->h[k + 12] : m->h[k];
+                        float sh = clampf(1 + ((m->h[k] - hw) + (m->h[k] - hn)) * 0.06f, 0.6f, 1.35f);
+                        c = v4{c.x * sh, c.y * sh, c.z * sh, 1};
+                    }
+                    rect(sx, sy, ex - sx, ey - sy, mixv(c, paper, 0.35f));
+                }
+        }
+    // pins: where you started, your bed, your things, and your own
+    struct P { double x, z; std::string name; v4 c; int idx; };
+    std::vector<P> pins;
+    dv3 sp = W.gen.spawnPoint();
+    pins.push_back({sp.x, sp.z, "start", {0.35f, 0.55f, 0.25f, 1}, -1});
+    if (g_hasBed) pins.push_back({g_bedPos[0] + 0.5, g_bedPos[2] + 0.5, "bed", {0.65f, 0.45f, 0.2f, 1}, -1});
+    if (g_hasDeathPos) pins.push_back({g_deathPos.x, g_deathPos.z, "your things", {0.75f, 0.2f, 0.2f, 1}, -1});
+    static const v4 PC[6] = {{0.75f, 0.2f, 0.2f, 1}, {0.2f, 0.35f, 0.7f, 1}, {0.2f, 0.55f, 0.25f, 1}, {0.6f, 0.3f, 0.6f, 1}, {0.75f, 0.5f, 0.1f, 1}, {0.2f, 0.2f, 0.2f, 1}};
+    for (size_t i = 0; i < g_pins.size(); i++) pins.push_back({g_pins[i].x + 0.5, g_pins[i].z + 0.5, g_pins[i].name, PC[g_pins[i].colour % 6], (int)i});
+    int nearPin = -1;
+    float nearD = 12 * U;
+    for (size_t i = 0; i < pins.size(); i++) {
+        float sx, sy;
+        toScr(pins[i].x, pins[i].z, sx, sy);
+        if (sx < mx0 || sy < my0 || sx > mx0 + mw || sy > my0 + mh) continue;
+        rect(sx - 4 * U, sy - 4 * U, 8 * U, 8 * U, pins[i].c);
+        frame(sx - 4 * U, sy - 4 * U, 8 * U, 8 * U, ink, 1);
+        double dx = pins[i].x - PL.pos.x, dz = pins[i].z - PL.pos.z;
+        text(sx + 7 * U, sy - 8 * U, 12 * U, pins[i].name + "  " + std::to_string((int)std::sqrt(dx * dx + dz * dz)) + " m", ink);
+        float d = std::hypot(g_mouseX - sx, g_mouseY - sy);
+        if (pins[i].idx >= 0 && d < nearD) { nearD = d; nearPin = pins[i].idx; }
+    }
+    // you: a dot and the way you face
+    {
+        float sx, sy;
+        toScr(PL.pos.x, PL.pos.z, sx, sy);
+        float fx = std::sin(PL.yaw), fz = -std::cos(PL.yaw);
+        for (int k = 0; k < 5; k++) rect(sx + fx * k * 2.5f * U - 1.5f * U, sy + fz * k * 2.5f * U - 1.5f * U, 3 * U, 3 * U, {0.75f, 0.15f, 0.1f, 1});
+        rect(sx - 3 * U, sy - 3 * U, 6 * U, 6 * U, {0.75f, 0.15f, 0.1f, 1});
+    }
+    // clicks: left adds a pin, right takes the nearest one off
+    if (over(mx0, my0, mw, mh)) {
+        if (g_click) {
+            int wx = (int)std::floor(cxw + (g_mouseX - (mx0 + mw / 2)) / ppb), wz = (int)std::floor(czw + (g_mouseY - (my0 + mh / 2)) / ppb);
+            mapAddPin(wx, wz);
+        } else if (g_rclick && nearPin >= 0) mapRemovePin(nearPin);
+    }
+    // north, the scale and how to use it
+    textC(x0 + w / 2, y0 + 10 * U, 19 * U, "Map", ink);
+    text(x0 + 16 * U, y0 + 12 * U, 14 * U, "N  ^", ink);
+    float bar = 100 * ppb;
+    while (bar > mw / 3) bar /= 2;
+    int barBlocks = (int)std::round(bar / ppb);
+    rect(x0 + 16 * U, y0 + h - 30 * U, bar, 3 * U, ink);
+    text(x0 + 20 * U + bar, y0 + h - 37 * U, 12 * U, std::to_string(barBlocks) + " blocks", ink);
+    std::string help = "It fills in as you walk with it. Click: add a pin.  Right click a pin: remove it.  Wheel: zoom.  M or Esc: close.";
+    text(x0 + w - textW(help.c_str(), 12 * U) - 16 * U, y0 + h - 34 * U, 12 * U, help, {0.42f, 0.34f, 0.25f, 1});
+}
+
 // ---------------- reader ----------------
 static int g_readScroll = 0;
 static void reader(float W_, float H_) {
@@ -1045,7 +1158,10 @@ static float statusBand(float W_, float H_, float dt) {
             dv3 sp = W.gen.spawnPoint();
             dv3 bp{g_bedPos[0] + 0.5, (double)g_bedPos[1], g_bedPos[2] + 0.5};
             Pin pins[3] = {{"start", sp, {0.62f, 0.75f, 0.47f, 1}, true}, {"your things", g_deathPos, C_HEALTH, g_hasDeathPos}, {"bed", bp, {0.85f, 0.7f, 0.45f, 1}, g_hasBed}};
-            for (auto& pn : pins) {
+            std::vector<Pin> all(pins, pins + 3);
+            static const v4 PC[6] = {{0.94f, 0.45f, 0.4f, 1}, {0.5f, 0.65f, 0.95f, 1}, {0.55f, 0.85f, 0.5f, 1}, {0.8f, 0.6f, 0.85f, 1}, {0.95f, 0.75f, 0.35f, 1}, {0.8f, 0.8f, 0.8f, 1}};
+            for (auto& up : g_pins) all.push_back({up.name, dv3{up.x + 0.5, 0, up.z + 0.5}, PC[up.colour % 6], true});
+            for (auto& pn : all) {
                 if (!pn.on) continue;
                 double dx = pn.p.x - PL.pos.x, dz = pn.p.z - PL.pos.z;
                 float dist = (float)std::sqrt(dx * dx + dz * dz);
@@ -1371,6 +1487,7 @@ void drawUI(float dt) {
     }
     if (g_screen == SCR_READ) reader(W_, H_);
     if (g_screen == SCR_CODEX) codexScreen(W_, H_);
+    if (g_screen == SCR_MAP) mapScreen(W_, H_);
     if (g_screen == SCR_PAUSE) drawPause(W_, H_);  // (menu.cpp)
     if (g_screen == SCR_TITLE) drawTitle(W_, H_);
     g_click = g_rclick = false;

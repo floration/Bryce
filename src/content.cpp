@@ -119,7 +119,7 @@ static void builtAliases() {
         {"fspear", IT_FLINT_SPEAR}, {"mspear", IT_BRONZE_SPEAR}, {"sword", IT_IRON_SWORD}, {"bow", IT_BOW}, {"arrow", IT_ARROW},
         {"hidearm", armorItem(0, 1)}, {"furarm", armorItem(1, 1)}, {"shellarm", armorItem(2, 1)}, {"metalarm", armorItem(4, 1)},
         // (the farming thread's field tools, which the tree lists under metal goods)
-        {"compost", IT_COMPOST}, {"scarecrow", IT_SCARECROW}, {"bucket", IT_BUCKET}, {"shears", IT_SHEARS}, {"sickle", IT_SICKLE}, {"saw", IT_SAW}, {"chisel", IT_CHISEL},
+        {"compost", IT_COMPOST}, {"fillmap", IT_MAP}, {"scarecrow", IT_SCARECROW}, {"bucket", IT_BUCKET}, {"shears", IT_SHEARS}, {"sickle", IT_SICKLE}, {"saw", IT_SAW}, {"chisel", IT_CHISEL},
         {"gravel", IT_GRAVEL}, {"watch", IT_WATCH}, {"thermometer", IT_THERMOMETER}, {"needle", IT_COMPASS}, {"compass2", IT_COMPASS},  // (B4: built items the tree lists as planned)
     };
     for (auto& a : L) if (a.id != -1) s_tree[a.t] = a.id;

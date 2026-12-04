@@ -92,7 +92,7 @@ static void samplePlace(float dt) {
                 } else if (b == B_CAMPFIRE_LIT && d <= 5.5f) {
                     heat = std::max(heat, 25.0f * clampf(1.15f - d / 6.0f, 0.3f, 1.0f));  // up to +25, more the closer
                     P.nearFire = true;
-                    if (W.skyTop(px + dx, pz + dz) > py + dy) roofFires++;  // no open sky over it: its smoke stays in
+                    if (W.roofOver(px + dx, py + dy, pz + dz)) roofFires++;  // no open sky over it: its smoke stays in
                 } else if ((b == B_HOT_ROCK || b == B_GEYSER) && d <= 2.5f) heat = std::max(heat, 10.0f);
                 else if (isContentBlock(b) && d <= 5) {  // (the tech tree's hearths and braziers)
                     float w = contentWarmthAt(px + dx, py + dy, pz + dz, b);
@@ -236,7 +236,7 @@ bool trySleep(bool forced);
 bool sleepInBed(int x, int y, int z) {
     BlockId b = W.get(x, y, z);
     extern float g_rain;
-    bool roof = W.skyTop(x, z) > y;
+    bool roof = W.roofOver(x, y, z);
     if (!roof && g_rain > 0.3f && !wxSnowing()) { say(b == B_BED ? "The bed is soaked: put a roof over it." : "Rain soaks the bedroll: you can't sleep in it under the open sky.", false); return false; }
     g_sleepBed = b; g_bedX = x; g_bedY = y; g_bedZ = z;
     bool ok = trySleep(false);
@@ -254,7 +254,7 @@ bool trySleep(bool forced) {
     std::vector<std::string> m;
     bool inBed = !forced && g_sleepBed >= 0;
     bool warm = g_place.closed || g_place.nearFire;
-    bool roof = inBed && W.skyTop(g_bedX, g_bedZ) > g_bedY;
+    bool roof = inBed && W.roofOver(g_bedX, g_bedY, g_bedZ);
     if (!forced) {
         if (const char* why = surv::cantSleep(g_surv, hostileNear(16), PL.inWater, warm)) { say(why, false); return false; }
         if (!night && g_surv.rest >= 30) { say("You're not tired enough to nap: sleep at night, or nap once you're tired (rest below 30).", false); return false; }

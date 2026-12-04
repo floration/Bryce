@@ -486,6 +486,15 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (g_screen == SCR_NONE) g_screen = SCR_PACK;
             else { if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
+        bool mapKey = pressed('M');
+        if (mapKey && !g_spectator && (g_screen == SCR_NONE || g_screen == SCR_MAP)) {  // the paper map (with one in the pack)
+            bool has = false;
+            for (auto& s : PK.s) has |= s.item == IT_MAP;
+            if (g_screen == SCR_MAP) g_screen = SCR_NONE;
+            else if (has) g_screen = SCR_MAP;
+            else say("You have no map. Make one from 2 paper and a cordage.", false);
+            mapKey = false;
+        }
         if (pressed('J') && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
         if (pressed(VK_F11)) toggleFullscreen();
         if (g_wantResume) { g_wantResume = false; g_screen = SCR_NONE; }
@@ -493,7 +502,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (g_wantTitle) { g_wantTitle = false; menuToTitle(); }
         if (g_wantQuit) { g_running = false; break; }
         bool menu = g_screen != SCR_NONE;
-        genLiveUpdate(dt, !menu && pressed(VK_F9), !menu && pressed(VK_F10), !menu && pressed('M'), keys[VK_SHIFT], keys[VK_CONTROL]);
+        genLiveUpdate(dt, !menu && pressed(VK_F9), !menu && pressed(VK_F10), !menu && mapKey && g_spectator, keys[VK_SHIFT], keys[VK_CONTROL]);
         if (!g_smoke) setCapture(!menu && GetForegroundWindow() == g_hwnd);
         // look
         if (g_captured && !menu) {
@@ -583,6 +592,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateFires(dt);
             updateFarm(dt);
             updateTools(dt);
+            updateMap(dt);
             updateSmelters(dt);
             contentWorldUpdate(dt);  // (the tech tree's PROCESS stations)
             if (!shotMode) codexUpdate(dt);
