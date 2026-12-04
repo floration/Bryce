@@ -695,7 +695,14 @@ v98: worn soil and compost, the scarecrow, fruit and nut trees, coppicing
   - All of it is food. Nuts and coconut are rich.
 - Coppicing: right click a hazel, ash, alder or poplar trunk with a knife for 3 straight rods (sticks). It grows back by the next day, and the tree stays standing.
 Playtest: harvest the same patch of wheat twice and check the worn-soil message. Then compost it, or grow beans there. Leave a ripe wheat field without a scarecrow for a day. Pick apples in summer. Cut rods from a hazel.
-v99: slabs and stairs keep the rain off
+
+v99: the paper map
+- Make a map from 2 paper and a cordage. Carry it and it fills in as you walk: the land within 3 chunks of you gets drawn, with ground colours, hill shading and water by depth.
+- Press M to open it. The wheel zooms. Your start, your bed and your things are marked.
+- Left click the map to add your own pin (up to 40). Right click a pin to take it off. Your pins also show on the compass strip at the top.
+- The map is saved with the world.
+Playtest: make a map, walk a few hundred blocks, press M. Zoom in and out, add a pin at a lake, walk away and check the strip points back to it.
+v100: slabs and stairs keep the rain off
 - Slabs, stairs, roof pieces, glass and other solid shaped blocks now count as a roof, the same as full blocks. That applies to:
   - The bed and bedroll roof rule (warm and rested, no rain soaking).
   - Rain and hail on you.

@@ -148,6 +148,18 @@ void farmBroken(int x, int y, int z, BlockId b);
 void farmSave(FILE* f);
 bool farmLoad(FILE* f);
 void farmClear();
+// the paper map (mapping.cpp): what it has seen, a chunk at a time (4 by 4 samples), and your pins
+struct MapCell { uint16_t col[16]; int16_t h[16]; };  // col: the ground's top block, or 0x8000 | water depth
+struct MapPin { int x, z; uint8_t colour; char name[23]; };
+extern std::unordered_map<int64_t, MapCell> g_mapCells;
+extern std::vector<MapPin> g_pins;
+const MapCell* mapCellAt(int cx, int cz);
+void updateMap(float dt);
+bool mapAddPin(int x, int z);
+void mapRemovePin(int i);
+void mapSave(FILE* f);
+bool mapLoad(FILE* f);
+void mapClear();
 // field tools (tools.cpp)
 void updateTools(float dt);
 bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz);
@@ -183,7 +195,7 @@ void newWorld(uint32_t seed, bool fixture);
 dv3 blockCentre(int x, int y, int z);
 
 // ---------------- station.cpp (pottery in the world) ----------------
-enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE };
+enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE, SCR_MAP };
 // Building blocks in the world (build.cpp)
 bool buildPlace(int item, int x, int y, int z, int nx, int ny, int nz);  // place a built item at the aimed face
 bool buildUse(int x, int y, int z);              // RMB: doors and gates open and shut, the workbench opens
