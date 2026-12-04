@@ -602,6 +602,47 @@ static void testContent() {
     CHECK(contentProcTick(*st, s, 1, false) != nullptr);  // its need not met: it waits
     float secs = 0;
     CHECK(contentCampfireOut(7990, &secs) == 7996 && secs == 5);
+    // chunk b1: drops, a kiln, a heater, a station that makes from nothing
+    {
+        static auto one = []() { return 0.0f; };  // every chance hits
+        std::vector<std::pair<int, int>> d;
+        CHECK(contentDrops(B_ICE, IT_HAMMER, one, d) && d.size() == 1 && d[0].first == 5005);
+        d.clear();
+        CHECK(!contentDrops(B_ICE, -1, one, d) && d.empty());  // bare hands: the ice's own drop
+        d.clear();
+        CHECK(!contentDrops(B_HAZEL_LEAVES, -1, one, d) && d.size() == 1 && d[0].first == 5000);
+        CHECK(contentHasTag(5021, "firestarter") && contentHasTag(5034, "umbrella") && contentHasTag(5081, "alkali"));
+        const CStation* kiln = contentStationAt(3030);
+        CHECK(kiln && kiln->type == ST_PROCESS);
+        CProcState k;
+        k.in[0] = Slot{(int16_t)blockItem(B_LIMESTONE), 1};
+        k.fuel = Slot{(int16_t)IT_STICK, 8};
+        CHECK(contentProcTick(*kiln, k, 1, true) != nullptr);  // sticks are not hot enough to burn lime
+        k.fuel = Slot{(int16_t)IT_CHARCOAL, 4};
+        for (int t = 0; t < 45; t++) contentProcTick(*kiln, k, 1, true);
+        CHECK(k.out[0].item == 5073 && k.out[0].count == 2);
+        const CStation* pan = contentStationAt(3003);
+        CProcState sp;
+        for (int t = 0; t < 125; t++) contentProcTick(*pan, sp, 1, true);
+        CHECK(sp.out[0].item == 5012 && sp.out[0].count == 1);
+        const CStation* hearth = contentStationAt(3052);
+        CProcState h;
+        h.fuel = Slot{(int16_t)IT_STICK, 2};
+        contentProcTick(*hearth, h, 1, true);
+        CHECK(h.burn > 0);  // a heater burns with nothing to cook
+        const CStation* fp = contentStationAt(3061);
+        CProcState f2;
+        f2.in[0] = Slot{(int16_t)IT_RAW_MEAT, 1};
+        f2.fuel = Slot{(int16_t)IT_STICK, 8};
+        for (int t = 0; t < 20; t++) contentProcTick(*fp, f2, 1, true);
+        CHECK(f2.out[0].item == IT_COOKED_MEAT);  // the fireplace runs the hearth's recipes
+        Pack q;
+        q.clear();
+        q.add(IT_CORDAGE, 3);
+        int rope = -1;
+        for (int i = 0; i < (int)contentRecipes().size(); i++) if (contentRecipes()[i].out == 5024) rope = i;
+        CHECK(rope >= 0 && contentCraft(q, rope, msg) && q.count(5024) == 1 && q.count(IT_CORDAGE) == 0);
+    }
     printf("content: %d items, %d recipes, %d processes, %d painted tiles, %zu waiting\n", contentCount(), (int)contentRecipes().size(),
            (int)contentProcs().size(), contentTilesUsed(), contentUnresolved().size());
     for (auto& u : contentUnresolved()) if (u.find("tests:") != 0) printf("  %s\n", u.c_str());
