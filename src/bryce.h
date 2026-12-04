@@ -291,7 +291,11 @@ bool mobsMouserNear(dv3 at, float r);
 // mining.cpp (v109): blasting powder, cave-ins and props
 bool mineUse(int held, bool hit, int x, int y, int z);
 void mineCheckRoof(int x, int y, int z);
-bool mineDevice(int held, bool hit, int x, int y, int z);  // (v110) the assay and prospecting instruments  // (after digging or a blast underground)
+bool mineDevice(int held, bool hit, int x, int y, int z);
+float mineStaleAir(float dt);  // (v111) stale air in a deep closed working: how fast your air falls
+bool mineVentUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz);
+void miningSave(FILE* f);
+bool miningLoad(FILE* f);  // (v110) the assay and prospecting instruments  // (after digging or a blast underground)
 void updateMining(float dt);
 void miningClear();
 void habitatClear();

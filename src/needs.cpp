@@ -117,6 +117,7 @@ static void samplePlace(float dt) {
     }
     if (fumes > 0 && (roofed || depth > 2)) drain += fumes;
     if (g_dustT > 0) drain += 0.5f;
+    drain += mineStaleAir(0.5f);  // (sampled every half second)  // (v111: stale air in deep closed workings)
     if (wornTag("gasmask")) drain *= 0.25f;  // (the tech tree's gas mask)
     P.airDrain = drain;
     P.airCap = PL.pos.y > 700 ? 70.0f : 100.0f;

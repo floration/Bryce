@@ -58,6 +58,7 @@ bool saveGame() {
     knownSave(f);    // (v101: what you have come across, for the recipe lists)
     contentSave(f);  // (the tech tree's PROCESS stations, content.h)
     habitatSave(f);  // (v107: habitat posts)
+    miningSave(f);   // (v111: ventilation fans)
     bool ok = !ferror(f);
     fclose(f);
     if (!ok) return false;
@@ -118,6 +119,7 @@ bool loadGame() {
                 else if (!knownLoad(f)) {}                 // (v101 on: what you have come across)
                 else if (!contentLoad(f)) contentClear();  // (v102 on: the tech tree's stations)
                 else if (!habitatLoad(f)) habitatClear();  // (v107 on: habitat posts)
+                else if (!miningLoad(f)) {}                // (v111 on: ventilation fans)
             }
         }
         PL.fallFrom = PL.pos.y;

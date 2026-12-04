@@ -16,6 +16,7 @@
 
 struct Charge { int x, y, z; float t; };
 static std::vector<Charge> g_charges;
+static std::vector<dv3> g_vents;  // (v111: ventilation fans set in place)
 static float g_creakT = 0;
 // Blocks dug out underground lately (natural caves stand as they are: only your own workings can fall in)
 static std::unordered_set<int64_t> g_dug;
@@ -150,7 +151,7 @@ void updateMining(float dt) {
         i++;
     }
 }
-void miningClear() { g_charges.clear(); g_dug.clear(); g_dugOrder.clear(); }
+void miningClear() { g_charges.clear(); g_dug.clear(); g_dugOrder.clear(); g_vents.clear(); }
 
 // ---------------- the assay and the prospecting instruments (v110) ----------------
 // Balance scales (right click them holding ore): what it is, how much metal is in it, what it smelts to.
@@ -296,4 +297,84 @@ bool mineDevice(int held, bool hit, int x, int y, int z) {
         return true;
     }
     return false;
+}
+
+// ---------------- stale air in deep workings (v111) ----------------
+// More than 25 blocks under the surface, in a closed-off working (the open space around you is small and reaches no
+// open sky), the air goes stale and your air falls. A shaft to the sky, or a big cave, keeps it fresh. A ventilation
+// fan, set in place (right click a block with it), keeps the air fresh within 32 blocks. A canary in your pack stops
+// singing as the air turns, before it starts to choke you.
+static float g_staleT = 0, g_staleLevel = 0, g_staleFor = 0;
+static int ventItem() { static int id = -2; if (id == -2) { id = contentResolve(CRef("vent")); if (id < 0) id = -1; } return id; }
+static int canaryItem() { static int id = -2; if (id == -2) { id = contentResolve(CRef("canary")); if (id < 0) id = -1; } return id; }
+
+static bool closedSpace() {
+    int sx = (int)std::floor(g_eye.x), sy = (int)std::floor(g_eye.y), sz = (int)std::floor(g_eye.z);
+    if (W.solid(sx, sy, sz)) return false;
+    static std::vector<int64_t> q;
+    static std::unordered_set<int64_t> seen;
+    q.clear(); seen.clear();
+    q.push_back(blockKey(sx, sy, sz)); seen.insert(q.back());
+    const int LIMIT = 2500;
+    for (size_t i = 0; i < q.size(); i++) {
+        int x, y, z;
+        unpackKey(q[i], x, y, z);
+        if (i % 6 == 0 && !W.roofOver(x, y, z)) return false;  // (open sky)
+        static const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (auto& d : D) {
+            int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+            if (std::abs(nx - sx) > 40 || std::abs(nz - sz) > 40 || std::abs(ny - sy) > 40) continue;
+            BlockId b = W.get(nx, ny, nz);
+            if (W.solid(nx, ny, nz) || isLiquid(b)) continue;
+            int64_t k = blockKey(nx, ny, nz);
+            if (!seen.insert(k).second) continue;
+            q.push_back(k);
+            if ((int)q.size() >= LIMIT) return false;  // (a big cave system: plenty of air)
+        }
+    }
+    return true;
+}
+// Called by the needs (every frame): how fast the air falls here from staleness (0: fresh).
+float mineStaleAir(float dt) {
+    g_staleT -= dt;
+    if (g_staleT <= 0) {
+        g_staleT = 3;
+        float lvl = 0;
+        int px = (int)std::floor(PL.pos.x), pz = (int)std::floor(PL.pos.z);
+        if (!g_spectator && PL.pos.y < W.topSolid(px, pz) - 25) {
+            bool vented = false;
+            for (auto& v : g_vents) if (len(v - PL.pos) < 32) { vented = true; break; }
+            if (!vented && closedSpace()) lvl = 1;
+        }
+        g_staleLevel = lvl;
+    }
+    if (g_staleLevel > 0) g_staleFor += dt; else g_staleFor = 0;
+    int canary = canaryItem();
+    static bool sang = true;
+    if (g_staleFor > 0 && sang && canary >= 0 && PK.count(canary) > 0) { say("The canary has stopped singing. The air here is going bad: get out, or open a shaft to the sky.", false); sang = false; }
+    if (g_staleFor == 0) sang = true;
+    // (with a canary you get 20 seconds' warning; without one the air starts to fall at once)
+    if (g_staleFor <= 0 || (canary >= 0 && PK.count(canary) > 0 && g_staleFor < 20)) return 0;
+    return 0.6f;
+}
+bool mineVentUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
+    if (!hit || held < 0 || held != ventItem()) return false;
+    dv3 at = blockCentre(x + nx, y + ny, z + nz);
+    for (auto& v : g_vents) if (len(v - at) < 4) { say("There's a fan here already.", false); return true; }
+    takeHeld(1);
+    g_vents.push_back(at);
+    say("You set the ventilation fan. The air within 32 blocks stays fresh.");
+    return true;
+}
+void miningSave(FILE* f) {
+    uint32_t n = (uint32_t)g_vents.size();
+    fwrite(&n, 4, 1, f);
+    for (auto& v : g_vents) fwrite(&v, sizeof v, 1, f);
+}
+bool miningLoad(FILE* f) {
+    g_vents.clear();
+    uint32_t n = 0;
+    if (fread(&n, 4, 1, f) != 1 || n > 10000) return false;
+    for (uint32_t i = 0; i < n; i++) { dv3 v; if (fread(&v, sizeof v, 1, f) != 1) return false; g_vents.push_back(v); }
+    return true;
 }

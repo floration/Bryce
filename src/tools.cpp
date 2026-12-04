@@ -57,7 +57,8 @@ void updateTools(float dt) {
 
 // Right click with a field tool. True when it did something.
 bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
-    if (mineDevice(held, hit, x, y, z)) return true;  // (v110: the assay, detector, Geiger counter, echo sounder, spectroscope)
+    if (mineDevice(held, hit, x, y, z)) return true;
+    if (mineVentUse(held, hit, x, y, z, nx, ny, nz)) return true;  // (v111: a ventilation fan set in place)  // (v110: the assay, detector, Geiger counter, echo sounder, spectroscope)
     // animals: a post ties whatever you're leading; the lead goes on or comes off; the crook drives a herd
     if (hit && isPostLike(W.get(x, y, z)) && mobsLed() > 0) {
         int n = mobsTie(x, y, z);

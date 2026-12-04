@@ -803,3 +803,10 @@ v110: assaying ore, and the prospecting instruments
 - Echo sounder: right click on water for its depth under you and the deepest spot within 16 blocks.
 - Spectroscope: right click a block to read the elements in it.
 Playtest: put some galena or copper ore on the scales. Walk a hillside with the metal detector and dig where it points. Sound a lake.
+
+v111: stale air in deep mines, ventilation fans and the canary
+- More than 25 blocks under the surface, in a closed-off working, the air goes stale and your air bar falls (about 3 minutes from full to choking). A closed-off working is a small space that reaches no open sky within 40 blocks. A shaft up to the sky, or a big cave system, keeps the air fresh.
+- Ventilation fan: right click a block in your mine with it to set it there. The air within 32 blocks stays fresh.
+- Canary cage: carry one and it stops singing when the air turns stale, 20 seconds before you start to choke.
+- A gas mask still cuts the loss to a quarter.
+Playtest: dig a long tunnel 30 or more blocks down and keep going until the air bar shows. Then set a fan, or dig a shaft to the sky. Try it again with a canary in your pack.
