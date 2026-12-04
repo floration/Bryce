@@ -120,6 +120,7 @@ static void builtAliases() {
         {"hidearm", armorItem(0, 1)}, {"furarm", armorItem(1, 1)}, {"shellarm", armorItem(2, 1)}, {"metalarm", armorItem(4, 1)},
         // (the farming thread's field tools, which the tree lists under metal goods)
         {"bucket", IT_BUCKET}, {"shears", IT_SHEARS}, {"sickle", IT_SICKLE}, {"saw", IT_SAW}, {"chisel", IT_CHISEL},
+        {"gravel", IT_GRAVEL}, {"watch", IT_WATCH}, {"thermometer", IT_THERMOMETER}, {"needle", IT_COMPASS}, {"compass2", IT_COMPASS},  // (B4: built items the tree lists as planned)
     };
     for (auto& a : L) if (a.id != -1) s_tree[a.t] = a.id;
     for (int g = 0; g < (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME)); g++) s_tree[std::string("#") + GROUP_NAME[g]] = G_LOG + g;
