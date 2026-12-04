@@ -277,6 +277,7 @@ struct VoxelWorld {
     bool solid(int x, int y, int z) { return solidBlock(get(x, y, z)); }
     int topSolid(int x, int z);   // highest solid block, scanning down from the generated top
     int skyTop(int x, int z);     // highest light-blocking block
+    bool roofOver(int x, int y, int z);  // anything that keeps the rain off (slabs and stairs too) above this block
     // Drop what's farther than r chunks: whole chunks never edited, and unedited sections of edited ones.
     // Meshes of dropped chunks are listed in freedMeshes for the renderer to release.
     void unloadFar(int cx, int cz, int r, std::vector<int>& freedMeshes);

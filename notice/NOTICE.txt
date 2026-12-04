@@ -675,3 +675,14 @@ Playtest: dig a channel from a pond and watch it fill, then pour a bucket on a h
 v96: the nav beacon waits for electricity
 - The beacon recipe is gone from the workbench. It's now a Radio nav beacon that comes with electricity, later in the tech tree, and it will need power to work. Until then you navigate with the compass, the map and landmarks.
 - It works the same as before once you have it: set 12 or more blocks above the ground, and powered, it shows your chunk within 32 blocks per block of height.
+
+v97: slabs and stairs keep the rain off
+- Slabs, stairs, roof pieces, glass and other solid shaped blocks now count as a roof, the same as full blocks. That applies to:
+  - The bed and bedroll roof rule (warm and rested, no rain soaking).
+  - Rain and hail on you.
+  - Campfires going out in the rain.
+  - Drying racks.
+  - Rain watering crops.
+  - Smoke building up indoors.
+- Leaves, fences, torches and ladders still let the rain through.
+Playtest: build a hut with a slab roof, sleep in a bedroll under it in the rain, and check you wake well rested and dry.

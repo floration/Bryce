@@ -94,6 +94,16 @@ int VoxelWorld::topSolid(int x, int z) {
     return YMIN;
 }
 
+// Rain cover: anything solid overhead (full blocks, slabs, stairs, roof pieces, glass, stations), not leaves or
+// open pieces like fences and torches. The sky top only counts full blocks (it is the sunlight), so a slab or
+// glass roof is found by looking up a little way.
+bool VoxelWorld::roofOver(int x, int y, int z) {
+    if (skyTop(x, z) > y) return true;
+    for (int yy = y + 1; yy <= y + 48 && yy <= YMAX; yy++)
+        if (solidBlock(get(x, yy, z))) return true;
+    return false;
+}
+
 int VoxelWorld::skyTop(int x, int z) {
     Chunk* c = chunk(fdiv(x, CS), fdiv(z, CS));
     return c->skyTop[(z - c->cz * CS) * CS + (x - c->cx * CS)];

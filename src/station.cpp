@@ -223,7 +223,7 @@ void updateStations(float dt) {
         bool roofed = false;
         Chunk* c = W.chunk(fdiv(x, CS), fdiv(z, CS), false);
         if (c) {
-            roofed = W.skyTop(x, z) > y;  // anything solid overhead, however high
+            roofed = W.roofOver(x, y, z);  // anything solid overhead (slabs and stairs too)
             for (int yy = y + 1; yy <= y + 24 && !roofed; yy++) roofed = isLeaves(W.get(x, yy, z));  // or a canopy
         }
         pot::rackTick(kv.second, dt, g_rain > 0.3f && !roofed);

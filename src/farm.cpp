@@ -66,7 +66,7 @@ static GrowCond condAt(int x, int y, int z, double t) {
     c.temp = se.temp;
     c.frost = se.frozen;
     c.rain = std::min(1.0f, W.gen.rainfall((float)x, (float)z) * se.rain);
-    c.watered = waterNear(x, y - 1, z) || bucketWet(x, y - 1, z, t) || (g_rain > 0.5f && W.skyTop(x, z) <= y);
+    c.watered = waterNear(x, y - 1, z) || bucketWet(x, y - 1, z, t) || (g_rain > 0.5f && !W.roofOver(x, y, z));
     return c;
 }
 static int cropOf(BlockId b) { return isCrop(b) ? cropKind(b) : -1; }

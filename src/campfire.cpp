@@ -56,7 +56,7 @@ bool fireLight(int64_t k) {
         if (--f.fuel.count <= 0) f.fuel = Slot{};
     }
     extern float g_rain;
-    if (g_rain > 0.6f && W.skyTop(x, z) <= y) { say("The rain puts out your sparks. Build it under cover.", false); return false; }
+    if (g_rain > 0.6f && !W.roofOver(x, y, z)) { say("The rain puts out your sparks. Build it under cover.", false); return false; }
     setLit(x, y, z, true);
     sndAt(SND_PLACE, blockCentre(x, y, z), 0.6f, 1.6f);
     say("You strike flint and the tinder catches. The fire is lit.");
@@ -72,7 +72,7 @@ void updateFires(float dt) {
         bool lit = W.get(x, y, z) == B_CAMPFIRE_LIT;
         if (!lit) continue;
         // heavy rain on an open fire puts it out
-        if (g_rain > 0.6f && W.skyTop(x, z) <= y) {
+        if (g_rain > 0.6f && !W.roofOver(x, y, z)) {
             f.rainT += dt;
             if (f.rainT > 20) { setLit(x, y, z, false); f.rainT = 0; if (len(blockCentre(x, y, z) - PL.pos) < 24) say("The rain has put the campfire out.", false); continue; }
         } else f.rainT = 0;
