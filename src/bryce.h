@@ -108,6 +108,13 @@ bool smeltersLoad(FILE* f);
 // play.cpp: used tools
 void giveSlot(const Slot& s, dv3 at);
 void wearHeld(int n);
+// crops and trees (farm.cpp)
+void updateFarm(float dt);
+bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch);
+void farmBroken(int x, int y, int z, BlockId b);
+void farmSave(FILE* f);
+bool farmLoad(FILE* f);
+void farmClear();
 // needs.cpp: beds and your respawn point
 extern bool g_hasBed;
 extern int g_bedPos[3];

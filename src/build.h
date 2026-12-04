@@ -6,6 +6,7 @@
 // Headless: tables, names, items, shapes and boxes (build_core.cpp). Placing and using them: build.cpp.
 #include "blocks.h"
 #include "build_data.h"
+#include <string>
 
 // ---------------- block ids ----------------
 constexpr int BUILD_BASE = 4096;
@@ -18,9 +19,12 @@ constexpr int SPEC0 = BUILD_BASE + 256;         // special pieces
 constexpr int B_WORKBENCH = SPEC0, B_TORCH = SPEC0 + 1, B_CHEST = SPEC0 + 2, B_BASKET = SPEC0 + 3;
 constexpr int B_LADDER0 = SPEC0 + 4;            // + facing (the wall it hangs on: 0 -z, 1 +x, 2 +z, 3 -x)
 constexpr int B_JAR = SPEC0 + 8, B_LANTERN = SPEC0 + 9, B_GLASS = SPEC0 + 10, B_PANE = SPEC0 + 11;
+constexpr int B_FARMLAND = SPEC0 + 12, B_FARMLAND_WET = SPEC0 + 13, B_QUERN = SPEC0 + 14;  // (phase 8)
 constexpr int B_DOOR0 = SPEC0 + 16;             // + upper * 8 + open * 4 + facing
 constexpr int B_TRAP0 = SPEC0 + 32;             // trapdoor: + top * 8 + open * 4 + facing (the hinge side)
-constexpr int SPEC_END = SPEC0 + 48;
+constexpr int B_CROP0 = SPEC0 + 64;             // planted crop c at stage s (0 sprout, 1 seedling, 2 half grown, 3 ripe): + c * 4 + s
+constexpr int SPEC_END = B_CROP0 + FARM_CROPS * 4;
+static_assert(SPEC_END <= BUILD_BASE + 512, "special pieces run into the shaped blocks");
 constexpr int SHAPE0 = BUILD_BASE + 512;        // shaped: SHAPE0 + material * 16 + form
 // forms
 enum Form : int {
@@ -55,6 +59,14 @@ inline bool isDoor(BlockId b) { return b >= B_DOOR0 && b < B_DOOR0 + 16; }
 inline bool isTrapdoor(BlockId b) { return b >= B_TRAP0 && b < B_TRAP0 + 16; }
 inline bool isContainer(BlockId b) { return b == B_CHEST || b == B_BASKET || b == B_JAR; }
 inline int containerSlots(BlockId b) { return b == B_CHEST ? 24 : b == B_BASKET ? 9 : b == B_JAR ? 6 : 0; }
+inline bool isFarmland(BlockId b) { return b == B_FARMLAND || b == B_FARMLAND_WET; }
+inline bool isCrop(BlockId b) { return b >= B_CROP0 && b < B_CROP0 + FARM_CROPS * 4; }
+inline int cropKind(BlockId b) { return (b - B_CROP0) / 4; }
+inline int cropStage(BlockId b) { return (b - B_CROP0) % 4; }
+inline BlockId cropBlock(int c, int s) { return (BlockId)(B_CROP0 + c * 4 + s); }
+inline BlockId cropWild(int c) { return (BlockId)(B_WILD_WHEAT + c); }  // the wild plant (and its item: the seed)
+inline int cropOfSeed(int item) { for (int c = 0; c < FARM_CROPS; c++) if (blockItem(cropWild(c)) == item) return c; return -1; }
+inline bool isSaplingBlock(BlockId b) { return (b >= B_SAPLINGS_FIRST && b <= B_SAPLINGS_LAST) || (b >= B_SAPLINGS2_FIRST && b <= B_SAPLINGS2_LAST); }
 inline bool isGlassy(BlockId b) { return b == B_GLASS || b == B_PANE; }  // drawn with the see-through (cut-out) faces
 inline bool isGate(BlockId b) { return isShaped(b) && shapeForm(b) >= F_GATE && shapeForm(b) < F_GATE + 4; }
 inline bool isPostLike(BlockId b) { return isShaped(b) && shapeForm(b) >= F_POST && shapeForm(b) < F_GATE + 4; }
@@ -66,6 +78,7 @@ constexpr int ITEM_BUILD0 = 20000;
 constexpr int IT_WORKBENCH = ITEM_BUILD0 + 256, IT_TORCH = ITEM_BUILD0 + 257, IT_LADDER = ITEM_BUILD0 + 258, IT_DOOR = ITEM_BUILD0 + 259;
 constexpr int IT_GLASS = ITEM_BUILD0 + 260, IT_PANE = ITEM_BUILD0 + 261, IT_CHEST = ITEM_BUILD0 + 262, IT_BASKET = ITEM_BUILD0 + 263;
 constexpr int IT_JAR = ITEM_BUILD0 + 264, IT_LANTERN = ITEM_BUILD0 + 265, IT_TRAPDOOR = ITEM_BUILD0 + 266;
+constexpr int IT_FLOUR = ITEM_BUILD0 + 267, IT_BREAD = ITEM_BUILD0 + 268, IT_QUERN = ITEM_BUILD0 + 269;
 constexpr int ITEM_SHAPE0 = ITEM_BUILD0 + 300;  // + material * 4 + kind (0 slab, 1 stairs, 2 wall or fence, 3 gate)
 enum ShapeKind { SK_SLAB, SK_STAIRS, SK_POST, SK_GATE };
 constexpr int ITEM_BUILD_END = ITEM_SHAPE0 + BUILD_MATS * 4;
@@ -105,3 +118,14 @@ template <class NB> int partBoxes(BlockId b, NB nb, bool collide, PBox* out) {
     if (isPostLike(b) || b == B_PANE) { s[0] = nb(0, -1); s[1] = nb(1, 0); s[2] = nb(0, 1); s[3] = nb(-1, 0); }
     return partBoxesImpl(b, s, collide, out);
 }
+
+// ---------------- crops and trees (phase 8) ----------------
+// What each crop likes, on the climate's 0..1 temperature scale (snow lies below about 0.15, the tropics are above
+// about 0.66) and its 0..1 yearly rain. Tender crops die in a frost; rice wants its field wet.
+struct CropDef { const char* name; float tMin, tLo, tHi, tMax, rLo, rHi; bool tender, paddy; float days; };
+extern const CropDef CROP_DEF[FARM_CROPS];
+// The growing conditions at a plot and how fast it grows there (fraction of the way to ripe per world day).
+struct GrowCond { float temp, rain; bool watered, frost; };
+struct GrowRate { float perDay; float tempF, rainF; bool dies; };
+GrowRate cropRate(int crop, const GrowCond& c);  // crop -1: a sapling (any tree, 5 days in a mild season)
+std::string growReason(int crop, const GrowCond& c, float progress);  // what the player is told on a right click

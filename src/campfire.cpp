@@ -31,6 +31,7 @@ int cookedOf(int item) {
     case blockItem(B_BUTTON_MUSHROOM): case blockItem(B_FIELD_MUSHROOM): case blockItem(B_MOREL): case blockItem(B_CHANTERELLE):
     case blockItem(B_PORCINI): case blockItem(B_OYSTER_MUSHROOM): case blockItem(B_INKCAP): case blockItem(B_PUFFBALL): return IT_COOKED_MUSHROOMS;
     case IT_POT_WATER: return IT_POT_BOILED;
+    case IT_FLOUR: return IT_BREAD;  // (phase 8)
     }
     return -1;
 }

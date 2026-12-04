@@ -207,6 +207,7 @@ static void breakBlock(int x, int y, int z) {
     if (isStation(b)) stationGone(x, y, z, b);
     W.set(x, y, z, B_AIR);
     buildBroken(x, y, z, b);
+    farmBroken(x, y, z, b);
     sndAt(SND_BREAK, c, 0.8f, isRock(b) || isHostRock(b) ? 1.3f : isLeaves(b) || isCover(b) ? 1.8f : 1.0f);
     if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);
@@ -319,7 +320,8 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     int held = heldItem();
     if (hit && isStation(W.get(x, y, z)) && stationUse(x, y, z)) return;
     if (hit && isBuilt(W.get(x, y, z)) && !g_spectator && buildUse(x, y, z)) return;  // doors, gates, the workbench
-    if (hit && isBuildItem(held)) { if (buildPlace(held, x, y, z, nx, ny, nz)) takeHeld(1); return; }
+    if (hit && !g_spectator && farmUse(held, x, y, z, nx, ny, nz, crouch)) return;  // till, plant, ask a crop, grind
+    if (hit && isBuildItem(held) && buildItemBlock(held)) { if (buildPlace(held, x, y, z, nx, ny, nz)) takeHeld(1); return; }
     if (held == IT_POT && potFill()) return;
     if (needsUse(hit, x, y, z, crouch)) return;  // eat, drink (a pot, or a sip of water by hand), nap on the ground
     if (held == IT_POT_WATER) { potPour(); return; }  // (crouch to pour it out)
@@ -387,6 +389,7 @@ void newWorld(uint32_t seed, bool fixture) {
     mobsClear();
     g_pot.clear();
     g_store.clear();
+    farmClear();
     g_facing.clear();
     g_drops.clear();
     PK.clear();

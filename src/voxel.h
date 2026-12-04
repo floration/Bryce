@@ -192,6 +192,10 @@ struct Gen {
     // A tree's leaf block in a season: deciduous leaves turn (oak red-brown, birch and aspen gold) and fall; needles,
     // jungle, palm and mushroom caps stay. Returns 0 (no leaves) when bare.
     static BlockId seasonalLeaf(BlockId leaf, int leafStage, uint32_t h);
+    // Trees from saplings (phase 8): a sapling's log, leaves and tree shape (kind: 0 oak, 1 birch, 2 pine, 4 acacia,
+    // 5 jungle, 6 willow, 7 palm); and the sapling a leaf block can drop (B_AIR: none).
+    static bool saplingTree(BlockId sapling, BlockId& log, BlockId& leaf, int& kind);
+    static BlockId leafSapling(BlockId leaf);
     // ---- surface mob spawning rules. The kinds the game can put in the world, and where, when, how many.
     enum Mob : uint8_t {
         MOB_CHICKEN, MOB_RABBIT, MOB_DEER, MOB_BOAR, MOB_WOLF, MOB_FOX, MOB_RAT, MOB_BEAR, MOB_BEAVER, MOB_HERD,

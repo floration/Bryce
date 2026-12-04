@@ -70,6 +70,19 @@ void buildFillBlocks() {
     BLOCKS[B_LANTERN] = {"Lantern", SH_PART, BT_LANTERN, BT_LANTERN, BT_LANTERN, 0.3f, TOOL_NONE, TOOL_NONE, IT_LANTERN, 1, false};
     BLOCKS[B_GLASS] = {"Glass", SH_PART, BT_GLASS, BT_GLASS, BT_GLASS, 0.4f, TOOL_NONE, TOOL_NONE, IT_GLASS, 1, false};
     BLOCKS[B_PANE] = {"Glass pane", SH_PART, BT_GLASS, BT_GLASS, BT_GLASS, 0.3f, TOOL_NONE, TOOL_NONE, IT_PANE, 1, false};
+    // phase 8: tilled ground, the quern and planted crops
+    BLOCKS[B_FARMLAND] = {"Tilled soil", SH_CUBE, BT_FARMLAND, TX_DIRT, TX_DIRT, BLOCKS[B_DIRT].hardness, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false};
+    BLOCKS[B_FARMLAND_WET] = {"Tilled soil (watered)", SH_CUBE, BT_FARMLAND_WET, TX_DIRT, TX_DIRT, BLOCKS[B_DIRT].hardness, TOOL_DIGGER, TOOL_NONE, IT_DIRT, 1, false};
+    BLOCKS[B_QUERN] = {"Quern", SH_PART, BT_QUERN_TOP, BT_QUERN_SIDE, BT_QUERN_SIDE, 3.0f, TOOL_HAMMER, TOOL_NONE, IT_QUERN, 1, false};
+    for (int c = 0; c < FARM_CROPS; c++) {
+        std::string n = CROP_DEF[c].name;
+        const char* names[4] = {keep(n + " sprouts"), keep(n + " seedlings"), keep("Young " + lower(n)), keep("Ripe " + lower(n))};
+        int wild = blockItem(cropWild(c));
+        for (int st = 0; st < 4; st++) {
+            uint16_t t = (uint16_t)(st == 0 ? BT_SPROUT : st == 1 ? BT_SEEDLING : st == 2 ? BT_CROPY0 + c : BLOCKS[cropWild(c)].side);
+            BLOCKS[cropBlock(c, st)] = {names[st], SH_CROSS, t, t, t, 0.1f, TOOL_NONE, TOOL_NONE, wild, st == 3 ? 3 : 1, true};
+        }
+    }
     for (int s = 0; s < 16; s++) BLOCKS[B_TRAP0 + s] = {"Trapdoor", SH_PART, BT_TRAPDOOR, BT_TRAPDOOR, BT_TRAPDOOR, 1.2f, TOOL_AXE, TOOL_NONE, IT_TRAPDOOR, 1, true};
     for (int s = 0; s < 16; s++) {
         bool up = s >= 8;
@@ -110,6 +123,9 @@ void buildFillBlocks() {
     s_itemName[IT_JAR - ITEM_BUILD0] = "Storage jar";
     s_itemName[IT_LANTERN - ITEM_BUILD0] = "Lantern";
     s_itemName[IT_TRAPDOOR - ITEM_BUILD0] = "Trapdoor";
+    s_itemName[IT_FLOUR - ITEM_BUILD0] = "Flour";
+    s_itemName[IT_BREAD - ITEM_BUILD0] = "Bread";
+    s_itemName[IT_QUERN - ITEM_BUILD0] = "Quern";
     for (int m = 0; m < BUILD_MATS; m++) {
         s_itemName[shapeItem(m, SK_SLAB) - ITEM_BUILD0] = BLOCKS[shapedBlock(m, F_SLAB)].name;
         s_itemName[shapeItem(m, SK_STAIRS) - ITEM_BUILD0] = BLOCKS[shapedBlock(m, F_STAIRS)].name;
@@ -136,6 +152,8 @@ BlockId buildItemBlock(int id) {
     if (id == IT_JAR) return (BlockId)B_JAR;
     if (id == IT_LANTERN) return (BlockId)B_LANTERN;
     if (id == IT_TRAPDOOR) return (BlockId)B_TRAP0;
+    if (id == IT_QUERN) return (BlockId)B_QUERN;
+    if (id < ITEM_SHAPE0) return B_AIR;  // (flour, bread: not blocks)
     int m = buildItemMat(id), k = buildItemKind(id);
     return shapedBlock(m, k == SK_SLAB ? F_SLAB : k == SK_STAIRS ? F_STAIRS : k == SK_POST ? F_POST : F_GATE);
 }
@@ -145,6 +163,9 @@ int buildItemTile(int id) {
     if (id == IT_LADDER) return TX_PLANKS;
     if (id == IT_DOOR) return BT_DOOR_LOW;
     if (id == IT_CHEST) return BT_CHEST_SIDE;
+    if (id == IT_FLOUR) return BT_FLOUR;
+    if (id == IT_BREAD) return BT_BREAD;
+    if (id == IT_QUERN) return BT_QUERN_TOP;
     BlockId b = buildItemBlock(id);
     return b ? BLOCKS[b].side : TX_NONE;
 }
@@ -198,6 +219,7 @@ int benchFixed(BenchOpt* out, int max) {
     add(IT_CHEST, 1, IT_PLANKS, 8, TOOL_AXE, "Keeps 24 stacks; right click to open");
     add(IT_BASKET, 1, IT_REED, 8, TOOL_KNIFE, "Woven reeds; keeps 9 stacks");
     add(IT_JAR, 1, IT_POT, 2, TOOL_NONE, "Two fired pots sealed with clay; keeps 6 stacks", IT_CLAY, 1);
+    add(IT_QUERN, 1, IT_STONE, 4, TOOL_HAMMER, "Two grinding stones: right click it holding grain to make flour");
     add(IT_LANTERN, 1, IT_PANE, 4, TOOL_KNIFE, "A torch boxed in glass: a steady, bright light", IT_TORCH, 1);
     return n;
 }
@@ -255,6 +277,13 @@ int partBoxesImpl(BlockId b, const BlockId side[4], bool collide, PBox* out) {
         return n;
     }
     if (b == B_GLASS) { put(0, 0, 0, 1, 1, 1); return n; }
+    if (b == B_QUERN) {
+        if (collide) { put(S, 0, S, 1 - S, 11 * S, 1 - S); return n; }
+        put(S, 0, S, 1 - S, 5 * S, 1 - S); put(2 * S, 6 * S, 2 * S, 14 * S, 11 * S, 14 * S);
+        put(5 * S, 5 * S, 5 * S, 11 * S, 6 * S, 11 * S);  // the spindle between them
+        put(11 * S, 11 * S, 7 * S, 12 * S, 15 * S, 8 * S, 0, TX_LOG_SIDE, TX_LOG_SIDE);  // the handle
+        return n;
+    }
     if (b == B_PANE) {
         put(7 * S, 0, 7 * S, 9 * S, 1, 9 * S);
         bool any = false;

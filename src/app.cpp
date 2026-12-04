@@ -565,6 +565,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             updateDrops(dt);
             updateStations(dt);
             updateFires(dt);
+            updateFarm(dt);
             updateSmelters(dt);
             if (!shotMode) codexUpdate(dt);
             if (!shotMode || g_mobsInShots) updateMobs(dt);

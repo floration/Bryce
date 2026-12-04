@@ -4319,6 +4319,15 @@ static int speciesOfLeaf(BlockId leaf) {
     for (int i = 0; i < SP_COUNT; i++) if (TREE_SPECIES[i].leaf == leaf) return i;
     return leaf == B_AUTUMN_LEAVES ? SP_RED_MAPLE : leaf == B_GOLD_LEAVES ? SP_LARCH : -1;
 }
+bool Gen::saplingTree(BlockId sap, BlockId& log, BlockId& leaf, int& kind) {
+    for (int i = 0; i < SP_COUNT; i++)
+        if (SAPLING_OF[i] == sap) { log = TREE_SPECIES[i].log; leaf = TREE_SPECIES[i].leaf; kind = TREE_SPECIES[i].kind; return true; }
+    return false;
+}
+BlockId Gen::leafSapling(BlockId leaf) {
+    int sp = speciesOfLeaf(leaf);
+    return sp >= 0 ? SAPLING_OF[sp] : (BlockId)B_AIR;
+}
 static int treeSpeciesFor(int bi, float u) {
     auto pick = [&](std::initializer_list<std::pair<int, float>> L) {
         float tot = 0;

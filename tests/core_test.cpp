@@ -5,6 +5,7 @@
 #include "../src/build.h"
 #include "../src/mob_data.h"
 #include <cstring>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -439,12 +440,45 @@ static void testBuilding() {
     CHECK(b.get(x, y, z) == stoneVariant(3, 1) && b.get(x, y + 1, z) == B_DOOR0 + 9 && b.get(x + 1, y, z) == B_COBBLE);
 }
 
+// Phase 8: crops grow by what they like, die of frost if tender, and say why they're slow.
+static void testFarm() {
+    GrowCond mild{0.45f, 0.45f, false, false};
+    GrowRate w = cropRate(0, mild);  // wheat in a mild, moist place: ripe in its 4 days
+    CHECK(w.tempF == 1 && w.rainF == 1 && std::fabs(w.perDay - 0.25f) < 1e-4f && !w.dies);
+    GrowCond cold{0.1f, 0.45f, false, true};
+    CHECK(cropRate(0, cold).perDay == 0 && !cropRate(0, cold).dies);  // wheat: too cold, but hardy
+    CHECK(cropRate(4, cold).dies);                                    // potatoes: tender, killed by frost
+    GrowCond dry{0.45f, 0.05f, false, false};
+    CHECK(cropRate(0, dry).rainF < 0.5f);
+    dry.watered = true;
+    CHECK(cropRate(0, dry).rainF == 1);  // water close by makes up for the rain
+    GrowCond hotDry{0.75f, 0.4f, false, false};
+    CHECK(cropRate(7, hotDry).perDay < cropRate(7, GrowCond{0.75f, 0.4f, true, false}).perDay);  // rice wants water
+    CHECK(growReason(0, cold, 0).find("too cold") != std::string::npos);
+    CHECK(growReason(0, mild, 1).find("ripe") != std::string::npos);
+    CHECK(growReason(-1, mild, 0).find("tree") != std::string::npos);
+    // crops are their own blocks, give seed back, and more when ripe
+    for (int c = 0; c < FARM_CROPS; c++) {
+        CHECK(cropOfSeed(blockItem(cropWild(c))) == c);
+        CHECK(BLOCKS[cropBlock(c, 0)].drop == blockItem(cropWild(c)) && BLOCKS[cropBlock(c, 3)].dropN == 3);
+        CHECK(isCrop(cropBlock(c, 3)) && cropKind(cropBlock(c, 3)) == c && cropStage(cropBlock(c, 3)) == 3);
+    }
+    CHECK(isCover(cropBlock(0, 1)) && !solidBlock(cropBlock(0, 1)));
+    CHECK(buildItemBlock(IT_BREAD) == B_AIR && buildItemBlock(IT_QUERN) == B_QUERN && buildItemValid(IT_FLOUR));
+    // saplings know their trees, and leaves their saplings
+    BlockId log, leaf;
+    int kind;
+    CHECK(Gen::saplingTree(B_BIRCH_SAPLING, log, leaf, kind) && log == B_BIRCH_LOG && leaf == B_BIRCH_LEAVES);
+    CHECK(Gen::leafSapling(B_LEAVES) == B_OAK_SAPLING && Gen::leafSapling(B_STONE) == B_AIR);
+}
+
 int main() {
     for (uint32_t seed : {1u, 2u, 3u, 1234u, 98765u}) testStart(seed);
     testWorld();
     testSaveLoad();
     testPack();
     testCraftChain();
+    testFarm();
     testWorldEdge();
     testSeasonsSpawns();
     testRareSights();

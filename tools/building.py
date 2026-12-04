@@ -21,7 +21,11 @@ STONES = [
 VARIANTS = ['bricks', 'smooth', 'chiseled']
 # Other built tiles, after the stone variants
 OTHER = ['THATCH', 'DAUB', 'DOOR_LOW', 'DOOR_TOP', 'BENCH_TOP', 'TORCH',
-         'GLASS', 'LANTERN', 'CHEST_TOP', 'CHEST_SIDE', 'BASKET', 'JAR', 'TRAPDOOR']
+         'GLASS', 'LANTERN', 'CHEST_TOP', 'CHEST_SIDE', 'BASKET', 'JAR', 'TRAPDOOR',
+         'FARMLAND', 'FARMLAND_WET', 'SPROUT', 'SEEDLING', 'QUERN_TOP', 'QUERN_SIDE', 'FLOUR', 'BREAD']
+# Crops that can be planted (phase 8), in Block enum order from B_WILD_WHEAT: each gets a half-grown tile from its plant.
+CROPS = ['WILD_WHEAT', 'WILD_BARLEY', 'FLAX', 'WILD_COTTON', 'WILD_POTATO', 'WILD_CARROT', 'WILD_BEANS', 'WILD_RICE',
+         'WILD_MAIZE', 'WILD_SQUASH', 'SUGAR_CANE', 'COFFEE_BUSH', 'CACAO', 'WILD_GRAPES', 'HOPS']
 # Woods that get their own planks (oak keeps the plain planks); found by the log's name in src/blocks.cpp.
 SKIP_LOGS = ('Oak log', 'Mossy log', 'Hollow log', 'Charred log')
 
@@ -297,6 +301,81 @@ def planks_for(plank, name, bark):
     return out
 
 
+def farmland(dirt, wet):
+    o = dirt.copy(); p = o.load()
+    for y in range(16):
+        for x in range(16):
+            c = p[x, y][:3]
+            c = _scale(c, 0.62 if wet else 0.85)
+            if y % 4 == 0 or y % 4 == 3: c = _scale(c, 0.8)  # furrows
+            p[x, y] = c + (255,)
+    return o
+
+
+def sprout(n):
+    out = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); o = out.load()
+    r = random.Random(60 + n)
+    stems = 3 if n == 0 else 6
+    for i in range(stems):
+        x = 3 + (i * 10) // max(1, stems - 1) if stems > 1 else 8
+        h = (3 if n == 0 else 6) + r.randrange(2)
+        for y in range(16 - h, 16): o[x, y] = (96, 156, 60, 255)
+        o[x - 1 if x > 0 else x, 16 - h] = (124, 184, 72, 255)
+        if n: o[min(15, x + 1), 16 - h + 2] = (110, 170, 66, 255)
+    return out
+
+
+def young(plant):
+    """A crop half grown: its plant tile shrunk to the lower 60%, greener."""
+    small = plant.resize((10, 10), Image.NEAREST)
+    out = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    out.paste(small, (3, 6))
+    p = out.load()
+    for y in range(16):
+        for x in range(16):
+            c = p[x, y]
+            if c[3] > 0: p[x, y] = _mix(c[:3], (90, 150, 60), 0.45) + (c[3],)
+    return out
+
+
+def quern(top):
+    r = random.Random(71)
+    out = Image.new('RGBA', (16, 16)); o = out.load()
+    for y in range(16):
+        for x in range(16):
+            v = r.random()
+            c = (148, 144, 136) if v < 0.7 else (128, 124, 118) if v < 0.9 else (168, 164, 156)
+            if top:
+                d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+                if d < 1.6: c = (60, 56, 52)
+                elif abs(d - 5) < 0.5: c = _scale(c, 0.8)
+                if 7 <= y <= 8 and 10 <= x <= 14: c = (120, 88, 52)  # the handle
+            elif y in (7, 8): c = (100, 96, 90)  # the gap between the stones
+            o[x, y] = c + (255,)
+    return out
+
+
+def flour():
+    out = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); o = out.load()
+    for y in range(4, 15):
+        for x in range(2, 14):
+            if ((x - 7.5) / 6) ** 2 + ((y - 10) / 5) ** 2 < 1:
+                o[x, y] = (222, 210, 180, 255) if y > 6 else (240, 232, 210, 255)
+    for x in range(2, 14): o[x, 14] = (168, 132, 84, 255)  # the cloth it lies on
+    return out
+
+
+def bread():
+    out = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); o = out.load()
+    for y in range(4, 14):
+        for x in range(1, 15):
+            if ((x - 7.5) / 7) ** 2 + ((y - 9) / 4.5) ** 2 < 1:
+                c = (196, 132, 66) if y > 6 else (214, 156, 82)
+                if (x + y) % 5 == 0 and y < 9: c = (236, 196, 132)  # the scored top
+                o[x, y] = c + (255,)
+    return out
+
+
 def tiles(atlas, tex):
     """Built tiles in order (index i goes at BUILD_TILE0 + i), cut from the finished atlas."""
     def tile(name):
@@ -307,10 +386,13 @@ def tiles(atlas, tex):
         t = tile(n)
         out += [bricks(t, 100 + k), smooth(t, 200 + k), chiseled(t, 300 + k)]
     out += [thatch(), daub(), door(False), door(True), bench_top(), torch_head(),
-            glass(), lantern(), chest(True), chest(False), basket(), jar(), trapdoor()]
+            glass(), lantern(), chest(True), chest(False), basket(), jar(), trapdoor(),
+            farmland(tile('DIRT'), False), farmland(tile('DIRT'), True), sprout(0), sprout(1), quern(True), quern(False), flour(), bread()]
     plank = tile('PLANKS')
     for name, bark in woods():
         out.append(planks_for(plank, name, tile(bark)))
+    for c in CROPS:
+        out.append(young(tile(c)))
     return out
 
 
@@ -326,10 +408,12 @@ def write_header():
     w = woods()
     lines.append('constexpr int BUILD_WOODS = %d;  // woods with their own planks: tile BT_WOOD0 + i' % len(w))
     lines.append('constexpr int BT_WOOD0 = BT_END;')
+    lines.append('constexpr int BT_CROPY0 = BT_WOOD0 + BUILD_WOODS;  // crop c half grown (CROPS order from B_WILD_WHEAT)')
+    lines.append('constexpr int FARM_CROPS = %d;' % len(CROPS))
     lines.append('static const char* const BUILD_WOOD_LOG[BUILD_WOODS] = {' + ', '.join('"%s"' % n for n, _ in w) + '};')
     with open(os.path.join(ROOT, 'src', 'build_data.h'), 'w') as f:
         f.write('\n'.join(lines) + '\n')
 
 
 def count():
-    return 3 * len(STONES) + len(OTHER) + len(woods())
+    return 3 * len(STONES) + len(OTHER) + len(woods()) + len(CROPS)

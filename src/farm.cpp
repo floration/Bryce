@@ -1,0 +1,215 @@
+// Crops and trees in the world (phase 8): tilling with a shovel, planting wild seed on tilled soil, crops growing by
+// the climate, season and water where they stand (worked out from the time that passed, so a field far away has
+// grown when you come back), saplings growing into their trees, leaves dropping saplings, and the quern.
+// The rules (what each crop likes, how fast it grows) are in farm_core.cpp.
+#include "bryce.h"
+#include <algorithm>
+#include <cmath>
+
+struct Plot { float prog = 0; double last = 0; };
+static std::unordered_map<int64_t, Plot> g_plots;  // planted crops and saplings, by block
+static float g_farmAcc = 0;
+
+void farmClear() { g_plots.clear(); g_farmAcc = 0; }
+
+static bool loadedAt(int x, int y, int z) {
+    if (y <= YMIN || y >= YMAX) return false;
+    Chunk* c = W.chunk((int)std::floor(x / (double)CS), (int)std::floor(z / (double)CS), false);
+    return c && c->sec[secOf(y)];
+}
+// Water within 4 blocks across, on the field's level or the one below it (a ditch or a stream).
+static bool waterNear(int x, int y, int z) {
+    for (int dy = -1; dy <= 0; dy++)
+        for (int dz = -4; dz <= 4; dz++)
+            for (int dx = -4; dx <= 4; dx++)
+                if (isWaterLike(W.get(x + dx, y + dy, z + dz))) return true;
+    return false;
+}
+static GrowCond condAt(int x, int y, int z, double t) {
+    GrowCond c{};
+    Gen::Season se = W.gen.seasonAt((float)x, (float)z, (float)y, W.gen.yearAt(t, surv::DAY_LEN));
+    c.temp = se.temp;
+    c.frost = se.frozen;
+    c.rain = std::min(1.0f, W.gen.rainfall((float)x, (float)z) * se.rain);
+    c.watered = waterNear(x, y - 1, z) || (g_rain > 0.5f && W.skyTop(x, z) <= y);
+    return c;
+}
+static int cropOf(BlockId b) { return isCrop(b) ? cropKind(b) : -1; }
+
+// A sapling has grown: put its tree there, in its own shape, as far as there's room (never through blocks).
+static void growTree(int x, int y, int z, BlockId sap) {
+    BlockId log, leaf;
+    int kind;
+    if (!Gen::saplingTree(sap, log, leaf, kind)) return;
+    uint32_t h = (uint32_t)(x * 73856093 ^ y * 19349663 ^ z * 83492791);
+    int trunk = kind == 2 ? 7 + (int)(h % 3) : kind == 7 ? 6 + (int)(h % 2) : kind == 5 ? 8 + (int)(h % 3) : 4 + (int)(h % 3);
+    auto room = [&](int a, int b, int c) { BlockId q = W.get(a, b, c); return q == B_AIR || isCover(q) || isLeaves(q); };
+    for (int i = 1; i <= trunk; i++)
+        if (!room(x, y + i, z)) { trunk = i - 1; break; }
+    if (trunk < 3) return;  // (no room: it stays a sapling for now)
+    for (int i = 0; i < trunk; i++) W.set(x, y + i, z, log);
+    auto leafAt = [&](int a, int b, int c) { if (room(a, b, c) && W.get(a, b, c) != log) W.set(a, b, c, leaf); };
+    int top = y + trunk;
+    if (kind == 2) {  // a cone
+        for (int ly = 0; ly < trunk - 1; ly++) {
+            int r = std::max(0, (trunk - 1 - ly) / 2 - (ly % 2));
+            int yy = y + 2 + ly;
+            for (int dz = -r; dz <= r; dz++)
+                for (int dx = -r; dx <= r; dx++)
+                    if (std::abs(dx) + std::abs(dz) <= r + 1 && (dx || dz)) leafAt(x + dx, yy, z + dz);
+        }
+        leafAt(x, top, z); leafAt(x, top + 1, z);
+    } else if (kind == 7) {  // fronds from the top
+        leafAt(x, top, z);
+        for (int d = 1; d <= 3; d++) {
+            int yy = top - (d == 3 ? 1 : 0);
+            leafAt(x + d, yy, z); leafAt(x - d, yy, z); leafAt(x, yy, z + d); leafAt(x, yy, z - d);
+        }
+    } else {  // a round crown (acacia flatter, willow hanging)
+        int r = kind == 5 ? 3 : 2, y0 = top - (kind == 4 ? 1 : 2), y1 = top + (kind == 4 ? 0 : 1);
+        for (int yy = y0; yy <= y1; yy++)
+            for (int dz = -r; dz <= r; dz++)
+                for (int dx = -r; dx <= r; dx++) {
+                    float d = std::sqrt((float)(dx * dx + dz * dz)) + (yy == y1 ? 1.0f : 0.0f);
+                    if (d <= r + 0.3f && ((h >> ((dx + dz * 5 + 12) & 15)) & 7) != 0) leafAt(x + dx, yy, z + dz);
+                }
+        if (kind == 6)
+            for (int d = -r; d <= r; d += 2) { leafAt(x + d, y0 - 1, z + r); leafAt(x + d, y0 - 1, z - r); }
+    }
+}
+
+// Grow one plot through dt seconds of world time (in steps, so a long absence crosses the seasons).
+static bool growPlot(int x, int y, int z, Plot& p, double now) {
+    BlockId b = W.get(x, y, z);
+    int crop = cropOf(b);
+    bool sap = isSaplingBlock(b);
+    if (crop < 0 && !sap) return false;  // (broken or replaced)
+    double t = p.last;
+    while (t < now) {
+        double step = std::min(now - t, (double)surv::DAY_LEN / 4);
+        GrowCond c = condAt(x, y, z, t + step * 0.5);
+        GrowRate r = cropRate(crop, c);
+        t += step;
+        if (r.dies && crop >= 0 && cropStage(b) < 3) {  // (a ripe crop has done its growing)
+            W.set(x, y, z, B_AIR);
+            p.last = now;
+            return false;
+        }
+        p.prog = std::min(1.0f, p.prog + r.perDay * (float)(step / surv::DAY_LEN));
+    }
+    p.last = now;
+    // the ground shows whether it's watered
+    BlockId g = W.get(x, y - 1, z);
+    if (isFarmland(g)) {
+        BlockId want = waterNear(x, y - 1, z) ? (BlockId)B_FARMLAND_WET : (BlockId)B_FARMLAND;
+        if (want != g) W.set(x, y - 1, z, want);
+    }
+    if (crop >= 0) {
+        int st = p.prog >= 1 ? 3 : std::min(2, (int)(p.prog * 3));
+        if (st != cropStage(b)) W.set(x, y, z, cropBlock(crop, st));
+        return true;
+    }
+    if (p.prog >= 1) { growTree(x, y, z, b); return !isSaplingBlock(W.get(x, y, z)) ? false : true; }
+    return true;
+}
+
+void updateFarm(float dt) {
+    g_farmAcc += dt;
+    if (g_farmAcc < 2.0f) return;
+    g_farmAcc = 0;
+    for (auto it = g_plots.begin(); it != g_plots.end();) {
+        int x, y, z;
+        unpackKey(it->first, x, y, z);
+        if (!loadedAt(x, y, z)) { ++it; continue; }  // (worked out when you come back)
+        if (!growPlot(x, y, z, it->second, g_time)) it = g_plots.erase(it);
+        else ++it;
+    }
+}
+
+static void plant(int x, int y, int z, BlockId b) {
+    W.set(x, y, z, b);
+    g_plots[blockKey(x, y, z)] = Plot{0, g_time};
+    sndAt(SND_PLACE, blockCentre(x, y, z), 0.5f, 1.3f);
+}
+
+// Right click for the farm: till with a shovel, plant seed on tilled soil, set a sapling, ask a crop how it's doing,
+// grind grain at a quern. True when it did something.
+bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch) {
+    BlockId b = W.get(x, y, z);
+    // a crop or sapling you look at says how it's doing
+    if ((isCrop(b) || (isSaplingBlock(b) && g_plots.count(blockKey(x, y, z)))) && cropOfSeed(held) < 0) {
+        auto it = g_plots.find(blockKey(x, y, z));
+        float prog = it != g_plots.end() ? it->second.prog : (cropStage(b) == 3 ? 1.0f : 0.0f);
+        say(growReason(cropOf(b), condAt(x, y, z, g_time), prog), true);
+        return true;
+    }
+    if (b == B_QUERN) {
+        int grains[4] = {blockItem(B_WILD_WHEAT), blockItem(B_WILD_BARLEY), blockItem(B_WILD_RICE), blockItem(B_WILD_MAIZE)};
+        if (std::find(grains, grains + 4, held) == grains + 4) { say("Hold wheat, barley, rice or maize and right click to grind it into flour. Crouch to grind the whole stack.", false); return true; }
+        int n = crouch ? PK.count(held) : 1, made = 0;
+        for (int i = 0; i < n && PK.room(IT_FLOUR) > 0 && takeHeld(1); i++) { PK.add(IT_FLOUR, 1); made++; }
+        if (made) { say("Ground " + std::to_string(made) + " flour. Bake it on a campfire for bread."); sndAt(SND_BREAK, blockCentre(x, y, z), 0.4f, 0.6f); }
+        else say("No room in your pack for flour.", false);
+        return true;
+    }
+    bool topFace = ny > 0;
+    BlockId above = W.get(x, y + 1, z);
+    bool open = above == B_AIR || (isCover(above) && !isCrop(above) && !isSaplingBlock(above));
+    // tilling: a shovel on the top of grass or dirt with nothing on it
+    if (toolKind(held) == TOOL_DIGGER && topFace && open) {
+        bool soil = b == B_GRASS || b == B_DIRT || b == B_LUSH_GRASS || b == B_SANDY_GRASS || b == B_DRY_GRASS || b == B_PEAT || b == B_MUD ||
+                    (b >= B_SOILS_FIRST && b <= B_SOILS_LAST) || b == B_LOAM || b == B_SILT || b == B_CLAY_SOIL;
+        if (!soil) return false;
+        if (above != B_AIR) W.set(x, y + 1, z, B_AIR);
+        W.set(x, y, z, waterNear(x, y, z) ? (BlockId)B_FARMLAND_WET : (BlockId)B_FARMLAND);
+        wearHeld(1);
+        sndAt(SND_STEP_GRASS, blockCentre(x, y, z), 0.7f, 0.8f);
+        return true;
+    }
+    // planting seed on tilled soil
+    int crop = cropOfSeed(held);
+    if (crop >= 0) {
+        if (!isFarmland(b)) return false;  // (elsewhere it's eaten or set down as a wild plant)
+        if (!topFace || !open) return true;
+        plant(x, y + 1, z, cropBlock(crop, 0));
+        takeHeld(1);
+        return true;
+    }
+    // a sapling: on grass, dirt or tilled soil, and it grows
+    if (isSaplingBlock((BlockId)itemBlock(held)) && topFace && open) {
+        bool soil = b == B_GRASS || b == B_DIRT || b == B_LUSH_GRASS || b == B_SANDY_GRASS || b == B_DRY_GRASS || b == B_PEAT || isFarmland(b) ||
+                    (b >= B_SOILS_FIRST && b <= B_SOILS_LAST) || b == B_LOAM || b == B_SILT || b == B_SAND;
+        if (!soil) { say("A sapling needs soil under it.", false); return true; }
+        plant(x, y + 1, z, itemBlock(held));
+        takeHeld(1);
+        return true;
+    }
+    return false;
+}
+
+// After a block is broken: leaves sometimes drop their sapling.
+void farmBroken(int x, int y, int z, BlockId b) {
+    if (isLeaves(b)) {
+        BlockId sap = Gen::leafSapling(b);
+        uint32_t h = (uint32_t)(x * 73856093 ^ y * 19349663 ^ z * 83492791) ^ (uint32_t)(g_time * 7);
+        if (sap && (h % 10) == 0) giveOrDrop(blockItem(sap), 1, blockCentre(x, y, z));
+    }
+    g_plots.erase(blockKey(x, y, z));
+}
+
+void farmSave(FILE* f) {
+    uint32_t n = (uint32_t)g_plots.size();
+    fwrite(&n, 4, 1, f);
+    for (auto& kv : g_plots) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second.prog, 4, 1, f); fwrite(&kv.second.last, 8, 1, f); }
+}
+bool farmLoad(FILE* f) {
+    g_plots.clear();
+    uint32_t n = 0;
+    if (fread(&n, 4, 1, f) != 1 || n > 1000000) return false;
+    for (uint32_t i = 0; i < n; i++) {
+        int64_t k; Plot p;
+        if (fread(&k, 8, 1, f) != 1 || fread(&p.prog, 4, 1, f) != 1 || fread(&p.last, 8, 1, f) != 1) return false;
+        g_plots[k] = p;
+    }
+    return true;
+}
