@@ -20,6 +20,12 @@ bool contentNeedMet(const CStation& st, int x, int y, int z) {
         for (auto& d : D) if (isWaterLike(W.get(x + d[0], y + d[1], z + d[2]))) return true;
         return false;
     case NEED_SKY: return W.skyTop(x, z) <= y;
+    case NEED_SALTWATER:
+        for (auto& d : D) { BlockId n = W.get(x + d[0], y + d[1], z + d[2]); if (n == B_SALT_WATER || n == B_BRINE || n == B_BRACKISH_WATER) return true; }
+        return false;
+    case NEED_LOG:
+        for (auto& d : D) if (isLog(W.get(x + d[0], y + d[1], z + d[2]))) return true;
+        return false;
     case NEED_FIRE:
     case NEED_BLOCK:
         for (int dy = -1; dy <= 1; dy++)
@@ -107,6 +113,33 @@ bool contentUse(int x, int y, int z) {
     }
     default: return false;
     }
+}
+
+bool contentUseHeld(int held) {
+    if (!isContentItem(held)) return false;
+    if (contentHasTag(held, "music")) {
+        static int note = 0;
+        static const float P[8] = {1.0f, 1.12f, 1.26f, 1.33f, 1.5f, 1.68f, 1.89f, 2.0f};
+        sndPlay(SND_CALL_BIRD, 0.5f, P[note++ % 8] * 0.6f);
+        return true;
+    }
+    if (contentHasTag(held, "firework")) {
+        takeHeld(1);
+        sndPlay(SND_THUNDER_NEAR, 0.5f, 1.8f);
+        notice("Bang! Sparks scatter in the sky.");
+        return true;
+    }
+    return false;
+}
+float contentWarmthAt(int x, int y, int z, BlockId b) {
+    int w = contentBlockWarmth(b);
+    if (w <= 0) return 0;
+    const CStation* st = contentStationAt(b);
+    if (st && st->heater) {
+        auto it = g_cproc.find(blockKey(x, y, z));
+        if (it == g_cproc.end() || it->second.burn <= 0) return 0;
+    }
+    return (float)w;
 }
 
 void contentGone(int64_t k, int x, int y, int z) {

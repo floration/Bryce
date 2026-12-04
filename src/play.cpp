@@ -210,7 +210,12 @@ static void breakBlock(int x, int y, int z) {
     buildBroken(x, y, z, b);
     farmBroken(x, y, z, b);
     sndAt(SND_BREAK, c, 0.8f, isRock(b) || isHostRock(b) ? 1.3f : isLeaves(b) || isCover(b) ? 1.8f : 1.0f);
-    if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
+    std::vector<std::pair<int, int>> extra;  // (the tech tree's gathering: bark, nuts, herbs, ice and snow blocks ...)
+    static auto rnd01 = []() { return (float)(rand() & 32767) / 32768.0f; };
+    bool replaced = !g_spectator && contentDrops(b, heldItem(), rnd01, extra);
+    for (auto& e : extra) giveOrDrop(e.first, e.second, c);
+    if (replaced) {}
+    else if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
     else if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);
     // Ground cover on top falls with it.
@@ -329,6 +334,7 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
     if (needsUse(hit, x, y, z, crouch)) return;  // eat, drink (a pot, or a sip of water by hand), nap on the ground
     if (held == IT_POT_WATER) { potPour(); return; }  // (crouch to pour it out)
     if (isDocItem(held)) { g_readDoc = held; g_readBoardKey = -1; g_screen = SCR_READ; return; }
+    if (contentUseHeld(held)) return;  // (instruments, fireworks: content.h)
     BlockId pb = itemBlock(held);
     if (pb != B_AIR && hit) {
         int px = x + nx, py = y + ny, pz = z + nz;

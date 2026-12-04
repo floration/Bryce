@@ -94,6 +94,10 @@ static void samplePlace(float dt) {
                     P.nearFire = true;
                     if (W.skyTop(px + dx, pz + dz) > py + dy) roofFires++;  // no open sky over it: its smoke stays in
                 } else if ((b == B_HOT_ROCK || b == B_GEYSER) && d <= 2.5f) heat = std::max(heat, 10.0f);
+                else if (isContentBlock(b) && d <= 5) {  // (the tech tree's hearths and braziers)
+                    float w = contentWarmthAt(px + dx, py + dy, pz + dz, b);
+                    if (w > 0) { heat = std::max(heat, w * clampf(1.15f - d / 6.0f, 0.3f, 1.0f)); P.nearFire = true; }
+                }
                 else if (b == B_SULFUR && d <= 2.5f && roofed) fumes = std::max(fumes, 0.5f);
             }
     f += heat;
@@ -304,7 +308,7 @@ void updateNeeds(float dt, bool rmbHeld) {
     g_jumps = 0;
     a.inWater = PL.inWater;
     a.night = g_sunT < 0.25f || g_sunT > 0.75f;
-    a.rainOn = g_rain > 0.3f && !wxRoofed() && !wxSnowing() && wxDepth() < 1;
+    a.rainOn = g_rain > 0.3f && !wxRoofed() && !wxSnowing() && wxDepth() < 1 && !contentHasTag(heldItem(), "umbrella");
     a.hotWater = g_place.hotWater;
     a.nearFire = g_place.nearFire;
     a.feltTemp = g_place.felt;

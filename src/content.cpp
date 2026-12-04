@@ -44,6 +44,8 @@ CItem cPlace(int id, const char* tree, const char* name, int block, const char* 
 static std::vector<ContentChunk>& chunks() { static std::vector<ContentChunk>* v = new std::vector<ContentChunk>(); return *v; }
 static bool s_dirty = true;
 ContentReg::ContentReg(const ContentChunk& c) { chunks().push_back(c); s_dirty = true; }
+static std::vector<ContentDrops>& dropTables() { static std::vector<ContentDrops>* v = new std::vector<ContentDrops>(); return *v; }
+ContentDropReg::ContentDropReg(const ContentDrops& d) { dropTables().push_back(d); s_dirty = true; }
 
 static const CItem* s_item[CONTENT_ITEM_END - CONTENT_ITEM0];
 static const CBlock* s_block[CBLOCK_END - CBLOCK0];
@@ -280,6 +282,13 @@ float contentFuelSecs(int item, int* heat) {
 bool contentInGroup(int g, int item) {
     if (g >= 0) return g == item;
     if (item < 0) return false;
+    if (g <= G_LOG && g > G_TAG0 && isContentItem(item)) {  // a content item joins a built-in group by its tag ("log", "salt" ...)
+        const CItem* c = contentItem(item);
+        int k = G_LOG - g;
+        if (!c || !c->tags || k >= (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME))) return false;
+        std::string tags = std::string(" ") + c->tags + " ", want = std::string(" ") + GROUP_NAME[k] + " ";
+        return tags.find(want) != std::string::npos;
+    }
     int b = itemBlockId(item);
     BlockId bb = (BlockId)b;
     switch (g) {
@@ -390,6 +399,7 @@ std::string contentInputsText(int i) {
 }
 
 // ---------------- processes ----------------
+static bool runsAt(const CStation& st, int at);
 const std::vector<CProcR>& contentProcs() { contentInit(); return s_procs; }
 int contentCampfireOut(int item, float* secs) {
     contentInit();
@@ -405,14 +415,42 @@ int contentSmeltOut(int item, bool* needHot) {
 }
 bool contentProcInput(int st, int item) {
     contentInit();
+    const CItem* c = contentItem(st);
+    const CStation* sd = c ? contentStationAt(c->block) : nullptr;
     for (auto& r : s_procs)
-        if (r.at == st && (contentInGroup(r.in[0], item) || (r.inN[1] > 0 && contentInGroup(r.in[1], item)))) return true;
+        if ((sd ? runsAt(*sd, r.at) : r.at == st) && r.inN[0] > 0 && (contentInGroup(r.in[0], item) || (r.inN[1] > 0 && contentInGroup(r.in[1], item)))) return true;
     return false;
 }
+// ---------------- drops, tags, warmth ----------------
+bool contentDrops(BlockId b, int held, float (*rnd)(), std::vector<std::pair<int, int>>& out) {
+    contentInit();
+    bool replace = false;
+    for (auto& t : dropTables())
+        for (int i = 0; i < t.n; i++) {
+            const CDrop& d = t.drops[i];
+            int last = d.last > 0 ? d.last : d.first;
+            if (b < d.first || b > last) continue;
+            if (d.tool != TOOL_NONE && toolKind(held) != d.tool) continue;
+            if (d.held.tree || d.held.id >= 0) { int h = resolve(d.held); if (h == -1 || !contentInGroup(h, held)) continue; }
+            int item = resolve(d.item);
+            if (item < 0 || !validItem(item)) continue;
+            if (rnd() >= d.chance) continue;
+            out.push_back({item, std::max(1, d.n)});
+            if (d.replace) replace = true;
+        }
+    return replace;
+}
+bool contentHasTag(int item, const char* tag) {
+    contentInit();
+    auto it = s_tree.find(std::string("#") + tag);
+    return it != s_tree.end() && it->second <= G_TAG0 && contentInGroup(it->second, item);
+}
+int contentBlockWarmth(BlockId b) { const CBlock* d = contentBlockDef(b); return d ? d->warmth : 0; }
 static bool fits(const Slot& o, int item, int n) { return n <= 0 || o.item < 0 || (o.item == item && o.count + n <= stackMax(item)); }
 static bool slotHas(const Slot& s, int ref, int n) { return n <= 0 || (s.item >= 0 && contentInGroup(ref, s.item) && s.count >= n); }
 // Which input slot feeds each of the recipe's inputs: returns false if it doesn't match.
 static bool match(const CProcR& r, const CProcState& s, int nIn, int& a, int& b) {
+    if (r.inN[0] <= 0) { a = b = -1; return true; }  // (made from nothing over time)
     for (int x = 0; x < nIn; x++) {
         if (!slotHas(s.in[x], r.in[0], r.inN[0])) continue;
         if (r.inN[1] <= 0) { a = x; b = -1; return true; }
@@ -421,19 +459,31 @@ static bool match(const CProcR& r, const CProcState& s, int nIn, int& a, int& b)
     }
     return false;
 }
+static bool runsAt(const CStation& st, int at) { return at >= 0 && (at == resolve(st.item) || ((st.also.tree || st.also.id >= 0) && at == resolve(st.also))); }
 int contentProcJob(const CStation& st, const CProcState& s) {
-    int at = resolve(st.item);
-    for (size_t i = 0; i < s_procs.size(); i++) {
-        const CProcR& r = s_procs[i];
-        int a, b;
-        if (r.at == at && match(r, s, std::max(1, std::min(2, (int)st.inputs)), a, b)) return (int)i;
-    }
+    for (int pass = 0; pass < 2; pass++)  // (recipes with inputs first: a well's water waits while something is worked)
+        for (size_t i = 0; i < s_procs.size(); i++) {
+            const CProcR& r = s_procs[i];
+            if ((r.inN[0] > 0) != (pass == 0)) continue;
+            int a, b;
+            if (runsAt(st, r.at) && match(r, s, std::max(1, std::min(2, (int)st.inputs)), a, b)) return (int)i;
+        }
     return -1;
 }
+bool contentStationRuns(const CStation& st, int at) { return runsAt(st, at); }
 const char* contentProcTick(const CStation& st, CProcState& s, float dt, bool ok) {
     contentInit();
     int j = contentProcJob(st, s);
     if (j != s.job) { s.job = (int16_t)j; s.prog = 0; }
+    if (st.heater && st.fuel && (j < 0 || !ok)) {  // a hearth: it burns whatever it has
+        if (s.burn <= 0 && s.fuel.item >= 0) {
+            int h = 0;
+            float secs = contentFuelSecs(s.fuel.item, &h);
+            if (secs > 0) { s.burn = s.burnMax = secs; s.heat = (uint8_t)h; if (--s.fuel.count <= 0) s.fuel = Slot{}; }
+        }
+        if (s.burn > 0) { s.burn = std::max(0.0f, s.burn - dt); return j < 0 ? "Burning" : st.needText && st.needText[0] ? st.needText : "It can't work here"; }
+        return "Needs fuel";
+    }
     if (j < 0) return "Put in something to work";
     const CProcR& r = s_procs[j];
     if (!ok) return st.needText && st.needText[0] ? st.needText : "It can't work here";
@@ -458,7 +508,7 @@ const char* contentProcTick(const CStation& st, CProcState& s, float dt, bool ok
     int a, b;
     if (!match(r, s, std::max(1, std::min(2, (int)st.inputs)), a, b)) return nullptr;
     auto take = [&](Slot& sl, int n) { sl.count = (int16_t)(sl.count - n); if (sl.count <= 0) sl = Slot{}; };
-    take(s.in[a], r.inN[0]);
+    if (a >= 0) take(s.in[a], r.inN[0]);
     if (b >= 0) take(s.in[b], r.inN[1]);
     s.out[0] = Slot{(int16_t)r.out, (int16_t)(s.out[0].item < 0 ? r.outN : s.out[0].count + r.outN)};
     if (r.out2N > 0) s.out[1] = Slot{(int16_t)r.out2, (int16_t)(s.out[1].item < 0 ? r.out2N : s.out[1].count + r.out2N)};

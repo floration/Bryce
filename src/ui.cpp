@@ -781,8 +781,8 @@ static void contentPanel(float x, float y, float w, float h, float s) {
     float ly = fy + 28 * U;
     std::vector<std::string> lines;
     for (auto& r : contentProcs()) {
-        if (r.at != at) continue;
-        std::string l = (r.src->name ? std::string(r.src->name) + ": " : std::string()) + std::to_string(r.inN[0]) + " " + contentRefName(r.in[0]);
+        if (!contentStationRuns(*st, r.at)) continue;
+        std::string l = (r.src->name ? std::string(r.src->name) + ": " : std::string()) + (r.inN[0] > 0 ? std::to_string(r.inN[0]) + " " + contentRefName(r.in[0]) : std::string("in time"));
         if (r.inN[1] > 0) l += " + " + std::to_string(r.inN[1]) + " " + contentRefName(r.in[1]);
         l += " -> " + std::to_string(r.outN) + " " + itemName(r.out);
         if (r.out2N > 0) l += " + " + std::to_string(r.out2N) + " " + itemName(r.out2);

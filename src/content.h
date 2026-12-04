@@ -176,6 +176,8 @@ struct CBlock {
     int useArg = 0;            // CU_STORAGE: slots
     bool solid = true;         // false: walk through (carpet, cross)
     bool flammable = false;
+    uint8_t warmth = 0;        // warms the player within 5 blocks (+degrees on the 0..100 scale); a heater station
+                               // only while it burns
 };
 
 // ---------------- recipes (made at once from the pack) ----------------
@@ -191,7 +193,7 @@ struct CRecipe {
 
 // ---------------- stations ----------------
 enum CStationType : uint8_t { ST_MAKE, ST_PROCESS };
-enum CNeed : uint8_t { NEED_NONE, NEED_WATER, NEED_BLOCK, NEED_SKY, NEED_FIRE };
+enum CNeed : uint8_t { NEED_NONE, NEED_WATER, NEED_BLOCK, NEED_SKY, NEED_FIRE, NEED_LOG, NEED_SALTWATER };
 struct CStation {
     CRef item;                 // the station's item (its block is the item's block)
     uint8_t type = ST_MAKE;
@@ -203,10 +205,12 @@ struct CStation {
     uint8_t need = NEED_NONE;
     int needArg = 0;           // NEED_BLOCK: the block id
     const char* needText = ""; // what to tell the player when the need is not met
+    bool heater = false;       // PROCESS: burns its fuel whenever it has some (a hearth, a brazier), recipe or not
+    CRef also;                 // PROCESS: also runs this other station's recipes (a better kiln runs the first kiln's)
 };
 struct CProc {
     CRef at;                   // a PROCESS station's item, AT_CAMPFIRE or AT_SMELTER
-    CIn in[2];
+    CIn in[2];                 // none at all: it makes its output from nothing over time (a well, a salt pan)
     CRef out; int outN = 1;
     float secs = 10;
     uint8_t heat = 0;          // the heat it needs (fuelled stations)
@@ -227,6 +231,14 @@ struct ContentReg { explicit ContentReg(const ContentChunk& c); };
 #define CONTENT_ARR(a) a, (int)(sizeof(a) / sizeof(a[0]))
 #define CONTENT_NONE nullptr, 0
 #define CONTENT_CHUNK(nm, ...) static ContentReg s_contentReg_##nm(ContentChunk{#nm, __VA_ARGS__})
+// Extra drops when a block is broken (gathering): blocks first..last (last 0: just first), the item held must be of
+// tool kind `tool` (TOOL_NONE: anything) or be `held` (an item, -1 any); chance 0..1; replace: instead of its own drop.
+struct CDrop { int first, last; uint8_t tool; CRef held; CRef item; int n; float chance; bool replace; };
+struct ContentDrops { const char* name; const CDrop* drops; int n; };
+struct ContentDropReg { explicit ContentDropReg(const ContentDrops& d); };
+#define CONTENT_DROPS(nm, arr) static ContentDropReg s_contentDrops_##nm(ContentDrops{#nm, CONTENT_ARR(arr)})
+// Item tags with a built-in effect: "music" (right-click in the hand plays a note), "firework" (used up with a bang),
+// "firestarter" (lights a campfire like flint), "umbrella" (held, the rain doesn't wet you).
 
 // ============================================================================================================
 // The game side (used by the hooks in blocks.cpp, recipes, ui.cpp, station and world code, and by tests)
@@ -274,6 +286,7 @@ const std::vector<CProcR>& contentProcs();
 int contentCampfireOut(int item, float* secs);   // laid on the campfire: -1 nothing
 int contentSmeltOut(int item, bool* needHot);    // in the smelter: -1 nothing
 bool contentProcInput(int stationItem, int item);  // can this go in the station's input slots
+bool contentStationRuns(const CStation& st, int at);  // does this station run the recipes of station item `at`
 // A PROCESS station's state and one step of its work (headless; the world calls it while the chunk is loaded).
 struct CProcState {
     Slot in[2], fuel, out[2];
@@ -294,7 +307,11 @@ int contentTilesUsed();              // painted tiles in use (from CONTENT_TILE0
 // Boxes of a content block (for build.h's partBoxes): returns the count.
 struct PBox;
 int contentPartBoxes(BlockId b, bool collide, PBox* out);
-void contentPaintAtlas(uint8_t* px, int rows);  // atlas.cpp: paint the pattern tiles (colours halved)
+void contentPaintAtlas(uint8_t* px, int rows);
+// Drops for a broken block (pairs of item, count); returns true if they replace the block's own drop. rnd: 0..1 each.
+bool contentDrops(BlockId b, int held, float (*rnd)(), std::vector<std::pair<int, int>>& out);
+bool contentHasTag(int item, const char* tag);
+int contentBlockWarmth(BlockId b);  // atlas.cpp: paint the pattern tiles (colours halved)
 
 // ---------------- the world side (world_content.cpp; not headless) ----------------
 #include <cstdio>
@@ -302,6 +319,8 @@ void contentPaintAtlas(uint8_t* px, int rows);  // atlas.cpp: paint the pattern 
 extern std::unordered_map<int64_t, CProcState> g_cproc;  // PROCESS stations by block key
 void contentWorldUpdate(float dt);                        // run the PROCESS stations in loaded chunks
 bool contentUse(int x, int y, int z);                     // RMB on a content block with a use (station.cpp)
+bool contentUseHeld(int held);                            // RMB with a content item in hand (music, fireworks)
+float contentWarmthAt(int x, int y, int z, BlockId b);    // warmth of a block there now (needs.cpp)
 void contentGone(int64_t key, int x, int y, int z);       // a content station was broken: contents come out
 void contentShiftClick(Slot& sl);                         // shift-click in the pack while one is open
 std::string contentHint(int x, int y, int z);             // the line under the crosshair
