@@ -106,7 +106,7 @@ bool stationUse(int x, int y, int z) {
             takeHeld(1);
             return true;
         }
-        if (pot::isGreenware(held) && pot::kilnLoad(kl, held)) { takeHeld(1); return true; }
+        if (pot::kilnLoadable(held) && pot::kilnLoad(kl, held)) { takeHeld(1); return true; }
     }
     if (b == B_PINBOARD) {
         auto& s = g_store[k];
@@ -152,7 +152,7 @@ void stationShiftClick(Slot& sl) {
         } else {
             while (sl.count > 0 && pot::kilnLoad(k, sl.item)) sl.count--;
         }
-    } else if (g_openBlock == B_STUDY || g_openBlock == B_PILE) {
+    } else if (g_openBlock == B_STUDY || g_openBlock == B_PILE || isContainer(g_openBlock)) {
         auto& st = g_store[g_openKey];
         int left = addSlot(st.data(), (int)st.size(), sl);
         sl.count = (int16_t)left;

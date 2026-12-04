@@ -559,3 +559,18 @@ v84: smelting, the anvil and metal tools
   - Bronze mines gems.
   - Iron mines the deepest ores and rock.
 Playtest: build a smelter and an anvil, char a few logs, smelt native copper or malachite into ingots, make a copper pick and mine iron ore with it. Then make bronze from copper and tin.
+
+v85: glass and windows, planks for every wood, storage, lanterns and trapdoors
+- Glass: load sand (or silica sand) into the kiln, up to 8 in a slot, and fire it hard. It comes out as glass. A steady fire isn't hot enough and leaves it as sand. Sand firings don't count as pottery trials.
+- Glass blocks are clear with a thin frame. You can see through them, and light goes through.
+- Glass panes: put glass on the workbench (Cut and dress) for 3 panes. Panes join each other, glass and solid blocks around them, like fences.
+- Planks for every wood: put any log (birch, cedar, walnut, ebony and so on, 42 woods) on the workbench and saw it into that wood's own planks (3 per log, with an axe). Each wood's planks then cut into its own slabs, stairs, fence and fence gate.
+  - Recipes that ask for planks still want the plain (oak) planks from the hand recipe. The coloured planks are for building.
+- Storage (workbench, Make tab). Right click to open. Shift-click moves a stack across. Breaking one spills what's inside.
+  - Chest: 8 planks with an axe. 24 slots.
+  - Basket: 8 reeds with a knife. 9 slots.
+  - Storage jar: 2 fired pots and 1 clay. 6 slots.
+- Lantern (workbench: 4 glass panes and a torch, with a knife). It's brighter than a torch and stands on top of a block.
+- Trapdoor (workbench: 3 planks gives 2, with an axe). Put it against the side of a block and it hinges there. On a floor it lies on the bottom of the cell, under a ceiling at the top. Right click to swing it open or shut.
+Playtest: fire a slot of sand hard and make a window of panes in a wall. Saw a birch or cedar log into planks and build with them. Fill a chest, break it and check everything drops. Put a lantern in a dark room and a trapdoor over a ladder shaft.
+Known limit: glass more than 96 blocks away isn't drawn (it uses the same faces as plants).

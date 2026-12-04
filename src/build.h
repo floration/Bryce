@@ -10,12 +10,17 @@
 // ---------------- block ids ----------------
 constexpr int BUILD_BASE = 4096;
 constexpr int CUBE0 = BUILD_BASE;               // built cubes: stone k variant v at CUBE0 + 3k + v
-constexpr int B_THATCH = CUBE0 + 200, B_DAUB = CUBE0 + 201, CUBE_END = CUBE0 + 202;
+constexpr int B_THATCH = CUBE0 + 200, B_DAUB = CUBE0 + 201;
+constexpr int B_PLANKS0 = CUBE0 + 202;          // + wood w: each wood's own planks (BUILD_WOOD_LOG)
+constexpr int CUBE_END = B_PLANKS0 + BUILD_WOODS;
+static_assert(CUBE_END <= CUBE0 + 256, "built cubes past their item range");
 constexpr int SPEC0 = BUILD_BASE + 256;         // special pieces
-constexpr int B_WORKBENCH = SPEC0, B_TORCH = SPEC0 + 1;
+constexpr int B_WORKBENCH = SPEC0, B_TORCH = SPEC0 + 1, B_CHEST = SPEC0 + 2, B_BASKET = SPEC0 + 3;
 constexpr int B_LADDER0 = SPEC0 + 4;            // + facing (the wall it hangs on: 0 -z, 1 +x, 2 +z, 3 -x)
+constexpr int B_JAR = SPEC0 + 8, B_LANTERN = SPEC0 + 9, B_GLASS = SPEC0 + 10, B_PANE = SPEC0 + 11;
 constexpr int B_DOOR0 = SPEC0 + 16;             // + upper * 8 + open * 4 + facing
-constexpr int SPEC_END = SPEC0 + 32;
+constexpr int B_TRAP0 = SPEC0 + 32;             // trapdoor: + top * 8 + open * 4 + facing (the hinge side)
+constexpr int SPEC_END = SPEC0 + 48;
 constexpr int SHAPE0 = BUILD_BASE + 512;        // shaped: SHAPE0 + material * 16 + form
 // forms
 enum Form : int {
@@ -30,7 +35,8 @@ enum Form : int {
 enum MatFamily : uint8_t { MF_WOOD, MF_STONE, MF_SOFT };
 struct BuildMat { BlockId cube; uint16_t tile; uint8_t family; const char* name; };
 constexpr int MAT_PLANKS = 0, MAT_COBBLE = 1, MAT_THATCH = 2, MAT_DAUB = 3, MAT_STONE0 = 4;  // stone k: raw 4+3k, bricks 5+3k, smooth 6+3k
-constexpr int BUILD_MATS = MAT_STONE0 + 3 * BUILD_STONES;
+constexpr int MAT_WOOD0 = MAT_STONE0 + 3 * BUILD_STONES;  // + wood w: its planks
+constexpr int BUILD_MATS = MAT_WOOD0 + BUILD_WOODS;
 constexpr int SHAPE_END = SHAPE0 + BUILD_MATS * F_FORMS;
 constexpr int BLOCK_MAX_USED = SHAPE_END;
 static_assert(BLOCK_MAX_USED <= BLOCK_MAX, "built blocks past BLOCK_MAX");
@@ -46,14 +52,20 @@ inline int shapeForm(BlockId b) { return (b - SHAPE0) % F_FORMS; }
 inline BlockId shapedBlock(int mat, int form) { return (BlockId)(SHAPE0 + mat * F_FORMS + form); }
 inline bool isLadder(BlockId b) { return b >= B_LADDER0 && b < B_LADDER0 + 4; }
 inline bool isDoor(BlockId b) { return b >= B_DOOR0 && b < B_DOOR0 + 16; }
+inline bool isTrapdoor(BlockId b) { return b >= B_TRAP0 && b < B_TRAP0 + 16; }
+inline bool isContainer(BlockId b) { return b == B_CHEST || b == B_BASKET || b == B_JAR; }
+inline int containerSlots(BlockId b) { return b == B_CHEST ? 24 : b == B_BASKET ? 9 : b == B_JAR ? 6 : 0; }
+inline bool isGlassy(BlockId b) { return b == B_GLASS || b == B_PANE; }  // drawn with the see-through (cut-out) faces
 inline bool isGate(BlockId b) { return isShaped(b) && shapeForm(b) >= F_GATE && shapeForm(b) < F_GATE + 4; }
 inline bool isPostLike(BlockId b) { return isShaped(b) && shapeForm(b) >= F_POST && shapeForm(b) < F_GATE + 4; }
-inline int buildEmit(BlockId b) { return b == B_TORCH ? 14 : 0; }
-static_assert(B_TORCH == 4096 + 257, "blockEmit in blocks.h names the torch by number");
+inline int buildEmit(BlockId b) { return b == B_TORCH ? 14 : b == B_LANTERN ? 15 : 0; }
+static_assert(B_TORCH == 4096 + 257 && B_LANTERN == 4096 + 265, "blockEmit in blocks.h names the torch and lantern by number");
 
 // ---------------- items ----------------
 constexpr int ITEM_BUILD0 = 20000;
 constexpr int IT_WORKBENCH = ITEM_BUILD0 + 256, IT_TORCH = ITEM_BUILD0 + 257, IT_LADDER = ITEM_BUILD0 + 258, IT_DOOR = ITEM_BUILD0 + 259;
+constexpr int IT_GLASS = ITEM_BUILD0 + 260, IT_PANE = ITEM_BUILD0 + 261, IT_CHEST = ITEM_BUILD0 + 262, IT_BASKET = ITEM_BUILD0 + 263;
+constexpr int IT_JAR = ITEM_BUILD0 + 264, IT_LANTERN = ITEM_BUILD0 + 265, IT_TRAPDOOR = ITEM_BUILD0 + 266;
 constexpr int ITEM_SHAPE0 = ITEM_BUILD0 + 300;  // + material * 4 + kind (0 slab, 1 stairs, 2 wall or fence, 3 gate)
 enum ShapeKind { SK_SLAB, SK_STAIRS, SK_POST, SK_GATE };
 constexpr int ITEM_BUILD_END = ITEM_SHAPE0 + BUILD_MATS * 4;
@@ -70,9 +82,10 @@ int buildItemTile(int id);       // the tile its icon shows
 int matCubeItem(int mat);
 // The material a placed whole block belongs to (-1: none), for joining two slabs into a block
 int matOfCube(BlockId b);
+BlockId woodLog(int w);  // the log wood w's planks are sawn from
 
 // The workbench: what can be made from one item put on the bench (and the fixed recipes for the special pieces).
-struct BenchOpt { int out, outN, inItem, inN, tool; const char* what; };
+struct BenchOpt { int out, outN, inItem, inN, tool; const char* what; int in2 = -1, in2N = 0; };
 int benchOptions(int item, BenchOpt* out, int max);  // shapes and stone dressing for this item
 int benchFixed(BenchOpt* out, int max);              // door and the rest, from planks and sticks
 
@@ -82,13 +95,13 @@ void buildFillBlocks();
 // ---------------- shapes ----------------
 struct PBox { float x0, y0, z0, x1, y1, z1; int tileTop, tileSide; };
 // Whether the block next to a post (wall or fence) or a pane makes it reach out that way.
-inline bool joins(BlockId n) { return isPostLike(n) || opaqueBlock(n); }
+inline bool joins(BlockId n) { return isPostLike(n) || opaqueBlock(n) || isGlassy(n); }
 // Boxes of a part block in its cell (0..1; tall walls and fences reach 1.5 when 'collide'). nb(dx, dz): the block
 // beside it on the same level. collide: the boxes you bump into (none for torches, ladders and open gates);
 // otherwise the boxes to draw. Returns the count (at most 8).
 int partBoxesImpl(BlockId b, const BlockId side[4], bool collide, PBox* out);
 template <class NB> int partBoxes(BlockId b, NB nb, bool collide, PBox* out) {
     BlockId s[4] = {B_AIR, B_AIR, B_AIR, B_AIR};
-    if (isPostLike(b)) { s[0] = nb(0, -1); s[1] = nb(1, 0); s[2] = nb(0, 1); s[3] = nb(-1, 0); }
+    if (isPostLike(b) || b == B_PANE) { s[0] = nb(0, -1); s[1] = nb(1, 0); s[2] = nb(0, 1); s[3] = nb(-1, 0); }
     return partBoxesImpl(b, s, collide, out);
 }

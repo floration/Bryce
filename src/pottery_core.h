@@ -57,7 +57,7 @@ std::vector<Slot> rackDismantle(Rack& r);
 constexpr int KILN_SLOTS = 3;
 enum Mode : uint8_t { STEADY, HARD };
 enum Phase : uint8_t { IDLE, FIRING, DONE };
-enum Outcome : uint8_t { O_NONE, O_INTACT, O_BURST_WET, O_CRACK_DAMP, O_CRACK_HEAT };
+enum Outcome : uint8_t { O_NONE, O_INTACT, O_BURST_WET, O_CRACK_DAMP, O_CRACK_HEAT, O_GLASS, O_SAND_COOL };
 struct Kiln {
     Slot ware[KILN_SLOTS];
     Slot fuel;
@@ -67,13 +67,17 @@ struct Kiln {
     float t = 0, tMax = 0;
 };
 bool isKilnFuel(int item);
+// Sand melts into glass in a hard firing (a steady one isn't hot enough); a kiln slot takes up to GLASS_SAND of it.
+constexpr int GLASS_SAND = 8;
+bool isGlassSand(int item);
+bool kilnLoadable(int item);  // greenware or glass sand
 const char* kilnCantStart(const Kiln& k);  // nullptr when it can be lit
 struct TrialLog;
 bool kilnStart(Kiln& k);
 bool kilnTick(Kiln& k, float dt, TrialLog& log);  // true on the tick a firing finishes
 const char* outcomeText(int o);
 const char* outcomeShort(int o);
-bool kilnLoad(Kiln& k, int item);                 // one greenware pot into a free ware slot (idle only)
+bool kilnLoad(Kiln& k, int item);                 // one greenware pot (or one sand) into a free ware slot (idle only)
 int kilnTakeSlot(Kiln& k, int i, Inv& inv);       // unload one slot into the pack; returns how many moved
 int kilnTakeAll(Kiln& k, Inv& inv);
 std::vector<Slot> kilnDismantle(Kiln& k);         // everything inside, exactly once; a firing in progress is lost (the fuel is spent)
