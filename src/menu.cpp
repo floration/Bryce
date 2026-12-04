@@ -147,6 +147,7 @@ static void playWorld(const WorldInfo& w) {
     g_cur = w;
     g_worldDir = folderPath(w.folder);
     clearMessages();
+    tutorialClear();  // (a saved world sets its own goals in loadGame)
     bool loaded = false;
     if (w.hasSave) {
         loaded = loadGame();
@@ -292,6 +293,18 @@ static void settingsPage(float x, float y, float w) {
     if (uiSlider(x, y, w, bh, "Sound volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
     y += gap;
     float hw = (w - 10 * U) / 2;
+    {   // (v113) effects and ambience under the master volume; brightness and interface size; inverted mouse
+        float fx = g_fxVol * 100, am = g_ambVol * 100;
+        if (uiSlider(x, y, hw, bh, "Effects", fx, 0, 100, "%.0f")) { g_fxVol = fx / 100; g_settingsDirty = true; }
+        if (uiSlider(x + hw + 10 * U, y, hw, bh, "Ambience", am, 0, 100, "%.0f")) { g_ambVol = am / 100; g_settingsDirty = true; }
+        y += gap;
+        if (uiSlider(x, y, hw, bh, "Brightness", g_bright, 0.6f, 1.6f, "%.2f")) g_settingsDirty = true;
+        float um = g_uiMul;
+        if (uiSlider(x + hw + 10 * U, y, hw, bh, "Interface size", um, 0.75f, 1.5f, "%.2f")) { g_uiMul = um; g_settingsDirty = true; }
+        y += gap;
+        if (uiButton(x, y, hw, bh, g_invertY ? "Invert mouse: on" : "Invert mouse: off")) { g_invertY = !g_invertY; g_settingsDirty = true; }
+        y += gap;
+    }
     if (uiButton(x, y, hw, bh, R.vsync ? "VSync: on" : "VSync: off")) { R.vsync = !R.vsync; R.requestResize(); g_settingsDirty = true; }
     if (uiButton(x + hw + 10 * U, y, hw, bh, isFullscreen() ? "Fullscreen: on (F11)" : "Fullscreen: off (F11)")) g_wantFullscreen = true;
     y += gap;

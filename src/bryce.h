@@ -371,6 +371,10 @@ struct Ambience {
     float under = 0;               // the head under water: everything muffled
 };
 extern float g_volume;  // master volume 0..1 (settings.ini, pause screen)
+extern float g_fxVol, g_ambVol;  // (v113) effects and ambience, 0..1 under the master volume
+extern float g_bright;  // (v113) brightness: the exposure times this (0.6..1.6)
+extern float g_uiMul;   // (v113) interface size: the HUD and menu scale times this (0.75..1.5)
+extern bool g_invertY;  // (v113) mouse up looks down
 void sndInit();
 void sndShutdown();
 void sndPlay(int snd, float vol = 1, float pitch = 1, float pan = 0, float delay = 0);
@@ -400,6 +404,13 @@ bool saveGame();
 bool loadGame();
 
 // ---------------- menu.cpp: the title screen, the worlds (saves\<folder>\), settings and the pause menu ----------------
+// First steps (tutorial.cpp)
+void tutorialClear();
+void tutorialSave(FILE* f);
+bool tutorialLoad(FILE* f);
+void tutorialUpdate(float dt, bool toggleKey);
+bool tutorialGoal(std::string& title, std::string& text);
+extern bool g_tutDrank;
 extern std::string g_worldDir;  // folder of the world being played, with a trailing slash ("" on the title screen: nothing is saved)
 extern std::string g_typed;     // characters typed this frame (text fields)
 extern bool g_wantTitle, g_wantFullscreen;

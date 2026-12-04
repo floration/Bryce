@@ -55,6 +55,7 @@ RunAll $jobs
 $srcs = 'app','play','codex','mobs','mob_models','worldgen_live','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','stream','voxel','gen','blocks','pack','recipes','pottery_core','audio','weather','survival','needs','campfire','metal','combat','nav','build','build_core','farm','farm_core','tools','mapping','habitat','mining','ruins','menu','fluids','trees'
 # the tech tree's content: content.cpp, content_art.cpp, world_content.cpp and every builder's src\content_<chunk>.cpp (content.h)
 $srcs += 'world_content', 'world_b3'
+$srcs += 'tutorial'
 $srcs += 'world_b5'  # (Builder 5: electricity and the chunk's right-click effects; not headless)
 $srcs += @(Get-ChildItem src\content*.cpp | ForEach-Object { $_.BaseName })
 $headerTime = (Get-ChildItem src\*.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
@@ -68,9 +69,15 @@ foreach ($s in $srcs) {
 }
 RunAll $jobs
 
+# the exe's icon and version (src\bryce.rc)
+if ((Newer 'src\bryce.rc' 'build\obj\bryce_res.o') -or (Newer 'assets\bryce.ico' 'build\obj\bryce_res.o')) {
+    & windres src\bryce.rc -O coff -o build\obj\bryce_res.o
+    if ($LASTEXITCODE -ne 0) { Write-Host 'FAILED: bryce.rc'; exit 1 }
+    $jobs += @{ label = 'bryce.rc' }
+}
 # link (when an object file is newer than the game, or there is no game yet)
 $exe = 'build\Bryce.exe'
-$objs = $srcs | ForEach-Object { "build\obj\$_.o" }
+$objs = @($srcs | ForEach-Object { "build\obj\$_.o" }) + @('build\obj\bryce_res.o')
 $stale = -not (Test-Path $exe)
 if (-not $stale) { $exeTime = (Get-Item $exe).LastWriteTimeUtc; foreach ($o in $objs) { if ((Get-Item $o).LastWriteTimeUtc -gt $exeTime) { $stale = $true } } }
 if ($jobs.Count -gt 0 -or $stale) {

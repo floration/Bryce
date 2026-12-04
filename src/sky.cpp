@@ -1,5 +1,6 @@
 // CPU side of the sky: the same Rayleigh/Mie model as sky.frag, evaluated for a handful of
 // directions each frame to drive scene lighting, ambient, fog and reflections.
+extern float g_bright;  // (app.cpp: brightness setting)
 #include "vkr.h"
 
 namespace {
@@ -221,7 +222,7 @@ void computeSky(FrameUBO& U, v3 sunDir, v3 moonDir, float night, float camY, dou
         float ks = 1.0f - 0.7f * g_overcast;
         U.sunCol = {U.sunCol.x * ks, U.sunCol.y * ks, U.sunCol.z * ks, 1};
     }
-    U.moon = V4(moonDir, lerpf(SK.exposure, SK.nightExposure, night));  // w: exposure
+    U.moon = V4(moonDir, lerpf(SK.exposure, SK.nightExposure, night) * g_bright);  // w: exposure
     v3 cs = transmittance(sunDir, 1400.0f) * SK.cloudSunBoost * smoothstepf(-0.08f, 0.02f, sunDir.y);
     v3 cm = v3{0.07f, 0.09f, 0.14f} * smoothstepf(-0.02f, 0.1f, moonDir.y);
     U.cloudSun = V4(sunDir.y > -0.05f ? cs + cm * (1 - smoothstepf(-0.08f, 0.02f, sunDir.y)) : cm, 1);

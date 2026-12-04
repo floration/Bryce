@@ -19,6 +19,7 @@
 void logf(const char* fmt, ...);
 void fatal(const char* msg);
 std::string exeDir();
+std::string dataDir();  // saves, settings and the log: the exe's folder, or %APPDATA%\\Bryce\\ when that can't be written to
 
 struct Vertex { float px, py, pz, nx, ny, nz, r, g, b, u = 0, v = 0, tile = 0; };
 // Terrain vertex, 20 bytes: position, one packed word p: u 0-8 and v 9-18 (in 1/16 of a tile, so built pieces

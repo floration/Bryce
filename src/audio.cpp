@@ -15,6 +15,7 @@
 #include <cstring>
 
 float g_volume = 0.8f;
+float g_fxVol = 1.0f, g_ambVol = 1.0f;
 
 namespace {
 const int SR = 44100, BUF = 1024, NBUF = 4;
@@ -431,6 +432,7 @@ void sndShutdown() {
     DeleteCriticalSection(&g_cs);
 }
 void sndPlay(int snd, float vol, float pitch, float pan, float delay) {
+    vol *= g_fxVol;
     if (!g_run || snd < 0 || snd >= SND_COUNT || vol < 0.01f) return;
     EnterCriticalSection(&g_cs);
     if (g_ncmd < 128) g_cmds[g_ncmd++] = {snd, vol, pitch, pan, delay};
@@ -450,6 +452,8 @@ void sndAmbience(const Ambience& a) {
     if (!g_run) return;
     EnterCriticalSection(&g_cs);
     g_ambShared = a;
+    for (float* v : {&g_ambShared.wind, &g_ambShared.rain, &g_ambShared.roof, &g_ambShared.surf, &g_ambShared.stream, &g_ambShared.cave, &g_ambShared.lava,
+                     &g_ambShared.birds, &g_ambShared.crickets, &g_ambShared.cicadas, &g_ambShared.frogs, &g_ambShared.owls}) *v *= g_ambVol;
     g_volShared = g_volume;
     LeaveCriticalSection(&g_cs);
 }

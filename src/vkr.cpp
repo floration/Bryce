@@ -18,8 +18,24 @@ std::string exeDir() {
     return s.substr(0, s.find_last_of("\\/") + 1);
 }
 
+// Where saves, settings and the log go (v113): next to the exe when that folder can be written to (as it always has),
+// otherwise (an install under Program Files) %APPDATA%\Bryce\.
+std::string dataDir() {
+    static std::string d;
+    if (!d.empty()) return d;
+    d = exeDir();
+    std::string probe = d + "bryce_write_test.tmp";
+    if (FILE* f = fopen(probe.c_str(), "w")) { fclose(f); DeleteFileA(probe.c_str()); return d; }
+    const char* app = getenv("APPDATA");
+    if (app && *app) {
+        d = std::string(app) + "\\Bryce\\";
+        CreateDirectoryA(d.c_str(), nullptr);
+    }
+    return d;
+}
+
 void logf(const char* fmt, ...) {
-    if (!g_log) g_log = fopen((exeDir() + "bryce_log.txt").c_str(), "w");
+    if (!g_log) g_log = fopen((dataDir() + "bryce_log.txt").c_str(), "w");
     char buf[2048];
     va_list a;
     va_start(a, fmt);
@@ -128,7 +144,8 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
     ici.ppEnabledExtensionNames = exts.data();
     ici.enabledLayerCount = (uint32_t)layers.size();
     ici.ppEnabledLayerNames = layers.data();
-    VK(vkCreateInstance(&ici, nullptr, &instance));
+    if (vkCreateInstance(&ici, nullptr, &instance) != VK_SUCCESS)
+        fatal("Bryce could not start Vulkan.\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer. Please update your graphics driver (NVIDIA, AMD or Intel) and try again.");
     if (validation) {
         auto fn = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT");
         VkDebugUtilsMessengerCreateInfoEXT mci{VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT};
@@ -144,7 +161,7 @@ bool Renderer::init(HWND hw, HINSTANCE hi, bool validate) {
 
     uint32_t n = 0;
     vkEnumeratePhysicalDevices(instance, &n, nullptr);
-    if (!n) fatal("No Vulkan GPU found");
+    if (!n) fatal("No graphics card with Vulkan support was found.\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer. Please update your graphics driver and try again.");
     std::vector<VkPhysicalDevice> pds(n);
     vkEnumeratePhysicalDevices(instance, &n, pds.data());
     int best = -1;

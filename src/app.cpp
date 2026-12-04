@@ -19,6 +19,8 @@ int g_orgX = 0, g_orgZ = 0;
 m4 g_VP;
 bool g_smoke = false;
 bool g_dev = false;
+float g_bright = 1.0f, g_uiMul = 1.0f;
+bool g_invertY = false;
 std::string g_dir;
 int g_viewChunks = 32;  // full-detail chunks; distant terrain beyond (lod.cpp)
 float g_fps = 60;
@@ -140,6 +142,11 @@ static void loadSettings() {
         if (sscanf(line, "fov = %f", &fv) == 1) g_fov = clampf(fv, 50, 130);
         if (sscanf(line, "sensitivity = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
         if (sscanf(line, "volume = %f", &fv) == 1) g_volume = clampf(fv, 0, 1);
+        if (sscanf(line, "effects_volume = %f", &fv) == 1) g_fxVol = clampf(fv, 0, 1);
+        if (sscanf(line, "ambient_volume = %f", &fv) == 1) g_ambVol = clampf(fv, 0, 1);
+        if (sscanf(line, "brightness = %f", &fv) == 1) g_bright = clampf(fv, 0.6f, 1.6f);
+        if (sscanf(line, "ui_scale = %f", &fv) == 1) g_uiMul = clampf(fv, 0.75f, 1.5f);
+        if (sscanf(line, "invert_mouse = %d", &v) == 1) g_invertY = v != 0;
         // keys from the earlier Bryce settings file
         if (sscanf(line, "sens = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
     }
@@ -149,6 +156,7 @@ static void saveSettings() {
     FILE* f = fopen((g_dir + "settings.ini").c_str(), "w");
     if (!f) return;
     fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nvolume = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_volume);
+    fprintf(f, "effects_volume = %.2f\nambient_volume = %.2f\nbrightness = %.2f\nui_scale = %.2f\ninvert_mouse = %d\n", g_fxVol, g_ambVol, g_bright, g_uiMul, g_invertY ? 1 : 0);
     fclose(f);
 }
 
@@ -348,7 +356,7 @@ static void crashTerminate() {
 static void exitNote() { logf("exit\n"); }
 
 int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
-    g_dir = exeDir();
+    g_dir = dataDir();
     SetUnhandledExceptionFilter(crashFilter);
     std::set_terminate(crashTerminate);
     atexit(exitNote);
@@ -405,7 +413,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     wc.lpfnWndProc = wndProc;
     wc.hInstance = hi;
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    wc.hIcon = LoadIcon(hi, MAKEINTRESOURCE(1));  // (src\bryce.rc)
+    if (!wc.hIcon) wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
     wc.lpszClassName = "BryceGame";
     RegisterClassA(&wc);
     RECT r{0, 0, 1600, 900};
@@ -429,7 +438,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     if (strstr(cmdLine, "-caveview")) g_spectator = g_caveView = true;  // start in the caves view
     if (strstr(cmdLine, "-nightvision")) g_spectator = true;        // (shots: spectator's sight in the dark)
     if (!R.init(g_hwnd, hi, validate)) return 1;
-    pot::loadTuning((g_dir + "pottery.cfg").c_str());
+    pot::loadTuning((exeDir() + "pottery.cfg").c_str());
     if (!g_smoke) sndInit();
 
     genLiveInit(cmdLine);  // world-gen knobs (build\worldgen.ini) before the world is made
@@ -541,7 +550,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         // look
         if (g_captured && !menu) {
             PL.yaw += mdx * 0.0022f * g_sens;
-            PL.pitch = clampf(PL.pitch - mdy * 0.0022f * g_sens, -1.55f, 1.55f);
+            PL.pitch = clampf(PL.pitch - (g_invertY ? -mdy : mdy) * 0.0022f * g_sens, -1.55f, 1.55f);
         }
         mdx = mdy = 0;
         if (!menu) {
@@ -569,6 +578,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 away = !away;
                 PL.vel = {0, 0, 0};
             }
+            tutorialUpdate(dt, pressed('H'));
             if (g_dev && pressed('G')) { g_survey = !g_survey; say(g_survey ? "Survey on: rock, depth, cave and ore readout (G to hide)" : "Survey off"); }
             if (g_dev && pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
             if (pressed('Q') && heldItem() >= 0) {  // drop one in front of you

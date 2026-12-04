@@ -834,3 +834,16 @@ v113: release fixes (saves, field guide, debug keys), and main is the release li
 - All the work from v84 to v112 is now merged into main on GitHub.
 Playtest: open your existing world: it should load as before (check your bed, a smelter, the map, a crop). Press F5-F10
 and G: nothing should happen. Save and quit, reopen: everything is still there. Open the field guide (J): your finds are kept.
+
+v114: first steps, more settings, release packaging
+- First steps: a goal box on the right of the screen walks a new world through the first night: flint and sticks,
+  a flint knife, a drink, cordage, a stone axe, a lit campfire, and a bedroll slept in. Goals you have already met are
+  passed at once, so an old world skips ahead. H hides or shows the box. It is saved with the world.
+- Settings: separate Effects and Ambience volume (under the master volume), Brightness, Interface size, and Invert mouse.
+  They are kept in settings.ini.
+- If Vulkan can't start or no graphics card supports it, Bryce now says so plainly and asks you to update the driver.
+- The exe has an icon and version info. If Bryce is put in a folder it can't write to (Program Files), saves, settings
+  and the log go to %APPDATA%\Bryce instead. Your build folder is writable, so nothing moves for you.
+- tools\package.ps1 builds and zips a release (the exe, shaders, NOTICE and a short README) into release\.
+Playtest: start a new world and follow the goal box through the first night. Press H twice. Open Settings and move
+Brightness, Interface size and the two new volumes; tick Invert mouse and look up and down.

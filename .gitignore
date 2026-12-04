@@ -2,3 +2,4 @@ build/
 *.o
 *.exe
 bryce_log.txt
+release/

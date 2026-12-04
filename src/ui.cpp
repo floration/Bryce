@@ -1274,6 +1274,18 @@ static void hud(float W_, float H_, float dt) {
         rect(cx - 30 * U, cy + 18 * U, 60 * U * std::min(1.0f, g_useProg), 5 * U, C_MOSS);
     }
     float bandBottom = statusBand(W_, H_, dt);
+    {   // first steps (tutorial.cpp): the goal, on the right
+        std::string t, g;
+        if (g_screen == SCR_NONE && tutorialGoal(t, g)) {
+            float pw = std::min(W_ * 0.28f, 380 * U), px = W_ - pw - 14 * U, py = H_ * 0.30f;
+            size_t at = DL.hud.size();
+            hudText(px + 10 * U, py + 8 * U, 14 * U, t, C_BRASS);
+            float h = hudWrap(px + 10 * U, py + 30 * U, pw - 20 * U, 15 * U, g, C_PARCH);
+            size_t n0 = DL.hud.size();
+            rect(px, py, pw, h + 40 * U, A(C_PANEL, 0.72f));
+            std::rotate(DL.hud.begin() + at, DL.hud.begin() + n0, DL.hud.end());  // (the panel goes under the text)
+        }
+    }
     // messages (top left, under the band's height)
     float my = std::max(14 * U, bandBottom + 8 * U);
     for (auto& m : g_msgs) {
@@ -1800,7 +1812,7 @@ static void classicScreen(float W_, float H_) {
 
 void drawUI(float dt) {
     float W_ = (float)R.width, H_ = (float)R.height;
-    U = std::max(0.7f, H_ / 720.0f);
+    U = std::max(0.7f, H_ / 720.0f) * g_uiMul;
     g_tip.clear();
     if (g_screen == SCR_NONE || g_screen == SCR_PAUSE) { bodyOverlays(W_, H_); hud(W_, H_, dt); }
     if (g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_BENCH) {

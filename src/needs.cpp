@@ -194,6 +194,7 @@ static void updateUse(float dt, bool held) {
     g_useProg = std::min(1.0f, g_useT / need);
     if (g_useT < need) return;
     std::vector<std::string> m;
+    if (g_use != U_EAT) g_tutDrank = true;  // (first steps: a drink)
     if (g_use == U_EAT) {
         if (surv::eat(g_surv, g_useItem, m, nrand())) {
             takeHeld(1);

@@ -1,0 +1,22 @@
+// The exe's icon and version (v113; build.ps1 compiles it with windres)
+1 ICON "../assets/bryce.ico"
+1 VERSIONINFO
+FILEVERSION 0,113,0,0
+PRODUCTVERSION 0,113,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Bryce"
+      VALUE "ProductName", "Bryce"
+      VALUE "FileVersion", "0.113"
+      VALUE "ProductVersion", "0.113"
+      VALUE "OriginalFilename", "Bryce.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
