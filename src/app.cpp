@@ -1,6 +1,7 @@
 // Bryce (rebuilt): window, input, the main loop and the frame. Raw Win32 + Vulkan.
 #include "bryce.h"
 #include <algorithm>
+#include <exception>
 #include <cstdio>
 #include <cstring>
 
@@ -316,8 +317,30 @@ static void frame(float dt) {
     g_profRender = (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart;
 }
 
+// ---------------- crash notes: a silent quit leaves its reason in bryce_log.txt ----------------
+static LONG WINAPI crashFilter(EXCEPTION_POINTERS* e) {
+    HMODULE mod = nullptr;
+    void* at = e->ExceptionRecord->ExceptionAddress;
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)at, &mod);
+    char name[MAX_PATH] = "?";
+    if (mod) GetModuleFileNameA(mod, name, MAX_PATH);
+    logf("CRASH: exception 0x%08lx at %p (%s +0x%llx), thread %lu\n", e->ExceptionRecord->ExceptionCode, at, name,
+         (unsigned long long)((char*)at - (char*)mod), GetCurrentThreadId());
+    if (e->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && e->ExceptionRecord->NumberParameters >= 2)
+        logf("CRASH: %s address %p\n", e->ExceptionRecord->ExceptionInformation[0] ? "writing" : "reading", (void*)e->ExceptionRecord->ExceptionInformation[1]);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+static void crashTerminate() {
+    logf("CRASH: std::terminate (an uncaught C++ exception), thread %lu\n", GetCurrentThreadId());
+    abort();
+}
+static void exitNote() { logf("exit\n"); }
+
 int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     g_dir = exeDir();
+    SetUnhandledExceptionFilter(crashFilter);
+    std::set_terminate(crashTerminate);
+    atexit(exitNote);
     fluidsInit();
     bool validate = strstr(cmdLine, "-validate") != nullptr;
     int smokeFrames = 0;
