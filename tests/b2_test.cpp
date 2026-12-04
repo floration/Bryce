@@ -130,7 +130,11 @@ int main() {
     contentDrops(B_POPPY, -1, one, dr);
     CHECK(dr.size() == 1 && dr[0].first == 5870);
     dr.clear();
-    CHECK(contentDrops(B_PEAT, 5622, one, dr) && dr.back().first == 5624);
+    {   // (any order: other chunks' peat drops, such as B1's bog iron for any digging tool, may come first)
+        bool rep = contentDrops(B_PEAT, 5622, one, dr), brick = false;
+        for (auto& x : dr) if (x.first == 5624) brick = true;
+        CHECK(rep && brick);
+    }
     dr.clear();
     contentDrops(B_PEAT, IT_DIGGER, one, dr);
     for (auto& x : dr) CHECK(x.first != 5624);
