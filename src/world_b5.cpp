@@ -827,4 +827,17 @@ static bool load(FILE* f) {
     s_acc = 1;
     return true;
 }
+// v96: the radio nav beacon (nav.cpp) gives its chunk only while a powered network touches it
+static bool beaconPowered(int x, int y, int z) {
+    static const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
+    for (auto& d : D) {
+        auto it = s_netOf.find(blockKey(x + d[0], y + d[1], z + d[2]));
+        if (it != s_netOf.end() && it->second >= 0 && it->second < (int)s_nets.size()) {
+            const Net& n = s_nets[it->second];
+            if (n.supply > 0 || n.stored > 0) return true;
+        }
+    }
+    return false;
+}
+static struct BeaconPowerInit { BeaconPowerInit() { g_beaconPowered = beaconPowered; } } s_beaconPowerInit;
 CONTENT_WORLD_HOOK(b5, 0x57503542u /* "B5PW" */, update, need, use, useHeld, placed, gone, hint, save, load, clear);

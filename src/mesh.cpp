@@ -14,7 +14,7 @@
 // meshed section. A chunk is one mesh, built from only the sections that can show anything (the surface band,
 // plus wherever something was dug or built); each section is lit on its own with sunlight seeded from the
 // column's sky top, so a 4096-block-tall world costs no more than the few sections near the ground.
-struct WaterRect { float x0, z0, x1, z1, y; int light; int side; BlockId liq; };  // side: -1 top, else 0..3 (+x -x +z -z)
+struct WaterRect { float x0, z0, x1, z1, y; int light; int side; BlockId liq; float h = 0.88f; };  // h: a side's height (a flowing sheet is lower)  // side: -1 top, else 0..3 (+x -x +z -z)
 struct ChunkDraw {
     std::vector<WaterRect> water;
     std::vector<int> models;  // packed local x, z, world y (see drawModels)
@@ -474,23 +474,26 @@ static void buildSection(Chunk& c, int s, Chunk* nb[3][3], ChunkDraw& d) {
                 } else if (sh == SH_LIQUID) {
                     float WX = (float)(ox + x), WZ = (float)(oz + z);  // water rects: world (whole blocks, exact)
                     BlockId up = T[pidx(x + 1, y + 1, z + 1)];
+                    int fl = fluidLevel(ox + x, oy + y, oz + z);  // (flowing: 1..7 thinner as it spreads, 8 falling)
+                    float top = fl >= 1 && fl <= 7 ? 0.88f * (8 - fl) / 8.0f : 0.88f;
+                    if (fl == 8 && up == b) top = 1.0f;  // (a falling column's sides run on up unbroken)
                     if (up != b && !opaqueBlock(up)) {
                         int la = pidx(x + 1, y + 1, z + 1);
                         int light = (SKY[la] << 4) | BLK[la];
                         // merge along x with the previous rect when it continues it
                         if (!d.water.empty()) {
                             WaterRect& w = d.water.back();
-                            if (w.side < 0 && w.liq == b && w.y == Y + 0.88f && w.z0 == WZ && w.x1 == WX && w.light == light) { w.x1 = WX + 1; continue; }
+                            if (w.side < 0 && w.liq == b && w.y == Y + top && w.z0 == WZ && w.x1 == WX && w.light == light) { w.x1 = WX + 1; continue; }
                         }
-                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y + 0.88f, light, -1, b});
+                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y + top, light, -1, b});
                     }
                     // where the river steps down, the higher water shows its edge
                     static const int SD[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                     for (int k = 0; k < 4; k++) {
                         int ni = pidx(x + 1 + SD[k][0], y, z + 1 + SD[k][1]);
                         BlockId nbk = T[ni];
-                        if (isLiquid(nbk) || opaqueBlock(nbk) || !isLiquid(T[pidx(x + 1 + SD[k][0], y - 1, z + 1 + SD[k][1])])) continue;
-                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y, (SKY[ni] << 4) | BLK[ni], k, b});
+                        if (isLiquid(nbk) || opaqueBlock(nbk) || (!fl && !isLiquid(T[pidx(x + 1 + SD[k][0], y - 1, z + 1 + SD[k][1])]))) continue;
+                        d.water.push_back({WX, WZ, WX + 1, WZ + 1, Y, (SKY[ni] << 4) | BLK[ni], k, b, top});
                     }
                 }
             }
@@ -1085,10 +1088,11 @@ void drawModels() {
             }
             // an upright face on the cell's edge, from its floor to the water surface
             static const float ANG[4] = {-1.5707963f, 1.5707963f, 0, 0};
-            v3 c{w.x0 - OX + 0.5f, w.y + 0.44f, w.z0 - OZ + 0.5f};
+            float hh = w.h * 0.5f;
+            v3 c{w.x0 - OX + 0.5f, w.y + hh, w.z0 - OZ + 0.5f};
             m4 M;
-            if (w.side < 2) M = translate(c + v3{w.side == 0 ? 0.5f : -0.5f, 0, 0}) * rotZ(ANG[w.side]) * scale({0.44f, 1, 0.5f});
-            else M = translate(c + v3{0, 0, w.side == 2 ? 0.5f : -0.5f}) * rotX(w.side == 2 ? 1.5707963f : -1.5707963f) * scale({0.5f, 1, 0.44f});
+            if (w.side < 2) M = translate(c + v3{w.side == 0 ? 0.5f : -0.5f, 0, 0}) * rotZ(ANG[w.side]) * scale({hh, 1, 0.5f});
+            else M = translate(c + v3{0, 0, w.side == 2 ? 0.5f : -0.5f}) * rotX(w.side == 2 ? 1.5707963f : -1.5707963f) * scale({0.5f, 1, hh});
             DL.blend[MESH_QUAD].push_back(inst(M, col, L.alpha, w.light, 1));
         }
     }

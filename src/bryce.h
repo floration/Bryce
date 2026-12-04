@@ -136,6 +136,9 @@ bool navChunk(int& cx, int& cz);
 void beaconsSave(FILE* f);
 bool beaconsLoad(FILE* f);
 void beaconsClear();
+// The electrical stage (tech tree) owns the beacon's recipe, and can make it need power: if set, a beacon only
+// works while this says it is powered.
+extern bool (*g_beaconPowered)(int x, int y, int z);
 // play.cpp: used tools
 void giveSlot(const Slot& s, dv3 at);
 void wearHeld(int n);
@@ -304,6 +307,16 @@ void sndAt(int snd, dv3 at, float vol = 1, float pitch = 1, float delay = 0);  /
 void sndAmbience(const Ambience& a);
 
 // ---------------- weather.cpp (weather by place, rain/snow/dust you can see, lightning, the ambience) ----------------
+// Flowing liquids (fluids.cpp): water and lava spread from their sources, a level per flowing block.
+void fluidsInit();                         // hooks block changes (once, at start)
+void fluidsClear();
+void updateFluids(float dt);
+int fluidLevel(int x, int y, int z);       // 0 source (or not a liquid), 1..7 flowing (7 thinnest), 8 falling
+bool fluidSource(int x, int y, int z);
+void fluidsSave(FILE* f);
+bool fluidsLoad(FILE* f);
+// Trees (trees.cpp): after a log is broken, whatever of the tree no longer stands on the ground comes down.
+void treeFell(int x, int y, int z, BlockId log);
 void updateWeather(float dt);              // lightning, thunder, footsteps and the ambience for the mixer
 void weatherFrame(FrameUBO& U, float& fogDensity, float& daylight);  // fog, dust and flashes on this frame's sky
 void drawWeather();                        // rain streaks, snowflakes, blowing sand, lightning bolts

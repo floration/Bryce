@@ -320,6 +320,7 @@ static void frame(float dt) {
 int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     g_dir = exeDir();
     contentInit();  // (the tech tree's items and blocks: before anything reads BLOCKS)
+    fluidsInit();
     bool validate = strstr(cmdLine, "-validate") != nullptr;
     int smokeFrames = 0;
     if (const char* s = strstr(cmdLine, "-smoke")) { g_smoke = true; smokeFrames = atoi(s + 6); if (smokeFrames <= 0) smokeFrames = 300; }
@@ -587,6 +588,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (!shotMode) codexUpdate(dt);
             if (!shotMode || g_mobsInShots) updateMobs(dt);
             if (!shotMode) updateWeather(dt);
+            updateFluids(dt);
         }
         mouseRPrev = mouseR;
         if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }

@@ -228,15 +228,8 @@ static void breakBlock(int x, int y, int z) {
         W.set(x, y + 1, z, B_AIR);
         if (BLOCKS[up].drop >= 0) giveOrDrop(BLOCKS[up].drop, BLOCKS[up].dropN, c + v3{0, 1, 0});
     }
-    // A runny liquid flows into the gap from a side or from above, once (no endless sources); mud, tar, slush and
-    // quicksand stay put.
-    if (!isLiquid(b)) {
-        static const int D[5][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
-        for (auto& o : D) {
-            BlockId n = W.get(x + o[0], y + o[1], z + o[2]);
-            if (isLiquid(n) && liquidDef(n).flow) { W.set(x, y, z, n); break; }
-        }
-    }
+    // (a runny liquid beside the gap flows into it: fluids.cpp)
+    if (isLog(b)) treeFell(x, y, z, b);
 }
 
 static bool placeBlock(int x, int y, int z, BlockId b) {
@@ -410,6 +403,7 @@ void newWorld(uint32_t seed, bool fixture) {
     g_drops.clear();
     g_arrows.clear();
     beaconsClear();
+    fluidsClear();
     for (auto& a : g_armor) a = Slot{};
     PK.clear();
     {   // the survival needs start fresh; the difficulty stays as chosen

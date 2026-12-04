@@ -52,7 +52,7 @@ foreach ($s in $shaders) {
 RunAll $jobs
 
 # game sources: one object file each
-$srcs = 'app','play','codex','mobs','mob_models','worldgen_live','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','stream','voxel','gen','blocks','pack','recipes','pottery_core','audio','weather','survival','needs','campfire','metal','combat','nav','build','build_core','farm','farm_core','tools','menu'
+$srcs = 'app','play','codex','mobs','mob_models','worldgen_live','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','stream','voxel','gen','blocks','pack','recipes','pottery_core','audio','weather','survival','needs','campfire','metal','combat','nav','build','build_core','farm','farm_core','tools','menu','fluids','trees'
 # the tech tree's content: content.cpp, content_art.cpp, world_content.cpp and every builder's src\content_<chunk>.cpp (content.h)
 $srcs += 'world_content', 'world_b3'
 $srcs += 'world_b5'  # (Builder 5: electricity and the chunk's right-click effects; not headless)
