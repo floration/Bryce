@@ -865,3 +865,25 @@ v115: vehicles and aircraft, an ending page, key rebinding
   always crouches as well. "Default keys" puts them back. Kept in settings.ini.
 Playtest: open Settings > Controls, move Forward to the Up arrow and walk; set it back with Default keys. If a world
 of yours has a biplane, balloon or glider, hold it and press Space (or jump off a cliff with the glider).
+
+v116: a headless self-test, and fixes it found
+- Bryce.exe -selftest runs the game's rules with no window and no graphics card (about 5 seconds) and writes
+  selftest_report.txt next to the exe: it crafts every hand, workbench, anvil and tech-tree recipe, runs every station
+  process, cooks every campfire dish and smelts every ore, places every block from its item, right-clicks it with an
+  empty hand and breaks it with the right tool, holds and uses every item (eats every food), runs the pottery study
+  loop to a written method, and saves and reloads a world. FAIL lines are broken things, WARN lines are worth a look.
+  A crash or hang is written down and the test carries on after it. -only craft (or catalog, process, blocks, items,
+  research, save) runs one part. tests\selftest.bat builds nothing: it runs build\Bryce.exe -selftest and lists the
+  failures. A release build (build.bat -Release, and tools\package.ps1) leaves the self-test out.
+- Fixed: the Seed (self-replicating), the Breeder reactor and the Fusion plant had one input slot but recipes that
+  need two, so they never started. They have two slots now.
+- Fixed: a station whose recipes share an ingredient always ran the first one listed, so many could never be made
+  (a mould in the updraft kiln, a turned chair on the lathe, glass blocks, gearboxes, tofu, porcelain...). It now runs
+  the most particular recipe its inputs fit: two ingredients before one, then the larger amount. Put in exactly what a
+  recipe asks (two planks for bowls, three for a chair).
+- Still open (from the report): 10 station recipes have exactly the same inputs as another and never run (bean soup
+  and tofu at the cauldron, mint tea and herb broth, cider and apple vinegar, berry pies and muffins, fish soup and
+  chowder, sauerkraut and fermented greens, coke and coal tar, copper roasting, borosilicate and heat glass,
+  stoneware and porcelain); 17 blocks and 75 items still say "not built yet".
+Playtest: put three planks on the wood lathe and get a turned chair; put clay and sand in the updraft kiln and get a
+mould. Run "Bryce.exe -selftest" from a command prompt in the build folder and open selftest_report.txt.

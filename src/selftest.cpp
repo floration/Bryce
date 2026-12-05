@@ -438,7 +438,7 @@ void testProcess() {
                 int m = member(p.in[k]);
                 if (m < 0) { fail("input has no item"); ok = false; break; }
                 if (!contentProcInput(p.at, m)) { fail(nm(m) + " is not accepted in the input slots"); ok = false; break; }
-                s.in[k] = Slot{(int16_t)m, (int16_t)std::min(p.inN[k] * 2, stackMax(m))};
+                s.in[k] = Slot{(int16_t)m, (int16_t)std::min(p.inN[k], stackMax(m))};  // (exactly its inputs)
             }
         if (!ok) continue;
         if (st->fuel) {
@@ -584,7 +584,8 @@ void testBlocks() {
         at = W.get(x, y, z);
         if (at == B_AIR) { g_pass++; continue; }
         const BlockDef& ad = BLOCKS[at];
-        if (ad.hardness < 0) { W.set(x, y, z, B_AIR); g_pass++; continue; }
+        if (ad.hardness < 0 || ad.hardness >= 1e6f) {  // (unbreakable: bedrock, geyser vents)
+            W.set(x, y, z, B_AIR); g_pass++; continue; }
         int best = -1;
         float bestSp = 1;
         for (int k = 1; k < 5; k++) if (g_bestTool[k] >= 0) { float sp = toolSpeed(g_bestTool[k], at); if (sp > bestSp || (ad.needs == k)) { best = g_bestTool[k]; bestSp = sp; if (ad.needs == k) break; } }
