@@ -1,5 +1,7 @@
 # Build Bryce: shaders with glslc, the game with MinGW g++, every file compiled at once on all CPU threads,
 # and only what changed since the last build (a changed header rebuilds everything).
+# build.bat -Release leaves out the headless self-test (src\selftest.cpp, -selftest); a normal build has it.
+param([switch]$Release)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $sdk = if ($env:VULKAN_SDK) { $env:VULKAN_SDK } else { 'C:\VulkanSDK\1.4.363.1' }
@@ -58,8 +60,17 @@ $srcs += 'world_content', 'world_b3'
 $srcs += 'tutorial'
 $srcs += 'world_b5'  # (Builder 5: electricity and the chunk's right-click effects; not headless)
 $srcs += @(Get-ChildItem src\content*.cpp | ForEach-Object { $_.BaseName })
+$srcs += 'selftest'  # (the headless self-test: empty unless BRYCE_SELFTEST is defined)
 $headerTime = (Get-ChildItem src\*.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
 $flags = @('-std=c++17', '-O2', '-march=x86-64-v2', '-Wall', '-Wno-missing-field-initializers', "-I`"$sdk\Include`"")
+if (-not $Release) { $flags += '-DBRYCE_SELFTEST' }
+# a switch between a dev and a release build compiles everything again
+$mode = if ($Release) { 'release' } else { 'dev' }
+$modeFile = 'build\obj\mode.txt'
+if (-not (Test-Path $modeFile) -or (Get-Content $modeFile -Raw).Trim() -ne $mode) {
+    Remove-Item build\obj\*.o -ErrorAction SilentlyContinue
+    Set-Content $modeFile $mode
+}
 $jobs = @()
 foreach ($s in $srcs) {
     $o = "build\obj\$s.o"

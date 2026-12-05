@@ -15,14 +15,23 @@ std::string g_hint;
 struct Msg { std::string s; bool good; float t; };
 static std::vector<Msg> g_msgs;
 static std::vector<Msg> g_notes;  // lines in the middle of the screen
+#ifdef BRYCE_SELFTEST
+extern void (*g_sayHook)(const std::string& s, bool good);  // (selftest.cpp listens)
+#endif
 void notice(const std::string& s) {
     if (s.empty()) return;
+#ifdef BRYCE_SELFTEST
+    if (g_sayHook) g_sayHook(s, true);
+#endif
     g_notes.push_back({s, true, 6});
     if (g_notes.size() > 3) g_notes.erase(g_notes.begin());
     logf("notice: %s\n", s.c_str());
 }
 void say(const std::string& s, bool good) {
     if (s.empty()) return;
+#ifdef BRYCE_SELFTEST
+    if (g_sayHook) g_sayHook(s, good);
+#endif
     if (!g_msgs.empty() && g_msgs.back().s == s) { g_msgs.back().t = 6; return; }
     g_msgs.push_back({s, good, 6});
     if (g_msgs.size() > 6) g_msgs.erase(g_msgs.begin());

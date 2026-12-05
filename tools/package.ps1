@@ -4,7 +4,7 @@
 param([string]$Version = '0.113')
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
-& .\build.bat
+& .\build.bat -Release  # (no headless self-test in a release)
 if ($LASTEXITCODE -ne 0) { exit 1 }
 $stage = "release\Bryce-$Version"
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue

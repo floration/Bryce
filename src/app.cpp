@@ -385,6 +385,12 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     atexit(exitNote);
     contentInit();  // (the tech tree's items and blocks: before anything reads BLOCKS)
     fluidsInit();
+#ifdef BRYCE_SELFTEST
+    if (strstr(cmdLine, "-selftest")) {  // the headless self-test (src/selftest.cpp; dev builds only): no window, no Vulkan
+        extern int runSelfTest(const char* cmdLine);
+        return runSelfTest(cmdLine);
+    }
+#endif
     bool validate = strstr(cmdLine, "-validate") != nullptr;
     int smokeFrames = 0;
     if (const char* s = strstr(cmdLine, "-smoke")) { g_smoke = true; smokeFrames = atoi(s + 6); if (smokeFrames <= 0) smokeFrames = 300; }
