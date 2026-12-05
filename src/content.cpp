@@ -470,13 +470,24 @@ static bool match(const CProcR& r, const CProcState& s, int nIn, int& a, int& b)
 }
 static bool runsAt(const CStation& st, int at) { return at >= 0 && (at == resolve(st.item) || ((st.also.tree || st.also.id >= 0) && at == resolve(st.also))); }
 int contentProcJob(const CStation& st, const CProcState& s) {
-    for (int pass = 0; pass < 2; pass++)  // (recipes with inputs first: a well's water waits while something is worked)
-        for (size_t i = 0; i < s_procs.size(); i++) {
-            const CProcR& r = s_procs[i];
-            if ((r.inN[0] > 0) != (pass == 0)) continue;
-            int a, b;
-            if (runsAt(st, r.at) && match(r, s, std::max(1, std::min(2, (int)st.inputs)), a, b)) return (int)i;
-        }
+    // Recipes with inputs first (a well's water waits while something is worked). Of those the inputs fit, the most
+    // particular runs: two inputs before one, then the most of them (v116: before, the first listed always won, so
+    // clay and sand in a kiln made bricks, never a mould, and three planks on the lathe made bowls, never a chair).
+    int best = -1, bestScore = -1;
+    for (size_t i = 0; i < s_procs.size(); i++) {
+        const CProcR& r = s_procs[i];
+        if (r.inN[0] <= 0) continue;
+        int a, b;
+        if (!runsAt(st, r.at) || !match(r, s, std::max(1, std::min(2, (int)st.inputs)), a, b)) continue;
+        int score = (r.inN[1] > 0 ? 1000 : 0) + r.inN[0] + std::max(0, r.inN[1]);
+        if (score > bestScore) { best = (int)i; bestScore = score; }
+    }
+    if (best >= 0) return best;
+    for (size_t i = 0; i < s_procs.size(); i++) {
+        const CProcR& r = s_procs[i];
+        int a, b;
+        if (r.inN[0] <= 0 && runsAt(st, r.at) && match(r, s, 1, a, b)) return (int)i;
+    }
     return -1;
 }
 bool contentStationRuns(const CStation& st, int at) { return runsAt(st, at); }

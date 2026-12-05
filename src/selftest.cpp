@@ -353,16 +353,17 @@ void testCraft() {
         const CRecipeR& r = cr[i];
         if (!step(std::string("recipe ") + r.src->name + " -> " + nm(r.out))) continue;
         clearPack();
-        bool ok = true;
+        bool ok = true, noItem = false;
         std::vector<std::pair<int, int>> given;
         for (int k = 0; k < 6; k++)
             if (r.inN[k] > 0) {
                 int m = member(r.in[k]);
-                if (m < 0) { fail("input " + contentRefName(r.in[k]) + " has no item"); ok = false; break; }
+                if (m < 0) { fail("input " + contentRefName(r.in[k]) + " has no item"); noItem = true; break; }
                 ok &= givePack(m, r.inN[k]);
                 given.push_back({m, r.inN[k]});
             }
-        if (!ok) { if (!g_heard.size()) fail("its inputs don't fit in a pack"); continue; }
+        if (noItem) continue;
+        if (!ok) { fail("its inputs don't fit in a pack"); continue; }
         if (r.tool != TOOL_NONE) {
             int t = r.tool < 5 ? g_bestTool[r.tool] : -1;
             if (t < 0 || toolTier(t) < r.tier) { fail("needs a tool (kind " + std::to_string(r.tool) + " tier " + std::to_string(r.tier) + ") no item is"); continue; }
@@ -517,11 +518,11 @@ void testBlocks() {
         BlockId b = isBuildItem(id) ? buildItemBlock(id) : itemBlock(id);
         if (b != B_AIR && !itemOf.count(b)) itemOf[b] = id;
     }
-    int cell = 1, placed = 0, broke = 0, used = 0;
+    int cell = 1, placed = 0, broke = 0, used = 0, unpowered = 0;
     for (int b = 1; b < BLOCK_MAX; b++) {
         const BlockDef& d = BLOCKS[b];
         if (!d.name || d.shape == SH_NONE) continue;
-        if (isLiquid((BlockId)b)) continue;
+        if (isLiquid((BlockId)b) || isLava((BlockId)b) || BLOCKS[b].shape == SH_LIQUID) continue;
         if (!step("block " + bn(b))) { cell++; continue; }
         int x, z;
         cellXZ(cell++, x, z);
@@ -541,6 +542,15 @@ void testBlocks() {
                 W.set(x, g_fy, z, B_STONE);  // (some things want stone, not soil)
                 rmb();
                 now = W.get(x, y, z);
+                if (now == B_AIR) {  // on the side of a block (ladders, things hung on walls)
+                    W.set(x, g_fy, z, B_DIRT);
+                    W.set(x - 1, y, z, B_STONE);
+                    g_eye = {x + 1.9, y + 0.5, z + 0.5};
+                    g_fwd = {-1, 0, 0};
+                    rmb();
+                    now = W.get(x, y, z);
+                    if (now == B_AIR) W.set(x - 1, y, z, B_AIR);
+                }
                 if (now == B_AIR) { warn("its item " + nm(it->second) + " didn't place it on dirt or stone" + (g_heard.empty() ? std::string("") : ": " + heardText())); W.set(x, y, z, (BlockId)b); }
             }
             if (W.get(x, y, z) != B_AIR) placed++;
@@ -562,7 +572,8 @@ void testBlocks() {
             bool opened = g_screen != SCR_NONE;
             if (opened || !g_heard.empty()) used++;
             if (const CBlock* cb = contentBlockDef(at)) {
-                if (cb->use == CU_STATION && !opened) fail("a station, but a right-click opens nothing" + (g_heard.empty() ? std::string("") : ": " + heardText()));
+                if (cb->use == CU_STATION && !opened && heard("no power")) unpowered++;
+                else if (cb->use == CU_STATION && !opened) fail("a station, but a right-click opens nothing" + (g_heard.empty() ? std::string("") : ": " + heardText()));
                 if (cb->use == CU_STORAGE && !opened) fail("storage, but a right-click opens nothing");
             }
             if (heard("not built yet")) warn("using it: " + heardText());
@@ -587,7 +598,7 @@ void testBlocks() {
         g_heard.clear();
         for (; t < 120 && W.get(x, y, z) == at; t += 0.05f) {
             updateInteract(0.05f, true, false, false);
-            if (PK.s[0].item != best) hold(best);  // (a worn-out tool: a new one)
+            if (best >= 0 && PK.s[0].item != best) hold(best);  // (a worn-out tool: a new one; bare hands: the drop may land in slot 0)
         }
         if (W.get(x, y, z) == at) { fail("didn't break in 120 s with " + nm(best) + (g_heard.empty() ? std::string("") : ": " + heardText())); W.set(x, y, z, B_AIR); continue; }
         broke++;
@@ -598,7 +609,7 @@ void testBlocks() {
         g_drops.clear();
     }
     g_section = "blocks";
-    rep("INFO  [blocks] %d placed from their items, %d answered a right-click, %d broken\n", placed, used, broke);
+    rep("INFO  [blocks] %d placed from their items, %d answered a right-click, %d broken; %d powered stations said they have no power (expected: nothing is wired in the test)\n", placed, used, broke, unpowered);
 }
 
 // ---------------- items in the hand ----------------
@@ -712,6 +723,9 @@ void testResearch() {
     if (!pot::docHasMethod(*docOfItem(nb))) warn("no method written after one firing: " + r.msg);
     else g_pass++;
     closeScreens();
+}
+void testGuide() {
+    g_section = "research";
     step("field guide");
     int best = 0, score = codexScore(&best);
     rep("INFO  [research] field guide: %d of %d points after the block tests (biomes, caves and creatures need travel)\n", score, best);
@@ -732,7 +746,10 @@ void testSave() {
     std::string dir = g_dir + "selftest_world\\";
     CreateDirectoryA(dir.c_str(), nullptr);
     g_worldDir = dir;
-    if (!saveGame()) { fail("saveGame failed"); return; }
+    g_smoke = false;  // (saveGame skips smoke runs)
+    bool saved = saveGame();
+    g_smoke = true;
+    if (!saved) { fail("saveGame failed"); g_worldDir.clear(); return; }
     PK.clear();
     W.set(x, g_fy + 1, z, B_AIR);
     W.reset(W.gen.seed);
@@ -807,6 +824,7 @@ int runSelfTest(const char* cmdLine) {
     if (want("process")) testProcess();
     if (want("research")) testResearch();
     if (want("blocks")) testBlocks();
+    if (want("blocks") || want("research")) testGuide();
     if (want("items")) testItems();
     if (want("save")) testSave();
     rep("\n(this run took %.0f s)\n", (GetTickCount() - t0) / 1000.0);
