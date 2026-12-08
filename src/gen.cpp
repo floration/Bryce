@@ -2225,6 +2225,20 @@ static float formsAdd(const Gen& g, float x, float z, float base, float relief, 
             if (w > 0) { base = lerpf(base, bench, 0.85f * w); if (w > 0.5f) fk = FK_RAISED; }
         }
     }
+    // foredunes: on low sandy shores, a ridge or two of marram-held dunes just behind the beach, following the shore
+    // (the ground's own height stands in for the distance from the sea: on a gentle shore it rises a block every ten
+    // or twenty), broken here and there by blowouts and gaps
+    if (base > SEA + 0.5f && base < SEA + 9 && f.sea > 0.25f && f.T > 0.25f && f.M < 0.62f && relief < 60 && fk == FK_NONE) {
+        float fd = smoothstepf(0.42f, 0.55f, vnoise(x / 2200.0f + 9.1f, z / 2200.0f, S + 3481)) * smoothstepf(0.25f, 0.4f, f.sea) * smoothstepf(60, 25, relief);
+        if (fd > 0) {
+            float e = base - SEA;
+            float r1 = std::exp(-(e - 2.6f) * (e - 2.6f) / 0.9f), r2 = std::exp(-(e - 5.0f) * (e - 5.0f) / 1.4f);
+            float gaps = smoothstepf(0.25f, 0.5f, vnoise(x / 45.0f, z / 45.0f, S + 3482));
+            float H = (3 + 4 * vnoise(x / 300.0f, z / 300.0f, S + 3483)) * gaps * fd;
+            float add = H * std::max(r1, 0.6f * r2) * (0.8f + 0.4f * vnoise(x / 11.0f, z / 11.0f, S + 3484));
+            if (add > 0.3f) { base += add; if (add > 1) fk = FK_DUNE; }
+        }
+    }
     // spits and tombolos: sand ridges over the shallows (only ever raising the ground)
     if (base < SEA + 5 && base > -30) {
         uint8_t bk = 0;
@@ -7839,6 +7853,7 @@ struct ShapeSite {
     float x, y, z;            // middle across, floor (or bottom) height
     float R, H, L, r, ux, uz; // across, height, half-length, small radius, direction
     float pitch, ph;          // (spiral) / (skylight: hole count) / (bridge: arch count)
+    float pa, pb, py0;        // the two side passages: directions, and the height they leave at
     float hx[3], hz[3];       // (skylight holes; bridge arches: hx = place along, hz = height)
     int bx0, bx1, by0, by1, bz0, bz1;
     bool on;
@@ -7897,6 +7912,10 @@ static ShapeSite shapeCell(const Gen& g, int cx, int cz) {
             default: /* stepped */ s.L = 30 + 15 * R(5); s.R = 4 + 2.5f * R(6); s.r = 5 + 2 * R(8); s.H = 6; d = 30 + 420 * R(7);
                 s.y = h - d - (2 * s.L / s.r) * 2 - 8; ext = s.L + s.R * 2 + 8; top = h - d + 2; break;
         }
+        // two side passages out of it (winding, rising a little), so the ordinary caves and tunnels around reach it
+        s.pa = R(60) * 6.2831853f; s.pb = s.pa + 3.1415927f + (R(61) - 0.5f) * 1.6f;
+        s.py0 = s.kind == Gen::CT_STEPPED ? top - 7 : s.y + 1;  // (the stepped cave's from its top terrace, over the pools)
+        ext = std::max(ext, 76.0f); top = std::max(top, s.py0 + 76 * 0.25f + 6);
         s.bx0 = (int)std::floor(s.x - ext); s.bx1 = (int)std::ceil(s.x + ext);
         s.bz0 = (int)std::floor(s.z - ext); s.bz1 = (int)std::ceil(s.z + ext);
         s.by0 = (int)std::floor(s.y) - 4; s.by1 = (int)std::ceil(top);
@@ -7923,7 +7942,7 @@ static int shapeNear(const Gen& g, int x0, int y0, int z0, int x1, int y1, int z
 }
 // What a site does to a block: 0 nothing, 1 open (air), 2 water, 3 rubble, 4 a travertine rim, 5 rock kept solid
 // (a boulder, an arch). h: the ground over the column.
-static int shapeAt(const Gen& g, const ShapeSite& s, int x, int y, int z, int h) {
+static int shapeBody(const Gen& g, const ShapeSite& s, int x, int y, int z, int h) {
     if (x < s.bx0 || x > s.bx1 || z < s.bz0 || z > s.bz1 || y < s.by0 || y > s.by1) return 0;
     const uint32_t S = g.seed + 4201;
     float px = x + 0.5f - s.x, pz = z + 0.5f - s.z, py = y + 0.5f - s.y;
@@ -8065,6 +8084,22 @@ static int shapeAt(const Gen& g, const ShapeSite& s, int x, int y, int z, int h)
             float ceil = fl + s.H + 1.5f * vnoise(t / 6.0f, n / 6.0f, S + 30);
             return y < ceil ? 1 : 0;
         }
+    }
+    return 0;
+}
+static int shapeAt(const Gen& g, const ShapeSite& s, int x, int y, int z, int h) {
+    if (int c = shapeBody(g, s, x, y, z, h)) return c;
+    if (x < s.bx0 || x > s.bx1 || z < s.bz0 || z > s.bz1 || y < s.by0 || y > s.by1) return 0;
+    const uint32_t S = g.seed + 4201;
+    float px = x + 0.5f - s.x, pz = z + 0.5f - s.z;
+    for (int k = 0; k < 2; k++) {  // the side passages: from the middle out to 74, a tube ~4 across
+        float a = k ? s.pb : s.pa, ux = std::cos(a), uz = std::sin(a);
+        float t = px * ux + pz * uz;
+        if (t < 0 || t > 74) continue;
+        float n = -px * uz + pz * ux + 6.0f * (vnoise(t / 22.0f, k * 3.1f, S + 40) - 0.5f) * 2;
+        float cy = s.py0 + 1.6f + t * 0.25f * smoothstepf(10, 74, t) + 2.0f * (vnoise(t / 17.0f, k * 3.1f + 1.3f, S + 41) - 0.5f) * 2;
+        float dy = y + 0.5f - cy, rr = 1.9f + 0.5f * vnoise(t / 7.0f, k * 2.3f, S + 42);
+        if (n * n + dy * dy * 1.3f < rr * rr && y <= h - 6) return 1;
     }
     return 0;
 }

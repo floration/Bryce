@@ -1203,6 +1203,8 @@ World: dune seas with real dunes, and spits and tombolos on the coasts
   toward the land in a hook at its end, or reaching right across a bay to close it off as a lagoon) and tombolos
   (a bar of sand joining an island to the shore, or two islands, across a shallow strait). Sand, with a little
   shingle, standing a block or three above the sea.
+- Foredunes: on low sandy shores in mild and warm dry-to-middling climates, a ridge or two of dunes stands just
+  behind the beach, following the shore, with gaps and blowouts.
 
 Playtest: start a new world and fly in spectator (F6) to a hot dry region; the dune sea is pale yellow on the map.
 Walk over a few dune ridges and tell me whether the slip faces feel too steep or the ridges too close. For coasts,
@@ -1228,3 +1230,10 @@ on and craft something you're missing materials for. Then copy the lang folder f
 Bryce.exe, pick "Test [áccénts ~~~]" as the language and walk around: any plain English you still see is text that
 isn't in the table yet (messages built from pieces are the main gap), and anything cut off or overlapping is text
 that won't fit a longer language. Tell me what you find.
+
+v125b: the cave shapes connect to the caves around them
+Each new cave shape (cathedral, maze, spiral shaft, pit, fissure, talus, tube network, natural bridge, collapse
+chamber, skylight, stepped pools) now has two winding side passages, about 4 blocks across and 74 long, leading out
+of it in opposite directions and rising gently, so the ordinary tunnels and caverns around it run into it instead
+of the shape sitting sealed in the rock.
+Playtest: as for v125; a cave shape should now be reachable by following the tunnels near it.
