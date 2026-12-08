@@ -898,3 +898,20 @@ v117: the research notebook reaches past pottery
   in with the day and how it is made. Pages, books and the wall copy work on these entries as before.
 Playtest: carry your notebook and craft something new (a stone axe, a campfire): open the notebook and find the "Made"
 entry. Then study a lump of copper ore, a log and a berry at the study table and read the three entries.
+
+v118: a clean release build
+- build.bat -Release (and tools\package.ps1, which makes release\Bryce-<version>.zip) is now the build players get:
+  - No developer options: the release exe ignores every command-line option (-dev, -shot, -smoke, -xray, -goto...),
+    so F5 (world edge), F6 spectator, F7 ore view, F8 caves view, F9/F10 world-gen knobs and G survey can't be turned
+    on, and it never reads or writes worldgen.ini.
+  - Saves, settings and the log always go to %APPDATA%\Bryce, wherever the exe is. The first time it starts, worlds,
+    settings and field-guide sightings from a saves folder next to the exe are copied there (the originals stay).
+  - One file: the shaders are built into Bryce.exe, so the zip is just Bryce.exe, NOTICE.txt and README.txt.
+  - No Vulkan driver at all (vulkan-1.dll missing) now gets a readable message about updating the graphics driver
+    instead of Windows' "vulkan-1.dll was not found". (No Vulkan 1.1 card, or a driver that won't start, already did.)
+  - The exe's icon and version info (0.118) were already in; the version lives in src\bryce.rc only now.
+- A dev build (build.bat) works as before: saves next to the exe, -dev for the debug keys, and a shaders folder next to
+  the exe is used ahead of the built-in shaders.
+Playtest: unzip Bryce-0.118.zip into a new folder, copy your old saves folder in next to Bryce.exe, and run it: your
+worlds should be in the world list.
+Press F6 and F7 (nothing should happen). Open %APPDATA%\Bryce and check saves and settings.ini are there.
