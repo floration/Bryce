@@ -1182,6 +1182,8 @@ bryce-builds/v126-creatures/before_after.png):
 - Birds: white ptarmigan (short white tail), bustard (thick grey neck, barred back), hoatzin (long buff-tipped tail),
   crow (black bill and legs), falcon and albatross (long pointed wings, the albatross's dark above), pelican (bigger
   bill and pouch).
-- Not changed: bats, walrus, cave rat, anaconda, ray, earwig, water strider and the cave fantasy creatures.
+- Earwig: a long ringed body, short wing cases, big curved pincers. Ray: a rippling diamond, eyes raised on top, a pale
+  underside at the edges, a stinging whip tail.
+- Not changed: bats, walrus, cave rat, anaconda, water strider and the cave fantasy creatures.
 Playtest: press J for the field guide, then go and look at animals in a savanna, a rainforest, a desert and a cave;
 lizards and beetles are the biggest change.

@@ -1283,13 +1283,22 @@ void buildSwimmer(Kit& k, const MobLook& b, const MobPose& m) {
     const float L = b.len, H = b.hgt;
     v3 c1 = b.c1, c2 = b.c2;
     float wig = std::sin(m.t * 6) * 0.25f;
-    if (b.mp == MP_RAY) {  // a flat diamond with wing tips, a thin whip tail
-        float span = L * 0.8f, flap = std::sin(m.t * 3) * span * 0.15f;
-        k.box(0, 0, 0, span * 0.35f, std::max(0.03f, H * 0.4f), L * 0.3f, c1);
-        for (int s = -1; s <= 1; s += 2) for (int i = 1; i <= 3; i++) k.box(s * span * (0.25f + i * 0.22f), flap * i / 3.0f, -L * 0.03f * i, span * 0.13f, std::max(0.02f, H * 0.3f * (1 - i * 0.22f)), L * 0.3f * (1 - i * 0.25f), c1);
-        k.box(0, -H * 0.3f, 0, span * 0.33f, 0.01f, L * 0.28f, c2, 0, false);
-        k.seg(0, 0, -L * 0.28f, 0, -L * 0.9f, 0.015f, 0.015f, c1 * 0.8f, false);
-        k.pair(span * 0.15f, H * 0.45f, L * 0.15f, 0.02f, 0.02f, 0.02f, BLACK, 0, false);
+    if (b.mp == MP_RAY) {  // a flat diamond that ripples: the head and eyes raised at the front, wings tapering to points, a pale
+        // underside showing at the edges, a whip tail with a sting
+        float span = L * 0.9f, th = std::max(0.025f, H * 0.35f), chord = L * 0.42f;
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 5; i++) {
+            float u = (i + 0.5f) / 5.0f, x = s * span * u * 0.95f, flap = std::sin(m.t * 3 - u * 2.0f) * span * 0.12f * u;
+            float c = chord * (1.0f - u * 0.85f), zc = chord * 0.15f * (1 - u) - chord * 0.1f * u;
+            k.box(x, flap, zc, span * 0.1f, th * (1 - u * 0.6f), c, c1);
+            k.box(x, flap - th * (1 - u * 0.6f) - 0.004f, zc, span * 0.1f, 0.004f, c * 0.95f, c2, 0, false);
+        }
+        k.box(0, th * 0.4f, 0, span * 0.12f, th * 1.3f, chord * 0.95f, c1);                     // the raised body
+        k.box(0, th * 0.6f, chord * 0.9f, span * 0.09f, th * 0.9f, chord * 0.2f, c1 * 0.95f);    // the head
+        k.pair(span * 0.07f, th * 1.55f, chord * 0.75f, span * 0.035f, th * 0.3f, span * 0.035f, v3{0.85f, 0.75f, 0.35f}, 0, false);  // eyes on top
+        k.pair(span * 0.07f, th * 1.85f, chord * 0.75f, span * 0.02f, 0.006f, span * 0.02f, BLACK, 0, false);
+        k.pair(span * 0.07f, th * 1.5f, chord * 0.5f, span * 0.025f, 0.006f, span * 0.03f, BLACK, 0, false);  // spiracles
+        k.seg(0, th * 0.3f, -chord * 0.9f, th * 0.2f, -L * 0.95f, 0.012f, 0.012f, c1 * 0.8f, false);
+        k.seg(0, th * 0.5f, -L * 0.55f, th * 0.9f, -L * 0.62f, 0.006f, 0.006f, IVORY, false);   // the sting
         return;
     }
     if (has("seahorse")) {  // upright: a curled tail, a horse-like head bent forward, a snout tube
@@ -1909,6 +1918,27 @@ void buildBug(Kit& k, const MobLook& b, const MobPose& m) {
     const bool ant = has("ant") && !has("mantis"), pill = has("pill bug") || has("woodlouse");
     if ((has("beetle") || has("ladybird")) && !has("termite")) { buildBeetle(k, b, m); return; }
     if (has("spider") || has("tarantula")) { buildSpider(k, b, m); return; }
+    if (has("earwig")) {  // a long flat body: a small head, short square wing cases, a long ringed abdomen, big curved pincers at the tail
+        float w = L * 0.09f, h = L * 0.05f, y = L * 0.07f, lt = std::max(0.005f, L * 0.012f);
+        v3 dk = mixc(c1, BLACK, 0.35f);
+        k.box(0, y, L * 0.36f, w * 0.75f, h * 0.9f, L * 0.05f, dk);                      // the head
+        k.box(0, y, L * 0.27f, w * 0.85f, h * 0.8f, L * 0.045f, c1 * 0.9f);              // the shield
+        k.box(0, y + h * 0.1f, L * 0.16f, w, h * 0.85f, L * 0.07f, c2);                  // short wing cases
+        k.box(0, y + h * 0.96f, L * 0.16f, 0.003f, 0.003f, L * 0.07f, BLACK, 0, false);
+        for (int i = 0; i < 6; i++) k.box(0, y, L * (0.05f - i * 0.065f), w * (1.0f - i * 0.03f), h * 0.75f, L * 0.03f, (i & 1) ? c1 : c1 * 0.8f);  // the ringed abdomen
+        for (int e = -1; e <= 1; e += 2) {  // the forceps: out, back, curving in at the tips
+            v3 f0{e * w * 0.5f, y, -L * 0.33f}, f1{e * w * 0.9f, y + h * 0.3f, -L * 0.45f}, f2{e * w * 0.2f, y + h * 0.4f, -L * 0.58f};
+            k.bar3(f0, f1, w * 0.18f, w * 0.15f, dk); k.bar3(f1, f2, w * 0.14f, w * 0.12f, dk);
+            k.bar3(v3{e * w * 0.3f, y + h * 0.3f, L * 0.41f}, v3{e * w * 1.6f, y + h * 1.5f, L * 0.62f}, lt * 0.5f, lt * 0.5f, c2);  // long beaded antennae
+        }
+        for (int i = 0; i < 6; i++) {
+            float sd = (i & 1) ? 1.f : -1.f; int row = i / 2; float z0 = L * (0.28f - row * 0.07f), fwd = 0.7f - row * 0.7f;
+            v3 hip{sd * w * 0.7f, y - h * 0.3f, z0}, knee{sd * w * 1.9f, y + h * 0.6f, z0 + fwd * L * 0.06f}, foot{sd * w * 2.6f, 0.005f, z0 + fwd * L * 0.12f};
+            k.bar3(hip, knee, lt, lt, c2); k.bar3(knee, foot, lt * 0.8f, lt * 0.8f, c2);
+        }
+        return;
+    }
+
     if (has("column")) {  // a marching line of small ants or termites
         MobLook one = b; one.name = has("termite") ? "termite worker" : "ant"; one.len = L * 0.22f; one.hgt = H * 0.4f; one.wid = Wd * 0.3f;
         if (has("termite")) { one.c1 = v3{0.92f, 0.86f, 0.72f}; one.c2 = v3{0.75f, 0.45f, 0.2f}; one.len = L * 0.5f; }
