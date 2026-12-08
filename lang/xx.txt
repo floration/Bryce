@@ -156,14 +156,47 @@ tr: [Gámê~]
 en: Sound
 tr: [Šõüñd~]
 
-en: Controls
-tr: [Çõñtřõlš~~]
+en: Keys
+tr: [Kêÿš~]
+
+en: Controller
+tr: [Çõñtřõllêř~~~]
 
 en: Access
 tr: [Åççêšš~~]
 
 en: %s: %s
 tr: [%s: %s~~]
+
+en: press...
+tr: [přêšš...~~]
+
+en: Look speed
+tr: [Lõõk špêêd~~~]
+
+en: Invert look: on
+tr: [Îñvêřt lõõk: õñ~~~~~]
+
+en: Invert look: off
+tr: [Îñvêřt lõõk: õff~~~~~]
+
+en: Vibration: on
+tr: [Vïbřátïõñ: õñ~~~~]
+
+en: Vibration: off
+tr: [Vïbřátïõñ: õff~~~~]
+
+en: Default buttons
+tr: [Dêfáült büttõñš~~~~~]
+
+en: Controller found. Left stick walks, right stick looks; sprint stays on until you stop.
+tr: [Çõñtřõllêř fõüñd. Lêft štïçk wálkš, řïght štïçk lõõkš; špřïñt štáÿš õñ üñtïl ÿõü štõp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: No controller found (an Xbox pad, or one that works like it). Plug one in at any time.
+tr: [Ñõ çõñtřõllêř fõüñd (áñ Xbõx pád, õř õñê thát wõřkš lïkê ït). Plüg õñê ïñ át áñÿ tïmê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: On screens: stick or d-pad points, A click, X half, Y move a stack, B back, right stick scrolls.
+tr: [Õñ šçřêêñš: štïçk õř d-pád põïñtš, Å çlïçk, X hálf, Ý mõvê á štáçk, B báçk, řïght štïçk šçřõllš.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: press a key...
 tr: [přêšš á kêÿ...~~~~]
@@ -454,6 +487,23 @@ tr: [Ýõü'řê ñõt tïřêd êñõügh tõ ñáp: šlêêp át ñïght, õř
 
 en: This is your bed now: if you die, you'll wake here.
 tr: [Thïš ïš ÿõüř bêd ñõw: ïf ÿõü dïê, ÿõü'll wákê hêřê.~~~~~~~~~~~~~~~~~]
+
+# ---- pad.cpp
+
+en: Break / strike
+tr: [Břêák / štřïkê~~~~]
+
+en: Use / place
+tr: [Üšê / pláçê~~~]
+
+en: Hotbar left
+tr: [Hõtbář lêft~~~]
+
+en: Hotbar right
+tr: [Hõtbář řïght~~~~]
+
+en: Pause
+tr: [Páüšê~]
 
 # ---- play.cpp
 

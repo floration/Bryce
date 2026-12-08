@@ -156,13 +156,46 @@ tr:
 en: Sound
 tr: 
 
-en: Controls
+en: Keys
+tr: 
+
+en: Controller
 tr: 
 
 en: Access
 tr: 
 
 en: %s: %s
+tr: 
+
+en: press...
+tr: 
+
+en: Look speed
+tr: 
+
+en: Invert look: on
+tr: 
+
+en: Invert look: off
+tr: 
+
+en: Vibration: on
+tr: 
+
+en: Vibration: off
+tr: 
+
+en: Default buttons
+tr: 
+
+en: Controller found. Left stick walks, right stick looks; sprint stays on until you stop.
+tr: 
+
+en: No controller found (an Xbox pad, or one that works like it). Plug one in at any time.
+tr: 
+
+en: On screens: stick or d-pad points, A click, X half, Y move a stack, B back, right stick scrolls.
 tr: 
 
 en: press a key...
@@ -453,6 +486,23 @@ en: You're not tired enough to nap: sleep at night, or nap once you're tired (re
 tr: 
 
 en: This is your bed now: if you die, you'll wake here.
+tr: 
+
+# ---- pad.cpp
+
+en: Break / strike
+tr: 
+
+en: Use / place
+tr: 
+
+en: Hotbar left
+tr: 
+
+en: Hotbar right
+tr: 
+
+en: Pause
 tr: 
 
 # ---- play.cpp

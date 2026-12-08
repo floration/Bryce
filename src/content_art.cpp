@@ -2,11 +2,13 @@
 // patterns painted into atlas tiles CONTENT_TILE0 on, and the boxes the content block forms are made of. Headless.
 #include "content.h"
 #include "build.h"
+#include "content_patterns.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 
 TexRef contentTileRef(int tile);
+static_assert(sizeof(CT_ART) / sizeof(CT_ART[0]) == CT_COUNT, "tools/patterns16.py ORDER must match enum CTex");
 
 // Each icon: 16 rows of 16. '.' clear; tinted by the item's colour: 'o' outline, 'd' dark, 'a' the colour, 'b' light,
 // 'c' the accent (color2); fixed: 'w' white, 'k' near black, 'y' wood, 'Y' dark wood, 'g' metal grey, 'f' flame, 'r' red.
@@ -128,44 +130,40 @@ static void paintIcon(int icon, uint32_t color, uint32_t color2, uint8_t* out) {
 }
 
 // ---------------- block patterns ----------------
-static uint32_t hash3(int a, int b, int c) {
-    uint32_t h = (uint32_t)a * 73856093u ^ (uint32_t)b * 19349663u ^ (uint32_t)c * 83492791u;
-    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
-    return h;
+// Each pattern is 16x16 art (tools/patterns16.py -> content_patterns.h): shade codes tinted with the block's colour.
+static void tintCode(char ch, float r, float g, float b, uint8_t* p) {
+    static const float MUL[5] = {0.62f, 0.78f, 0.90f, 1.0f, 1.12f};
+    float R = r, G = g, B = b;
+    p[3] = 255;
+    switch (ch) {
+    case '0': case '1': case '2': case '3': case '4': {
+        float m = MUL[ch - '0'], lift = std::max(0.0f, m - 1) * 70;
+        R = r * m + lift; G = g * m + lift; B = b * m + lift; break;
+    }
+    case 'k': R = r * 0.34f; G = g * 0.34f; B = b * 0.34f; break;
+    case 'w': R = r * 1.15f + 60; G = g * 1.15f + 60; B = b * 1.15f + 60; break;
+    case 'g': R = 255; G = 236; B = 170; break;
+    case 'm': R = 172; G = 166; B = 152; break;
+    case 'n': R = 150; G = 144; B = 132; break;
+    case 'r': R = 150; G = 52; B = 42; break;
+    case 'R': R = 112; G = 38; B = 32; break;
+    case 'b': R = 52; G = 76; B = 140; break;
+    case 'B': R = 38; G = 56; B = 104; break;
+    case 'e': R = 56; G = 112; B = 66; break;
+    case 'E': R = 40; G = 82; B = 48; break;
+    case 'y': R = 184; G = 146; B = 64; break;
+    case 'Y': R = 140; G = 108; B = 44; break;
+    case 'p': R = 226; G = 216; B = 190; break;
+    default: p[0] = p[1] = p[2] = p[3] = 0; return;
+    }
+    p[0] = c8(R); p[1] = c8(G); p[2] = c8(B);
 }
 static void paintPattern(int pat, uint32_t color, uint8_t* out) {
     float r, g, b;
     rgbOf(color, r, g, b);
+    if (pat < 0 || pat >= CT_COUNT) pat = CT_PLAIN;
     for (int y = 0; y < 16; y++)
-        for (int x = 0; x < 16; x++) {
-            float n = (hash3(x, y, pat * 31 + (int)(color & 255)) & 255) / 255.0f;  // 0..1 noise
-            float m = 0.92f + 0.16f * n;
-            float a = 255;
-            switch (pat) {
-            case CT_PLANKS: m = (y % 4 == 3) ? 0.62f : 0.9f + 0.12f * n + ((x + (y / 4) * 5) % 16 == 0 ? -0.25f : 0); break;
-            case CT_BRICK: { bool mortar = y % 4 == 3 || (x + ((y / 4) % 2) * 4) % 8 == 7; m = mortar ? 0.0f : 0.85f + 0.2f * n; if (mortar) { r = r; } break; }
-            case CT_SMOOTH: m = (x == 0 || y == 0) ? 1.12f : (x == 15 || y == 15) ? 0.75f : 0.97f + 0.05f * n; break;
-            case CT_TILES: m = (x % 8 == 7 || y % 8 == 7) ? 0.55f : (x % 8 == 0 || y % 8 == 0) ? 1.15f : 0.95f + 0.08f * n; break;
-            case CT_METAL: m = (x == 0 || y == 0) ? 1.25f : (x == 15 || y == 15) ? 0.6f : ((x == 3 || x == 12) && (y == 3 || y == 12)) ? 0.55f : 0.95f + 0.06f * n + 0.08f * ((x + y) % 7 == 0); break;
-            case CT_CRATE: m = (x < 2 || x > 13 || y < 2 || y > 13) ? 0.72f : (x == y || x == 15 - y) ? 0.78f : (y % 4 == 3 ? 0.8f : 0.95f + 0.1f * n); break;
-            case CT_WEAVE: m = (((x / 2) + (y / 2)) % 2 == 0) ? (x % 2 ? 0.85f : 1.05f) : (y % 2 ? 0.82f : 1.02f); m += 0.06f * n; break;
-            case CT_GLASS: m = (x == 0 || y == 0 || x == 15 || y == 15) ? 0.7f : ((x - y == 3 || x - y == 4) && x < 12) ? 1.4f : 1.1f; a = (x == 0 || y == 0 || x == 15 || y == 15 || ((x - y == 3 || x - y == 4) && x < 12)) ? 255 : 0; break;
-            case CT_MACHINE: m = (x == 0 || y == 0) ? 1.2f : (x == 15 || y == 15) ? 0.6f : (x > 3 && x < 12 && y > 3 && y < 12) ? ((x > 4 && x < 11 && y > 4 && y < 11) ? 0.35f : 0.7f) : 0.95f + 0.05f * n; break;
-            case CT_LAMP: { float d = std::hypot(x - 7.5f, y - 7.5f); m = d < 4 ? 1.55f : d < 6 ? 1.25f : (x == 0 || y == 0 || x == 15 || y == 15) ? 0.5f : 0.9f; break; }
-            case CT_CLOTH: m = 0.9f + 0.1f * n + ((x + y) % 4 == 0 ? 0.08f : 0) - ((x - y + 16) % 4 == 0 ? 0.06f : 0); break;
-            case CT_ROUGH: m = 0.75f + 0.45f * n * n; break;
-            case CT_LOGS: { float d = std::hypot((x % 8) - 3.5f, (y % 8) - 3.5f); m = d > 3.6f ? 0.45f : (int)(d * 1.5f) % 2 ? 0.85f : 1.05f; break; }
-            case CT_SHELF: m = (y % 8 == 7 || y % 8 == 0) ? 0.95f : (x == 0 || x == 15) ? 0.7f : 0.0f; if (m == 0.0f) { float k = (float)(hash3(x / 3, y / 8, 7) & 3); r = 120 + 40 * k; g = 60 + 20 * k; b = 50 + 10 * k; m = (x % 3 == 2) ? 0.5f : 0.9f; } break;
-            case CT_PANEL: m = (x == 0 || y == 0 || x == 15 || y == 15) ? 0.6f : (x == 1 || y == 1) ? 1.15f : 0.97f + 0.04f * n; break;
-            case CT_GRID: m = (x % 4 == 0 || y % 4 == 0) ? 0.55f : 1.0f; a = (x % 4 == 0 || y % 4 == 0) ? 255 : 0; break;
-            case CT_SPECKLE: m = (n > 0.85f) ? 0.55f : (n < 0.12f) ? 1.3f : 1.0f; break;
-            default: break;
-            }
-            uint8_t* p = out + (y * 16 + x) * 4;
-            if (pat == CT_BRICK && m == 0.0f) { p[0] = 170; p[1] = 164; p[2] = 150; p[3] = 255; continue; }
-            p[0] = c8(r * m); p[1] = c8(g * m); p[2] = c8(b * m); p[3] = (uint8_t)a;
-            if (pat == CT_SHELF) rgbOf(color, r, g, b);
-        }
+        for (int x = 0; x < 16; x++) tintCode(CT_ART[pat][y][x], r, g, b, out + (y * 16 + x) * 4);
 }
 void contentTilePixels(int tile, uint8_t* out) {
     TexRef t = contentTileRef(tile);
