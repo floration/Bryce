@@ -1160,3 +1160,25 @@ Geodes and the four kinds of tube now count as cave types in the field guide whe
 Playtest: explore caves a few hundred blocks from the start; the field guide (J) lists each new type as you find it
 (F8 cave view in a dev build shows the big shapes from above). A skylight cave or an open pit is the easiest to find
 from the surface: look for a dark hole in a meadow.
+
+World: dune seas with real dunes, and spits and tombolos on the coasts
+
+- Dune seas are no longer flat. The sand sea is sand all through, and the dunes follow the wind and how much sand
+  there is: rows of ridges across the wind (a long gentle slope up, a steep slip face down, crests that wander,
+  fade and pick up again), long sharp-crested seif ridges along the wind with flat corridors between them, star
+  dunes (big pyramids with three or four curling arms) where the wind swings round, and lone crescent dunes on thin
+  sand at the edges. In the deep heart of a sand sea the dunes ride on mega-ridges about a kilometre apart.
+- The wind now blows one steady way across each region about 12 km wide. Before, it turned a little from place to
+  place, and far from the world's centre that broke the dune rows into thin streaks.
+- The dune sea biome and the dunes now come from the same map, so the biome no longer shows on flat ground, and
+  there are no knee-high lumps on the sand (wind-smoothed).
+- Coasts: spits (a narrow beach ridge running on from a low shore over the shallows, with the drift, curling back
+  toward the land in a hook at its end, or reaching right across a bay to close it off as a lagoon) and tombolos
+  (a bar of sand joining an island to the shore, or two islands, across a shallow strait). Sand, with a little
+  shingle, standing a block or three above the sea.
+
+Playtest: start a new world and fly in spectator (F6) to a hot dry region; the dune sea is pale yellow on the map.
+Walk over a few dune ridges and tell me whether the slip faces feel too steep or the ridges too close. For coasts,
+follow a shoreline with islands offshore and look for a thin sand bar out to an island or a hooked sand spit.
+Seed 1: a sand sea around x -61000, z 40700; star dunes around x 5300, z -63300; a hooked spit around
+x -19955, z -25602; a long sand bar along the shore around x -3965, z -20736.
