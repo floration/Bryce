@@ -58,6 +58,7 @@ static const int NGOALS = sizeof GOALS / sizeof GOALS[0];
 enum : uint32_t {
     TIP_WELCOME = 1, TIP_DUSK = 2, TIP_NIGHT = 4, TIP_DAWN = 8, TIP_WET = 16, TIP_COLD = 32, TIP_KNIFE = 64, TIP_AXE = 128,
     TIP_HUNGRY = 256, TIP_LOGS = 512, TIP_BEDROLL = 1024, TIP_DARK = 2048,
+    TIP_AUTUMN = 4096, TIP_WINTER = 8192, TIP_ICE = 16384, TIP_SNOW = 32768, TIP_FREEZE = 65536,  // (v124: the first winter)
 };
 static void tip(uint32_t bit, const std::string& s, float secs = 22) {
     if (s_tips & bit) return;
@@ -69,6 +70,31 @@ static int minutesTo(float clock) {  // real minutes until the clock reaches thi
     float d = clock - g_tod;
     d -= std::floor(d);
     return std::max(1, (int)std::lround(d * surv::DAY_LEN / 60));
+}
+// The first autumn and winter (v124): what changes, once per world, by the season where you stand.
+int winterGround(dv3 feet);  // (winter.cpp)
+static void winterTips(float dt) {
+    static float t = 0;
+    if ((t -= dt) > 0) return;  // (once a second)
+    t = 1;
+    if (g_time < 2 * surv::DAY_LEN) return;  // (not on the first days: the first night's tips come first)
+    Gen::Season se = W.gen.seasonAt((float)PL.pos.x, (float)PL.pos.z, (float)PL.pos.y, g_yearT);
+    if (se.tempBase > 0.66f) return;  // (the tropics: no winter to speak of)
+    bool cold = se.swing * 2 > 0.12f && se.tempBase - se.swing < 0.4f;  // (a place with a real winter)
+    if (!cold) return;
+    if (!(s_tips & TIP_AUTUMN) && se.season == Gen::SEASON_AUTUMN && se.leaf != Gen::LEAF_GREEN)
+        tip(TIP_AUTUMN, "Autumn: the leaves are turning, and winter is coming. Crops stop in midwinter and berries are gone until summer. "
+                        "Lay food by that keeps (dried berries, jam, jerky, smoked fish), make fur clothes, and stack firewood by a closed shelter.", 30);
+    if (!(s_tips & TIP_WINTER) && se.season == Gen::SEASON_WINTER && se.temp < 0.32f)
+        tip(TIP_WINTER, "Winter. Long cold nights: a fire, a closed room or a full set of furs keeps you alive. Being cold makes you hungry faster, "
+                        "and short days rest the crops in the fields. A greenhouse, cold frame or grow light still grows food.", 30);
+    if (!(s_tips & TIP_FREEZE) && (g_surv.shown >> surv::N_TEMP & 1) && g_surv.temp < 12 && se.season == Gen::SEASON_WINTER)
+        tip(TIP_FREEZE, "You're freezing: below the band's red you start to lose health. Get to a fire or a closed room now. Wet clothes freeze you twice as fast.", 24);
+    int g = PL.onGround ? winterGround(PL.pos) : 0;
+    if (!(s_tips & TIP_ICE) && g == 2)
+        tip(TIP_ICE, "The water has frozen over: you can walk across it, but it's slippery (crampons grip). Don't swim under it: there's no coming up for air.", 24);
+    if (!(s_tips & TIP_SNOW) && g == 1 && !wornTag("snowshoes"))
+        tip(TIP_SNOW, "Deep snow slows you down. Snowshoes (4 sticks, 2 cordage, with a knife) let you walk on top of it.", 22);
 }
 static void tips(float dt) {
     if (s_tipT > 0) s_tipT -= dt;
@@ -107,6 +133,7 @@ static void tips(float dt) {
         tip(TIP_COLD, "You're getting cold (the band at the top). Stand by a lit campfire, get indoors, or wear hides and furs.");
     if (!(s_tips & TIP_HUNGRY) && (g_surv.shown >> surv::N_FOOD & 1) && g_surv.hunger < 45)
         tip(TIP_HUNGRY, "Hungry: berries are safe to eat raw. Meat and fish need cooking: right-click a lit campfire and lay them on it, then hold right-click with the food in hand to eat.");
+    winterTips(dt);
     int held = heldItem();
     if (!(s_tips & TIP_KNIFE) && held == IT_KNIFE)
         tip(TIP_KNIFE, "The flint knife: hold left-click on tall grass for fibre and on reeds for reeds. It also skins animals for hides and meat.");

@@ -44,6 +44,7 @@ GrowRate cropRate(int crop, const GrowCond& c) {
     r.rainF = rain < d.rLo ? std::max(0.15f, rain / d.rLo) : rain > d.rHi ? std::max(0.5f, 1 - (rain - d.rHi) * 2) : 1.0f;
     if (d.paddy && !c.watered) r.rainF = std::min(r.rainF, 0.25f);
     r.perDay = r.dies ? 0 : r.tempF * r.rainF / d.days * (crop < 0 ? 1.0f : 0.35f + 0.65f * std::min(1.2f, c.fert));
+    if (crop >= 0) r.perDay *= std::min(1.0f, std::max(0.0f, c.light));  // (crops rest in midwinter's short days)
     return r;
 }
 
@@ -54,8 +55,10 @@ std::string growReason(int crop, const GrowCond& c, float progress) {
     if (progress >= 1 && crop >= 0) return n + ": ripe. Break it to harvest (it gives seed to plant again).";
     if (r.dies) return n + ": the frost is killing it. It's a tender crop: plant it when it's warmer.";
     std::string why;
+    if (crop >= 0 && c.light < 0.05f && !r.dies) return n + ": resting. The midwinter days are too short for crops; a lit grow light beside it, or a greenhouse, keeps things growing.";
     if (r.tempF <= 0) why = c.temp < d.tMin ? "too cold to grow at all" : "too hot to grow at all";
     else if (r.tempF < 0.7f) why = c.temp < d.tLo ? "a bit cold, growing slowly" : "a bit hot, growing slowly";
+    if (crop >= 0 && c.light < 0.7f) why += std::string(why.empty() ? "" : "; ") + "the short winter days slow it";
     if (d.paddy && !c.watered) why += std::string(why.empty() ? "" : "; ") + "rice wants water right beside the field";
     else if (r.rainF < 0.7f) why += std::string(why.empty() ? "" : "; ") + (rainOf(d, c) < d.rLo ? "too dry: dig a ditch so water is within 4 blocks" : "too wet here");
     if (crop >= 0 && c.fert < 0.6f) why += std::string(why.empty() ? "" : "; ") + "the soil is worn out: dig in compost, or grow beans on it a season";
