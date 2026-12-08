@@ -52,6 +52,16 @@ void updateMap(float dt) {
         }
 }
 
+void mapSurveyAround(int r) {  // (v121: the survey drone)
+    int pcx = (int)std::floor(PL.pos.x / CS), pcz = (int)std::floor(PL.pos.z / CS);
+    for (int dz = -r; dz <= r; dz++)
+        for (int dx = -r; dx <= r; dx++) {
+            if (dx * dx + dz * dz > r * r + 1) continue;
+            Chunk* c = W.chunk(pcx + dx, pcz + dz, false);
+            if (c) survey(c, pcx + dx, pcz + dz);
+        }
+}
+
 bool mapAddPin(int x, int z) {
     if (g_pins.size() >= 40) { say("The map has no room for more pins. Right click one to take it off.", false); return false; }
     MapPin p{};

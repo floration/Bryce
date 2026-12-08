@@ -682,7 +682,8 @@ static void pilePanel(float x, float y, float w, float s) {
 static void storePanel(float x, float y, float w, float s) {
     auto& st = g_store[g_openKey];
     if ((int)st.size() < containerSlots(g_openBlock)) st.resize(containerSlots(g_openBlock));
-    text(x + 12 * U, y + 10 * U, 19 * U, BLOCKS[g_openBlock].name, C_BRASS);
+    bool bag = g_openKey == BAG_STORE_KEY, post = g_openKey == POST_STORE_KEY;  // (v121: your bags; the post)
+    text(x + 12 * U, y + 10 * U, 19 * U, bag ? "Your bags" : post ? "The post" : BLOCKS[g_openBlock].name, C_BRASS);
     int per = std::max(1, (int)((w - 32 * U) / (s + 6 * U)));
     for (size_t i = 0; i < st.size(); i++) {
         float sx = x + 16 * U + (i % per) * (s + 6 * U), sy = y + 44 * U + (i / per) * (s + 6 * U);
@@ -695,7 +696,10 @@ static void storePanel(float x, float y, float w, float s) {
         slotUI(sx, sy, s, st[i]);
     }
     float by = y + 44 * U + ((st.size() + per - 1) / per) * (s + 6 * U) + 10 * U;
-    wrapText(x + 16 * U, by, w - 32 * U, 13 * U, "Shift-click moves a stack between your pack and this. Breaking it spills what's inside.", C_DIM);
+    wrapText(x + 16 * U, by, w - 32 * U, 13 * U,
+             bag ? "Shift-click moves a stack between your pack and your bags. The biggest bag you carry sets the room (a belt pouch adds 4); without the bag, what it held falls out." :
+             post ? "Every post box and dispatch office opens on the same post: put something in here and take it out at any other." :
+                    "Shift-click moves a stack between your pack and this. Breaking it spills what's inside.", C_DIM);
 }
 
 // ---------------- the tech tree's stations (content.h, world_content.cpp) ----------------

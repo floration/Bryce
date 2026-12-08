@@ -153,6 +153,10 @@ static int pickWeather(long long k) {
     for (int i = 0; i < WEATHER_COUNT; i++) { if (u < wt[i]) return i; u -= wt[i]; }
     return WEATHER_COUNT - 1;
 }
+const char* weatherAhead(double t) {  // (v121: the barometer)
+    if (g_weatherForce >= 0) return WEATHER[std::min(g_weatherForce, WEATHER_COUNT - 1)].name;
+    return WEATHER[pickWeather((long long)std::floor(t / 300.0))].name;
+}
 static void weatherMults(double t, float cover[10], float dens[10]) {
     const double SEG = 300.0, BLEND = 90.0;  // a new weather every 5 minutes, blended over 1.5 minutes
     int a, b;

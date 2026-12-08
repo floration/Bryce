@@ -205,6 +205,7 @@ int contentAirMode(int held, float* mul) {
     for (auto& v : VEHICLES) if (v.item == held && (v.mode == MV_AIR || v.mode == MV_GLIDE)) { if (mul) *mul = v.mul; return v.mode == MV_AIR ? 1 : 2; }
     return 0;
 }
+float (*g_railSignalMul)() = nullptr;  // (v121) the rail signals near the player (world_items.cpp): 1 none
 float contentMoveMul(int held, BlockId body, BlockId feet, BlockId below) {
     bool wet = isLiquid(body);
     bool rail = feet == BK_RAIL || below == BK_RAIL;
@@ -215,7 +216,7 @@ float contentMoveMul(int held, BlockId body, BlockId feet, BlockId below) {
         switch (v.mode) {
         case MV_LAND: return wet ? 1.0f : v.mul * road;
         case MV_WATER: return wet ? v.mul : 1.0f;
-        case MV_RAIL: return rail && !wet ? v.mul : 1.0f;
+        case MV_RAIL: return rail && !wet ? v.mul * (g_railSignalMul ? g_railSignalMul() : 1.0f) : 1.0f;
         case MV_SNOW: return snow && !wet ? v.mul : road;
         case MV_AMPHI: return v.mul;
         case MV_AIR: return wet ? 1.0f : v.mul;
@@ -240,20 +241,20 @@ static const CItem ITEMS[] = {
     cPlace(6807, "pump", "Water pump", 3607, "Draws ground water: fills pots, buckets, bottles and waterskins (takes 2 power)"),
     cPlace(6808, "press", "Oil press", 3608, "A powered screw press: oilseed to plant oil, blubber to whale oil, fish to fish oil (takes 2 power)"),
     cPlace(6809, "windpump", "Wind pump", 3609, "A windmill on a pump: under the open sky it fills pots and bottles with ground water, no other power needed"),
-    cPlace(6810, "bucketelev", "Bucket elevator", 3610, "A belt of buckets in a frame: keeps 9 stacks (lifting goods between floors is not built yet)"),
+    cPlace(6810, "bucketelev", "Bucket elevator", 3610, "A belt of buckets in a frame: keeps 9 stacks, shared by every bucket elevator stacked in the same column (put in below, take out above)"),
     cPlace(6811, "fulling", "Fulling mill", 3611, "Powered hammers felt wool and cloth (takes 2 power)"),
     cPlace(6812, "papermill", "Paper mill", 3612, "Beats fibre, reeds or sawdust with water into paper by the stack, and gives the pot back (takes 2 power)"),
     cPlace(6813, "stampmill", "Stamp mill", 3613, "Heavy stamps crush one ore to 12 nuggets, and garnet to abrasive (takes 3 power)"),
     cPlace(6814, "spinframe", "Spinning frame", 3614, "Spins fibre, wool and flax into cord fast (takes 1 power)"),
     cPlace(6815, "woodlathe", "Wood lathe", 3615, "Turns planks into bowls, chairs and sticks (takes 1 power)"),
     cPlace(6816, "powgrind", "Powered grindstone", 3616, "Grinds garnet and quartz to abrasive, and shards to grog (takes 1 power)"),
-    cPlace(6817, "winch", "Winch and capstan", 3617, "A geared drum and rope (hauling boats and loads is not built yet: it stands as a part of a line)"),
+    cPlace(6817, "winch", "Winch and capstan", 3617, "A geared drum and rope: it stands in a shaft line, and right-click hauls you onto the highest footing beside it"),
     cPlace(6818, "towerclock", "Clock tower", 3618, "A clock in a stone tower: right-click for the time, anywhere"),
     cPlace(6819, "waterclock", "Water clock", 3619, "Water drips from pot to pot: right-click for the time, shade or not"),
     cPlace(6820, "tidemill", "Tide mill", BK_TIDEMILL, "A wheel in a tidal pond: beside sea water or brine it gives 6 power"),
     cPlace(6821, "treadwheel", "Treadwheel", BK_TREAD, "Power before water: while you stand within 4 blocks you walk it, and it gives 2 power"),
-    cPlace(6822, "horsegin", "Horse gin", BK_GIN, "A beast walks a circle to turn a shaft: feed it grain or fibre (hay) and it gives 4 power while it eats (the beast is assumed: tame horses are not built yet)"),
-    cPlace(6823, "logflume", "Log flume", 3623, "A plank trough for water (floating logs along it is not built yet)").stack(64),
+    cPlace(6822, "horsegin", "Horse gin", BK_GIN, "A beast walks a circle to turn a shaft: feed it grain or fibre (hay) and it gives 4 power while it eats (the beast walking it is assumed)"),
+    cPlace(6823, "logflume", "Log flume", 3623, "A plank trough: part of a water line, like clay pipe (joined face to face, it carries water to a tap, tower or hydrant)").stack(64),
     cMat(6824, "sawdust", "Sawdust", IC_POWDER, 0xd0b080, "From the sawmill: tinder, fuel, chipboard and paper").asFuel(8, 1).group("tinder"),
     cPlace(6825, "cottongin", "Cotton gin", 3624, "Combs the seeds out of flax and wild cotton: lots of fibre (takes 1 power)"),
     cPlace(6826, "oilmill", "Oil mill", 3625, "Edge runners and a press: does all the oil press does, and oilseed one for one (takes 3 power)"),
@@ -274,16 +275,16 @@ static const CItem ITEMS[] = {
     cMat(6860, "wedges", "Iron wedges", IC_BLADE, IRONC, "Split stone and logs: the quarry's tools (needed in your pack)").stack(16),
     cMat(6861, "ironware", "Ironware", IC_GEAR, IRONC, "Nails, hinges, latches and chain links: fittings for stoves, safes and wagons"),
     cMat(6862, "railstock", "Rail stock", IC_BAR, 0x6a6a72, "Forged iron rail: lay track"),
-    cPlace(6863, "adit", "Adit frame", 3640, "A timbered mine entrance with a drainage ditch (it holds the roof like a prop; drainage is not built yet)"),
+    cPlace(6863, "adit", "Adit frame", 3640, "A timbered mine entrance with a drainage ditch: it holds the roof like a prop"),
     cFuel(6864, "coke", "Coke", IC_LUMP, 0x3a3a40, 200, 3, "Coal baked in a clamp or retort: burns hot enough for iron and steel"),
     cMat(6865, "magnesia", "Magnesia lining", IC_BRICK, 0xe0dcd0, "Burned magnesite: furnace lining that stands the hottest fires"),
     cPlace(6866, "cupola", "Cupola furnace", 3634, "A coke-fired shaft furnace: melts iron to cast stoves, pans and parts in moulds"),
     cPlace(6867, "stove", "Iron stove", 3635, "Burns any fuel: warms a room and cooks whatever a hearth cooks"),
-    cMat(6868, "ironpans", "Cast iron pans", IC_BOWL, 0x3a3a3e, "Pans and kettles (cooking without wear is not built yet: they go into cookers and kitchens)"),
+    cMat(6868, "ironpans", "Cast iron pans", IC_BOWL, 0x3a3a3e, "Pans and kettles: they go into cookers and kitchens"),
     cMat(6869, "ironsaw", "Woodworking tools", IC_TOOL, STEELC, "Saw, file, plane and brace: six planks from a log at the workbench (needed in your pack)").stack(1),
     cPlace(6870, "vise", "Vise bench", 3636, "A heavy bench with an iron vise: more planks and sticks from each cut, and ironware"),
     cMat(6871, "springs", "Steel springs", IC_COIL, STEELC, "Clocks, locks, coaches and traps"),
-    cMat(6872, "horseshoe", "Horseshoes", IC_SHELL, IRONC, "For wagons and coaches (shoeing a ridden horse is not built yet)"),
+    cMat(6872, "horseshoe", "Horseshoes", IC_SHELL, IRONC, "For wagons and coaches"),
     cMat(6873, "chains", "Chain and anchor", IC_COIL, IRONC, "Heavy chain: skidders, anchors, cranes"),
     cPlace(6874, "safe", "Iron safe", 3637, "A steel box with a lock: keeps 27 stacks; what is in it stays put when you die"),
     cTool(6875, "cutlery", "Steel blades", IC_BLADE, 0xc0c8d0, TOOL_KNIFE, 5, 2000, "A set of fine steel blades: cuts like a knife, and lasts longest"),
@@ -291,7 +292,7 @@ static const CItem ITEMS[] = {
     cMat(6877, "tinplate", "Tinplate", IC_SHEET, 0xc8ccd0, "Iron sheet dipped in tin: cans and lamps"),
     cPlace(6878, "tunnel", "Tunnel lining", 3639, "Blasted, propped and lined: a strong tunnel wall").stack(64),
     cMat(6879, "coach", "Stagecoach", IC_WHEEL, 0x5a3a2a, "Hold it to ride: 1.7 times walking speed on land, faster on roads").stack(1),
-    cMat(6880, "grapple", "Grappling hook", IC_TOOL, IRONC, "An iron hook on a rope (climbing with it is not built yet)").stack(1),
+    cMat(6880, "grapple", "Grappling hook", IC_TOOL, IRONC, "An iron hook on a rope: right-click at a ledge within 24 blocks to haul yourself up onto it").stack(1),
     cTool(6881, "felling", "Felling axe", IC_TOOL, 0xb0b8c0, TOOL_AXE, 5, 1800, "A long steel axe with a crosscut saw: fells fastest and lasts long"),
     cMat(6882, "scissors", "Scissors and razors", IC_BLADE, 0xc0c8d0, "Cut cloth clean: the sewing machine's batches need them (in your pack)").stack(1),
     cPlace(6883, "spur", "Rail track", BK_RAIL, "Iron rails on sleepers: lay it flat; a minecart, train or tram held on it runs fast").stack(64),

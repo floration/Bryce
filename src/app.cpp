@@ -291,6 +291,7 @@ static void frame(float dt) {
         if (glass == -2) { glass = contentResolve(CRef("spyglass")); if (glass < 0) glass = -1; }
         static float zoom = 1;
         float want = glass >= 0 && heldItem() == glass && g_rmbDown && g_screen == SCR_NONE ? 4.0f : 1.0f;
+        if (g_screen == SCR_NONE && g_itemZoom > want) want = g_itemZoom;  // (v121: a telescope stand looked through)
         zoom += (want - zoom) * std::min(1.0f, dt * 10);
         fovNow = 2.0f * std::atan(std::tan(g_fov * PI / 180.0f * 0.5f) / zoom) * 180.0f / PI;
     }
