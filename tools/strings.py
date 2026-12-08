@@ -131,7 +131,7 @@ def scan():
     return order[:data_from] + data, found
 
 DATA = re.compile(r'^(content.*\.(cpp|h)|blocks\.cpp|unique_data\.h|codex\.cpp|research\.cpp|tutorial\.cpp)$')
-ROWS = [re.compile(r'\{\s*"([A-Z][^"\\]+)",\s*\{\s*\d'), re.compile(r'\{\s*"([^"\\]+)",\s*MP_'), re.compile(r'\{\s*"([^"\\]+)",\s*SH_')]
+ROWS = [re.compile(r'\{BI_[A-Z0-9_]+,\s*"([^"\\]+)"'), re.compile(r'\{\s*"([A-Z][^"\\]+)",\s*\{\s*\d'), re.compile(r'\{\s*"([^"\\]+)",\s*MP_'), re.compile(r'\{\s*"([^"\\]+)",\s*SH_')]
 
 def scan_data(found, order):
     for fn in sorted(os.listdir(SRC)):

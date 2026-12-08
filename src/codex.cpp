@@ -258,29 +258,39 @@ void codexCreaturePage(int kind, std::vector<std::string>& out) {
     static const char* TEMPER[] = {"Pays you no mind.", "Shy: it runs when you come near.", "Leaves you be, but fights back when hurt.",
                                    "Dangerous: it attacks on sight.", "Lives in a herd, and the herd runs together.", "Bolts for its burrow when startled.",
                                    "A flier.", "A swimmer."};
-    static const char* WAY[] = {"grazes on open grass", "browses leaves and shoots", "forages close to the ground", "digs burrows", "climbs",
-                                "hops", "moves in flocks", "flies", "soars on rising air", "swims", "swims in schools", "keeps to the bottom",
-                                "swarms", "hunts other animals", "scavenges", "is hunted by many"};
-    out.push_back(titleCase(S.name));
-    std::string line = TEMPER[S.temper < 8 ? S.temper : 0];
-    line += std::string(" It ") + WAY[S.way < MW_N ? S.way : 0] + ".";
+    static const char* WAY[] = {TRN("grazes on open grass"), TRN("browses leaves and shoots"), TRN("forages close to the ground"), TRN("digs burrows"), TRN("climbs"),
+                                TRN("hops"), TRN("moves in flocks"), TRN("flies"), TRN("soars on rising air"), TRN("swims"), TRN("swims in schools"), TRN("keeps to the bottom"),
+                                TRN("swarms"), TRN("hunts other animals"), TRN("scavenges"), TRN("is hunted by many")};
+    out.push_back(titleCase(TR(S.name)));
+    std::string line = TR(TEMPER[S.temper < 8 ? S.temper : 0]);
+    line += TRF(" It %s.", TR(WAY[S.way < MW_N ? S.way : 0]));
     out.push_back(line);
-    if (S.groupHi > 1) snprintf(t, sizeof t, "Seen in groups of %d to %d.", std::max<int>(1, S.groupLo), S.groupHi);
-    else snprintf(t, sizeof t, "Usually alone.");
+    if (S.groupHi > 1) snprintf(t, sizeof t, TR("Seen in groups of %d to %d."), std::max<int>(1, S.groupLo), S.groupHi);
+    else snprintf(t, sizeof t, "%s", TR("Usually alone."));
     out.push_back(t);
-    snprintf(t, sizeof t, "Size: %.1f m long, %.1f m tall. Top speed about %.0f m/s. Health %d%s.", S.len, S.height, S.speed, S.hp,
-             S.damage ? (", bite or blow " + std::to_string(S.damage)).c_str() : "");
+    snprintf(t, sizeof t, TR("Size: %.1f m long, %.1f m tall. Top speed about %.0f m/s. Health %d%s."), S.len, S.height, S.speed, S.hp,
+             S.damage ? TRF(", bite or blow %d", S.damage).c_str() : "");
     out.push_back(t);
     std::string notes;
-    if (S.flags & MF_NIGHT) notes += " Comes out at night.";
-    else if (S.flags & MF_DUSK) notes += " Most active at dawn and dusk.";
-    if (S.flags & MF_VENOM) notes += " Venomous.";
-    if (S.flags & MF_RARE) notes += " Rare.";
-    if (S.flags & MF_SUMMER) notes += " Only about in summer.";
-    if (S.flags & MF_GLOW) notes += " It glows.";
-    if (S.flags & MF_WHITE_WINTER) notes += " Turns white in winter.";
-    if (S.flags & MF_PROVOKED) notes += " Easily provoked.";
-    if (!notes.empty()) out.push_back(notes.substr(1));
+    if (S.flags & MF_NIGHT) notes += std::string(" ") + TRN("Comes out at night.");
+    else if (S.flags & MF_DUSK) notes += std::string(" ") + TRN("Most active at dawn and dusk.");
+    if (S.flags & MF_VENOM) notes += std::string(" ") + TRN("Venomous.");
+    if (S.flags & MF_RARE) notes += std::string(" ") + TRN("Rare.");
+    if (S.flags & MF_SUMMER) notes += std::string(" ") + TRN("Only about in summer.");
+    if (S.flags & MF_GLOW) notes += std::string(" ") + TRN("It glows.");
+    if (S.flags & MF_WHITE_WINTER) notes += std::string(" ") + TRN("Turns white in winter.");
+    if (S.flags & MF_PROVOKED) notes += std::string(" ") + TRN("Easily provoked.");
+    if (!notes.empty()) {  // (each note looked up on its own)
+        std::string tn;
+        size_t i = 1;
+        while (i < notes.size()) {
+            size_t e = notes.find(". ", i);
+            std::string one = notes.substr(i, e == std::string::npos ? std::string::npos : e + 1 - i);
+            tn += (tn.empty() ? "" : " ") + std::string(TR(one));
+            i = e == std::string::npos ? notes.size() : e + 2;
+        }
+        out.push_back(tn);
+    }
     // where it lives: biomes you've found are named, the rest are hinted at
     std::vector<std::string> known;
     int unknown = 0;
@@ -289,13 +299,14 @@ void codexCreaturePage(int kind, std::vector<std::string>& out) {
         if (bm.species == kind) {
             const char* bn = biomeDef(bm.biome).name;
             if (!named.insert(bn).second) continue;
-            if (s_biomes.count(bm.biome)) known.push_back(bn);
+            if (s_biomes.count(bm.biome)) known.push_back(TR(bn));
             else unknown++;
         }
     if (!known.empty() || unknown) {
-        line = "Lives in: ";
-        for (size_t i = 0; i < known.size(); i++) line += (i ? ", " : "") + known[i];
-        if (unknown) line += (known.empty() ? "" : ", and ") + std::to_string(unknown) + (unknown == 1 ? " place" : " places") + " you haven't been";
+        std::string list;
+        for (size_t i = 0; i < known.size(); i++) list += (i ? ", " : "") + known[i];
+        if (unknown) list += (known.empty() ? "" : TR(", and ")) + (unknown == 1 ? TRF("%d place you haven't been", unknown) : TRF("%d places you haven't been", unknown));
+        line = TRF("Lives in: %s", list.c_str());
         out.push_back(line + ".");
     }
     for (const CaveMob& cm : CAVE_MOBS)

@@ -1050,40 +1050,40 @@ void sndShutdown() {
 // What a sound is, in words; nullptr for sounds left out (footsteps: too many). New sound ids default to none.
 static const char* captionOf(int snd) {
     switch (snd) {
-    case SND_SPLASH: return "Splash";
-    case SND_HIT: return "Hit";
-    case SND_HURT: return "You are hurt";
-    case SND_MOB_DIE: return "Creature dies";
-    case SND_THUNDER: return "Distant thunder";
-    case SND_THUNDER_NEAR: return "Thunder";
-    case SND_BREAK: return "Block breaks";
-    case SND_PLACE: return "Block placed";
-    case SND_CALL_LOW: return "Animal lows";
-    case SND_CALL_BLEAT: return "Animal bleats";
-    case SND_CALL_HOWL: return "Howling";
-    case SND_CALL_ROAR: return "Roar";
-    case SND_CALL_GRUNT: return "Grunting";
-    case SND_CALL_SQUEAK: return "Squeaking";
-    case SND_CALL_BIRD: return "Bird calls";
-    case SND_CALL_CAW: return "Crow caws";
-    case SND_CALL_HOOT: return "Owl hoots";
-    case SND_CALL_CROAK: return "Croaking";
-    case SND_CALL_HISS: return "Hissing";
-    case SND_CALL_BUZZ: return "Buzzing";
-    case SND_CALL_CHIRP: return "Chirping";
-    case SND_CALL_WHALE: return "Whale song";
-    case SND_CRAFT: return "Crafting";
-    case SND_CHIME: return "Chime";
-    case SND_TOOL_BREAK: return "Tool breaks";
-    case SND_EAT: return "Eating";
-    case SND_DRINK: return "Drinking";
-    case SND_BOW: return "Bowstring";
-    case SND_ANVIL: return "Anvil rings";
-    case SND_FIRE_LIGHT: return "Fire catches";
-    case SND_FIRE_OUT: return "Fire hisses out";
-    case SND_STATION_DONE: return "Station finished";
-    case SND_STEAM: return "Steam hisses";
-    case SND_DOOR: return "Door";
+    case SND_SPLASH: return TRN("Splash");
+    case SND_HIT: return TRN("Hit");
+    case SND_HURT: return TRN("You are hurt");
+    case SND_MOB_DIE: return TRN("Creature dies");
+    case SND_THUNDER: return TRN("Distant thunder");
+    case SND_THUNDER_NEAR: return TRN("Thunder");
+    case SND_BREAK: return TRN("Block breaks");
+    case SND_PLACE: return TRN("Block placed");
+    case SND_CALL_LOW: return TRN("Animal lows");
+    case SND_CALL_BLEAT: return TRN("Animal bleats");
+    case SND_CALL_HOWL: return TRN("Howling");
+    case SND_CALL_ROAR: return TRN("Roar");
+    case SND_CALL_GRUNT: return TRN("Grunting");
+    case SND_CALL_SQUEAK: return TRN("Squeaking");
+    case SND_CALL_BIRD: return TRN("Bird calls");
+    case SND_CALL_CAW: return TRN("Crow caws");
+    case SND_CALL_HOOT: return TRN("Owl hoots");
+    case SND_CALL_CROAK: return TRN("Croaking");
+    case SND_CALL_HISS: return TRN("Hissing");
+    case SND_CALL_BUZZ: return TRN("Buzzing");
+    case SND_CALL_CHIRP: return TRN("Chirping");
+    case SND_CALL_WHALE: return TRN("Whale song");
+    case SND_CRAFT: return TRN("Crafting");
+    case SND_CHIME: return TRN("Chime");
+    case SND_TOOL_BREAK: return TRN("Tool breaks");
+    case SND_EAT: return TRN("Eating");
+    case SND_DRINK: return TRN("Drinking");
+    case SND_BOW: return TRN("Bowstring");
+    case SND_ANVIL: return TRN("Anvil rings");
+    case SND_FIRE_LIGHT: return TRN("Fire catches");
+    case SND_FIRE_OUT: return TRN("Fire hisses out");
+    case SND_STATION_DONE: return TRN("Station finished");
+    case SND_STEAM: return TRN("Steam hisses");
+    case SND_DOOR: return TRN("Door");
     default: return nullptr;
     }
 }
@@ -1141,9 +1141,9 @@ void sndAt(int snd, dv3 at, float vol, float pitch, float delay) {
 void sndAmbience(const Ambience& a) {
     if (g_subtitles) {  // the steady sounds, as long as they are loud enough to notice
         struct { float v; const char* s; } bed[] = {
-            {a.rain, "Rain"}, {a.roof, "Rain on the roof"}, {a.gust > 0.5f ? a.wind : 0, "Wind howls"}, {a.surf, "Waves"},
-            {a.stream, "Running water"}, {a.cave, "Dripping water"}, {a.lava, "Lava rumbles"}, {a.birds, "Birdsong"},
-            {a.crickets, "Crickets"}, {a.cicadas, "Cicadas"}, {a.frogs, "Frogs croak"}, {a.owls, "Owls hoot"}};
+            {a.rain, TRN("Rain")}, {a.roof, TRN("Rain on the roof")}, {a.gust > 0.5f ? a.wind : 0, TRN("Wind howls")}, {a.surf, TRN("Waves")},
+            {a.stream, TRN("Running water")}, {a.cave, TRN("Dripping water")}, {a.lava, TRN("Lava rumbles")}, {a.birds, TRN("Birdsong")},
+            {a.crickets, TRN("Crickets")}, {a.cicadas, TRN("Cicadas")}, {a.frogs, TRN("Frogs croak")}, {a.owls, TRN("Owls hoot")}};
         for (auto& b : bed) if (b.v > 0.3f && a.under < 0.5f) caption(b.s, 0, 1.2f);
     }
     if (!g_run) return;
@@ -1158,9 +1158,9 @@ void sndAmbience(const Ambience& a) {
 // ---------------- (audio pass) the work around, music, stings ----------------
 void sndWork(const WorkScene& w) {
     if (g_subtitles) {
-        static const char* const CAP[WK_COUNT] = {"Fire crackles", "Furnace roars", "Machinery clatters", "Electric hum", "Steam engine chuffs"};
+        static const char* const CAP[WK_COUNT] = {TRN("Fire crackles"), TRN("Furnace roars"), TRN("Machinery clatters"), TRN("Electric hum"), TRN("Steam engine chuffs")};
         for (int i = 0; i < WK_COUNT; i++) if (w.lvl[i] > 0.3f) caption(CAP[i], w.pan[i], 1.2f);
-        if (w.engine != ENG_NONE && w.load > 0.1f) caption("Engine", 0, 1.2f);
+        if (w.engine != ENG_NONE && w.load > 0.1f) caption(TRN("Engine"), 0, 1.2f);
     }
     if (!g_run) return;
     EnterCriticalSection(&g_cs);
