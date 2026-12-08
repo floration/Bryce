@@ -235,6 +235,14 @@ void updateStations(float dt);
 void resultsSeen();
 void stationHint(int x, int y, int z, BlockId b);
 void deathPile(dv3 at);
+// (v121) g_store keys that are no block's: what you carry in bags (world_items.cpp), and the post (every post box)
+constexpr int64_t BAG_STORE_KEY = (1LL << 62) | (0x7FFFFFLL << 36) | 1, POST_STORE_KEY = (1LL << 62) | (0x7FFFFFLL << 36) | 2;
+extern float g_itemZoom;  // (v121) a telescope looked through: the view this many times closer (1: none; app.cpp)
+void mapSurveyAround(int r);                // (v121) the paper map fills in every loaded chunk within r chunks (mapping.cpp)
+const char* weatherAhead(double t);         // (v121) the weather picked for that time here (sky.cpp): the barometer
+v3 weatherWind();                           // (v121) weather.cpp: where the wind blows, blocks a second
+bool hostileNearAt(dv3 at, float r);
+bool waterByLine(int x, int y, int z, int r, bool (*source)(BlockId));  // (v121) water at the far end of a water line within r (world_items.cpp)        // (v121) something that attacks the player within r of a place (mobs.cpp)
 void studyNow();
 void copyEntry(int entry);
 void bindBook();

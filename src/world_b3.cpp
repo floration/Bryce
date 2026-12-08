@@ -59,7 +59,7 @@ int need(const CStation& st, int x, int y, int z) {
         return se.temp >= 0.45f && !se.frozen;
     }
     case I_TAP: case I_WATERTOWER: case I_TREATMENT: case I_HYDRANT:
-        return anyBlockNear(x, y, z, 5, [](BlockId b) { return waterSource(b); });
+        return anyBlockNear(x, y, z, 5, [](BlockId b) { return waterSource(b); }) || waterByLine(x, y, z, 5, waterSource);  // (v121: or down a water line)
     default: return -1;
     }
 }

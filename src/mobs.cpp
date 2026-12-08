@@ -472,6 +472,16 @@ bool hostileNear(float r) {
     }
     return false;
 }
+bool hostileNearAt(dv3 at, float r) {  // (v121: bells and tripwires)
+    if (g_surv.diff == surv::PEACEFUL) return false;
+    for (auto& m : g_mobs) {
+        if (m.dead || m.asleep) continue;
+        double dx = m.p.x - at.x, dy = m.p.y - at.y, dz = m.p.z - at.z;
+        if (dx * dx + dy * dy + dz * dz > r * r) continue;
+        if (attacksPlayer(body(m.kind), m)) return true;
+    }
+    return false;
+}
 static std::unordered_map<uint32_t, int> g_byId;
 static MobE* mobById(uint32_t id) { if (!id) return nullptr; auto it = g_byId.find(id); return it == g_byId.end() || g_mobs[it->second].dead ? nullptr : &g_mobs[it->second]; }
 static float dist2(const dv3& a, const dv3& b) { double dx = a.x - b.x, dz = a.z - b.z; return (float)(dx * dx + dz * dz); }

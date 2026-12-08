@@ -264,6 +264,10 @@ void deathPile(dv3 at) {
     for (auto& s : PK.s) if (s.item >= 0) { all.push_back(s); s = Slot{}; }
     if (PK.cursor.item >= 0) { all.push_back(PK.cursor); PK.cursor = Slot{}; }
     for (auto& a : g_armor) if (a.item >= 0) { all.push_back(a); a = Slot{}; }  // (what you wore, too)
+    {   // (v121) and what was in your bags
+        auto bag = g_store.find(BAG_STORE_KEY);
+        if (bag != g_store.end()) { for (auto& s : bag->second) if (s.item >= 0) all.push_back(s); g_store.erase(bag); }
+    }
     if (all.empty()) return;
     int x = (int)std::floor(at.x), y = (int)std::floor(at.y + 0.2f), z = (int)std::floor(at.z);
     for (int k = 0; k < 20; k++, y++) {

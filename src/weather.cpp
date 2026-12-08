@@ -205,6 +205,7 @@ Instance mk(const m4& M, v3 col, float a, float glow) {
 // a world-anchored particle field that wraps around the eye: the copy of a repeating point nearest the eye
 double wrapNear(double base, double eye, double span) { return base + span * std::floor((eye - base) / span + 0.5); }
 }  // namespace
+v3 weatherWind() { return windVec(); }  // (v121: the weather vane)
 
 // Hail: under the open sky it hurts (a point or two every second or so); it rattles on the ground around you.
 void hail(float dt) {

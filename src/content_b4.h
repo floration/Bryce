@@ -56,6 +56,7 @@ std::string contentPowerHint(int x, int y, int z, const CPowerView& v);      // 
 // Movement: the walking speed factor for the held item (a vehicle) on these blocks (1: no change).
 // body: the block at the player's middle (water?), feet: the block the feet are in (a rail), below: the one under.
 float contentMoveMul(int held, BlockId body, BlockId feet, BlockId below);
+extern float (*g_railSignalMul)();  // (v121) set by the world: rail speed times this near signals (a lit one clears the line, a dark one stops you)
 int contentAirMode(int held, float* mul);  // (v115) 1: a powered aircraft (flies), 2: a glider (glides when airborne); 0: neither
 
 // ---------------- B4's ids used across its files (content_b4*.cpp) ----------------

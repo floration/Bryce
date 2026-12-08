@@ -1037,3 +1037,43 @@ Playtest: listen on the title screen for a minute (the title music starts after 
 wait: a day piece comes in after a few seconds. Open the pack and craft something, chop a tree and mine some stone,
 eat and drink, light a campfire and cook on it (it dings when done). Go down a cave and wait for the cave music. If
 the music is too loud or quiet against the world, set the Music slider and tell me what level felt right.
+
+v121: the "not built yet" items work (or are gone from the recipes)
+- Bags: a belt pouch, pack frame, travois or backpack carried anywhere in your pack gives you extra room. Right-click
+  with one in hand to open your bags. The biggest bag sets the room (pack frame 12, travois 16, backpack 18) and a
+  belt pouch adds 4 more (4 on its own). Crouch and right-click to set the bag down as a stash instead: what it held
+  goes into the stash. Lose the bag and its contents fall out; at death they go into your pile with the rest.
+- Water lines: clay pipes, copper gutters, aqueduct channels and log flumes joined face to face carry water. A tap,
+  water tower, hydrant or treatment works now works with water at the far end of a line (up to 512 pieces), not only
+  with water within 5 blocks.
+- Rail signals: riding a minecart, train or tram, a lit (powered) signal within 24 blocks clears the line: 1.5 times
+  the speed. A dark signal ahead within 2 blocks stops the train: power it to clear it, or turn round.
+- Getting about: zipline anchors slide you to the next anchor you face within 64 blocks (no more than 4 uphill); the
+  funicular winding house rides to the next one within 96; the pulley crane, winch and canal lock hoist you onto the
+  highest footing beside them; the grappling hook (right-click a ledge within 24 blocks) hauls you up onto it; under
+  water, the diving bell keeps your breath full within 2 blocks.
+- Shared stores: bucket elevators stacked in one column share one store (put in at the bottom, take out at the top).
+  Every post box and dispatch office opens the same post (12 slots).
+- The bell rings by itself when something hostile comes within 12 blocks of it; the tripwire bell jangles at night when
+  something comes within 3. You hear it and a line tells you where.
+- The grindstone sharpens: right-click it holding a worn blade, axe or weapon (a third of its wear off). The sickbed
+  cures stomach upsets, food poisoning, mild mushroom poisoning and heatstroke; the infirmary cures any sickness (once a
+  minute). Soap, right-clicked near water, cleans an infected wound and settles an upset stomach.
+- Instruments (right-click): barometer (the weather now and the next ten minutes), weather vane (the wind), telescope
+  stand (look through it, six times closer; step away to stop), seismograph (the nearest cavern and lava below), pilot
+  core rig (the deposits 160 blocks straight down), survey kit (deposits under you), UV lamp (scheelite, fluorite and
+  calcite glowing within 8 blocks), microscope (what a block is and what breaks it), theodolite (distance, rise and
+  grade to what you aim at), sextant (how far north or south you are), electrical meter (the power at a block), survey
+  drone (fills your paper map 160 blocks round), atlas and globe (opens the map), encyclopaedia (opens the field
+  guide), camera (a photograph, saved as a picture in the world's photos folder), wall screen (time and weather).
+  Sprinklers and drip irrigation water the tilled ground round the block you right-click.
+- Reworded (they already worked, or are parts): boots, crampons, kite, horn, tack, kennel, salt lick, electric fence,
+  fan, thermostat, programmable assembler, exoskeleton, blueprint copier, robot companion, the orbital parts, adit,
+  iron pans, horseshoes, padlock, steam tractor, log skidder, cargo vessel, laundry, gas lamp, canvas wall, vaccine,
+  horse gin, farm scheduler.
+- No longer made (nothing to do with them yet; ones you already have are kept): bee smoker, spectacles, heliograph,
+  semaphore tower, typewriter, air compressor.
+- No item says "not built yet" any more.
+Playtest: make a backpack, keep it in your pack, right-click with it in hand and fill the bag; then crouch and set it
+down and check the stash holds what the bag held. Lay a line of clay pipes from a river to a tap 20 blocks away and
+fill a pot at the tap. Ride a zipline between two anchors.
