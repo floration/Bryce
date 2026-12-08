@@ -301,6 +301,13 @@ struct Kit {
         mb.tex = tx ? tex : -1;
         out.push_back(mb);
     }
+    // move the boxes added since index n0 by (dx, dy, dz) in the creature's frame (whatever each box's own turn)
+    void shift(size_t n0, float dx, float dy, float dz) {
+        for (size_t j = n0; j < out.size(); j++) {
+            float a = out[j].yaw - m.yaw, ca = std::cos(a), sa = std::sin(a);
+            out[j].off.x += dx * ca + dz * sa; out[j].off.y += dy; out[j].off.z += -dx * sa + dz * ca;
+        }
+    }
     // a pair, mirrored left and right
     void pair(float x, float y, float z, float hx, float hy, float hz, v3 col, float pitch = 0, bool tx = true) {
         box(-x, y, z, hx, hy, hz, col, pitch, tx); box(x, y, z, hx, hy, hz, col, pitch, tx);
@@ -1587,15 +1594,19 @@ void buildFlyer(Kit& k, const MobLook& b, const MobPose& m) {
         for (int i = 0; i < 5; i++) {
             size_t n0 = k.out.size();
             buildFlyer(k, one, m);
-            for (size_t j = n0; j < k.out.size(); j++) { k.out[j].off.x += std::sin(i * 2.4f) * L * 0.6f; k.out[j].off.y += std::cos(i * 1.7f) * L * 0.3f; k.out[j].off.z += (i - 2) * L * 0.35f; }
+            k.shift(n0, std::sin(i * 2.4f) * L * 0.6f, std::cos(i * 1.7f) * L * 0.3f, (i - 2) * L * 0.35f);
         }
         return;
     }
     const bool butter = has("butterfly") || has("moth"), dragon = has("dragonfly"), bee = has("bee") || has("hornet") || has("wasp");
     const bool fly = has("mosquito"), locust = has("locust") || has("cicada"), fire = has("firefly");
-    float s = std::max(0.1f, L), r = s * (bee ? 0.13f : butter ? 0.07f : dragon ? 0.05f : fly ? 0.05f : 0.09f);
+    const bool cicada = has("cicada");
+    float s = std::max(0.1f, L), r = s * (bee ? 0.13f : cicada ? 0.15f : butter ? 0.07f : dragon ? 0.05f : fly ? 0.05f : locust ? 0.075f : 0.09f);
     float flap = std::sin(m.t * (bee || fly || dragon ? 40.f : 9.f));
-    float ab = s * (dragon ? 0.45f : bee ? 0.22f : butter ? 0.25f : 0.25f);
+    float ab = s * (dragon ? 0.45f : bee ? 0.22f : butter ? 0.25f : cicada ? 0.16f : locust ? 0.36f : 0.25f);
+    if (has("butterfly")) { c1 = v3{1.0f, 0.62f, 0.12f}; c2 = v3{0.1f, 0.08f, 0.07f}; }
+    const v3 wingC = c1;
+    if (has("butterfly")) c1 = c2;  // (a slim black body between orange wings)
     // head, thorax, abdomen
     k.box(0, 0, s * 0.18f, r * 1.1f, r * 1.1f, r * 1.1f, c1 * 0.8f);
     k.box(0, 0, s * 0.18f + r * 1.8f, r * 0.9f, r * 0.9f, r * 0.8f, c2);
@@ -1613,7 +1624,17 @@ void buildFlyer(Kit& k, const MobLook& b, const MobPose& m) {
     v3 clear = v3{0.82f, 0.88f, 0.95f};
     for (int side = -1; side <= 1; side += 2) {
         float up = flap * 0.6f;
-        if (butter) {
+        if (has("butterfly")) {  // four broad wings raised in a V: orange cells, black veins, a black border with white dots
+            float w = s * 0.7f, a = 0.45f + flap * 0.4f, ca = std::cos(a), sa = std::sin(a);
+            struct Strip { float z, len, ch; } st[6] = {{0.26f, 1.0f, 0.06f}, {0.16f, 0.95f, 0.06f}, {0.06f, 0.75f, 0.06f}, {-0.05f, 0.8f, 0.065f}, {-0.16f, 0.64f, 0.065f}, {-0.26f, 0.42f, 0.05f}};
+            v3 vein = v3{0.08f, 0.06f, 0.05f};
+            for (auto& q : st) {
+                float ln = w * q.len, zc = s * q.z, ch = s * q.ch;
+                k.barX(zc, side * r, 0, side * (r + ln * 0.84f * ca), ln * 0.84f * sa, ch, 0.004f, wingC);
+                k.barX(zc, side * (r + ln * 0.8f * ca), ln * 0.8f * sa, side * (r + ln * ca), ln * sa, ch * 1.02f, 0.006f, vein);  // the border
+                k.barX(zc, side * (r + ln * 0.9f * ca), ln * 0.9f * sa, side * (r + ln * 0.93f * ca), ln * 0.93f * sa, ch * 0.35f, 0.008f, WHITE);  // a white dot in it
+            }
+        } else if (butter) {
             float w = s * 0.45f;
             k.box(side * (r + w * 0.5f), up * w * 0.5f, s * 0.12f, w * 0.5f, 0.008f, w * 0.42f, c1, 0, false);
             k.box(side * (r + w * 0.42f), up * w * 0.45f, -s * 0.18f, w * 0.42f, 0.008f, w * 0.3f, c2, 0, false);
@@ -1623,16 +1644,25 @@ void buildFlyer(Kit& k, const MobLook& b, const MobPose& m) {
             k.box(side * (r + w * 0.5f), up * w * 0.2f, s * 0.2f, w * 0.5f, 0.006f, s * 0.06f, clear, 0, false);
             k.box(side * (r + w * 0.5f), up * w * 0.2f, s * 0.05f, w * 0.5f, 0.006f, s * 0.06f, clear, 0, false);
         } else if (has("cicada")) {  // clear veined wings held like a tent over the back, reaching past the tail
-            k.box(side * r * 0.75f, r * 1.0f, -s * 0.05f, r * 0.55f, 0.006f, s * 0.32f, clear, 0, false);
-            k.box(side * r * 0.75f, r * 1.01f, -s * 0.05f, 0.004f, 0.007f, s * 0.3f, mixc(c1, BLACK, 0.4f), 0, false);
-            k.box(side * r * 1.25f, r * 0.75f, -s * 0.05f, 0.006f, r * 0.25f, s * 0.3f, clear, 0, false);
+            k.barX(-s * 0.12f, side * r * 0.1f, r * 1.25f, side * r * 1.35f, r * 0.45f, s * 0.3f, 0.005f, clear);
+            k.barX(-s * 0.12f + s * 0.29f, side * r * 0.1f, r * 1.26f, side * r * 1.35f, r * 0.46f, 0.004f, 0.007f, mixc(c1, BLACK, 0.3f));  // the dark leading edge
+            k.barX(-s * 0.12f, side * r * 0.75f, r * 0.86f, side * r * 0.8f, r * 0.83f, s * 0.28f, 0.007f, mixc(c1, BLACK, 0.3f));      // a vein along it
         } else {
-            float w = s * (locust ? 0.35f : 0.32f);
-            k.box(side * (r + w * 0.5f), r * 0.6f + up * w * 0.4f, s * 0.05f, w * 0.5f, 0.006f, s * 0.12f, locust ? mixc(c1, WHITE, 0.3f) : clear, 0, false);
+            float w = s * (locust ? 0.4f : 0.32f);
+            if (locust) {  // narrow spotted forewings and broad clear hindwings
+                k.box(side * (r + w * 0.5f), r * 0.6f + up * w * 0.4f, s * 0.12f, w * 0.5f, 0.006f, s * 0.05f, mixc(c1, c2, 0.3f), 0, false);
+                k.box(side * (r + w * 0.45f), r * 0.55f + up * w * 0.4f, s * 0.0f, w * 0.45f, 0.005f, s * 0.08f, mixc(clear, c1, 0.4f), 0, false);
+                for (int d = 0; d < 3; d++) k.box(side * (r + w * (0.25f + d * 0.25f)), r * 0.6f + up * w * 0.4f + 0.004f, s * 0.12f, w * 0.05f, 0.004f, s * 0.03f, mixc(c2, BLACK, 0.4f), 0, false);
+            } else
+            k.box(side * (r + w * 0.5f), r * 0.6f + up * w * 0.4f, s * 0.05f, w * 0.5f, 0.006f, s * 0.12f, clear, 0, false);
         }
     }
     if (fly) { for (int i = 0; i < 6; i++) { float sx = ((i & 1) ? 1.f : -1.f), z = s * 0.18f + (i / 2 - 1) * r * 0.8f; k.seg(sx * r * 0.8f, -r * 0.5f, z, -s * 0.45f, z + (i / 2 - 1) * s * 0.25f, 0.004f, 0.004f, BLACK, false); } return; }  // the mosquito's long dangling legs
-    if (locust) if (!has("cicada")) k.segPair(r * 1.1f, 0, s * 0.1f, r * 1.6f, -s * 0.15f, r * 0.35f, r * 0.3f, c1);  // big jumping legs
+    if (locust && !cicada) for (int sd = -1; sd <= 1; sd += 2) {  // big jumping legs: the thick thigh up and back, the thin shin down, the knee black
+        v3 hip{sd * r * 0.9f, 0, s * 0.08f}, knee{sd * r * 1.6f, r * 1.6f, -s * 0.22f}, foot{sd * r * 1.8f, -r * 0.6f, -s * 0.12f};
+        k.bar3(hip, knee, r * 0.4f, r * 0.45f, c1); k.bar3(knee, foot, r * 0.15f, r * 0.15f, mixc(c2, v3{0.7f, 0.2f, 0.1f}, 0.3f));
+        k.box(knee.x, knee.y, knee.z, r * 0.3f, r * 0.3f, r * 0.3f, BLACK, 0, false);
+    }
     if (has("cicada")) k.pair(r * 1.0f, r * 0.3f, s * 0.18f + r * 2.0f, r * 0.35f, r * 0.35f, r * 0.35f, mixc(c2, v3{0.8f, 0.2f, 0.1f}, 0.4f), 0, false);  // wide-set eyes
     if (fire) { k.box(0, -r * 0.1f * 2, s * 0.1f - 2.5f * ab / 3 * 2, r * 1.0f, r * 1.0f, ab / 3 * 1.2f, v3{0.95f, 1.0f, 0.4f}, 0, false); k.box(0, r * 0.95f, s * 0.18f + r * 1.0f, r * 1.0f, r * 0.2f, r * 0.9f, v3{0.9f, 0.3f, 0.25f}, 0, false); }  // the glowing lantern, the red-spotted shield
     for (int i = 0; i < 6; i++) k.box(((i & 1) ? 1.f : -1.f) * r * 1.3f, -r * 1.1f, s * 0.18f + (i / 2 - 1) * r * 0.8f, r * 0.6f, 0.005f, 0.005f, BLACK, 0, false);  // legs tucked
@@ -1726,6 +1756,44 @@ void buildBeetle(Kit& k, const MobLook& b, const MobPose& m) {
     if (has("ice beetle")) for (int i = 0; i < 4; i++) k.box(((i & 1) ? 1.f : -1.f) * ew * 0.35f, ey + dome * 0.7f, ez + el * (0.5f - i * 0.3f), 0.01f, dome * 0.25f, 0.01f, v3{0.85f, 0.95f, 1.0f}, 0.3f, false);
     if (has("obsidian")) for (int i = 0; i < 5; i++) k.box(((i & 1) ? 1.f : -1.f) * ew * 0.5f, ey + dome * 0.2f, ez + el * (0.6f - i * 0.3f), ew * 0.08f, dome * 0.25f, el * 0.08f, mixc(c1, WHITE, 0.4f), 0, false);  // glassy facets
 }
+// spiders: a big round abdomen behind a smaller head-chest, eight jointed legs arching high and splayed all round,
+// two short palps and a cluster of eyes in front
+void buildSpider(Kit& k, const MobLook& b, const MobPose& m) {
+    const char* n = b.name;
+    const float L = b.len, sw = std::sin(m.anim) * 0.6f;
+    v3 c1 = b.c1, c2 = b.c2;
+    const bool hairy = hasw(n, "tarantula") || hasw(n, "wolf");
+    float aw = L * 0.22f, al = L * 0.24f, cw = L * 0.16f, cl = L * 0.16f, lift = L * 0.12f;
+    float az = -al * 0.9f, cz = cl * 0.75f, ay = lift + aw * 0.85f, cy = lift + cw * 0.55f;
+    // the abdomen, rounded by stacking
+    k.box(0, ay, az, aw, aw * 0.75f, al * 0.9f, c1);
+    k.box(0, ay, az, aw * 0.85f, aw * 0.9f, al, c1);
+    k.box(0, ay + aw * 0.35f, az, aw * 0.6f, aw * 0.65f, al * 0.75f, c1);
+    if (hairy) k.box(0, ay + aw * 0.95f, az, aw * 0.4f, 0.006f, al * 0.6f, mixc(c1, c2, 0.6f), 0, false);   // the pale hair patch on top
+    if (hasw(n, "cave")) k.box(0, ay + aw * 0.95f, az - al * 0.1f, aw * 0.3f, 0.006f, al * 0.35f, c2, 0, false);  // the red mark
+    k.box(0, lift + aw * 0.5f, (az + cz) * 0.5f, cw * 0.35f, cw * 0.3f, L * 0.03f, c1 * 0.8f);              // the waist
+    // the head-chest
+    k.box(0, cy, cz, cw, cw * 0.55f, cl, c1 * 0.9f);
+    k.box(0, cy + cw * 0.4f, cz - cl * 0.1f, cw * 0.7f, cw * 0.3f, cl * 0.7f, c1 * 0.85f);
+    for (int e = 0; e < 4; e++) k.pair(cw * (0.15f + 0.2f * (e & 1)), cy + cw * (0.5f + 0.12f * (e / 2)), cz + cl * (0.95f - 0.15f * (e / 2)), L * 0.012f, L * 0.012f, L * 0.008f, BLACK, 0, false);
+    k.pair(cw * 0.3f, cy - cw * 0.3f, cz + cl * 1.05f, L * 0.02f, cw * 0.35f, L * 0.02f, c2 * 0.6f, 0, false);  // fangs
+    for (int s = -1; s <= 1; s += 2) k.bar3(v3{s * cw * 0.45f, cy - cw * 0.1f, cz + cl * 0.9f}, v3{s * cw * 0.7f, lift * 0.6f, cz + cl * 1.6f}, L * 0.018f, L * 0.018f, c1 * 0.8f);  // palps
+    // the legs: up from the chest to a high knee, then down and out to the foot, the four on each side fanned from front to back
+    float lt = std::max(0.008f, L * (hairy ? 0.03f : 0.018f));
+    for (int i = 0; i < 8; i++) {
+        float s = (i & 1) ? 1.f : -1.f; int row = i / 2;
+        float ang = 0.9f - row * 0.6f + (((row & 1) ? sw : -sw) * 0.15f);  // (radians from straight out; front ones forward)
+        float reach = L * (row == 0 || row == 3 ? 0.55f : 0.48f);
+        float dx = std::cos(ang), dz = std::sin(ang);
+        v3 hip{s * cw * 0.8f, cy - cw * 0.1f, cz + (0.6f - row * 0.4f) * cl};
+        v3 knee{hip.x + s * dx * reach * 0.45f, cy + L * 0.2f, hip.z + dz * reach * 0.45f};
+        v3 foot{hip.x + s * dx * reach, 0.006f, hip.z + dz * reach};
+        v3 lc = c1 * 0.85f;
+        k.bar3(hip, knee, lt, lt, lc);
+        k.bar3(knee, foot, lt * 0.85f, lt * 0.85f, lc);
+        if (hairy) k.box(knee.x, knee.y, knee.z, lt * 1.3f, lt * 1.3f, lt * 1.3f, mixc(c1, c2, 0.7f), 0, false);  // banded knees
+    }
+}
 void buildBug(Kit& k, const MobLook& b, const MobPose& m) {
     const char* n = b.name;
     auto has = [&](const char* w) { return hasw(n, w); };
@@ -1737,13 +1805,14 @@ void buildBug(Kit& k, const MobLook& b, const MobPose& m) {
     const bool mantis = has("mantis"), stick = has("stick insect"), hopper = has("grasshopper") || has("cricket");
     const bool ant = has("ant") && !has("mantis"), pill = has("pill bug") || has("woodlouse");
     if ((has("beetle") || has("ladybird")) && !has("termite")) { buildBeetle(k, b, m); return; }
+    if (has("spider") || has("tarantula")) { buildSpider(k, b, m); return; }
     if (has("column")) {  // a marching line of small ants or termites
         MobLook one = b; one.name = has("termite") ? "termite" : "ant"; one.len = L * 0.22f; one.hgt = H * 0.4f; one.wid = Wd * 0.3f;
         if (has("termite")) { one.c1 = v3{0.92f, 0.86f, 0.72f}; one.c2 = c1; }
         for (int i = 0; i < 5; i++) {
             size_t n0 = k.out.size();
             buildBug(k, one, m);
-            for (size_t j = n0; j < k.out.size(); j++) { float dz = L * (0.6f - i * 0.3f), dx = std::sin(i * 1.7f) * Wd * 0.35f; if (k.out[j].yaw != m.yaw) { k.out[j].off.x += dz; k.out[j].off.z -= dx; } else { k.out[j].off.z += dz; k.out[j].off.x += dx; } }
+            k.shift(n0, std::sin(i * 1.7f) * Wd * 0.35f, 0, L * (0.6f - i * 0.3f));
         }
         return;
     }
