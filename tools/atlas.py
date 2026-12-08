@@ -1241,6 +1241,9 @@ def build_blocks():
     # final art (tools/art16.py): rocks, ores and gems drawn under the base-set rules replace the recolors above
     import art16
     t.update(art16.art_pass(t, load))
+    # final art (tools/trees16.py): bark and foliage of every tree species replace the recoloured oak and birch
+    import trees16
+    t.update(trees16.tree_pass(t))
     return t
 
 # Order must match enum Tex in src/blocks.h.

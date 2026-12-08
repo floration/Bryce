@@ -1,13 +1,15 @@
 # The HUD font: Fira Sans Condensed (SIL Open Font License 1.1, assets/fonts), rasterized once into
 # src/hudfont_data.h as an alpha atlas with each glyph's advance, so the game needs no font files at run time.
-# Characters 32..126, then 127 = the degree sign. Run: python tools/hudfont.py
+# The characters are those of src/glyphs.h, in its order: 32..126, 127 = the degree sign, U+00A0..U+017F (Latin-1 and
+# Latin Extended-A), U+0400..U+045F (Cyrillic), then GLYPH_EXTRA. Run: python tools/hudfont.py
 import os
 from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SIZE, CW, CH, PAD, COLS = 40, 36, 48, 4, 16
+SIZE, CW, CH, PAD, COLS = 40, 36, 48, 4, 28
 font = ImageFont.truetype(os.path.join(ROOT, 'assets', 'fonts', 'FiraSansCondensed-SemiBold.ttf'), SIZE)
 ascent, descent = font.getmetrics()
-chars = [chr(c) for c in range(32, 127)] + ['°']
+EXTRA = [0x2018, 0x2019, 0x201C, 0x201D, 0x2013, 0x2014, 0x2026, 0x20AC, 0x2022]  # (glyphs.h GLYPH_EXTRA)
+chars = [chr(c) for c in range(32, 127)] + ['°'] + [chr(c) for c in range(0xA0, 0x180)] + [chr(c) for c in range(0x400, 0x460)] + [chr(c) for c in EXTRA]
 rows = (len(chars) + COLS - 1) // COLS
 img = Image.new('L', (COLS * CW, rows * CH), 0)
 d = ImageDraw.Draw(img)

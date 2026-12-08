@@ -1,0 +1,935 @@
+@language Test [áccénts ~~~]
+
+# The test language: made by tools/strings.py, not by hand.
+# Each string: "en:" the English (leave it as it is), "tr:" the translation (empty: shown in English).
+# Keep %d, %s, %.1f and the like, in the same order; \n is a line break.
+
+# ---- app.cpp
+
+en: Forward
+tr: [Fõřwářd~~]
+
+en: Back
+tr: [Báçk~]
+
+en: Left
+tr: [Lêft~]
+
+en: Right
+tr: [Řïght~]
+
+en: Jump / swim up
+tr: [Jümp / šwïm üp~~~~]
+
+en: Sprint
+tr: [Špřïñt~~]
+
+en: Crouch
+tr: [Çřõüçh~~]
+
+en: Pack and crafting
+tr: [Páçk áñd çřáftïñg~~~~~]
+
+en: Drop one
+tr: [Dřõp õñê~~]
+
+en: Field guide
+tr: [Fïêld güïdê~~~]
+
+en: Map
+tr: [Máp~]
+
+en: Show goals
+tr: [Šhõw gõálš~~~]
+
+en: You have no map. Make one from 2 paper and a cordage.
+tr: [Ýõü hávê ñõ máp. Mákê õñê fřõm 2 pápêř áñd á çõřdágê.~~~~~~~~~~~~~~~~~]
+
+en: To the east edge of the world, 1,000,000 blocks out (F5 to go back).
+tr: [Tõ thê êášt êdgê õf thê wõřld, 1,000,000 blõçkš õüt (F5 tõ gõ báçk).~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Back where you were.
+tr: [Báçk whêřê ÿõü wêřê.~~~~~~]
+
+# ---- build.cpp
+
+en: A ladder hangs on the side of a block.
+tr: [Å láddêř háñgš õñ thê šïdê õf á blõçk.~~~~~~~~~~~~]
+
+en: A torch stands on top of a block.
+tr: [Å tõřçh štáñdš õñ tõp õf á blõçk.~~~~~~~~~~~]
+
+en: A lantern stands on top of a block.
+tr: [Å láñtêřñ štáñdš õñ tõp õf á blõçk.~~~~~~~~~~~]
+
+en: A door needs two blocks of room.
+tr: [Å dõõř ñêêdš twõ blõçkš õf řõõm.~~~~~~~~~~]
+
+en: A door needs solid ground under it.
+tr: [Å dõõř ñêêdš šõlïd gřõüñd üñdêř ït.~~~~~~~~~~~]
+
+en: Your saw breaks.
+tr: [Ýõüř šáw břêákš.~~~~~]
+
+# ---- campfire.cpp
+
+en: The fire needs fuel first: sticks or logs.
+tr: [Thê fïřê ñêêdš füêl fïřšt: štïçkš õř lõgš.~~~~~~~~~~~~~~]
+
+en: The rain puts out your sparks. Build it under cover.
+tr: [Thê řáïñ pütš õüt ÿõüř špářkš. Büïld ït üñdêř çõvêř.~~~~~~~~~~~~~~~~~]
+
+en: You strike flint and the tinder catches. The fire is lit.
+tr: [Ýõü štřïkê flïñt áñd thê tïñdêř çátçhêš. Thê fïřê ïš lït.~~~~~~~~~~~~~~~~~~~]
+
+en: The rain has put the campfire out.
+tr: [Thê řáïñ háš püt thê çámpfïřê õüt.~~~~~~~~~~~]
+
+en: The campfire has burned out.
+tr: [Thê çámpfïřê háš büřñêd õüt.~~~~~~~~~]
+
+en: You simmer a pot of stew: a meal and a drink in one.
+tr: [Ýõü šïmmêř á põt õf štêw: á mêál áñd á dřïñk ïñ õñê.~~~~~~~~~~~~~~~~~]
+
+en: Laid on the fire. Light it with flint to cook.
+tr: [Láïd õñ thê fïřê. Lïght ït wïth flïñt tõ çõõk.~~~~~~~~~~~~~~~]
+
+# ---- farm.cpp
+
+en: Nothing ripe on this branch. Try another.
+tr: [Ñõthïñg řïpê õñ thïš břáñçh. Třÿ áñõthêř.~~~~~~~~~~~~~]
+
+en: You've cut the rods here today. They grow back by tomorrow.
+tr: [Ýõü'vê çüt thê řõdš hêřê tõdáÿ. Thêÿ gřõw báçk bÿ tõmõřřõw.~~~~~~~~~~~~~~~~~~~]
+
+en: You dig compost into the soil around it. It's rich again.
+tr: [Ýõü dïg çõmpõšt ïñtõ thê šõïl ářõüñd ït. Ît'š řïçh ágáïñ.~~~~~~~~~~~~~~~~~~~]
+
+en: The bees settle in. With flowers nearby they'll make honey, and crops within 8 blocks will grow faster.
+tr: [Thê bêêš šêttlê ïñ. Wïth flõwêřš ñêářbÿ thêÿ'll mákê hõñêÿ, áñd çřõpš wïthïñ 8 blõçkš wïll gřõw fáštêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: An empty skep. Catch a swarm from a wild bee nest with a bug net and put it in.
+tr: [Åñ êmptÿ škêp. Çátçh á šwářm fřõm á wïld bêê ñêšt wïth á büg ñêt áñd püt ït ïñ.~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Hold wheat, barley, rice or maize and right click to grind it into flour. Crouch to grind the whole stack.
+tr: [Hõld whêát, bářlêÿ, řïçê õř máïžê áñd řïght çlïçk tõ gřïñd ït ïñtõ flõüř. Çřõüçh tõ gřïñd thê whõlê štáçk.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: No room in your pack for flour.
+tr: [Ñõ řõõm ïñ ÿõüř páçk fõř flõüř.~~~~~~~~~~]
+
+en: A sapling needs soil under it.
+tr: [Å šáplïñg ñêêdš šõïl üñdêř ït.~~~~~~~~~~]
+
+# ---- habitat.cpp
+
+en: Nothing from these parts fits here yet.
+tr: [Ñõthïñg fřõm thêšê pářtš fïtš hêřê ÿêt.~~~~~~~~~~~~~]
+
+# ---- mapping.cpp
+
+en: The map has no room for more pins. Right click one to take it off.
+tr: [Thê máp háš ñõ řõõm fõř mõřê pïñš. Řïght çlïçk õñê tõ tákê ït õff.~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- menu.cpp
+
+en: This world's save is from before v78 and can't be read. It is kept as world.sav.unreadable; a fresh world of the same seed was started.
+tr: [Thïš wõřld'š šávê ïš fřõm bêfõřê v78 áñd çáñ't bê řêád. Ît ïš kêpt áš wõřld.šáv.üñřêádáblê; á fřêšh wõřld õf thê šámê šêêd wáš štářtêd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: This world's save could not be read. It is kept as world.sav.unreadable (and the last good one as world.sav.prev); a fresh world of the same seed was started.
+tr: [Thïš wõřld'š šávê çõüld ñõt bê řêád. Ît ïš kêpt áš wõřld.šáv.üñřêádáblê (áñd thê lášt gõõd õñê áš wõřld.šáv.přêv); á fřêšh wõřld õf thê šámê šêêd wáš štářtêd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: My world
+tr: [Mÿ wõřld~~]
+
+en: never
+tr: [ñêvêř~]
+
+en: %d min
+tr: [%d mïñ~~]
+
+en: %d h %d min
+tr: [%d h %d mïñ~~~]
+
+en: Game
+tr: [Gámê~]
+
+en: Sound
+tr: [Šõüñd~]
+
+en: Keys
+tr: [Kêÿš~]
+
+en: Controller
+tr: [Çõñtřõllêř~~~]
+
+en: Access
+tr: [Åççêšš~~]
+
+en: %s: %s
+tr: [%s: %s~~]
+
+en: press...
+tr: [přêšš...~~]
+
+en: Look speed
+tr: [Lõõk špêêd~~~]
+
+en: Invert look: on
+tr: [Îñvêřt lõõk: õñ~~~~~]
+
+en: Invert look: off
+tr: [Îñvêřt lõõk: õff~~~~~]
+
+en: Vibration: on
+tr: [Vïbřátïõñ: õñ~~~~]
+
+en: Vibration: off
+tr: [Vïbřátïõñ: õff~~~~]
+
+en: Default buttons
+tr: [Dêfáült büttõñš~~~~~]
+
+en: Controller found. Left stick walks, right stick looks; sprint stays on until you stop.
+tr: [Çõñtřõllêř fõüñd. Lêft štïçk wálkš, řïght štïçk lõõkš; špřïñt štáÿš õñ üñtïl ÿõü štõp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: No controller found (an Xbox pad, or one that works like it). Plug one in at any time.
+tr: [Ñõ çõñtřõllêř fõüñd (áñ Xbõx pád, õř õñê thát wõřkš lïkê ït). Plüg õñê ïñ át áñÿ tïmê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: On screens: stick or d-pad points, A click, X half, Y move a stack, B back, right stick scrolls.
+tr: [Õñ šçřêêñš: štïçk õř d-pád põïñtš, Å çlïçk, X hálf, Ý mõvê á štáçk, B báçk, řïght štïçk šçřõllš.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: press a key...
+tr: [přêšš á kêÿ...~~~~]
+
+en: Ctrl always crouches too. The mouse buttons and 1-9 stay as they are.
+tr: [Çtřl álwáÿš çřõüçhêš tõõ. Thê mõüšê büttõñš áñd 1-9 štáÿ áš thêÿ ářê.~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Default keys
+tr: [Dêfáült kêÿš~~~~]
+
+en: Volume
+tr: [Võlümê~~]
+
+en: Music
+tr: [Müšïç~]
+
+en: Effects
+tr: [Éffêçtš~~]
+
+en: Ambience
+tr: [Åmbïêñçê~~]
+
+en: Subtitles: on
+tr: [Šübtïtlêš: õñ~~~~]
+
+en: Subtitles: off
+tr: [Šübtïtlêš: õff~~~~]
+
+en: Subtitles name the sounds around you at the bottom right, with < or > for the side they come from.
+tr: [Šübtïtlêš ñámê thê šõüñdš ářõüñd ÿõü át thê bõttõm řïght, wïth < õř > fõř thê šïdê thêÿ çõmê fřõm.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Brightness
+tr: [Břïghtñêšš~~~]
+
+en: Interface size
+tr: [Îñtêřfáçê šïžê~~~~]
+
+en: Text size
+tr: [Têxt šïžê~~~]
+
+en: Invert mouse: on
+tr: [Îñvêřt mõüšê: õñ~~~~~]
+
+en: Invert mouse: off
+tr: [Îñvêřt mõüšê: õff~~~~~]
+
+en: Reset these
+tr: [Řêšêt thêšê~~~]
+
+en: Colour filter: off
+tr: [Çõlõüř fïltêř: õff~~~~~~]
+
+en: Colour filter: red-weak
+tr: [Çõlõüř fïltêř: řêd-wêák~~~~~~~]
+
+en: Colour filter: green-weak
+tr: [Çõlõüř fïltêř: gřêêñ-wêák~~~~~~~~]
+
+en: Colour filter: blue-weak
+tr: [Çõlõüř fïltêř: blüê-wêák~~~~~~~~]
+
+en: Safe colours: on
+tr: [Šáfê çõlõüřš: õñ~~~~~]
+
+en: Safe colours: off
+tr: [Šáfê çõlõüřš: õff~~~~~]
+
+en: Filter strength
+tr: [Fïltêř štřêñgth~~~~~]
+
+en: Language: %s
+tr: [Láñgüágê: %s~~~~]
+
+en: Text size makes messages, goals, tips, captions and written pages larger. Interface size scales everything. The colour filter shifts the colours you can't tell apart into ones you can; safe colours show good and bad as blue and orange.
+tr: [Têxt šïžê mákêš mêššágêš, gõálš, tïpš, çáptïõñš áñd wřïttêñ págêš lářgêř. Îñtêřfáçê šïžê šçálêš êvêřÿthïñg. Thê çõlõüř fïltêř šhïftš thê çõlõüřš ÿõü çáñ't têll ápářt ïñtõ õñêš ÿõü çáñ; šáfê çõlõüřš šhõw gõõd áñd bád áš blüê áñd õřáñgê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Field of view
+tr: [Fïêld õf vïêw~~~~]
+
+en: Mouse speed
+tr: [Mõüšê špêêd~~~]
+
+en: Detail distance
+tr: [Dêtáïl dïštáñçê~~~~~]
+
+en: Low
+tr: [Lõw~]
+
+en: Med
+tr: [Mêd~]
+
+en: High
+tr: [Hïgh~]
+
+en: Max
+tr: [Máx~]
+
+en: VSync: on
+tr: [VŠÿñç: õñ~~~]
+
+en: VSync: off
+tr: [VŠÿñç: õff~~~]
+
+en: Fullscreen: on (F11)
+tr: [Füllšçřêêñ: õñ (F11)~~~~~~]
+
+en: Fullscreen: off (F11)
+tr: [Füllšçřêêñ: õff (F11)~~~~~~~]
+
+en: Detail distance is how far full blocks reach, in chunks of 16. Lower it if the game stutters; distant land is still drawn beyond it.
+tr: [Dêtáïl dïštáñçê ïš hõw fář füll blõçkš řêáçh, ïñ çhüñkš õf 16. Lõwêř ït ïf thê gámê štüttêřš; dïštáñt láñd ïš štïll dřáwñ bêÿõñd ït.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Only health counts; nothing attacks.
+tr: [Õñlÿ hêálth çõüñtš; ñõthïñg áttáçkš.~~~~~~~~~~~~]
+
+en: Needs drain at half rate.
+tr: [Ñêêdš dřáïñ át hálf řátê.~~~~~~~~]
+
+en: The game as it is meant to be played.
+tr: [Thê gámê áš ït ïš mêáñt tõ bê pláÿêd.~~~~~~~~~~~~]
+
+en: Needs drain 1.5 times as fast; neutral creatures attack.
+tr: [Ñêêdš dřáïñ 1.5 tïmêš áš fášt; ñêütřál çřêátüřêš áttáçk.~~~~~~~~~~~~~~~~~~]
+
+en: Needs x2, neutral creatures attack, sickness and damage doubled.
+tr: [Ñêêdš x2, ñêütřál çřêátüřêš áttáçk, šïçkñêšš áñd dámágê dõüblêd.~~~~~~~~~~~~~~~~~~~~~]
+
+en: No worlds yet. Make one with New world.
+tr: [Ñõ wõřldš ÿêt. Mákê õñê wïth Ñêw wõřld.~~~~~~~~~~~~~]
+
+en: %s   seed %u   played %s   last %s
+tr: [%s   šêêd %u   pláÿêd %s   lášt %s~~~~~~~~~~~]
+
+en:    (not started)
+tr: [   (ñõt štářtêd)~~~~~]
+
+en: Play selected world
+tr: [Pláÿ šêlêçtêd wõřld~~~~~~]
+
+en: New world
+tr: [Ñêw wõřld~~~]
+
+en: Rename
+tr: [Řêñámê~~]
+
+en: Copy
+tr: [Çõpÿ~]
+
+en: Copied: %s
+tr: [Çõpïêd: %s~~~]
+
+en: Couldn't copy all of that world.
+tr: [Çõüldñ't çõpÿ áll õf thát wõřld.~~~~~~~~~~]
+
+en: Delete
+tr: [Dêlêtê~~]
+
+en: Settings
+tr: [Šêttïñgš~~]
+
+en: Quit game
+tr: [Qüït gámê~~~]
+
+en: Name
+tr: [Ñámê~]
+
+en: Seed (blank for a random one; words work too)
+tr: [Šêêd (bláñk fõř á řáñdõm õñê; wõřdš wõřk tõõ)~~~~~~~~~~~~~~~]
+
+en: Random
+tr: [Řáñdõm~~]
+
+en: Difficulty: %s
+tr: [Dïffïçültÿ: %s~~~~]
+
+en: Create and play
+tr: [Çřêátê áñd pláÿ~~~~~]
+
+en: Couldn't make the world's folder.
+tr: [Çõüldñ't mákê thê wõřld'š fõldêř.~~~~~~~~~~~]
+
+en: Cancel
+tr: [Çáñçêl~~]
+
+en: Rename world
+tr: [Řêñámê wõřld~~~~]
+
+en: Delete world
+tr: [Dêlêtê wõřld~~~~]
+
+en: Delete "%s" for good? It can't be brought back.
+tr: [Dêlêtê "%s" fõř gõõd? Ît çáñ't bê břõüght báçk.~~~~~~~~~~~~~~~]
+
+en: Delete it
+tr: [Dêlêtê ït~~~]
+
+en: Deleted %s.
+tr: [Dêlêtêd %s.~~~]
+
+en: Couldn't delete all of %s.
+tr: [Çõüldñ't dêlêtê áll õf %s.~~~~~~~~]
+
+en: Keep it
+tr: [Kêêp ït~~]
+
+en: Paused
+tr: [Páüšêd~~]
+
+en: Resume
+tr: [Řêšümê~~]
+
+en: Save and return to title
+tr: [Šávê áñd řêtüřñ tõ tïtlê~~~~~~~~]
+
+en: Save and quit game
+tr: [Šávê áñd qüït gámê~~~~~~]
+
+# ---- metal.cpp
+
+en: The smelter needs fuel: charcoal or coal to smelt, wood to make charcoal.
+tr: [Thê šmêltêř ñêêdš füêl: çhářçõál õř çõál tõ šmêlt, wõõd tõ mákê çhářçõál.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The smelter has burned out.
+tr: [Thê šmêltêř háš büřñêd õüt.~~~~~~~~~]
+
+# ---- mining.cpp
+
+en: CAVE-IN
+tr: [ÇÅVÉ-ÎÑ~~]
+
+en: The roof comes down! Prop wide workings with posts or logs (one for about every 16 open squares).
+tr: [Thê řõõf çõmêš dõwñ! Přõp wïdê wõřkïñgš wïth põštš õř lõgš (õñê fõř ábõüt êvêřÿ 16 õpêñ šqüářêš).~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The roof creaks. This working is wide: set a post or a log as a prop.
+tr: [Thê řõõf çřêákš. Thïš wõřkïñg ïš wïdê: šêt á põšt õř á lõg áš á přõp.~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Pack blasting powder into rock or earth.
+tr: [Páçk bláštïñg põwdêř ïñtõ řõçk õř êářth.~~~~~~~~~~~~~]
+
+en: The fuse is lit! Get back.
+tr: [Thê füšê ïš lït! Gêt báçk.~~~~~~~~]
+
+en: BOOM
+tr: [BÕÕM~]
+
+en: The detector is quiet: no metal ore within 12 blocks.
+tr: [Thê dêtêçtõř ïš qüïêt: ñõ mêtál õřê wïthïñ 12 blõçkš.~~~~~~~~~~~~~~~~~]
+
+en: A slow tick now and then: nothing radioactive within 24 blocks.
+tr: [Å šlõw tïçk ñõw áñd thêñ: ñõthïñg řádïõáçtïvê wïthïñ 24 blõçkš.~~~~~~~~~~~~~~~~~~~~~]
+
+en: No water under you to sound.
+tr: [Ñõ wátêř üñdêř ÿõü tõ šõüñd.~~~~~~~~~]
+
+en: The canary has stopped singing. The air here is going bad: get out, or open a shaft to the sky.
+tr: [Thê çáñářÿ háš štõppêd šïñgïñg. Thê áïř hêřê ïš gõïñg bád: gêt õüt, õř õpêñ á šháft tõ thê škÿ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: There's a fan here already.
+tr: [Thêřê'š á fáñ hêřê álřêádÿ.~~~~~~~~~]
+
+en: You set the ventilation fan. The air within 32 blocks stays fresh.
+tr: [Ýõü šêt thê vêñtïlátïõñ fáñ. Thê áïř wïthïñ 32 blõçkš štáÿš fřêšh.~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- nav.cpp
+
+en: The radio beacon is dark: it needs power.
+tr: [Thê řádïõ bêáçõñ ïš dářk: ït ñêêdš põwêř.~~~~~~~~~~~~~]
+
+# ---- needs.cpp
+
+en: That's salt water: not worth carrying.
+tr: [Thát'š šált wátêř: ñõt wõřth çářřÿïñg.~~~~~~~~~~~~]
+
+en: You fill the waterskin: four drinks.
+tr: [Ýõü fïll thê wátêřškïñ: fõüř dřïñkš.~~~~~~~~~~~~]
+
+en: The waterskin is empty: right-click water with it to fill it.
+tr: [Thê wátêřškïñ ïš êmptÿ: řïght-çlïçk wátêř wïth ït tõ fïll ït.~~~~~~~~~~~~~~~~~~~~]
+
+en: Ow! The spring water is scalding.
+tr: [Õw! Thê špřïñg wátêř ïš šçáldïñg.~~~~~~~~~~~]
+
+en: You break the ice to drink. The water is bitterly cold: boil a pot of it by the fire instead.
+tr: [Ýõü břêák thê ïçê tõ dřïñk. Thê wátêř ïš bïttêřlÿ çõld: bõïl á põt õf ït bÿ thê fïřê ïñštêád.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: That was your bed: you'll wake at the riverbank now, until you sleep a night in another.
+tr: [Thát wáš ÿõüř bêd: ÿõü'll wákê át thê řïvêřbáñk ñõw, üñtïl ÿõü šlêêp á ñïght ïñ áñõthêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You're not tired enough to nap: sleep at night, or nap once you're tired (rest below 30).
+tr: [Ýõü'řê ñõt tïřêd êñõügh tõ ñáp: šlêêp át ñïght, õř ñáp õñçê ÿõü'řê tïřêd (řêšt bêlõw 30).~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: This is your bed now: if you die, you'll wake here.
+tr: [Thïš ïš ÿõüř bêd ñõw: ïf ÿõü dïê, ÿõü'll wákê hêřê.~~~~~~~~~~~~~~~~~]
+
+# ---- pad.cpp
+
+en: Break / strike
+tr: [Břêák / štřïkê~~~~]
+
+en: Use / place
+tr: [Üšê / pláçê~~~]
+
+en: Hotbar left
+tr: [Hõtbář lêft~~~]
+
+en: Hotbar right
+tr: [Hõtbář řïght~~~~]
+
+en: Pause
+tr: [Páüšê~]
+
+# ---- play.cpp
+
+en: Pottery quick start: the stations, clay, logs, paper and a notebook are in your pack.
+tr: [Põttêřÿ qüïçk štářt: thê štátïõñš, çláÿ, lõgš, pápêř áñd á ñõtêbõõk ářê ïñ ÿõüř páçk.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- ruins.cpp
+
+en: Old walls: a ruin of the crystal people. A carved stone stands by the doorway (right click it).
+tr: [Õld wállš: á řüïñ õf thê çřÿštál pêõplê. Å çářvêd štõñê štáñdš bÿ thê dõõřwáÿ (řïght çlïçk ït).~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A great hall of the crystal people, deep under the world.
+tr: [Å gřêát háll õf thê çřÿštál pêõplê, dêêp üñdêř thê wõřld.~~~~~~~~~~~~~~~~~~~]
+
+en: THE GUARDIAN WAKES
+tr: [THÉ GÜÅŘDÎÅÑ WÅKÉŠ~~~~~~]
+
+en: Crystal grinds on crystal: the hall's guardian wakes!
+tr: [Çřÿštál gřïñdš õñ çřÿštál: thê háll'š güářdïáñ wákêš!~~~~~~~~~~~~~~~~~]
+
+en: The guardian shatters. The hall falls quiet for good.
+tr: [Thê güářdïáñ šháttêřš. Thê háll fállš qüïêt fõř gõõd.~~~~~~~~~~~~~~~~~]
+
+en: The mural shows the rock around the hall, bare of ore.
+tr: [Thê müřál šhõwš thê řõçk ářõüñd thê háll, bářê õf õřê.~~~~~~~~~~~~~~~~~~]
+
+# ---- save.cpp
+
+en: Some parts of this save could not be read and start empty (see bryce.log).
+tr: [Šõmê pářtš õf thïš šávê çõüld ñõt bê řêád áñd štářt êmptÿ (šêê břÿçê.lõg).~~~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- station.cpp
+
+en: You pull the kiln apart mid-firing: the ware comes out unfired.
+tr: [Ýõü püll thê kïlñ ápářt mïd-fïřïñg: thê wářê çõmêš õüt üñfïřêd.~~~~~~~~~~~~~~~~~~~~~]
+
+en: The beacon is dark: it needs power.
+tr: [Thê bêáçõñ ïš dářk: ït ñêêdš põwêř.~~~~~~~~~~~]
+
+en: Too low to work: a beacon must stand at least 12 blocks above the ground.
+tr: [Tõõ lõw tõ wõřk: á bêáçõñ müšt štáñd át lêášt 12 blõçkš ábõvê thê gřõüñd.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The rack is full.
+tr: [Thê řáçk ïš füll.~~~~~]
+
+en: No room in your pack.
+tr: [Ñõ řõõm ïñ ÿõüř páçk.~~~~~~~]
+
+en: Carry your field notebook to copy this into it.
+tr: [Çářřÿ ÿõüř fïêld ñõtêbõõk tõ çõpÿ thïš ïñtõ ït.~~~~~~~~~~~~~~~]
+
+en: You pour the water out.
+tr: [Ýõü põüř thê wátêř õüt.~~~~~~~]
+
+en: Everything you carried lies where you fell.
+tr: [Évêřÿthïñg ÿõü çářřïêd lïêš whêřê ÿõü fêll.~~~~~~~~~~~~~~]
+
+# ---- survival.cpp
+
+en: Peaceful
+tr: [Pêáçêfül~~]
+
+en: Easy
+tr: [Éášÿ~]
+
+en: Normal
+tr: [Ñõřmál~~]
+
+en: Expert
+tr: [Éxpêřt~~]
+
+en: Master
+tr: [Máštêř~~]
+
+en: Health
+tr: [Hêálth~~]
+
+en: Food
+tr: [Fõõd~]
+
+en: Water
+tr: [Wátêř~]
+
+en: Rest
+tr: [Řêšt~]
+
+en: Salt
+tr: [Šált~]
+
+en: Diet
+tr: [Dïêt~]
+
+en: Warmth
+tr: [Wářmth~~]
+
+en: Air
+tr: [Åïř~]
+
+en: Stomach upset
+tr: [Štõmáçh üpšêt~~~~]
+
+en: Food poisoning
+tr: [Fõõd põïšõñïñg~~~~]
+
+en: Mushroom poisoning
+tr: [Müšhřõõm põïšõñïñg~~~~~~]
+
+en: Severe mushroom poisoning
+tr: [Šêvêřê müšhřõõm põïšõñïñg~~~~~~~~]
+
+en: Venom
+tr: [Vêñõm~]
+
+en: Infected wound
+tr: [Îñfêçtêd wõüñd~~~~]
+
+en: Fever
+tr: [Fêvêř~]
+
+en: Heatstroke
+tr: [Hêátštřõkê~~~]
+
+en: Blood poisoning
+tr: [Blõõd põïšõñïñg~~~~~]
+
+en: staples
+tr: [štáplêš~~]
+
+en: protein
+tr: [přõtêïñ~~]
+
+en: produce
+tr: [přõdüçê~~]
+
+en: very cold
+tr: [vêřÿ çõld~~~]
+
+en: cold
+tr: [çõld~]
+
+en: cool
+tr: [çõõl~]
+
+en: normal
+tr: [ñõřmál~~]
+
+en: warm
+tr: [wářm~]
+
+en: hot
+tr: [hõt~]
+
+en: very hot
+tr: [vêřÿ hõt~~]
+
+# ---- tools.cpp
+
+en: You reel in the line.
+tr: [Ýõü řêêl ïñ thê lïñê.~~~~~~~]
+
+en: A fish bites! Right click now.
+tr: [Å fïšh bïtêš! Řïght çlïçk ñõw.~~~~~~~~~~]
+
+en: It got away.
+tr: [Ît gõt áwáÿ.~~~~]
+
+en: You water the field around it. It counts as watered for a day.
+tr: [Ýõü wátêř thê fïêld ářõüñd ït. Ît çõüñtš áš wátêřêd fõř á dáÿ.~~~~~~~~~~~~~~~~~~~~]
+
+en: Too little water there for fish.
+tr: [Tõõ lïttlê wátêř thêřê fõř fïšh.~~~~~~~~~~]
+
+en: You chip a hole in the ice and drop the line through. Fish are slow to bite in winter.
+tr: [Ýõü çhïp á hõlê ïñ thê ïçê áñd dřõp thê lïñê thřõügh. Fïšh ářê šlõw tõ bïtê ïñ wïñtêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You cast the line. Wait for a bite.
+tr: [Ýõü çášt thê lïñê. Wáït fõř á bïtê.~~~~~~~~~~~]
+
+en: Gather the net in first.
+tr: [Gáthêř thê ñêt ïñ fïřšt.~~~~~~~~]
+
+en: The water's frozen over: a net needs open water. Fish through the ice with a rod.
+tr: [Thê wátêř'š fřõžêñ õvêř: á ñêt ñêêdš õpêñ wátêř. Fïšh thřõügh thê ïçê wïth á řõd.~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The water's too small or shallow to throw a net.
+tr: [Thê wátêř'š tõõ šmáll õř šhállõw tõ thřõw á ñêt.~~~~~~~~~~~~~~~~]
+
+en: The net comes back empty.
+tr: [Thê ñêt çõmêš báçk êmptÿ.~~~~~~~~]
+
+en: The chisel works stone: raw stone into bricks, then smooth, then chiseled.
+tr: [Thê çhïšêl wõřkš štõñê: řáw štõñê ïñtõ břïçkš, thêñ šmõõth, thêñ çhïšêlêd.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The nest has no swarm to spare today.
+tr: [Thê ñêšt háš ñõ šwářm tõ špářê tõdáÿ.~~~~~~~~~~~~]
+
+en: You net a swarm. Put it in a skep before long.
+tr: [Ýõü ñêt á šwářm. Püt ït ïñ á škêp bêfõřê lõñg.~~~~~~~~~~~~~~~]
+
+en: Butterflies and bees flit away. For a swarm, net a wild bee nest.
+tr: [Büttêřflïêš áñd bêêš flït áwáÿ. Fõř á šwářm, ñêt á wïld bêê ñêšt.~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- tutorial.cpp
+
+en: First steps done. The box now follows the 15 stages of the climb; the recipe book (E) shows what you can make, the field guide (J) keeps what you find.
+tr: [Fïřšt štêpš dõñê. Thê bõx ñõw fõllõwš thê 15 štágêš õf thê çlïmb; thê řêçïpê bõõk (É) šhõwš whát ÿõü çáñ mákê, thê fïêld güïdê (J) kêêpš whát ÿõü fïñd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Goal done.
+tr: [Gõál dõñê.~~~]
+
+# ---- ui.cpp
+
+en: That won't cook.
+tr: [Thát wõñ't çõõk.~~~~~]
+
+en: That won't burn well.
+tr: [Thát wõñ't büřñ wêll.~~~~~~~]
+
+en: Too many written documents in this world.
+tr: [Tõõ máñÿ wřïttêñ dõçümêñtš ïñ thïš wõřld.~~~~~~~~~~~~~]
+
+en: Put down what you're holding first.
+tr: [Püt dõwñ whát ÿõü'řê hõldïñg fïřšt.~~~~~~~~~~~]
+
+en: That isn't worn there.
+tr: [Thát ïšñ't wõřñ thêřê.~~~~~~~]
+
+# ---- voyage.cpp
+
+en: Stage 14: the seed line has raised two generations by itself
+tr: [Štágê 14: thê šêêd lïñê háš řáïšêd twõ gêñêřátïõñš bÿ ïtšêlf~~~~~~~~~~~~~~~~~~~~]
+
+en: The seed is proven: a granddaughter of the seed you planted is starting up with no help from you. The seed ship can carry a seed now.
+tr: [Thê šêêd ïš přõvêñ: á gřáñddáüghtêř õf thê šêêd ÿõü pláñtêd ïš štářtïñg üp wïth ñõ hêlp fřõm ÿõü. Thê šêêd šhïp çáñ çářřÿ á šêêd ñõw.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The landed seed is gone. Set a Seed (self-replicating) down on this world and it takes up the mission.
+tr: [Thê láñdêd šêêd ïš gõñê. Šêt á Šêêd (šêlf-řêplïçátïñg) dõwñ õñ thïš wõřld áñd ït tákêš üp thê mïššïõñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The landed seed finds nothing it can work within reach.
+tr: [Thê láñdêd šêêd fïñdš ñõthïñg ït çáñ wõřk wïthïñ řêáçh.~~~~~~~~~~~~~~~~~~]
+
+en: VICTORY: the first batch on another world
+tr: [VÎÇTÕŘÝ: thê fïřšt bátçh õñ áñõthêř wõřld~~~~~~~~~~~~~]
+
+en: The ship cannot fly from the title screen's world.
+tr: [Thê šhïp çáññõt flÿ fřõm thê tïtlê šçřêêñ'š wõřld.~~~~~~~~~~~~~~~~]
+
+en: The ship cannot find home: the home world's save could not be read.
+tr: [Thê šhïp çáññõt fïñd hõmê: thê hõmê wõřld'š šávê çõüld ñõt bê řêád.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The seed ship needs the open sky above it to launch.
+tr: [Thê šêêd šhïp ñêêdš thê õpêñ škÿ ábõvê ït tõ láüñçh.~~~~~~~~~~~~~~~~~]
+
+en: The seed has to be proven before the ship can carry it (Stage 14): plant a Seed (self-replicating) on open land and let its line raise two generations without you. Stay near: seeds only work where the world is loaded.
+tr: [Thê šêêd háš tõ bê přõvêñ bêfõřê thê šhïp çáñ çářřÿ ït (Štágê 14): pláñt á Šêêd (šêlf-řêplïçátïñg) õñ õpêñ láñd áñd lêt ïtš lïñê řáïšê twõ gêñêřátïõñš wïthõüt ÿõü. Štáÿ ñêář: šêêdš õñlÿ wõřk whêřê thê wõřld ïš lõádêd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The interstellar link waits for the seed ship to land on the other world.
+tr: [Thê ïñtêřštêllář lïñk wáïtš fõř thê šêêd šhïp tõ láñd õñ thê õthêř wõřld.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Dev: the seed is marked proven (Stage 14 skipped).
+tr: [Dêv: thê šêêd ïš mářkêd přõvêñ (Štágê 14 škïppêd).~~~~~~~~~~~~~~~~]
+
+en: Dev: two seeds, a seed ship and an interstellar link are in your pack. Shift+F3 skips the seed proof.
+tr: [Dêv: twõ šêêdš, á šêêd šhïp áñd áñ ïñtêřštêllář lïñk ářê ïñ ÿõüř páçk. Šhïft+F3 škïpš thê šêêd přõõf.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The seed takes up the mission: it surveys the ground here.
+tr: [Thê šêêd tákêš üp thê mïššïõñ: ït šüřvêÿš thê gřõüñd hêřê.~~~~~~~~~~~~~~~~~~~]
+
+# ---- weather.cpp
+
+en: Hail! Get under a roof or a tree.
+tr: [Háïl! Gêt üñdêř á řõõf õř á třêê.~~~~~~~~~~~]
+
+# ---- world_b3.cpp
+
+en: You smother the fire with sand.
+tr: [Ýõü šmõthêř thê fïřê wïth šáñd.~~~~~~~~~~]
+
+en: Clean water carries it all away. Your stomach settles.
+tr: [Çlêáñ wátêř çářřïêš ït áll áwáÿ. Ýõüř štõmáçh šêttlêš.~~~~~~~~~~~~~~~~~~]
+
+en: Clean water carries it all away, far from any well.
+tr: [Çlêáñ wátêř çářřïêš ït áll áwáÿ, fář fřõm áñÿ wêll.~~~~~~~~~~~~~~~~~]
+
+en: A long warm bath: you climb out rested, warm and towelled dry.
+tr: [Å lõñg wářm báth: ÿõü çlïmb õüt řêštêd, wářm áñd tõwêllêd dřÿ.~~~~~~~~~~~~~~~~~~~~]
+
+en: The rain gauge is under cover: it needs the open sky.
+tr: [Thê řáïñ gáügê ïš üñdêř çõvêř: ït ñêêdš thê õpêñ škÿ.~~~~~~~~~~~~~~~~~]
+
+en: You don't need salt now.
+tr: [Ýõü dõñ't ñêêd šált ñõw.~~~~~~~~]
+
+en: A lick of salt.
+tr: [Å lïçk õf šált.~~~~~]
+
+en: The smoke alarm shrieks and the sprinklers put the fires out.
+tr: [Thê šmõkê álářm šhřïêkš áñd thê špřïñklêřš püt thê fïřêš õüt.~~~~~~~~~~~~~~~~~~~~]
+
+# ---- world_b5.cpp
+
+en: There is no other teleporter pad to step to: build a second one.
+tr: [Thêřê ïš ñõ õthêř têlêpõřtêř pád tõ štêp tõ: büïld á šêçõñd õñê.~~~~~~~~~~~~~~~~~~~~~]
+
+en: You step through the pad.
+tr: [Ýõü štêp thřõügh thê pád.~~~~~~~~]
+
+en: No answer: there is no other powered telegraph, telephone or radio.
+tr: [Ñõ áñšwêř: thêřê ïš ñõ õthêř põwêřêd têlêgřáph, têlêphõñê õř řádïõ.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Aim it at rock within 8 blocks.
+tr: [Åïm ït át řõçk wïthïñ 8 blõçkš.~~~~~~~~~~]
+
+en: You play a game a while and feel rested.
+tr: [Ýõü pláÿ á gámê á whïlê áñd fêêl řêštêd.~~~~~~~~~~~~~]
+
+en: Too bright to see the stars: come back at night.
+tr: [Tõõ břïght tõ šêê thê štářš: çõmê báçk át ñïght.~~~~~~~~~~~~~~~~]
+
+en: You chart the stars: a quiet yellow sun with rocky worlds, a good destination for a seed ship.
+tr: [Ýõü çhářt thê štářš: á qüïêt ÿêllõw šüñ wïth řõçkÿ wõřldš, á gõõd dêštïñátïõñ fõř á šêêd šhïp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: No power network is loaded near here.
+tr: [Ñõ põwêř ñêtwõřk ïš lõádêd ñêář hêřê.~~~~~~~~~~~~]
+
+en: No power block within 6 blocks to measure.
+tr: [Ñõ põwêř blõçk wïthïñ 6 blõçkš tõ mêášüřê.~~~~~~~~~~~~~~]
+
+en: The scan shows nothing wrong with you.
+tr: [Thê šçáñ šhõwš ñõthïñg wřõñg wïth ÿõü.~~~~~~~~~~~~]
+
+en: Brrring!
+tr: [Břřřïñg!~~]
+
+en: Washed and dried: you are dry again.
+tr: [Wášhêd áñd dřïêd: ÿõü ářê dřÿ ágáïñ.~~~~~~~~~~~~]
+
+en: The bots mend the worn tools of anyone working near them while they have power.
+tr: [Thê bõtš mêñd thê wõřñ tõõlš õf áñÿõñê wõřkïñg ñêář thêm whïlê thêÿ hávê põwêř.~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You sleep in the cold and wake fully rested.
+tr: [Ýõü šlêêp ïñ thê çõld áñd wákê füllÿ řêštêd.~~~~~~~~~~~~~~]
+
+en: The alarm rings: something is near!
+tr: [Thê álářm řïñgš: šõmêthïñg ïš ñêář!~~~~~~~~~~~]
+
+en: Let it go outside, under the open sky.
+tr: [Lêt ït gõ õütšïdê, üñdêř thê õpêñ škÿ.~~~~~~~~~~~~]
+
+en: Launch it from a launch pad, or at least under the open sky.
+tr: [Láüñçh ït fřõm á láüñçh pád, õř át lêášt üñdêř thê õpêñ škÿ.~~~~~~~~~~~~~~~~~~~~]
+
+en: The jetpack sputters: it needs kerosene in your pack.
+tr: [Thê jêtpáçk špüttêřš: ït ñêêdš kêřõšêñê ïñ ÿõüř páçk.~~~~~~~~~~~~~~~~~]
+
+# ---- world_content.cpp
+
+en: Bang! Sparks scatter in the sky.
+tr: [Báñg! Špářkš šçáttêř ïñ thê škÿ.~~~~~~~~~~]
+
+# ---- world_items.cpp
+
+en: Without that bag, what it held spills out.
+tr: [Wïthõüt thát bág, whát ït hêld špïllš õüt.~~~~~~~~~~~~~~]
+
+en: Signal at danger: the train stops. Power the signal to clear it, or turn back.
+tr: [Šïgñál át dáñgêř: thê třáïñ štõpš. Põwêř thê šïgñál tõ çlêář ït, õř tüřñ báçk.~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You breathe from the air caught under the diving bell.
+tr: [Ýõü břêáthê fřõm thê áïř çáüght üñdêř thê dïvïñg bêll.~~~~~~~~~~~~~~~~~~]
+
+en: The weather vane is sheltered: it needs the open sky.
+tr: [Thê wêáthêř váñê ïš šhêltêřêd: ït ñêêdš thê õpêñ škÿ.~~~~~~~~~~~~~~~~~]
+
+en: Pilot core: 160 blocks of core with nothing worth mining in it.
+tr: [Pïlõt çõřê: 160 blõçkš õf çõřê wïth ñõthïñg wõřth mïñïñg ïñ ït.~~~~~~~~~~~~~~~~~~~~~]
+
+en: Survey kit: nothing worth mining within 48 blocks under you.
+tr: [Šüřvêÿ kït: ñõthïñg wõřth mïñïñg wïthïñ 48 blõçkš üñdêř ÿõü.~~~~~~~~~~~~~~~~~~~~]
+
+en: UV lamp: nothing glows in the rock within 8 blocks.
+tr: [ÜV lámp: ñõthïñg glõwš ïñ thê řõçk wïthïñ 8 blõçkš.~~~~~~~~~~~~~~~~~]
+
+en: A sextant needs the open sky: the sun by day, the stars by night.
+tr: [Å šêxtáñt ñêêdš thê õpêñ škÿ: thê šüñ bÿ dáÿ, thê štářš bÿ ñïght.~~~~~~~~~~~~~~~~~~~~~]
+
+en: Too overcast to take a sighting.
+tr: [Tõõ õvêřçášt tõ tákê á šïghtïñg.~~~~~~~~~~]
+
+en: Electrical meter: the needle doesn't move: no power here.
+tr: [Élêçtřïçál mêtêř: thê ñêêdlê dõêšñ't mõvê: ñõ põwêř hêřê.~~~~~~~~~~~~~~~~~~~]
+
+en: The tilled ground round about is watered for a day.
+tr: [Thê tïllêd gřõüñd řõüñd ábõüt ïš wátêřêd fõř á dáÿ.~~~~~~~~~~~~~~~~~]
+
+en: Point it at tilled ground to water it.
+tr: [Põïñt ït át tïllêd gřõüñd tõ wátêř ït.~~~~~~~~~~~~]
+
+en: That edge is already keen.
+tr: [Thát êdgê ïš álřêádÿ kêêñ.~~~~~~~~]
+
+en: You lie down a moment and rest. (A bed only helps a cure once a minute.)
+tr: [Ýõü lïê dõwñ á mõmêñt áñd řêšt. (Å bêd õñlÿ hêlpš á çüřê õñçê á mïñütê.)~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You lie down a moment and rest.
+tr: [Ýõü lïê dõwñ á mõmêñt áñd řêšt.~~~~~~~~~~]
+
+en: You step back from the telescope.
+tr: [Ýõü štêp báçk fřõm thê têlêšçõpê.~~~~~~~~~~~]
+
+en: You look through the telescope: six times closer. Right-click again or step away to stop.
+tr: [Ýõü lõõk thřõügh thê têlêšçõpê: šïx tïmêš çlõšêř. Řïght-çlïçk ágáïñ õř štêp áwáÿ tõ štõp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The hook falls short: aim at something within 24 blocks.
+tr: [Thê hõõk fállš šhõřt: áïm át šõmêthïñg wïthïñ 24 blõçkš.~~~~~~~~~~~~~~~~~~]
+
+en: The hook finds no hold there: nothing to climb onto.
+tr: [Thê hõõk fïñdš ñõ hõld thêřê: ñõthïñg tõ çlïmb õñtõ.~~~~~~~~~~~~~~~~~]
+
+en: You need water to wash with soap.
+tr: [Ýõü ñêêd wátêř tõ wášh wïth šõáp.~~~~~~~~~~~]
+
+# ---- worldgen_live.cpp
+
+en: World gen: can't read worldgen.ini.
+tr: [Wõřld gêñ: çáñ't řêád wõřldgêñ.ïñï.~~~~~~~~~~~]

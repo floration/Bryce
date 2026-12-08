@@ -53,6 +53,25 @@ void paintBlockAtlas(std::vector<uint8_t>& px);
 // mat: x = gloss (0..1), y = reflectivity, z = emissive, w = material type (0 solid, 1 water, 2 terrain)
 struct Instance { float m[16]; float col[4]; float mat[4]; };
 struct HudVert { float x, y, u, v, r, g, b, a; };
+// The colour filter for colour-blind players (Access tab): moves the difference a red-, green- or blue-weak eye
+// can't see into colours it can (daltonizing, after Fidaner, Lin and Ozguven). The same sums run in the shaders
+// (common.glsl colourFilter) for the world and here for the interface. mode 0 = off.
+inline void colourFilter(float& r, float& g, float& b, int mode, float k) {
+    if (mode <= 0 || mode > 3 || k <= 0) return;
+    float L = 17.8824f * r + 43.5161f * g + 4.11935f * b, M = 3.45565f * r + 27.1554f * g + 3.86714f * b, S = 0.0299566f * r + 0.184309f * g + 1.46709f * b;
+    float l = L, m = M, s = S;
+    if (mode == 1) l = 2.02344f * M - 2.52581f * S;
+    else if (mode == 2) m = 0.494207f * L + 1.24827f * S;
+    else s = -0.395913f * L + 0.801109f * M;
+    float sr = 0.0809444479f * l - 0.130504409f * m + 0.116721066f * s;
+    float sg = -0.0102485335f * l + 0.0540193266f * m - 0.113614708f * s;
+    float sb = -0.000365296938f * l - 0.00412161469f * m + 0.693511405f * s;
+    float er = r - sr, eg = g - sg, eb = b - sb;
+    if (mode == 3) { r += k * (er + 0.7f * eb); g += k * (eg + 0.7f * eb); }  // (blue-weak: the lost blue into red and green)
+    else { g += k * (0.7f * er + eg); b += k * (0.7f * er + eb); }
+    auto cl = [](float v) { return v < 0 ? 0.0f : v > 1 ? 1.0f : v; };
+    r = cl(r); g = cl(g); b = cl(b);
+}
 struct FrameUBO {
     m4 vp, ivp;
     v4 cam;     // xyz camera position, w view distance
@@ -77,6 +96,7 @@ struct FrameUBO {
     v4 lightInfo;     // x count
     m4 vpFar;         // projection for the distant terrain (its own depth range, drawn first)
     v4 org;           // the render origin (positions above are relative to it): xy its x, z; zw the same wrapped to 0..4095
+    v4 access;        // x colour filter (0 off, 1 red-weak, 2 green-weak, 3 blue-weak), y its strength 0..1
 };
 
 enum MeshId { MESH_SPHERE, MESH_CUBE, MESH_CYL, MESH_CONE, MESH_OCTA, MESH_TORUS, MESH_ROCK, MESH_QUAD, MESH_COUNT };
@@ -114,8 +134,9 @@ struct Renderer {
     // public info
     uint32_t width = 0, height = 0;
     uint64_t frameNo = 0;
-    int fontCellW = 24, fontCellH = 36, fontAdvance = 16, atlasW = 1024, atlasH = 512;
-    static constexpr int hudFontY = 224;  // the HUD font's glyphs (Fira Sans Condensed, hudfont_data.h) sit below the Consolas ones
+    int fontCellW = 24, fontCellH = 36, fontAdvance = 16, atlasW = 1024, atlasH = 1200;
+    static constexpr int fontCols = 42;   // Consolas glyphs a row (glyphs.h order: 425 of them, 11 rows)
+    static constexpr int hudFontY = 400;  // the HUD font's glyphs (Fira Sans Condensed, hudfont_data.h) sit below the Consolas ones
 
     bool init(HWND hwnd, HINSTANCE hi, bool validate);
     void shutdown();

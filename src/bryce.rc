@@ -2,8 +2,8 @@
 // The version: build.ps1 and tools\package.ps1 read FileVersion below; change it here only.
 1 ICON "../assets/bryce.ico"
 1 VERSIONINFO
-FILEVERSION 0,121,0,0
-PRODUCTVERSION 0,121,0,0
+FILEVERSION 0,124,0,0
+PRODUCTVERSION 0,124,0,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -11,8 +11,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Bryce"
       VALUE "ProductName", "Bryce"
-      VALUE "FileVersion", "0.121"
-      VALUE "ProductVersion", "0.121"
+      VALUE "FileVersion", "0.124"
+      VALUE "ProductVersion", "0.124"
       VALUE "OriginalFilename", "Bryce.exe"
     END
   END
@@ -34,3 +34,9 @@ SHADOW_TERRAIN_VERT_SPV RCDATA "../build/shaders/shadow_terrain.vert.spv"
 SHADOW_OBJECT_VERT_SPV RCDATA "../build/shaders/shadow_object.vert.spv"
 SKY_COMPOSITE_FRAG_SPV RCDATA "../build/shaders/sky_composite.frag.spv"
 LOD_VERT_SPV RCDATA "../build/shaders/lod.vert.spv"
+
+// the languages built in (lang.h; tools/strings.py keeps them up to date). A resource named LANG_<CODE> is the
+// language file lang/<code>.txt. The test language (accents, longer text) is in dev builds only.
+#ifndef BRYCE_RELEASE
+LANG_XX RCDATA "../lang/xx.txt"
+#endif
