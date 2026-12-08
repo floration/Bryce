@@ -1,6 +1,7 @@
 // Survival needs: the rules (see survival.h). All rates are from the design doc "Bryce survival needs", per real
 // minute on the 24-minute day, at Normal difficulty.
 #include "survival.h"
+#include "lang.h"  // (TRN: the names below are translated where they are shown)
 #include "content.h"
 #include "blocks.h"
 #include "build.h"  // (bread, phase 8)
@@ -17,7 +18,7 @@ static float smooth(float a, float b, float x) { float t = clamp01((x - a) / (b 
 
 // ---------------- difficulty ----------------
 const char* diffName(int d) {
-    static const char* N[DIFF_N] = {"Peaceful", "Easy", "Normal", "Expert", "Master"};
+    static const char* N[DIFF_N] = {TRN("Peaceful"), TRN("Easy"), TRN("Normal"), TRN("Expert"), TRN("Master")};
     return N[d >= 0 && d < DIFF_N ? d : NORMAL];
 }
 float diffRate(int d) {
@@ -43,17 +44,17 @@ float sunTime(float t, float yearT) {
 
 // ---------------- names ----------------
 const char* needName(int n) {
-    static const char* N[NEED_N] = {"Health", "Food", "Water", "Rest", "Salt", "Diet", "Warmth", "Air"};
+    static const char* N[NEED_N] = {TRN("Health"), TRN("Food"), TRN("Water"), TRN("Rest"), TRN("Salt"), TRN("Diet"), TRN("Warmth"), TRN("Air")};
     return N[n >= 0 && n < NEED_N ? n : 0];
 }
 const char* sickName(int s) {
-    static const char* N[SICK_N] = {"Stomach upset", "Food poisoning", "Mushroom poisoning", "Severe mushroom poisoning", "Venom",
-                                    "Infected wound", "Fever", "Heatstroke", "Blood poisoning"};
+    static const char* N[SICK_N] = {TRN("Stomach upset"), TRN("Food poisoning"), TRN("Mushroom poisoning"), TRN("Severe mushroom poisoning"), TRN("Venom"),
+                                    TRN("Infected wound"), TRN("Fever"), TRN("Heatstroke"), TRN("Blood poisoning")};
     return N[s >= 0 && s < SICK_N ? s : 0];
 }
-const char* groupName(int g) { static const char* N[3] = {"staples", "protein", "produce"}; return N[g % 3]; }
+const char* groupName(int g) { static const char* N[3] = {TRN("staples"), TRN("protein"), TRN("produce")}; return N[g % 3]; }
 const char* tempName(float t) {
-    return t < 8 ? "very cold" : t < 20 ? "cold" : t < 35 ? "cool" : t <= 65 ? "normal" : t <= 80 ? "warm" : t <= 92 ? "hot" : "very hot";
+    return t < 8 ? TRN("very cold") : t < 20 ? TRN("cold") : t < 35 ? TRN("cool") : t <= 65 ? TRN("normal") : t <= 80 ? TRN("warm") : t <= 92 ? TRN("hot") : TRN("very hot");
 }
 
 State::State() { shown = (1 << N_HEALTH) | (1 << N_FOOD) | (1 << N_WATER) | (1 << N_TEMP); }

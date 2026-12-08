@@ -15,8 +15,8 @@
 int g_padBind[PA_N] = {PB_A, PB_LS, PB_B, PB_RT, PB_LT, PB_LB, PB_RB, PB_Y, PB_X, PB_UP, PB_BACK, PB_DOWN, PB_START};
 const int PAD_DEFAULT[PA_N] = {PB_A, PB_LS, PB_B, PB_RT, PB_LT, PB_LB, PB_RB, PB_Y, PB_X, PB_UP, PB_BACK, PB_DOWN, PB_START};
 const char* const PAD_ACT_NAME[PA_N] = {"jump", "sprint", "crouch", "break", "use", "prev", "next", "pack", "drop", "guide", "map", "goals", "pause"};
-const char* const PAD_ACT_LABEL[PA_N] = {"Jump / swim up", "Sprint", "Crouch", "Break / strike", "Use / place", "Hotbar left",
-                                         "Hotbar right", "Pack and crafting", "Drop one", "Field guide", "Map", "Show goals", "Pause"};
+const char* const PAD_ACT_LABEL[PA_N] = {TRN("Jump / swim up"), TRN("Sprint"), TRN("Crouch"), TRN("Break / strike"), TRN("Use / place"), TRN("Hotbar left"),
+                                         TRN("Hotbar right"), TRN("Pack and crafting"), TRN("Drop one"), TRN("Field guide"), TRN("Map"), TRN("Show goals"), TRN("Pause")};
 float g_padSens = 1.0f;
 bool g_padInvert = false, g_padVibe = true;
 bool g_padActive = false;

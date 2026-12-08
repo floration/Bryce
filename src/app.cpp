@@ -22,10 +22,13 @@ bool g_dev = false;
 float g_bright = 1.0f, g_uiMul = 1.0f;
 bool g_invertY = false;
 float g_textMul = 1.0f;
+int g_cbFilter = 0;           // (Access) colour filter: 0 off, 1 red-weak, 2 green-weak, 3 blue-weak
+float g_cbStrength = 1.0f;
+bool g_safeColours = false;   // (Access) the interface's good/bad colours as blue/orange with marks, not green/red
 bool g_subtitles = false;
 int g_bind[BIND_N] = {'W', 'S', 'A', 'D', VK_SPACE, VK_SHIFT, 'C', 'E', 'Q', 'J', 'M', 'H'};
 const char* const BIND_NAME[BIND_N] = {"forward", "back", "left", "right", "jump", "sprint", "crouch", "pack", "drop", "guide", "map", "goals"};
-const char* const BIND_LABEL[BIND_N] = {"Forward", "Back", "Left", "Right", "Jump / swim up", "Sprint", "Crouch", "Pack and crafting", "Drop one", "Field guide", "Map", "Show goals"};
+const char* const BIND_LABEL[BIND_N] = {TRN("Forward"), TRN("Back"), TRN("Left"), TRN("Right"), TRN("Jump / swim up"), TRN("Sprint"), TRN("Crouch"), TRN("Pack and crafting"), TRN("Drop one"), TRN("Field guide"), TRN("Map"), TRN("Show goals")};
 int g_lastKey = -1;
 std::string keyName(int vk) {
     switch (vk) {
@@ -172,6 +175,11 @@ static void loadSettings() {
         if (sscanf(line, "music_volume = %f", &fv) == 1) g_musicVol = clampf(fv, 0, 1);
         if (sscanf(line, "text_size = %f", &fv) == 1) g_textMul = clampf(fv, 1.0f, 1.4f);
         if (sscanf(line, "subtitles = %d", &v) == 1) g_subtitles = v != 0;
+        if (sscanf(line, "colour_filter = %d", &v) == 1) g_cbFilter = std::max(0, std::min(3, v));
+        if (sscanf(line, "colour_filter_strength = %f", &fv) == 1) g_cbStrength = clampf(fv, 0, 1);
+        if (sscanf(line, "safe_colours = %d", &v) == 1) g_safeColours = v != 0;
+        char lc[32];
+        if (sscanf(line, "language = %31s", lc) == 1) g_lang = lc;
         for (int i = 0; i < BIND_N; i++) {
             char k[48];
             snprintf(k, sizeof k, "key_%s = %%d", BIND_NAME[i]);
@@ -196,6 +204,7 @@ static void saveSettings() {
     fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nvolume = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_volume);
     fprintf(f, "effects_volume = %.2f\nambient_volume = %.2f\nbrightness = %.2f\nui_scale = %.2f\ninvert_mouse = %d\n", g_fxVol, g_ambVol, g_bright, g_uiMul, g_invertY ? 1 : 0);
     fprintf(f, "music_volume = %.2f\ntext_size = %.2f\nsubtitles = %d\n", g_musicVol, g_textMul, g_subtitles ? 1 : 0);
+    fprintf(f, "colour_filter = %d\ncolour_filter_strength = %.2f\nsafe_colours = %d\nlanguage = %s\n", g_cbFilter, g_cbStrength, g_safeColours ? 1 : 0, g_lang.c_str());
     for (int i = 0; i < BIND_N; i++) fprintf(f, "key_%s = %d\n", BIND_NAME[i], g_bind[i]);
     for (int i = 0; i < PA_N; i++) fprintf(f, "pad_%s = %d\n", PAD_ACT_NAME[i], g_padBind[i]);
     fprintf(f, "pad_look = %.2f\npad_invert = %d\npad_vibration = %d\n", g_padSens, g_padInvert ? 1 : 0, g_padVibe ? 1 : 0);
@@ -319,6 +328,7 @@ static void frame(float dt) {
     float viewDist = lodReach();  // haze ends at the far edge of the distant terrain
     U.cam = V4(eye, viewDist);
     // the origin for shaders that need world positions (clouds: exact whole blocks; small detail: wrapped)
+    U.access = {(float)g_cbFilter, g_cbStrength, 0, 0};
     U.org = {(float)g_orgX, (float)g_orgZ, (float)(((g_orgX % 4096) + 4096) % 4096), (float)(((g_orgZ % 4096) + 4096) % 4096)};
     // sun and moon
     updateSun();
@@ -483,6 +493,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     RAWINPUTDEVICE rid{0x01, 0x02, 0, g_hwnd};
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
     loadSettings();
+    langLoad(g_lang);  // (English if that language has gone)
     extern int g_weatherForce;
     if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 80; g_weatherForce = 0; }  // shots compare across builds: standard view, FOV 80 (120 bends the edges), clear weather
     if (const char* t = strstr(cmdLine, "-view ")) g_viewChunks = std::max(4, std::min(32, atoi(t + 6)));  // (shots: a nearer view to load faster)

@@ -7,6 +7,7 @@
 #include "recipes.h"
 #include "mob_models.h"
 #include "survival.h"
+#include "lang.h"
 #include <cstdio>
 #include <string>
 #include <unordered_map>
@@ -399,6 +400,9 @@ extern float g_bright;  // (v113) brightness: the exposure times this (0.6..1.6)
 extern float g_uiMul;   // (v113) interface size: the HUD and menu scale times this (0.75..1.5)
 extern bool g_invertY;
 extern float g_textMul;   // (v117) text size: messages, tips, goals, captions and pages times this (1..1.4)
+extern int g_cbFilter;      // colour filter for colour-blind players: 0 off, 1 red-weak, 2 green-weak, 3 blue-weak
+extern float g_cbStrength;  // its strength 0..1
+extern bool g_safeColours;  // good/bad shown blue/orange with marks instead of green/red
 extern bool g_subtitles;  // (v117) captions for sounds, bottom right
 void captionsDraw(float W_, float H_, float U, float dt);  // (audio.cpp: the captions, drawn by the HUD)
 // Key bindings (v115): each action's virtual key (settings.ini key_<name>; the Controls tab of Settings)

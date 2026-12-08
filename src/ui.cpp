@@ -3,6 +3,7 @@
 #include "content.h"
 #include "atlas_data.h"
 #include "hudfont_data.h"
+#include "glyphs.h"
 #include <algorithm>
 #include <cstring>
 
@@ -44,7 +45,12 @@ void clearMessages() { g_msgs.clear(); g_notes.clear(); }  // (a world is opened
 static float U = 1;  // UI scale (1 at 720 lines)
 static const v4 C_PANEL{0.118f, 0.090f, 0.071f, 0.94f}, C_SLOT{0.180f, 0.141f, 0.106f, 0.95f}, C_SLOT_HI{0.29f, 0.22f, 0.15f, 0.95f};
 static const v4 C_BRASS{0.878f, 0.706f, 0.361f, 1}, C_PARCH{0.937f, 0.890f, 0.784f, 1}, C_DIM{0.62f, 0.56f, 0.47f, 1};
-static const v4 C_MOSS{0.498f, 0.627f, 0.353f, 1}, C_EMBER{0.85f, 0.42f, 0.30f, 1};
+static const v4 C_MOSS0{0.498f, 0.627f, 0.353f, 1}, C_EMBER0{0.85f, 0.42f, 0.30f, 1};
+// Safe colours (Access tab): good and bad as sky blue and orange (Okabe-Ito), which every kind of colour vision
+// tells apart, instead of green and red; bad messages also get a "!" mark.
+static const v4 C_SAFE_GOOD{0.34f, 0.71f, 0.91f, 1}, C_SAFE_BAD{0.95f, 0.58f, 0.10f, 1};
+#define C_MOSS (g_safeColours ? C_SAFE_GOOD : C_MOSS0)
+#define C_EMBER (g_safeColours ? C_SAFE_BAD : C_EMBER0)
 static v4 A(v4 c, float a) { c.w = a; return c; }
 
 static void rect(float x, float y, float w, float h, v4 c) {
@@ -59,14 +65,13 @@ static void panel(float x, float y, float w, float h) {
     rect(x, y, w, h, C_PANEL);
     frame(x, y, w, h, A(C_BRASS, 0.7f), 1.5f);
 }
-static float textW(const char* s, float size) { return strlen(s) * R.fontAdvance * size / R.fontCellH; }
+static float textW(const char* s, float size) { return utf8Len(s) * R.fontAdvance * size / R.fontCellH; }
 static void text1(float x, float y, float size, const char* s, v4 c) {
     float sc = size / R.fontCellH, adv = R.fontAdvance * sc, gw = R.fontCellW * sc;
-    for (const char* p = s; *p; p++) {
-        int ch = (unsigned char)*p;
-        if (ch < 32 || ch > 126) ch = '?';
-        int idx = ch - 32;
-        float u0 = (idx % 16) * R.fontCellW / (float)R.atlasW, v0 = (idx / 16) * R.fontCellH / (float)R.atlasH;
+    for (const char* p = s; *p;) {
+        uint32_t ch = utf8Next(p);
+        int idx = glyphIndex(ch);
+        float u0 = (idx % R.fontCols) * R.fontCellW / (float)R.atlasW, v0 = (idx / R.fontCols) * R.fontCellH / (float)R.atlasH;
         float u1 = u0 + R.fontCellW / (float)R.atlasW, v1 = v0 + R.fontCellH / (float)R.atlasH;
         if (ch != ' ') {
             HudVert a{x, y, u0, v0, c.x, c.y, c.z, c.w}, b{x + gw, y, u1, v0, c.x, c.y, c.z, c.w}, cc{x + gw, y + size, u1, v1, c.x, c.y, c.z, c.w}, d{x, y + size, u0, v1, c.x, c.y, c.z, c.w};
@@ -80,39 +85,46 @@ static void text(float x, float y, float size, const std::string& s, v4 c) {
     text1(x, y, size, s.c_str(), c);
 }
 static void textC(float cx, float y, float size, const std::string& s, v4 c) { text(cx - textW(s.c_str(), size) / 2, y, size, s, c); }
-// Word-wrapped text; returns the height used.
+// Word-wrapped text (by characters, not bytes: UTF-8); returns the height used.
 static float wrapText(float x, float y, float w, float size, const std::string& s, v4 c, bool draw = true) {
-    float adv = R.fontAdvance * size / R.fontCellH;
-    int per = std::max(8, (int)(w / adv));
+    if (s.empty()) return 0;
     float y0 = y;
-    size_t i = 0;
-    while (i < s.size()) {
-        size_t nl = s.find('\n', i);
-        std::string para = s.substr(i, nl == std::string::npos ? std::string::npos : nl - i);
-        i = nl == std::string::npos ? s.size() : nl + 1;
-        while (true) {
-            if ((int)para.size() <= per) { if (draw) text(x, y, size, para, c); y += size * 1.25f; break; }
-            int cut = per;
-            while (cut > 0 && para[cut] != ' ') cut--;
-            if (cut == 0) cut = per;
-            if (draw) text(x, y, size, para.substr(0, cut), c);
-            y += size * 1.25f;
-            para = para.substr(cut + (para[cut] == ' ' ? 1 : 0));
-        }
+    std::string line, word;
+    auto flushLine = [&]() { if (draw) text(x, y, size, line, c); y += size * 1.25f; line.clear(); };
+    size_t end = s.size() - (s.back() == '\n' ? 1 : 0);  // (a closing line break adds no empty line)
+    for (size_t i = 0; i <= end; i++) {
+        char ch = i < end ? s[i] : '\n';
+        if (ch == ' ' || ch == '\n') {
+            std::string t = line.empty() ? word : line + " " + word;
+            if (textW(t.c_str(), size) > w && !line.empty()) { flushLine(); line = word; }
+            else line = t;
+            while (textW(line.c_str(), size) > w && utf8Len(line.c_str()) > 1) {  // (a word longer than the line: cut it)
+                const char* p = line.c_str();
+                int keep = std::max(1, (int)(w / (R.fontAdvance * size / R.fontCellH)));
+                for (int k = 0; k < keep && *p; k++) utf8Next(p);
+                std::string rest = p;
+                line.resize(p - line.c_str());
+                flushLine();
+                line = rest;
+            }
+            word.clear();
+            if (ch == '\n') flushLine();
+        } else word += ch;
     }
     return y - y0;
 }
 // ---------------- the HUD font (Fira Sans Condensed, proportional; '\x7f' is the degree sign) ----------------
 static float hudW(const std::string& s, float size) {
     float w = 0;
-    for (unsigned char c : s) { int i = c >= 32 && c <= 127 ? c - 32 : '?' - 32; w += HUDFONT_ADV[i]; }
+    for (const char* p = s.c_str(); *p;) w += HUDFONT_ADV[glyphIndex(utf8Next(p))];
     return w * size / HUDFONT_SIZE;
 }
 static void hud1(float x, float y, float size, const std::string& s, v4 c) {
     float sc = size / HUDFONT_SIZE, gw = HUDFONT_CW * sc, gh = HUDFONT_CH * sc;
     y -= (HUDFONT_CH - HUDFONT_SIZE) * 0.5f * sc;  // (y is the top of the text's em box)
-    for (unsigned char ch : s) {
-        int i = ch >= 32 && ch <= 127 ? ch - 32 : '?' - 32;
+    for (const char* p = s.c_str(); *p;) {
+        uint32_t ch = utf8Next(p);
+        int i = glyphIndex(ch);
         if (ch != ' ') {
             float u0 = (i % HUDFONT_COLS) * HUDFONT_CW / (float)R.atlasW, v0 = (R.hudFontY + (i / HUDFONT_COLS) * HUDFONT_CH) / (float)R.atlasH;
             float u1 = u0 + HUDFONT_CW / (float)R.atlasW, v1 = v0 + HUDFONT_CH / (float)R.atlasH;
@@ -1101,7 +1113,8 @@ static void surveyPanel(float W_, float H_) {
 static const v4 C_HEALTH{0.769f, 0.345f, 0.227f, 1}, C_FOOD{0.878f, 0.706f, 0.361f, 1}, C_WATER{0.373f, 0.659f, 0.847f, 1};
 static const v4 C_REST{0.612f, 0.525f, 0.784f, 1}, C_DIET{0.498f, 0.627f, 0.353f, 1}, C_AIRC{0.75f, 0.85f, 0.91f, 1};
 static const v4 C_GOLD{0.878f, 0.706f, 0.361f, 1}, C_BANDBG{0.118f, 0.090f, 0.071f, 0.84f}, C_COLD{0.561f, 0.765f, 0.902f, 1}, C_HOT{0.91f, 0.58f, 0.35f, 1};
-static const v4 C_CLOCK{0.659f, 0.596f, 0.471f, 1}, C_RED{0.85f, 0.28f, 0.22f, 1};
+static const v4 C_CLOCK{0.659f, 0.596f, 0.471f, 1}, C_RED0{0.85f, 0.28f, 0.22f, 1};
+#define C_RED (g_safeColours ? C_SAFE_BAD : C_RED0)
 // 7x7 marks (one string per row, X = filled)
 static const char* MARK_HEART[7] = {".XX.XX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
 static const char* MARK_FOOD[7] = {"..XXX..", ".XXXXX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX.."};
@@ -1387,7 +1400,7 @@ static void hud(float W_, float H_, float dt) {
         m.t -= dt;
         float a = std::min(1.0f, m.t);
         if (a <= 0) continue;
-        my += hudWrap(14 * U, my, std::min(W_ * 0.3f, 460 * U) * g_textMul, 17 * U * g_textMul, padWords(m.s), A(m.good ? C_PARCH : C_EMBER, a)) + 4 * U;
+        my += hudWrap(14 * U, my, std::min(W_ * 0.3f, 460 * U) * g_textMul, 17 * U * g_textMul, padWords((g_safeColours && !m.good ? "! " : "") + TR(m.s)), A(m.good ? C_PARCH : C_EMBER, a)) + 4 * U;  // (TR: a message said in English is looked up whole)
     }
     g_msgs.erase(std::remove_if(g_msgs.begin(), g_msgs.end(), [](const Msg& m) { return m.t <= 0; }), g_msgs.end());
     // lines in the middle of the screen (a new need, ...)
@@ -1397,7 +1410,7 @@ static void hud(float W_, float H_, float dt) {
             n.t -= dt;
             float a = std::min(1.0f, n.t);
             if (a <= 0) continue;
-            hudTextC(W_ / 2, ny, 18 * U * g_textMul, n.s, A(C_BRASS, a));
+            hudTextC(W_ / 2, ny, 18 * U * g_textMul, TR(n.s), A(C_BRASS, a));
             ny += 26 * U * g_textMul;
         }
         g_notes.erase(std::remove_if(g_notes.begin(), g_notes.end(), [](const Msg& m) { return m.t <= 0; }), g_notes.end());

@@ -10,7 +10,8 @@
 std::string g_worldDir;
 
 static const v4 C_BRASS{0.878f, 0.706f, 0.361f, 1}, C_PARCH{0.937f, 0.890f, 0.784f, 1}, C_DIM{0.62f, 0.56f, 0.47f, 1};
-static const v4 C_EMBER{0.85f, 0.42f, 0.30f, 1};
+static const v4 C_EMBER0{0.85f, 0.42f, 0.30f, 1}, C_SAFE_BAD{0.95f, 0.58f, 0.10f, 1};
+#define C_EMBER (g_safeColours ? C_SAFE_BAD : C_EMBER0)  // (Access: safe colours)
 
 // ---------------- the worlds on disk ----------------
 struct WorldInfo {
@@ -182,8 +183,8 @@ static bool playWorld(const WorldInfo& w) {
         newWorld(w.seed, false);
         if (w.hasSave) {
             clearMessages();
-            say(g_loadResult == LOAD_OLD ? "This world's save is from before v78 and can't be read. It is kept as world.sav.unreadable; a fresh world of the same seed was started."
-                                         : "This world's save could not be read. It is kept as world.sav.unreadable (and the last good one as world.sav.prev); a fresh world of the same seed was started.", false);
+            say(g_loadResult == LOAD_OLD ? TR("This world's save is from before v78 and can't be read. It is kept as world.sav.unreadable; a fresh world of the same seed was started.")
+                                         : TR("This world's save could not be read. It is kept as world.sav.unreadable (and the last good one as world.sav.prev); a fresh world of the same seed was started."), false);
         }
     }
     g_cur.seed = W.gen.seed;
@@ -220,7 +221,7 @@ void menuInit() {
     std::string old = g_dir + "world.sav";
     if (fileExists(old)) {
         WorldInfo w;
-        w.name = uniqueName("My world");
+        w.name = uniqueName(TR("My world"));
         w.folder = newFolder(w.name);
         if (CreateDirectoryA(folderPath(w.folder).c_str(), nullptr) && MoveFileA(old.c_str(), (folderPath(w.folder) + "world.sav").c_str())) {
             if (FILE* f = fopen((folderPath(w.folder) + "world.sav").c_str(), "rb")) {  // (the seed is the third word)
@@ -291,7 +292,7 @@ static bool textField(float x, float y, float w, float h, std::string& s, int id
 }
 
 static std::string ago(int64_t t) {
-    if (t <= 0) return "never";
+    if (t <= 0) return TR("never");
     time_t tt = (time_t)t;
     struct tm* lt = localtime(&tt);
     if (!lt) return "?";
@@ -302,8 +303,8 @@ static std::string ago(int64_t t) {
 static std::string hours(double s) {
     int m = (int)(s / 60);
     char b[32];
-    if (m < 60) snprintf(b, sizeof b, "%d min", m);
-    else snprintf(b, sizeof b, "%d h %d min", m / 60, m % 60);
+    if (m < 60) snprintf(b, sizeof b, TR("%d min"), m);
+    else snprintf(b, sizeof b, TR("%d h %d min"), m / 60, m % 60);
     return b;
 }
 
@@ -313,11 +314,11 @@ static void settingsPage(float x, float y, float w) {
     float U = uiScale(), bh = 40 * U, gap = 50 * U;
     float hw = (w - 10 * U) / 2;
     {
-        static const char* TAB[5] = {"Game", "Sound", "Keys", "Controller", "Access"};
+        static const char* TAB[5] = {TRN("Game"), TRN("Sound"), TRN("Keys"), TRN("Controller"), TRN("Access")};
         static const int TID[5] = {0, 2, 1, 4, 3};  // (Controls keeps its old number; the controller is v122)
         float tw = (w - 40 * U) / 5;
         for (int i = 0; i < 5; i++) {
-            std::string l = g_setTab == TID[i] ? std::string("[ ") + TAB[i] + " ]" : TAB[i];
+            std::string l = g_setTab == TID[i] ? std::string("[ ") + TR(TAB[i]) + " ]" : TR(TAB[i]);
             if (uiButton(x + i * (tw + 10 * U), y, tw, 34 * U, l)) { g_setTab = TID[i]; g_rebind = g_padRebind = -1; }
         }
     }
@@ -334,24 +335,24 @@ static void settingsPage(float x, float y, float w) {
         float rh = 32 * U, rg = 37 * U, cw = (w - 20 * U) / 3;
         for (int i = 0; i < PA_N; i++) {
             float cx = x + (i % 3) * (cw + 10 * U), cy = y + (i / 3) * rg;
-            std::string lab = std::string(PAD_ACT_LABEL[i]) + ": " + (g_padRebind == i ? "press..." : padBtnName(g_padBind[i]));
+            std::string lab = TRF("%s: %s", TR(PAD_ACT_LABEL[i]), g_padRebind == i ? TR("press...") : padBtnName(g_padBind[i]));
             if (uiButton(cx, cy, cw, rh, lab)) { g_padRebind = i; g_padLast = -1; g_lastKey = -1; }
         }
         y += ((PA_N + 2) / 3) * rg + 4 * U;
         float bh2 = 36 * U, g2 = 42 * U;
-        if (uiSlider(x, y, hw, bh2, "Look speed", g_padSens, 0.2f, 3.0f, "%.2f")) g_settingsDirty = true;
-        if (uiButton(rx, y, hw, bh2, g_padInvert ? "Invert look: on" : "Invert look: off")) { g_padInvert = !g_padInvert; g_settingsDirty = true; }
+        if (uiSlider(x, y, hw, bh2, TR("Look speed"), g_padSens, 0.2f, 3.0f, "%.2f")) g_settingsDirty = true;
+        if (uiButton(rx, y, hw, bh2, g_padInvert ? TR("Invert look: on") : TR("Invert look: off"))) { g_padInvert = !g_padInvert; g_settingsDirty = true; }
         y += g2;
-        if (uiButton(x, y, hw, bh2, g_padVibe ? "Vibration: on" : "Vibration: off")) { g_padVibe = !g_padVibe; g_settingsDirty = true; if (g_padVibe) padRumble(0.5f, 0.25f); }
-        if (uiButton(rx, y, hw, bh2, "Default buttons")) {
+        if (uiButton(x, y, hw, bh2, g_padVibe ? TR("Vibration: on") : TR("Vibration: off"))) { g_padVibe = !g_padVibe; g_settingsDirty = true; if (g_padVibe) padRumble(0.5f, 0.25f); }
+        if (uiButton(rx, y, hw, bh2, TR("Default buttons"))) {
             for (int i = 0; i < PA_N; i++) g_padBind[i] = PAD_DEFAULT[i];
             g_padSens = 1; g_padInvert = false; g_padVibe = true;
             g_settingsDirty = true;
         }
         y += g2;
-        uiTextC(x + w / 2, y, 13 * U, padConnected() ? "Controller found. Left stick walks, right stick looks; sprint stays on until you stop."
-                                                    : "No controller found (an Xbox pad, or one that works like it). Plug one in at any time.", C_DIM);
-        uiTextC(x + w / 2, y + 17 * U, 13 * U, "On screens: stick or d-pad points, A click, X half, Y move a stack, B back, right stick scrolls.", C_DIM);
+        uiTextC(x + w / 2, y, 13 * U, padConnected() ? TR("Controller found. Left stick walks, right stick looks; sprint stays on until you stop.")
+                                                    : TR("No controller found (an Xbox pad, or one that works like it). Plug one in at any time."), C_DIM);
+        uiTextC(x + w / 2, y + 17 * U, 13 * U, TR("On screens: stick or d-pad points, A click, X half, Y move a stack, B back, right stick scrolls."), C_DIM);
         return;
     }
     if (g_setTab == 1) {  // each action: click, then press the key for it (Esc cancels)
@@ -367,13 +368,13 @@ static void settingsPage(float x, float y, float w) {
         float rh = 34 * U, rg = 40 * U;
         for (int i = 0; i < BIND_N; i++) {
             float cx = x + (i % 2) * (hw + 10 * U), cy = y + (i / 2) * rg;
-            std::string lab = std::string(BIND_LABEL[i]) + ": " + (g_rebind == i ? "press a key..." : keyName(g_bind[i]));
+            std::string lab = TRF("%s: %s", TR(BIND_LABEL[i]), g_rebind == i ? TR("press a key...") : keyName(g_bind[i]).c_str());
             if (uiButton(cx, cy, hw, rh, lab)) { g_rebind = i; g_lastKey = -1; g_padLast = -1; }
         }
         y += ((BIND_N + 1) / 2) * rg + 6 * U;
-        uiTextC(x + w / 2, y, 13 * U, "Ctrl always crouches too. The mouse buttons and 1-9 stay as they are.", C_DIM);
+        uiTextC(x + w / 2, y, 13 * U, TR("Ctrl always crouches too. The mouse buttons and 1-9 stay as they are."), C_DIM);
         y += 24 * U;
-        if (uiButton(x, y, w, 34 * U, "Default keys")) {
+        if (uiButton(x, y, w, 34 * U, TR("Default keys"))) {
             static const int DEF[BIND_N] = {'W', 'S', 'A', 'D', VK_SPACE, VK_SHIFT, 'C', 'E', 'Q', 'J', 'M', 'H'};
             for (int i = 0; i < BIND_N; i++) g_bind[i] = DEF[i];
             g_settingsDirty = true;
@@ -382,64 +383,85 @@ static void settingsPage(float x, float y, float w) {
     }
     if (g_setTab == 2) {  // sound: the master volume, then each kind under it
         float vol = g_volume * 100, mu = g_musicVol * 100;
-        if (uiSlider(x, y, hw, bh, "Volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
-        if (uiSlider(rx, y, hw, bh, "Music", mu, 0, 100, "%.0f")) { g_musicVol = mu / 100; g_settingsDirty = true; }
+        if (uiSlider(x, y, hw, bh, TR("Volume"), vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
+        if (uiSlider(rx, y, hw, bh, TR("Music"), mu, 0, 100, "%.0f")) { g_musicVol = mu / 100; g_settingsDirty = true; }
         y += gap;
         float fx = g_fxVol * 100, am = g_ambVol * 100;
-        if (uiSlider(x, y, hw, bh, "Effects", fx, 0, 100, "%.0f")) { g_fxVol = fx / 100; g_settingsDirty = true; }
-        if (uiSlider(rx, y, hw, bh, "Ambience", am, 0, 100, "%.0f")) { g_ambVol = am / 100; g_settingsDirty = true; }
+        if (uiSlider(x, y, hw, bh, TR("Effects"), fx, 0, 100, "%.0f")) { g_fxVol = fx / 100; g_settingsDirty = true; }
+        if (uiSlider(rx, y, hw, bh, TR("Ambience"), am, 0, 100, "%.0f")) { g_ambVol = am / 100; g_settingsDirty = true; }
         y += gap;
-        if (uiButton(x, y, w, bh, g_subtitles ? "Subtitles: on" : "Subtitles: off")) { g_subtitles = !g_subtitles; g_settingsDirty = true; }
+        if (uiButton(x, y, w, bh, g_subtitles ? TR("Subtitles: on") : TR("Subtitles: off"))) { g_subtitles = !g_subtitles; g_settingsDirty = true; }
         y += gap;
-        uiWrap(x, y, w, 13 * U, "Subtitles name the sounds around you at the bottom right, with < or > for the side they come from.", C_DIM);
+        uiWrap(x, y, w, 13 * U, TR("Subtitles name the sounds around you at the bottom right, with < or > for the side they come from."), C_DIM);
         return;
     }
     if (g_setTab == 3) {  // accessibility
-        if (uiSlider(x, y, hw, bh, "Brightness", g_bright, 0.6f, 1.6f, "%.2f")) g_settingsDirty = true;
+        if (uiSlider(x, y, hw, bh, TR("Brightness"), g_bright, 0.6f, 1.6f, "%.2f")) g_settingsDirty = true;
         float um = g_uiMul;
-        if (uiSlider(rx, y, hw, bh, "Interface size", um, 0.75f, 1.5f, "%.2f")) { g_uiMul = um; g_settingsDirty = true; }
+        if (uiSlider(rx, y, hw, bh, TR("Interface size"), um, 0.75f, 1.5f, "%.2f")) { g_uiMul = um; g_settingsDirty = true; }
         y += gap;
-        if (uiSlider(x, y, hw, bh, "Text size", g_textMul, 1.0f, 1.4f, "%.2f")) g_settingsDirty = true;
-        if (uiButton(rx, y, hw, bh, g_subtitles ? "Subtitles: on" : "Subtitles: off")) { g_subtitles = !g_subtitles; g_settingsDirty = true; }
+        if (uiSlider(x, y, hw, bh, TR("Text size"), g_textMul, 1.0f, 1.4f, "%.2f")) g_settingsDirty = true;
+        if (uiButton(rx, y, hw, bh, g_subtitles ? TR("Subtitles: on") : TR("Subtitles: off"))) { g_subtitles = !g_subtitles; g_settingsDirty = true; }
         y += gap;
-        if (uiButton(x, y, hw, bh, g_invertY ? "Invert mouse: on" : "Invert mouse: off")) { g_invertY = !g_invertY; g_settingsDirty = true; }
-        if (uiButton(rx, y, hw, bh, "Reset these")) { g_bright = 1; g_uiMul = 1; g_textMul = 1; g_subtitles = false; g_invertY = false; g_settingsDirty = true; }
+        if (uiButton(x, y, hw, bh, g_invertY ? TR("Invert mouse: on") : TR("Invert mouse: off"))) { g_invertY = !g_invertY; g_settingsDirty = true; }
+        if (uiButton(rx, y, hw, bh, TR("Reset these"))) {
+            g_bright = 1; g_uiMul = 1; g_textMul = 1; g_subtitles = false; g_invertY = false;
+            g_cbFilter = 0; g_cbStrength = 1; g_safeColours = false;  // (not the language)
+            g_settingsDirty = true;
+        }
         y += gap;
-        uiWrap(x, y, w, 13 * U, "Text size makes messages, goals, tips, captions and written pages larger. Interface size scales everything.", C_DIM);
+        // colour vision: a filter for the whole picture, and safe colours for the interface's good and bad
+        static const char* CB[4] = {TRN("Colour filter: off"), TRN("Colour filter: red-weak"), TRN("Colour filter: green-weak"), TRN("Colour filter: blue-weak")};
+        if (uiButton(x, y, hw, bh, TR(CB[std::max(0, std::min(3, g_cbFilter))]))) { g_cbFilter = (g_cbFilter + 1) % 4; g_settingsDirty = true; }
+        if (uiButton(rx, y, hw, bh, g_safeColours ? TR("Safe colours: on") : TR("Safe colours: off"))) { g_safeColours = !g_safeColours; g_settingsDirty = true; }
+        y += gap;
+        if (g_cbFilter > 0) { if (uiSlider(x, y, hw, bh, TR("Filter strength"), g_cbStrength, 0.0f, 1.0f, "%.2f")) g_settingsDirty = true; }
+        else uiButton(x, y, hw, bh, TR("Filter strength"), false);
+        // the language: each press steps to the next one (English, then the others by name)
+        if (uiButton(rx, y, hw, bh, TRF("Language: %s", langName()))) {
+            std::vector<LangInfo> ls = langList();
+            size_t k = 0;
+            while (k < ls.size() && ls[k].code != g_lang) k++;
+            langLoad(ls[(k + 1) % ls.size()].code);
+            g_settingsDirty = true;
+        }
+        y += gap;
+        uiWrap(x, y, w, 13 * U, TR("Text size makes messages, goals, tips, captions and written pages larger. Interface size scales everything. "
+                                   "The colour filter shifts the colours you can't tell apart into ones you can; safe colours show good and bad as blue and orange."), C_DIM);
         return;
     }
-    if (uiSlider(x, y, hw, bh, "Field of view", g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
-    if (uiSlider(rx, y, hw, bh, "Mouse speed", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
+    if (uiSlider(x, y, hw, bh, TR("Field of view"), g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
+    if (uiSlider(rx, y, hw, bh, TR("Mouse speed"), g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
     y += gap;
     extern int g_viewChunks;
     float vc = (float)g_viewChunks;
-    if (uiSlider(x, y, hw, bh, "Detail distance", vc, 4, 32, "%.0f")) { g_viewChunks = (int)(vc + 0.5f); g_settingsDirty = true; }
+    if (uiSlider(x, y, hw, bh, TR("Detail distance"), vc, 4, 32, "%.0f")) { g_viewChunks = (int)(vc + 0.5f); g_settingsDirty = true; }
     {   // render distance presets: Low for older PCs, Max as shipped
-        static const char* PN[4] = {"Low", "Med", "High", "Max"};
+        static const char* PN[4] = {TRN("Low"), TRN("Med"), TRN("High"), TRN("Max")};
         static const int PV[4] = {8, 16, 24, 32};
         float pw = (hw - 18 * U) / 4;
         for (int i = 0; i < 4; i++) {
-            std::string l = g_viewChunks == PV[i] ? std::string("[") + PN[i] + "]" : PN[i];
+            std::string l = g_viewChunks == PV[i] ? std::string("[") + TR(PN[i]) + "]" : TR(PN[i]);
             if (uiButton(rx + i * (pw + 6 * U), y, pw, bh, l)) { g_viewChunks = PV[i]; g_settingsDirty = true; }
         }
     }
     y += gap;
-    if (uiButton(x, y, hw, bh, R.vsync ? "VSync: on" : "VSync: off")) { R.vsync = !R.vsync; R.requestResize(); g_settingsDirty = true; }
-    if (uiButton(rx, y, hw, bh, isFullscreen() ? "Fullscreen: on (F11)" : "Fullscreen: off (F11)")) g_wantFullscreen = true;
+    if (uiButton(x, y, hw, bh, R.vsync ? TR("VSync: on") : TR("VSync: off"))) { R.vsync = !R.vsync; R.requestResize(); g_settingsDirty = true; }
+    if (uiButton(rx, y, hw, bh, isFullscreen() ? TR("Fullscreen: on (F11)") : TR("Fullscreen: off (F11)"))) g_wantFullscreen = true;
     y += gap;
-    if (uiButton(x, y, hw, bh, g_invertY ? "Invert mouse: on" : "Invert mouse: off")) { g_invertY = !g_invertY; g_settingsDirty = true; }
+    if (uiButton(x, y, hw, bh, g_invertY ? TR("Invert mouse: on") : TR("Invert mouse: off"))) { g_invertY = !g_invertY; g_settingsDirty = true; }
     y += gap;
-    uiWrap(x, y, w, 13 * U, "Detail distance is how far full blocks reach, in chunks of 16. Lower it if the game stutters; distant land is still drawn beyond it.", C_DIM);
+    uiWrap(x, y, w, 13 * U, TR("Detail distance is how far full blocks reach, in chunks of 16. Lower it if the game stutters; distant land is still drawn beyond it."), C_DIM);
 }
 
 static void diffLine(float x, float y, float w, int d) {
     static const char* WHAT[surv::DIFF_N] = {
-        "Only health counts; nothing attacks.",
-        "Needs drain at half rate.",
-        "The game as it is meant to be played.",
-        "Needs drain 1.5 times as fast; neutral creatures attack.",
-        "Needs x2, neutral creatures attack, sickness and damage doubled."};
-    uiWrap(x, y, w, 14 * uiScale(), WHAT[std::max(0, std::min((int)surv::DIFF_N - 1, d))], C_DIM);
+        TRN("Only health counts; nothing attacks."),
+        TRN("Needs drain at half rate."),
+        TRN("The game as it is meant to be played."),
+        TRN("Needs drain 1.5 times as fast; neutral creatures attack."),
+        TRN("Needs x2, neutral creatures attack, sickness and damage doubled.")};
+    uiWrap(x, y, w, 14 * uiScale(), TR(WHAT[std::max(0, std::min((int)surv::DIFF_N - 1, d))]), C_DIM);
 }
 
 static void listPage(float W_, float H_) {
@@ -457,7 +479,7 @@ static void listPage(float W_, float H_) {
     int n = (int)g_worlds.size();
     if (uiOver(x, y, w, listH)) g_scroll -= g_wheelMenu;
     g_scroll = std::max(0, std::min(std::max(0, n - vis), g_scroll));
-    if (n == 0) uiTextC(W_ / 2, y + listH / 2 - 10 * U, 17 * U, "No worlds yet. Make one with New world.", C_DIM);
+    if (n == 0) uiTextC(W_ / 2, y + listH / 2 - 10 * U, 17 * U, TR("No worlds yet. Make one with New world."), C_DIM);
     static DWORD lastClick = 0;
     static int lastIdx = -1;
     bool play = false;
@@ -469,8 +491,8 @@ static void listPage(float W_, float H_) {
         uiRect(rx, ry, rw, row - 4 * U, i == g_sel ? v4{0.36f, 0.27f, 0.17f, 0.97f} : o ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.18f, 0.14f, 0.10f, 0.8f});
         if (i == g_sel) uiFrame(rx, ry, rw, row - 4 * U, C_BRASS, 1.5f);
         uiText(rx + 12 * U, ry + 7 * U, 19 * U, wi.name, C_PARCH);
-        std::string sub = std::string(surv::diffName(wi.diff)) + "   seed " + std::to_string(wi.seed) + "   played " + hours(wi.playSecs) +
-                          "   last " + ago(wi.played) + (wi.hasSave ? "" : "   (not started)");
+        std::string sub = TRF("%s   seed %u   played %s   last %s", TR(surv::diffName(wi.diff)), wi.seed, hours(wi.playSecs).c_str(), ago(wi.played).c_str()) +
+                          (wi.hasSave ? "" : TR("   (not started)"));
         uiHudText(rx + 12 * U, ry + 32 * U, 14 * U, sub, C_DIM);
         if (o && g_click) {
             DWORD now = GetTickCount();
@@ -489,10 +511,10 @@ static void listPage(float W_, float H_) {
     if (!g_status.empty()) uiTextC(W_ / 2, y, 15 * U, g_status, C_EMBER);
     y += 24 * U;
     float hw = (w - gapB) / 2, tw = (w - 2 * gapB) / 3;
-    if (uiButton(x, y, hw, bh, "Play selected world", has) || (play && has)) { playWorld(g_worlds[g_sel]); return; }  // (not opened: the reason is on the status line)
-    if (uiButton(x + hw + gapB, y, hw, bh, "New world")) {
+    if (uiButton(x, y, hw, bh, TR("Play selected world"), has) || (play && has)) { playWorld(g_worlds[g_sel]); return; }  // (not opened: the reason is on the status line)
+    if (uiButton(x + hw + gapB, y, hw, bh, TR("New world"))) {
         g_page = P_NEW;
-        g_fName = uniqueName("New world");
+        g_fName = uniqueName(TR("New world"));
         g_fSeed.clear();
         g_fDiff = surv::NORMAL;
         g_focus = 1;
@@ -500,19 +522,19 @@ static void listPage(float W_, float H_) {
         return;
     }
     y += bh + gapB;
-    if (uiButton(x, y, tw, bh, "Rename", has)) { g_page = P_RENAME; g_fName = g_worlds[g_sel].name; g_focus = 1; g_click = false; return; }
-    if (uiButton(x + tw + gapB, y, tw, bh, "Copy", has)) {
+    if (uiButton(x, y, tw, bh, TR("Rename"), has)) { g_page = P_RENAME; g_fName = g_worlds[g_sel].name; g_focus = 1; g_click = false; return; }
+    if (uiButton(x + tw + gapB, y, tw, bh, TR("Copy"), has)) {
         bool ok = copyWorld(g_worlds[g_sel]);
         scanWorlds();
         g_sel = g_worlds.empty() ? -1 : 0;
         g_scroll = 0;
-        g_status = ok ? "Copied: " + g_worlds[0].name : "Couldn't copy all of that world.";
+        g_status = ok ? TRF("Copied: %s", g_worlds[0].name.c_str()) : TR("Couldn't copy all of that world.");
     }
-    if (uiButton(x + 2 * (tw + gapB), y, tw, bh, "Delete", has)) { g_page = P_DELETE; g_click = false; return; }
+    if (uiButton(x + 2 * (tw + gapB), y, tw, bh, TR("Delete"), has)) { g_page = P_DELETE; g_click = false; return; }
     y += bh + gapB;
-    if (uiButton(x, y, hw, bh, "Settings")) { g_page = P_SETTINGS; g_click = false; return; }
+    if (uiButton(x, y, hw, bh, TR("Settings"))) { g_page = P_SETTINGS; g_click = false; return; }
     extern bool g_wantQuit;
-    if (uiButton(x + hw + gapB, y, hw, bh, "Quit game")) g_wantQuit = true;
+    if (uiButton(x + hw + gapB, y, hw, bh, TR("Quit game"))) g_wantQuit = true;
 }
 
 static void newPage(float W_, float H_) {
@@ -520,28 +542,28 @@ static void newPage(float W_, float H_) {
     float w = std::min(W_ - 40 * U, 480 * U), x = (W_ - w) / 2, ph = 420 * U, y = (H_ - ph) / 2;
     uiPanel(x, y, w, ph);
     float ix = x + 24 * U, iw = w - 48 * U;
-    uiTextC(W_ / 2, y + 16 * U, 22 * U, "New world", C_BRASS);
+    uiTextC(W_ / 2, y + 16 * U, 22 * U, TR("New world"), C_BRASS);
     float yy = y + 60 * U;
-    uiText(ix, yy, 15 * U, "Name", C_DIM);
-    bool enter = textField(ix, yy + 20 * U, iw, 40 * U, g_fName, 1, 40, "New world");
+    uiText(ix, yy, 15 * U, TR("Name"), C_DIM);
+    bool enter = textField(ix, yy + 20 * U, iw, 40 * U, g_fName, 1, 40, TR("New world"));
     yy += 76 * U;
-    uiText(ix, yy, 15 * U, "Seed (blank for a random one; words work too)", C_DIM);
-    enter = textField(ix, yy + 20 * U, iw, 40 * U, g_fSeed, 2, 32, "Random") || enter;
+    uiText(ix, yy, 15 * U, TR("Seed (blank for a random one; words work too)"), C_DIM);
+    enter = textField(ix, yy + 20 * U, iw, 40 * U, g_fSeed, 2, 32, TR("Random")) || enter;
     yy += 76 * U;
-    if (uiButton(ix, yy, iw, 40 * U, std::string("Difficulty: ") + surv::diffName(g_fDiff))) g_fDiff = (g_fDiff + 1) % surv::DIFF_N;
+    if (uiButton(ix, yy, iw, 40 * U, TRF("Difficulty: %s", TR(surv::diffName(g_fDiff))))) g_fDiff = (g_fDiff + 1) % surv::DIFF_N;
     diffLine(ix, yy + 48 * U, iw, g_fDiff);
     yy = y + ph - 60 * U;
     float hw = (iw - 10 * U) / 2;
-    if (uiButton(ix, yy, hw, 40 * U, "Create and play") || enter) {
+    if (uiButton(ix, yy, hw, 40 * U, TR("Create and play")) || enter) {
         WorldInfo w;
         std::string nm = g_fName;
         while (!nm.empty() && nm.back() == ' ') nm.pop_back();
-        w.name = uniqueName(nm.empty() ? "New world" : nm);
+        w.name = uniqueName(nm.empty() ? TR("New world") : nm);
         w.folder = newFolder(w.name);
         w.seed = seedFrom(g_fSeed);
         w.diff = g_fDiff;
         w.created = (int64_t)time(nullptr);
-        if (!CreateDirectoryA(folderPath(w.folder).c_str(), nullptr)) { g_status = "Couldn't make the world's folder."; g_page = P_LIST; return; }
+        if (!CreateDirectoryA(folderPath(w.folder).c_str(), nullptr)) { g_status = TR("Couldn't make the world's folder."); g_page = P_LIST; return; }
         writeInfo(w);
         g_focus = 0;
         g_page = P_LIST;
@@ -550,7 +572,7 @@ static void newPage(float W_, float H_) {
         g_sel = 0;
         return;
     }
-    if (uiButton(ix + hw + 10 * U, yy, hw, 40 * U, "Cancel")) { g_page = P_LIST; g_focus = 0; }
+    if (uiButton(ix + hw + 10 * U, yy, hw, 40 * U, TR("Cancel"))) { g_page = P_LIST; g_focus = 0; }
 }
 
 static void renamePage(float W_, float H_) {
@@ -559,10 +581,10 @@ static void renamePage(float W_, float H_) {
     float w = std::min(W_ - 40 * U, 480 * U), x = (W_ - w) / 2, ph = 190 * U, y = (H_ - ph) / 2;
     uiPanel(x, y, w, ph);
     float ix = x + 24 * U, iw = w - 48 * U;
-    uiTextC(W_ / 2, y + 16 * U, 22 * U, "Rename world", C_BRASS);
-    bool enter = textField(ix, y + 60 * U, iw, 40 * U, g_fName, 1, 40, "Name");
+    uiTextC(W_ / 2, y + 16 * U, 22 * U, TR("Rename world"), C_BRASS);
+    bool enter = textField(ix, y + 60 * U, iw, 40 * U, g_fName, 1, 40, TR("Name"));
     float hw = (iw - 10 * U) / 2, by = y + ph - 60 * U;
-    if (uiButton(ix, by, hw, 40 * U, "Rename") || enter) {
+    if (uiButton(ix, by, hw, 40 * U, TR("Rename")) || enter) {
         std::string nm = g_fName;
         while (!nm.empty() && nm.back() == ' ') nm.pop_back();
         WorldInfo& wi = g_worlds[g_sel];
@@ -570,7 +592,7 @@ static void renamePage(float W_, float H_) {
         g_page = P_LIST; g_focus = 0;
         return;
     }
-    if (uiButton(ix + hw + 10 * U, by, hw, 40 * U, "Cancel")) { g_page = P_LIST; g_focus = 0; }
+    if (uiButton(ix + hw + 10 * U, by, hw, 40 * U, TR("Cancel"))) { g_page = P_LIST; g_focus = 0; }
 }
 
 static void deletePage(float W_, float H_) {
@@ -579,18 +601,18 @@ static void deletePage(float W_, float H_) {
     float w = std::min(W_ - 40 * U, 480 * U), x = (W_ - w) / 2, ph = 190 * U, y = (H_ - ph) / 2;
     uiPanel(x, y, w, ph);
     float ix = x + 24 * U, iw = w - 48 * U;
-    uiTextC(W_ / 2, y + 16 * U, 22 * U, "Delete world", C_BRASS);
-    uiWrap(ix, y + 56 * U, iw, 16 * U, "Delete \"" + g_worlds[g_sel].name + "\" for good? It can't be brought back.", C_PARCH);
+    uiTextC(W_ / 2, y + 16 * U, 22 * U, TR("Delete world"), C_BRASS);
+    uiWrap(ix, y + 56 * U, iw, 16 * U, TRF("Delete \"%s\" for good? It can't be brought back.", g_worlds[g_sel].name.c_str()), C_PARCH);
     float hw = (iw - 10 * U) / 2, by = y + ph - 60 * U;
-    if (uiButton(ix, by, hw, 40 * U, "Delete it")) {
+    if (uiButton(ix, by, hw, 40 * U, TR("Delete it"))) {
         std::string nm = g_worlds[g_sel].name;
-        g_status = deleteWorld(g_worlds[g_sel]) ? "Deleted " + nm + "." : "Couldn't delete all of " + nm + ".";
+        g_status = deleteWorld(g_worlds[g_sel]) ? TRF("Deleted %s.", nm.c_str()) : TRF("Couldn't delete all of %s.", nm.c_str());
         scanWorlds();
         g_sel = g_worlds.empty() ? -1 : std::min(g_sel, (int)g_worlds.size() - 1);
         g_page = P_LIST;
         return;
     }
-    if (uiButton(ix + hw + 10 * U, by, hw, 40 * U, "Keep it")) g_page = P_LIST;
+    if (uiButton(ix + hw + 10 * U, by, hw, 40 * U, TR("Keep it"))) g_page = P_LIST;
 }
 
 void drawTitle(float W_, float H_) {
@@ -604,7 +626,7 @@ void drawTitle(float W_, float H_) {
         float w = std::min(W_ - 40 * U, 620 * U), x = (W_ - w) / 2, ph = std::min(H_ - 20 * U, 440 * U), y = (H_ - ph) / 2;
         uiPanel(x, y, w, ph);
         settingsPage(x + 24 * U, y + 16 * U, w - 48 * U);
-        if (uiButton(x + 24 * U, y + ph - 58 * U, w - 48 * U, 40 * U, "Back")) g_page = P_LIST;
+        if (uiButton(x + 24 * U, y + ph - 58 * U, w - 48 * U, 40 * U, TR("Back"))) g_page = P_LIST;
     }
 }
 
@@ -618,25 +640,25 @@ void drawPause(float W_, float H_) {
         float x = sx, w = sw;
         uiPanel(x, y, w, ph);
         settingsPage(x + 20 * U, y + 16 * U, w - 40 * U);
-        if (uiButton(x + 20 * U, y + ph - 58 * U, w - 40 * U, 40 * U, "Back")) g_pausePage = P_LIST;
+        if (uiButton(x + 20 * U, y + ph - 58 * U, w - 40 * U, 40 * U, TR("Back"))) g_pausePage = P_LIST;
         return;
     }
     float ph = 400 * U, y = (H_ - ph) / 2;
     uiPanel(x, y, w, ph);
-    uiTextC(W_ / 2, y + 14 * U, 24 * U, "Paused", C_BRASS);
+    uiTextC(W_ / 2, y + 14 * U, 24 * U, TR("Paused"), C_BRASS);
     uiTextC(W_ / 2, y + 44 * U, 15 * U, g_cur.name, C_DIM);
     extern bool g_wantResume, g_wantQuit;
     float bx = x + 20 * U, bw = w - 40 * U, by = y + 74 * U, step = 50 * U;
-    if (uiButton(bx, by, bw, 40 * U, "Resume")) g_wantResume = true;
+    if (uiButton(bx, by, bw, 40 * U, TR("Resume"))) g_wantResume = true;
     by += step;
-    if (uiButton(bx, by, bw, 40 * U, "Settings")) { g_pausePage = P_SETTINGS; g_click = false; return; }
+    if (uiButton(bx, by, bw, 40 * U, TR("Settings"))) { g_pausePage = P_SETTINGS; g_click = false; return; }
     by += step;
-    if (uiButton(bx, by, bw, 40 * U, std::string("Difficulty: ") + surv::diffName(g_surv.diff))) {
+    if (uiButton(bx, by, bw, 40 * U, TRF("Difficulty: %s", TR(surv::diffName(g_surv.diff))))) {
         g_surv.diff = (uint8_t)((g_surv.diff + 1) % surv::DIFF_N);
     }
     diffLine(bx, by + 44 * U, bw, g_surv.diff);
     by += step + 24 * U;
-    if (uiButton(bx, by, bw, 40 * U, "Save and return to title")) { g_wantTitle = true; g_pausePage = P_LIST; }
+    if (uiButton(bx, by, bw, 40 * U, TR("Save and return to title"))) { g_wantTitle = true; g_pausePage = P_LIST; }
     by += step;
-    if (uiButton(bx, by, bw, 40 * U, "Save and quit game")) g_wantQuit = true;
+    if (uiButton(bx, by, bw, 40 * U, TR("Save and quit game"))) g_wantQuit = true;
 }
