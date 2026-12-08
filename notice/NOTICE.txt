@@ -1209,3 +1209,22 @@ Walk over a few dune ridges and tell me whether the slip faces feel too steep or
 follow a shoreline with islands offshore and look for a thin sand bar out to an island or a hooked sand spit.
 Seed 1: a sand sea around x -61000, z 40700; star dunes around x 5300, z -63300; a hooked spit around
 x -19955, z -25602; a long sand bar along the shore around x -3965, z -20736.
+
+v127: text ready for translation, and colour-blind options
+The Access tab in Settings has three new rows:
+- Colour filter: off, red-weak, green-weak or blue-weak. It shifts the colours that kind of eye can't tell apart into
+  ones it can, for the whole picture (world, sky and interface). Filter strength sets how far (0 to 1).
+- Safe colours: good and bad in the interface show as blue and orange instead of green and red (crafting, stations,
+  kiln results, low needs), and bad messages start with "!".
+- Language: steps through the languages the game finds. English is the only real one for now; the build folder has
+  lang\xx.txt, a test language (accented letters, a third longer, in brackets) for checking.
+Under the hood: every string the player reads can now be translated. A language is a text file (lang\template.txt
+lists all 5,600 strings: menus, HUD, crafting, stations, item, block and creature names and descriptions, the
+field guide and tutorial). Put a file in a lang folder next to Bryce.exe and pick it in Settings. Both screen fonts
+now have accented Latin letters (French, German, Spanish, Polish, Czech, Turkish...) and Cyrillic.
+
+Playtest: open Settings > Access, try each colour filter in daylight and at a kiln or campfire, and turn Safe colours
+on and craft something you're missing materials for. Then copy the lang folder from the build folder next to
+Bryce.exe, pick "Test [áccénts ~~~]" as the language and walk around: any plain English you still see is text that
+isn't in the table yet (messages built from pieces are the main gap), and anything cut off or overlapping is text
+that won't fit a longer language. Tell me what you find.
