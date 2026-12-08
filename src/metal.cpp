@@ -98,28 +98,34 @@ bool smelterLight(int64_t k) {
 }
 
 void updateSmelters(float dt) {
+    static AwayClock away;  // (v122: a smelter far away kept working)
     for (auto& kv : g_smelters) {
         int x, y, z;
         if (!loaded(kv.first, x, y, z)) continue;
         Smelter& s = kv.second;
-        if (W.get(x, y, z) != B_SMELTER_LIT) continue;
+        float left = dt + away.take(kv.first, dt);
+        while (left > 0) {
+        float dt = std::min(left, 2.0f);
+        left -= dt;
+        if (W.get(x, y, z) != B_SMELTER_LIT) break;
         s.burn -= dt;
         if (s.burn <= 0) {
             bool hot = false;
             float t = s.fuel.item >= 0 ? smeltFuel(s.fuel.item, &hot) : 0;
             if (t > 0) { s.burn += t; s.hot = hot; take(s.fuel, 1); }
-            else { s.burn = 0; s.prog = 0; W.set(x, y, z, B_SMELTER); if (len(blockCentre(x, y, z) - PL.pos) < 24) say("The smelter has burned out.", false); continue; }
+            else { s.burn = 0; s.prog = 0; W.set(x, y, z, B_SMELTER); if (len(blockCentre(x, y, z) - PL.pos) < 24) say("The smelter has burned out.", false); break; }
         }
         int which, out; float time; bool needHot;
         int j = job(s, which, out, time, needHot);
         int n = j == 1 ? 4 : 1;
-        if (!j || (needHot && !s.hot) || !fits(s.out, out, n)) { s.prog = 0; continue; }
+        if (!j || (needHot && !s.hot) || !fits(s.out, out, n)) { s.prog = 0; break; }
         s.prog += dt / time;
         if (s.prog >= 1) {
             s.prog = 0;
             if (j == 1) { take(s.in[which], 3); take(s.in[1 - which], 1); }
             else take(s.in[which], 1);
             put(s.out, out, n);
+        }
         }
     }
 }

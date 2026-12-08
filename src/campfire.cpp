@@ -70,21 +70,26 @@ bool fireLight(int64_t k) {
 
 void updateFires(float dt) {
     extern float g_rain;
+    static AwayClock away;  // (v122: a fire far away kept burning and cooking)
     for (auto& kv : g_fires) {
         int x, y, z;
         if (!fireLoaded(kv.first, x, y, z)) continue;
         Fire& f = kv.second;
+        float left = dt + away.take(kv.first, dt);
+        while (left > 0) {
+        float dt = std::min(left, 2.0f);
+        left -= dt;
         bool lit = W.get(x, y, z) == B_CAMPFIRE_LIT;
-        if (!lit) continue;
+        if (!lit) break;
         // heavy rain on an open fire puts it out
         if (g_rain > 0.6f && !W.roofOver(x, y, z)) {
             f.rainT += dt;
-            if (f.rainT > 20) { setLit(x, y, z, false); f.rainT = 0; sndAt(SND_FIRE_OUT, blockCentre(x, y, z), 0.7f); if (len(blockCentre(x, y, z) - PL.pos) < 24) say("The rain has put the campfire out.", false); continue; }
+            if (f.rainT > 20) { setLit(x, y, z, false); f.rainT = 0; sndAt(SND_FIRE_OUT, blockCentre(x, y, z), 0.7f); if (len(blockCentre(x, y, z) - PL.pos) < 24) say("The rain has put the campfire out.", false); break; }
         } else f.rainT = 0;
         f.burn -= dt;
         if (f.burn <= 0) {
             if (f.fuel.item >= 0 && f.fuel.count > 0) { f.burn += fireFuel(f.fuel.item); if (--f.fuel.count <= 0) f.fuel = Slot{}; }
-            else { f.burn = 0; setLit(x, y, z, false); if (len(blockCentre(x, y, z) - PL.pos) < 24) say("The campfire has burned out.", false); continue; }
+            else { f.burn = 0; setLit(x, y, z, false); if (len(blockCentre(x, y, z) - PL.pos) < 24) say("The campfire has burned out.", false); break; }
         }
         for (int i = 0; i < FIRE_LANES; i++) {
             Slot& in = f.lane[i];
@@ -98,6 +103,7 @@ void updateFires(float dt) {
                 if (--in.count <= 0) in = Slot{};
                 out = Slot{(int16_t)c, (int16_t)(out.item < 0 ? 1 : out.count + 1)};
             }
+        }
         }
     }
 }

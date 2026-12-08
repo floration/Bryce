@@ -38,6 +38,15 @@ extern std::vector<Drop> g_drops;
 extern std::unordered_map<int64_t, std::vector<Slot>> g_store;
 extern std::unordered_map<int64_t, uint8_t> g_facing;  // model blocks: 0-3, the side that faces the player who placed it
 extern double g_time;     // seconds of world time
+// Away time (v122): world time that passed while a job's chunk was not loaded (a campfire, smelter or station far
+// away), handed back a little each frame once it is loaded again, so distant work carries on. Not saved: the world
+// only runs while you play. take() returns the extra seconds to run this frame (at most 240).
+struct AwayClock {
+    std::unordered_map<int64_t, double> seen;
+    std::unordered_map<int64_t, float> debt;
+    std::string world;
+    float take(int64_t k, float dt);
+};
 extern float g_tod;       // the clock: time of day 0..1 (0.5 noon; sunrise and sunset move with the season: g_sunT)
 extern float g_rain;      // 0..1
 extern dv3 g_eye;         // camera position

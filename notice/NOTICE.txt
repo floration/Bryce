@@ -1077,3 +1077,14 @@ v121: the "not built yet" items work (or are gone from the recipes)
 Playtest: make a backpack, keep it in your pack, right-click with it in hand and fill the bag; then crouch and set it
 down and check the stash holds what the bag held. Lay a line of clay pipes from a river to a tap 20 blocks away and
 fill a pot at the tap. Ride a zipline between two anchors.
+
+v122: work goes on while you are away
+- Campfires, smelters and every tech-tree station and machine (kilns, mills, furnaces, refineries, factories...) used to
+  stop the moment their ground was out of range, and stood frozen until you came back. Now the world time they missed
+  is caught up when you return: fuel burns, food cooks, ore smelts and recipes run as if they had kept going (up to
+  four world days, given back over the first few seconds). They still need what they needed: fuel, inputs, room for
+  the output, and power or water as it is when you get back. Drying racks, pottery kilns and crops already did this.
+- Combined build: everything from the parallel threads (saves v119, the ending v120, the items v121, packaging,
+  settings, audio, textures, onboarding, faster distant terrain) built together from main.
+Playtest: light a smelter with plenty of charcoal and ore, walk 400 blocks away for two minutes, and come back: the
+ingots should be waiting. Do the same with a campfire with meat on it.

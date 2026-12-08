@@ -506,3 +506,20 @@ void newWorld(uint32_t seed, bool fixture) {
         say("Pottery quick start: the stations, clay, logs, paper and a notebook are in your pack.");
     }
 }
+
+// Away time (v122, bryce.h): the world time a job missed while its chunk was not loaded, given back 240 s a frame at most.
+float AwayClock::take(int64_t k, float dt) {
+    if (world != g_worldDir) { seen.clear(); debt.clear(); world = g_worldDir; }
+    auto it = seen.find(k);
+    if (it != seen.end()) {
+        double gap = g_time - it->second - dt;
+        if (gap > 1.0) { float& d = debt[k]; d = std::min(d + (float)gap, 4 * 1440.0f); }  // (four world days at most)
+    }
+    seen[k] = g_time;
+    auto d = debt.find(k);
+    if (d == debt.end()) return 0;
+    float g = std::min(d->second, 240.0f);
+    d->second -= g;
+    if (d->second <= 0) debt.erase(d);
+    return g;
+}
