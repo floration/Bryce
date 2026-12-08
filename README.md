@@ -25,6 +25,12 @@ Hold left button: break the block you aim at. Right button: use a station, place
 fill a pot from water. 1-9 or the wheel: hotbar. E: pack and crafting. Q: drop one. Esc: pause. F11: fullscreen.
 Spectator (F6): fly; F5 jumps to the world's east edge and back.
 
+Controller (XInput: Xbox pads and pads that act like one): left stick walk, right stick look, A jump, B crouch,
+left stick click sprint, RT break/strike, LT use/place, LB/RB hotbar, Y pack, X drop one, d-pad up field guide,
+d-pad down goals, View map, Menu pause. On screens the left stick moves the pointer and the d-pad jumps between
+buttons and slots; A clicks, X right-clicks, Y shift-clicks, B goes back, the right stick scrolls. Settings >
+Controller rebinds the buttons and sets look speed, invert look and vibration.
+
 ## Now in the game (increment A, clay to pot)
 
 - A world 2,000,000 blocks across (X and Z from -1,000,000 to 999,999, with an edge you cannot pass) and 4096 blocks tall (Y -3071 to +1024, ocean at Y 0) stored in sparse 16x32x16 sections: lowland,

@@ -256,10 +256,11 @@ void menuToTitle() {
 }
 
 // (the Controls tab: which tab, and the action waiting for its new key)
-static int g_setTab = 0, g_rebind = -1;
+static int g_setTab = 0, g_rebind = -1, g_padRebind = -1;
+bool menuRebinding() { return g_rebind >= 0 || g_padRebind >= 0; }
 bool menuBack() {
     g_focus = 0;
-    g_rebind = -1;
+    g_rebind = g_padRebind = -1;
     if (g_screen == SCR_TITLE) { if (g_page != P_LIST) { g_page = P_LIST; return true; } return false; }
     if (g_screen == SCR_PAUSE && g_pausePage != P_LIST) { g_pausePage = P_LIST; return true; }
     return false;
@@ -312,17 +313,49 @@ static void settingsPage(float x, float y, float w) {
     float U = uiScale(), bh = 40 * U, gap = 50 * U;
     float hw = (w - 10 * U) / 2;
     {
-        static const char* TAB[4] = {"Game", "Sound", "Controls", "Access"};
-        static const int TID[4] = {0, 2, 1, 3};  // (Controls keeps its old number)
-        float tw = (w - 30 * U) / 4;
-        for (int i = 0; i < 4; i++) {
+        static const char* TAB[5] = {"Game", "Sound", "Keys", "Controller", "Access"};
+        static const int TID[5] = {0, 2, 1, 4, 3};  // (Controls keeps its old number; the controller is v122)
+        float tw = (w - 40 * U) / 5;
+        for (int i = 0; i < 5; i++) {
             std::string l = g_setTab == TID[i] ? std::string("[ ") + TAB[i] + " ]" : TAB[i];
-            if (uiButton(x + i * (tw + 10 * U), y, tw, 34 * U, l)) { g_setTab = TID[i]; g_rebind = -1; }
+            if (uiButton(x + i * (tw + 10 * U), y, tw, 34 * U, l)) { g_setTab = TID[i]; g_rebind = g_padRebind = -1; }
         }
     }
     y += 46 * U;
     float rx = x + hw + 10 * U;  // the right column
+    if (g_setTab == 4) {  // the controller: each action's button (click it, then press the button), look speed, rumble
+        if (g_padRebind >= 0 && g_padLast >= 0) {
+            for (int i = 0; i < PA_N; i++) if (i != g_padRebind && g_padBind[i] == g_padLast) g_padBind[i] = g_padBind[g_padRebind];  // (a swap)
+            g_padBind[g_padRebind] = g_padLast;
+            g_settingsDirty = true;
+            g_padRebind = -1;
+        }
+        if (g_padRebind >= 0 && g_lastKey == VK_ESCAPE) g_padRebind = -1;
+        float rh = 32 * U, rg = 37 * U, cw = (w - 20 * U) / 3;
+        for (int i = 0; i < PA_N; i++) {
+            float cx = x + (i % 3) * (cw + 10 * U), cy = y + (i / 3) * rg;
+            std::string lab = std::string(PAD_ACT_LABEL[i]) + ": " + (g_padRebind == i ? "press..." : padBtnName(g_padBind[i]));
+            if (uiButton(cx, cy, cw, rh, lab)) { g_padRebind = i; g_padLast = -1; g_lastKey = -1; }
+        }
+        y += ((PA_N + 2) / 3) * rg + 4 * U;
+        float bh2 = 36 * U, g2 = 42 * U;
+        if (uiSlider(x, y, hw, bh2, "Look speed", g_padSens, 0.2f, 3.0f, "%.2f")) g_settingsDirty = true;
+        if (uiButton(rx, y, hw, bh2, g_padInvert ? "Invert look: on" : "Invert look: off")) { g_padInvert = !g_padInvert; g_settingsDirty = true; }
+        y += g2;
+        if (uiButton(x, y, hw, bh2, g_padVibe ? "Vibration: on" : "Vibration: off")) { g_padVibe = !g_padVibe; g_settingsDirty = true; if (g_padVibe) padRumble(0.5f, 0.25f); }
+        if (uiButton(rx, y, hw, bh2, "Default buttons")) {
+            for (int i = 0; i < PA_N; i++) g_padBind[i] = PAD_DEFAULT[i];
+            g_padSens = 1; g_padInvert = false; g_padVibe = true;
+            g_settingsDirty = true;
+        }
+        y += g2;
+        uiTextC(x + w / 2, y, 13 * U, padConnected() ? "Controller found. Left stick walks, right stick looks; sprint stays on until you stop."
+                                                    : "No controller found (an Xbox pad, or one that works like it). Plug one in at any time.", C_DIM);
+        uiTextC(x + w / 2, y + 17 * U, 13 * U, "On screens: stick or d-pad points, A click, X half, Y move a stack, B back, right stick scrolls.", C_DIM);
+        return;
+    }
     if (g_setTab == 1) {  // each action: click, then press the key for it (Esc cancels)
+        if (g_rebind >= 0 && g_padLast >= 0) g_rebind = -1;  // (a pad button cancels waiting for a key)
         if (g_rebind >= 0 && g_lastKey >= 0) {
             if (g_lastKey != VK_ESCAPE && g_lastKey != VK_LBUTTON) {
                 for (int i = 0; i < BIND_N; i++) if (i != g_rebind && g_bind[i] == g_lastKey) g_bind[i] = g_bind[g_rebind];  // (a swap: no key does two things)
@@ -335,7 +368,7 @@ static void settingsPage(float x, float y, float w) {
         for (int i = 0; i < BIND_N; i++) {
             float cx = x + (i % 2) * (hw + 10 * U), cy = y + (i / 2) * rg;
             std::string lab = std::string(BIND_LABEL[i]) + ": " + (g_rebind == i ? "press a key..." : keyName(g_bind[i]));
-            if (uiButton(cx, cy, hw, rh, lab)) { g_rebind = i; g_lastKey = -1; }
+            if (uiButton(cx, cy, hw, rh, lab)) { g_rebind = i; g_lastKey = -1; g_padLast = -1; }
         }
         y += ((BIND_N + 1) / 2) * rg + 6 * U;
         uiTextC(x + w / 2, y, 13 * U, "Ctrl always crouches too. The mouse buttons and 1-9 stay as they are.", C_DIM);

@@ -99,9 +99,10 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
         if (back) want -= f;
         if (right) want += r;
         if (left) want -= r;
+        want += f * g_padMY + r * g_padMX;  // (a pad's left stick)
         if (jump) want += v3{0, 1, 0};
         if (sprint || crouch) want -= v3{0, 1, 0};
-        if (dot(want, want) > 0) want = norm(want);
+        if (dot(want, want) > 1) want = norm(want);
         v3 dv = want * g_flySpeed - PL.vel;
         PL.vel += dv * std::min(1.0f, 10.0f * dt);
         PL.pos += PL.vel * dt;
@@ -125,6 +126,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     if (right) want += r;
     if (left) want -= r;
     if (dot(want, want) > 0) want = norm(want);
+    else want = f * g_padMY + r * g_padMX;  // (a pad's left stick: tilted gently, a slow walk; it is under 1 long)
     int fx = (int)std::floor(PL.pos.x), fz = (int)std::floor(PL.pos.z);
     BlockId bodyLiq = W.get(fx, (int)std::floor(PL.pos.y + 0.4f), fz);
     if (isWaterPlant(bodyLiq)) bodyLiq = B_WATER;  // (kelp, coral and the rest stand in water)

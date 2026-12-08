@@ -147,7 +147,7 @@ static float hudWrap(float x, float y, float w, float size, const std::string& s
     return y - y0;
 }
 
-static bool over(float x, float y, float w, float h) { return g_mouseX >= x && g_mouseX < x + w && g_mouseY >= y && g_mouseY < y + h; }
+static bool over(float x, float y, float w, float h) { padNavRect(x, y, w, h); return g_mouseX >= x && g_mouseX < x + w && g_mouseY >= y && g_mouseY < y + h; }
 static bool button(float x, float y, float w, float h, const std::string& label, bool enabled = true, const char* tip = nullptr) {
     bool o = over(x, y, w, h);
     rect(x, y, w, h, enabled ? (o ? v4{0.36f, 0.27f, 0.17f, 0.97f} : v4{0.25f, 0.19f, 0.13f, 0.97f}) : v4{0.15f, 0.12f, 0.10f, 0.9f});
@@ -1356,6 +1356,7 @@ static void hud(float W_, float H_, float dt) {
         std::string t, g, tip;
         int sDone = 0, sTotal = 0;
         if (g_screen == SCR_NONE && tutorialGoal(t, g, tip, sDone, sTotal)) {
+            g = padWords(g); tip = padWords(tip);
             float pw = std::min(W_ * 0.28f, 380 * U), px = W_ - pw - 14 * U, py = H_ * 0.30f;
             size_t at = DL.hud.size();
             float M = g_textMul;  // (the Access tab's text size)
@@ -1386,7 +1387,7 @@ static void hud(float W_, float H_, float dt) {
         m.t -= dt;
         float a = std::min(1.0f, m.t);
         if (a <= 0) continue;
-        my += hudWrap(14 * U, my, std::min(W_ * 0.3f, 460 * U) * g_textMul, 17 * U * g_textMul, m.s, A(m.good ? C_PARCH : C_EMBER, a)) + 4 * U;
+        my += hudWrap(14 * U, my, std::min(W_ * 0.3f, 460 * U) * g_textMul, 17 * U * g_textMul, padWords(m.s), A(m.good ? C_PARCH : C_EMBER, a)) + 4 * U;
     }
     g_msgs.erase(std::remove_if(g_msgs.begin(), g_msgs.end(), [](const Msg& m) { return m.t <= 0; }), g_msgs.end());
     // lines in the middle of the screen (a new need, ...)
@@ -1904,7 +1905,7 @@ static void classicScreen(float W_, float H_) {
     static int opens = 0, lastScreen = -1;  // (the how-to line only for the first few times)
     if (lastScreen != g_screen) opens++;
     lastScreen = g_screen;
-    if (opens <= 3) textC(W_ / 2, y0 + ih + 60 * U, 13 * U, "Click to pick up and put down, right-click for half or one, shift-click to move a stack. E or Esc closes.", C_DIM);
+    if (opens <= 3) textC(W_ / 2, y0 + ih + 60 * U, 13 * U, g_padActive && padConnected() ? "A picks up and puts down, X takes half or one, Y moves a stack across. The d-pad jumps between slots. B closes." : "Click to pick up and put down, right-click for half or one, shift-click to move a stack. E or Esc closes.", C_DIM);
 }
 
 void drawUI(float dt) {
@@ -1928,7 +1929,7 @@ void drawUI(float dt) {
         lastScreen = g_screen;
         if (opens <= 3)
             wrapText(x0 + 16 * U, y0 + 44 * U, gw, 13 * U,
-                     "Click to pick up and put down, right-click for half or one, shift-click to move a stack across. Esc or E closes.", C_DIM);
+                     g_padActive && padConnected() ? "A picks up and puts down, X takes half or one, Y moves a stack across. The d-pad jumps between slots. B closes." : "Click to pick up and put down, right-click for half or one, shift-click to move a stack across. Esc or E closes.", C_DIM);
         float gridTop = y0 + ph - 4 * (s + gap) - 3 * gap - 16 * U;
         float armY = gridTop - s - 14 * U;  // what you wear: head, body, legs, feet
         bool armorKnown = false;  // (the armour row once you've had a piece: v101)
@@ -1993,4 +1994,5 @@ void drawUI(float dt) {
     if (g_screen == SCR_TITLE) drawTitle(W_, H_);
     g_click = g_rclick = false;
     g_wheelMenu = 0;
+    padNavFrame(W_, H_);  // (pad.cpp: the d-pad jumps between what was hovered-tested this frame)
 }
