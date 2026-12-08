@@ -877,7 +877,7 @@ void buildTallBird(Kit& k, const MobLook& b, const MobPose& m) {
         k.box(x, 0.015f, az + legH * 0.12f + swing * legH * 0.3f + lw * 2, lw * 1.6f, 0.015f, std::max(0.04f, L * 0.07f), legC, 0, false);
     }
     // neck and head
-    float nz = bodyL * 0.85f, ny = by + bodyH * 0.2f, hs = std::max(0.04f, H * (ostrich ? 0.05f : pelican ? 0.065f : 0.04f)), hy, hz;
+    float nz = bodyL * 0.85f, ny = by + bodyH * 0.2f, hs = std::max(0.04f, H * (ostrich ? 0.05f : pelican ? 0.075f : 0.04f)), hy, hz;
     float nw = std::max(0.025f, H * (ostrich ? 0.035f : 0.028f));
     v3 neckC = cass ? c2 : emu ? mixc(c1, v3{0.3f, 0.35f, 0.5f}, 0.4f) : ostrich ? v3{0.8f, 0.68f, 0.62f} : crane ? BLACK : heron && !pelican ? mixc(c1, WHITE, 0.6f) : c1;
     if (ostrich) { hy = H * 0.95f; hz = nz + L * 0.12f; k.chain(0, {{ny, nz}, {hy - hs, hz - hs * 0.5f}}, nw * 1.3f, nw, neckC); }
@@ -894,9 +894,10 @@ void buildTallBird(Kit& k, const MobLook& b, const MobPose& m) {
         k.pair(hs * 0.88f, hy - hs * 0.3f, hz - hs * 0.3f, 0.01f, hs * 0.4f, hs * 0.6f, WHITE, 0, false);
         k.box(0, by - bodyH * 0.2f, -bodyL * 0.95f, bodyW * 0.9f, bodyH * 0.55f, bodyL * 0.3f, mixc(c1, BLACK, 0.4f), -0.7f);
     } else if (pelican) {  // the long bill with its yellow pouch hanging under it
-        float bl = hs * 5.0f;
-        k.box(0, hy - hs * 0.1f, hz + hs + bl * 0.5f, hs * 0.45f, hs * 0.2f, bl * 0.5f, mixc(c2, WHITE, 0.3f), 0, false);
-        k.box(0, hy - hs * 1.0f, hz + hs + bl * 0.42f, hs * 0.4f, hs * 0.8f, bl * 0.4f, v3{0.95f, 0.68f, 0.3f}, 0, false);
+        float bl = hs * 7.0f;
+        k.box(0, hy - hs * 0.1f, hz + hs + bl * 0.5f, hs * 0.5f, hs * 0.22f, bl * 0.5f, mixc(c2, WHITE, 0.3f), 0, false);
+        k.box(0, hy - hs * 0.35f, hz + hs + bl, hs * 0.3f, hs * 0.3f, hs * 0.25f, v3{0.85f, 0.4f, 0.2f}, 0, false);  // the hooked tip
+        k.box(0, hy - hs * 1.3f, hz + hs + bl * 0.42f, hs * 0.45f, hs * 1.1f, bl * 0.4f, v3{0.95f, 0.68f, 0.3f}, 0, false);  // the deep throat pouch
         k.box(0, by + bodyH * 0.2f, -bodyL * 0.2f, bodyW * 1.04f, bodyH * 0.3f, bodyL * 0.6f, mixc(c1, BLACK, 0.15f), -0.15f);
     } else if (heron) { k.box(0, hy + hs * 0.6f, hz - hs * 0.1f, hs * 0.87f, hs * 0.3f, hs * 1.0f, BLACK, 0, false); k.seg(0, hy + hs * 0.5f, hz - hs * 0.9f, hy - hs * 0.2f, hz - hs * 2.8f, hs * 0.12f, hs * 0.1f, BLACK, false); }  // black crown and trailing plume
     if (cass) {  // the horn casque, red wattles hanging from the blue neck
@@ -912,7 +913,10 @@ void buildBird(Kit& k, const MobLook& b, const MobPose& m, bool flying) {
     v3 c1 = b.c1, c2 = b.c2;
     v3 beakC = has("toucan") ? v3{0.95f, 0.6f, 0.1f} : has("puffin") ? v3{0.95f, 0.45f, 0.15f} : has("flamingo") ? v3{0.9f, 0.85f, 0.8f} : has("duck") || has("goose") || has("swan") ? v3{0.95f, 0.6f, 0.15f} : v3{0.35f, 0.3f, 0.25f};
     if (has("swan")) beakC = v3{0.95f, 0.45f, 0.1f};
-    v3 legC = has("penguin") ? BLACK : has("duck") || has("goose") || has("swan") || has("puffin") ? v3{0.95f, 0.55f, 0.15f} : v3{0.55f, 0.45f, 0.3f};
+    if (has("crow") || has("raven")) beakC = BLACK;
+    if (has("falcon")) beakC = v3{0.25f, 0.27f, 0.32f};
+    if (has("albatross")) beakC = v3{0.95f, 0.75f, 0.55f};
+    v3 legC = has("penguin") || has("crow") || has("raven") ? BLACK : has("falcon") ? v3{0.95f, 0.8f, 0.2f} : has("ptarmigan") ? WHITE : has("duck") || has("goose") || has("swan") || has("puffin") ? v3{0.95f, 0.55f, 0.15f} : v3{0.55f, 0.45f, 0.3f};
     if (has("penguin")) {  // upright, plump, a white front, flippers, a short beak
         float bh = H * 0.33f, bw = std::max(0.06f, H * 0.19f);
         k.box(0, H * 0.4f, 0, bw, bh, bw * 0.95f, c1);
@@ -949,7 +953,9 @@ void buildBird(Kit& k, const MobLook& b, const MobPose& m, bool flying) {
         k.chain(0, {{neckY, neckZ}, {neckY + H * 0.35f, neckZ + L * 0.12f}}, hs * 0.45f, hs * 0.4f, BLACK);
         hy = neckY + H * 0.4f; hz = neckZ + L * 0.16f;
     } else if (has("bustard")) {  // a long upright grey neck
-        k.seg(0, neckY - hs * 0.4f, neckZ - hs * 0.4f, neckY + hs * 3.0f, neckZ + hs * 0.6f, hs * 0.45f, hs * 0.45f, mixc(c1, v3{0.6f, 0.62f, 0.65f}, 0.6f));
+        k.seg(0, neckY - hs * 0.4f, neckZ - hs * 0.4f, neckY + hs * 3.0f, neckZ + hs * 0.6f, hs * 0.7f, hs * 0.75f, mixc(c1, v3{0.6f, 0.62f, 0.65f}, 0.75f));
+        for (int i = 0; i < 6; i++) k.pair(bodyW * 0.5f, by + bodyH * 0.5f, bodyHL * (0.6f - i * 0.25f), bodyW * 0.45f, 0.01f, bodyHL * 0.04f, BLACK, 0, false);  // the barred back
+        k.box(0, by + bodyH * 0.505f, -bodyHL * 0.1f, bodyW * 0.95f, 0.006f, bodyHL * 0.85f, mixc(c1, v3{0.75f, 0.5f, 0.25f}, 0.4f), 0, false);
         hy = neckY + hs * 3.3f; hz = neckZ + hs * 0.9f;
     } else if (has("turkey") || has("peacock") || has("pheasant") || has("chicken") || has("grouse") || has("ptarmigan") || has("roadrunner") || has("lyrebird") || has("hoatzin")) {
         k.seg(0, neckY - hs * 0.4f, neckZ - hs * 0.4f, neckY + hs * 1.4f, neckZ + hs * 0.6f, hs * 0.5f, hs * 0.5f, c1);
@@ -957,6 +963,7 @@ void buildBird(Kit& k, const MobLook& b, const MobPose& m, bool flying) {
     } else { hy = neckY + hs * 0.5f; hz = neckZ + hs * 0.2f; }
     v3 headC = has("bald") ? WHITE : (has("emperor") ? c1 : c1);
     if (has("goose")) headC = BLACK;
+    if (has("bustard")) headC = mixc(c1, v3{0.6f, 0.62f, 0.65f}, 0.75f);
     k.box(0, hy, hz, hs * 0.85f, hs, hs, headC);
     if (has("goose")) k.pair(hs * 0.86f, hy - hs * 0.2f, hz, 0.01f, hs * 0.35f, hs * 0.5f, WHITE, 0, false);  // chinstrap
     // beaks
@@ -997,9 +1004,20 @@ void buildBird(Kit& k, const MobLook& b, const MobPose& m, bool flying) {
     // wings: folded on the side, or spread in flight
     float flap = std::sin(m.t * (L < 0.4f ? 14.f : 5.f));
     if (flying) {
-        const bool soar = b.mp == MP_SOAR, broad = has("vulture") || has("eagle");
-        float span = std::max(L * (soar ? 1.4f : 1.1f), b.wid * 0.5f), ww = L * (broad ? 0.5f : soar ? 0.4f : 0.3f), dih = soar ? span * 0.18f : 0;
-        v3 tipC = has("seabird") ? BLACK : mixc(c1, BLACK, 0.4f), innerC = has("seabird") ? v3{0.65f, 0.68f, 0.72f} : c1;
+        const bool soar = b.mp == MP_SOAR, broad = has("vulture") || has("eagle"), alb = has("albatross"), falc = has("falcon");
+        float span = std::max(L * (alb ? 2.2f : soar ? 1.4f : 1.1f), b.wid * 0.5f), ww = L * (broad ? 0.5f : alb ? 0.17f : falc ? 0.3f : soar ? 0.4f : 0.3f), dih = soar && !alb ? span * 0.18f : 0;
+        v3 tipC = has("seabird") || alb ? BLACK : mixc(c1, BLACK, 0.4f), innerC = has("seabird") ? v3{0.65f, 0.68f, 0.72f} : alb ? c2 : c1;
+        if (falc || alb) {  // long pointed wings, no splayed fingers: the albatross's narrow and dark above, the falcon's swept back
+            for (int s = -1; s <= 1; s += 2) {
+                float sweep = falc ? 0.35f : 0.05f;
+                for (int i = 0; i < 4; i++) {
+                    float u = (i + 0.5f) / 4.0f, x = s * (bodyW + span * u), z = -span * u * sweep, w = ww * (1.0f - 0.6f * u * u);
+                    k.box(x, flap * span * 0.08f * u, z - (1 - u) * ww * 0.1f, span * 0.13f, 0.02f, w, i == 3 ? tipC : innerC, 0, i < 2);
+                }
+            }
+            if (falc) { k.pair(hs * 0.87f, hy - hs * 0.2f, hz + hs * 0.5f, 0.01f, hs * 0.55f, hs * 0.2f, BLACK, 0, false); k.box(0, hy - hs * 0.4f, hz + hs * 0.2f, hs * 0.8f, hs * 0.4f, hs * 0.75f, WHITE, 0, false); for (int i = 0; i < 4; i++) k.box(0, -bodyH * 0.5f, bodyHL * (0.5f - i * 0.3f), bodyW * 0.8f, 0.008f, bodyHL * 0.05f, mixc(c1, BLACK, 0.4f), 0, false); }  // the dark moustache on a white cheek; barred underside
+            if (alb) k.box(0, 0, -bodyHL - L * 0.06f, bodyW * 0.5f, 0.02f, L * 0.08f, BLACK, 0, false);
+        } else {
         for (int s = -1; s <= 1; s += 2) {
             k.box(s * (bodyW + span * 0.25f), flap * span * 0.04f + dih * 0.25f, 0, span * 0.26f, 0.03f, ww, innerC);
             k.box(s * (bodyW + span * 0.75f), flap * span * 0.1f + dih * 0.75f, -ww * 0.15f, span * 0.26f, 0.025f, ww * 0.8f, has("seabird") ? innerC : mixc(c1, BLACK, 0.25f));
@@ -1007,6 +1025,7 @@ void buildBird(Kit& k, const MobLook& b, const MobPose& m, bool flying) {
             for (int f = 0; f < (soar ? 5 : 3); f++) k.box(s * (bodyW + span * 1.04f), flap * span * 0.12f + dih * 1.02f, ww * 0.4f - ww * (0.3f + f * 0.28f), span * 0.06f, 0.015f, ww * 0.1f, tipC, 0, false);  // splayed fingers
         }
         if (has("bald")) k.box(0, 0, -bodyHL - L * 0.12f, bodyW * 0.8f, 0.02f, L * 0.14f, WHITE, 0, false);
+        }
     } else {
         k.pair(bodyW * 1.02f, by + bodyH * 0.05f, -bodyHL * 0.15f, 0.02f, bodyH * 0.38f, bodyHL * 0.8f, mixc(c1, BLACK, 0.2f), bp);
     }
@@ -1030,11 +1049,12 @@ void buildBird(Kit& k, const MobLook& b, const MobPose& m, bool flying) {
         k.segPair(L * 0.03f, ty, tz, ty - H * 0.6f, tz - L * 1.2f, 0.006f, 0.006f, BLACK, false);
     }
     else if (has("grouse") || has("ptarmigan") || has("hawk")) {  // a fanned tail (a grouse's dark-banded, a hawk's red)
-        v3 fc = has("hawk") ? v3{0.75f, 0.32f, 0.15f} : has("ptarmigan") ? BLACK : mixc(c1, BLACK, 0.3f);
-        k.box(0, ty + (flying ? 0 : H * 0.1f), tz - L * 0.12f, bodyW * 1.3f, 0.02f, L * 0.14f, fc, flying ? 0 : -0.8f, false);
+        v3 fc = has("hawk") ? v3{0.75f, 0.32f, 0.15f} : has("ptarmigan") ? WHITE : mixc(c1, BLACK, 0.3f);
+        if (has("ptarmigan")) { k.box(0, ty + H * 0.04f, tz - L * 0.06f, bodyW * 0.8f, 0.02f, L * 0.08f, fc, -0.5f, false); k.box(0, ty + H * 0.03f, tz - L * 0.13f, bodyW * 0.8f, 0.015f, L * 0.02f, BLACK, -0.5f, false); }  // a short white tail, a thin black edge
+        else k.box(0, ty + (flying ? 0 : H * 0.1f), tz - L * 0.12f, bodyW * 1.3f, 0.02f, L * 0.14f, fc, flying ? 0 : -0.8f, false);
     }
     else if (has("raven")) { k.box(0, ty, tz - L * 0.15f, bodyW * 0.55f, 0.02f, L * 0.17f, c1 * 0.85f, 0, false); k.box(0, ty, tz - L * 0.3f, bodyW * 0.25f, 0.02f, L * 0.05f, c1 * 0.85f, 0, false); }  // the wedge
-    else if (has("hoatzin")) k.box(0, ty, tz - L * 0.25f, bodyW * 0.7f, 0.025f, L * 0.28f, c1 * 0.8f, 0.2f, false);
+    else if (has("hoatzin")) { v3 t0{0, ty, tz}, t1{0, ty - H * 0.2f, tz - L * 0.5f}, t2{0, ty - H * 0.25f, tz - L * 0.6f}; k.bar3(t0, t1, bodyW * 0.85f, 0.025f, mixc(c1, BLACK, 0.3f), true); k.bar3(t1, t2, bodyW * 0.87f, 0.027f, v3{0.92f, 0.85f, 0.6f}); }  // a long dark tail, tipped buff
     else if (has("songbird")) k.box(0, ty + H * 0.15f, tz - L * 0.1f, bodyW * 0.5f, 0.02f, L * 0.18f, c1 * 0.85f, -0.9f, false);  // cocked up
     else if (has("pheasant") || has("roadrunner") || has("hummingbird")) { float tl2 = L * (has("pheasant") ? 1.3f : has("roadrunner") ? 0.8f : 0.45f); k.seg(0, ty, tz, ty + (has("roadrunner") ? H * 0.5f : -H * 0.15f), tz - tl2, L * 0.06f, 0.02f, has("golden") ? v3{0.6f, 0.45f, 0.25f} : c2, false); if (has("pheasant")) for (int i = 1; i < 6; i++) { float t = i / 6.0f; k.box(0, ty - H * 0.15f * t, tz - tl2 * t, L * 0.065f, 0.025f, 0.01f, BLACK, 0, false); } }
     else if (has("woodpecker")) k.seg(0, ty, tz, 0.02f, tz - L * 0.25f, L * 0.08f, 0.02f, c1, false);
