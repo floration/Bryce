@@ -453,7 +453,7 @@ static bool attacksPlayer(const Body& b, const MobE& m) {
 }
 static void mobBites(float dmg, const Body& b, int kind) {
     if (g_spectator || PL.hp <= 0 || g_surv.diff == surv::PEACEFUL) return;
-    say(std::string("A ") + b.name + " attacks you!", false);
+    say(TRF("A %s attacks you!", TR(b.name)), false);
     bool venom = kind >= 0 && kind < SPECIES_N && (SPECIES[kind].flags & MF_VENOM);
     bool scav = strstr(b.name, "hyena") || strstr(b.name, "vulture") || strstr(b.name, "rat") || strstr(b.name, "jackal");
     bitten(dmg, venom, b.len, scav);
@@ -563,17 +563,17 @@ bool mobLikes(int kind, int item) {
 static bool mobBaby(const MobE& m) { return m.age < ADULT_AGE; }
 static const char* babyWord(int kind) {
     const char* n = kind >= 0 && kind < SPECIES_N ? SPECIES[kind].name : "";
-    if (!strcmp(n, "sheep")) return "lamb";
-    if (!strcmp(n, "cattle") || !strcmp(n, "yak") || !strcmp(n, "water buffalo") || !strcmp(n, "camel") || !strcmp(n, "reindeer")) return "calf";
-    if (!strcmp(n, "mountain goat") || !strcmp(n, "goat")) return "kid";
-    if (!strcmp(n, "wild horse") || !strcmp(n, "horse") || !strcmp(n, "donkey")) return "foal";
-    if (!strcmp(n, "pig") || !strcmp(n, "wild boar")) return "piglet";
-    if (!strcmp(n, "rabbit") || !strcmp(n, "fox") || !strcmp(n, "arctic fox") || !strcmp(n, "lynx")) return "kit";
-    if (!strcmp(n, "wolf") || !strcmp(n, "coyote") || !strcmp(n, "dingo")) return "pup";
-    if (!strcmp(n, "duck")) return "duckling";
-    if (!strcmp(n, "goose")) return "gosling";
-    if (!strcmp(n, "chicken") || !strcmp(n, "turkey")) return "chick";
-    return "young one";
+    if (!strcmp(n, "sheep")) return TRN("lamb");
+    if (!strcmp(n, "cattle") || !strcmp(n, "yak") || !strcmp(n, "water buffalo") || !strcmp(n, "camel") || !strcmp(n, "reindeer")) return TRN("calf");
+    if (!strcmp(n, "mountain goat") || !strcmp(n, "goat")) return TRN("kid");
+    if (!strcmp(n, "wild horse") || !strcmp(n, "horse") || !strcmp(n, "donkey")) return TRN("foal");
+    if (!strcmp(n, "pig") || !strcmp(n, "wild boar")) return TRN("piglet");
+    if (!strcmp(n, "rabbit") || !strcmp(n, "fox") || !strcmp(n, "arctic fox") || !strcmp(n, "lynx")) return TRN("kit");
+    if (!strcmp(n, "wolf") || !strcmp(n, "coyote") || !strcmp(n, "dingo")) return TRN("pup");
+    if (!strcmp(n, "duck")) return TRN("duckling");
+    if (!strcmp(n, "goose")) return TRN("gosling");
+    if (!strcmp(n, "chicken") || !strcmp(n, "turkey")) return TRN("chick");
+    return TRN("young one");
 }
 
 static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP) {
@@ -626,7 +626,7 @@ static void think(MobE& m, const Body& b, const KindInfo& I, float distP, v3 toP
                 if (foe) {
                     m.prey = foe->id;
                     static float lastGrowl = -100;
-                    if (g_time - lastGrowl > 30) { lastGrowl = (float)g_time; say(std::string("Your ") + b.name + " growls: a " + body(foe->kind).name + " is near!", false); }
+                    if (g_time - lastGrowl > 30) { lastGrowl = (float)g_time; say(TRF("Your %s growls: a %s is near!", TR(b.name), TR(body(foe->kind).name)), false); }
                 }
             }
             if (foe) {
@@ -964,7 +964,7 @@ static void livestockTick(float dt) {
         MobE& b = g_mobs[mate];
         if (crowd >= 10) {  // too many in one place: no young, and they say so now and then
             a.breedT = b.breedT = surv::DAY_LEN * 0.25f;
-            if (dist2(a.p, PL.pos) < 24 * 24) say(std::string("Your ") + body(a.kind).name + " are too crowded to breed. Give them more room.", false);
+            if (dist2(a.p, PL.pos) < 24 * 24) say(TRF("Your %s are too crowded to breed. Give them more room.", TR(body(a.kind).name)), false);
             continue;
         }
         MobE c = a;
@@ -977,7 +977,7 @@ static void livestockTick(float dt) {
         c.lastP = c.p; c.hasGoal = false; c.pathN = 0;
         a.breedT = b.breedT = surv::DAY_LEN;
         a.fed *= 0.5f; b.fed *= 0.5f;
-        if (dist2(a.p, PL.pos) < 32 * 32) say(std::string("A ") + babyWord(a.kind) + " is born to your " + body(a.kind).name + "!");
+        if (dist2(a.p, PL.pos) < 32 * 32) say(TRF("A %s is born to your %s!", TR(babyWord(a.kind)), TR(body(a.kind).name)));
         g_mobs.push_back(c);
         return;  // (one a tick; the vector may have moved)
     }
@@ -1006,7 +1006,7 @@ void updateMobs(float dt) {
         // despawn far away (and anything that fell out of the world); wait (frozen) where the world isn't loaded yet
         if ((distP > 110 && !m.tied && !m.led && !m.owned && !m.homed) || m.p.y < YMIN) { m.dead = true; continue; }
         if (m.herdT > 0) m.herdT -= dt;
-        if (m.led && distP > 20) { m.led = false; say(std::string("The lead slips off the ") + body(m.kind).name + ".", false); giveOrDrop(IT_LEAD, 1, PL.pos); }
+        if (m.led && distP > 20) { m.led = false; say(TRF("The lead slips off the %s.", TR(body(m.kind).name)), false); giveOrDrop(IT_LEAD, 1, PL.pos); }
         if (!loadedAt((int)std::floor(m.p.x), (int)std::floor(m.p.z))) continue;
         m.t += dt;
         if (m.age < ADULT_AGE) m.age += dt;
@@ -1049,7 +1049,7 @@ void updateMobs(float dt) {
         if (m.kind >= 0 && m.kind < SPECIES_N && SPECIES[m.kind].plan == MP_JELLY && (SPECIES[m.kind].flags & MF_VENOM) && m.atkCd <= 0 && !g_spectator && PL.hp > 0 && g_surv.diff != surv::PEACEFUL
             && distP < 0.7f + b.len * 0.5f && std::fabs(toP.y) < 1.5f + b.hgt) {
             float d = strstr(b.name, "box") ? 18.0f : strstr(b.name, "war") ? 10.0f : 3.0f;
-            say(std::string("A ") + b.name + " stings you!", false);
+            say(TRF("A %s stings you!", TR(b.name)), false);
             bitten(d, true, b.len, false);
             static char why[96];
             snprintf(why, sizeof why, "You were stung to death by a %s.", b.name);
@@ -1272,17 +1272,18 @@ std::string mobStatus(int i) {
     if (i < 0 || i >= (int)g_mobs.size()) return "";
     const MobE& m = g_mobs[i];
     if (!m.owned && !livestockOf(m.kind)) return "";
-    std::string s = std::string(m.owned ? "Your " : "A wild ") + (mobBaby(m) ? std::string(babyWord(m.kind)) + " (" + body(m.kind).name + ")" : std::string(body(m.kind).name)) + ": ";
-    if (!m.owned) return s + "feed it to make it yours.";
-    s += m.fed > 0 ? "fed" : "hungry";
+    std::string who = mobBaby(m) ? TRF("%s (%s)", TR(babyWord(m.kind)), TR(body(m.kind).name)) : std::string(TR(body(m.kind).name));
+    std::string s = m.owned ? TRF("Your %s: ", who.c_str()) : TRF("A wild %s: ", who.c_str());
+    if (!m.owned) return s + TR("feed it to make it yours.");
+    s += TR(m.fed > 0 ? "fed" : "hungry");
     float hr = surv::DAY_LEN / 24.0f;
-    if (mobBaby(m)) s += ", grown in about " + std::to_string((int)std::ceil((ADULT_AGE - m.age) / hr)) + " h";
+    if (mobBaby(m)) s += TRF(", grown in about %d h", (int)std::ceil((ADULT_AGE - m.age) / hr));
     else {
-        if (m.breedT > 0) s += ", ready to breed in " + std::to_string((int)std::ceil(m.breedT / hr)) + " h";
-        else s += m.fed > 0 ? ", ready to breed (another fed one nearby)" : ", will breed when fed";
-        if (isMilker(m.kind)) s += m.prodT > 0 ? ", milk in " + std::to_string((int)std::ceil(m.prodT / hr)) + " h" : ", milk ready (empty pot)";
-        if (isFleecy(m.kind)) s += m.woolT > 0 ? ", fleece in " + std::to_string((int)std::ceil(m.woolT / hr)) + " h" : ", fleece ready (shears)";
-        if (livestockOf(m.kind) == LV_FOWL) s += m.fed > 0 ? ", laying" : ", not laying";
+        if (m.breedT > 0) s += TRF(", ready to breed in %d h", (int)std::ceil(m.breedT / hr));
+        else s += TR(m.fed > 0 ? ", ready to breed (another fed one nearby)" : ", will breed when fed");
+        if (isMilker(m.kind)) s += m.prodT > 0 ? TRF(", milk in %d h", (int)std::ceil(m.prodT / hr)) : std::string(TR(", milk ready (empty pot)"));
+        if (isFleecy(m.kind)) s += m.woolT > 0 ? TRF(", fleece in %d h", (int)std::ceil(m.woolT / hr)) : std::string(TR(", fleece ready (shears)"));
+        if (livestockOf(m.kind) == LV_FOWL) s += TR(m.fed > 0 ? ", laying" : ", not laying");
     }
     return s + ".";
 }
@@ -1497,7 +1498,7 @@ void hitMob(int i, float dmg, v3 dir) {
     if (m.hp > 0 && I.call != 255) mobSound(m, I.call, 0.9f, I.callPitch * 1.15f);
     if (m.hp <= 0) {
         mobSound(m, SND_MOB_DIE, 1.0f, 1.6f - std::min(0.8f, b.len * 0.3f));
-        say(std::string("You killed the ") + b.name + ".");
+        say(TRF("You killed the %s.", TR(b.name)));
         codexHunted(m.kind);
         mobDrops(m.kind, m.p, toolKind(heldItem()) == TOOL_KNIFE);
         g_mobs[i] = g_mobs.back();

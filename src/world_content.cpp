@@ -141,10 +141,10 @@ bool contentUse(int x, int y, int z) {
     }
     case CU_SIT:
         g_surv.rest = std::min(100.0f, g_surv.rest + 3);
-        say(std::string("You sit on the ") + d->name + " a moment and catch your breath.");
+        say(TRF("You sit on the %s a moment and catch your breath.", TR(d->name)));
         return true;
     case CU_TIME: {
-        if (d->useArg == 1 && W.skyTop(x, z) > y + 1) { say(std::string("The ") + d->name + " is in shade: it needs the open sky.", false); return true; }
+        if (d->useArg == 1 && W.skyTop(x, z) > y + 1) { say(TRF("The %s is in shade: it needs the open sky.", TR(d->name)), false); return true; }
         int mins = (int)(g_tod * 24 * 60);
         char s[96];
         snprintf(s, sizeof s, "%s: about %d:%02d.", d->name, mins / 60, (mins % 60) / 5 * 5);
@@ -165,7 +165,7 @@ bool contentUse(int x, int y, int z) {
     }
     case CU_TEXT: {
         const CItem* it = contentItem(d->item);
-        say(std::string(d->name) + ": " + (it && it->desc ? it->desc : ""));
+        say(std::string(TR(d->name)) + ": " + (it && it->desc ? TR(it->desc) : ""));
         return true;
     }
     case CU_MUSIC: {

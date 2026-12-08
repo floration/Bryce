@@ -166,7 +166,7 @@ static bool growPlot(int x, int y, int z, Plot& p, double now) {
                     for (int dx = -8; dx <= 8 && !guarded; dx++) guarded = W.get(x + dx, y + dy, z + dz) == B_SCARECROW;
             if (!guarded) {
                 p.prog = 0.7f;
-                if (len(PL.pos - blockCentre(x, y, z)) < 40) say(std::string("Birds are at your ripe ") + CROP_DEF[crop].name + ". A scarecrow or a tame fox keeps them off.", false);
+                if (len(PL.pos - blockCentre(x, y, z)) < 40) say(TRF("Birds are at your ripe %s. A scarecrow or a tame fox keeps them off.", TR(CROP_DEF[crop].name)), false);
             }
         }
     }
@@ -236,7 +236,7 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
         if (fruit < 0) return false;
         Gen::Season se = W.gen.seasonAt((float)x, (float)z, (float)y, W.gen.yearAt(g_time, surv::DAY_LEN));
         bool inSeason = se.tempBase > 0.66f || se.season == Gen::SEASON_SUMMER || se.season == Gen::SEASON_AUTUMN;
-        if (!inSeason) { say(std::string("No ") + itemName(fruit) + " now: they come in summer and autumn.", false); return true; }
+        if (!inSeason) { say(TRF("No %s now: they come in summer and autumn.", TR(itemName(fruit))), false); return true; }
         int64_t k = blockKey(x, y, z);
         auto it = g_picked.find(k);
         uint32_t h = (uint32_t)(x * 92837111 ^ y * 689287499 ^ z * 283923481);
@@ -268,12 +268,12 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
             int n = crouch ? std::min(16 - c.greens, PK.count(held)) : 1;
             if (c.greens == 0) c.start = g_time;
             for (int i = 0; i < n && takeHeld(1); i++) c.greens++;
-            say("In the bin: " + std::to_string(c.greens) + " (every 4 make 1 compost in about a day).");
+            say(TRF("In the bin: %d (every 4 make 1 compost in about a day).", (int)c.greens));
             return true;
         }
         if (c.ready > 0) {
             giveOrDrop(IT_COMPOST, c.ready, blockCentre(x, y, z));
-            say("You dig out " + std::to_string(c.ready) + " compost.");
+            say(TRF("You dig out %d compost.", (int)c.ready));
             c.ready = 0;
             return true;
         }
@@ -310,7 +310,7 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
         h.honey -= combs;
         giveOrDrop(IT_HONEYCOMB, combs, blockCentre(x, y, z));
         if (combs >= 2) giveOrDrop(IT_BEESWAX, 1, blockCentre(x, y, z));
-        say("You take " + std::to_string(combs) + " honeycomb" + (combs > 1 ? "s" : "") + " from the skep.");
+        say(combs > 1 ? TRF("You take %d honeycombs from the skep.", (int)combs) : TRF("You take %d honeycomb from the skep.", (int)combs));
         return true;
     }
     if (b == B_QUERN) {
@@ -318,7 +318,7 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
         if (std::find(grains, grains + 4, held) == grains + 4) { say("Hold wheat, barley, rice or maize and right click to grind it into flour. Crouch to grind the whole stack.", false); return true; }
         int n = crouch ? PK.count(held) : 1, made = 0;
         for (int i = 0; i < n && PK.room(IT_FLOUR) > 0 && takeHeld(1); i++) { PK.add(IT_FLOUR, 1); made++; }
-        if (made) { say("Ground " + std::to_string(made) + " flour. Bake it on a campfire for bread."); sndAt(SND_BREAK, blockCentre(x, y, z), 0.4f, 0.6f); }
+        if (made) { say(TRF("Ground %d flour. Bake it on a campfire for bread.", (int)made)); sndAt(SND_BREAK, blockCentre(x, y, z), 0.4f, 0.6f); }
         else say("No room in your pack for flour.", false);
         return true;
     }

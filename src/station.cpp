@@ -100,7 +100,7 @@ bool stationUse(int x, int y, int z) {
     if (b == B_ANVIL) { open(k, B_ANVIL); return true; }
     if (b == B_BEACON) {
         float r = beaconRange(x, y, z);
-        if (r > 0) say("Nav tower: " + std::to_string(beaconRise(x, y, z)) + " blocks above the ground, reaching " + std::to_string((int)r) + " blocks.");
+        if (r > 0) say(TRF("Nav tower: %d blocks above the ground, reaching %d blocks.", (int)beaconRise(x, y, z), (int)r));
         else if (beaconRise(x, y, z) >= 12) say("The beacon is dark: it needs power.", false);
         else say("Too low to work: a beacon must stand at least 12 blocks above the ground.", false);
         return true;
@@ -125,7 +125,7 @@ bool stationUse(int x, int y, int z) {
         if (s[0].item < 0 && isDocItem(held) && docOfItem(held) && docOfItem(held)->kind != pot::NOTEBOOK) {
             s[0] = Slot{(int16_t)held, 1};
             takeHeld(1);
-            say("Pinned. It counts at stations within " + std::to_string((int)pot::T.copyRange) + " blocks.");
+            say(TRF("Pinned. It counts at stations within %d blocks.", (int)pot::T.copyRange));
             return true;
         }
         if (s[0].item >= 0) { g_readDoc = s[0].item; g_readBoardKey = k; g_screen = SCR_READ; return true; }

@@ -51,6 +51,12 @@ tr: [Tõ thê êášt êdgê õf thê wõřld, 1,000,000 blõçkš õüt (F5 tõ
 en: Back where you were.
 tr: [Báçk whêřê ÿõü wêřê.~~~~~~]
 
+en: Survey on: rock, depth, cave and ore readout (G to hide)
+tr: [Šüřvêÿ õñ: řõçk, dêpth, çávê áñd õřê řêádõüt (G tõ hïdê)~~~~~~~~~~~~~~~~~~]
+
+en: Survey off
+tr: [Šüřvêÿ õff~~~]
+
 # ---- blocks.cpp
 
 en: bare hands
@@ -100,6 +106,12 @@ tr: [Å dõõř ñêêdš šõlïd gřõüñd üñdêř ït.~~~~~~~~~~~]
 en: Your saw breaks.
 tr: [Ýõüř šáw břêákš.~~~~~]
 
+en: Made %d %s.
+tr: [Mádê %d %s.~~~]
+
+en: Made %s.
+tr: [Mádê %s.~~]
+
 # ---- campfire.cpp
 
 en: The fire needs fuel first: sticks or logs.
@@ -122,6 +134,25 @@ tr: [Ýõü šïmmêř á põt õf štêw: á mêál áñd á dřïñk ïñ õñ
 
 en: Laid on the fire. Light it with flint to cook.
 tr: [Láïd õñ thê fïřê. Lïght ït wïth flïñt tõ çõõk.~~~~~~~~~~~~~~~]
+
+# ---- codex.cpp
+
+en: New in your field guide: %s (J)
+tr: [Ñêw ïñ ÿõüř fïêld güïdê: %s (J)~~~~~~~~~~]
+
+en: Your field guide rank: %s.
+tr: [Ýõüř fïêld güïdê řáñk: %s.~~~~~~~~]
+
+# ---- combat.cpp
+
+en: No bolts: make some at the anvil.
+tr: [Ñõ bõltš: mákê šõmê át thê áñvïl.~~~~~~~~~~~]
+
+en: No stones for the sling: carry some cobble.
+tr: [Ñõ štõñêš fõř thê šlïñg: çářřÿ šõmê çõbblê.~~~~~~~~~~~~~~]
+
+en: No arrows: make some (sticks, flint and feathers).
+tr: [Ñõ ářřõwš: mákê šõmê (štïçkš, flïñt áñd fêáthêřš).~~~~~~~~~~~~~~~~]
 
 # ---- content.cpp
 
@@ -170,19 +201,31 @@ tr: [ (%s õř bêttêř)~~~~~]
 en: Needs %s
 tr: [Ñêêdš %s~~]
 
-en: Made %d %s.
-tr: [Mádê %d %s.~~~]
-
-en: Made %s.
-tr: [Mádê %s.~~]
-
 # ---- farm.cpp
+
+en: Birds are at your ripe %s. A scarecrow or a tame fox keeps them off.
+tr: [Bïřdš ářê át ÿõüř řïpê %s. Å šçářêçřõw õř á támê fõx kêêpš thêm õff.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: No %s now: they come in summer and autumn.
+tr: [Ñõ %s ñõw: thêÿ çõmê ïñ šümmêř áñd áütümñ.~~~~~~~~~~~~~~]
 
 en: Nothing ripe on this branch. Try another.
 tr: [Ñõthïñg řïpê õñ thïš břáñçh. Třÿ áñõthêř.~~~~~~~~~~~~~]
 
 en: You've cut the rods here today. They grow back by tomorrow.
 tr: [Ýõü'vê çüt thê řõdš hêřê tõdáÿ. Thêÿ gřõw báçk bÿ tõmõřřõw.~~~~~~~~~~~~~~~~~~~]
+
+en: In the bin: %d (every 4 make 1 compost in about a day).
+tr: [Îñ thê bïñ: %d (êvêřÿ 4 mákê 1 çõmpõšt ïñ ábõüt á dáÿ).~~~~~~~~~~~~~~~~~~]
+
+en: You dig out %d compost.
+tr: [Ýõü dïg õüt %d çõmpõšt.~~~~~~~]
+
+en: It's still rotting down. Come back in a day.
+tr: [Ît'š štïll řõttïñg dõwñ. Çõmê báçk ïñ á dáÿ.~~~~~~~~~~~~~~]
+
+en: Put plant waste in it: fibre, reeds, crop leftovers, fruit, guts.
+tr: [Püt pláñt wáštê ïñ ït: fïbřê, řêêdš, çřõp lêftõvêřš, fřüït, gütš.~~~~~~~~~~~~~~~~~~~~~]
 
 en: You dig compost into the soil around it. It's rich again.
 tr: [Ýõü dïg çõmpõšt ïñtõ thê šõïl ářõüñd ït. Ît'š řïçh ágáïñ.~~~~~~~~~~~~~~~~~~~]
@@ -193,8 +236,23 @@ tr: [Thê bêêš šêttlê ïñ. Wïth flõwêřš ñêářbÿ thêÿ'll mákê
 en: An empty skep. Catch a swarm from a wild bee nest with a bug net and put it in.
 tr: [Åñ êmptÿ škêp. Çátçh á šwářm fřõm á wïld bêê ñêšt wïth á büg ñêt áñd püt ït ïñ.~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
+en: The bees have no flowers to work: plant some within 5 blocks.
+tr: [Thê bêêš hávê ñõ flõwêřš tõ wõřk: pláñt šõmê wïthïñ 5 blõçkš.~~~~~~~~~~~~~~~~~~~~]
+
+en: No comb ready yet. Come back in a day or so.
+tr: [Ñõ çõmb řêádÿ ÿêt. Çõmê báçk ïñ á dáÿ õř šõ.~~~~~~~~~~~~~~]
+
+en: You take %d honeycombs from the skep.
+tr: [Ýõü tákê %d hõñêÿçõmbš fřõm thê škêp.~~~~~~~~~~~~]
+
+en: You take %d honeycomb from the skep.
+tr: [Ýõü tákê %d hõñêÿçõmb fřõm thê škêp.~~~~~~~~~~~~]
+
 en: Hold wheat, barley, rice or maize and right click to grind it into flour. Crouch to grind the whole stack.
 tr: [Hõld whêát, bářlêÿ, řïçê õř máïžê áñd řïght çlïçk tõ gřïñd ït ïñtõ flõüř. Çřõüçh tõ gřïñd thê whõlê štáçk.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Ground %d flour. Bake it on a campfire for bread.
+tr: [Gřõüñd %d flõüř. Bákê ït õñ á çámpfïřê fõř břêád.~~~~~~~~~~~~~~~~]
 
 en: No room in your pack for flour.
 tr: [Ñõ řõõm ïñ ÿõüř páçk fõř flõüř.~~~~~~~~~~]
@@ -202,10 +260,48 @@ tr: [Ñõ řõõm ïñ ÿõüř páçk fõř flõüř.~~~~~~~~~~]
 en: A sapling needs soil under it.
 tr: [Å šáplïñg ñêêdš šõïl üñdêř ït.~~~~~~~~~~]
 
+# ---- gen.cpp
+
+en: winter
+tr: [wïñtêř~~]
+
+en: spring
+tr: [špřïñg~~]
+
+en: summer
+tr: [šümmêř~~]
+
+en: autumn
+tr: [áütümñ~~]
+
 # ---- habitat.cpp
+
+en: %s (%d/%d)
+tr: [%s (%d/%d)~~~]
+
+en: %s needs %s
+tr: [%s ñêêdš %s~~~]
+
+en: Habitat: %d grass, %d shrubs, %d flowers, %d water (%d shallow), %d mud and reeds, %d sand and rock, %d fence posts.
+tr: [Hábïtát: %d gřášš, %d šhřübš, %d flõwêřš, %d wátêř (%d šhállõw), %d müd áñd řêêdš, %d šáñd áñd řõçk, %d fêñçê põštš.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Fits: %s and %d more. They'll come in time.
+tr: [Fïtš: %s áñd %d mõřê. Thêÿ'll çõmê ïñ tïmê.~~~~~~~~~~~~~~]
+
+en: Fits: %s. They'll come in time.
+tr: [Fïtš: %s. Thêÿ'll çõmê ïñ tïmê.~~~~~~~~~~]
 
 en: Nothing from these parts fits here yet.
 tr: [Ñõthïñg fřõm thêšê pářtš fïtš hêřê ÿêt.~~~~~~~~~~~~~]
+
+en: Missing: %s.
+tr: [Mïššïñg: %s.~~~~]
+
+en: A pair of %s have settled in your habitat.
+tr: [Å páïř õf %s hávê šêttlêd ïñ ÿõüř hábïtát.~~~~~~~~~~~~~~]
+
+en: A %s has settled in your habitat.
+tr: [Å %s háš šêttlêd ïñ ÿõüř hábïtát.~~~~~~~~~~~]
 
 # ---- mapping.cpp
 
@@ -504,8 +600,26 @@ tr: [Šávê áñd qüït gámê~~~~~~]
 en: The smelter needs fuel: charcoal or coal to smelt, wood to make charcoal.
 tr: [Thê šmêltêř ñêêdš füêl: çhářçõál õř çõál tõ šmêlt, wõõd tõ mákê çhářçõál.~~~~~~~~~~~~~~~~~~~~~~~~]
 
+en: The charcoal catches and the smelter roars.
+tr: [Thê çhářçõál çátçhêš áñd thê šmêltêř řõářš.~~~~~~~~~~~~~~]
+
+en: The wood catches. It burns too cool to smelt, but it will char logs.
+tr: [Thê wõõd çátçhêš. Ît büřñš tõõ çõõl tõ šmêlt, büt ït wïll çhář lõgš.~~~~~~~~~~~~~~~~~~~~~~]
+
 en: The smelter has burned out.
 tr: [Thê šmêltêř háš büřñêd õüt.~~~~~~~~~]
+
+en: Your %s breaks.
+tr: [Ýõüř %s břêákš.~~~~~]
+
+en: You hammer out a %s.
+tr: [Ýõü hámmêř õüt á %s.~~~~~~]
+
+en: You hammer out %s.
+tr: [Ýõü hámmêř õüt %s.~~~~~~]
+
+en: You mend the %s: good as new.
+tr: [Ýõü mêñd thê %s: gõõd áš ñêw.~~~~~~~~~]
 
 # ---- mining.cpp
 
@@ -527,14 +641,272 @@ tr: [Thê füšê ïš lït! Gêt báçk.~~~~~~~~]
 en: BOOM
 tr: [BÕÕM~]
 
+en: The blast breaks %d blocks.
+tr: [Thê blášt břêákš %d blõçkš.~~~~~~~~~]
+
+en: carbon
+tr: [çářbõñ~~]
+
+en: a fuel, not a metal: it burns hot
+tr: [á füêl, ñõt á mêtál: ït büřñš hõt~~~~~~~~~~~]
+
+en: with iron and sulfur in it
+tr: [wïth ïřõñ áñd šülfüř ïñ ït~~~~~~~~]
+
+en: almost pure
+tr: [álmõšt püřê~~~]
+
+en: the green copper ore
+tr: [thê gřêêñ çõppêř õřê~~~~~~]
+
+en: tin
+tr: [tïñ~]
+
+en: cassiterite: heavy and dark
+tr: [çáššïtêřïtê: hêávÿ áñd dářk~~~~~~~~~]
+
+en: washed down from veins upstream
+tr: [wášhêd dõwñ fřõm vêïñš üpštřêám~~~~~~~~~~]
+
+en: hematite: it streaks red
+tr: [hêmátïtê: ït štřêákš řêd~~~~~~~~]
+
+en: it pulls a compass needle
+tr: [ït püllš á çõmpášš ñêêdlê~~~~~~~~]
+
+en: laid down in wet ground
+tr: [láïd dõwñ ïñ wêt gřõüñd~~~~~~~]
+
+en: lead
+tr: [lêád~]
+
+en: it often carries silver
+tr: [ït õftêñ çářřïêš šïlvêř~~~~~~~]
+
+en: zinc
+tr: [žïñç~]
+
+en: with copper it makes brass
+tr: [wïth çõppêř ït mákêš břášš~~~~~~~~]
+
+en: gold
+tr: [gõld~]
+
+en: a little gold in a lot of quartz
+tr: [á lïttlê gõld ïñ á lõt õf qüářtž~~~~~~~~~~]
+
+en: washed gold: pan it
+tr: [wášhêd gõld: páñ ït~~~~~~]
+
+en: silver
+tr: [šïlvêř~~]
+
+en: nickel
+tr: [ñïçkêl~~]
+
+en: with iron and sulfur
+tr: [wïth ïřõñ áñd šülfüř~~~~~~]
+
+en: a weathered red earth
+tr: [á wêáthêřêd řêd êářth~~~~~~~]
+
+en: tungsten
+tr: [tüñgštêñ~~]
+
+en: it glows blue under ultraviolet
+tr: [ït glõwš blüê üñdêř ültřávïõlêt~~~~~~~~~~]
+
+en: heavy and black
+tr: [hêávÿ áñd bláçk~~~~~]
+
+en: aluminium
+tr: [álümïñïüm~~~]
+
+en: it needs electricity to win the metal
+tr: [ït ñêêdš êlêçtřïçïtÿ tõ wïñ thê mêtál~~~~~~~~~~~~]
+
+en: magnesium
+tr: [mágñêšïüm~~~]
+
+en: chromium
+tr: [çhřõmïüm~~]
+
+en: for steel that never rusts
+tr: [fõř štêêl thát ñêvêř řüštš~~~~~~~~]
+
+en: manganese
+tr: [máñgáñêšê~~~]
+
+en: for tough steel
+tr: [fõř tõügh štêêl~~~~~]
+
+en: molybdenum
+tr: [mõlÿbdêñüm~~~]
+
+en: soft and greasy like graphite
+tr: [šõft áñd gřêášÿ lïkê gřáphïtê~~~~~~~~~]
+
+en: lithium
+tr: [lïthïüm~~]
+
+en: rare earths
+tr: [řářê êářthš~~~]
+
+en: for magnets
+tr: [fõř mágñêtš~~~]
+
+en: niobium
+tr: [ñïõbïüm~~]
+
+en: with a little thorium
+tr: [wïth á lïttlê thõřïüm~~~~~~~]
+
+en: a trace, but easy to leach
+tr: [á třáçê, büt êášÿ tõ lêáçh~~~~~~~~]
+
+en: titanium
+tr: [tïtáñïüm~~]
+
+en: with iron
+tr: [wïth ïřõñ~~~]
+
+en: uranium
+tr: [üřáñïüm~~]
+
+en: radioactive: don't keep it close
+tr: [řádïõáçtïvê: dõñ't kêêp ït çlõšê~~~~~~~~~~]
+
+en: mercury
+tr: [mêřçüřÿ~~]
+
+en: poisonous fumes when roasted
+tr: [põïšõñõüš fümêš whêñ řõáštêd~~~~~~~~~]
+
+en: north
+tr: [ñõřth~]
+
+en: north-east
+tr: [ñõřth-êášt~~~]
+
+en: east
+tr: [êášt~]
+
+en: south-east
+tr: [šõüth-êášt~~~]
+
+en: south
+tr: [šõüth~]
+
+en: south-west
+tr: [šõüth-wêšt~~~]
+
+en: west
+tr: [wêšt~]
+
+en: north-west
+tr: [ñõřth-wêšt~~~]
+
+en: about %d blocks %s
+tr: [ábõüt %d blõçkš %s~~~~~~]
+
+en: about %d blocks
+tr: [ábõüt %d blõçkš~~~~~]
+
+en: , below
+tr: [, bêlõw~~]
+
+en: , above
+tr: [, ábõvê~~]
+
+en: The scales can't make anything of %s. Weigh an ore.
+tr: [Thê šçálêš çáñ't mákê áñÿthïñg õf %s. Wêïgh áñ õřê.~~~~~~~~~~~~~~~~~]
+
+en: Assay: %s
+tr: [Åššáÿ: %s~~~]
+
+en: , about %d%% %s
+tr: [, ábõüt %d%% %s~~~~~]
+
+en: . Smelts to %s in a hot fire (charcoal or coal).
+tr: [. Šmêltš tõ %s ïñ á hõt fïřê (çhářçõál õř çõál).~~~~~~~~~~~~~~~~]
+
+en: . Smelts to %s.
+tr: [. Šmêltš tõ %s.~~~~~]
+
+en: . Nothing here smelts it yet.
+tr: [. Ñõthïñg hêřê šmêltš ït ÿêt.~~~~~~~~~]
+
+en: Metal: %s, %s.
+tr: [Mêtál: %s, %s.~~~~]
+
+en: Beep-beep-beep! 
+tr: [Bêêp-bêêp-bêêp! ~~~~~]
+
+en: Beep-beep. 
+tr: [Bêêp-bêêp. ~~~]
+
+en: Beep. 
+tr: [Bêêp. ~~]
+
 en: The detector is quiet: no metal ore within 12 blocks.
 tr: [Thê dêtêçtõř ïš qüïêt: ñõ mêtál õřê wïthïñ 12 blõçkš.~~~~~~~~~~~~~~~~~]
+
+en: Uranium, %s.
+tr: [Üřáñïüm, %s.~~~~]
+
+en: Click-click-click-click! 
+tr: [Çlïçk-çlïçk-çlïçk-çlïçk! ~~~~~~~~]
+
+en: Click-click. 
+tr: [Çlïçk-çlïçk. ~~~~]
+
+en: Click. 
+tr: [Çlïçk. ~~]
 
 en: A slow tick now and then: nothing radioactive within 24 blocks.
 tr: [Å šlõw tïçk ñõw áñd thêñ: ñõthïñg řádïõáçtïvê wïthïñ 24 blõçkš.~~~~~~~~~~~~~~~~~~~~~]
 
 en: No water under you to sound.
 tr: [Ñõ wátêř üñdêř ÿõü tõ šõüñd.~~~~~~~~~]
+
+en: Echo: %d blocks of water under you
+tr: [Éçhõ: %d blõçkš õf wátêř üñdêř ÿõü~~~~~~~~~~~]
+
+en: ; deepest near, %d blocks, to the %s
+tr: [; dêêpêšt ñêář, %d blõçkš, tõ thê %s~~~~~~~~~~~~]
+
+en: Spectrum of %s: 
+tr: [Špêçtřüm õf %s: ~~~~~]
+
+en: strong lines of %s, with oxygen and silicon
+tr: [štřõñg lïñêš õf %s, wïth õxÿgêñ áñd šïlïçõñ~~~~~~~~~~~~~~]
+
+en: silicon, oxygen, aluminium, iron, calcium, sodium and potassium (common rock)
+tr: [šïlïçõñ, õxÿgêñ, álümïñïüm, ïřõñ, çálçïüm, šõdïüm áñd põtáššïüm (çõmmõñ řõçk)~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: sodium and chlorine (salt)
+tr: [šõdïüm áñd çhlõřïñê (šált)~~~~~~~~]
+
+en: calcium, sulfur and oxygen
+tr: [çálçïüm, šülfüř áñd õxÿgêñ~~~~~~~~]
+
+en: calcium and fluorine
+tr: [çálçïüm áñd flüõřïñê~~~~~~]
+
+en: sodium and boron
+tr: [šõdïüm áñd bõřõñ~~~~~]
+
+en: potassium and sodium salts
+tr: [põtáššïüm áñd šõdïüm šáltš~~~~~~~~]
+
+en: phosphorus and calcium
+tr: [phõšphõřüš áñd çálçïüm~~~~~~~]
+
+en: carbon, hydrogen and oxygen (living matter)
+tr: [çářbõñ, hÿdřõgêñ áñd õxÿgêñ (lïvïñg máttêř)~~~~~~~~~~~~~~]
+
+en: nothing unusual
+tr: [ñõthïñg üñüšüál~~~~~]
 
 en: The canary has stopped singing. The air here is going bad: get out, or open a shaft to the sky.
 tr: [Thê çáñářÿ háš štõppêd šïñgïñg. Thê áïř hêřê ïš gõïñg bád: gêt õüt, õř õpêñ á šháft tõ thê škÿ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
@@ -545,10 +917,102 @@ tr: [Thêřê'š á fáñ hêřê álřêádÿ.~~~~~~~~~]
 en: You set the ventilation fan. The air within 32 blocks stays fresh.
 tr: [Ýõü šêt thê vêñtïlátïõñ fáñ. Thê áïř wïthïñ 32 blõçkš štáÿš fřêšh.~~~~~~~~~~~~~~~~~~~~~~]
 
+# ---- mobs.cpp
+
+en: A %s attacks you!
+tr: [Å %s áttáçkš ÿõü!~~~~~]
+
+en: lamb
+tr: [lámb~]
+
+en: calf
+tr: [çálf~]
+
+en: kid
+tr: [kïd~]
+
+en: foal
+tr: [fõál~]
+
+en: piglet
+tr: [pïglêt~~]
+
+en: kit
+tr: [kït~]
+
+en: pup
+tr: [püp~]
+
+en: duckling
+tr: [düçklïñg~~]
+
+en: gosling
+tr: [gõšlïñg~~]
+
+en: chick
+tr: [çhïçk~]
+
+en: young one
+tr: [ÿõüñg õñê~~~]
+
+en: Your %s growls: a %s is near!
+tr: [Ýõüř %s gřõwlš: á %s ïš ñêář!~~~~~~~~~]
+
+en: Your %s are too crowded to breed. Give them more room.
+tr: [Ýõüř %s ářê tõõ çřõwdêd tõ břêêd. Gïvê thêm mõřê řõõm.~~~~~~~~~~~~~~~~~~]
+
+en: A %s is born to your %s!
+tr: [Å %s ïš bõřñ tõ ÿõüř %s!~~~~~~~~]
+
+en: The lead slips off the %s.
+tr: [Thê lêád šlïpš õff thê %s.~~~~~~~~]
+
+en: A %s stings you!
+tr: [Å %s štïñgš ÿõü!~~~~~]
+
+en: %s (%s)
+tr: [%s (%s)~~]
+
+en: Your %s: 
+tr: [Ýõüř %s: ~~~]
+
+en: A wild %s: 
+tr: [Å wïld %s: ~~~]
+
+en: feed it to make it yours.
+tr: [fêêd ït tõ mákê ït ÿõüřš.~~~~~~~~]
+
+en: , grown in about %d h
+tr: [, gřõwñ ïñ ábõüt %d h~~~~~~~]
+
+en: , ready to breed in %d h
+tr: [, řêádÿ tõ břêêd ïñ %d h~~~~~~~~]
+
+en: , milk in %d h
+tr: [, mïlk ïñ %d h~~~~]
+
+en: , milk ready (empty pot)
+tr: [, mïlk řêádÿ (êmptÿ põt)~~~~~~~~]
+
+en: , fleece in %d h
+tr: [, flêêçê ïñ %d h~~~~~]
+
+en: , fleece ready (shears)
+tr: [, flêêçê řêádÿ (šhêářš)~~~~~~~]
+
+en: You killed the %s.
+tr: [Ýõü kïllêd thê %s.~~~~~~]
+
 # ---- nav.cpp
 
 en: The radio beacon is dark: it needs power.
 tr: [Thê řádïõ bêáçõñ ïš dářk: ït ñêêdš põwêř.~~~~~~~~~~~~~]
+
+en: The nav tower hums. Within %d blocks of it you'll know your chunk.
+tr: [Thê ñáv tõwêř hümš. Wïthïñ %d blõçkš õf ït ÿõü'll kñõw ÿõüř çhüñk.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The beacon is too low to reach anyone: set it at least %d blocks above the ground, on a tall tower.
+tr: [Thê bêáçõñ ïš tõõ lõw tõ řêáçh áñÿõñê: šêt ït át lêášt %d blõçkš ábõvê thê gřõüñd, õñ á táll tõwêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 # ---- needs.cpp
 
@@ -566,6 +1030,12 @@ tr: [Õw! Thê špřïñg wátêř ïš šçáldïñg.~~~~~~~~~~~]
 
 en: You break the ice to drink. The water is bitterly cold: boil a pot of it by the fire instead.
 tr: [Ýõü břêák thê ïçê tõ dřïñk. Thê wátêř ïš bïttêřlÿ çõld: bõïl á põt õf ït bÿ thê fïřê ïñštêád.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The bed is soaked: put a roof over it.
+tr: [Thê bêd ïš šõákêd: püt á řõõf õvêř ït.~~~~~~~~~~~~]
+
+en: Rain soaks the bedroll: you can't sleep in it under the open sky.
+tr: [Řáïñ šõákš thê bêdřõll: ÿõü çáñ't šlêêp ïñ ït üñdêř thê õpêñ škÿ.~~~~~~~~~~~~~~~~~~~~~]
 
 en: That was your bed: you'll wake at the riverbank now, until you sleep a night in another.
 tr: [Thát wáš ÿõüř bêd: ÿõü'll wákê át thê řïvêřbáñk ñõw, üñtïl ÿõü šlêêp á ñïght ïñ áñõthêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
@@ -594,6 +1064,51 @@ en: Pause
 tr: [Páüšê~]
 
 # ---- play.cpp
+
+en: Your pack is full: %s left on the ground.
+tr: [Ýõüř páçk ïš füll: %s lêft õñ thê gřõüñd.~~~~~~~~~~~~~]
+
+en: Your %s is nearly worn out.
+tr: [Ýõüř %s ïš ñêářlÿ wõřñ õüt.~~~~~~~~~]
+
+en: You get down from the %s.
+tr: [Ýõü gêt dõwñ fřõm thê %s.~~~~~~~~]
+
+en: %s: bare twigs. Berries come in summer and autumn: dry them or make jam to keep for winter.
+tr: [%s: bářê twïgš. Bêřřïêš çõmê ïñ šümmêř áñd áütümñ: dřÿ thêm õř mákê jám tõ kêêp fõř wïñtêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: %s: you need an axe to get anything from it.
+tr: [%s: ÿõü ñêêd áñ áxê tõ gêt áñÿthïñg fřõm ït.~~~~~~~~~~~~~~]
+
+en: %s: you need a stone hammer to break off usable stone.
+tr: [%s: ÿõü ñêêd á štõñê hámmêř tõ břêák õff üšáblê štõñê.~~~~~~~~~~~~~~~~~~]
+
+en: %s is too hard: it needs a %s pick or better.
+tr: [%s ïš tõõ hářd: ït ñêêdš á %s pïçk õř bêttêř.~~~~~~~~~~~~~~~]
+
+en:  and %d more
+tr: [ áñd %d mõřê~~~~]
+
+en: New to make by hand (E): %s.
+tr: [Ñêw tõ mákê bÿ háñd (É): %s.~~~~~~~~~]
+
+en: You wake in your bed.
+tr: [Ýõü wákê ïñ ÿõüř bêd.~~~~~~~]
+
+en: Your bed is gone. You wake on the riverbank where you started.
+tr: [Ýõüř bêd ïš gõñê. Ýõü wákê õñ thê řïvêřbáñk whêřê ÿõü štářtêd.~~~~~~~~~~~~~~~~~~~~]
+
+en: You wake on the riverbank where you started.
+tr: [Ýõü wákê õñ thê řïvêřbáñk whêřê ÿõü štářtêd.~~~~~~~~~~~~~~]
+
+en: You are weaker still. Rest, eat and drink well.
+tr: [Ýõü ářê wêákêř štïll. Řêšt, êát áñd dřïñk wêll.~~~~~~~~~~~~~~~]
+
+en: You are weakened for a day: less health, and it won't come back on its own.
+tr: [Ýõü ářê wêákêñêd fõř á dáÿ: lêšš hêálth, áñd ït wõñ't çõmê báçk õñ ïtš õwñ.~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A river. On the near bank, about %d blocks along, the earth shows grey: clay.
+tr: [Å řïvêř. Õñ thê ñêář báñk, ábõüt %d blõçkš álõñg, thê êářth šhõwš gřêÿ: çláÿ.~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: Pottery quick start: the stations, clay, logs, paper and a notebook are in your pack.
 tr: [Põttêřÿ qüïçk štářt: thê štátïõñš, çláÿ, lõgš, pápêř áñd á ñõtêbõõk ářê ïñ ÿõüř páçk.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
@@ -631,6 +1146,9 @@ tr: [Tõřñ pápêř~~~]
 en: You pull the kiln apart mid-firing: the ware comes out unfired.
 tr: [Ýõü püll thê kïlñ ápářt mïd-fïřïñg: thê wářê çõmêš õüt üñfïřêd.~~~~~~~~~~~~~~~~~~~~~]
 
+en: Nav tower: %d blocks above the ground, reaching %d blocks.
+tr: [Ñáv tõwêř: %d blõçkš ábõvê thê gřõüñd, řêáçhïñg %d blõçkš.~~~~~~~~~~~~~~~~~~~]
+
 en: The beacon is dark: it needs power.
 tr: [Thê bêáçõñ ïš dářk: ït ñêêdš põwêř.~~~~~~~~~~~]
 
@@ -640,6 +1158,15 @@ tr: [Tõõ lõw tõ wõřk: á bêáçõñ müšt štáñd át lêášt 12 blõ�
 en: The rack is full.
 tr: [Thê řáçk ïš füll.~~~~~]
 
+en: Pinned. It counts at stations within %d blocks.
+tr: [Pïññêd. Ît çõüñtš át štátïõñš wïthïñ %d blõçkš.~~~~~~~~~~~~~~~]
+
+en: Notebooks stay with you: copy a page or bind a book to pin.
+tr: [Ñõtêbõõkš štáÿ wïth ÿõü: çõpÿ á págê õř bïñd á bõõk tõ pïñ.~~~~~~~~~~~~~~~~~~~]
+
+en: Hold a page or a book to pin it here.
+tr: [Hõld á págê õř á bõõk tõ pïñ ït hêřê.~~~~~~~~~~~~]
+
 en: No room in your pack.
 tr: [Ñõ řõõm ïñ ÿõüř páçk.~~~~~~~]
 
@@ -648,6 +1175,12 @@ tr: [Çářřÿ ÿõüř fïêld ñõtêbõõk tõ çõpÿ thïš ïñtõ ït.~~
 
 en: You pour the water out.
 tr: [Ýõü põüř thê wátêř õüt.~~~~~~~]
+
+en: The kiln has cooled. Open it to see how the firing went.
+tr: [Thê kïlñ háš çõõlêd. Õpêñ ït tõ šêê hõw thê fïřïñg wêñt.~~~~~~~~~~~~~~~~~~]
+
+en: A kiln firing has finished (it waits for you to unload it).
+tr: [Å kïlñ fïřïñg háš fïñïšhêd (ït wáïtš fõř ÿõü tõ üñlõád ït).~~~~~~~~~~~~~~~~~~~]
 
 en: You keep everything you carried.
 tr: [Ýõü kêêp êvêřÿthïñg ÿõü çářřïêd.~~~~~~~~~~]
@@ -767,8 +1300,68 @@ tr: [Å fïšh bïtêš! Řïght çlïçk ñõw.~~~~~~~~~~]
 en: It got away.
 tr: [Ît gõt áwáÿ.~~~~]
 
+en: You tie them to the post.
+tr: [Ýõü tïê thêm tõ thê põšt.~~~~~~~~]
+
+en: You tie it to the post. Right click it to lead it again.
+tr: [Ýõü tïê ït tõ thê põšt. Řïght çlïçk ït tõ lêád ït ágáïñ.~~~~~~~~~~~~~~~~~~]
+
+en: The %s eats, and watches you. Try again.
+tr: [Thê %s êátš, áñd wátçhêš ÿõü. Třÿ ágáïñ.~~~~~~~~~~~~~]
+
+en: The %s isn't hungry. 
+tr: [Thê %s ïšñ't hüñgřÿ. ~~~~~~~]
+
+en: You milk the %s.
+tr: [Ýõü mïlk thê %s.~~~~~]
+
+en: You shear the %s.
+tr: [Ýõü šhêář thê %s.~~~~~]
+
+en: Your %s stays here.
+tr: [Ýõüř %s štáÿš hêřê.~~~~~~]
+
+en: Your %s follows you again.
+tr: [Ýõüř %s fõllõwš ÿõü ágáïñ.~~~~~~~~]
+
+en: You climb on the %s. W to ride, Shift to gallop, Space to jump, C or Ctrl to get down.
+tr: [Ýõü çlïmb õñ thê %s. W tõ řïdê, Šhïft tõ gállõp, Špáçê tõ jümp, Ç õř Çtřl tõ gêt dõwñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: This %s is too young to ride.
+tr: [Thïš %s ïš tõõ ÿõüñg tõ řïdê.~~~~~~~~~]
+
+en: The %s won't let you on. Feed it first.
+tr: [Thê %s wõñ't lêt ÿõü õñ. Fêêd ït fïřšt.~~~~~~~~~~~~~]
+
+en: The %s won't be driven.
+tr: [Thê %s wõñ't bê dřïvêñ.~~~~~~~]
+
+en: You gather the herd: %d follow you for a while.
+tr: [Ýõü gáthêř thê hêřd: %d fõllõw ÿõü fõř á whïlê.~~~~~~~~~~~~~~~]
+
+en: The %s follows you for a while.
+tr: [Thê %s fõllõwš ÿõü fõř á whïlê.~~~~~~~~~~]
+
+en: The %s won't take a lead.
+tr: [Thê %s wõñ't tákê á lêád.~~~~~~~~]
+
+en: The %s is on the lead and follows you. Right click a fence post to tie it.
+tr: [Thê %s ïš õñ thê lêád áñd fõllõwš ÿõü. Řïght çlïçk á fêñçê põšt tõ tïê ït.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You take the lead off the %s.
+tr: [Ýõü tákê thê lêád õff thê %s.~~~~~~~~~]
+
+en: You untie the %s. It follows you again.
+tr: [Ýõü üñtïê thê %s. Ît fõllõwš ÿõü ágáïñ.~~~~~~~~~~~~~]
+
 en: You water the field around it. It counts as watered for a day.
 tr: [Ýõü wátêř thê fïêld ářõüñd ït. Ît çõüñtš áš wátêřêd fõř á dáÿ.~~~~~~~~~~~~~~~~~~~~]
+
+en: Two fish on the line!
+tr: [Twõ fïšh õñ thê lïñê!~~~~~~~]
+
+en: You land a fish.
+tr: [Ýõü láñd á fïšh.~~~~~]
 
 en: Too little water there for fish.
 tr: [Tõõ lïttlê wátêř thêřê fõř fïšh.~~~~~~~~~~]
@@ -791,6 +1384,9 @@ tr: [Thê wátêř'š tõõ šmáll õř šhállõw tõ thřõw á ñêt.~~~~~~~
 en: The net comes back empty.
 tr: [Thê ñêt çõmêš báçk êmptÿ.~~~~~~~~]
 
+en: The net brings in %d fish.
+tr: [Thê ñêt břïñgš ïñ %d fïšh.~~~~~~~~]
+
 en: The chisel works stone: raw stone into bricks, then smooth, then chiseled.
 tr: [Thê çhïšêl wõřkš štõñê: řáw štõñê ïñtõ břïçkš, thêñ šmõõth, thêñ çhïšêlêd.~~~~~~~~~~~~~~~~~~~~~~~~]
 
@@ -803,7 +1399,21 @@ tr: [Ýõü ñêt á šwářm. Püt ït ïñ á škêp bêfõřê lõñg.~~~~~~~
 en: Butterflies and bees flit away. For a swarm, net a wild bee nest.
 tr: [Büttêřflïêš áñd bêêš flït áwáÿ. Fõř á šwářm, ñêt á wïld bêê ñêšt.~~~~~~~~~~~~~~~~~~~~~]
 
+# ---- trees.cpp
+
+en: Timber! The tree comes down.
+tr: [Tïmbêř! Thê třêê çõmêš dõwñ.~~~~~~~~~]
+
+en: The tree comes down, but without an axe you get no wood from it.
+tr: [Thê třêê çõmêš dõwñ, büt wïthõüt áñ áxê ÿõü gêt ñõ wõõd fřõm ït.~~~~~~~~~~~~~~~~~~~~~]
+
 # ---- tutorial.cpp
+
+en: Goals hidden (H to show them).
+tr: [Gõálš hïddêñ (H tõ šhõw thêm).~~~~~~~~~~]
+
+en: Goals shown (H to hide them).
+tr: [Gõálš šhõwñ (H tõ hïdê thêm).~~~~~~~~~]
 
 en: First steps done. The box now follows the 15 stages of the climb; the recipe book (E) shows what you can make, the field guide (J) keeps what you find.
 tr: [Fïřšt štêpš dõñê. Thê bõx ñõw fõllõwš thê 15 štágêš õf thê çlïmb; thê řêçïpê bõõk (É) šhõwš whát ÿõü çáñ mákê, thê fïêld güïdê (J) kêêpš whát ÿõü fïñd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
@@ -839,6 +1449,12 @@ tr: [Hářd fïřê~~~]
 
 en: Light the kiln
 tr: [Lïght thê kïlñ~~~~]
+
+en: You build the fire up hard and fast.
+tr: [Ýõü büïld thê fïřê üp hářd áñd fášt.~~~~~~~~~~~~]
+
+en: You bring the fire up slowly and hold it.
+tr: [Ýõü břïñg thê fïřê üp šlõwlÿ áñd hõld ït.~~~~~~~~~~~~~]
 
 en: Steady takes longer. Hard is quick. Each firing burns one log. A rough kiln is rough: what you learn here goes in your notebook. Sand (up to 8 a slot) melts into glass in a hard fire.
 tr: [Štêádÿ tákêš lõñgêř. Hářd ïš qüïçk. Éáçh fïřïñg büřñš õñê lõg. Å řõügh kïlñ ïš řõügh: whát ÿõü lêářñ hêřê gõêš ïñ ÿõüř ñõtêbõõk. Šáñd (üp tõ 8 á šlõt) mêltš ïñtõ glášš ïñ á hářd fïřê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
@@ -893,6 +1509,9 @@ tr: [Šmêltêř (wõõd fïřê)~~~~~~]
 
 en: Smelter (cold)
 tr: [Šmêltêř (çõld)~~~~]
+
+en: That won't smelt.
+tr: [Thát wõñ't šmêlt.~~~~~]
 
 en: Ore or logs
 tr: [Õřê õř lõgš~~~]
@@ -981,6 +1600,12 @@ tr: [Šhïft-çlïçk mõvêš á štáçk bêtwêêñ ÿõüř páçk áñd th�
 en: Nothing can be made here yet.
 tr: [Ñõthïñg çáñ bê mádê hêřê ÿêt.~~~~~~~~~]
 
+en: That isn't worked here.
+tr: [Thát ïšñ't wõřkêd hêřê.~~~~~~~]
+
+en: That won't burn.
+tr: [Thát wõñ't büřñ.~~~~~]
+
 en: In
 tr: [Îñ~]
 
@@ -1061,6 +1686,9 @@ tr: [Pêáçêfül: õñlÿ hêálth çõüñtš.~~~~~~~~~]
 
 en: Tip
 tr: [Tïp~]
+
+en: Chunk %d, %d (nav tower)
+tr: [Çhüñk %d, %d (ñáv tõwêř)~~~~~~~~]
 
 en:   (shift-click: make many)
 tr: [  (šhïft-çlïçk: mákê máñÿ)~~~~~~~~]
@@ -1187,20 +1815,77 @@ tr: [Wêářïñg~~]
 
 # ---- voyage.cpp
 
+en: Seed %d set down seed %d, %d blocks %s of it, without you.
+tr: [Šêêd %d šêt dõwñ šêêd %d, %d blõçkš %s õf ït, wïthõüt ÿõü.~~~~~~~~~~~~~~~~~~~]
+
 en: Stage 14: the seed line has raised two generations by itself
 tr: [Štágê 14: thê šêêd lïñê háš řáïšêd twõ gêñêřátïõñš bÿ ïtšêlf~~~~~~~~~~~~~~~~~~~~]
 
 en: The seed is proven: a granddaughter of the seed you planted is starting up with no help from you. The seed ship can carry a seed now.
 tr: [Thê šêêd ïš přõvêñ: á gřáñddáüghtêř õf thê šêêd ÿõü pláñtêd ïš štářtïñg üp wïth ñõ hêlp fřõm ÿõü. Thê šêêd šhïp çáñ çářřÿ á šêêd ñõw.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
+en: %s: quarrying the ground beside it, %.0f of %.0f feedstock
+tr: [%s: qüářřÿïñg thê gřõüñd bêšïdê ït, %.0f õf %.0f fêêdštõçk~~~~~~~~~~~~~~~~~~~]
+
+en: %s: building the next seed kit (%d%%)
+tr: [%s: büïldïñg thê ñêxt šêêd kït (%d%%)~~~~~~~~~~~~]
+
+en: %s: looking for open, dry, level ground for its daughter
+tr: [%s: lõõkïñg fõř õpêñ, dřÿ, lêvêl gřõüñd fõř ïtš dáüghtêř~~~~~~~~~~~~~~~~~~]
+
+en: %s: its daughter stands %s
+tr: [%s: ïtš dáüghtêř štáñdš %s~~~~~~~~]
+
 en: The landed seed is gone. Set a Seed (self-replicating) down on this world and it takes up the mission.
 tr: [Thê láñdêd šêêd ïš gõñê. Šêt á Šêêd (šêlf-řêplïçátïñg) dõwñ õñ thïš wõřld áñd ït tákêš üp thê mïššïõñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The landed seed has surveyed the ground: %s, %d blocks down, %s. It will start there.
+tr: [Thê láñdêd šêêd háš šüřvêÿêd thê gřõüñd: %s, %d blõçkš dõwñ, %s. Ît wïll štářt thêřê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: The landed seed finds nothing it can work within reach.
 tr: [Thê láñdêd šêêd fïñdš ñõthïñg ït çáñ wõřk wïthïñ řêáçh.~~~~~~~~~~~~~~~~~~]
 
+en: The seed unfolds its solar array: the first power made on this world, from its own sun.
+tr: [Thê šêêd üñfõldš ïtš šõlář ářřáÿ: thê fïřšt põwêř mádê õñ thïš wõřld, fřõm ïtš õwñ šüñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The seed draws on the power network built here.
+tr: [Thê šêêd dřáwš õñ thê põwêř ñêtwõřk büïlt hêřê.~~~~~~~~~~~~~~~]
+
+en: The landed seed
+tr: [Thê láñdêd šêêd~~~~~]
+
+en: waiting for the sun (or wire a generator built here to it)
+tr: [wáïtïñg fõř thê šüñ (õř wïřê á gêñêřátõř büïlt hêřê tõ ït)~~~~~~~~~~~~~~~~~~~]
+
+en: %s: surveying the landing region
+tr: [%s: šüřvêÿïñg thê láñdïñg řêgïõñ~~~~~~~~~~]
+
+en: %s: %s %s, %d of %d
+tr: [%s: %s %s, %d õf %d~~~~~~]
+
+en: digging
+tr: [dïggïñg~~]
+
+en: dug
+tr: [düg~]
+
+en: %s: smelting the first batch (%d%%)%s%s
+tr: [%s: šmêltïñg thê fïřšt bátçh (%d%%)%s%s~~~~~~~~~~~~~]
+
+en: %s: it made the first batch on %s
+tr: [%s: ït mádê thê fïřšt bátçh õñ %s~~~~~~~~~~~]
+
 en: VICTORY: the first batch on another world
 tr: [VÎÇTÕŘÝ: thê fïřšt bátçh õñ áñõthêř wõřld~~~~~~~~~~~~~]
+
+en: The landed seed tips out its first batch: %d %s, smelted from %s it dug here, with power from %s. You won Bryce.
+tr: [Thê láñdêd šêêd tïpš õüt ïtš fïřšt bátçh: %d %s, šmêltêd fřõm %s ït düg hêřê, wïth põwêř fřõm %s. Ýõü wõñ Břÿçê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: the network built here
+tr: [thê ñêtwõřk büïlt hêřê~~~~~~~]
+
+en: this world's sun
+tr: [thïš wõřld'š šüñ~~~~~]
 
 en: The ship cannot fly from the title screen's world.
 tr: [Thê šhïp çáññõt flÿ fřõm thê tïtlê šçřêêñ'š wõřld.~~~~~~~~~~~~~~~~]
@@ -1208,14 +1893,44 @@ tr: [Thê šhïp çáññõt flÿ fřõm thê tïtlê šçřêêñ'š wõřld.~~
 en: The ship cannot find home: the home world's save could not be read.
 tr: [Thê šhïp çáññõt fïñd hõmê: thê hõmê wõřld'š šávê çõüld ñõt bê řêád.~~~~~~~~~~~~~~~~~~~~~~]
 
+en: The ship sets down where it left from. Right-click it to fly back to %s.
+tr: [Thê šhïp šêtš dõwñ whêřê ït lêft fřõm. Řïght-çlïçk ït tõ flÿ báçk tõ %s.~~~~~~~~~~~~~~~~~~~~~~~~]
+
 en: The seed ship needs the open sky above it to launch.
 tr: [Thê šêêd šhïp ñêêdš thê õpêñ škÿ ábõvê ït tõ láüñçh.~~~~~~~~~~~~~~~~~]
 
 en: The seed has to be proven before the ship can carry it (Stage 14): plant a Seed (self-replicating) on open land and let its line raise two generations without you. Stay near: seeds only work where the world is loaded.
 tr: [Thê šêêd háš tõ bê přõvêñ bêfõřê thê šhïp çáñ çářřÿ ït (Štágê 14): pláñt á Šêêd (šêlf-řêplïçátïñg) õñ õpêñ láñd áñd lêt ïtš lïñê řáïšê twõ gêñêřátïõñš wïthõüt ÿõü. Štáÿ ñêář: šêêdš õñlÿ wõřk whêřê thê wõřld ïš lõádêd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
+en: Right-click again to fly to %s.
+tr: [Řïght-çlïçk ágáïñ tõ flÿ tõ %s.~~~~~~~~~~]
+
+en: The ship comes down on %s, a rocky world of another star. The seed beside it begins to work on its own: it surveys, starts its power, digs and smelts. Right-click it to see how far it has got.
+tr: [Thê šhïp çõmêš dõwñ õñ %s, á řõçkÿ wõřld õf áñõthêř štář. Thê šêêd bêšïdê ït bêgïñš tõ wõřk õñ ïtš õwñ: ït šüřvêÿš, štářtš ïtš põwêř, dïgš áñd šmêltš. Řïght-çlïçk ït tõ šêê hõw fář ït háš gõt.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Landed on %s
+tr: [Láñdêd õñ %s~~~~]
+
 en: The interstellar link waits for the seed ship to land on the other world.
 tr: [Thê ïñtêřštêllář lïñk wáïtš fõř thê šêêd šhïp tõ láñd õñ thê õthêř wõřld.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You step out on %s.
+tr: [Ýõü štêp õüt õñ %s.~~~~~~]
+
+en: You step out at home.
+tr: [Ýõü štêp õüt át hõmê.~~~~~~~]
+
+en: %s answers: the seed made its first batch there %d day%s ago and goes on building. %d day%s since the launch.
+tr: [%s áñšwêřš: thê šêêd mádê ïtš fïřšt bátçh thêřê %d dáÿ%s ágõ áñd gõêš õñ büïldïñg. %d dáÿ%s šïñçê thê láüñçh.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: %s answers: the ship is down and the seed is starting work (%s). %d day%s since the launch.
+tr: [%s áñšwêřš: thê šhïp ïš dõwñ áñd thê šêêd ïš štářtïñg wõřk (%s). %d dáÿ%s šïñçê thê láüñçh.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The seed ship is in flight to %s.
+tr: [Thê šêêd šhïp ïš ïñ flïght tõ %s.~~~~~~~~~~~]
+
+en: On %s, under another sun, the seed you built surveyed the ground, made its own power from %s, dug %d %s from %d blocks down and smelted its first batch: %d %s. Nobody carried that there. The seed goes on from here, and so can you.
+tr: [Õñ %s, üñdêř áñõthêř šüñ, thê šêêd ÿõü büïlt šüřvêÿêd thê gřõüñd, mádê ïtš õwñ põwêř fřõm %s, düg %d %s fřõm %d blõçkš dõwñ áñd šmêltêd ïtš fïřšt bátçh: %d %s. Ñõbõdÿ çářřïêd thát thêřê. Thê šêêd gõêš õñ fřõm hêřê, áñd šõ çáñ ÿõü.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: Dev: the seed is marked proven (Stage 14 skipped).
 tr: [Dêv: thê šêêd ïš mářkêd přõvêñ (Štágê 14 škïppêd).~~~~~~~~~~~~~~~~]
@@ -1231,10 +1946,40 @@ tr: [Thê šêêd tákêš üp thê mïššïõñ: ït šüřvêÿš thê gřõ�
 en: Hail! Get under a roof or a tree.
 tr: [Háïl! Gêt üñdêř á řõõf õř á třêê.~~~~~~~~~~~]
 
+en:   hail
+tr: [  háïl~~]
+
+en:   sandstorm
+tr: [  šáñdštõřm~~~]
+
+en:   blizzard
+tr: [  blïžžářd~~~]
+
+en:   snow
+tr: [  šñõw~~]
+
+en:   thunderstorm
+tr: [  thüñdêřštõřm~~~~]
+
+en:   downpour
+tr: [  dõwñpõüř~~~]
+
+en:   rain
+tr: [  řáïñ~~]
+
+en:   fog
+tr: [  fõg~]
+
 # ---- world_b3.cpp
 
 en: You smother the fire with sand.
 tr: [Ýõü šmõthêř thê fïřê wïth šáñd.~~~~~~~~~~]
+
+en: The fire is out.
+tr: [Thê fïřê ïš õüt.~~~~~]
+
+en: %d fires are out.
+tr: [%d fïřêš ářê õüt.~~~~~]
 
 en: Clean water carries it all away. Your stomach settles.
 tr: [Çlêáñ wátêř çářřïêš ït áll áwáÿ. Ýõüř štõmáçh šêttlêš.~~~~~~~~~~~~~~~~~~]
@@ -1259,20 +2004,113 @@ tr: [Thê šmõkê álářm šhřïêkš áñd thê špřïñklêřš püt thê 
 
 # ---- world_b5.cpp
 
+en: %d blocks up
+tr: [%d blõçkš üp~~~~]
+
+en: %d blocks down
+tr: [%d blõçkš dõwñ~~~~]
+
+en: %d blocks %s
+tr: [%d blõçkš %s~~~~]
+
+en: not on a network yet
+tr: [ñõt õñ á ñêtwõřk ÿêt~~~~~~]
+
+en: network: %.0f made, %.0f wanted
+tr: [ñêtwõřk: %.0f mádê, %.0f wáñtêd~~~~~~~~~~]
+
+en: , %d battery holding %.0f of %.0f
+tr: [, %d báttêřÿ hõldïñg %.0f õf %.0f~~~~~~~~~~~]
+
+en: , %d batteries holding %.0f of %.0f
+tr: [, %d báttêřïêš hõldïñg %.0f õf %.0f~~~~~~~~~~~]
+
+en: The %s has no power: wire it to a generator (or there is not enough on its network).
+tr: [Thê %s háš ñõ põwêř: wïřê ït tõ á gêñêřátõř (õř thêřê ïš ñõt êñõügh õñ ïtš ñêtwõřk).~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The %s carries you up %d blocks.
+tr: [Thê %s çářřïêš ÿõü üp %d blõçkš.~~~~~~~~~~]
+
+en: The %s takes you down %d blocks.
+tr: [Thê %s tákêš ÿõü dõwñ %d blõçkš.~~~~~~~~~~]
+
+en: No other %s straight above or below within %d blocks.
+tr: [Ñõ õthêř %s štřáïght ábõvê õř bêlõw wïthïñ %d blõçkš.~~~~~~~~~~~~~~~~~]
+
+en: No other %s within %d blocks.
+tr: [Ñõ õthêř %s wïthïñ %d blõçkš.~~~~~~~~~]
+
+en: You ride the %s: %s.
+tr: [Ýõü řïdê thê %s: %s.~~~~~~]
+
 en: There is no other teleporter pad to step to: build a second one.
 tr: [Thêřê ïš ñõ õthêř têlêpõřtêř pád tõ štêp tõ: büïld á šêçõñd õñê.~~~~~~~~~~~~~~~~~~~~~]
 
 en: You step through the pad.
 tr: [Ýõü štêp thřõügh thê pád.~~~~~~~~]
 
+en: The pad hums and you are elsewhere: %s from where you stood.
+tr: [Thê pád hümš áñd ÿõü ářê êlšêwhêřê: %s fřõm whêřê ÿõü štõõd.~~~~~~~~~~~~~~~~~~~~]
+
+en: It pulls in %d lying thing.
+tr: [Ît püllš ïñ %d lÿïñg thïñg.~~~~~~~~~]
+
+en: It pulls in %d lying things.
+tr: [Ît püllš ïñ %d lÿïñg thïñgš.~~~~~~~~~]
+
+en: Nothing loose lies near.
+tr: [Ñõthïñg lõõšê lïêš ñêář.~~~~~~~~]
+
 en: No answer: there is no other powered telegraph, telephone or radio.
 tr: [Ñõ áñšwêř: thêřê ïš ñõ õthêř põwêřêd têlêgřáph, têlêphõñê õř řádïõ.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: %d station answers: %s%s.
+tr: [%d štátïõñ áñšwêřš: %s%s.~~~~~~~~]
+
+en: %d stations answer: %s%s.
+tr: [%d štátïõñš áñšwêř: %s%s.~~~~~~~~]
+
+en: bed %s
+tr: [bêd %s~~]
+
+en: where you died %s
+tr: [whêřê ÿõü dïêd %s~~~~~]
+
+en: Nothing to point to yet: no bed, pads or outposts.
+tr: [Ñõthïñg tõ põïñt tõ ÿêt: ñõ bêd, pádš õř õütpõštš.~~~~~~~~~~~~~~~~]
+
+en: Nothing but plain rock within %d blocks.
+tr: [Ñõthïñg büt pláïñ řõçk wïthïñ %d blõçkš.~~~~~~~~~~~~~]
+
+en: %s: %s.
+tr: [%s: %s.~~]
 
 en: Aim it at rock within 8 blocks.
 tr: [Åïm ït át řõçk wïthïñ 8 blõçkš.~~~~~~~~~~]
 
+en: The blast breaks %d blocks of rock.
+tr: [Thê blášt břêákš %d blõçkš õf řõçk.~~~~~~~~~~~]
+
+en: Up high: %s now (%d%%), the wind strong. Storm clouds stack to the west.
+tr: [Üp hïgh: %s ñõw (%d%%), thê wïñd štřõñg. Štõřm çlõüdš štáçk tõ thê wêšt.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Up high: %s now (%d%%), the wind light. No storms building nearby.
+tr: [Üp hïgh: %s ñõw (%d%%), thê wïñd lïght. Ñõ štõřmš büïldïñg ñêářbÿ.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Sorted and merged %d chest.
+tr: [Šõřtêd áñd mêřgêd %d çhêšt.~~~~~~~~~]
+
+en: Sorted and merged %d chests.
+tr: [Šõřtêd áñd mêřgêd %d çhêštš.~~~~~~~~~]
+
+en: No chest touches it.
+tr: [Ñõ çhêšt tõüçhêš ït.~~~~~~]
+
 en: You play a game a while and feel rested.
 tr: [Ýõü pláÿ á gámê á whïlê áñd fêêl řêštêd.~~~~~~~~~~~~~]
+
+en: No chest within %d blocks holds %s.
+tr: [Ñõ çhêšt wïthïñ %d blõçkš hõldš %s.~~~~~~~~~~~]
 
 en: Too bright to see the stars: come back at night.
 tr: [Tõõ břïght tõ šêê thê štářš: çõmê báçk át ñïght.~~~~~~~~~~~~~~~~]
@@ -1280,14 +2118,38 @@ tr: [Tõõ břïght tõ šêê thê štářš: çõmê báçk át ñïght.~~~~~~
 en: You chart the stars: a quiet yellow sun with rocky worlds, a good destination for a seed ship.
 tr: [Ýõü çhářt thê štářš: á qüïêt ÿêllõw šüñ wïth řõçkÿ wõřldš, á gõõd dêštïñátïõñ fõř á šêêd šhïp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
+en: Day %d, %d:%02d exactly.
+tr: [Dáÿ %d, %d:%02d êxáçtlÿ.~~~~~~~~]
+
+en: It is %s, %d:%02d.
+tr: [Ît ïš %s, %d:%02d.~~~~~~]
+
 en: No power network is loaded near here.
 tr: [Ñõ põwêř ñêtwõřk ïš lõádêd ñêář hêřê.~~~~~~~~~~~~]
+
+en: , %d short of power
+tr: [, %d šhõřt õf põwêř~~~~~~]
 
 en: No power block within 6 blocks to measure.
 tr: [Ñõ põwêř blõçk wïthïñ 6 blõçkš tõ mêášüřê.~~~~~~~~~~~~~~]
 
+en: The probe reads the %s.
+tr: [Thê přõbê řêádš thê %s.~~~~~~~]
+
 en: The scan shows nothing wrong with you.
 tr: [Thê šçáñ šhõwš ñõthïñg wřõñg wïth ÿõü.~~~~~~~~~~~~]
+
+en: The scan shows: %s. Treated what it could.
+tr: [Thê šçáñ šhõwš: %s. Třêátêd whát ït çõüld.~~~~~~~~~~~~~~]
+
+en: The scan shows: %s.
+tr: [Thê šçáñ šhõwš: %s.~~~~~~]
+
+en: %s: %d creature within %d blocks.
+tr: [%s: %d çřêátüřê wïthïñ %d blõçkš.~~~~~~~~~~~]
+
+en: %s: %d creatures within %d blocks.
+tr: [%s: %d çřêátüřêš wïthïñ %d blõçkš.~~~~~~~~~~~]
 
 en: Brrring!
 tr: [Břřřïñg!~~]
@@ -1295,14 +2157,74 @@ tr: [Břřřïñg!~~]
 en: Washed and dried: you are dry again.
 tr: [Wášhêd áñd dřïêd: ÿõü ářê dřÿ ágáïñ.~~~~~~~~~~~~]
 
+en: It reads the %s.
+tr: [Ît řêádš thê %s.~~~~~]
+
+en: Creatures about
+tr: [Çřêátüřêš ábõüt~~~~~]
+
+en: It reads: %s.
+tr: [Ît řêádš: %s.~~~~]
+
+en: The alarm watches
+tr: [Thê álářm wátçhêš~~~~~]
+
+en: The robot looks round
+tr: [Thê řõbõt lõõkš řõüñd~~~~~~~]
+
+en: Radar
+tr: [Řádář~]
+
 en: The bots mend the worn tools of anyone working near them while they have power.
 tr: [Thê bõtš mêñd thê wõřñ tõõlš õf áñÿõñê wõřkïñg ñêář thêm whïlê thêÿ hávê põwêř.~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: You sleep in the cold and wake fully rested.
 tr: [Ýõü šlêêp ïñ thê çõld áñd wákê füllÿ řêštêd.~~~~~~~~~~~~~~]
 
+en: boring
+tr: [bõřïñg~~]
+
+en: stopped: water or lava below
+tr: [štõppêd: wátêř õř lává bêlõw~~~~~~~~~]
+
+en: stopped: something built below
+tr: [štõppêd: šõmêthïñg büïlt bêlõw~~~~~~~~~~]
+
+en: full: empty it
+tr: [füll: êmptÿ ït~~~~]
+
 en: The alarm rings: something is near!
 tr: [Thê álářm řïñgš: šõmêthïñg ïš ñêář!~~~~~~~~~~~]
+
+en: Click: the switch is open, no power passes.
+tr: [Çlïçk: thê šwïtçh ïš õpêñ, ñõ põwêř páššêš.~~~~~~~~~~~~~~]
+
+en: Clack: the switch is closed, power flows through.
+tr: [Çláçk: thê šwïtçh ïš çlõšêd, põwêř flõwš thřõügh.~~~~~~~~~~~~~~~~]
+
+en: : making %.0f power
+tr: [: mákïñg %.0f põwêř~~~~~~]
+
+en: : holds %.0f of %.0f
+tr: [: hõldš %.0f õf %.0f~~~~~~]
+
+en: Conveyor: %s; %s.
+tr: [Çõñvêÿõř: %s; %s.~~~~~]
+
+en: running
+tr: [řüññïñg~~]
+
+en: no power
+tr: [ñõ põwêř~~]
+
+en: pumping
+tr: [pümpïñg~~]
+
+en: %s: %s; %s.
+tr: [%s: %s; %s.~~~]
+
+en: lit
+tr: [lït~]
 
 en: Let it go outside, under the open sky.
 tr: [Lêt ït gõ õütšïdê, üñdêř thê õpêñ škÿ.~~~~~~~~~~~~]
@@ -1310,15 +2232,72 @@ tr: [Lêt ït gõ õütšïdê, üñdêř thê õpêñ škÿ.~~~~~~~~~~~~]
 en: Launch it from a launch pad, or at least under the open sky.
 tr: [Láüñçh ït fřõm á láüñçh pád, õř át lêášt üñdêř thê õpêñ škÿ.~~~~~~~~~~~~~~~~~~~~]
 
+en: Satellite in orbit: GPS is on
+tr: [Šátêllïtê ïñ õřbït: GPŠ ïš õñ~~~~~~~~~]
+
+en: Another satellite joins the constellation
+tr: [Åñõthêř šátêllïtê jõïñš thê çõñštêllátïõñ~~~~~~~~~~~~~]
+
+en: The rocket climbs out of sight. Minutes later the survey satellite reports: from now on you know your exact position everywhere.
+tr: [Thê řõçkêt çlïmbš õüt õf šïght. Mïñütêš látêř thê šüřvêÿ šátêllïtê řêpõřtš: fřõm ñõw õñ ÿõü kñõw ÿõüř êxáçt põšïtïõñ êvêřÿwhêřê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The satellite reaches orbit beside the others.
+tr: [Thê šátêllïtê řêáçhêš õřbït bêšïdê thê õthêřš.~~~~~~~~~~~~~~~]
+
 en: The jetpack sputters: it needs kerosene in your pack.
 tr: [Thê jêtpáçk špüttêřš: ït ñêêdš kêřõšêñê ïñ ÿõüř páçk.~~~~~~~~~~~~~~~~~]
 
+en:  (right-click: the network)
+tr: [ (řïght-çlïçk: thê ñêtwõřk)~~~~~~~~~]
+
+en: : %.0f of %.0f stored
+tr: [: %.0f õf %.0f štõřêd~~~~~~~]
+
+en: : closed
+tr: [: çlõšêd~~]
+
+en: : open
+tr: [: õpêñ~~]
+
+en:  (right-click to switch)
+tr: [ (řïght-çlïçk tõ šwïtçh)~~~~~~~~]
+
+en: : lit
+tr: [: lït~]
+
+en: : no power
+tr: [: ñõ põwêř~~~]
+
+en: : dark
+tr: [: dářk~~]
+
+en:  (right-click: look up or down and ride)
+tr: [ (řïght-çlïçk: lõõk üp õř dõwñ áñd řïdê)~~~~~~~~~~~~~]
+
+en:  (right-click to ride)
+tr: [ (řïght-çlïçk tõ řïdê)~~~~~~~]
+
+en: : running
+tr: [: řüññïñg~~~]
+
 # ---- world_content.cpp
+
+en: You sit on the %s a moment and catch your breath.
+tr: [Ýõü šït õñ thê %s á mõmêñt áñd çátçh ÿõüř břêáth.~~~~~~~~~~~~~~~~]
+
+en: The %s is in shade: it needs the open sky.
+tr: [Thê %s ïš ïñ šhádê: ït ñêêdš thê õpêñ škÿ.~~~~~~~~~~~~~~]
 
 en: Bang! Sparks scatter in the sky.
 tr: [Báñg! Špářkš šçáttêř ïñ thê škÿ.~~~~~~~~~~]
 
 # ---- world_items.cpp
+
+en: %d blocks %s, %d up
+tr: [%d blõçkš %s, %d üp~~~~~~]
+
+en: %d blocks %s, %d down
+tr: [%d blõçkš %s, %d dõwñ~~~~~~~]
 
 en: Without that bag, what it held spills out.
 tr: [Wïthõüt thát bág, whát ït hêld špïllš õüt.~~~~~~~~~~~~~~]
@@ -1326,20 +2305,98 @@ tr: [Wïthõüt thát bág, whát ït hêld špïllš õüt.~~~~~~~~~~~~~~]
 en: Signal at danger: the train stops. Power the signal to clear it, or turn back.
 tr: [Šïgñál át dáñgêř: thê třáïñ štõpš. Põwêř thê šïgñál tõ çlêář ït, õř tüřñ báçk.~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
+en: The bell rings: something hostile is near it, %s.
+tr: [Thê bêll řïñgš: šõmêthïñg hõštïlê ïš ñêář ït, %s.~~~~~~~~~~~~~~~~]
+
+en: The tripwire bell jangles: something crossed it, %s.
+tr: [Thê třïpwïřê bêll jáñglêš: šõmêthïñg çřõššêd ït, %s.~~~~~~~~~~~~~~~~~]
+
 en: You breathe from the air caught under the diving bell.
 tr: [Ýõü břêáthê fřõm thê áïř çáüght üñdêř thê dïvïñg bêll.~~~~~~~~~~~~~~~~~~]
+
+en: The mercury is falling
+tr: [Thê mêřçüřÿ ïš fállïñg~~~~~~~]
+
+en: The mercury is rising
+tr: [Thê mêřçüřÿ ïš řïšïñg~~~~~~~]
+
+en: The mercury is steady
+tr: [Thê mêřçüřÿ ïš štêádÿ~~~~~~~]
+
+en: Barometer: %s. %s now; %s in five minutes, then %s.
+tr: [Bářõmêtêř: %s. %s ñõw; %s ïñ fïvê mïñütêš, thêñ %s.~~~~~~~~~~~~~~~~~]
 
 en: The weather vane is sheltered: it needs the open sky.
 tr: [Thê wêáthêř váñê ïš šhêltêřêd: ït ñêêdš thê õpêñ škÿ.~~~~~~~~~~~~~~~~~]
 
+en: a light breeze
+tr: [á lïght břêêžê~~~~]
+
+en: a moderate wind
+tr: [á mõdêřátê wïñd~~~~~]
+
+en: a strong wind
+tr: [á štřõñg wïñd~~~~]
+
+en: a gale
+tr: [á gálê~~]
+
+en: a storm wind
+tr: [á štõřm wïñd~~~~]
+
+en: Weather vane: %s from the %s.
+tr: [Wêáthêř váñê: %s fřõm thê %s.~~~~~~~~~]
+
+en: Seismograph: a hollow under ground %s
+tr: [Šêïšmõgřáph: á hõllõw üñdêř gřõüñd %s~~~~~~~~~~~~]
+
+en: Seismograph: no caverns within 96 blocks below
+tr: [Šêïšmõgřáph: ñõ çávêřñš wïthïñ 96 blõçkš bêlõw~~~~~~~~~~~~~~~]
+
+en: ; lava %s
+tr: [; lává %s~~~]
+
 en: Pilot core: 160 blocks of core with nothing worth mining in it.
 tr: [Pïlõt çõřê: 160 blõçkš õf çõřê wïth ñõthïñg wõřth mïñïñg ïñ ït.~~~~~~~~~~~~~~~~~~~~~]
+
+en: Pilot core: %s (the first %d blocks down).
+tr: [Pïlõt çõřê: %s (thê fïřšt %d blõçkš dõwñ).~~~~~~~~~~~~~~]
 
 en: Survey kit: nothing worth mining within 48 blocks under you.
 tr: [Šüřvêÿ kït: ñõthïñg wõřth mïñïñg wïthïñ 48 blõçkš üñdêř ÿõü.~~~~~~~~~~~~~~~~~~~~]
 
+en: Survey kit, under you: %s (the nearest about %d blocks down).
+tr: [Šüřvêÿ kït, üñdêř ÿõü: %s (thê ñêářêšt ábõüt %d blõçkš dõwñ).~~~~~~~~~~~~~~~~~~~~]
+
 en: UV lamp: nothing glows in the rock within 8 blocks.
 tr: [ÜV lámp: ñõthïñg glõwš ïñ thê řõçk wïthïñ 8 blõçkš.~~~~~~~~~~~~~~~~~]
+
+en: UV lamp: %d glowing block within 8 blocks; the nearest is %s, %s.
+tr: [ÜV lámp: %d glõwïñg blõçk wïthïñ 8 blõçkš; thê ñêářêšt ïš %s, %s.~~~~~~~~~~~~~~~~~~~~~]
+
+en: UV lamp: %d glowing blocks within 8 blocks; the nearest is %s, %s.
+tr: [ÜV lámp: %d glõwïñg blõçkš wïthïñ 8 blõçkš; thê ñêářêšt ïš %s, %s.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Under the lens: %s
+tr: [Üñdêř thê lêñš: %s~~~~~~]
+
+en: , a mineral worth mining
+tr: [, á mïñêřál wõřth mïñïñg~~~~~~~~]
+
+en: , rock
+tr: [, řõçk~~]
+
+en:  (hardness %.1f
+tr: [ (hářdñêšš %.1f~~~~~]
+
+en: Theodolite: nothing in sight to sight on. You stand %d blocks above the sea.
+tr: [Thêõdõlïtê: ñõthïñg ïñ šïght tõ šïght õñ. Ýõü štáñd %d blõçkš ábõvê thê šêá.~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Theodolite: %d blocks off to the %s, %d up (a grade of %d%%). You stand %d blocks above the sea.
+tr: [Thêõdõlïtê: %d blõçkš õff tõ thê %s, %d üp (á gřádê õf %d%%). Ýõü štáñd %d blõçkš ábõvê thê šêá.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Theodolite: %d blocks off to the %s, %d down (a grade of %d%%). You stand %d blocks above the sea.
+tr: [Thêõdõlïtê: %d blõçkš õff tõ thê %s, %d dõwñ (á gřádê õf %d%%). Ýõü štáñd %d blõçkš ábõvê thê šêá.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: A sextant needs the open sky: the sun by day, the stars by night.
 tr: [Å šêxtáñt ñêêdš thê õpêñ škÿ: thê šüñ bÿ dáÿ, thê štářš bÿ ñïght.~~~~~~~~~~~~~~~~~~~~~]
@@ -1347,8 +2404,29 @@ tr: [Å šêxtáñt ñêêdš thê õpêñ škÿ: thê šüñ bÿ dáÿ, thê š
 en: Too overcast to take a sighting.
 tr: [Tõõ õvêřçášt tõ tákê á šïghtïñg.~~~~~~~~~~]
 
+en: Sextant, from the noon sun: about %d blocks north of the world's middle line.
+tr: [Šêxtáñt, fřõm thê ñõõñ šüñ: ábõüt %d blõçkš ñõřth õf thê wõřld'š mïddlê lïñê.~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Sextant, from the noon sun: about %d blocks south of the world's middle line.
+tr: [Šêxtáñt, fřõm thê ñõõñ šüñ: ábõüt %d blõçkš šõüth õf thê wõřld'š mïddlê lïñê.~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Sextant, from the pole star: about %d blocks north of the world's middle line.
+tr: [Šêxtáñt, fřõm thê põlê štář: ábõüt %d blõçkš ñõřth õf thê wõřld'š mïddlê lïñê.~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Sextant, from the pole star: about %d blocks south of the world's middle line.
+tr: [Šêxtáñt, fřõm thê põlê štář: ábõüt %d blõçkš šõüth õf thê wõřld'š mïddlê lïñê.~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
 en: Electrical meter: the needle doesn't move: no power here.
 tr: [Élêçtřïçál mêtêř: thê ñêêdlê dõêšñ't mõvê: ñõ põwêř hêřê.~~~~~~~~~~~~~~~~~~~]
+
+en: Electrical meter: %s
+tr: [Élêçtřïçál mêtêř: %s~~~~~~]
+
+en: Click. The photograph is saved in the world's photos folder (%s).
+tr: [Çlïçk. Thê phõtõgřáph ïš šávêd ïñ thê wõřld'š phõtõš fõldêř (%s).~~~~~~~~~~~~~~~~~~~~~]
+
+en: Wall screen: day %d, %s. %s now; %s next. Health %d.
+tr: [Wáll šçřêêñ: dáÿ %d, %s. %s ñõw; %s ñêxt. Hêálth %d.~~~~~~~~~~~~~~~~~]
 
 en: The tilled ground round about is watered for a day.
 tr: [Thê tïllêd gřõüñd řõüñd ábõüt ïš wátêřêd fõř á dáÿ.~~~~~~~~~~~~~~~~~]
@@ -1356,11 +2434,38 @@ tr: [Thê tïllêd gřõüñd řõüñd ábõüt ïš wátêřêd fõř á dáÿ
 en: Point it at tilled ground to water it.
 tr: [Põïñt ït át tïllêd gřõüñd tõ wátêř ït.~~~~~~~~~~~~]
 
+en: No other zipline anchor within 64 blocks (a zipline can't run more than 4 blocks uphill).
+tr: [Ñõ õthêř žïplïñê áñçhõř wïthïñ 64 blõçkš (á žïplïñê çáñ't řüñ mõřê tháñ 4 blõçkš üphïll).~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: No other funicular winding house within 96 blocks.
+tr: [Ñõ õthêř füñïçülář wïñdïñg hõüšê wïthïñ 96 blõçkš.~~~~~~~~~~~~~~~~]
+
+en: You clip on and slide: %s.
+tr: [Ýõü çlïp õñ áñd šlïdê: %s.~~~~~~~~]
+
+en: The cable hauls the car: %s.
+tr: [Thê çáblê háülš thê çář: %s.~~~~~~~~~]
+
+en: Nothing higher beside the %s to be hoisted onto.
+tr: [Ñõthïñg hïghêř bêšïdê thê %s tõ bê hõïštêd õñtõ.~~~~~~~~~~~~~~~~]
+
 en: That edge is already keen.
 tr: [Thát êdgê ïš álřêádÿ kêêñ.~~~~~~~~]
 
+en: You hold the %s to the turning stone: a keener edge.
+tr: [Ýõü hõld thê %s tõ thê tüřñïñg štõñê: á kêêñêř êdgê.~~~~~~~~~~~~~~~~~]
+
 en: You lie down a moment and rest. (A bed only helps a cure once a minute.)
 tr: [Ýõü lïê dõwñ á mõmêñt áñd řêšt. (Å bêd õñlÿ hêlpš á çüřê õñçê á mïñütê.)~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Nursed in the ward, you get up well again.
+tr: [Ñüřšêd ïñ thê wářd, ÿõü gêt üp wêll ágáïñ.~~~~~~~~~~~~~~]
+
+en: A clean bed and a long rest: you feel well again.
+tr: [Å çlêáñ bêd áñd á lõñg řêšt: ÿõü fêêl wêll ágáïñ.~~~~~~~~~~~~~~~~]
+
+en: You rest, but this needs medicine or an infirmary.
+tr: [Ýõü řêšt, büt thïš ñêêdš mêdïçïñê õř áñ ïñfïřmářÿ.~~~~~~~~~~~~~~~~]
 
 en: You lie down a moment and rest.
 tr: [Ýõü lïê dõwñ á mõmêñt áñd řêšt.~~~~~~~~~~]
@@ -1377,13 +2482,33 @@ tr: [Thê hõõk fállš šhõřt: áïm át šõmêthïñg wïthïñ 24 blõçk
 en: The hook finds no hold there: nothing to climb onto.
 tr: [Thê hõõk fïñdš ñõ hõld thêřê: ñõthïñg tõ çlïmb õñtõ.~~~~~~~~~~~~~~~~~]
 
+en: The drone climbs, circles and comes back: your paper map is filled in 160 blocks round.
+tr: [Thê dřõñê çlïmbš, çïřçlêš áñd çõmêš báçk: ÿõüř pápêř máp ïš fïllêd ïñ 160 blõçkš řõüñd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The drone circles and comes back. Carry a paper map and it fills it in 160 blocks round.
+tr: [Thê dřõñê çïřçlêš áñd çõmêš báçk. Çářřÿ á pápêř máp áñd ït fïllš ït ïñ 160 blõçkš řõüñd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
 en: You need water to wash with soap.
 tr: [Ýõü ñêêd wátêř tõ wášh wïth šõáp.~~~~~~~~~~~]
+
+en: You wash the wound clean: it will heal now.
+tr: [Ýõü wášh thê wõüñd çlêáñ: ït wïll hêál ñõw.~~~~~~~~~~~~~~]
+
+en: Washed: your stomach settles.
+tr: [Wášhêd: ÿõüř štõmáçh šêttlêš.~~~~~~~~~]
+
+en: You wash with soap and feel fresh.
+tr: [Ýõü wášh wïth šõáp áñd fêêl fřêšh.~~~~~~~~~~~]
 
 # ---- worldgen_live.cpp
 
 en: World gen: can't read worldgen.ini.
 tr: [Wõřld gêñ: çáñ't řêád wõřldgêñ.ïñï.~~~~~~~~~~~]
+
+# ---- app.cpp
+
+en: Bryce could not find Vulkan on this computer (vulkan-1.dll).\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer (any NVIDIA, AMD or Intel card from the last ten years). Please install the latest driver for your graphics card and try again.
+tr: [Břÿçê çõüld ñõt fïñd Vülkáñ õñ thïš çõmpütêř (vülkáñ-1.dll).\n\nBřÿçê ñêêdš á gřáphïçš çářd thát šüppõřtš Vülkáñ 1.1 õř ñêwêř (áñÿ ÑVÎDÎÅ, ÅMD õř Îñtêl çářd fřõm thê lášt têñ ÿêářš). Plêášê ïñštáll thê látêšt dřïvêř fõř ÿõüř gřáphïçš çářd áñd třÿ ágáïñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 # ---- blocks.cpp
 
@@ -3358,12 +4483,6 @@ en: ?
 tr: [?~]
 
 # ---- codex.cpp
-
-en: New in your field guide: 
-tr: [Ñêw ïñ ÿõüř fïêld güïdê: ~~~~~~~~]
-
-en: Your field guide rank: 
-tr: [Ýõüř fïêld güïdê řáñk: ~~~~~~~]
 
 en: Looking at: %s (hardness %.0f)
 tr: [Lõõkïñg át: %s (hářdñêšš %.0f)~~~~~~~~~~]
@@ -10299,9 +11418,6 @@ tr: [Õřáñgê ÿářd áñd štřêêt lïght (2 põwêř)~~~~~~~~~~~~]
 en: Halogen lamp
 tr: [Hálõgêñ lámp~~~~]
 
-en: Radar
-tr: [Řádář~]
-
 en: Right-click while powered: counts the creatures within 64 blocks and the rain on the way (20 power)
 tr: [Řïght-çlïçk whïlê põwêřêd: çõüñtš thê çřêátüřêš wïthïñ 64 blõçkš áñd thê řáïñ õñ thê wáÿ (20 põwêř)~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
@@ -14770,6 +15886,36 @@ tr: [Šágêbřüšh têá~~~~]
 en: Gentian bitters
 tr: [Gêñtïáñ bïttêřš~~~~~]
 
+# ---- menu.cpp
+
+en: The colour filter shifts the colours you can't tell apart into ones you can; safe colours show good and bad as blue and orange.
+tr: [Thê çõlõüř fïltêř šhïftš thê çõlõüřš ÿõü çáñ't têll ápářt ïñtõ õñêš ÿõü çáñ; šáfê çõlõüřš šhõw gõõd áñd bád áš blüê áñd õřáñgê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- metal.cpp
+
+en: Put ore or logs in and fuel it.
+tr: [Püt õřê õř lõgš ïñ áñd füêl ït.~~~~~~~~~~]
+
+en: That won't smelt. Ore, logs, or 3 copper + 1 tin for bronze.
+tr: [Thát wõñ't šmêlt. Õřê, lõgš, õř 3 çõppêř + 1 tïñ fõř břõñžê.~~~~~~~~~~~~~~~~~~~~]
+
+en: A wood fire isn't hot enough to smelt: burn charcoal or coal.
+tr: [Å wõõd fïřê ïšñ't hõt êñõügh tõ šmêlt: büřñ çhářçõál õř çõál.~~~~~~~~~~~~~~~~~~~~]
+
+en: Take the ingots out first.
+tr: [Tákê thê ïñgõtš õüt fïřšt.~~~~~~~~]
+
+en: Iron (hammer the bloom)
+tr: [Îřõñ (hámmêř thê blõõm)~~~~~~~]
+
+# ---- mining.cpp
+
+en: You were buried in a cave-in.
+tr: [Ýõü wêřê büřïêd ïñ á çávê-ïñ.~~~~~~~~~]
+
+en: You were caught in your own blast.
+tr: [Ýõü wêřê çáüght ïñ ÿõüř õwñ blášt.~~~~~~~~~~~]
+
 # ---- mob_data.h
 
 en: moose
@@ -15723,6 +16869,349 @@ tr: [gïáñt dêšêřt šçõřpïõñ~~~~~~~]
 en: giant dragonfly
 tr: [gïáñt dřágõñflÿ~~~~~]
 
+# ---- mobs.cpp
+
+en: Can be tamed: feed it raw meat a few times. A tame one follows you, growls when danger is near and fights it. Right click it to make it stay or follow.
+tr: [Çáñ bê támêd: fêêd ït řáw mêát á fêw tïmêš. Å támê õñê fõllõwš ÿõü, gřõwlš whêñ dáñgêř ïš ñêář áñd fïghtš ït. Řïght çlïçk ït tõ mákê ït štáÿ õř fõllõw.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Can be tamed: feed it raw fish or fowl a few times. A tame one keeps birds off your crops (within 12 blocks). Right click it to make it stay or follow.
+tr: [Çáñ bê támêd: fêêd ït řáw fïšh õř fõwl á fêw tïmêš. Å támê õñê kêêpš bïřdš õff ÿõüř çřõpš (wïthïñ 12 blõçkš). Řïght çlïçk ït tõ mákê ït štáÿ õř fõllõw.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- needs.cpp
+
+en: Every sickness fades.
+tr: [Évêřÿ šïçkñêšš fádêš.~~~~~~~]
+
+en: You were scalded.
+tr: [Ýõü wêřê šçáldêd.~~~~~]
+
+en: You collapse from exhaustion and sleep where you stand.
+tr: [Ýõü çõllápšê fřõm êxháüštïõñ áñd šlêêp whêřê ÿõü štáñd.~~~~~~~~~~~~~~~~~~]
+
+en: You nap for a few hours in your bed.
+tr: [Ýõü ñáp fõř á fêw hõüřš ïñ ÿõüř bêd.~~~~~~~~~~~~]
+
+en: You nap for a few hours.
+tr: [Ýõü ñáp fõř á fêw hõüřš.~~~~~~~~]
+
+en: You sleep on the bare ground until morning. You wake stiff.
+tr: [Ýõü šlêêp õñ thê bářê gřõüñd üñtïl mõřñïñg. Ýõü wákê štïff.~~~~~~~~~~~~~~~~~~~]
+
+en: You sleep warm and dry until morning, and wake fully rested.
+tr: [Ýõü šlêêp wářm áñd dřÿ üñtïl mõřñïñg, áñd wákê füllÿ řêštêd.~~~~~~~~~~~~~~~~~~~~]
+
+en: You sleep under the roof, but the cold keeps waking you. A fire or a closed room would help.
+tr: [Ýõü šlêêp üñdêř thê řõõf, büt thê çõld kêêpš wákïñg ÿõü. Å fïřê õř á çlõšêd řõõm wõüld hêlp.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You sleep under the open sky until morning. A roof over the bed would rest you better.
+tr: [Ýõü šlêêp üñdêř thê õpêñ škÿ üñtïl mõřñïñg. Å řõõf õvêř thê bêd wõüld řêšt ÿõü bêttêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- play.cpp
+
+en: The edge of the world: nothing lies beyond.
+tr: [Thê êdgê õf thê wõřld: ñõthïñg lïêš bêÿõñd.~~~~~~~~~~~~~~]
+
+en: You dissolved.
+tr: [Ýõü dïššõlvêd.~~~~]
+
+en: You fell.
+tr: [Ýõü fêll.~~~]
+
+en: You drowned.
+tr: [Ýõü dřõwñêd.~~~~]
+
+en: You fell out of the world.
+tr: [Ýõü fêll õüt õf thê wõřld.~~~~~~~~]
+
+# ---- pottery_core.cpp
+
+en: Intact: a hard, ringing pot. Fill it with water to test it.
+tr: [Îñtáçt: á hářd, řïñgïñg põt. Fïll ït wïth wátêř tõ têšt ït.~~~~~~~~~~~~~~~~~~~]
+
+en: Burst: the wet clay boiled inside the walls and blew the pot apart.
+tr: [Büřšt: thê wêt çláÿ bõïlêd ïñšïdê thê wállš áñd blêw thê põt ápářt.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Cracked: it was still damp at the core; steam split the base as it heated.
+tr: [Çřáçkêd: ït wáš štïll dámp át thê çõřê; štêám šplït thê bášê áš ït hêátêd.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Uneven heat: the hard fire ran hotter on the firebox side than this rough kiln can even out.
+tr: [Üñêvêñ hêát: thê hářd fïřê řáñ hõttêř õñ thê fïřêbõx šïdê tháñ thïš řõügh kïlñ çáñ êvêñ õüt.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Glass: the sand ran together in the hard fire and set clear as it cooled.
+tr: [Glášš: thê šáñd řáñ tõgêthêř ïñ thê hářd fïřê áñd šêt çlêář áš ït çõõlêd.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Still sand: a steady fire isn't hot enough to melt it. Fire it hard.
+tr: [Štïll šáñd: á štêádÿ fïřê ïšñ't hõt êñõügh tõ mêlt ït. Fïřê ït hářd.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Common clay (riverbank)
+tr: [Çõmmõñ çláÿ (řïvêřbáñk)~~~~~~~]
+
+en: A dried lump softens again in water; a lump that has been in a fire stays hard.\n
+tr: [Å dřïêd lümp šõftêñš ágáïñ ïñ wátêř; á lümp thát háš bêêñ ïñ á fïřê štáÿš hářd.\n~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Also: daubing the stones of a kiln so it holds its heat.
+tr: [Ålšõ: dáübïñg thê štõñêš õf á kïlñ šõ ït hõldš ïtš hêát.~~~~~~~~~~~~~~~~~~]
+
+en: Hard, rings when tapped, and no longer softens in water. Pots like this could carry and store water.
+tr: [Hářd, řïñgš whêñ táppêd, áñd ñõ lõñgêř šõftêñš ïñ wátêř. Põtš lïkê thïš çõüld çářřÿ áñd štõřê wátêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Crushed, it might temper fresh clay.
+tr: [Çřüšhêd, ït mïght têmpêř fřêšh çláÿ.~~~~~~~~~~~~]
+
+en: Wet clay is dark; as it dries it turns pale and light. Leather-hard pots are firm but still cool and damp to the touch.
+tr: [Wêt çláÿ ïš dářk; áš ït dřïêš ït tüřñš pálê áñd lïght. Lêáthêř-hářd põtš ářê fïřm büt štïll çõõl áñd dámp tõ thê tõüçh.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Gritty and loose; it won't hold a shape by itself. Mixed into clay it might keep pots from shrinking and cracking.
+tr: [Gřïttÿ áñd lõõšê; ït wõñ't hõld á šhápê bÿ ïtšêlf. Mïxêd ïñtõ çláÿ ït mïght kêêp põtš fřõm šhřïñkïñg áñd çřáçkïñg.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Hard and heavy; it doesn't burn or crack in a campfire. Good for a fire pit or the walls of a kiln.
+tr: [Hářd áñd hêávÿ; ït dõêšñ't büřñ õř çřáçk ïñ á çámpfïřê. Gõõd fõř á fïřê pït õř thê wállš õf á kïlñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Tested: the fired pot holds water.\n
+tr: [Têštêd: thê fïřêd põt hõldš wátêř.\n~~~~~~~~~~~]
+
+en: With a pot former, three can be shaped at once by this method.
+tr: [Wïth á põt fõřmêř, thřêê çáñ bê šhápêd át õñçê bÿ thïš mêthõd.~~~~~~~~~~~~~~~~~~~~]
+
+en: Put your field notebook on the table first.
+tr: [Püt ÿõüř fïêld ñõtêbõõk õñ thê táblê fïřšt.~~~~~~~~~~~~~~]
+
+en: Put a sample next to the notebook to study it.
+tr: [Püt á šámplê ñêxt tõ thê ñõtêbõõk tõ štüdÿ ït.~~~~~~~~~~~~~~~]
+
+en: You pick everything back up.
+tr: [Ýõü pïçk êvêřÿthïñg báçk üp.~~~~~~~~~]
+
+en: Your pack is full, so it stays on the table.
+tr: [Ýõüř páçk ïš füll, šõ ït štáÿš õñ thê táblê.~~~~~~~~~~~~~~]
+
+en: Pick an entry to copy.
+tr: [Pïçk áñ êñtřÿ tõ çõpÿ.~~~~~~~]
+
+en: You need blank paper.
+tr: [Ýõü ñêêd bláñk pápêř.~~~~~~~]
+
+en: No room in your pack for the page.
+tr: [Ñõ řõõm ïñ ÿõüř páçk fõř thê págê.~~~~~~~~~~~]
+
+en: No more pages can be written.
+tr: [Ñõ mõřê págêš çáñ bê wřïttêñ.~~~~~~~~~]
+
+en: Your notebook has nothing to copy yet.
+tr: [Ýõüř ñõtêbõõk háš ñõthïñg tõ çõpÿ ÿêt.~~~~~~~~~~~~]
+
+en: No room in your pack for the book.
+tr: [Ñõ řõõm ïñ ÿõüř páçk fõř thê bõõk.~~~~~~~~~~~]
+
+en: No more books can be written.
+tr: [Ñõ mõřê bõõkš çáñ bê wřïttêñ.~~~~~~~~~]
+
+en: That isn't a notebook.
+tr: [Thát ïšñ't á ñõtêbõõk.~~~~~~~]
+
+en: Your notebook already has all of that.
+tr: [Ýõüř ñõtêbõõk álřêádÿ háš áll õf thát.~~~~~~~~~~~~]
+
+en: You need clay. Dig it from a riverbank.
+tr: [Ýõü ñêêd çláÿ. Dïg ït fřõm á řïvêřbáñk.~~~~~~~~~~~~~]
+
+en: You press three pots in the former. Set them on a rack to dry.
+tr: [Ýõü přêšš thřêê põtš ïñ thê fõřmêř. Šêt thêm õñ á řáçk tõ dřÿ.~~~~~~~~~~~~~~~~~~~~]
+
+en: You throw a pot. It's wet: set it on a drying rack.
+tr: [Ýõü thřõw á põt. Ît'š wêt: šêt ït õñ á dřÿïñg řáçk.~~~~~~~~~~~~~~~~~]
+
+en: The pot holds water.
+tr: [Thê põt hõldš wátêř.~~~~~~]
+
+en: You note the method in your notebook.
+tr: [Ýõü ñõtê thê mêthõd ïñ ÿõüř ñõtêbõõk.~~~~~~~~~~~~]
+
+en: Nothing to write in: note it at the study table with your notebook.
+tr: [Ñõthïñg tõ wřïtê ïñ: ñõtê ït át thê štüdÿ táblê wïth ÿõüř ñõtêbõõk.~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Not written down: you carry no notebook. Write it up at the study table later.
+tr: [Ñõt wřïttêñ dõwñ: ÿõü çářřÿ ñõ ñõtêbõõk. Wřïtê ït üp át thê štüdÿ táblê látêř.~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: You note the results in your notebook.
+tr: [Ýõü ñõtê thê řêšültš ïñ ÿõüř ñõtêbõõk.~~~~~~~~~~~~]
+
+# ---- recipes.cpp
+
+en: Twist plant fibre into a cord.
+tr: [Twïšt pláñt fïbřê ïñtõ á çõřd.~~~~~~~~~~]
+
+en: Cuts grass, reeds and leaves faster; whittles wood.
+tr: [Çütš gřášš, řêêdš áñd lêávêš fáštêř; whïttlêš wõõd.~~~~~~~~~~~~~~~~~]
+
+en: Fells trees and splits logs.
+tr: [Fêllš třêêš áñd šplïtš lõgš.~~~~~~~~~]
+
+en: Breaks rock into stone.
+tr: [Břêákš řõçk ïñtõ štõñê.~~~~~~~]
+
+en: Digs earth, sand, gravel and clay faster.
+tr: [Dïgš êářth, šáñd, gřávêl áñd çláÿ fáštêř.~~~~~~~~~~~~~]
+
+en: Right click water to cast; right click again when a fish bites.
+tr: [Řïght çlïçk wátêř tõ çášt; řïght çlïçk ágáïñ whêñ á fïšh bïtêš.~~~~~~~~~~~~~~~~~~~~~]
+
+en: Cuts a ripe crop and the ripe ones around it, with a little more from each; grass gives fibre.
+tr: [Çütš á řïpê çřõp áñd thê řïpê õñêš ářõüñd ït, wïth á lïttlê mõřê fřõm êáçh; gřášš gïvêš fïbřê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Right click a tame-natured animal to lead it; right click a fence post to tie it there.
+tr: [Řïght çlïçk á támê-ñátüřêd áñïmál tõ lêád ït; řïght çlïçk á fêñçê põšt tõ tïê ït thêřê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Right click an animal to drive it and its herd along with you for a while.
+tr: [Řïght çlïçk áñ áñïmál tõ dřïvê ït áñd ïtš hêřd álõñg wïth ÿõü fõř á whïlê.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Right click a wild bee nest to catch a swarm.
+tr: [Řïght çlïçk á wïld bêê ñêšt tõ çátçh á šwářm.~~~~~~~~~~~~~~~]
+
+en: Right click grass or dirt to till it for planting.
+tr: [Řïght çlïçk gřášš õř dïřt tõ tïll ït fõř pláñtïñg.~~~~~~~~~~~~~~~~]
+
+en: Split a log into boards.
+tr: [Šplït á lõg ïñtõ bõářdš.~~~~~~~~]
+
+en: Split a board into sticks.
+tr: [Šplït á bõářd ïñtõ štïçkš.~~~~~~~~]
+
+en: Flatten split reeds into sheets.
+tr: [Fláttêñ šplït řêêdš ïñtõ šhêêtš.~~~~~~~~~~]
+
+en: Write down what you find out.
+tr: [Wřïtê dõwñ whát ÿõü fïñd õüt.~~~~~~~~~]
+
+en: Study a sample and note it.
+tr: [Štüdÿ á šámplê áñd ñõtê ït.~~~~~~~~~]
+
+en: Shape clay into pots.
+tr: [Šhápê çláÿ ïñtõ põtš.~~~~~~~]
+
+en: Pots dry here, out of the rain.
+tr: [Põtš dřÿ hêřê, õüt õf thê řáïñ.~~~~~~~~~~]
+
+en: Fires dry pots with a log.
+tr: [Fïřêš dřÿ põtš wïth á lõg.~~~~~~~~]
+
+en: Shape a batch of pots once you know the method.
+tr: [Šhápê á bátçh õf põtš õñçê ÿõü kñõw thê mêthõd.~~~~~~~~~~~~~~~]
+
+en: Pin a page or book where it's needed.
+tr: [Pïñ á págê õř bõõk whêřê ït'š ñêêdêd.~~~~~~~~~~~~]
+
+en: Cut planks and stone into slabs, stairs, walls and fences; dress stone.
+tr: [Çüt pláñkš áñd štõñê ïñtõ šlábš, štáïřš, wállš áñd fêñçêš; dřêšš štõñê.~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Fat on a stick: a bright light to set on the ground.
+tr: [Fát õñ á štïçk: á břïght lïght tõ šêt õñ thê gřõüñd.~~~~~~~~~~~~~~~~~]
+
+en: Resin on a stick: a bright light to set on the ground.
+tr: [Řêšïñ õñ á štïçk: á břïght lïght tõ šêt õñ thê gřõüñd.~~~~~~~~~~~~~~~~~~]
+
+en: Bundled reeds: a light roof that keeps the rain off.
+tr: [Büñdlêd řêêdš: á lïght řõõf thát kêêpš thê řáïñ õff.~~~~~~~~~~~~~~~~~]
+
+en: Woven sticks plastered with clay: a quick, cheap wall.
+tr: [Wõvêñ štïçkš pláštêřêd wïth çláÿ: á qüïçk, çhêáp wáll.~~~~~~~~~~~~~~~~~~]
+
+en: Cut a hide into strong strips of cord.
+tr: [Çüt á hïdê ïñtõ štřõñg štřïpš õf çõřd.~~~~~~~~~~~~]
+
+en: Twist spider silk into fine, strong cord.
+tr: [Twïšt špïdêř šïlk ïñtõ fïñê, štřõñg çõřd.~~~~~~~~~~~~~]
+
+en: Dried sinew splits into tough threads.
+tr: [Dřïêd šïñêw šplïtš ïñtõ tõügh thřêádš.~~~~~~~~~~~~]
+
+en: Cleaned and twisted guts make a strong string.
+tr: [Çlêáñêd áñd twïštêd gütš mákê á štřõñg štřïñg.~~~~~~~~~~~~~~~]
+
+en: Rendered fat round a wick: a smoky little light.
+tr: [Řêñdêřêd fát řõüñd á wïçk: á šmõkÿ lïttlê lïght.~~~~~~~~~~~~~~~~]
+
+en: Crack a big bone into small pieces.
+tr: [Çřáçk á bïg bõñê ïñtõ šmáll pïêçêš.~~~~~~~~~~~]
+
+en: Spin wool into a soft yarn.
+tr: [Špïñ wõõl ïñtõ á šõft ÿářñ.~~~~~~~~~]
+
+en: Cut blubber into a pot and let the oil run off.
+tr: [Çüt blübbêř ïñtõ á põt áñd lêt thê õïl řüñ õff.~~~~~~~~~~~~~~~]
+
+en: A wick in a shard of pot filled with fish oil.
+tr: [Å wïçk ïñ á šhářd õf põt fïllêd wïth fïšh õïl.~~~~~~~~~~~~~~~]
+
+en: A wick in a shard of pot filled with oil: a bright, long light.
+tr: [Å wïçk ïñ á šhářd õf põt fïllêd wïth õïl: á břïght, lõñg lïght.~~~~~~~~~~~~~~~~~~~~~]
+
+en: Squeeze the honey out of a comb; the wax is left.
+tr: [Šqüêêžê thê hõñêÿ õüt õf á çõmb; thê wáx ïš lêft.~~~~~~~~~~~~~~~~]
+
+en: A wick in wax: a small steady light.
+tr: [Å wïçk ïñ wáx: á šmáll štêádÿ lïght.~~~~~~~~~~~~]
+
+en: Hides stuffed with plant fibre. Right-click it at night to sleep; a night in it makes it your respawn point.
+tr: [Hïdêš štüffêd wïth pláñt fïbřê. Řïght-çlïçk ït át ñïght tõ šlêêp; á ñïght ïñ ït mákêš ït ÿõüř řêšpáwñ põïñt.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A fur pelt over a fibre mat. Right-click it at night to sleep; a night in it makes it your respawn point.
+tr: [Å füř pêlt õvêř á fïbřê mát. Řïght-çlïçk ït át ñïght tõ šlêêp; á ñïght ïñ ït mákêš ït ÿõüř řêšpáwñ põïñt.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A wooden frame with the bedroll on it. Rests you a little better than a bedroll when it's cold or in the open.
+tr: [Å wõõdêñ fřámê wïth thê bêdřõll õñ ït. Řêštš ÿõü á lïttlê bêttêř tháñ á bêdřõll whêñ ït'š çõld õř ïñ thê õpêñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A stone furnace lined with fireclay. Charcoal or coal in it smelts ore into ingots; wood in it chars logs into charcoal.
+tr: [Å štõñê füřñáçê lïñêd wïth fïřêçláÿ. Çhářçõál õř çõál ïñ ït šmêltš õřê ïñtõ ïñgõtš; wõõd ïñ ït çhářš lõgš ïñtõ çhářçõál.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A squared block of hard stone. Shape ingots into metal tools on it, and mend worn ones (needs a hammer).
+tr: [Å šqüářêd blõçk õf hářd štõñê. Šhápê ïñgõtš ïñtõ mêtál tõõlš õñ ït, áñd mêñd wõřñ õñêš (ñêêdš á hámmêř).~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A flint head lashed to a long shaft: hits for 10 and reaches further than a tool.
+tr: [Å flïñt hêád lášhêd tõ á lõñg šháft: hïtš fõř 10 áñd řêáçhêš füřthêř tháñ á tõõl.~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Hold right click to draw, let go to loose an arrow. A full draw hits hardest.
+tr: [Hõld řïght çlïçk tõ dřáw, lêt gõ tõ lõõšê áñ ářřõw. Å füll dřáw hïtš hářdêšt.~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Bow (gut string)
+tr: [Bõw (güt štřïñg)~~~~~]
+
+en: Light armour for the head: cuts damage a little, keeps you a little warm.
+tr: [Lïght ářmõüř fõř thê hêád: çütš dámágê á lïttlê, kêêpš ÿõü á lïttlê wářm.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Light armour for the body.
+tr: [Lïght ářmõüř fõř thê bõdÿ.~~~~~~~~]
+
+en: Light armour for the legs.
+tr: [Lïght ářmõüř fõř thê lêgš.~~~~~~~~]
+
+en: Light armour for the feet.
+tr: [Lïght ářmõüř fõř thê fêêt.~~~~~~~~]
+
+en: Warm: a full set of fur keeps out the winter.
+tr: [Wářm: á füll šêt õf füř kêêpš õüt thê wïñtêř.~~~~~~~~~~~~~~~]
+
+en: Hard plates from insects and crabs: better protection than hide.
+tr: [Hářd plátêš fřõm ïñšêçtš áñd çřábš: bêttêř přõtêçtïõñ tháñ hïdê.~~~~~~~~~~~~~~~~~~~~~]
+
+en: A turtle's shell strapped on: as good as chitin.
+tr: [Å tüřtlê'š šhêll štřáppêd õñ: áš gõõd áš çhïtïñ.~~~~~~~~~~~~~~~~]
+
+en: A ring of stones and a pile of sticks. Light it with flint; it warms, lights the dark and cooks.
+tr: [Å řïñg õf štõñêš áñd á pïlê õf štïçkš. Lïght ït wïth flïñt; ït wářmš, lïghtš thê dářk áñd çõõkš.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A hide sewn with sinew: carries four drinks. Right-click water with it to fill it.
+tr: [Å hïdê šêwñ wïth šïñêw: çářřïêš fõüř dřïñkš. Řïght-çlïçk wátêř wïth ït tõ fïll ït.~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Chip a sliver of lodestone and hang it on a cord: it turns to the north. Shows your heading on the band.
+tr: [Çhïp á šlïvêř õf lõdêštõñê áñd háñg ït õñ á çõřd: ït tüřñš tõ thê ñõřth. Šhõwš ÿõüř hêádïñg õñ thê báñd.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: A sketch map, rolled and tied. Marks where you started and where you left your things.
+tr: [Å škêtçh máp, řõllêd áñd tïêd. Mářkš whêřê ÿõü štářtêd áñd whêřê ÿõü lêft ÿõüř thïñgš.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Glow sacs sealed in a fired pot: a cold light that never goes out.
+tr: [Glõw šáçš šêálêd ïñ á fïřêd põt: á çõld lïght thát ñêvêř gõêš õüt.~~~~~~~~~~~~~~~~~~~~~~]
+
 # ---- research.cpp
 
 en: As a block it takes about %.1f s to break by hand%s%s. 
@@ -15748,6 +17237,181 @@ tr: [Mádê: ~~]
 
 en: First had on day 
 tr: [Fïřšt hád õñ dáÿ ~~~~~]
+
+# ---- sky.cpp
+
+en: Clear
+tr: [Çlêář~]
+
+en: Fair weather
+tr: [Fáïř wêáthêř~~~~]
+
+en: Mackerel sky
+tr: [Máçkêřêl škÿ~~~~]
+
+en: High thin cloud
+tr: [Hïgh thïñ çlõüd~~~~~]
+
+en: Overcast
+tr: [Õvêřçášt~~]
+
+en: Rain
+tr: [Řáïñ~]
+
+en: Thunderstorm
+tr: [Thüñdêřštõřm~~~~]
+
+en: Mixed
+tr: [Mïxêd~]
+
+en: Variety
+tr: [Vářïêtÿ~~]
+
+en: Fog
+tr: [Fõg~]
+
+en: Downpour
+tr: [Dõwñpõüř~~]
+
+en: Sandstorm
+tr: [Šáñdštõřm~~~]
+
+# ---- survival.cpp
+
+en: Your stomach is upset. Still lowland water isn't always clean.
+tr: [Ýõüř štõmáçh ïš üpšêt. Štïll lõwláñd wátêř ïšñ't álwáÿš çlêáñ.~~~~~~~~~~~~~~~~~~~~]
+
+en: You feel sick. Something you ate was bad. Cook meat on a fire.
+tr: [Ýõü fêêl šïçk. Šõmêthïñg ÿõü átê wáš bád. Çõõk mêát õñ á fïřê.~~~~~~~~~~~~~~~~~~~~]
+
+en: The world swims. That mushroom was not a good one.
+tr: [Thê wõřld šwïmš. Thát müšhřõõm wáš ñõt á gõõd õñê.~~~~~~~~~~~~~~~~]
+
+en: Something you ate is very wrong. Crushed charcoal might stop it, soon.
+tr: [Šõmêthïñg ÿõü átê ïš vêřÿ wřõñg. Çřüšhêd çhářçõál mïght štõp ït, šõõñ.~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The bite is getting infected. A bandage would stop it.
+tr: [Thê bïtê ïš gêttïñg ïñfêçtêd. Å báñdágê wõüld štõp ït.~~~~~~~~~~~~~~~~~~]
+
+en: You have a fever. Sleep warm, drink, and wait it out.
+tr: [Ýõü hávê á fêvêř. Šlêêp wářm, dřïñk, áñd wáït ït õüt.~~~~~~~~~~~~~~~~~]
+
+en: The wound has gone bad: blood poisoning. Bandage it and rest.
+tr: [Thê wõüñd háš gõñê bád: blõõd põïšõñïñg. Báñdágê ït áñd řêšt.~~~~~~~~~~~~~~~~~~~~]
+
+en: New need: Rest. Sleep in a bed, or nap anywhere.
+tr: [Ñêw ñêêd: Řêšt. Šlêêp ïñ á bêd, õř ñáp áñÿwhêřê.~~~~~~~~~~~~~~~~]
+
+en: New need: Salt. Meat, fish, shellfish or a pinch of salt.
+tr: [Ñêw ñêêd: Šált. Mêát, fïšh, šhêllfïšh õř á pïñçh õf šált.~~~~~~~~~~~~~~~~~~~]
+
+en: New need: Diet. Eat staples, protein and produce, not just one.
+tr: [Ñêw ñêêd: Dïêt. Éát štáplêš, přõtêïñ áñd přõdüçê, ñõt jüšt õñê.~~~~~~~~~~~~~~~~~~~~~]
+
+en: Your stomach growls.
+tr: [Ýõüř štõmáçh gřõwlš.~~~~~~]
+
+en: Your mouth is dry.
+tr: [Ýõüř mõüth ïš dřÿ.~~~~~~]
+
+en: You're getting tired.
+tr: [Ýõü'řê gêttïñg tïřêd.~~~~~~~]
+
+en: Your muscles cramp: you need salt.
+tr: [Ýõüř müšçlêš çřámp: ÿõü ñêêd šált.~~~~~~~~~~~]
+
+en: Too salty: you're thirstier.
+tr: [Tõõ šáltÿ: ÿõü'řê thïřštïêř.~~~~~~~~~]
+
+en: You need staples: roots, grain, beans or nuts.
+tr: [Ýõü ñêêd štáplêš: řõõtš, gřáïñ, bêáñš õř ñütš.~~~~~~~~~~~~~~~]
+
+en: You need protein: meat, fish, eggs or beans.
+tr: [Ýõü ñêêd přõtêïñ: mêát, fïšh, êggš õř bêáñš.~~~~~~~~~~~~~~]
+
+en: You need fruit or greens.
+tr: [Ýõü ñêêd fřüït õř gřêêñš.~~~~~~~~]
+
+en: You're getting cold. Find shelter or a fire.
+tr: [Ýõü'řê gêttïñg çõld. Fïñd šhêltêř õř á fïřê.~~~~~~~~~~~~~~]
+
+en: You're getting hot. Find shade and water.
+tr: [Ýõü'řê gêttïñg hõt. Fïñd šhádê áñd wátêř.~~~~~~~~~~~~~]
+
+en: You wasted away, sick and starving.
+tr: [Ýõü wáštêd áwáÿ, šïçk áñd štářvïñg.~~~~~~~~~~~]
+
+en: You throw up.
+tr: [Ýõü thřõw üp.~~~~]
+
+en: Food poisoning dried you out.
+tr: [Fõõd põïšõñïñg dřïêd ÿõü õüt.~~~~~~~~~]
+
+en: The mushroom poisoned you.
+tr: [Thê müšhřõõm põïšõñêd ÿõü.~~~~~~~~]
+
+en: Death cap poisoning.
+tr: [Dêáth çáp põïšõñïñg.~~~~~~]
+
+en: The venom killed you.
+tr: [Thê vêñõm kïllêd ÿõü.~~~~~~~]
+
+en: Blood poisoning.
+tr: [Blõõd põïšõñïñg.~~~~~]
+
+en: The fever took you.
+tr: [Thê fêvêř tõõk ÿõü.~~~~~~]
+
+en: You choked on bad air.
+tr: [Ýõü çhõkêd õñ bád áïř.~~~~~~~]
+
+en: You starved.
+tr: [Ýõü štářvêd.~~~~]
+
+en: You died of thirst.
+tr: [Ýõü dïêd õf thïřšt.~~~~~~]
+
+en: Salt sickness killed you.
+tr: [Šált šïçkñêšš kïllêd ÿõü.~~~~~~~~]
+
+en: You froze to death.
+tr: [Ýõü fřõžê tõ dêáth.~~~~~~]
+
+en: You died of the heat.
+tr: [Ýõü dïêd õf thê hêát.~~~~~~~]
+
+en: You feel your strength come back.
+tr: [Ýõü fêêl ÿõüř štřêñgth çõmê báçk.~~~~~~~~~~~]
+
+en: You're too full to eat.
+tr: [Ýõü'řê tõõ füll tõ êát.~~~~~~~]
+
+en: You're not thirsty.
+tr: [Ýõü'řê ñõt thïřštÿ.~~~~~~]
+
+en: Salt water: it only makes you thirstier.
+tr: [Šált wátêř: ït õñlÿ mákêš ÿõü thïřštïêř.~~~~~~~~~~~~~]
+
+en: You can't sleep in water.
+tr: [Ýõü çáñ't šlêêp ïñ wátêř.~~~~~~~~]
+
+en: You can't sleep with danger this close.
+tr: [Ýõü çáñ't šlêêp wïth dáñgêř thïš çlõšê.~~~~~~~~~~~~~]
+
+en: Too hungry to sleep.
+tr: [Tõõ hüñgřÿ tõ šlêêp.~~~~~~]
+
+en: Too thirsty to sleep.
+tr: [Tõõ thïřštÿ tõ šlêêp.~~~~~~~]
+
+en: Too smoky to sleep.
+tr: [Tõõ šmõkÿ tõ šlêêp.~~~~~~]
+
+en: The venom keeps you awake.
+tr: [Thê vêñõm kêêpš ÿõü áwákê.~~~~~~~~]
+
+en: Too cold to sleep without a fire or a closed room.
+tr: [Tõõ çõld tõ šlêêp wïthõüt á fïřê õř á çlõšêd řõõm.~~~~~~~~~~~~~~~~]
 
 # ---- tutorial.cpp
 
@@ -15904,12 +17568,6 @@ tr: [Přõvê á pláñtêd šêêd (ït řáïšêš twõ gêñêřátïõñš 
 en: Make 
 tr: [Mákê ~]
 
-en: Goals hidden (H to show them).
-tr: [Gõálš hïddêñ (H tõ šhõw thêm).~~~~~~~~~~]
-
-en: Goals shown (H to hide them).
-tr: [Gõálš šhõwñ (H tõ hïdê thêm).~~~~~~~~~]
-
 en: Stage 
 tr: [Štágê ~~]
 
@@ -15933,6 +17591,32 @@ tr: [Thê šêêd háš láñdêd õñ áñõthêř wõřld. Kêêp büïldïñg
 
 en: Stage %d of %d: %s  (%d/%d)
 tr: [Štágê %d õf %d: %s  (%d/%d)~~~~~~~~~]
+
+# ---- ui.cpp
+
+en: Sticks burn 40 s, logs 4 min. Heavy rain puts an open fire out; inside a closed room the smoke chokes you, so leave a gap to the sky.
+tr: [Štïçkš büřñ 40 š, lõgš 4 mïñ. Hêávÿ řáïñ pütš áñ õpêñ fïřê õüt; ïñšïdê á çlõšêd řõõm thê šmõkê çhõkêš ÿõü, šõ lêávê á gáp tõ thê škÿ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Hammer it out (wears your hammer once)
+tr: [Hámmêř ït õüt (wêářš ÿõüř hámmêř õñçê)~~~~~~~~~~~~]
+
+en: It fills in as you walk with it. Click: add a pin.  Right click a pin: remove it.  Wheel: zoom.  M or Esc: close.
+tr: [Ît fïllš ïñ áš ÿõü wálk wïth ït. Çlïçk: ádd á pïñ.  Řïght çlïçk á pïñ: řêmõvê ït.  Whêêl: žõõm.  M õř Éšç: çlõšê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: From copper to bronze, iron to steam, wires to chips, you built a seed that builds itself, proved it, and flew it to another star.
+tr: [Fřõm çõppêř tõ břõñžê, ïřõñ tõ štêám, wïřêš tõ çhïpš, ÿõü büïlt á šêêd thát büïldš ïtšêlf, přõvêd ït, áñd flêw ït tõ áñõthêř štář.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: The seed ship climbs on a column of light.
+tr: [Thê šêêd šhïp çlïmbš õñ á çõlümñ õf lïght.~~~~~~~~~~~~~~]
+
+en: The drive folds the distance. The stars smear and go out.
+tr: [Thê dřïvê fõldš thê dïštáñçê. Thê štářš šmêář áñd gõ õüt.~~~~~~~~~~~~~~~~~~~]
+
+en: Another star. A rocky world below, with air, water and rock.
+tr: [Åñõthêř štář. Å řõçkÿ wõřld bêlõw, wïth áïř, wátêř áñd řõçk.~~~~~~~~~~~~~~~~~~~~]
+
+en: The heat shield glows. The ion thrusters steer for a dry, level landing ground.
+tr: [Thê hêát šhïêld glõwš. Thê ïõñ thřüštêřš štêêř fõř á dřÿ, lêvêl láñdïñg gřõüñd.~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 # ---- unique_data.h
 
@@ -17087,3 +18771,55 @@ tr: [Gïáñt štïñgêř~~~~]
 
 en: Giant dragonfly wing
 tr: [Gïáñt dřágõñflÿ wïñg~~~~~~]
+
+# ---- vkr.cpp
+
+en: Bryce could not start Vulkan.\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer. Please update your graphics driver (NVIDIA, AMD or Intel) and try again.
+tr: [Břÿçê çõüld ñõt štářt Vülkáñ.\n\nBřÿçê ñêêdš á gřáphïçš çářd thát šüppõřtš Vülkáñ 1.1 õř ñêwêř. Plêášê üpdátê ÿõüř gřáphïçš dřïvêř (ÑVÎDÎÅ, ÅMD õř Îñtêl) áñd třÿ ágáïñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: No graphics card with Vulkan support was found.\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer. Please update your graphics driver and try again.
+tr: [Ñõ gřáphïçš çářd wïth Vülkáñ šüppõřt wáš fõüñd.\n\nBřÿçê ñêêdš á gřáphïçš çářd thát šüppõřtš Vülkáñ 1.1 õř ñêwêř. Plêášê üpdátê ÿõüř gřáphïçš dřïvêř áñd třÿ ágáïñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- voyage.cpp
+
+en: Seed (planted by you)
+tr: [Šêêd (pláñtêd bÿ ÿõü)~~~~~~~]
+
+en: The seed has not made its first batch yet: it waits while you are away. Right-click again to fly home anyway.
+tr: [Thê šêêd háš ñõt mádê ïtš fïřšt bátçh ÿêt: ït wáïtš whïlê ÿõü ářê áwáÿ. Řïght-çlïçk ágáïñ tõ flÿ hõmê áñÿwáÿ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Seed ship: the seed must be proven first (right-click)
+tr: [Šêêd šhïp: thê šêêd müšt bê přõvêñ fïřšt (řïght-çlïçk)~~~~~~~~~~~~~~~~~~]
+
+# ---- weather.cpp
+
+en: You were battered to death by hail.
+tr: [Ýõü wêřê báttêřêd tõ dêáth bÿ háïl.~~~~~~~~~~~]
+
+# ---- world_items.cpp
+
+en: You let go of the zipline.
+tr: [Ýõü lêt gõ õf thê žïplïñê.~~~~~~~~]
+
+en: The funicular car stops at the top house.
+tr: [Thê füñïçülář çář štõpš át thê tõp hõüšê.~~~~~~~~~~~~~]
+
+en: The lock fills and lifts you to the top.
+tr: [Thê lõçk fïllš áñd lïftš ÿõü tõ thê tõp.~~~~~~~~~~~~~]
+
+en: Hoisted up.
+tr: [Hõïštêd üp.~~~]
+
+en: You haul yourself up the rope.
+tr: [Ýõü háül ÿõüřšêlf üp thê řõpê.~~~~~~~~~~]
+
+# ---- worldgen_live.cpp
+
+en: World gen: knobs back to defaults (saved to worldgen.ini).
+tr: [Wõřld gêñ: kñõbš báçk tõ dêfáültš (šávêd tõ wõřldgêñ.ïñï).~~~~~~~~~~~~~~~~~~~]
+
+en: World gen: worldgen.ini reloaded.
+tr: [Wõřld gêñ: wõřldgêñ.ïñï řêlõádêd.~~~~~~~~~~~]
+
+en: World gen: worldgen.ini changed, world regenerated.
+tr: [Wõřld gêñ: wõřldgêñ.ïñï çháñgêd, wõřld řêgêñêřátêd.~~~~~~~~~~~~~~~~~]

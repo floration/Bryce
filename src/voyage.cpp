@@ -73,10 +73,10 @@ static bool loaded(int x, int z) { return W.chunk(fdiv(x, CS), fdiv(z, CS), fals
 static bool sunUp() { return g_sunT > 0.27f && g_sunT < 0.73f; }
 static uint64_t nowMs() { return GetTickCount64(); }
 static std::string dirText(int dx, int dz) {
-    static const char* N[8] = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+    static const char* N[8] = {TRN("north"), TRN("north-east"), TRN("east"), TRN("south-east"), TRN("south"), TRN("south-west"), TRN("west"), TRN("north-west")};
     double a = std::atan2((double)dx, (double)-dz);
     int i = ((int)std::lround(a / (PI / 4)) % 8 + 8) % 8;
-    return N[i];
+    return TR(N[i]);
 }
 
 // The top of the dry ground in a column: INT_MIN under water, lava or a tree.
@@ -144,7 +144,7 @@ static bool deploy(int64_t k, Lin& l) {
         l.phase = L_DONE;
         sndAt(SND_PLACE, blockCentre(x, gy + 1, z), 1.0f, 0.7f);
         char b[200];
-        snprintf(b, sizeof b, "Seed %d set down seed %d, %d blocks %s of it, without you.", l.gen, l.gen + 1,
+        snprintf(b, sizeof b, TR("Seed %d set down seed %d, %d blocks %s of it, without you."), l.gen, l.gen + 1,
                  (int)std::lround(std::sqrt((double)(x - sx) * (x - sx) + (double)(z - sz) * (z - sz))), dirText(x - sx, z - sz).c_str());
         notice(b);
         if (l.gen + 1 >= 2 && !s_m.proven && !s_m.away) {
@@ -202,14 +202,14 @@ static std::string linText(int64_t k, const Lin& l) {
     const char* who = l.gen == 0 ? "Seed (planted by you)" : "Seed";
     std::string g = l.gen == 0 ? std::string(who) : std::string(who) + " " + std::to_string(l.gen);
     switch (l.phase) {
-    case L_DIG: snprintf(b, sizeof b, "%s: quarrying the ground beside it, %.0f of %.0f feedstock", g.c_str(), l.feed, FEED_NEED); break;
-    case L_BUILD: snprintf(b, sizeof b, "%s: building the next seed kit (%d%%)", g.c_str(), (int)(100 * l.t / BUILD_SECS)); break;
-    case L_DEPLOY: snprintf(b, sizeof b, "%s: looking for open, dry, level ground for its daughter", g.c_str()); break;
+    case L_DIG: snprintf(b, sizeof b, TR("%s: quarrying the ground beside it, %.0f of %.0f feedstock"), g.c_str(), l.feed, FEED_NEED); break;
+    case L_BUILD: snprintf(b, sizeof b, TR("%s: building the next seed kit (%d%%)"), g.c_str(), (int)(100 * l.t / BUILD_SECS)); break;
+    case L_DEPLOY: snprintf(b, sizeof b, TR("%s: looking for open, dry, level ground for its daughter"), g.c_str()); break;
     default: {
         int cx, cy, cz, sx, sy, sz;
         unpackKey(l.child, cx, cy, cz);
         unpackKey(k, sx, sy, sz);
-        snprintf(b, sizeof b, "%s: its daughter stands %s", g.c_str(), dirText(cx - sx, cz - sz).c_str());
+        snprintf(b, sizeof b, TR("%s: its daughter stands %s"), g.c_str(), dirText(cx - sx, cz - sz).c_str());
     }
     }
     return b;
@@ -284,8 +284,8 @@ static void missionTick(float dt) {
             if (s_m.want) {
                 int tx, ty, tz;
                 unpackKey(s_m.target[0], tx, ty, tz);
-                say(std::string("The landed seed has surveyed the ground: ") + BLOCKS[s_m.feedBlock].name + ", " + std::to_string(sy - ty) +
-                    " blocks down, " + dirText(tx - sx, tz - sz) + ". It will start there.");
+                say(TRF("The landed seed has surveyed the ground: %s, %d blocks down, %s. It will start there.", TR(BLOCKS[s_m.feedBlock].name), sy - ty,
+                        dirText(tx - sx, tz - sz).c_str()));
             } else say("The landed seed finds nothing it can work within reach.", false);
         }
         break;
@@ -335,18 +335,18 @@ static void missionTick(float dt) {
 }
 static std::string missionText() {
     char b[240];
-    const char* who = "The landed seed";
+    const char* who = TR("The landed seed");
     uint8_t src = 0;
     int sx, sy, sz;
     unpackKey(s_m.seedKey, sx, sy, sz);
     bool pw = s_m.seedKey && seedPowered(sx, sy, sz, src);
-    const char* wait = "waiting for the sun (or wire a generator built here to it)";
+    const char* wait = TR("waiting for the sun (or wire a generator built here to it)");
     switch (s_m.phase) {
-    case SP_SURVEY: snprintf(b, sizeof b, "%s: surveying the landing region", who); break;
-    case SP_POWER: snprintf(b, sizeof b, "%s: %s", who, wait); break;
-    case SP_DIG: snprintf(b, sizeof b, "%s: %s %s, %d of %d", who, pw ? "digging" : "dug", s_m.feedBlock ? BLOCKS[s_m.feedBlock].name : "", s_m.dug, s_m.want); if (!pw) { strncat(b, "; ", sizeof b - strlen(b) - 1); strncat(b, wait, sizeof b - strlen(b) - 1); } break;
-    case SP_SMELT: snprintf(b, sizeof b, "%s: smelting the first batch (%d%%)%s%s", who, (int)(100 * s_m.phaseT / 30), pw ? "" : "; ", pw ? "" : wait); break;
-    default: snprintf(b, sizeof b, "%s: it made the first batch on %s", who, planetName(s_m.destSeed));
+    case SP_SURVEY: snprintf(b, sizeof b, TR("%s: surveying the landing region"), who); break;
+    case SP_POWER: snprintf(b, sizeof b, TR("%s: %s"), who, wait); break;
+    case SP_DIG: snprintf(b, sizeof b, TR("%s: %s %s, %d of %d"), who, pw ? TR("digging") : TR("dug"), s_m.feedBlock ? TR(BLOCKS[s_m.feedBlock].name) : "", s_m.dug, s_m.want); if (!pw) { strncat(b, "; ", sizeof b - strlen(b) - 1); strncat(b, wait, sizeof b - strlen(b) - 1); } break;
+    case SP_SMELT: snprintf(b, sizeof b, TR("%s: smelting the first batch (%d%%)%s%s"), who, (int)(100 * s_m.phaseT / 30), pw ? "" : "; ", pw ? "" : wait); break;
+    default: snprintf(b, sizeof b, TR("%s: it made the first batch on %s"), who, planetName(s_m.destSeed));
     }
     return b;
 }
@@ -363,8 +363,8 @@ static void win(int x, int y, int z) {
     sndAt(SND_THUNDER_NEAR, at, 0.8f, 1.4f);
     notice("VICTORY: the first batch on another world");
     char b[300];
-    snprintf(b, sizeof b, "The landed seed tips out its first batch: %d %s, smelted from %s it dug here, with power from %s. You won Bryce.",
-             s_m.outN, itemName(s_m.outItem), BLOCKS[s_m.feedBlock].name, s_m.power == 2 ? "the network built here" : "this world's sun");
+    snprintf(b, sizeof b, TR("The landed seed tips out its first batch: %d %s, smelted from %s it dug here, with power from %s. You won Bryce."),
+             s_m.outN, TR(itemName(s_m.outItem)), TR(BLOCKS[s_m.feedBlock].name), s_m.power == 2 ? TR("the network built here") : TR("this world's sun"));
     say(b);
     g_screen = SCR_ENDING;
 }
@@ -498,7 +498,7 @@ void voyageShip(int x, int y, int z) {
                                            : "The seed has not made its first batch yet: it waits while you are away. Right-click again to fly home anyway.";
         if (!confirm(k, q)) return;
         s_m.shipDest = k;
-        if (goWorld(false, true)) say("The ship sets down where it left from. Right-click it to fly back to " + std::string(planetName(s_m.destSeed)) + ".");
+        if (goWorld(false, true)) say(TRF("The ship sets down where it left from. Right-click it to fly back to %s.", planetName(s_m.destSeed)));
         return;
     }
     if (W.skyTop(x, z) > y + 2) { say("The seed ship needs the open sky above it to launch.", false); return; }
@@ -518,7 +518,7 @@ void voyageShip(int x, int y, int z) {
         g_screen = SCR_VOYAGE;  // (ui.cpp: the jump; its button calls voyageArrive)
         return;
     }
-    if (!confirm(k, std::string("Right-click again to fly to ") + planetName(s_m.destSeed) + ".")) return;
+    if (!confirm(k, TRF("Right-click again to fly to %s.", planetName(s_m.destSeed)))) return;
     s_m.shipHome = k;
     goWorld(true, true);
 }
@@ -526,10 +526,10 @@ void voyageArrive() {
     if (s_m.state == M_FLYING && !s_m.away) {
         if (goWorld(true, true)) {  // (the ship leaves home; it lands as part of the landing site)
             char b[300];
-            snprintf(b, sizeof b, "The ship comes down on %s, a rocky world of another star. The seed beside it begins to work on its own: "
-                     "it surveys, starts its power, digs and smelts. Right-click it to see how far it has got.", planetName(s_m.destSeed));
+            snprintf(b, sizeof b, TR("The ship comes down on %s, a rocky world of another star. The seed beside it begins to work on its own: "
+                     "it surveys, starts its power, digs and smelts. Right-click it to see how far it has got."), planetName(s_m.destSeed));
             say(b);
-            notice(std::string("Landed on ") + planetName(s_m.destSeed));
+            notice(TRF("Landed on %s", planetName(s_m.destSeed)));
         }
     }
     if (g_screen == SCR_VOYAGE) g_screen = SCR_NONE;
@@ -546,7 +546,7 @@ bool voyageLinkReady() { return s_m.state >= M_LANDED || (s_m.state == M_FLYING 
 void voyageLink(int x, int y, int z) {
     if (!voyageLinkReady()) { say("The interstellar link waits for the seed ship to land on the other world.", false); return; }
     if (!confirm(blockKey(x, y, z), std::string("Right-click again to step through to ") + (s_m.away ? "home" : planetName(s_m.destSeed)) + ".")) return;
-    if (goWorld(!s_m.away, false)) say(s_m.away ? std::string("You step out on ") + planetName(s_m.destSeed) + "." : "You step out at home.");
+    if (goWorld(!s_m.away, false)) say(s_m.away ? TRF("You step out on %s.", planetName(s_m.destSeed)) : std::string(TR("You step out at home.")));
 }
 std::string voyageStars() {
     if (s_m.state == M_NONE) return "";
@@ -554,12 +554,12 @@ std::string voyageStars() {
     int days = (int)((g_time - s_m.launchT) / surv::DAY_LEN);
     const char* p = planetName(s_m.destSeed);
     if (s_m.state == M_WON)
-        snprintf(b, sizeof b, "%s answers: the seed made its first batch there %d day%s ago and goes on building. %d day%s since the launch.", p,
+        snprintf(b, sizeof b, TR("%s answers: the seed made its first batch there %d day%s ago and goes on building. %d day%s since the launch."), p,
                  (int)((g_time - s_m.wonT) / surv::DAY_LEN), (int)((g_time - s_m.wonT) / surv::DAY_LEN) == 1 ? "" : "s", days, days == 1 ? "" : "s");
     else if (s_m.state == M_LANDED)
-        snprintf(b, sizeof b, "%s answers: the ship is down and the seed is starting work (%s). %d day%s since the launch.", p,
+        snprintf(b, sizeof b, TR("%s answers: the ship is down and the seed is starting work (%s). %d day%s since the launch."), p,
                  s_m.phase == SP_SURVEY ? "surveying" : s_m.phase == SP_POWER ? "waiting for power" : s_m.phase == SP_DIG ? "digging" : "smelting", days, days == 1 ? "" : "s");
-    else snprintf(b, sizeof b, "The seed ship is in flight to %s.", p);
+    else snprintf(b, sizeof b, TR("The seed ship is in flight to %s."), p);
     return b;
 }
 bool voyageAway() { return s_m.away != 0; }
@@ -589,8 +589,8 @@ void voyageAfterOpen() {
 std::string voyageEndingText() {
     if (s_m.state != M_WON) return "";
     char b[400];
-    snprintf(b, sizeof b, "On %s, under another sun, the seed you built surveyed the ground, made its own power from %s, dug %d %s from %d blocks down "
-             "and smelted its first batch: %d %s. Nobody carried that there. The seed goes on from here, and so can you.",
+    snprintf(b, sizeof b, TR("On %s, under another sun, the seed you built surveyed the ground, made its own power from %s, dug %d %s from %d blocks down "
+             "and smelted its first batch: %d %s. Nobody carried that there. The seed goes on from here, and so can you."),
              planetName(s_m.destSeed), s_m.power == 2 ? "a network built there" : "that sun", s_m.dug, BLOCKS[s_m.feedBlock].name,
              (int)s_m.depth, s_m.outN, itemName(s_m.outItem));
     return b;

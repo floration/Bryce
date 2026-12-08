@@ -51,6 +51,12 @@ tr:
 en: Back where you were.
 tr: 
 
+en: Survey on: rock, depth, cave and ore readout (G to hide)
+tr: 
+
+en: Survey off
+tr: 
+
 # ---- blocks.cpp
 
 en: bare hands
@@ -100,6 +106,12 @@ tr:
 en: Your saw breaks.
 tr: 
 
+en: Made %d %s.
+tr: 
+
+en: Made %s.
+tr: 
+
 # ---- campfire.cpp
 
 en: The fire needs fuel first: sticks or logs.
@@ -121,6 +133,25 @@ en: You simmer a pot of stew: a meal and a drink in one.
 tr: 
 
 en: Laid on the fire. Light it with flint to cook.
+tr: 
+
+# ---- codex.cpp
+
+en: New in your field guide: %s (J)
+tr: 
+
+en: Your field guide rank: %s.
+tr: 
+
+# ---- combat.cpp
+
+en: No bolts: make some at the anvil.
+tr: 
+
+en: No stones for the sling: carry some cobble.
+tr: 
+
+en: No arrows: make some (sticks, flint and feathers).
 tr: 
 
 # ---- content.cpp
@@ -170,18 +201,30 @@ tr:
 en: Needs %s
 tr: 
 
-en: Made %d %s.
-tr: 
-
-en: Made %s.
-tr: 
-
 # ---- farm.cpp
+
+en: Birds are at your ripe %s. A scarecrow or a tame fox keeps them off.
+tr: 
+
+en: No %s now: they come in summer and autumn.
+tr: 
 
 en: Nothing ripe on this branch. Try another.
 tr: 
 
 en: You've cut the rods here today. They grow back by tomorrow.
+tr: 
+
+en: In the bin: %d (every 4 make 1 compost in about a day).
+tr: 
+
+en: You dig out %d compost.
+tr: 
+
+en: It's still rotting down. Come back in a day.
+tr: 
+
+en: Put plant waste in it: fibre, reeds, crop leftovers, fruit, guts.
 tr: 
 
 en: You dig compost into the soil around it. It's rich again.
@@ -193,7 +236,22 @@ tr:
 en: An empty skep. Catch a swarm from a wild bee nest with a bug net and put it in.
 tr: 
 
+en: The bees have no flowers to work: plant some within 5 blocks.
+tr: 
+
+en: No comb ready yet. Come back in a day or so.
+tr: 
+
+en: You take %d honeycombs from the skep.
+tr: 
+
+en: You take %d honeycomb from the skep.
+tr: 
+
 en: Hold wheat, barley, rice or maize and right click to grind it into flour. Crouch to grind the whole stack.
+tr: 
+
+en: Ground %d flour. Bake it on a campfire for bread.
 tr: 
 
 en: No room in your pack for flour.
@@ -202,9 +260,47 @@ tr:
 en: A sapling needs soil under it.
 tr: 
 
+# ---- gen.cpp
+
+en: winter
+tr: 
+
+en: spring
+tr: 
+
+en: summer
+tr: 
+
+en: autumn
+tr: 
+
 # ---- habitat.cpp
 
+en: %s (%d/%d)
+tr: 
+
+en: %s needs %s
+tr: 
+
+en: Habitat: %d grass, %d shrubs, %d flowers, %d water (%d shallow), %d mud and reeds, %d sand and rock, %d fence posts.
+tr: 
+
+en: Fits: %s and %d more. They'll come in time.
+tr: 
+
+en: Fits: %s. They'll come in time.
+tr: 
+
 en: Nothing from these parts fits here yet.
+tr: 
+
+en: Missing: %s.
+tr: 
+
+en: A pair of %s have settled in your habitat.
+tr: 
+
+en: A %s has settled in your habitat.
 tr: 
 
 # ---- mapping.cpp
@@ -504,7 +600,25 @@ tr:
 en: The smelter needs fuel: charcoal or coal to smelt, wood to make charcoal.
 tr: 
 
+en: The charcoal catches and the smelter roars.
+tr: 
+
+en: The wood catches. It burns too cool to smelt, but it will char logs.
+tr: 
+
 en: The smelter has burned out.
+tr: 
+
+en: Your %s breaks.
+tr: 
+
+en: You hammer out a %s.
+tr: 
+
+en: You hammer out %s.
+tr: 
+
+en: You mend the %s: good as new.
 tr: 
 
 # ---- mining.cpp
@@ -527,13 +641,271 @@ tr:
 en: BOOM
 tr: 
 
+en: The blast breaks %d blocks.
+tr: 
+
+en: carbon
+tr: 
+
+en: a fuel, not a metal: it burns hot
+tr: 
+
+en: with iron and sulfur in it
+tr: 
+
+en: almost pure
+tr: 
+
+en: the green copper ore
+tr: 
+
+en: tin
+tr: 
+
+en: cassiterite: heavy and dark
+tr: 
+
+en: washed down from veins upstream
+tr: 
+
+en: hematite: it streaks red
+tr: 
+
+en: it pulls a compass needle
+tr: 
+
+en: laid down in wet ground
+tr: 
+
+en: lead
+tr: 
+
+en: it often carries silver
+tr: 
+
+en: zinc
+tr: 
+
+en: with copper it makes brass
+tr: 
+
+en: gold
+tr: 
+
+en: a little gold in a lot of quartz
+tr: 
+
+en: washed gold: pan it
+tr: 
+
+en: silver
+tr: 
+
+en: nickel
+tr: 
+
+en: with iron and sulfur
+tr: 
+
+en: a weathered red earth
+tr: 
+
+en: tungsten
+tr: 
+
+en: it glows blue under ultraviolet
+tr: 
+
+en: heavy and black
+tr: 
+
+en: aluminium
+tr: 
+
+en: it needs electricity to win the metal
+tr: 
+
+en: magnesium
+tr: 
+
+en: chromium
+tr: 
+
+en: for steel that never rusts
+tr: 
+
+en: manganese
+tr: 
+
+en: for tough steel
+tr: 
+
+en: molybdenum
+tr: 
+
+en: soft and greasy like graphite
+tr: 
+
+en: lithium
+tr: 
+
+en: rare earths
+tr: 
+
+en: for magnets
+tr: 
+
+en: niobium
+tr: 
+
+en: with a little thorium
+tr: 
+
+en: a trace, but easy to leach
+tr: 
+
+en: titanium
+tr: 
+
+en: with iron
+tr: 
+
+en: uranium
+tr: 
+
+en: radioactive: don't keep it close
+tr: 
+
+en: mercury
+tr: 
+
+en: poisonous fumes when roasted
+tr: 
+
+en: north
+tr: 
+
+en: north-east
+tr: 
+
+en: east
+tr: 
+
+en: south-east
+tr: 
+
+en: south
+tr: 
+
+en: south-west
+tr: 
+
+en: west
+tr: 
+
+en: north-west
+tr: 
+
+en: about %d blocks %s
+tr: 
+
+en: about %d blocks
+tr: 
+
+en: , below
+tr: 
+
+en: , above
+tr: 
+
+en: The scales can't make anything of %s. Weigh an ore.
+tr: 
+
+en: Assay: %s
+tr: 
+
+en: , about %d%% %s
+tr: 
+
+en: . Smelts to %s in a hot fire (charcoal or coal).
+tr: 
+
+en: . Smelts to %s.
+tr: 
+
+en: . Nothing here smelts it yet.
+tr: 
+
+en: Metal: %s, %s.
+tr: 
+
+en: Beep-beep-beep! 
+tr: 
+
+en: Beep-beep. 
+tr: 
+
+en: Beep. 
+tr: 
+
 en: The detector is quiet: no metal ore within 12 blocks.
+tr: 
+
+en: Uranium, %s.
+tr: 
+
+en: Click-click-click-click! 
+tr: 
+
+en: Click-click. 
+tr: 
+
+en: Click. 
 tr: 
 
 en: A slow tick now and then: nothing radioactive within 24 blocks.
 tr: 
 
 en: No water under you to sound.
+tr: 
+
+en: Echo: %d blocks of water under you
+tr: 
+
+en: ; deepest near, %d blocks, to the %s
+tr: 
+
+en: Spectrum of %s: 
+tr: 
+
+en: strong lines of %s, with oxygen and silicon
+tr: 
+
+en: silicon, oxygen, aluminium, iron, calcium, sodium and potassium (common rock)
+tr: 
+
+en: sodium and chlorine (salt)
+tr: 
+
+en: calcium, sulfur and oxygen
+tr: 
+
+en: calcium and fluorine
+tr: 
+
+en: sodium and boron
+tr: 
+
+en: potassium and sodium salts
+tr: 
+
+en: phosphorus and calcium
+tr: 
+
+en: carbon, hydrogen and oxygen (living matter)
+tr: 
+
+en: nothing unusual
 tr: 
 
 en: The canary has stopped singing. The air here is going bad: get out, or open a shaft to the sky.
@@ -545,9 +917,101 @@ tr:
 en: You set the ventilation fan. The air within 32 blocks stays fresh.
 tr: 
 
+# ---- mobs.cpp
+
+en: A %s attacks you!
+tr: 
+
+en: lamb
+tr: 
+
+en: calf
+tr: 
+
+en: kid
+tr: 
+
+en: foal
+tr: 
+
+en: piglet
+tr: 
+
+en: kit
+tr: 
+
+en: pup
+tr: 
+
+en: duckling
+tr: 
+
+en: gosling
+tr: 
+
+en: chick
+tr: 
+
+en: young one
+tr: 
+
+en: Your %s growls: a %s is near!
+tr: 
+
+en: Your %s are too crowded to breed. Give them more room.
+tr: 
+
+en: A %s is born to your %s!
+tr: 
+
+en: The lead slips off the %s.
+tr: 
+
+en: A %s stings you!
+tr: 
+
+en: %s (%s)
+tr: 
+
+en: Your %s: 
+tr: 
+
+en: A wild %s: 
+tr: 
+
+en: feed it to make it yours.
+tr: 
+
+en: , grown in about %d h
+tr: 
+
+en: , ready to breed in %d h
+tr: 
+
+en: , milk in %d h
+tr: 
+
+en: , milk ready (empty pot)
+tr: 
+
+en: , fleece in %d h
+tr: 
+
+en: , fleece ready (shears)
+tr: 
+
+en: You killed the %s.
+tr: 
+
 # ---- nav.cpp
 
 en: The radio beacon is dark: it needs power.
+tr: 
+
+en: The nav tower hums. Within %d blocks of it you'll know your chunk.
+tr: 
+
+en: The beacon is too low to reach anyone: set it at least %d blocks above the ground, on a tall tower.
 tr: 
 
 # ---- needs.cpp
@@ -565,6 +1029,12 @@ en: Ow! The spring water is scalding.
 tr: 
 
 en: You break the ice to drink. The water is bitterly cold: boil a pot of it by the fire instead.
+tr: 
+
+en: The bed is soaked: put a roof over it.
+tr: 
+
+en: Rain soaks the bedroll: you can't sleep in it under the open sky.
 tr: 
 
 en: That was your bed: you'll wake at the riverbank now, until you sleep a night in another.
@@ -594,6 +1064,51 @@ en: Pause
 tr: 
 
 # ---- play.cpp
+
+en: Your pack is full: %s left on the ground.
+tr: 
+
+en: Your %s is nearly worn out.
+tr: 
+
+en: You get down from the %s.
+tr: 
+
+en: %s: bare twigs. Berries come in summer and autumn: dry them or make jam to keep for winter.
+tr: 
+
+en: %s: you need an axe to get anything from it.
+tr: 
+
+en: %s: you need a stone hammer to break off usable stone.
+tr: 
+
+en: %s is too hard: it needs a %s pick or better.
+tr: 
+
+en:  and %d more
+tr: 
+
+en: New to make by hand (E): %s.
+tr: 
+
+en: You wake in your bed.
+tr: 
+
+en: Your bed is gone. You wake on the riverbank where you started.
+tr: 
+
+en: You wake on the riverbank where you started.
+tr: 
+
+en: You are weaker still. Rest, eat and drink well.
+tr: 
+
+en: You are weakened for a day: less health, and it won't come back on its own.
+tr: 
+
+en: A river. On the near bank, about %d blocks along, the earth shows grey: clay.
+tr: 
 
 en: Pottery quick start: the stations, clay, logs, paper and a notebook are in your pack.
 tr: 
@@ -631,6 +1146,9 @@ tr:
 en: You pull the kiln apart mid-firing: the ware comes out unfired.
 tr: 
 
+en: Nav tower: %d blocks above the ground, reaching %d blocks.
+tr: 
+
 en: The beacon is dark: it needs power.
 tr: 
 
@@ -640,6 +1158,15 @@ tr:
 en: The rack is full.
 tr: 
 
+en: Pinned. It counts at stations within %d blocks.
+tr: 
+
+en: Notebooks stay with you: copy a page or bind a book to pin.
+tr: 
+
+en: Hold a page or a book to pin it here.
+tr: 
+
 en: No room in your pack.
 tr: 
 
@@ -647,6 +1174,12 @@ en: Carry your field notebook to copy this into it.
 tr: 
 
 en: You pour the water out.
+tr: 
+
+en: The kiln has cooled. Open it to see how the firing went.
+tr: 
+
+en: A kiln firing has finished (it waits for you to unload it).
 tr: 
 
 en: You keep everything you carried.
@@ -767,7 +1300,67 @@ tr:
 en: It got away.
 tr: 
 
+en: You tie them to the post.
+tr: 
+
+en: You tie it to the post. Right click it to lead it again.
+tr: 
+
+en: The %s eats, and watches you. Try again.
+tr: 
+
+en: The %s isn't hungry. 
+tr: 
+
+en: You milk the %s.
+tr: 
+
+en: You shear the %s.
+tr: 
+
+en: Your %s stays here.
+tr: 
+
+en: Your %s follows you again.
+tr: 
+
+en: You climb on the %s. W to ride, Shift to gallop, Space to jump, C or Ctrl to get down.
+tr: 
+
+en: This %s is too young to ride.
+tr: 
+
+en: The %s won't let you on. Feed it first.
+tr: 
+
+en: The %s won't be driven.
+tr: 
+
+en: You gather the herd: %d follow you for a while.
+tr: 
+
+en: The %s follows you for a while.
+tr: 
+
+en: The %s won't take a lead.
+tr: 
+
+en: The %s is on the lead and follows you. Right click a fence post to tie it.
+tr: 
+
+en: You take the lead off the %s.
+tr: 
+
+en: You untie the %s. It follows you again.
+tr: 
+
 en: You water the field around it. It counts as watered for a day.
+tr: 
+
+en: Two fish on the line!
+tr: 
+
+en: You land a fish.
 tr: 
 
 en: Too little water there for fish.
@@ -791,6 +1384,9 @@ tr:
 en: The net comes back empty.
 tr: 
 
+en: The net brings in %d fish.
+tr: 
+
 en: The chisel works stone: raw stone into bricks, then smooth, then chiseled.
 tr: 
 
@@ -803,7 +1399,21 @@ tr:
 en: Butterflies and bees flit away. For a swarm, net a wild bee nest.
 tr: 
 
+# ---- trees.cpp
+
+en: Timber! The tree comes down.
+tr: 
+
+en: The tree comes down, but without an axe you get no wood from it.
+tr: 
+
 # ---- tutorial.cpp
+
+en: Goals hidden (H to show them).
+tr: 
+
+en: Goals shown (H to hide them).
+tr: 
 
 en: First steps done. The box now follows the 15 stages of the climb; the recipe book (E) shows what you can make, the field guide (J) keeps what you find.
 tr: 
@@ -838,6 +1448,12 @@ en: Hard fire
 tr: 
 
 en: Light the kiln
+tr: 
+
+en: You build the fire up hard and fast.
+tr: 
+
+en: You bring the fire up slowly and hold it.
 tr: 
 
 en: Steady takes longer. Hard is quick. Each firing burns one log. A rough kiln is rough: what you learn here goes in your notebook. Sand (up to 8 a slot) melts into glass in a hard fire.
@@ -892,6 +1508,9 @@ en: Smelter (wood fire)
 tr: 
 
 en: Smelter (cold)
+tr: 
+
+en: That won't smelt.
 tr: 
 
 en: Ore or logs
@@ -981,6 +1600,12 @@ tr:
 en: Nothing can be made here yet.
 tr: 
 
+en: That isn't worked here.
+tr: 
+
+en: That won't burn.
+tr: 
+
 en: In
 tr: 
 
@@ -1060,6 +1685,9 @@ en: Peaceful: only health counts.
 tr: 
 
 en: Tip
+tr: 
+
+en: Chunk %d, %d (nav tower)
 tr: 
 
 en:   (shift-click: make many)
@@ -1187,19 +1815,76 @@ tr:
 
 # ---- voyage.cpp
 
+en: Seed %d set down seed %d, %d blocks %s of it, without you.
+tr: 
+
 en: Stage 14: the seed line has raised two generations by itself
 tr: 
 
 en: The seed is proven: a granddaughter of the seed you planted is starting up with no help from you. The seed ship can carry a seed now.
 tr: 
 
+en: %s: quarrying the ground beside it, %.0f of %.0f feedstock
+tr: 
+
+en: %s: building the next seed kit (%d%%)
+tr: 
+
+en: %s: looking for open, dry, level ground for its daughter
+tr: 
+
+en: %s: its daughter stands %s
+tr: 
+
 en: The landed seed is gone. Set a Seed (self-replicating) down on this world and it takes up the mission.
+tr: 
+
+en: The landed seed has surveyed the ground: %s, %d blocks down, %s. It will start there.
 tr: 
 
 en: The landed seed finds nothing it can work within reach.
 tr: 
 
+en: The seed unfolds its solar array: the first power made on this world, from its own sun.
+tr: 
+
+en: The seed draws on the power network built here.
+tr: 
+
+en: The landed seed
+tr: 
+
+en: waiting for the sun (or wire a generator built here to it)
+tr: 
+
+en: %s: surveying the landing region
+tr: 
+
+en: %s: %s %s, %d of %d
+tr: 
+
+en: digging
+tr: 
+
+en: dug
+tr: 
+
+en: %s: smelting the first batch (%d%%)%s%s
+tr: 
+
+en: %s: it made the first batch on %s
+tr: 
+
 en: VICTORY: the first batch on another world
+tr: 
+
+en: The landed seed tips out its first batch: %d %s, smelted from %s it dug here, with power from %s. You won Bryce.
+tr: 
+
+en: the network built here
+tr: 
+
+en: this world's sun
 tr: 
 
 en: The ship cannot fly from the title screen's world.
@@ -1208,13 +1893,43 @@ tr:
 en: The ship cannot find home: the home world's save could not be read.
 tr: 
 
+en: The ship sets down where it left from. Right-click it to fly back to %s.
+tr: 
+
 en: The seed ship needs the open sky above it to launch.
 tr: 
 
 en: The seed has to be proven before the ship can carry it (Stage 14): plant a Seed (self-replicating) on open land and let its line raise two generations without you. Stay near: seeds only work where the world is loaded.
 tr: 
 
+en: Right-click again to fly to %s.
+tr: 
+
+en: The ship comes down on %s, a rocky world of another star. The seed beside it begins to work on its own: it surveys, starts its power, digs and smelts. Right-click it to see how far it has got.
+tr: 
+
+en: Landed on %s
+tr: 
+
 en: The interstellar link waits for the seed ship to land on the other world.
+tr: 
+
+en: You step out on %s.
+tr: 
+
+en: You step out at home.
+tr: 
+
+en: %s answers: the seed made its first batch there %d day%s ago and goes on building. %d day%s since the launch.
+tr: 
+
+en: %s answers: the ship is down and the seed is starting work (%s). %d day%s since the launch.
+tr: 
+
+en: The seed ship is in flight to %s.
+tr: 
+
+en: On %s, under another sun, the seed you built surveyed the ground, made its own power from %s, dug %d %s from %d blocks down and smelted its first batch: %d %s. Nobody carried that there. The seed goes on from here, and so can you.
 tr: 
 
 en: Dev: the seed is marked proven (Stage 14 skipped).
@@ -1231,9 +1946,39 @@ tr:
 en: Hail! Get under a roof or a tree.
 tr: 
 
+en:   hail
+tr: 
+
+en:   sandstorm
+tr: 
+
+en:   blizzard
+tr: 
+
+en:   snow
+tr: 
+
+en:   thunderstorm
+tr: 
+
+en:   downpour
+tr: 
+
+en:   rain
+tr: 
+
+en:   fog
+tr: 
+
 # ---- world_b3.cpp
 
 en: You smother the fire with sand.
+tr: 
+
+en: The fire is out.
+tr: 
+
+en: %d fires are out.
 tr: 
 
 en: Clean water carries it all away. Your stomach settles.
@@ -1259,19 +2004,112 @@ tr:
 
 # ---- world_b5.cpp
 
+en: %d blocks up
+tr: 
+
+en: %d blocks down
+tr: 
+
+en: %d blocks %s
+tr: 
+
+en: not on a network yet
+tr: 
+
+en: network: %.0f made, %.0f wanted
+tr: 
+
+en: , %d battery holding %.0f of %.0f
+tr: 
+
+en: , %d batteries holding %.0f of %.0f
+tr: 
+
+en: The %s has no power: wire it to a generator (or there is not enough on its network).
+tr: 
+
+en: The %s carries you up %d blocks.
+tr: 
+
+en: The %s takes you down %d blocks.
+tr: 
+
+en: No other %s straight above or below within %d blocks.
+tr: 
+
+en: No other %s within %d blocks.
+tr: 
+
+en: You ride the %s: %s.
+tr: 
+
 en: There is no other teleporter pad to step to: build a second one.
 tr: 
 
 en: You step through the pad.
 tr: 
 
+en: The pad hums and you are elsewhere: %s from where you stood.
+tr: 
+
+en: It pulls in %d lying thing.
+tr: 
+
+en: It pulls in %d lying things.
+tr: 
+
+en: Nothing loose lies near.
+tr: 
+
 en: No answer: there is no other powered telegraph, telephone or radio.
+tr: 
+
+en: %d station answers: %s%s.
+tr: 
+
+en: %d stations answer: %s%s.
+tr: 
+
+en: bed %s
+tr: 
+
+en: where you died %s
+tr: 
+
+en: Nothing to point to yet: no bed, pads or outposts.
+tr: 
+
+en: Nothing but plain rock within %d blocks.
+tr: 
+
+en: %s: %s.
 tr: 
 
 en: Aim it at rock within 8 blocks.
 tr: 
 
+en: The blast breaks %d blocks of rock.
+tr: 
+
+en: Up high: %s now (%d%%), the wind strong. Storm clouds stack to the west.
+tr: 
+
+en: Up high: %s now (%d%%), the wind light. No storms building nearby.
+tr: 
+
+en: Sorted and merged %d chest.
+tr: 
+
+en: Sorted and merged %d chests.
+tr: 
+
+en: No chest touches it.
+tr: 
+
 en: You play a game a while and feel rested.
+tr: 
+
+en: No chest within %d blocks holds %s.
 tr: 
 
 en: Too bright to see the stars: come back at night.
@@ -1280,13 +2118,37 @@ tr:
 en: You chart the stars: a quiet yellow sun with rocky worlds, a good destination for a seed ship.
 tr: 
 
+en: Day %d, %d:%02d exactly.
+tr: 
+
+en: It is %s, %d:%02d.
+tr: 
+
 en: No power network is loaded near here.
+tr: 
+
+en: , %d short of power
 tr: 
 
 en: No power block within 6 blocks to measure.
 tr: 
 
+en: The probe reads the %s.
+tr: 
+
 en: The scan shows nothing wrong with you.
+tr: 
+
+en: The scan shows: %s. Treated what it could.
+tr: 
+
+en: The scan shows: %s.
+tr: 
+
+en: %s: %d creature within %d blocks.
+tr: 
+
+en: %s: %d creatures within %d blocks.
 tr: 
 
 en: Brrring!
@@ -1295,13 +2157,73 @@ tr:
 en: Washed and dried: you are dry again.
 tr: 
 
+en: It reads the %s.
+tr: 
+
+en: Creatures about
+tr: 
+
+en: It reads: %s.
+tr: 
+
+en: The alarm watches
+tr: 
+
+en: The robot looks round
+tr: 
+
+en: Radar
+tr: 
+
 en: The bots mend the worn tools of anyone working near them while they have power.
 tr: 
 
 en: You sleep in the cold and wake fully rested.
 tr: 
 
+en: boring
+tr: 
+
+en: stopped: water or lava below
+tr: 
+
+en: stopped: something built below
+tr: 
+
+en: full: empty it
+tr: 
+
 en: The alarm rings: something is near!
+tr: 
+
+en: Click: the switch is open, no power passes.
+tr: 
+
+en: Clack: the switch is closed, power flows through.
+tr: 
+
+en: : making %.0f power
+tr: 
+
+en: : holds %.0f of %.0f
+tr: 
+
+en: Conveyor: %s; %s.
+tr: 
+
+en: running
+tr: 
+
+en: no power
+tr: 
+
+en: pumping
+tr: 
+
+en: %s: %s; %s.
+tr: 
+
+en: lit
 tr: 
 
 en: Let it go outside, under the open sky.
@@ -1310,15 +2232,72 @@ tr:
 en: Launch it from a launch pad, or at least under the open sky.
 tr: 
 
+en: Satellite in orbit: GPS is on
+tr: 
+
+en: Another satellite joins the constellation
+tr: 
+
+en: The rocket climbs out of sight. Minutes later the survey satellite reports: from now on you know your exact position everywhere.
+tr: 
+
+en: The satellite reaches orbit beside the others.
+tr: 
+
 en: The jetpack sputters: it needs kerosene in your pack.
 tr: 
 
+en:  (right-click: the network)
+tr: 
+
+en: : %.0f of %.0f stored
+tr: 
+
+en: : closed
+tr: 
+
+en: : open
+tr: 
+
+en:  (right-click to switch)
+tr: 
+
+en: : lit
+tr: 
+
+en: : no power
+tr: 
+
+en: : dark
+tr: 
+
+en:  (right-click: look up or down and ride)
+tr: 
+
+en:  (right-click to ride)
+tr: 
+
+en: : running
+tr: 
+
 # ---- world_content.cpp
+
+en: You sit on the %s a moment and catch your breath.
+tr: 
+
+en: The %s is in shade: it needs the open sky.
+tr: 
 
 en: Bang! Sparks scatter in the sky.
 tr: 
 
 # ---- world_items.cpp
+
+en: %d blocks %s, %d up
+tr: 
+
+en: %d blocks %s, %d down
+tr: 
 
 en: Without that bag, what it held spills out.
 tr: 
@@ -1326,19 +2305,97 @@ tr:
 en: Signal at danger: the train stops. Power the signal to clear it, or turn back.
 tr: 
 
+en: The bell rings: something hostile is near it, %s.
+tr: 
+
+en: The tripwire bell jangles: something crossed it, %s.
+tr: 
+
 en: You breathe from the air caught under the diving bell.
+tr: 
+
+en: The mercury is falling
+tr: 
+
+en: The mercury is rising
+tr: 
+
+en: The mercury is steady
+tr: 
+
+en: Barometer: %s. %s now; %s in five minutes, then %s.
 tr: 
 
 en: The weather vane is sheltered: it needs the open sky.
 tr: 
 
+en: a light breeze
+tr: 
+
+en: a moderate wind
+tr: 
+
+en: a strong wind
+tr: 
+
+en: a gale
+tr: 
+
+en: a storm wind
+tr: 
+
+en: Weather vane: %s from the %s.
+tr: 
+
+en: Seismograph: a hollow under ground %s
+tr: 
+
+en: Seismograph: no caverns within 96 blocks below
+tr: 
+
+en: ; lava %s
+tr: 
+
 en: Pilot core: 160 blocks of core with nothing worth mining in it.
+tr: 
+
+en: Pilot core: %s (the first %d blocks down).
 tr: 
 
 en: Survey kit: nothing worth mining within 48 blocks under you.
 tr: 
 
+en: Survey kit, under you: %s (the nearest about %d blocks down).
+tr: 
+
 en: UV lamp: nothing glows in the rock within 8 blocks.
+tr: 
+
+en: UV lamp: %d glowing block within 8 blocks; the nearest is %s, %s.
+tr: 
+
+en: UV lamp: %d glowing blocks within 8 blocks; the nearest is %s, %s.
+tr: 
+
+en: Under the lens: %s
+tr: 
+
+en: , a mineral worth mining
+tr: 
+
+en: , rock
+tr: 
+
+en:  (hardness %.1f
+tr: 
+
+en: Theodolite: nothing in sight to sight on. You stand %d blocks above the sea.
+tr: 
+
+en: Theodolite: %d blocks off to the %s, %d up (a grade of %d%%). You stand %d blocks above the sea.
+tr: 
+
+en: Theodolite: %d blocks off to the %s, %d down (a grade of %d%%). You stand %d blocks above the sea.
 tr: 
 
 en: A sextant needs the open sky: the sun by day, the stars by night.
@@ -1347,7 +2404,28 @@ tr:
 en: Too overcast to take a sighting.
 tr: 
 
+en: Sextant, from the noon sun: about %d blocks north of the world's middle line.
+tr: 
+
+en: Sextant, from the noon sun: about %d blocks south of the world's middle line.
+tr: 
+
+en: Sextant, from the pole star: about %d blocks north of the world's middle line.
+tr: 
+
+en: Sextant, from the pole star: about %d blocks south of the world's middle line.
+tr: 
+
 en: Electrical meter: the needle doesn't move: no power here.
+tr: 
+
+en: Electrical meter: %s
+tr: 
+
+en: Click. The photograph is saved in the world's photos folder (%s).
+tr: 
+
+en: Wall screen: day %d, %s. %s now; %s next. Health %d.
 tr: 
 
 en: The tilled ground round about is watered for a day.
@@ -1356,10 +2434,37 @@ tr:
 en: Point it at tilled ground to water it.
 tr: 
 
+en: No other zipline anchor within 64 blocks (a zipline can't run more than 4 blocks uphill).
+tr: 
+
+en: No other funicular winding house within 96 blocks.
+tr: 
+
+en: You clip on and slide: %s.
+tr: 
+
+en: The cable hauls the car: %s.
+tr: 
+
+en: Nothing higher beside the %s to be hoisted onto.
+tr: 
+
 en: That edge is already keen.
 tr: 
 
+en: You hold the %s to the turning stone: a keener edge.
+tr: 
+
 en: You lie down a moment and rest. (A bed only helps a cure once a minute.)
+tr: 
+
+en: Nursed in the ward, you get up well again.
+tr: 
+
+en: A clean bed and a long rest: you feel well again.
+tr: 
+
+en: You rest, but this needs medicine or an infirmary.
 tr: 
 
 en: You lie down a moment and rest.
@@ -1377,12 +2482,32 @@ tr:
 en: The hook finds no hold there: nothing to climb onto.
 tr: 
 
+en: The drone climbs, circles and comes back: your paper map is filled in 160 blocks round.
+tr: 
+
+en: The drone circles and comes back. Carry a paper map and it fills it in 160 blocks round.
+tr: 
+
 en: You need water to wash with soap.
+tr: 
+
+en: You wash the wound clean: it will heal now.
+tr: 
+
+en: Washed: your stomach settles.
+tr: 
+
+en: You wash with soap and feel fresh.
 tr: 
 
 # ---- worldgen_live.cpp
 
 en: World gen: can't read worldgen.ini.
+tr: 
+
+# ---- app.cpp
+
+en: Bryce could not find Vulkan on this computer (vulkan-1.dll).\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer (any NVIDIA, AMD or Intel card from the last ten years). Please install the latest driver for your graphics card and try again.
 tr: 
 
 # ---- blocks.cpp
@@ -3358,12 +4483,6 @@ en: ?
 tr: 
 
 # ---- codex.cpp
-
-en: New in your field guide: 
-tr: 
-
-en: Your field guide rank: 
-tr: 
 
 en: Looking at: %s (hardness %.0f)
 tr: 
@@ -10299,9 +11418,6 @@ tr:
 en: Halogen lamp
 tr: 
 
-en: Radar
-tr: 
-
 en: Right-click while powered: counts the creatures within 64 blocks and the rain on the way (20 power)
 tr: 
 
@@ -14770,6 +15886,36 @@ tr:
 en: Gentian bitters
 tr: 
 
+# ---- menu.cpp
+
+en: The colour filter shifts the colours you can't tell apart into ones you can; safe colours show good and bad as blue and orange.
+tr: 
+
+# ---- metal.cpp
+
+en: Put ore or logs in and fuel it.
+tr: 
+
+en: That won't smelt. Ore, logs, or 3 copper + 1 tin for bronze.
+tr: 
+
+en: A wood fire isn't hot enough to smelt: burn charcoal or coal.
+tr: 
+
+en: Take the ingots out first.
+tr: 
+
+en: Iron (hammer the bloom)
+tr: 
+
+# ---- mining.cpp
+
+en: You were buried in a cave-in.
+tr: 
+
+en: You were caught in your own blast.
+tr: 
+
 # ---- mob_data.h
 
 en: moose
@@ -15723,6 +16869,349 @@ tr:
 en: giant dragonfly
 tr: 
 
+# ---- mobs.cpp
+
+en: Can be tamed: feed it raw meat a few times. A tame one follows you, growls when danger is near and fights it. Right click it to make it stay or follow.
+tr: 
+
+en: Can be tamed: feed it raw fish or fowl a few times. A tame one keeps birds off your crops (within 12 blocks). Right click it to make it stay or follow.
+tr: 
+
+# ---- needs.cpp
+
+en: Every sickness fades.
+tr: 
+
+en: You were scalded.
+tr: 
+
+en: You collapse from exhaustion and sleep where you stand.
+tr: 
+
+en: You nap for a few hours in your bed.
+tr: 
+
+en: You nap for a few hours.
+tr: 
+
+en: You sleep on the bare ground until morning. You wake stiff.
+tr: 
+
+en: You sleep warm and dry until morning, and wake fully rested.
+tr: 
+
+en: You sleep under the roof, but the cold keeps waking you. A fire or a closed room would help.
+tr: 
+
+en: You sleep under the open sky until morning. A roof over the bed would rest you better.
+tr: 
+
+# ---- play.cpp
+
+en: The edge of the world: nothing lies beyond.
+tr: 
+
+en: You dissolved.
+tr: 
+
+en: You fell.
+tr: 
+
+en: You drowned.
+tr: 
+
+en: You fell out of the world.
+tr: 
+
+# ---- pottery_core.cpp
+
+en: Intact: a hard, ringing pot. Fill it with water to test it.
+tr: 
+
+en: Burst: the wet clay boiled inside the walls and blew the pot apart.
+tr: 
+
+en: Cracked: it was still damp at the core; steam split the base as it heated.
+tr: 
+
+en: Uneven heat: the hard fire ran hotter on the firebox side than this rough kiln can even out.
+tr: 
+
+en: Glass: the sand ran together in the hard fire and set clear as it cooled.
+tr: 
+
+en: Still sand: a steady fire isn't hot enough to melt it. Fire it hard.
+tr: 
+
+en: Common clay (riverbank)
+tr: 
+
+en: A dried lump softens again in water; a lump that has been in a fire stays hard.\n
+tr: 
+
+en: Also: daubing the stones of a kiln so it holds its heat.
+tr: 
+
+en: Hard, rings when tapped, and no longer softens in water. Pots like this could carry and store water.
+tr: 
+
+en: Crushed, it might temper fresh clay.
+tr: 
+
+en: Wet clay is dark; as it dries it turns pale and light. Leather-hard pots are firm but still cool and damp to the touch.
+tr: 
+
+en: Gritty and loose; it won't hold a shape by itself. Mixed into clay it might keep pots from shrinking and cracking.
+tr: 
+
+en: Hard and heavy; it doesn't burn or crack in a campfire. Good for a fire pit or the walls of a kiln.
+tr: 
+
+en: Tested: the fired pot holds water.\n
+tr: 
+
+en: With a pot former, three can be shaped at once by this method.
+tr: 
+
+en: Put your field notebook on the table first.
+tr: 
+
+en: Put a sample next to the notebook to study it.
+tr: 
+
+en: You pick everything back up.
+tr: 
+
+en: Your pack is full, so it stays on the table.
+tr: 
+
+en: Pick an entry to copy.
+tr: 
+
+en: You need blank paper.
+tr: 
+
+en: No room in your pack for the page.
+tr: 
+
+en: No more pages can be written.
+tr: 
+
+en: Your notebook has nothing to copy yet.
+tr: 
+
+en: No room in your pack for the book.
+tr: 
+
+en: No more books can be written.
+tr: 
+
+en: That isn't a notebook.
+tr: 
+
+en: Your notebook already has all of that.
+tr: 
+
+en: You need clay. Dig it from a riverbank.
+tr: 
+
+en: You press three pots in the former. Set them on a rack to dry.
+tr: 
+
+en: You throw a pot. It's wet: set it on a drying rack.
+tr: 
+
+en: The pot holds water.
+tr: 
+
+en: You note the method in your notebook.
+tr: 
+
+en: Nothing to write in: note it at the study table with your notebook.
+tr: 
+
+en: Not written down: you carry no notebook. Write it up at the study table later.
+tr: 
+
+en: You note the results in your notebook.
+tr: 
+
+# ---- recipes.cpp
+
+en: Twist plant fibre into a cord.
+tr: 
+
+en: Cuts grass, reeds and leaves faster; whittles wood.
+tr: 
+
+en: Fells trees and splits logs.
+tr: 
+
+en: Breaks rock into stone.
+tr: 
+
+en: Digs earth, sand, gravel and clay faster.
+tr: 
+
+en: Right click water to cast; right click again when a fish bites.
+tr: 
+
+en: Cuts a ripe crop and the ripe ones around it, with a little more from each; grass gives fibre.
+tr: 
+
+en: Right click a tame-natured animal to lead it; right click a fence post to tie it there.
+tr: 
+
+en: Right click an animal to drive it and its herd along with you for a while.
+tr: 
+
+en: Right click a wild bee nest to catch a swarm.
+tr: 
+
+en: Right click grass or dirt to till it for planting.
+tr: 
+
+en: Split a log into boards.
+tr: 
+
+en: Split a board into sticks.
+tr: 
+
+en: Flatten split reeds into sheets.
+tr: 
+
+en: Write down what you find out.
+tr: 
+
+en: Study a sample and note it.
+tr: 
+
+en: Shape clay into pots.
+tr: 
+
+en: Pots dry here, out of the rain.
+tr: 
+
+en: Fires dry pots with a log.
+tr: 
+
+en: Shape a batch of pots once you know the method.
+tr: 
+
+en: Pin a page or book where it's needed.
+tr: 
+
+en: Cut planks and stone into slabs, stairs, walls and fences; dress stone.
+tr: 
+
+en: Fat on a stick: a bright light to set on the ground.
+tr: 
+
+en: Resin on a stick: a bright light to set on the ground.
+tr: 
+
+en: Bundled reeds: a light roof that keeps the rain off.
+tr: 
+
+en: Woven sticks plastered with clay: a quick, cheap wall.
+tr: 
+
+en: Cut a hide into strong strips of cord.
+tr: 
+
+en: Twist spider silk into fine, strong cord.
+tr: 
+
+en: Dried sinew splits into tough threads.
+tr: 
+
+en: Cleaned and twisted guts make a strong string.
+tr: 
+
+en: Rendered fat round a wick: a smoky little light.
+tr: 
+
+en: Crack a big bone into small pieces.
+tr: 
+
+en: Spin wool into a soft yarn.
+tr: 
+
+en: Cut blubber into a pot and let the oil run off.
+tr: 
+
+en: A wick in a shard of pot filled with fish oil.
+tr: 
+
+en: A wick in a shard of pot filled with oil: a bright, long light.
+tr: 
+
+en: Squeeze the honey out of a comb; the wax is left.
+tr: 
+
+en: A wick in wax: a small steady light.
+tr: 
+
+en: Hides stuffed with plant fibre. Right-click it at night to sleep; a night in it makes it your respawn point.
+tr: 
+
+en: A fur pelt over a fibre mat. Right-click it at night to sleep; a night in it makes it your respawn point.
+tr: 
+
+en: A wooden frame with the bedroll on it. Rests you a little better than a bedroll when it's cold or in the open.
+tr: 
+
+en: A stone furnace lined with fireclay. Charcoal or coal in it smelts ore into ingots; wood in it chars logs into charcoal.
+tr: 
+
+en: A squared block of hard stone. Shape ingots into metal tools on it, and mend worn ones (needs a hammer).
+tr: 
+
+en: A flint head lashed to a long shaft: hits for 10 and reaches further than a tool.
+tr: 
+
+en: Hold right click to draw, let go to loose an arrow. A full draw hits hardest.
+tr: 
+
+en: Bow (gut string)
+tr: 
+
+en: Light armour for the head: cuts damage a little, keeps you a little warm.
+tr: 
+
+en: Light armour for the body.
+tr: 
+
+en: Light armour for the legs.
+tr: 
+
+en: Light armour for the feet.
+tr: 
+
+en: Warm: a full set of fur keeps out the winter.
+tr: 
+
+en: Hard plates from insects and crabs: better protection than hide.
+tr: 
+
+en: A turtle's shell strapped on: as good as chitin.
+tr: 
+
+en: A ring of stones and a pile of sticks. Light it with flint; it warms, lights the dark and cooks.
+tr: 
+
+en: A hide sewn with sinew: carries four drinks. Right-click water with it to fill it.
+tr: 
+
+en: Chip a sliver of lodestone and hang it on a cord: it turns to the north. Shows your heading on the band.
+tr: 
+
+en: A sketch map, rolled and tied. Marks where you started and where you left your things.
+tr: 
+
+en: Glow sacs sealed in a fired pot: a cold light that never goes out.
+tr: 
+
 # ---- research.cpp
 
 en: As a block it takes about %.1f s to break by hand%s%s. 
@@ -15747,6 +17236,181 @@ en: Made:
 tr: 
 
 en: First had on day 
+tr: 
+
+# ---- sky.cpp
+
+en: Clear
+tr: 
+
+en: Fair weather
+tr: 
+
+en: Mackerel sky
+tr: 
+
+en: High thin cloud
+tr: 
+
+en: Overcast
+tr: 
+
+en: Rain
+tr: 
+
+en: Thunderstorm
+tr: 
+
+en: Mixed
+tr: 
+
+en: Variety
+tr: 
+
+en: Fog
+tr: 
+
+en: Downpour
+tr: 
+
+en: Sandstorm
+tr: 
+
+# ---- survival.cpp
+
+en: Your stomach is upset. Still lowland water isn't always clean.
+tr: 
+
+en: You feel sick. Something you ate was bad. Cook meat on a fire.
+tr: 
+
+en: The world swims. That mushroom was not a good one.
+tr: 
+
+en: Something you ate is very wrong. Crushed charcoal might stop it, soon.
+tr: 
+
+en: The bite is getting infected. A bandage would stop it.
+tr: 
+
+en: You have a fever. Sleep warm, drink, and wait it out.
+tr: 
+
+en: The wound has gone bad: blood poisoning. Bandage it and rest.
+tr: 
+
+en: New need: Rest. Sleep in a bed, or nap anywhere.
+tr: 
+
+en: New need: Salt. Meat, fish, shellfish or a pinch of salt.
+tr: 
+
+en: New need: Diet. Eat staples, protein and produce, not just one.
+tr: 
+
+en: Your stomach growls.
+tr: 
+
+en: Your mouth is dry.
+tr: 
+
+en: You're getting tired.
+tr: 
+
+en: Your muscles cramp: you need salt.
+tr: 
+
+en: Too salty: you're thirstier.
+tr: 
+
+en: You need staples: roots, grain, beans or nuts.
+tr: 
+
+en: You need protein: meat, fish, eggs or beans.
+tr: 
+
+en: You need fruit or greens.
+tr: 
+
+en: You're getting cold. Find shelter or a fire.
+tr: 
+
+en: You're getting hot. Find shade and water.
+tr: 
+
+en: You wasted away, sick and starving.
+tr: 
+
+en: You throw up.
+tr: 
+
+en: Food poisoning dried you out.
+tr: 
+
+en: The mushroom poisoned you.
+tr: 
+
+en: Death cap poisoning.
+tr: 
+
+en: The venom killed you.
+tr: 
+
+en: Blood poisoning.
+tr: 
+
+en: The fever took you.
+tr: 
+
+en: You choked on bad air.
+tr: 
+
+en: You starved.
+tr: 
+
+en: You died of thirst.
+tr: 
+
+en: Salt sickness killed you.
+tr: 
+
+en: You froze to death.
+tr: 
+
+en: You died of the heat.
+tr: 
+
+en: You feel your strength come back.
+tr: 
+
+en: You're too full to eat.
+tr: 
+
+en: You're not thirsty.
+tr: 
+
+en: Salt water: it only makes you thirstier.
+tr: 
+
+en: You can't sleep in water.
+tr: 
+
+en: You can't sleep with danger this close.
+tr: 
+
+en: Too hungry to sleep.
+tr: 
+
+en: Too thirsty to sleep.
+tr: 
+
+en: Too smoky to sleep.
+tr: 
+
+en: The venom keeps you awake.
+tr: 
+
+en: Too cold to sleep without a fire or a closed room.
 tr: 
 
 # ---- tutorial.cpp
@@ -15904,12 +17568,6 @@ tr:
 en: Make 
 tr: 
 
-en: Goals hidden (H to show them).
-tr: 
-
-en: Goals shown (H to hide them).
-tr: 
-
 en: Stage 
 tr: 
 
@@ -15932,6 +17590,32 @@ en: The seed has landed on another world. Keep building: everything you made sti
 tr: 
 
 en: Stage %d of %d: %s  (%d/%d)
+tr: 
+
+# ---- ui.cpp
+
+en: Sticks burn 40 s, logs 4 min. Heavy rain puts an open fire out; inside a closed room the smoke chokes you, so leave a gap to the sky.
+tr: 
+
+en: Hammer it out (wears your hammer once)
+tr: 
+
+en: It fills in as you walk with it. Click: add a pin.  Right click a pin: remove it.  Wheel: zoom.  M or Esc: close.
+tr: 
+
+en: From copper to bronze, iron to steam, wires to chips, you built a seed that builds itself, proved it, and flew it to another star.
+tr: 
+
+en: The seed ship climbs on a column of light.
+tr: 
+
+en: The drive folds the distance. The stars smear and go out.
+tr: 
+
+en: Another star. A rocky world below, with air, water and rock.
+tr: 
+
+en: The heat shield glows. The ion thrusters steer for a dry, level landing ground.
 tr: 
 
 # ---- unique_data.h
@@ -17086,4 +18770,56 @@ en: Giant stinger
 tr: 
 
 en: Giant dragonfly wing
+tr: 
+
+# ---- vkr.cpp
+
+en: Bryce could not start Vulkan.\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer. Please update your graphics driver (NVIDIA, AMD or Intel) and try again.
+tr: 
+
+en: No graphics card with Vulkan support was found.\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer. Please update your graphics driver and try again.
+tr: 
+
+# ---- voyage.cpp
+
+en: Seed (planted by you)
+tr: 
+
+en: The seed has not made its first batch yet: it waits while you are away. Right-click again to fly home anyway.
+tr: 
+
+en: Seed ship: the seed must be proven first (right-click)
+tr: 
+
+# ---- weather.cpp
+
+en: You were battered to death by hail.
+tr: 
+
+# ---- world_items.cpp
+
+en: You let go of the zipline.
+tr: 
+
+en: The funicular car stops at the top house.
+tr: 
+
+en: The lock fills and lifts you to the top.
+tr: 
+
+en: Hoisted up.
+tr: 
+
+en: You haul yourself up the rope.
+tr: 
+
+# ---- worldgen_live.cpp
+
+en: World gen: knobs back to defaults (saved to worldgen.ini).
+tr: 
+
+en: World gen: worldgen.ini reloaded.
+tr: 
+
+en: World gen: worldgen.ini changed, world regenerated.
 tr: 

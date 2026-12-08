@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, LANG = os.path.join(ROOT, 'src'), os.path.join(ROOT, 'lang')
 
 CALL = re.compile(r'\b(TR|TRF|TRN|say|notice)\s*\(')
-DRAW = re.compile(r'(?<![\w.>])(text|textC|wrapText|hudText|hudTextC|hudWrap|button|slider|uiText|uiTextC|uiWrap|uiHudText|uiButton|uiSlider)\s*\(')
+DRAW = re.compile(r'(?<![\w.>])(say|notice|text|textC|wrapText|hudText|hudTextC|hudWrap|button|slider|uiText|uiTextC|uiWrap|uiHudText|uiButton|uiSlider)\s*\(')
 SKIP = ('strcmp', 'strncmp', 'strstr', 'compare', 'find', 'logf', 'snprintf', 'sscanf')
 STR = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 
@@ -31,7 +31,12 @@ def draw_literals(text, start):  # the literals in a drawing call's arguments (s
                 k = j
                 while k < len(text) and text[k] in ' \t\n': k += 1
                 m = STR.match(text, k) if k < len(text) and text[k] == '"' else None
-            if calls[-1] not in SKIP: out.append(''.join(parts))
+            b = i - 1
+            while b > start and text[b] in ' \t\n': b -= 1
+            k = j
+            while k < len(text) and text[k] in ' \t\n': k += 1
+            joined = text[b] == '+' or (k < len(text) and text[k] == '+')  # (a piece of joined text: no use as a key)
+            if calls[-1] not in SKIP and not joined: out.append(''.join(parts))
             i = j; continue
         if c == "'":
             m = re.compile(r"'(?:[^'\\\n]|\\.)*'").match(text, i)
@@ -126,7 +131,7 @@ def scan():
     return order[:data_from] + data, found
 
 DATA = re.compile(r'^(content.*\.(cpp|h)|blocks\.cpp|unique_data\.h|codex\.cpp|research\.cpp|tutorial\.cpp)$')
-ROWS = [re.compile(r'\{\s*"([^"\\]+)",\s*MP_'), re.compile(r'\{\s*"([^"\\]+)",\s*SH_')]
+ROWS = [re.compile(r'\{\s*"([A-Z][^"\\]+)",\s*\{\s*\d'), re.compile(r'\{\s*"([^"\\]+)",\s*MP_'), re.compile(r'\{\s*"([^"\\]+)",\s*SH_')]
 
 def scan_data(found, order):
     for fn in sorted(os.listdir(SRC)):
@@ -137,6 +142,17 @@ def scan_data(found, order):
             for m in STR.finditer(text):
                 t = unc(m.group(0)[1:-1])
                 if re.match(r'[A-Z][A-Za-z]', t) and not re.match(r'^[A-Z0-9_]+$', t): hits.append((t, m.start()))
+        elif fn.endswith('.cpp') and fn not in ('selftest.cpp', 'lang.cpp'):  # (code: sentences, wherever they are kept)
+            for m in STR.finditer(text):
+                t = unc(m.group(0)[1:-1])
+                pre = text[max(0, m.start() - 40):m.start()]
+                if re.search(r'(logf|fprintf|printf|sscanf|strcmp|strstr|contentId|CRef)\s*\([^;]*$', pre): continue
+                b = m.start() - 1
+                while b > 0 and text[b] in ' \t\n': b -= 1
+                k = m.end()
+                while k < len(text) and text[k] in ' \t\n': k += 1
+                if text[b] == '+' or (k < len(text) and text[k] == '+'): continue
+                if re.match(r'^[A-Z][a-z\']*[ ,:].*[a-z].*[.!?)]$', t, re.S) and '%' not in t: hits.append((t, m.start()))
         for r in ROWS:
             for m in r.finditer(text): hits.append((unc(m.group(1)), m.start()))
         for t, pos in hits:
