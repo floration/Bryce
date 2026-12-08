@@ -1160,6 +1160,33 @@ Geodes and the four kinds of tube now count as cave types in the field guide whe
 Playtest: explore caves a few hundred blocks from the start; the field guide (J) lists each new type as you find it
 (F8 cave view in a dev build shows the big shapes from above). A skylight cave or an open pit is the easiest to find
 from the surface: look for a dark hole in a meadow.
+v126: animals you can tell apart
+The blind check left 59 of 320 creature models misread. Most of them are rebuilt (pictures, before and after:
+bryce-builds/v126-creatures/before_after.png):
+- Lizards and salamanders are a new body: slim, held up on sprawled elbows, a wedge head on a neck, a long tapering tail
+  that swings as they walk. Iguana (spiny crest, dewlap, banded tail), monitor and komodo (long necks, forked tongues,
+  speckles and blotches), gila monster (black with pink-orange bands), chameleon (on a branch: casque, turret eyes,
+  curled tail), olm and cave salamander (long, pale, tiny legs, red gills on the olm).
+- Beetles are a new body: domed wing cases split down the middle, a broad shield, six legs splayed out flat, clubbed
+  antennae; the rhinoceros beetle's curved horn, the stag beetle's jaws, the dung beetle and scarab rolling a ball, the
+  bombardier's orange front and blue back.
+- Spiders (tarantula, wolf spider, cave spider): a round abdomen, eight legs arching high all round.
+- Butterfly: orange wings raised in a V with a black border and white dots. Cicada: stout, clear wings in a tent.
+  Locusts: long bodies, spotted wings, big jumping legs. Shrimp: an arched segmented body, fan tail, long feelers.
+  Giant tick: a flat swollen oval. Termite soldier and the termite column: pale bodies, orange heads, the soldier's jaws.
+- Fish taper to a tail stock and have forked tails (all ordinary fish); the blind cave fish is a small pale fish.
+- Mammals: koala in a gum tree (round ears, big black nose), lemur with its tail up in a question mark, hippo's huge
+  muzzle with nostrils and eyes on top, donkey's long dark-tipped ears, dark back stripe and pale muzzle (no white
+  band), water buffalo's wide crescent horns, wild dog's patchy coat, a long slim weasel with a black-tipped tail,
+  slimmer muntjac and saiga, giant ground sloth on all fours, no rock under the hyrax.
+- Birds: white ptarmigan (short white tail), bustard (thick grey neck, barred back), hoatzin (long buff-tipped tail),
+  crow (black bill and legs), falcon and albatross (long pointed wings, the albatross's dark above), pelican (bigger
+  bill and pouch).
+- Earwig: a long ringed body, short wing cases, big curved pincers. Ray: a rippling diamond, eyes raised on top, a pale
+  underside at the edges, a stinging whip tail.
+- Not changed: bats, walrus, cave rat, anaconda, water strider and the cave fantasy creatures.
+Playtest: press J for the field guide, then go and look at animals in a savanna, a rainforest, a desert and a cave;
+lizards and beetles are the biggest change.
 
 World: dune seas with real dunes, and spits and tombolos on the coasts
 

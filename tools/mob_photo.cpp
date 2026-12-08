@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
     const float camYaw = 0.75f + PI;  // view from the front-left, a little above (flyers from higher, to show the spread wings)
     for (int sp = s0; sp <= s1 && sp < SPECIES_N; sp++) {
         MobLook lk = speciesLook(sp);
-        const float camPitch = lk.plan == PN_FLYER ? -0.8f : -0.30f;
+        const float camPitch = getenv("CAMP") ? (float)atof(getenv("CAMP")) : lk.plan == PN_FLYER ? -0.8f : -0.30f;
         MobPose pose{dv3{0, 0, 0}, 0, 1.0f, 0.4f, false, graze};
         std::vector<MobBox> bx;
         mobModel(lk, pose, bx);
