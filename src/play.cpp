@@ -233,6 +233,10 @@ static void breakBlock(int x, int y, int z) {
     static auto rnd01 = []() { return (float)(rand() & 32767) / 32768.0f; };
     bool replaced = !g_spectator && contentDrops(b, heldItem(), rnd01, extra);
     for (auto& e : extra) giveOrDrop(e.first, e.second, c);
+    if (b == B_PHOSPHORITE && !g_spectator && W.gen.caveTheme(x, y, z) == Gen::CT_GUANO) {  // (a guano cave's floor: the droppings themselves)
+        static int guano = contentResolve(CRef("guano"));
+        if (guano >= 0) giveOrDrop(guano, 1 + (rand() & 1), c);
+    }
     if (replaced) {}
     else if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
     else if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);

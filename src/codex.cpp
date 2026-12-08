@@ -160,7 +160,8 @@ void codexUpdate(float dt) {
     int theme = W.gen.caveTheme(px, py, pz);
     if (under && passable(W.get(px, py, pz)) && !s_caves.count(theme)) {
         s_caves.insert(theme);
-        found(std::string(Gen::caveThemeName(theme)) + " cave");
+        std::string nm = Gen::caveThemeName(theme);
+        found(nm.find("cave") != std::string::npos ? nm : nm + " cave");
     }
     {  // creatures seen up close
         static std::vector<int> nearKinds;
