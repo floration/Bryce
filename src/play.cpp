@@ -245,6 +245,10 @@ static void breakBlock(int x, int y, int z) {
     static auto rnd01 = []() { return (float)(rand() & 32767) / 32768.0f; };
     bool replaced = !g_spectator && contentDrops(b, heldItem(), rnd01, extra);
     for (auto& e : extra) giveOrDrop(e.first, e.second, c);
+    if (b == B_PHOSPHORITE && !g_spectator && W.gen.caveTheme(x, y, z) == Gen::CT_GUANO) {  // (a guano cave's floor: the droppings themselves)
+        static int guano = contentResolve(CRef("guano"));
+        if (guano >= 0) giveOrDrop(guano, 1 + (rand() & 1), c);
+    }
     if (replaced) {}
     else if (d.drop == IT_BERRIES && !g_spectator && !berriesInSeason(x, y, z))  // (v124: no berries in winter and spring)
         say(std::string(d.name) + ": bare twigs. Berries come in summer and autumn: dry them or make jam to keep for winter.", false);
