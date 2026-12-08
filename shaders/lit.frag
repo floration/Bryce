@@ -23,7 +23,8 @@ vec4 tileTex(float tile, vec2 uv) {
 
 // Material types (mat.w):
 //   0  plain coloured object         1  water surface
-//   2  terrain (chunk mesh): tuv.xy = uv in blocks, tuv.z = tile + 1, the normal slot = {sky, block} light 0..1
+//   2  terrain (chunk mesh): tuv.xy = uv in blocks, tuv.z = tile + 1, the normal slot = {sky, block} light 0..1;
+//      distant terrain (lod.vert) sets mat.x to its column size, for a speckle per column
 //   100 + tile: a textured cube (stations, drops, held blocks), uv from the unit cube; mat.x = top tile + 1 (0: same)
 // Light for everything but terrain: mat.y = sky * 16 + block, of the cell the object is in.
 // Moving lights (a held torch, glowing things on the ground): u.lightPos[i] xyz where, w its light level; they light
@@ -55,6 +56,14 @@ void main() {
         vec4 t = tileTex(tuv.z - 1.0, tuv.xy);
         if (CUTOUT != 0 && t.a < 0.5) discard;  // cut-out plants
         vec3 lc = wc;
+        if (mat.x > 0.5) {  // distant terrain: a little variety column to column (three steps), like block speckle
+            // (the column's whole-number index: the wrapped origin keeps the sum exact far from the world's centre)
+            vec2 cw = floor((wp.xz + u.org.zw) / mat.x) + (u.org.xy - u.org.zw) / mat.x;
+            uvec2 ci = uvec2(ivec2(cw));
+            uint h = ci.x * 73856093u ^ ci.y * 19349663u;
+            h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+            lc *= 0.94 + 0.05 * float(h % 3u);
+        }
         if (u.lightInfo.x > 0.5) {
             vec3 mt;
             float ml = movingLight(wp, wn, mt);
