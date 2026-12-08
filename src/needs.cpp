@@ -67,7 +67,8 @@ static void samplePlace(float dt) {
     Place P;
     // the air where you stand: the season's temperature here (cold uplands and winters included), warmer by day
     float f = 50 + (g_wxTemp - 0.5f) * 85;
-    f += 6 * std::sin((g_sunT - 0.25f) * 2 * PI);
+    // day and night: 6 either way, up to 11 in a cold winter (long clear nights: v123)
+    f += (6 + 5 * (1 - smoothstepf(0.15f, 0.4f, g_wxTemp))) * std::sin((g_sunT - 0.25f) * 2 * PI);
     float depth = wxDepth();
     if (depth > 4) {  // caves settle toward a steady cool 45 below about 20 blocks, then warm with depth
         float deep = std::min(85.0f, 45 + std::max(0.0f, depth - 200) / 40);
@@ -129,6 +130,8 @@ static void samplePlace(float dt) {
 void rockDust() { if (wxRoofed() && wxDepth() > 20) g_dustT = 20; }
 
 // ---------------- water in front of you ----------------
+static int g_aimWX = 0, g_aimWZ = 0;  // (the water aimedWater found: x and z)
+bool seasonIce(int x, int y, int z);   // (winter.cpp)
 static BlockId aimedWater(int& wy) {
     for (float t = 0.3f; t < REACH; t += 0.2f) {
         dv3 q = g_eye + g_fwd * t;
@@ -136,7 +139,7 @@ static BlockId aimedWater(int& wy) {
         BlockId b = W.get(x, y, z);
         if (solidBlock(b)) return B_AIR;
         if (isWaterPlant(b)) b = B_WATER;
-        if (isLiquid(b) && (isWaterLike(b) || b == B_WATER || b == B_HOT_WATER || b == B_BRINE || b == B_SLUSH || b == B_MUDDY_WATER || b == B_BRACKISH_WATER || b == B_SALT_WATER)) { wy = y; return b; }
+        if (isLiquid(b) && (isWaterLike(b) || b == B_WATER || b == B_HOT_WATER || b == B_BRINE || b == B_SLUSH || b == B_MUDDY_WATER || b == B_BRACKISH_WATER || b == B_SALT_WATER)) { wy = y; g_aimWX = x; g_aimWZ = z; return b; }
     }
     return B_AIR;
 }
@@ -230,6 +233,11 @@ static void updateUse(float dt, bool held) {
             if (surv::drink(g_surv, k, 8, m, nrand())) {
                 sndPlay(SND_DRINK, 0.45f, 1.1f);
                 if (k == surv::W_HOT) { say("Ow! The spring water is scalding.", false); hurtPlayer(3, "You were scalded."); }
+                else if (seasonIce(g_aimWX, wy, g_aimWZ)) {  // (v123: through the ice, the water chills you)
+                    g_surv.temp = std::max(0.0f, g_surv.temp - 1.5f);
+                    static double saidT = -1e9;
+                    if (g_time - saidT > 600) { saidT = g_time; say("You break the ice to drink. The water is bitterly cold: boil a pot of it by the fire instead.", false); }
+                }
             } else g_use = U_NONE;
         }
     }

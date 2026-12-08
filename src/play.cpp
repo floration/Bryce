@@ -57,8 +57,13 @@ void wearHeld(int n) {
 }
 
 // ---------------- movement ----------------
+bool seasonIceInBox(dv3 mn, dv3 mx);  // (winter.cpp)
+int winterGround(dv3 feet);
+float winterMoveMul(int ground), winterGrip(int ground);
+static bool g_iceSolid = true;  // winter ice holds you (off while you are in a cell that froze around you)
 static bool boxAt(dv3 p) {
-    return W.boxHits({p.x - P_W / 2, p.y, p.z - P_W / 2}, {p.x + P_W / 2, p.y + P_H, p.z + P_W / 2});
+    dv3 mn{p.x - P_W / 2, p.y, p.z - P_W / 2}, mx{p.x + P_W / 2, p.y + P_H, p.z + P_W / 2};
+    return W.boxHits(mn, mx) || (g_iceSolid && seasonIceInBox(mn, mx));
 }
 
 bool g_spectator = false;  // a new world starts on foot (F6 flies)
@@ -136,10 +141,12 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     float speed = (PL.inWater ? 2.6f * LQ.drag / 0.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f) * g_fx.moveMul;
     if (rideMul > 0 && !PL.inWater) speed = (sprint ? 6.2f : 4.3f) * rideMul;  // (riding: the animal's pace)
     else speed *= contentMoveMul(heldItem(), bodyLiq, W.get(fx, (int)std::floor(PL.pos.y + 0.05f), fz), W.get(fx, (int)std::floor(PL.pos.y - 0.05f), fz));  // (a held vehicle: content_b4.h)
+    int wg = PL.onGround && !PL.inWater ? winterGround(PL.pos) : 0;  // (v123: deep snow and ice underfoot)
+    if (rideMul <= 0) speed *= winterMoveMul(wg);
     bool moving = dot(want, want) > 0;
     g_actSprint = sprint && moving && !crouch && !PL.inWater;
     g_actSwim = PL.inWater && (moving || jump);
-    float accel = PL.onGround ? 14.0f : PL.inWater ? 6.0f : 3.5f;
+    float accel = PL.onGround ? 14.0f * winterGrip(wg) : PL.inWater ? 6.0f : 3.5f;
     v3 hv{PL.vel.x, 0, PL.vel.z};
     v3 dv = want * speed - hv;
     float k = std::min(1.0f, accel * dt);
@@ -169,7 +176,9 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
         if (jump && PL.onGround) { PL.vel.y = rideMul > 0 ? 10.4f : 8.4f; g_jumps++; }  // clears 1.25 blocks (2 on a horse)
     }
     PL.vel.y = std::max(PL.vel.y, -40.0f);
-    // Move one axis at a time against the blocks.
+    // Move one axis at a time against the blocks (winter ice too, unless you're already in a cell that froze over).
+    g_iceSolid = false;
+    g_iceSolid = !seasonIceInBox({PL.pos.x - P_W / 2, PL.pos.y, PL.pos.z - P_W / 2}, {PL.pos.x + P_W / 2, PL.pos.y + P_H, PL.pos.z + P_W / 2});
     dv3 p = PL.pos;
     bool wasGround = PL.onGround;
     PL.onGround = false;
@@ -222,6 +231,7 @@ bool aimBlock(int& x, int& y, int& z, int& nx, int& ny, int& nz) {
     return W.raycast(g_eye, g_fwd, REACH, x, y, z, nx, ny, nz, true);
 }
 
+bool berriesInSeason(int x, int y, int z);  // (winter.cpp)
 static void breakBlock(int x, int y, int z) {
     BlockId b = W.get(x, y, z);
     const BlockDef& d = BLOCKS[b];
@@ -236,6 +246,8 @@ static void breakBlock(int x, int y, int z) {
     bool replaced = !g_spectator && contentDrops(b, heldItem(), rnd01, extra);
     for (auto& e : extra) giveOrDrop(e.first, e.second, c);
     if (replaced) {}
+    else if (d.drop == IT_BERRIES && !g_spectator && !berriesInSeason(x, y, z))  // (v123: no berries in winter and spring)
+        say(std::string(d.name) + ": bare twigs. Berries come in summer and autumn: dry them or make jam to keep for winter.", false);
     else if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
     else if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);

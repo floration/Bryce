@@ -149,7 +149,7 @@ template <class NB> int partBoxes(BlockId b, NB nb, bool collide, PBox* out) {
 struct CropDef { const char* name; float tMin, tLo, tHi, tMax, rLo, rHi; bool tender, paddy; float days; };
 extern const CropDef CROP_DEF[FARM_CROPS];
 // The growing conditions at a plot and how fast it grows there (fraction of the way to ripe per world day).
-struct GrowCond { float temp, rain; bool watered, frost; float fert = 1; };  // fert: the soil's fertility 0..1.2
+struct GrowCond { float temp, rain; bool watered, frost; float fert = 1; float light = 1; };  // fert: the soil's fertility 0..1.2; light: the day's length (0 midwinter's short days .. 1; v123)
 struct GrowRate { float perDay; float tempF, rainF; bool dies; };
 GrowRate cropRate(int crop, const GrowCond& c);  // crop -1: a sapling (any tree, 5 days in a mild season)
 std::string growReason(int crop, const GrowCond& c, float progress);  // what the player is told on a right click

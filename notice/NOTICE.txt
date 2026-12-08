@@ -1109,3 +1109,30 @@ v123: combined build (controller support and tree textures merged with v122)
 - One build of main with everything so far: v122 (work goes on while you are away), controller support (XInput), and the
   16px tree and pattern textures. The exe's version is now 0.123.
 Playtest: plug in an Xbox-style controller and walk, look and open the pack with it; look at a birch and an oak wood.
+
+v123: winter you have to survive
+Winter used to be paint only: snow and ice were drawn, but nothing changed underfoot, crops grew as in spring at most
+starts, and the nights were no colder than in autumn. Now:
+- Ice holds you. Still water drawn frozen is ice you walk on (lakes, ponds, slow rivers). It is slippery; crampons
+  grip. If you swim in under it from open water, there is no coming up for air. A swimmer caught as it freezes can
+  still swim out.
+- Deep snow slows you to three quarters. Snowshoes (4 sticks, 2 cordage, knife) undo it.
+- Long cold nights: in a cold winter the day-night swing in how warm it feels nearly doubles (6 to up to 11). In a
+  snowy winter a night in the open without a fire, a closed room or furs now freezes you; a full fur set or a
+  campfire gets you through.
+- Snow comes to more of the temperate belt: snow lies below 0.20 on the climate scale (was 0.15), water freezes below
+  0.16 (was 0.12), snow falls below 0.21.
+- Crops rest in midwinter: outside the tropics the short days (about a week around midwinter) stop field crops, and
+  slow them either side. A lit grow light within 3 blocks keeps a field going; greenhouse beds and cold frames still
+  grow in any season. Right-click a crop to see why.
+- Berries only in summer and autumn (the tropics all year). Out of season a bush gives nothing: dry berries or make
+  jam to keep. Fruit trees already worked this way.
+- Ice fishing: cast a rod on frozen water and you fish through a hole (slower bites). A cast net needs open water.
+  Drinking through the ice chills you.
+- Tips, once per world: the first autumn (lay in food that keeps, furs, firewood), the first winter, freezing, the
+  first walk on ice and the first deep snow.
+- Snow goggles still do nothing yet.
+Playtest: make a new world with seed 2 and start it with  Bryce.exe -year 0  (midwinter, a snowy, frozen spawn). Walk
+out onto the frozen river or a pond, slide on it, wade through the snow, and spend a night in the open without a
+fire to feel the cold. Right-click a field crop to see it resting. (-year 0 fixes the season; the winter tips only show
+after the second day.)

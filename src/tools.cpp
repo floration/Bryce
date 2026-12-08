@@ -27,6 +27,7 @@ static int waterAround(int x, int y, int z, int r) {
     return n;
 }
 
+bool seasonIce(int x, int y, int z);  // (winter.cpp)
 // ---------------- fishing ----------------
 enum { FISH_IDLE, FISH_WAIT, FISH_BITE };
 static int g_fishState = FISH_IDLE;
@@ -167,13 +168,17 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
         g_fishAt = blockCentre(wx, wy, wz);
         fishWait();
         sndAt(SND_SPLASH, g_fishAt, 0.4f, 1.8f);
-        say("You cast the line. Wait for a bite.");
+        if (seasonIce(wx, wy, wz)) {  // (v123: ice fishing: slow, the fish are sluggish under the ice)
+            g_fishT *= 1.8f;
+            say("You chip a hole in the ice and drop the line through. Fish are slow to bite in winter.");
+        } else say("You cast the line. Wait for a bite.");
         return true;
     }
     if (held == IT_CAST_NET) {
         int wx, wy, wz;
         if (!aimWater(10, wx, wy, wz)) return false;
         if (g_netCd > 0) { say("Gather the net in first.", false); return true; }
+        if (seasonIce(wx, wy, wz)) { say("The water's frozen over: a net needs open water. Fish through the ice with a rod.", false); return true; }
         int w = waterAround(wx, wy, wz, 2);
         if (w < 20) { say("The water's too small or shallow to throw a net.", false); return true; }
         int n = std::min(4, 1 + w / 30 + (g_toolRng.f() < 0.5f ? 1 : 0)) - (g_toolRng.f() < 0.25f ? 1 : 0);

@@ -301,9 +301,30 @@ static int seasonKey(const Chunk& c, int* leaf = nullptr, bool* snow = nullptr, 
     if (frozen) *frozen = se.frozen;
     return se.leaf | (se.snow ? 4 : 0) | (se.frozen ? 8 : 0);
 }
+// The season the chunk at a world column is drawn in (snow lying, still water frozen), for the game's rules: the
+// ice you see is ice you can walk on, the snow you see slows you (play.cpp, winter.cpp). Cached per chunk.
+bool chunkSeason(int wx, int wz, bool* snow, bool* frozen) {
+    int cx = (int)std::floor(wx / (double)CS), cz = (int)std::floor(wz / (double)CS);
+    Chunk* c = W.chunk(cx, cz, false);
+    if (!c) { if (snow) *snow = false; if (frozen) *frozen = false; return false; }
+    struct E { float yt; uint8_t f; };
+    static std::unordered_map<int64_t, E> cache;
+    int64_t key = (int64_t)cx * 4000003 + cz;
+    auto it = cache.find(key);
+    if (it == cache.end() || std::fabs(std::remainder(g_yearT - it->second.yt, 1.0f)) > 1.0f / 256) {
+        if (cache.size() > 20000) cache.clear();
+        int k = seasonKey(*c);
+        it = cache.insert_or_assign(key, E{g_yearT, (uint8_t)k}).first;
+    }
+    if (snow) *snow = it->second.f & 4;
+    if (frozen) *frozen = it->second.f & 8;
+    return true;
+}
+bool snowyGroundBlock(BlockId b);
 static inline bool snowyGround(BlockId b) {
     return b == B_GRASS || b == B_LUSH_GRASS || b == B_SANDY_GRASS || b == B_DRY_GRASS || b == B_DIRT || b == B_PEAT || b == B_MUD;
 }
+bool snowyGroundBlock(BlockId b) { return snowyGround(b); }
 static void applySeason(int ox, int oy, int oz) {  // T: the padded grid; ox, oy, oz: its first cell in the world
     if (g_meshLeaf == Gen::LEAF_GREEN && !g_meshSnow && !g_meshFrozen) return;
     for (int gy = PH - 1; gy >= 0; gy--)
