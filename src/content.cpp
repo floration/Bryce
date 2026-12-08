@@ -1,5 +1,6 @@
 // The content framework (content.h): the registry of every chunk's items, blocks, recipes and stations, the
 // lookups the game's hooks use, recipe crafting from the pack and the PROCESS stations' work. Headless.
+#include "lang.h"
 #include "content.h"
 #include "build.h"
 #include "recipes.h"
@@ -62,7 +63,7 @@ static int s_count = 0;
 
 // Groups (built-in: G_LOG -100 counting up; item tags: G_TAG0 -200 counting down)
 enum { G_LOG = -100, G_PLANKS, G_ROCK, G_GEM, G_FLOWER, G_SAPLING, G_ORE, G_DRESSED, G_LIMESTONE, G_SALT, G_GRAIN, G_MUSHROOM, G_TAG0 = -200 };
-static const char* GROUP_NAME[] = {"log", "planks", "rock", "gem", "flower", "sapling", "ore", "dressed stone", "limestone", "salt", "grain", "mushroom"};
+static const char* GROUP_NAME[] = {TRN("log"), TRN("planks"), TRN("rock"), TRN("gem"), TRN("flower"), TRN("sapling"), TRN("ore"), TRN("dressed stone"), TRN("limestone"), TRN("salt"), TRN("grain"), TRN("mushroom")};  // (also the "#log" keys: translated where shown)
 
 int contentTile(TexRef t) {
     if (t < 0x10000) return (int)t;
@@ -346,9 +347,9 @@ bool contentTake(Pack& p, int ref, int n) {
     return n == 0;
 }
 std::string contentRefName(int ref) {
-    if (ref >= 0) return itemName(ref);
-    if (ref >= G_LOG && ref < G_LOG + (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME))) return std::string("any ") + GROUP_NAME[ref - G_LOG];
-    if (ref <= G_TAG0 && G_TAG0 - ref < (int)s_tags.size()) return "any " + s_tags[G_TAG0 - ref];
+    if (ref >= 0) return TR(itemName(ref));  // (for showing: translated)
+    if (ref >= G_LOG && ref < G_LOG + (int)(sizeof(GROUP_NAME) / sizeof(*GROUP_NAME))) return TRF("any %s", TR(GROUP_NAME[ref - G_LOG]));
+    if (ref <= G_TAG0 && G_TAG0 - ref < (int)s_tags.size()) return TRF("any %s", TR(s_tags[G_TAG0 - ref].c_str()));
     return "?";
 }
 
@@ -363,7 +364,7 @@ static bool hasToolTier(Pack& p, int kind, int tier) {
     return false;
 }
 static const char* toolNeedText(int kind) {
-    return kind == TOOL_AXE ? "Needs an axe" : kind == TOOL_KNIFE ? "Needs a knife" : kind == TOOL_HAMMER ? "Needs a hammer" : kind == TOOL_DIGGER ? "Needs a digging tool" : "Needs a tool";
+    return TR(kind == TOOL_AXE ? "Needs an axe" : kind == TOOL_KNIFE ? "Needs a knife" : kind == TOOL_HAMMER ? "Needs a hammer" : kind == TOOL_DIGGER ? "Needs a digging tool" : "Needs a tool");
 }
 const char* contentCraftBlocked(Pack& p, int i) {
     contentInit();
@@ -372,12 +373,12 @@ const char* contentCraftBlocked(Pack& p, int i) {
     if (r.tool != TOOL_NONE && !hasToolTier(p, r.tool, r.tier)) {
         static std::string s;
         s = toolNeedText(r.tool);
-        if (r.tier > 1) s += std::string(" (") + tierName(r.tier) + " or better)";
+        if (r.tier > 1) s += TRF(" (%s or better)", TR(tierName(r.tier)));
         return s.c_str();
     }
     if (r.toolItem != -1 && contentHave(p, r.toolItem) <= 0) {
         static std::string s;
-        s = "Needs " + contentRefName(r.toolItem);
+        s = TRF("Needs %s", contentRefName(r.toolItem).c_str());
         return s.c_str();
     }
     Pack t = p;
@@ -391,7 +392,7 @@ bool contentCraft(Pack& p, int i, std::string& msg) {
     const CRecipeR& r = s_recipes[i];
     for (int k = 0; k < 6; k++) if (r.inN[k] > 0) contentTake(p, r.in[k], r.inN[k]);
     p.add(r.out, r.outN);
-    msg = std::string("Made ") + (r.outN > 1 ? std::to_string(r.outN) + " " : "") + r.src->name + ".";
+    msg = r.outN > 1 ? TRF("Made %d %s.", r.outN, TR(r.src->name)) : TRF("Made %s.", TR(r.src->name));
     return true;
 }
 std::string contentInputsText(int i) {
@@ -402,7 +403,7 @@ std::string contentInputsText(int i) {
         if (!s.empty()) s += ", ";
         s += std::to_string(r.inN[k]) + " " + contentRefName(r.in[k]);
     }
-    if (r.tool) s += r.tool == TOOL_AXE ? "  (axe)" : r.tool == TOOL_KNIFE ? "  (knife)" : r.tool == TOOL_HAMMER ? "  (hammer)" : "  (digger)";
+    if (r.tool) s += TR(r.tool == TOOL_AXE ? "  (axe)" : r.tool == TOOL_KNIFE ? "  (knife)" : r.tool == TOOL_HAMMER ? "  (hammer)" : "  (digger)");
     if (r.toolItem != -1) s += "  (" + contentRefName(r.toolItem) + ")";
     return s;
 }

@@ -33,3 +33,5 @@ bool langLoad(const std::string& code); // "" = English; false if the language i
 extern std::string g_lang;              // the language in use ("" = English); kept in settings.ini
 const char* langName();                 // the language in use, in itself
 int langCount();                        // how many strings the language in use translates
+extern std::string g_langDir;           // (set at start-up) the saves' folder, whose lang\ folder is read too
+extern void (*g_langLog)(const char* line);  // (set at start-up) where lang.cpp's notes go (bryce_log.txt)

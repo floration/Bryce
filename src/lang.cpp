@@ -8,8 +8,18 @@
 #include <cstring>
 #include <unordered_map>
 
-extern std::string g_dir;
-void logf(const char* fmt, ...);
+// (no other game file is needed, so headless tests can link this: the game sets these two at start-up)
+std::string g_langDir;                       // the saves' folder: a lang\ folder there is read too
+void (*g_langLog)(const char* line) = nullptr;
+static void logf(const char* fmt, ...) {
+    if (!g_langLog) return;
+    char b[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(b, sizeof b, fmt, ap);
+    va_end(ap);
+    g_langLog(b);
+}
 
 std::string g_lang;
 static std::unordered_map<std::string, std::string> g_tr;
@@ -127,7 +137,7 @@ static std::string exeDir() {
 }
 static std::vector<std::string> folders() {
     std::vector<std::string> f{exeDir() + "lang\\"};
-    if (g_dir + "lang\\" != f[0]) f.push_back(g_dir + "lang\\");
+    if (!g_langDir.empty() && g_langDir + "lang\\" != f[0]) f.push_back(g_langDir + "lang\\");
     return f;
 }
 static bool load(const std::string& code, std::string& data) {

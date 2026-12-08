@@ -17,9 +17,9 @@ pot::Doc* docOfItem(int item) { return pot::docOf(g_pot.docs, item); }
 std::string itemLabel(int item) {
     if (isDocItem(item)) {
         pot::Doc* d = docOfItem(item);
-        return d ? pot::docName(*d) : "Torn paper";
+        return d ? pot::docName(*d) : TR("Torn paper");
     }
-    return itemName(item);
+    return TR(itemName(item));  // (for showing: translated)
 }
 
 pot::Doc* carriedNotebook() {
