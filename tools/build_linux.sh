@@ -13,11 +13,12 @@ for s in sky.vert sky.frag terrain.vert object.vert lit.frag hud.vert hud.frag s
 done
 FLAGS="-std=c++17 -O2 -march=x86-64-v2 -w -Isrc"
 if [ "$1" = release ]; then FLAGS="$FLAGS -DBRYCE_RELEASE"; else FLAGS="$FLAGS -DBRYCE_SELFTEST"; fi
-SRCS="app play codex mobs mob_models worldgen_live station ui mesh save sky vkr atlas lightmap lod stream voxel gen blocks pack recipes pottery_core audio weather survival needs campfire metal combat nav build build_core farm farm_core tools mapping habitat mining ruins menu fluids trees world_content world_b3 tutorial research world_b5 voyage soundscape world_items selftest"
+SRCS=$(grep -E '^\$srcs (\+)?= ' build.ps1 | grep -v Get-ChildItem | sed 's/#.*//' | grep -oE "'[a-z0-9_]+'" | tr -d "'" | tr '\n' ' ')  # (the list in build.ps1)
 for f in src/content*.cpp; do SRCS="$SRCS $(basename $f .cpp)"; done
 SRCS=$(echo $SRCS | tr ' ' '\n' | awk '!seen[$0]++' | tr '\n' ' ')
 echo $SRCS | tr ' ' '\n' | xargs -P "$(nproc)" -I{} sh -c "$CXX $FLAGS -Ibuild/vkinc -c src/{}.cpp -o build/objx/{}.o"
-x86_64-w64-mingw32-windres src/bryce.rc -O coff -o build/objx/bryce_res.o
+RCDEF=""; [ "$1" = release ] && RCDEF="-DBRYCE_RELEASE"
+x86_64-w64-mingw32-windres $RCDEF src/bryce.rc -O coff -o build/objx/bryce_res.o
 OBJS=""; for s in $SRCS; do OBJS="$OBJS build/objx/$s.o"; done
 # vulkan-1.dll as a delay-loaded import (as build.ps1 -Release)
 { echo "LIBRARY vulkan-1.dll"; echo "EXPORTS"; x86_64-w64-mingw32-nm -u $OBJS | sed 's/^ *U *//' | grep '^vk[A-Z]' | sort -u; } > build/objx/vulkan-1.def
