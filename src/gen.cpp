@@ -1674,18 +1674,168 @@ static float glacAt(const Gen& g, const FormNode& f, float x, float z) {
     return std::max(cold, relic);
 }
 static float dryAt(const FormNode& f) { return smoothstepf(0.6f, 0.7f, f.T) * smoothstepf(0.34f, 0.22f, f.M); }
-// the prevailing wind's direction over a region (for dunes and yardangs): unit vector
-static void windDir(const Gen& g, float x, float z, float& ux, float& uz) {
-    float a = vnoise(x / 30000.0f, z / 30000.0f, g.seed + 3302) * 6.2832f * 1.5f;
+// The prevailing wind over a region (for dunes and yardangs): one steady direction through each wind region, a
+// warped cell about 12 km across. (A direction that turned smoothly from place to place would shear the dune rows:
+// far from the origin a tiny turn moves a ridge by a whole wavelength, and the rows broke into streaks.) Where two
+// regions meet, out2 and w2 give the neighbour's direction and how much of it shows (0..0.5, over about 150 blocks).
+static void windRegions(const Gen& g, float x, float z, float& ux, float& uz, float* ux2 = nullptr, float* uz2 = nullptr, float* w2 = nullptr, float* r1 = nullptr, float* r2 = nullptr) {
+    const float C = 12000;
+    float wx = x + (fbm(x / 6000.0f, z / 6000.0f, g.seed + 3303, 2) - 0.5f) * 5000;
+    float wz = z + (fbm(x / 6000.0f + 4.7f, z / 6000.0f, g.seed + 3304, 2) - 0.5f) * 5000;
+    int ci = (int)std::floor(wx / C), cj = (int)std::floor(wz / C);
+    float d1 = 1e30f, d2 = 1e30f; int i1 = 0, j1 = 0, i2 = 0, j2 = 0;
+    for (int j = cj - 1; j <= cj + 1; j++)
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            float px = (i + 0.15f + 0.7f * rnd(i, j, g.seed + 3305)) * C, pz = (j + 0.15f + 0.7f * rnd(i, j, g.seed + 3306)) * C;
+            float d = std::sqrt((wx - px) * (wx - px) + (wz - pz) * (wz - pz));
+            if (d < d1) { d2 = d1; i2 = i1; j2 = j1; d1 = d; i1 = i; j1 = j; }
+            else if (d < d2) { d2 = d; i2 = i; j2 = j; }
+        }
+    float a = rnd(i1, j1, g.seed + 3302) * 6.2832f;
     ux = std::cos(a); uz = std::sin(a);
+    if (r1) { *r1 = rnd(i1, j1, g.seed + 3307); *r2 = rnd(i2, j2, g.seed + 3307); }
+    if (w2) {
+        float b = rnd(i2, j2, g.seed + 3302) * 6.2832f;
+        *ux2 = std::cos(b); *uz2 = std::sin(b);
+        *w2 = 0.5f * smoothstepf(150, 0, (d2 - d1) * 0.5f);  // (half the gap between the two distances: the distance to the border)
+    }
+}
+static void windDir(const Gen& g, float x, float z, float& ux, float& uz) { windRegions(g, x, z, ux, uz); }
+// Sand seas (ergs) 0..1: hot dry lowland in big patches. The dune sea biome takes the strong part (see Gen::biome),
+// so the biome and the dunes agree.
+static float ergAt(const Gen& g, const FormNode& f, float x, float z) {
+    return smoothstepf(0.45f, 0.53f, vnoise(x / 5000.0f, z / 5000.0f, g.seed + 3351)) * smoothstepf(0.5f, 0.58f, f.T) * smoothstepf(0.34f, 0.27f, f.M);
+}
+// The dunes of a sand sea: how high the sand stands over the ground here. erg 0..1 is how much sand there is (thin
+// at the edges, deep in the heart). The kind follows the wind and the sand supply, blending from one to the next:
+//  - barchans: lone crescents, horns pointing downwind, on thin sand (the edges, and some whole fields)
+//  - transverse ridges: rows across the wind, a long gentle windward slope and a steep slip face, crests that wander,
+//    fade out and pick up again between their neighbours, and swell into crescents along their length
+//  - linear (seif) dunes: long sharp-crested ridges along the wind with flat corridors between, joining in Ys
+//  - star dunes: great pyramids with three or four sharp arms, where the wind swings round
+// Deep sand also gathers into draa: mega-ridges a kilometre apart that the smaller dunes ride on.
+// (ux, uz: the wind; rg 0..1 the wind region's draw, for the dunes' spacing: a spacing that changed from place to
+// place would squeeze the rows far from the origin, as a turning wind would)
+static float duneFieldDir(const Gen& g, float x, float z, float erg, float ux, float uz, float rg) {
+    const uint32_t S = g.seed;
+    float u = x * ux + z * uz, v = -x * uz + z * ux;  // u downwind, v across
+    float sup = erg * (0.65f + 0.35f * vnoise(x / 2600.0f, z / 2600.0f, S + 3390));
+    // far terrain in coarse cells: the small dunes are under a cell wide and would alias; they show as their mean
+    const float det = smoothstepf(64, 16, (float)tlLodCell);
+    float ty = vnoise(x / 7000.0f + 1.1f, z / 7000.0f, S + 3352);
+    float wBar = std::max(smoothstepf(0.33f, 0.25f, ty), smoothstepf(0.4f, 0.15f, erg));
+    float wLin = smoothstepf(0.25f, 0.33f, ty) * smoothstepf(0.58f, 0.5f, ty);
+    float wTra = smoothstepf(0.5f, 0.58f, ty) * smoothstepf(0.84f, 0.76f, ty);
+    float wSta = smoothstepf(0.76f, 0.84f, ty);
+    float sum = wLin + wTra + wSta;
+    if (sum > 0) { float k = (1 - wBar) / std::max(sum, 1e-4f); wLin *= k; wTra *= k; wSta *= k; }
+    float add = 0;
+    if (wBar > 0.01f) {
+        float a = 0;
+        if (det > 0) {
+            const float C = 85;
+            int cu = (int)std::floor(u / C), cv = (int)std::floor(v / C);
+            for (int jv = cv - 1; jv <= cv + 1; jv++)
+                for (int iu = cu - 1; iu <= cu + 1; iu++) {
+                    if (rnd(iu, jv, S + 3353) > 0.35f + 0.5f * sup) continue;
+                    float pu = (iu + rnd(iu, jv, S + 3354)) * C, pv = (jv + rnd(iu, jv, S + 3355)) * C;
+                    float R = 13 + 15 * rnd(iu, jv, S + 3356), H = 4 + 9 * rnd(iu, jv, S + 3357);
+                    float du = (u - pu) / R, dv = (v - pv) / R;
+                    // the body: a rounded heap, longer on the windward side
+                    float bu = du < 0 ? du * 0.75f : du * 1.25f;
+                    float hump = 1 - (bu * bu + dv * dv);
+                    // the horns: two tails trailing downwind from the flanks
+                    float hu = du - 0.15f, hv = std::fabs(dv) - 0.62f - 0.25f * std::max(0.0f, hu);
+                    float horn = hu > 0 && hu < 1.5f ? (1 - (hv * hv) / 0.06f) * (1 - hu / 1.5f) * 0.45f : 0;
+                    float body = std::max(hump, horn);
+                    if (body <= 0) continue;
+                    // the slip face: the lee side scooped out in a curve between the horns
+                    float su = du - 0.45f, scoop = std::sqrt(su * su * 1.3f + dv * dv) / 0.62f;
+                    float lee = smoothstepf(0.8f, 1.05f, scoop);
+                    float b = body * body * (3 - 2 * body);
+                    a = std::max(a, H * b * (du > 0.1f ? lee : 1.0f));
+                }
+        }
+        add += wBar * lerpf(1.2f, a, det);
+    }
+    if (wTra > 0.01f) {
+        float lam = 70 + 55 * rg;
+        float s = u / lam + 1.6f * (fbm(v / 380.0f, u / 700.0f, S + 3361, 2) - 0.5f) + 0.45f * (vnoise(v / 110.0f, u / 260.0f, S + 3389) - 0.5f);
+        float kc = std::floor(s), fs = s - kc;
+        float p = fs < 0.72f ? fs / 0.72f : (1 - fs) / 0.28f;
+        p = p * p * (3 - 2 * p);
+        float along = smoothstepf(0.3f, 0.65f, vnoise(v / 300.0f + kc * 3.71f, kc * 1.37f, S + 3391));
+        float lingu = 0.75f + 0.25f * std::cos(v / (lam * 0.9f) + kc * 2.1f + 2.5f * vnoise(v / 500.0f, kc, S + 3395));
+        float H = (5 + 14 * sup) * (0.25f + 0.75f * along) * lingu;
+        add += wTra * lerpf(H * 0.45f, H * p, det);
+    }
+    if (wLin > 0.01f) {
+        float lam = 170 + 150 * std::fmod(rg * 7.31f, 1.0f);
+        float s = v / lam + 1.6f * (fbm(u / 750.0f, v / 380.0f, S + 3392, 3) - 0.5f);
+        float kc = std::floor(s), fs = s - kc;
+        float w = 0.24f + 0.1f * vnoise(u / 400.0f + kc * 5.1f, kc * 0.9f, S + 3393);
+        float d = std::fabs(fs - 0.5f) / w;
+        float p = d < 1 ? 1 - std::pow(d, 1.25f) : 0;
+        p = p * (0.85f + 0.15f * p);
+        float along = smoothstepf(0.2f, 0.55f, vnoise(u / 900.0f + kc * 2.3f, kc * 0.7f, S + 3394));
+        float H = (10 + 24 * sup) * (0.2f + 0.8f * along) * (0.85f + 0.3f * vnoise(u / 160.0f, kc * 1.9f, S + 3397));
+        add += wLin * lerpf(H * w * 0.9f, H * p, det);
+    }
+    if (wSta > 0.01f) {
+        const float C = 260;
+        int ci = (int)std::floor(x / C), cj = (int)std::floor(z / C);
+        float a = 0;
+        for (int j = cj - 1; j <= cj + 1; j++)
+            for (int i = ci - 1; i <= ci + 1; i++) {
+                float px = (i + 0.25f + 0.5f * rnd(i, j, S + 3363)) * C, pz = (j + 0.25f + 0.5f * rnd(i, j, S + 3364)) * C;
+                float R = 85 + 55 * rnd(i, j, S + 3365), H = (25 + 45 * rnd(i, j, S + 3366)) * (0.5f + 0.5f * sup);
+                float dx = x - px, dz = z - pz, d = std::sqrt(dx * dx + dz * dz);
+                if (d >= R * 1.25f) continue;
+                int na = 3 + (rnd(i, j, S + 3367) > 0.55f ? 1 : 0);
+                // the arms: sharp ridges curling out from the peak (they swing round a little as they run out)
+                float ang = std::atan2(dz, dx) * na + rnd(i, j, S + 3368) * 6.28f + d / 45.0f;
+                float arm = 0.5f + 0.5f * std::cos(ang);
+                float q = d / R;
+                float cone = std::pow(std::max(0.0f, 1 - q), 1.4f) * (0.55f + 0.45f * arm);
+                float ridge = std::pow(arm, 4.0f) * std::pow(std::max(0.0f, 1 - q * 0.8f), 0.9f) * 0.8f;
+                a = std::max(a, H * std::max(cone, ridge));
+            }
+        // low sand between them
+        a += 3 * sup * fbm(x / 120.0f, z / 120.0f, S + 3369, 2);
+        add += wSta * a;
+    }
+    // draa: on deep sand, broad mega-ridges across the wind with the dunes riding on them
+    float dra = smoothstepf(0.55f, 0.85f, sup) * (1 - wSta);
+    if (dra > 0.01f) {
+        float lam = 900 + 600 * std::fmod(rg * 13.7f, 1.0f);
+        // (across the wind, or along it among the linear dunes)
+        auto ridge = [&](float a, float b, float lee) {
+            float s = a / lam + 0.8f * (fbm(b / 1500.0f, a / 3000.0f, S + 3399, 2) - 0.5f);
+            float fs = s - std::floor(s);
+            float p = fs < lee ? fs / lee : (1 - fs) / (1 - lee);
+            return p * p * (3 - 2 * p);
+        };
+        float p = wLin < 0.99f ? ridge(u, v, 0.65f) : 0.0f;
+        if (wLin > 0.01f) p = lerpf(p, ridge(v, u, 0.5f), wLin);
+        add += dra * (12 + 26 * vnoise(x / 3000.0f, z / 3000.0f, S + 3400)) * p;
+    }
+    // the edge of the sea: the sand thins out onto the ground round it
+    return add * smoothstepf(0.0f, 0.35f, erg);
+}
+static float duneField(const Gen& g, float x, float z, float erg) {
+    float ux, uz, ux2, uz2, w2, r1, r2;
+    windRegions(g, x, z, ux, uz, &ux2, &uz2, &w2, &r1, &r2);
+    float a = duneFieldDir(g, x, z, erg, ux, uz, r1);
+    if (w2 > 0.01f) a = lerpf(a, duneFieldDir(g, x, z, erg, ux2, uz2, r2), w2);
+    return a;
 }
 enum FormKind : uint8_t {
     FK_NONE, FK_ESKER, FK_MORAINE, FK_DRUMLIN, FK_DUNE, FK_YARDANG, FK_SLOT, FK_FAN, FK_CINDER, FK_TUFF, FK_DOME, FK_NECK,
-    FK_COLUMNS, FK_RAISED, FK_STACK, FK_BLUEHOLE, FK_TIANKENG, FK_CIRQUE, FK_ABYSS, FK_SEACANYON
+    FK_COLUMNS, FK_RAISED, FK_STACK, FK_BLUEHOLE, FK_TIANKENG, FK_CIRQUE, FK_ABYSS, FK_SEACANYON, FK_SPIT, FK_TOMBOLO
 };
 static const char* const FORM_NAMES[] = {"", "esker", "moraine", "drumlin field", "dunes", "yardangs", "slot canyon", "alluvial fan",
     "cinder cone", "tuff ring", "lava dome", "volcanic neck", "basalt causeway", "raised beach", "sea stacks", "blue hole",
-    "giant sinkhole", "cirque", "abyssal plain", "submarine canyon"};
+    "giant sinkhole", "cirque", "abyssal plain", "submarine canyon", "spit", "tombolo"};
 
 // Small ponds in their own basins: kettles in ice-left lowland, maars (explosion craters with a tuff rim) in
 // volcanic fields, cenotes (water at the foot of a sheer limestone shaft) in warm karst. One chance per 128-block
@@ -1776,6 +1926,147 @@ static float cirqueCut(const Gen& g, float x, float z, float& tarn) {
     return cap;
 }
 
+// Spits and tombolos: ridges of sand the waves build along the coast. One chance per 700-block cell.
+//  - spit: from a low shore the drift (with the wind along the coast) carries sand on past the point and out over
+//    the shallows, a long narrow beach ridge that curls back toward the land in a hook at its end; one that reaches
+//    across a bay to the far shore closes it off as a lagoon (a bay bar)
+//  - tombolo: a bar of sand joining an island (or a headland) to the shore across a shallow strait
+// Each is a line of points; the ridge stands a block or three above the sea along it.
+struct CoastBar { bool on; uint8_t kind; int n; float px[12], pz[12]; float hw, crest; float minX, maxX, minZ, maxZ; };
+static constexpr float BAR_C = 700;
+static CoastBar coastBarCell(const Gen& g, int i, int j) {
+    struct Slot { int i = INT32_MIN, j = 0; uint32_t key = 0; CoastBar b; };
+    static thread_local Slot cache[256];
+    Slot& sl = cache[(ghash(i, j, 97) >> 8) & 255];
+    if (sl.i == i && sl.j == j && sl.key == g.key()) return sl.b;
+    CoastBar b{};
+    const uint32_t S = g.seed;
+    const int lodWas = tlLodCell; tlLodCell = 0;  // (the same bar at every detail level)
+    float r = rnd(i, j, S + 3463);
+    // (a few tries in the cell for a spot on the shore, or in the shallows)
+    float px = 0, pz = 0, lb = -1e9f;
+    for (int t = 0; t < 10; t++) {
+        px = (i + 0.15f + 0.7f * rnd(i * 13 + t, j, S + 3461)) * BAR_C; pz = (j + 0.15f + 0.7f * rnd(i, j * 13 + t, S + 3462)) * BAR_C;
+        lb = landAt(g, px, pz);
+        if (r < 0.5f ? (lb > -14 && lb < -1) : (lb > 0.5f && lb < 7)) break;
+    }
+    if (r < 0.5f && !(lb > -14 && lb < -1)) lb = -1e9f;
+    auto add = [&](float x, float z) { if (b.n < 12) { b.px[b.n] = x; b.pz[b.n] = z; b.n++; } };
+    if (lb > -14 && lb < -1 && r < 0.5f) {
+        // a tombolo: land within reach on two opposite sides, over shallow water all the way
+        float dist[16];
+        for (int k = 0; k < 16; k++) {
+            float ca = std::cos(k * 0.3927f), sa = std::sin(k * 0.3927f);
+            dist[k] = -1;
+            for (float d = 12; d <= 300; d += 12) {
+                float l = landAt(g, px + ca * d, pz + sa * d);
+                if (l < -18) break;
+                if (l > 1.5f) { dist[k] = d; break; }
+            }
+        }
+        float best = 1e9f; int k1 = -1, k2 = -1;
+        for (int a = 0; a < 16; a++)
+            for (int c = a + 6; c <= a + 10 && c < a + 16; c++) {  // (135..225 degrees apart)
+                int cc = c & 15;
+                if (dist[a] < 0 || dist[cc] < 0) continue;
+                float s = dist[a] + dist[cc];
+                if (s < best) { best = s; k1 = a; k2 = cc; }
+            }
+        if (k1 >= 0 && best > 60 && best < 420) {
+            float a1 = k1 * 0.3927f, a2 = k2 * 0.3927f;
+            float d1 = dist[k1] + 10, d2 = dist[k2] + 10;  // (a little into the land at both ends)
+            add(px + std::cos(a1) * d1, pz + std::sin(a1) * d1);
+            add(px + std::cos(a1) * d1 * 0.5f, pz + std::sin(a1) * d1 * 0.5f);
+            add(px, pz);
+            add(px + std::cos(a2) * d2 * 0.5f, pz + std::sin(a2) * d2 * 0.5f);
+            add(px + std::cos(a2) * d2, pz + std::sin(a2) * d2);
+            b.kind = 2; b.on = true;
+            b.hw = 6 + 8 * rnd(i, j, S + 3464);
+        }
+    } else if (lb > 0.5f && lb < 7 && r >= 0.5f && r < 0.9f) {
+        // a spit: off a low shore, along it with the drift, over the shallows
+        float gx = landAt(g, px + 20, pz) - landAt(g, px - 20, pz), gz = landAt(g, px, pz + 20) - landAt(g, px, pz - 20);
+        float gl = std::sqrt(gx * gx + gz * gz);
+        if (gl > 0.05f) {
+            float nx = -gx / gl, nz = -gz / gl;  // (seaward)
+            float tx = -nz, tz = nx;              // (along the shore)
+            float wx, wz; windDir(g, px, pz, wx, wz);
+            if (tx * wx + tz * wz < 0 || (std::fabs(tx * wx + tz * wz) < 0.2f && rnd(i, j, S + 3465) < 0.5f)) { tx = -tx; tz = -tz; }
+            // out to the shoreline first
+            float sx = px, sz = pz;
+            for (int k = 0; k < 12 && landAt(g, sx, sz) > 0; k++) { sx += nx * 8; sz += nz * 8; }
+            if (landAt(g, sx, sz) <= 0) {
+                float L = 160 + 360 * rnd(i, j, S + 3466), bend = (rnd(i, j, S + 3467) - 0.3f) * 0.5f;
+                add(sx - nx * 12, sz - nz * 12);
+                float ex = sx, ez = sz, wet = 0, s = 0, dx = tx, dz = tz;
+                bool ok = true, closed = false;
+                for (s = 40; s <= L; s += 40) {
+                    // (curving a little seaward, or toward the land, as it goes)
+                    float a = bend * s / L;
+                    dx = tx * std::cos(a) + nx * std::sin(a); dz = tz * std::cos(a) + nz * std::sin(a);
+                    float qx = ex + dx * 40, qz = ez + dz * 40, l = landAt(g, qx, qz);
+                    if (l < -16) break;                               // (too deep: it ends here)
+                    if (l > 1.5f) { if (s > 120) { add(qx + dx * 10, qz + dz * 10); closed = true; } else ok = false; break; }
+                    if (l < 0) wet += 40;
+                    ex = qx; ez = qz;
+                    add(ex, ez);
+                    if (b.n >= 9) break;
+                }
+                if (ok && wet >= 100 && b.n >= 3) {
+                    if (!closed) {  // the hook: the end curls back toward the land
+                        float R = 25 + 30 * rnd(i, j, S + 3468);
+                        for (int k = 1; k <= 3 && b.n < 12; k++) {
+                            float th = k * 0.75f;
+                            add(ex + dx * R * std::sin(th) - nx * R * (1 - std::cos(th)), ez + dz * R * std::sin(th) - nz * R * (1 - std::cos(th)));
+                        }
+                    }
+                    b.kind = 1; b.on = true;
+                    b.hw = 4 + 5 * rnd(i, j, S + 3464);
+                } else b.n = 0;
+            }
+        }
+    }
+    if (b.on) {
+        b.crest = SEA + 1.5f + 2.0f * rnd(i, j, S + 3469);
+        b.minX = b.maxX = b.px[0]; b.minZ = b.maxZ = b.pz[0];
+        for (int k = 1; k < b.n; k++) { b.minX = std::min(b.minX, b.px[k]); b.maxX = std::max(b.maxX, b.px[k]); b.minZ = std::min(b.minZ, b.pz[k]); b.maxZ = std::max(b.maxZ, b.pz[k]); }
+    }
+    tlLodCell = lodWas;
+    sl.i = i; sl.j = j; sl.key = g.key(); sl.b = b;
+    return b;
+}
+// the ground a spit or tombolo raises here (-1e9 none); kind gets 1 spit, 2 tombolo
+static float coastBarAt(const Gen& g, float x, float z, uint8_t& kind) {
+    if (tlLodCell >= 32) return -1e9f;  // (far terrain: a bar is under a cell wide)
+    int ci = (int)std::floor(x / BAR_C), cj = (int)std::floor(z / BAR_C);
+    float top = -1e9f;
+    for (int j = cj - 1; j <= cj + 1; j++)
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            CoastBar b = coastBarCell(g, i, j);
+            if (!b.on) continue;
+            const float M = b.hw * 4 + 30;
+            if (x < b.minX - M || x > b.maxX + M || z < b.minZ - M || z > b.maxZ + M) continue;
+            // nearest point on the line, and how far along it (0..1)
+            float best = 1e9f, along = 0, tot = 0, run = 0;
+            for (int k = 0; k + 1 < b.n; k++) tot += std::hypot(b.px[k + 1] - b.px[k], b.pz[k + 1] - b.pz[k]);
+            for (int k = 0; k + 1 < b.n; k++) {
+                float ax = b.px[k], az = b.pz[k], vx = b.px[k + 1] - ax, vz = b.pz[k + 1] - az;
+                float L2 = vx * vx + vz * vz, len = std::sqrt(L2);
+                float t = L2 > 0 ? std::clamp(((x - ax) * vx + (z - az) * vz) / L2, 0.0f, 1.0f) : 0;
+                float dx = x - ax - vx * t, dz = z - az - vz * t, d = dx * dx + dz * dz;
+                if (d < best) { best = d; along = (run + t * len) / std::max(tot, 1.0f); }
+                run += len;
+            }
+            float d = std::sqrt(best) + (vnoise(x / 9.0f, z / 9.0f, g.seed + 3470) - 0.5f) * b.hw * 0.5f;
+            // the width breathes along it, and the ridge has a low line of dunes on its crest
+            float hw = b.hw * (0.75f + 0.5f * vnoise(along * 9.0f, (float)i, g.seed + 3471));
+            float crest = b.crest + 1.5f * vnoise(x / 14.0f, z / 14.0f, g.seed + 3472) * smoothstepf(1, 0.3f, d / hw);
+            if (b.kind == 1) crest -= 2.5f * smoothstepf(0.75f, 1.0f, along);  // (the hook's tip runs out under the water)
+            float h = d < hw ? crest - 1.5f * (d / hw) * (d / hw) : crest - 1.5f - (d - hw) * 0.45f;
+            if (h > top) { top = h; kind = b.kind; }
+        }
+    return top;
+}
 struct FormSlot { int x = INT32_MIN, z = 0; uint32_t key = 0; uint8_t k = 0; };
 static thread_local FormSlot tlFormKind[4096];
 // The landforms on the base land (before lakes, rivers and the hummocks): ice-carved, desert, volcanic, coastal and
@@ -1825,50 +2116,18 @@ static float formsAdd(const Gen& g, float x, float z, float base, float relief, 
             }
         }
         float dr = dryAt(f);
-        if (dr > 0.3f && base < SEA + 260 && relief < 90) {
+        const float base0 = base;
+        // sand seas: dunes all through them (the dune sea biome is where ergAt is strong; see Gen::biome)
+        float erg = smoothstepf(0.3f, 0.6f, ergAt(g, f, x, z)) * smoothstepf(130, 50, relief) * smoothstepf(SEA + 275, SEA + 195, base0);
+        if (erg > 0.02f) {
+            float add = duneField(g, x, z, erg);
+            base += add;
+            if (erg > 0.2f || add > 1) fk = FK_DUNE;
+        }
+        if (dr > 0.3f && base0 < SEA + 260 && relief < 90) {
             float ux, uz; windDir(g, x, z, ux, uz);
             float u = x * ux + z * uz, v = -x * uz + z * ux;
-            float erg = smoothstepf(0.45f, 0.53f, vnoise(x / 5000.0f, z / 5000.0f, S + 3351)) * smoothstepf(0.2f, 0.45f, dr) * smoothstepf(90, 30, relief) * smoothstepf(SEA + 260, SEA + 190, base);
-            if (erg > 0) {
-                // dunes, by how the wind blows and how much sand there is: crescents on thin sand under one wind,
-                // long ridges along the wind, dune seas of ridges across it, stars where the wind swings round
-                float ty = vnoise(x / 7000.0f + 1.1f, z / 7000.0f, S + 3352), add = 0;
-                if (ty < 0.32f) {
-                    int cu = (int)std::floor(u / 90), cv = (int)std::floor(v / 90);
-                    for (int jv = cv - 1; jv <= cv + 1; jv++)
-                        for (int iu = cu - 1; iu <= cu + 1; iu++) {
-                            if (rnd(iu, jv, S + 3353) > 0.6f) continue;
-                            float pu = (iu + rnd(iu, jv, S + 3354)) * 90, pv = (jv + rnd(iu, jv, S + 3355)) * 90;
-                            float R = 14 + 14 * rnd(iu, jv, S + 3356), H = 5 + 8 * rnd(iu, jv, S + 3357);
-                            float du = u - pu, dv = v - pv;
-                            float hump = 1 - (du * du * 1.4f + dv * dv) / (R * R);
-                            if (hump <= 0) continue;
-                            float su = du - R * 0.55f, scoop = std::sqrt(su * su + dv * dv * 0.8f) / (R * 0.8f);
-                            add = std::max(add, H * hump * smoothstepf(0.75f, 1.05f, scoop));
-                        }
-                } else if (ty < 0.6f) {
-                    float r = 1 - std::fabs(2 * fbm(v / 75.0f + 3.1f, u / 900.0f, S + 3358, 2) - 1);
-                    add = (10 + 18 * vnoise(x / 3000.0f, z / 3000.0f, S + 3359)) * r * r * r;
-                } else if (ty < 0.84f) {
-                    float lam = 60 + 50 * vnoise(x / 4000.0f, z / 4000.0f, S + 3360);
-                    float s = u / lam + 0.6f * fbm(v / 220.0f, u / 500.0f, S + 3361, 2);
-                    s -= std::floor(s);
-                    float prof = s < 0.75f ? s / 0.75f : (1 - s) / 0.25f;  // (a long gentle windward slope, a steep slip face)
-                    add = (8 + 14 * fbm(x / 400.0f, z / 400.0f, S + 3362, 2)) * prof * prof * (3 - 2 * prof);
-                } else {
-                    int ci = (int)std::floor(x / 230), cj = (int)std::floor(z / 230);
-                    for (int j = cj - 1; j <= cj + 1; j++)
-                        for (int i = ci - 1; i <= ci + 1; i++) {
-                            float px = (i + 0.25f + 0.5f * rnd(i, j, S + 3363)) * 230, pz = (j + 0.25f + 0.5f * rnd(i, j, S + 3364)) * 230;
-                            float R = 70 + 45 * rnd(i, j, S + 3365), H = 25 + 40 * rnd(i, j, S + 3366);
-                            float dx = x - px, dz = z - pz, d = std::sqrt(dx * dx + dz * dz);
-                            if (d >= R) continue;
-                            float arms = 0.6f + 0.4f * std::cos(3 * std::atan2(dz, dx) + rnd(i, j, S + 3367) * 6.28f + d / 30.0f);
-                            add = std::max(add, H * std::pow(1 - d / R, 1.6f) * arms);
-                        }
-                }
-                if (add * erg > 1) { base += add * erg; fk = FK_DUNE; }
-            } else {
+            if (erg <= 0.02f) {
                 // yardangs: rows of wind-carved ridges in bare soft rock, all lined up with the wind
                 float yd = smoothstepf(0.62f, 0.7f, vnoise(x / 4000.0f + 7.7f, z / 4000.0f, S + 3368)) * smoothstepf(0.4f, 0.7f, dr);
                 if (yd > 0) {
@@ -1966,6 +2225,12 @@ static float formsAdd(const Gen& g, float x, float z, float base, float relief, 
             if (w > 0) { base = lerpf(base, bench, 0.85f * w); if (w > 0.5f) fk = FK_RAISED; }
         }
     }
+    // spits and tombolos: sand ridges over the shallows (only ever raising the ground)
+    if (base < SEA + 5 && base > -30) {
+        uint8_t bk = 0;
+        float bt = coastBarAt(g, x, z, bk);
+        if (bt > base) { base = bt; fk = bk == 1 ? FK_SPIT : FK_TOMBOLO; }
+    }
     // the sea: stacks off rocky shores, basalt causeways, blue holes, submarine canyons down the slope, abyssal hills
     if (base <= SEA + 8 && base > -20) {
         if (f.volc > 0.4f && base > -6 && smoothstepf(0.55f, 0.62f, vnoise(x / 1500.0f, z / 1500.0f, S + 3421)) > 0) {
@@ -2044,8 +2309,9 @@ float Gen::height0(float x, float z) const {
     float plateau = canyonLift(*this, x, z, base, q);
     base += plateau;
     base = tablelandAt(*this, x, z, base, q);
-    base = formsAdd(*this, x, z, base, relief, nullptr);
-    if (base > SEA + 2 && tlLodCell < 8) {  // (far terrain in coarse cells can't show them: skip the cost)
+    uint8_t fk0 = FK_NONE;
+    base = formsAdd(*this, x, z, base, relief, &fk0);
+    if (base > SEA + 2 && tlLodCell < 8 && fk0 != FK_DUNE) {  // (none on the dunes: wind-smoothed sand)  // (far terrain in coarse cells can't show them: skip the cost)
         // hummocks: knee-high lumps and hollows over much of the land, in patches (none on the factory flats), so
         // open ground isn't a smooth sheet
         float patch = smoothstepf(0.35f, 0.65f, vnoise(x / 260.0f + 3.3f, z / 260.0f, seed + 1601));
@@ -2397,6 +2663,9 @@ int Gen::biome(float x, float z, float h) const {
     const float wd = weirdAt(*this, x, z);
     // ---- tepui summits
     if (h > SEA + 70 && tepuiLand(*this, x, z) > 70) return done(BI_TEPUI);
+    // ---- sand seas: the dune sea biome where the land is dunes (the ergs in formsAdd, from the same ergAt)
+    if (hb < SEA + 250 && h > SEA + 2 && ergAt(*this, f, x, z) > 0.5f)
+        return done(pick(v, {{BI_DUNE_SEA, 5}, {BI_WHITE_SANDS, 0.5f}, {BI_RED_DESERT, 0.5f}, {BI_OASIS, on(v > 0.95f, 8)}}));
     // ---- the strange landforms' districts
     if (wd > 0.5f) {
         int wk = weirdKind(*this, x, z);
@@ -2509,9 +2778,6 @@ int Gen::biome(float x, float z, float h) const {
                              {BI_OLD_FOREST, 0.4f}, {BI_BLUEBELL_WOOD, on(!cool, 0.5f)}, {BI_COPPICE_WOOD, 0.4f}, {BI_RIPARIAN_WOODLAND, on(low, 0.8f)},
                              {BI_FERN_GULLY, on(M > 0.65f && hilly, 0.6f)}, {BI_TEMPERATE_RAINFOREST, on(M > 0.75f, 0.5f)}}));
     }
-    // sand seas: the dune sea biome only where the land really is dunes (the ergs in formAt), and dunes all through them
-    if (T >= 0.55f && M < 0.3f && vnoise(x / 5000.0f, z / 5000.0f, seed + 3351) > 0.53f && hb < SEA + 250)
-        return done(pick(v, {{BI_DUNE_SEA, 5}, {BI_WHITE_SANDS, 0.5f}, {BI_RED_DESERT, 0.5f}, {BI_OASIS, on(v > 0.95f, 8)}}));
     if (T < 0.8f) {  // warm
         if (M < 0.3f) return done(pick(u, {{BI_DESERT, 3}, {BI_HAMADA, 1}, {BI_REG, 0.8f}, {BI_CACTUS_DESERT, 1.2f}, {BI_JOSHUA_SCRUB, on(hilly, 1)},
                                            {BI_SALT_FLAT, on(low, 0.6f)}, {BI_PLAYA, on(low, 0.5f)}, {BI_WADI, 0.5f}, {BI_RED_DESERT, 0.6f}, {BI_RED_ROCK, on(hilly, 0.8f)},
@@ -5740,6 +6006,7 @@ void Gen::column(Chunk& c) const {
                 case FK_DUNE: top = B_SAND; sub = B_SAND; soil = 7; break;
                 case FK_YARDANG: top = sub = vnoise(wx / 60.0f, wz / 60.0f, seed + 3482) > 0.5f ? B_RED_SANDSTONE : B_SANDSTONE; soil = 1; break;
                 case FK_SLOT: top = B_SAND; sub = B_SAND; soil = 2; break;
+                case FK_SPIT: case FK_TOMBOLO: top = fr < 0.08f ? B_GRAVEL : B_SAND; sub = B_SAND; soil = 6; break;
                 case FK_CINDER: top = B_SCORIA; sub = B_SCORIA; soil = 4; break;
                 case FK_TUFF: if (!under) { top = B_TUFF; sub = B_TUFF; soil = 3; } break;
                 case FK_DOME: top = fr < 0.3f ? B_OBSIDIAN : fr < 0.55f ? B_PUMICE : B_TUFF; sub = B_OBSIDIAN; soil = 2; break;

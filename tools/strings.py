@@ -4,12 +4,46 @@
 # Also writes lang/xx.txt, a test language (accented, a third longer, in brackets) to find text that isn't in the
 # table yet and text that doesn't fit; dev builds have it built in.
 # Strings are found in TR("..."), TRF("...", ...), TRN("...") and in say("...") and notice("...") (messages are looked
-# up whole when they are shown). Run: python tools/strings.py
+# up whole when they are shown), and anywhere in the arguments of the drawing calls that look their text up
+# themselves (DRAW below: ui.cpp's text(), button(), wrapText()... and menu.cpp's uiText(), uiButton()...).
+# The game's data (items, blocks, recipes, stations, creatures, the field guide's and the tutorial's text) is
+# shown through those same drawing calls, so its strings are listed too: in DATA files every literal that starts
+# with a capital letter, and the names in the creature and block tables (ROWS).
+# Run: python tools/strings.py
 import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, LANG = os.path.join(ROOT, 'src'), os.path.join(ROOT, 'lang')
 
 CALL = re.compile(r'\b(TR|TRF|TRN|say|notice)\s*\(')
+DRAW = re.compile(r'(?<![\w.>])(text|textC|wrapText|hudText|hudTextC|hudWrap|button|slider|uiText|uiTextC|uiWrap|uiHudText|uiButton|uiSlider)\s*\(')
+SKIP = ('strcmp', 'strncmp', 'strstr', 'compare', 'find', 'logf', 'snprintf', 'sscanf')
+STR = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+
+def draw_literals(text, start):  # the literals in a drawing call's arguments (start: just after its "(")
+    out, depth, i, calls = [], 1, start, ['']
+    while i < len(text) and depth > 0:
+        c = text[i]
+        if c == '"':
+            m = STR.match(text, i)
+            parts, j = [], i
+            while m:  # (adjacent literals join)
+                parts.append(unc(m.group(0)[1:-1])); j = m.end()
+                k = j
+                while k < len(text) and text[k] in ' \t\n': k += 1
+                m = STR.match(text, k) if k < len(text) and text[k] == '"' else None
+            if calls[-1] not in SKIP: out.append(''.join(parts))
+            i = j; continue
+        if c == "'":
+            m = re.compile(r"'(?:[^'\\\n]|\\.)*'").match(text, i)
+            i = m.end() if m else i + 1; continue
+        if c == '(':
+            m = re.search(r'(\w+)\s*$', text[max(0, i - 40):i])
+            calls.append(m.group(1) if m else ''); depth += 1
+        elif c == ')':
+            depth -= 1; calls.pop() if len(calls) > 1 else None
+        elif c == ';': break
+        i += 1
+    return out
 LIT = re.compile(r'\s*"((?:[^"\\\n]|\\.)*)"')
 
 def unc(s):  # a C literal's text
@@ -77,7 +111,37 @@ def scan():
             line = text.count('\n', 0, m.start()) + 1
             if s not in found: found[s] = []; order.append(s)
             found[s].append('%s:%d' % (fn, line))
-    return order, found
+        for m in DRAW.finditer(text):
+            if fn in ('lang.h', 'lang.cpp'): continue
+            line = text.count('\n', 0, m.start()) + 1
+            for s in draw_literals(text, m.end()):
+                if not re.search(r'[A-Za-z]{2}', s): continue
+                if s not in found: found[s] = []; order.append(s)
+                found[s].append('%s:%d' % (fn, line))
+    order.sort(key=lambda s: (found[s][0].split(':')[0], int(found[s][0].split(':')[1])))
+    data_from = len(order)
+    scan_data(found, order)
+    data = order[data_from:]
+    data.sort(key=lambda s: (found[s][0].split(':')[0], int(found[s][0].split(':')[1])))
+    return order[:data_from] + data, found
+
+DATA = re.compile(r'^(content.*\.(cpp|h)|blocks\.cpp|unique_data\.h|codex\.cpp|research\.cpp|tutorial\.cpp)$')
+ROWS = [re.compile(r'\{\s*"([^"\\]+)",\s*MP_'), re.compile(r'\{\s*"([^"\\]+)",\s*SH_')]
+
+def scan_data(found, order):
+    for fn in sorted(os.listdir(SRC)):
+        if not fn.endswith(('.cpp', '.h')): continue
+        text = strip_comments(open(os.path.join(SRC, fn), encoding='utf-8', errors='replace').read())
+        hits = []
+        if DATA.match(fn):
+            for m in STR.finditer(text):
+                t = unc(m.group(0)[1:-1])
+                if re.match(r'[A-Z][A-Za-z]', t) and not re.match(r'^[A-Z0-9_]+$', t): hits.append((t, m.start()))
+        for r in ROWS:
+            for m in r.finditer(text): hits.append((unc(m.group(1)), m.start()))
+        for t, pos in hits:
+            if t not in found: found[t] = []; order.append(t)
+            found[t].append('%s:%d' % (fn, text.count('\n', 0, pos) + 1))
 
 def read_lang(path):
     head, tr, cur = [], {}, None

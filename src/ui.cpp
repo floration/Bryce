@@ -65,7 +65,10 @@ static void panel(float x, float y, float w, float h) {
     rect(x, y, w, h, C_PANEL);
     frame(x, y, w, h, A(C_BRASS, 0.7f), 1.5f);
 }
-static float textW(const char* s, float size) { return utf8Len(s) * R.fontAdvance * size / R.fontCellH; }
+// Every drawing call below looks its text up in the string table (lang.h), so a literal English string passed to
+// text(), button(), wrapText(), hudText()... shows translated without a TR() at the call (tools/strings.py lists
+// those literals too). Text joined from pieces needs TRF() at the call.
+static float textW(const char* s, float size) { return utf8Len(TR(s)) * R.fontAdvance * size / R.fontCellH; }
 static void text1(float x, float y, float size, const char* s, v4 c) {
     float sc = size / R.fontCellH, adv = R.fontAdvance * sc, gw = R.fontCellW * sc;
     for (const char* p = s; *p;) {
@@ -80,13 +83,15 @@ static void text1(float x, float y, float size, const char* s, v4 c) {
         x += adv;
     }
 }
-static void text(float x, float y, float size, const std::string& s, v4 c) {
-    text1(x + 1.5f, y + 1.5f, size, s.c_str(), {0, 0, 0, c.w * 0.6f});
-    text1(x, y, size, s.c_str(), c);
+static void text(float x, float y, float size, const std::string& s0, v4 c) {
+    const char* s = TR(s0.c_str());
+    text1(x + 1.5f, y + 1.5f, size, s, {0, 0, 0, c.w * 0.6f});
+    text1(x, y, size, s, c);
 }
 static void textC(float cx, float y, float size, const std::string& s, v4 c) { text(cx - textW(s.c_str(), size) / 2, y, size, s, c); }
 // Word-wrapped text (by characters, not bytes: UTF-8); returns the height used.
-static float wrapText(float x, float y, float w, float size, const std::string& s, v4 c, bool draw = true) {
+static float wrapText(float x, float y, float w, float size, const std::string& s0, v4 c, bool draw = true) {
+    const std::string s = TR(s0);
     if (s.empty()) return 0;
     float y0 = y;
     std::string line, word;
@@ -114,7 +119,8 @@ static float wrapText(float x, float y, float w, float size, const std::string& 
     return y - y0;
 }
 // ---------------- the HUD font (Fira Sans Condensed, proportional; '\x7f' is the degree sign) ----------------
-static float hudW(const std::string& s, float size) {
+static float hudW(const std::string& s0, float size) {
+    const std::string& s = TR(s0);
     float w = 0;
     for (const char* p = s.c_str(); *p;) w += HUDFONT_ADV[glyphIndex(utf8Next(p))];
     return w * size / HUDFONT_SIZE;
@@ -135,13 +141,15 @@ static void hud1(float x, float y, float size, const std::string& s, v4 c) {
         x += HUDFONT_ADV[i] * sc;
     }
 }
-static void hudText(float x, float y, float size, const std::string& s, v4 c) {
+static void hudText(float x, float y, float size, const std::string& s0, v4 c) {
+    const std::string s = TR(s0);
     hud1(x + size * 0.07f, y + size * 0.07f, size, s, {0, 0, 0, c.w * 0.55f});
     hud1(x, y, size, s, c);
 }
 static void hudTextC(float cx, float y, float size, const std::string& s, v4 c) { hudText(cx - hudW(s, size) / 2, y, size, s, c); }
 // Word-wrapped HUD text; returns the height used.
-static float hudWrap(float x, float y, float w, float size, const std::string& s, v4 c) {
+static float hudWrap(float x, float y, float w, float size, const std::string& s0, v4 c) {
+    const std::string s = TR(s0);
     float y0 = y;
     std::string line, word;
     auto flushLine = [&]() { if (!line.empty()) { hudText(x, y, size, line, c); y += size * 1.3f; line.clear(); } };
@@ -185,7 +193,7 @@ static bool slider(float x, float y, float w, float h, const char* label, float&
     frame(x, y, w, h, A(C_BRASS, 0.8f), 1.2f);
     char b[64];
     snprintf(b, sizeof b, fmt, v);
-    std::string s = std::string(label) + ": " + b;
+    std::string s = std::string(TR(label)) + ": " + b;
     float ts = std::min(h * 0.55f, 16 * U);
     textC(x + w / 2, y + (h - ts) / 2, ts, s, C_PARCH);
     return v != old;
@@ -350,7 +358,7 @@ static bool slotUI(float x, float y, float s, Slot& sl, bool canPut = true) {
     if (o && sl.item >= 0) {
         g_tip = itemLabel(sl.item);
         if (const CItem* c = contentItem(sl.item)) if (c->desc && c->desc[0]) g_tip += std::string(": ") + c->desc;
-        if (toolLife(sl.item) > 0) g_tip += "  (" + std::to_string(toolLife(sl.item) - sl.wear) + " of " + std::to_string(toolLife(sl.item)) + " uses left)";
+        if (toolLife(sl.item) > 0) g_tip += TRF("  (%d of %d uses left)", toolLife(sl.item) - sl.wear, toolLife(sl.item));
     }
     if (o && (g_click || g_rclick)) {
         if (!canPut && PK.cursor.item >= 0) {
@@ -388,13 +396,13 @@ static void contentRecipeRow(float x, float ry, float w, float row, int i) {
     bool o = over(x + 6 * U, ry, w - 12 * U, row - 4 * U);
     rect(x + 6 * U, ry, w - 12 * U, row - 4 * U, o ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.16f, 0.12f, 0.09f, 0.9f});
     drawIcon(r.out, x + 10 * U, ry + 4 * U, 34 * U);
-    std::string nm = r.src->name;
+    std::string nm = TR(r.src->name);
     if (r.outN > 1) nm += " x" + std::to_string(r.outN);
     text(x + 52 * U, ry + 4 * U, 16 * U, nm, why ? C_DIM : C_PARCH);
     text(x + 52 * U, ry + 23 * U, 13 * U, contentInputsText(i), why && strcmp(why, "Missing materials") == 0 ? C_EMBER : C_DIM);
     const CItem* ci = contentItem(r.out);
     std::string hint = r.src->hint && r.src->hint[0] ? r.src->hint : ci && ci->desc ? ci->desc : "";
-    if (o) g_tip = why ? hint + "  [" + why + "]" : hint;
+    if (o) g_tip = why ? TR(hint) + "  [" + TR(why) + "]" : hint;
     if (o && g_click && !why) {
         int n = g_shift ? 16 : 1;
         std::string msg;
@@ -481,7 +489,7 @@ static void kilnPanel(float x, float y, float w, float s) {
         rect(x + 16 * U, by + 26 * U, w - 32 * U, 10 * U, {0.1f, 0.08f, 0.06f, 1});
         rect(x + 16 * U, by + 26 * U, (w - 32 * U) * f, 10 * U, C_EMBER);
         int left = (int)std::ceil(k.tMax - k.t);
-        text(x + 16 * U, by + 44 * U, 14 * U, std::to_string(left) + " s left (it keeps going while you're away)", C_DIM);
+        text(x + 16 * U, by + 44 * U, 14 * U, TRF("%d s left (it keeps going while you're away)", (int)left), C_DIM);
     } else {
         text(x + 16 * U, by, 16 * U, "Cooled. Take the ware out.", C_BRASS);
         if (button(x + 16 * U, by + 30 * U, w - 32 * U, 34 * U, "Take everything", true)) pot::kilnTakeAll(k, PK);
@@ -532,7 +540,7 @@ static void firePanel(float x, float y, float w, float s) {
     if (!lit) {
         bool flint = PK.count(IT_FLINT) > 0;
         if (button(x + 16 * U, by, w - 32 * U, 34 * U, flint ? "Strike flint to light it" : "Needs flint to light", flint)) fireLight(g_openKey);
-    } else text(x + 16 * U, by + 8 * U, 15 * U, std::to_string((int)f.burn) + " s on this fuel", C_DIM);
+    } else text(x + 16 * U, by + 8 * U, 15 * U, TRF("%d s on this fuel", (int)f.burn), C_DIM);
     const char* why = stewBlocked(g_openKey);
     if (button(x + 16 * U, by + 44 * U, w - 32 * U, 34 * U, why ? why : "Make stew (pot of water + meat + veg)", !why)) makeStew(g_openKey);
     wrapText(x + 16 * U, by + 90 * U, w - 32 * U, 13 * U,
@@ -610,8 +618,8 @@ static void anvilPanel(float x, float y, float w, float h) {
         rect(x + 6 * U, ry, w - 12 * U, row - 4 * U, o ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.16f, 0.12f, 0.09f, 0.9f});
         drawIcon(r.out, x + 10 * U, ry + 4 * U, 32 * U);
         text(x + 50 * U, ry + 3 * U, 16 * U, r.name, why ? C_DIM : C_PARCH);
-        std::string in = std::to_string(r.metalN) + " " + itemName(r.metal);
-        if (r.sticks) in += ", " + std::to_string(r.sticks) + " stick" + (r.sticks > 1 ? "s" : "");
+        std::string in = std::to_string(r.metalN) + " " + TR(itemName(r.metal));
+        if (r.sticks) in += r.sticks > 1 ? TRF(", %d sticks", r.sticks) : TRF(", %d stick", r.sticks);
         text(x + 50 * U, ry + 22 * U, 13 * U, in, C_DIM);
         if (o) g_tip = why ? std::string(why) : std::string("Hammer it out (wears your hammer once)");
         if (o && g_click && !why) anvilMake(i);
@@ -619,7 +627,7 @@ static void anvilPanel(float x, float y, float w, float h) {
     float ry = top + visible * row + 10 * U;
     const Slot& held = PK.s[PL.sel];
     const char* why = repairBlocked(held);
-    std::string lbl = why ? std::string(why) : std::string("Mend the ") + itemName(held.item) + " (1 " + itemName(metalOfTool(held.item)) + ")";
+    std::string lbl = why ? std::string(why) : TRF("Mend the %s (1 %s)", TR(itemName(held.item)), TR(itemName(metalOfTool(held.item))));
     if (button(x + 16 * U, ry, w - 32 * U, 34 * U, lbl.c_str(), !why)) repairHeld();
     wrapText(x + 16 * U, ry + 44 * U, w - 32 * U, 13 * U,
              "Metal is shaped here with a hammer from your pack. Copper tools last 250 uses, bronze 450, iron 800; "
@@ -631,13 +639,13 @@ static void benchPanel(float x, float y, float w) {
     int x0, y0, z0;
     unpackKey(g_openKey, x0, y0, z0);
     const char* src = methodSourceAt(blockCentre(x0, y0, z0));
-    text(x + 16 * U, y + 44 * U, 15 * U, "Clay in your pack: " + std::to_string(PK.count(IT_CLAY)), C_PARCH);
+    text(x + 16 * U, y + 44 * U, 15 * U, TRF("Clay in your pack: %d", PK.count(IT_CLAY)), C_PARCH);
     if (button(x + 16 * U, y + 74 * U, w - 32 * U, 36 * U, "Shape one pot (1 clay)", PK.count(IT_CLAY) >= 1 && PK.room(IT_POT_WET) >= 1)) stationShape(1);
     const char* why = pot::batchBlocked(PK, src != nullptr);
-    std::string lb = "Shape a batch of " + std::to_string(pot::T.batch) + " with the former";
+    std::string lb = TRF("Shape a batch of %d with the former", pot::T.batch);
     if (button(x + 16 * U, y + 120 * U, w - 32 * U, 36 * U, why ? why : lb, !why)) stationShape(pot::T.batch);
     wrapText(x + 16 * U, y + 170 * U, w - 32 * U, 14 * U,
-             src ? std::string("Method known from ") + src + "." :
+             src ? TRF("Method known from %s.", TR(src)) :
                    "A batch needs a verified method: in the notebook you carry, or a written copy pinned or lying within reach of this bench.",
              src ? C_MOSS : C_DIM);
 }
@@ -672,9 +680,9 @@ static void studyPanel(float x, float y, float w, float h, float s) {
         if (o && g_click) g_entrySel = i;
     }
     float by = y + h - 90 * U;
-    std::string cp = "Copy to a page (" + std::to_string(pot::T.pagePaper) + " paper)";
+    std::string cp = TRF("Copy to a page (%d paper)", pot::T.pagePaper);
     if (button(x + 16 * U, by, w - 32 * U, 34 * U, cp, n > 0 && PK.count(IT_PAPER) >= pot::T.pagePaper)) copyEntry(g_entrySel);
-    std::string bb = "Bind the notebook as a book (" + std::to_string(pot::T.bookPaper) + " paper)";
+    std::string bb = TRF("Bind the notebook as a book (%d paper)", pot::T.bookPaper);
     if (button(x + 16 * U, by + 42 * U, w - 32 * U, 34 * U, bb, n > 0 && PK.count(IT_PAPER) >= pot::T.bookPaper)) bindBook();
 }
 
@@ -782,10 +790,10 @@ static void contentPanel(float x, float y, float w, float h, float s) {
     std::vector<std::string> lines;
     for (auto& r : contentProcs()) {
         if (!contentStationRuns(*st, r.at)) continue;
-        std::string l = (r.src->name ? std::string(r.src->name) + ": " : std::string()) + (r.inN[0] > 0 ? std::to_string(r.inN[0]) + " " + contentRefName(r.in[0]) : std::string("in time"));
+        std::string l = (r.src->name ? std::string(TR(r.src->name)) + ": " : std::string()) + (r.inN[0] > 0 ? std::to_string(r.inN[0]) + " " + contentRefName(r.in[0]) : std::string(TR("in time")));
         if (r.inN[1] > 0) l += " + " + std::to_string(r.inN[1]) + " " + contentRefName(r.in[1]);
-        l += " -> " + std::to_string(r.outN) + " " + itemName(r.out);
-        if (r.out2N > 0) l += " + " + std::to_string(r.out2N) + " " + itemName(r.out2);
+        l += " -> " + std::to_string(r.outN) + " " + TR(itemName(r.out));
+        if (r.out2N > 0) l += " + " + std::to_string(r.out2N) + " " + TR(itemName(r.out2));
         char t[48];
         snprintf(t, sizeof t, " (%.0fs%s)", r.secs, r.heat >= 3 ? ", very hot" : r.heat == 2 ? ", hot" : "");
         lines.push_back(l + t);
@@ -878,7 +886,7 @@ static void mapScreen(float W_, float H_) {
         rect(sx - 4 * U, sy - 4 * U, 8 * U, 8 * U, pins[i].c);
         frame(sx - 4 * U, sy - 4 * U, 8 * U, 8 * U, ink, 1);
         double dx = pins[i].x - PL.pos.x, dz = pins[i].z - PL.pos.z;
-        text(sx + 7 * U, sy - 8 * U, 12 * U, pins[i].name + "  " + std::to_string((int)std::sqrt(dx * dx + dz * dz)) + " m", ink);
+        text(sx + 7 * U, sy - 8 * U, 12 * U, TRF("%s  %d m", TR(pins[i].name.c_str()), (int)std::sqrt(dx * dx + dz * dz)), ink);
         float d = std::hypot(g_mouseX - sx, g_mouseY - sy);
         if (pins[i].idx >= 0 && d < nearD) { nearD = d; nearPin = pins[i].idx; }
     }
@@ -904,7 +912,7 @@ static void mapScreen(float W_, float H_) {
     while (bar > mw / 3) bar /= 2;
     int barBlocks = (int)std::round(bar / ppb);
     rect(x0 + 16 * U, y0 + h - 30 * U, bar, 3 * U, ink);
-    text(x0 + 20 * U + bar, y0 + h - 37 * U, 12 * U, std::to_string(barBlocks) + " blocks", ink);
+    text(x0 + 20 * U + bar, y0 + h - 37 * U, 12 * U, TRF("%d blocks", barBlocks), ink);
     std::string help = "It fills in as you walk with it. Click: add a pin.  Right click a pin: remove it.  Wheel: zoom.  M or Esc: close.";
     text(x0 + w - textW(help.c_str(), 12 * U) - 16 * U, y0 + h - 34 * U, 12 * U, help, {0.42f, 0.34f, 0.25f, 1});
 }
@@ -922,7 +930,7 @@ static void reader(float W_, float H_) {
     float cy = y + 56 * U - g_readScroll * 40 * U;
     float bottom = y + h - 60 * U;
     for (auto& e : d->e) {
-        if (cy > y + 40 * U && cy < bottom) text(x + 24 * U, cy, 17 * U, e.title + (e.count > 1 ? "  (x" + std::to_string(e.count) + ")" : ""), ink);
+        if (cy > y + 40 * U && cy < bottom) text(x + 24 * U, cy, 17 * U, TR(e.title) + (e.count > 1 ? "  (x" + std::to_string(e.count) + ")" : ""), ink);
         cy += 24 * U;
         float eh = wrapText(x + 32 * U, cy, w - 64 * U, 14 * U * g_textMul, e.body, faint, false);
         if (cy > y + 40 * U && cy + eh < bottom) wrapText(x + 32 * U, cy, w - 64 * U, 14 * U * g_textMul, e.body, faint);
@@ -1304,7 +1312,7 @@ static void bodyOverlays(float W_, float H_) {
 // The body, in the pack (E): every need with its number, the diet groups and salt.
 static void bodyPanel(float x, float y, float w) {
     const surv::State& S = g_surv;
-    hudText(x, y, 17 * U, std::string("Body  (") + surv::diffName(S.diff) + ")", C_BRASS);
+    hudText(x, y, 17 * U, TRF("Body  (%s)", TR(surv::diffName(S.diff))), C_BRASS);
     if (S.diff == surv::PEACEFUL) { hudText(x, y + 24 * U, 14 * U, "Peaceful: only health counts.", C_DIM); return; }
     struct Row { const char* name; float v; v4 c; const char* note; };
     char tn[32];
@@ -1455,15 +1463,15 @@ static void benchRow(float x, float ry, float w, float row, const BenchOpt& o) {
     bool on = over(x + 6 * U, ry, w - 12 * U, row - 4 * U);
     rect(x + 6 * U, ry, w - 12 * U, row - 4 * U, on ? v4{0.25f, 0.19f, 0.13f, 0.9f} : v4{0.16f, 0.12f, 0.09f, 0.9f});
     drawIcon(o.out, x + 10 * U, ry + 4 * U, 34 * U);
-    std::string nm = itemName(o.out);
+    std::string nm = TR(itemName(o.out));
     if (o.outN > 1) nm += " x" + std::to_string(o.outN);
     text(x + 52 * U, ry + 4 * U, 16 * U, nm, why ? C_DIM : C_PARCH);
-    std::string in = std::to_string(o.inN) + " " + itemName(o.inItem);
-    if (o.in2 >= 0) in += ", " + std::to_string(o.in2N) + " " + itemName(o.in2);
+    std::string in = std::to_string(o.inN) + " " + TR(itemName(o.inItem));
+    if (o.in2 >= 0) in += ", " + std::to_string(o.in2N) + " " + TR(itemName(o.in2));
     if (o.tool == TOOL_SAW_ITEM) in += "  (saw)";
     else if (o.tool) in += o.tool == TOOL_AXE ? "  (axe)" : o.tool == TOOL_KNIFE ? "  (knife)" : o.tool == TOOL_HAMMER ? "  (hammer)" : "";
     text(x + 52 * U, ry + 23 * U, 13 * U, in, why && strcmp(why, "Missing materials") == 0 ? C_EMBER : C_DIM);
-    if (on) g_tip = why ? std::string(o.what) + "  [" + why + "]" : std::string(o.what) + "  (shift-click: make many)";
+    if (on) g_tip = why ? std::string(TR(o.what)) + "  [" + TR(why) + "]" : std::string(TR(o.what)) + TR("  (shift-click: make many)");
     if (on && g_click && !why) {
         int n = g_shift ? 16 : 1;
         for (int i = 0; i < n && benchMake(o); i++) {}
@@ -1560,7 +1568,7 @@ static void benchScreen(float x, float y, float w, float h) {  // (v102: the ben
         rect(sx, sy, s, s, mats[i] == g_benchInput ? C_SLOT_HI : C_SLOT);
         if (mats[i] == g_benchInput) frame(sx, sy, s, s, C_BRASS, 2);
         drawIcon(mats[i], sx + 3 * U, sy + 3 * U, s - 6 * U);
-        if (on) g_tip = std::string(itemName(mats[i])) + ": " + std::to_string(PK.count(mats[i])) + " in your pack";
+        if (on) g_tip = TRF("%s: %d in your pack", TR(itemName(mats[i])), PK.count(mats[i]));
         if (on && g_click) { g_benchInput = mats[i]; g_benchScroll = 0; g_click = false; }
     }
     float top = gy + (mats.empty() ? 70 * U : ((mats.size() + perRow - 1) / perRow) * (s + 4 * U) + 10 * U);
@@ -1599,9 +1607,9 @@ static std::string recipeInputs(const Recipe& r) {
     for (auto& g : r.in) {
         if (g.n <= 0) continue;
         if (!in.empty()) in += ", ";
-        in += std::to_string(g.n) + " " + (g.item == ANY_LOG ? "log" : itemName(g.item));
+        in += std::to_string(g.n) + " " + TR(g.item == ANY_LOG ? "log" : itemName(g.item));
     }
-    if (r.tool) in += std::string(" (with ") + toolName(r.tool) + ")";
+    if (r.tool) in += TRF(" (with %s)", toolName(r.tool));
     return in;
 }
 // A slot's worth of faded icon: what the chosen recipe needs, shown in the empty grid.
@@ -1651,7 +1659,7 @@ static void craftBox(float x, float y, float s, bool bench) {
             const Recipe& r = RECIPES[g_ghost];
             recipeIcon(r.out, ox + os * 0.12f, oy + os * 0.12f, os * 0.76f);
             rect(ox, oy, os, os, A(C_SLOT, 0.62f));
-            text(x, ly, 13 * U, std::string(r.name) + ": you're missing some of it", C_EMBER);
+            text(x, ly, 13 * U, TRF("%s: you're missing some of it", TR(r.name)), C_EMBER);
         } else if (!empty) text(x, ly, 13 * U, "That doesn't make anything.", C_DIM);
         return;
     }
@@ -1659,7 +1667,7 @@ static void craftBox(float x, float y, float s, bool bench) {
     recipeIcon(r.out, ox + os * 0.12f, oy + os * 0.12f, os * 0.76f);
     if (r.outN > 1) { std::string c = std::to_string(r.outN); text(ox + os - textW(c.c_str(), os * 0.34f) - 3, oy + os - os * 0.34f - 1, os * 0.34f, c, C_PARCH); }
     bool tool = r.tool == TOOL_NONE || packHasTool(PK, r.tool);
-    std::string line = tool ? std::string(r.name) : std::string(r.name) + ": needs " + toolName(r.tool);
+    std::string line = tool ? std::string(TR(r.name)) : TRF("%s: needs %s", TR(r.name), toolName(r.tool));
     text(x, ly, 13 * U, line, tool ? C_PARCH : C_EMBER);
     if (k > 1) {  // the same things make more than one recipe: choose
         float bw = 22 * U, bx = ox + os + 10 * U, by = my - 11 * U;
@@ -1668,14 +1676,14 @@ static void craftBox(float x, float y, float s, bool bench) {
         text(bx + bw + 6 * U, by + 3 * U, 12 * U, std::to_string(g_gridPick + 1) + "/" + std::to_string(k), C_DIM);
     }
     int times = gridTimes(g_grid, 9, r);
-    if (o) g_tip = std::string(r.hint) + (tool ? (times > 1 ? "  (click: take one, shift-click: make all " + std::to_string(times) + ")" : std::string("  (click: take it)")) : "");
+    if (o) g_tip = std::string(TR(r.hint)) + (tool ? (times > 1 ? TRF("  (click: take one, shift-click: make all %d)", times) : std::string(TR("  (click: take it)"))) : "");
     if (o && g_click) {
         g_click = false;
-        if (!tool) say(std::string("Needs ") + toolName(r.tool) + ".", false);
+        if (!tool) say(TRF("Needs %s.", toolName(r.tool)), false);
         else if (g_shift) {
             int made = 0;
             while (made < 64 && gridMakeOnce(m[g_gridPick], true)) made++;
-            if (made) say("Made " + std::to_string(made * r.outN) + " " + r.name + ".");
+            if (made) say(TRF("Made %d %s.", made * r.outN, TR(r.name)));
             else say("No room in your pack.", false);
         } else if (!gridMakeOnce(m[g_gridPick], false)) say("Put down what you're holding first.", false);
     }
@@ -1683,14 +1691,14 @@ static void craftBox(float x, float y, float s, bool bench) {
 // You: the armour slots and a figure (the pack screen's top left).
 static void wornBox(float x, float y, float s) {
     float gap = s * 0.1f;
-    static const char* PART[4] = {"Head", "Body", "Legs", "Feet"};
+    static const char* PART[4] = {TRN("Head"), TRN("Body"), TRN("Legs"), TRN("Feet")};
     for (int i = 0; i < 4; i++) {
         float ay = y + i * (s + gap);
         Slot& a = g_armor[i];
         bool o = over(x, ay, s, s);
         slotBox(x, ay, s, a, o);
         if (a.item < 0) hudTextC(x + s / 2, ay + s * 0.36f, 10 * U, PART[i], C_DIM);
-        if (o) g_tip = a.item >= 0 ? itemLabel(a.item) : std::string(PART[i]) + ": put armour for the " + PART[i] + " here";
+        if (o) g_tip = a.item >= 0 ? itemLabel(a.item) : TRF("%s: put armour for the %s here", TR(PART[i]), TR(PART[i]));
         if (o && g_click) {
             Slot& c = PK.cursor;
             if (c.item < 0 || (isArmorItem(c.item) && armorPart(c.item) == i && c.count == 1)) std::swap(a, c);
@@ -1833,7 +1841,7 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
         if (e.content >= 0) {  // (made at once: click one, shift-click up to 16)
             const CRecipeR& r = contentRecipes()[e.content];
             if (r.outN > 1) { std::string c = std::to_string(r.outN); text(tx + ts - textW(c.c_str(), ts * 0.3f) - 3, ty + ts - ts * 0.3f - 1, ts * 0.3f, c, C_PARCH); }
-            if (o) { const char* why = contentCraftBlocked(PK, e.content); g_tip = std::string(r.src->name) + ": " + contentInputsText(e.content) + (why ? std::string("  [") + why + "]" : "  (click: make one, shift-click: make many)"); }
+            if (o) { const char* why = contentCraftBlocked(PK, e.content); g_tip = std::string(TR(r.src->name)) + ": " + contentInputsText(e.content) + (why ? std::string("  [") + TR(why) + "]" : std::string(TR("  (click: make one, shift-click: make many)"))); }
             if (o && g_click) {
                 g_click = false;
                 craftGridReturn();
@@ -1846,7 +1854,7 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
         } else if (e.recipe >= 0) {
             const Recipe& r = RECIPES[e.recipe];
             if (r.outN > 1) { std::string c = std::to_string(r.outN); text(tx + ts - textW(c.c_str(), ts * 0.3f) - 3, ty + ts - ts * 0.3f - 1, ts * 0.3f, c, C_PARCH); }
-            if (o) g_tip = std::string(r.name) + ": " + recipeInputs(r) + (e.can ? "" : "  [missing something]");
+            if (o) g_tip = std::string(TR(r.name)) + ": " + recipeInputs(r) + (e.can ? "" : TR("  [missing something]"));
             if (o && g_click) {
                 g_click = false;
                 if (g_shift) { craftGridReturn(); pot::Result res = craft(PK, e.recipe, g_pot); say(res.msg, res.ok); uiSnd(res.ok ? SND_CRAFT : SND_DENY, 0.6f); }
@@ -1856,9 +1864,9 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
         } else {
             const BenchOpt& b = fx[e.fixed];
             if (b.outN > 1) { std::string c = std::to_string(b.outN); text(tx + ts - textW(c.c_str(), ts * 0.3f) - 3, ty + ts - ts * 0.3f - 1, ts * 0.3f, c, C_PARCH); }
-            std::string in = std::to_string(b.inN) + " " + itemName(b.inItem);
-            if (b.in2 >= 0) in += ", " + std::to_string(b.in2N) + " " + itemName(b.in2);
-            if (o) { const char* why = benchBlocked(b); g_tip = std::string(itemName(b.out)) + ": " + in + (why ? std::string("  [") + why + "]" : "  (shift-click: make many)"); }
+            std::string in = std::to_string(b.inN) + " " + TR(itemName(b.inItem));
+            if (b.in2 >= 0) in += ", " + std::to_string(b.in2N) + " " + TR(itemName(b.in2));
+            if (o) { const char* why = benchBlocked(b); g_tip = std::string(TR(itemName(b.out))) + ": " + in + (why ? std::string("  [") + TR(why) + "]" : std::string(TR("  (shift-click: make many)"))); }
             if (o && g_click) { g_click = false; int n = g_shift ? 16 : 1; for (int i = 0; i < n && benchMake(b); i++) {} }
         }
     }
@@ -1870,7 +1878,7 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
         textC(mid, py + 3 * U, 13 * U, std::to_string(g_bookPage + 1) + " / " + std::to_string(pages), C_DIM);
         if (button(mid + 60 * U - bwid, py, bwid, 22 * U, ">", g_bookPage < pages - 1)) g_bookPage++;
     }
-    if (hidden) textC(bx + bw / 2, py + 26 * U, 12 * U, std::to_string(hidden) + " more to find", C_DIM);
+    if (hidden) textC(bx + bw / 2, py + 26 * U, 12 * U, TRF("%d more to find", hidden), C_DIM);
 }
 static void classicScreen(float W_, float H_) {
     bool bench = g_screen == SCR_BENCH;
@@ -1948,7 +1956,7 @@ void drawUI(float dt) {
         bool armorKnown = false;  // (the armour row once you've had a piece: v101)
         for (int a = IT_ARMOR0; a < IT_LAST_ARMOR && !armorKnown; a++) armorKnown = g_known.has(a);
         if (armorKnown) {
-            static const char* PART[4] = {"Head", "Body", "Legs", "Feet"};
+            static const char* PART[4] = {TRN("Head"), TRN("Body"), TRN("Legs"), TRN("Feet")};
             hudText(x0 + 16 * U, armY + s * 0.3f, 14 * U, "Wearing", C_PARCH);
             for (int i = 0; i < 4; i++) {
                 float ax = x0 + 90 * U + i * (s + gap);
@@ -1956,7 +1964,7 @@ void drawUI(float dt) {
                 bool o = over(ax, armY, s, s);
                 slotBox(ax, armY, s, a, o);
                 if (a.item < 0) hudTextC(ax + s / 2, armY + s * 0.36f, 10 * U, PART[i], C_DIM);
-                if (o) g_tip = a.item >= 0 ? itemLabel(a.item) : std::string(PART[i]) + ": put armour for the " + PART[i] + " here";
+                if (o) g_tip = a.item >= 0 ? itemLabel(a.item) : TRF("%s: put armour for the %s here", TR(PART[i]), TR(PART[i]));
                 if (o && g_click) {
                     Slot& c = PK.cursor;
                     if (c.item < 0 || (((isArmorItem(c.item) && armorPart(c.item) == i) || contentWearPart(c.item) == i) && c.count == 1)) std::swap(a, c);
