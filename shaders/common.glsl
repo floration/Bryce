@@ -23,6 +23,7 @@ layout(set = 0, binding = 0) uniform FrameU {
     vec4 lightInfo;    // x count, y camera sky visibility (0 underground)
     mat4 vpFar;        // projection for the distant terrain
     vec4 org;          // render origin: every position here is relative to it. xy: its world x, z; zw: wrapped to 0..4095
+    vec4 access;       // x colour filter (0 off, 1 red-weak, 2 green-weak, 3 blue-weak), y strength
 } u;
 // World x, z of a position (for patterns that must stay put in the world: clouds).
 vec2 worldXZ(vec3 p) { return p.xz + u.org.xy; }
@@ -324,11 +325,26 @@ vec3 applyFog(vec3 col, vec3 wp) {
 
 // ACES filmic curve with exposure.
 // Hearth & Wild grade (docs/THEME.md): gently muted colour, warm brown shadows, cream highlights.
+// The colour filter for colour-blind players (Access tab; the same sums as vkr.h colourFilter for the interface).
+vec3 colourFilter(vec3 c) {
+    int mode = int(u.access.x + 0.5);
+    if (mode == 0) return c;
+    vec3 lms = vec3(dot(c, vec3(17.8824, 43.5161, 4.11935)), dot(c, vec3(3.45565, 27.1554, 3.86714)), dot(c, vec3(0.0299566, 0.184309, 1.46709)));
+    vec3 s = lms;
+    if (mode == 1) s.x = 2.02344 * lms.y - 2.52581 * lms.z;
+    else if (mode == 2) s.y = 0.494207 * lms.x + 1.24827 * lms.z;
+    else s.z = -0.395913 * lms.x + 0.801109 * lms.y;
+    vec3 sim = vec3(dot(s, vec3(0.0809444479, -0.130504409, 0.116721066)), dot(s, vec3(-0.0102485335, 0.0540193266, -0.113614708)),
+                    dot(s, vec3(-0.000365296938, -0.00412161469, 0.693511405)));
+    vec3 e = c - sim;
+    vec3 corr = mode == 3 ? vec3(e.r + 0.7 * e.b, e.g + 0.7 * e.b, 0.0) : vec3(0.0, 0.7 * e.r + e.g, 0.7 * e.r + e.b);
+    return clamp(c + corr * u.access.y, 0.0, 1.0);
+}
 vec3 themeGrade(vec3 c) {
     float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(vec3(lum), c, 0.88);
     c *= mix(vec3(1.06, 1.0, 0.88), vec3(1.02, 1.0, 0.95), smoothstep(0.05, 0.7, lum));
-    return clamp(c, 0.0, 1.0);
+    return colourFilter(clamp(c, 0.0, 1.0));
 }
 vec3 tonemapRaw(vec3 c) {
     c *= u.moon.w;

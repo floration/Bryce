@@ -44,4 +44,8 @@ Spectator (F6): fly; F5 jumps to the world's east edge and back.
 - `src/mesh.cpp` greedy chunk meshing with classic light (`src/lightmap.*`); `src/play.cpp` the player;
   `src/station.cpp` pottery in the world; `src/ui.cpp` HUD and screens; `src/save.cpp`; `src/app.cpp` window and loop.
 - `src/vkr.*` renderer, `src/sky.cpp` + `shaders/` sky and lighting.
+- `src/lang.*` the string table: text the player reads is written `TR("English")` (or `TRF`, `TRN`); `lang/<code>.txt`
+  translates it (built in via `src/bryce.rc`, or dropped in a `lang\` folder next to the exe). `python tools/strings.py`
+  lists every string into `lang/template.txt` and updates the language files. Fonts carry Latin, Latin Extended-A and
+  Cyrillic (`src/glyphs.h`, `tools/hudfont.py`).
 - `tools/atlas.py` builds `src/atlas_data.h` from the 16x16 textures in `assets/tex/` plus provisional tiles and icons.
