@@ -156,6 +156,7 @@ static bool button(float x, float y, float w, float h, const std::string& label,
     textC(x + w / 2, y + (h - ts) / 2, ts, label, enabled ? C_PARCH : C_DIM);
     static std::string tipText;
     if (o && tip) tipText = tip;
+    if (enabled && o && g_click) uiSnd(SND_UI_CLICK, 0.35f);
     return enabled && o && g_click;
 }
 
@@ -345,6 +346,7 @@ static bool slotUI(float x, float y, float s, Slot& sl, bool canPut = true) {
             else return true;
         }
         slotClick(sl, PK.cursor, g_rclick);
+        uiSnd(SND_UI_TICK, 0.4f, 0.9f + 0.2f * sndRand());
         return true;
     }
     return false;
@@ -387,6 +389,7 @@ static void contentRecipeRow(float x, float ry, float w, float row, int i) {
         bool ok = false;
         for (int k = 0; k < n && contentCraft(PK, i, msg); k++) ok = true;
         if (ok) say(msg, true); else say(msg, false);
+        uiSnd(ok ? SND_CRAFT : SND_DENY, 0.6f);
     }
 }
 // ---------------- station panels ----------------
@@ -1493,6 +1496,7 @@ static bool gridMakeOnce(int i, bool toPack) {
     if (toPack) PK.add(out, r.outN);
     else if (PK.cursor.item < 0) PK.cursor = Slot{(int16_t)out, (int16_t)r.outN};
     else PK.cursor.count = (int16_t)(PK.cursor.count + r.outN);
+    uiSnd(SND_CRAFT, 0.6f);
     return true;
 }
 // Fill the grid with one making of a recipe from the pack (what was in the grid goes back first).
@@ -1819,6 +1823,7 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
                 bool ok = false;
                 for (int k = 0; k < (g_shift ? 16 : 1) && contentCraft(PK, e.content, msg); k++) ok = true;
                 say(msg, ok);
+                uiSnd(ok ? SND_CRAFT : SND_DENY, 0.6f);
             }
         } else if (e.recipe >= 0) {
             const Recipe& r = RECIPES[e.recipe];
@@ -1826,7 +1831,7 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
             if (o) g_tip = std::string(r.name) + ": " + recipeInputs(r) + (e.can ? "" : "  [missing something]");
             if (o && g_click) {
                 g_click = false;
-                if (g_shift) { craftGridReturn(); pot::Result res = craft(PK, e.recipe, g_pot); say(res.msg, res.ok); }
+                if (g_shift) { craftGridReturn(); pot::Result res = craft(PK, e.recipe, g_pot); say(res.msg, res.ok); uiSnd(res.ok ? SND_CRAFT : SND_DENY, 0.6f); }
                 else if (gridFill(r, bench)) g_ghost = -1;
                 else g_ghost = e.recipe;  // (missing something: show it faded in the grid)
             }

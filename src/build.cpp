@@ -110,14 +110,14 @@ bool buildUse(int x, int y, int z) {
         if (hitsPlayer(x, y, z, nb)) return true;
         W.set(x, y, z, nb);
         if (isDoor(W.get(x, other, z))) W.set(x, other, z, (BlockId)(W.get(x, other, z) ^ 4));
-        sndAt(SND_PLACE, blockCentre(x, y, z), 0.6f, (s & 4) ? 0.8f : 1.1f);
+        sndAt(SND_DOOR, blockCentre(x, y, z), 0.7f, (s & 4) ? 0.9f : 1.05f);
         return true;
     }
     if (isTrapdoor(b)) {
         BlockId nb = (BlockId)(b ^ 4);
         if (hitsPlayer(x, y, z, nb)) return true;
         W.set(x, y, z, nb);
-        sndAt(SND_PLACE, blockCentre(x, y, z), 0.6f, ((b - B_TRAP0) & 4) ? 0.8f : 1.1f);
+        sndAt(SND_DOOR, blockCentre(x, y, z), 0.6f, ((b - B_TRAP0) & 4) ? 1.1f : 1.25f);
         return true;
     }
     if (isContainer(b)) {
@@ -134,7 +134,7 @@ bool buildUse(int x, int y, int z) {
         BlockId nb = shapedBlock(shapeMat(b), F_GATE + (g ^ 2));
         if (hitsPlayer(x, y, z, nb)) return true;
         W.set(x, y, z, nb);
-        sndAt(SND_PLACE, blockCentre(x, y, z), 0.6f, (g & 2) ? 0.8f : 1.1f);
+        sndAt(SND_DOOR, blockCentre(x, y, z), 0.6f, (g & 2) ? 0.85f : 1.0f);
         return true;
     }
     return false;
@@ -185,6 +185,6 @@ bool benchMake(const BenchOpt& o) {
             }
     PK.add(o.out, o.outN);
     say(std::string("Made ") + (o.outN > 1 ? std::to_string(o.outN) + " " : "") + itemName(o.out) + ".");
-    sndAt(SND_PLACE, g_eye, 0.5f, 1.2f);
+    uiSnd(SND_CRAFT, 0.6f);
     return true;
 }

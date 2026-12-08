@@ -193,6 +193,14 @@ static void updateUse(float dt, bool held) {
     float need = g_use == U_SIP ? 1.0f : 1.5f;
     g_useT += dt;
     g_useProg = std::min(1.0f, g_useT / need);
+    {  // bites and gulps as it goes
+        static float chewT = 0;
+        if ((chewT -= dt) <= 0 && g_useT < need - 0.15f) {
+            bool eat = g_use == U_EAT;
+            chewT = eat ? 0.32f : 0.42f;
+            sndPlay(eat ? SND_EAT : SND_DRINK, eat ? 0.55f : 0.45f, 0.85f + 0.3f * sndRand());
+        }
+    }
     if (g_useT < need) return;
     std::vector<std::string> m;
     if (g_use != U_EAT) g_tutDrank = true;  // (first steps: a drink)
@@ -203,14 +211,14 @@ static void updateUse(float dt, bool held) {
             if (int lo = contentLeftover(g_useItem); lo >= 0) giveOrDrop(lo, 1, PL.pos);  // (content: the bowl or bottle back)
             if (int c = contentCures(g_useItem); c >= 0 && surv::hasSick(g_surv, c)) { surv::cure(g_surv, c); m.push_back(std::string("The ") + surv::sickName(c) + " eases."); }
             if (contentHasTag(g_useItem, "cureall") && !g_surv.sick.empty()) { g_surv.sick.clear(); m.push_back("Every sickness fades."); }
-            sndPlay(SND_STEP_GRASS, 0.5f, 0.6f);
+            sndPlay(SND_EAT, 0.6f, 0.8f);
             if (heldItem() != g_useItem) g_use = U_NONE;
         } else g_use = U_NONE;
     } else if (g_use == U_POT) {
-        if (surv::drink(g_surv, g_useItem == IT_POT_BOILED ? surv::W_FRESH : surv::W_POT, 50, m, nrand())) { takeHeld(1); giveOrDrop(IT_POT, 1, PL.pos); sndPlay(SND_SPLASH, 0.3f, 1.4f); }
+        if (surv::drink(g_surv, g_useItem == IT_POT_BOILED ? surv::W_FRESH : surv::W_POT, 50, m, nrand())) { takeHeld(1); giveOrDrop(IT_POT, 1, PL.pos); sndPlay(SND_DRINK, 0.5f, 0.9f); }
         g_use = U_NONE;
     } else if (g_use == U_SKIN) {
-        if (surv::drink(g_surv, surv::W_POT, 25, m, nrand())) { PK.s[PL.sel] = Slot{(int16_t)(g_useItem - 1), 1}; sndPlay(SND_SPLASH, 0.25f, 1.5f); }
+        if (surv::drink(g_surv, surv::W_POT, 25, m, nrand())) { PK.s[PL.sel] = Slot{(int16_t)(g_useItem - 1), 1}; sndPlay(SND_DRINK, 0.5f, 1.0f); }
         g_use = U_NONE;
     } else if (g_use == U_SIP) {
         int wy;
@@ -219,7 +227,7 @@ static void updateUse(float dt, bool held) {
         else {
             int k = waterKind(b, wy);
             if (surv::drink(g_surv, k, 8, m, nrand())) {
-                sndPlay(SND_SPLASH, 0.25f, 1.6f);
+                sndPlay(SND_DRINK, 0.45f, 1.1f);
                 if (k == surv::W_HOT) { say("Ow! The spring water is scalding.", false); hurtPlayer(3, "You were scalded."); }
             } else g_use = U_NONE;
         }

@@ -696,6 +696,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             if (!shotMode) updateWeather(dt);
             updateFluids(dt);
         }
+        if (!g_smoke) soundTick(dt);  // (music, the screens' sounds, the work around: soundscape.cpp)
         mouseRPrev = mouseR;
         if (g_settingsDirty && !g_mouseHeld) { g_settingsDirty = false; if (!g_smoke) saveSettings(); }
         QueryPerformanceCounter(&p1);

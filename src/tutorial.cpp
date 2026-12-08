@@ -232,12 +232,14 @@ void tutorialUpdate(float dt, bool toggleKey) {
     }
     if (s_doneT > 0) s_doneT -= dt;
     if (s_stageT > 0) s_stageT -= dt;
+    int stepWas = s_step;
     while (s_step < NGOALS && GOALS[s_step].done()) {
         s_step++;
         g_tutDrank = false;
         if (s_step == NGOALS) { s_doneT = 14; say("First steps done. The box now follows the 15 stages of the climb; the recipe book (E) shows what you can make, the field guide (J) keeps what you find."); }
         else if (!s_hidden) say("Goal done.");
     }
+    if (s_step == stepWas + 1) sndSting(STING_GOAL);  // (one goal just done: a little chime; none for a world loading in)
     if (g_spectator) return;
     tips(dt);
     // stages: worked out quietly the first time (a loaded world), then each one finished is announced
@@ -249,6 +251,7 @@ void tutorialUpdate(float dt, bool toggleKey) {
         s_stageLine = "Stage " + std::to_string(now) + " done: " + STAGES[now - 1].name + ".";
         if (now < NSTAGES) s_stageLine += std::string(" Next: ") + STAGES[now].name + ".";
         notice(s_stageLine);
+        sndPlay(SND_CHIME, 0.7f);  // (a stage of the climb done)
         s_stageT = 12;
     }
     s_stage = now;

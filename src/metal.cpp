@@ -92,7 +92,7 @@ bool smelterLight(int64_t k) {
         take(s.fuel, 1);
     }
     W.set(x, y, z, B_SMELTER_LIT);
-    sndAt(SND_PLACE, blockCentre(x, y, z), 0.6f, 1.4f);
+    sndAt(SND_FIRE_LIGHT, blockCentre(x, y, z), 0.9f, 0.8f);
     say(s.hot ? "The charcoal catches and the smelter roars." : "The wood catches. It burns too cool to smelt, but it will char logs.");
     return true;
 }
@@ -200,7 +200,8 @@ void anvilMake(int i) {
     if (r.sticks) PK.remove(IT_STICK, r.sticks);
     giveOrDrop(r.out, 1, PL.pos);
     useHammer();
-    sndPlay(SND_PLACE, 0.9f, 1.8f);
+    sndPlay(SND_ANVIL, 0.7f, 0.95f + 0.1f * sndRand());
+    sndPlay(SND_ANVIL, 0.5f, 1.0f, 0, 0.32f);
     say(std::string("You hammer out ") + (toolLife(r.out) > 0 || isArmorItem(r.out) ? "a " : "") + itemName(r.out) + ".");
 }
 int metalOfTool(int item) {
@@ -227,7 +228,7 @@ void repairHeld() {
     PK.remove(metalOfTool(s.item), 1);
     s.wear = 0;
     useHammer();
-    sndPlay(SND_PLACE, 0.9f, 1.6f);
+    sndPlay(SND_ANVIL, 0.6f, 1.08f);
     say(std::string("You mend the ") + itemName(s.item) + ": good as new.");
 }
 

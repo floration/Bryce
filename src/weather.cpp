@@ -362,3 +362,6 @@ void drawWeather() {
 bool wxRoofed() { return g_roofed; }
 float wxDepth() { return g_depth; }
 bool wxSnowing() { return snowing(); }
+
+// Where the player is, for the music's mood (soundscape.cpp): how deep underground, under a roof, lava near.
+void weatherSoundPlace(float& depth, bool& roofed, float& lava) { depth = g_depth; roofed = g_roofed; lava = g_lava; }

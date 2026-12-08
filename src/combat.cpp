@@ -80,7 +80,7 @@ bool bowUpdate(float dt, bool) {
         a.dmg = dmg + bonus;
         a.item = ammo;
         g_arrows.push_back(a);
-        sndPlay(SND_PLACE, 0.5f, 2.2f);
+        sndPlay(launcher == B2_JAVELIN ? SND_SWING : SND_BOW, 0.7f, 0.9f + 0.2f * sndRand());
         if (launcher != B2_JAVELIN) wearHeld(1);
     }
     g_bowDraw = 0;

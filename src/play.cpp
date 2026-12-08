@@ -51,7 +51,7 @@ void wearHeld(int n) {
     int life = toolLife(s.item);
     if (s.wear >= life) {
         say(std::string("Your ") + itemName(s.item) + " breaks.", false);
-        sndPlay(SND_PLACE, 0.8f, 0.5f);
+        sndPlay(SND_TOOL_BREAK, 0.8f, 0.9f + 0.2f * sndRand());
         s = Slot{};
     } else if (s.wear == life - life / 10) say(std::string("Your ") + itemName(s.item) + " is nearly worn out.", false);
 }
@@ -296,6 +296,7 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
                 if (lmb) g_actWork = true;
                 if (lmb && atkCd <= 0 && !g_spectator) {
                     bool wears = toolLife(heldItem()) > 0 && heldItem() != IT_BOW;
+                    sndPlay(SND_SWING, 0.45f, 0.85f + 0.3f * sndRand());
                     hitMob(mi, ws.dmg, g_fwd);
                     if (wears) wearHeld(1);
                     atkCd = ws.cd / std::max(0.3f, g_fx.workMul);  // (very hungry, cramping or tired: slower swings)
@@ -314,6 +315,8 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
         if (hard >= 0) {
             hard += depthHardness(b, x, y, z);  // (deep rock is harder)
             g_actWork = true;
+            static float digT = 0;  // (the tool's strikes, heard)
+            if ((digT -= dt) <= 0 && !g_spectator) { digT = 0.27f; sndAt(digSound(b), blockCentre(x, y, z), 0.55f, 0.88f + 0.24f * sndRand()); }
             int need = tierNeeded(b, x, y, z);
             int have = toolKind(heldItem()) == TOOL_HAMMER ? toolTier(heldItem()) : 0;
             if (need > 1 && have < need && !g_spectator) {  // too hard for what you hold: it won't break
@@ -383,6 +386,7 @@ void updateDrops(float dt) {
             }
             int left = PK.add(d.item, d.count);
             if (left < d.count) {
+                uiSnd(SND_PICKUP, 0.3f, 0.9f + 0.3f * sndRand());
                 d.count = left;
                 if (!left) { g_drops.erase(g_drops.begin() + i); i--; }
             }

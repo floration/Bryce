@@ -361,6 +361,10 @@ enum Snd {
     // creature voices
     SND_CALL_LOW, SND_CALL_BLEAT, SND_CALL_HOWL, SND_CALL_ROAR, SND_CALL_GRUNT, SND_CALL_SQUEAK, SND_CALL_BIRD,
     SND_CALL_CAW, SND_CALL_HOOT, SND_CALL_CROAK, SND_CALL_HISS, SND_CALL_BUZZ, SND_CALL_CHIRP, SND_CALL_WHALE,
+    // (audio pass) the interface, tools, eating, stations and machines
+    SND_UI_CLICK, SND_UI_OPEN, SND_UI_CLOSE, SND_UI_TICK, SND_CRAFT, SND_DENY, SND_CHIME, SND_PICKUP,
+    SND_SWING, SND_DIG_STONE, SND_DIG_WOOD, SND_DIG_SOFT, SND_DIG_LEAF, SND_TOOL_BREAK, SND_EAT, SND_DRINK, SND_BOW,
+    SND_ANVIL, SND_FIRE_LIGHT, SND_FIRE_OUT, SND_STATION_DONE, SND_STEAM, SND_DOOR,
     SND_COUNT
 };
 // What the world around the player sounds like now, 0..1 each (weather.cpp fills it; the mixer fades between).
@@ -392,6 +396,24 @@ void sndShutdown();
 void sndPlay(int snd, float vol = 1, float pitch = 1, float pan = 0, float delay = 0);
 void sndAt(int snd, dv3 at, float vol = 1, float pitch = 1, float delay = 0);  // from a place: quieter with distance, panned
 void sndAmbience(const Ambience& a);
+// (audio pass) Work going on near the player, music and stings; soundscape.cpp fills these each frame (soundTick).
+enum WorkSound { WK_FIRE, WK_FURNACE, WK_GEARS, WK_HUM, WK_STEAM, WK_COUNT };
+enum EngineSound { ENG_NONE, ENG_MOTOR, ENG_STEAM, ENG_ELECTRIC, ENG_JET, ENG_ROTOR };
+struct WorkScene {
+    float lvl[WK_COUNT] = {}, pan[WK_COUNT] = {};  // loudness 0..1 of each kind of work near, and where it is (-1 left .. 1 right)
+    int engine = ENG_NONE; float load = 0;        // the vehicle in hand and how hard it is going (0..1)
+};
+void sndWork(const WorkScene& w);
+// Music: original, composed as it plays (no files). The game names the mood; pieces come with quiet gaps between.
+enum Mood { MUS_NONE, MUS_TITLE, MUS_DAWN, MUS_DAY, MUS_DUSK, MUS_NIGHT, MUS_CAVE, MUS_DEEP, MUS_COLD, MUS_ENDING, MUS_COUNT };
+enum Sting { STING_DEATH, STING_GOAL, STING_SLEEP };
+void sndMusic(int mood);
+void sndSting(int sting);
+void soundTick(float dt);  // soundscape.cpp: picks the mood, the screen sounds, the work around (every frame)
+void uiSnd(int snd, float vol = 0.4f, float pitch = 1);  // an interface sound, not repeated within a moment
+int digSound(BlockId b);  // a tool striking this block
+float sndRand();          // 0..1, for varying sounds
+void weatherSoundPlace(float& depth, bool& roofed, float& lava);  // (weather.cpp) for the music's mood
 
 // ---------------- weather.cpp (weather by place, rain/snow/dust you can see, lightning, the ambience) ----------------
 // Flowing liquids (fluids.cpp): water and lava spread from their sources, a level per flowing block.

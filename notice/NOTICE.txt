@@ -1011,3 +1011,29 @@ The seed ship used to be one right-click to win. Now the design's last two stage
 Playtest: run "Bryce.exe -dev", open a world, press F3. Plant a seed on open grass and watch it dig and set down
 two daughters (about 10 minutes). Set the ship down under the sky and right-click it twice. On the new world, watch
 the seed until the ending page. Then right-click the ship to fly home, and back.
+Sound and music (audio pass)
+- Music, all of it original and composed by the game as it plays (no recordings). Each piece picks a key, a chord
+  progression and its instruments (a soft pad, bass, kalimba, electric piano, wooden flute, bells, a sung choir, cave
+  drones) and builds its melody from a two-bar motif that repeats, varies and answers itself, through a small reverb.
+  The mood follows where you are and the hour: the title screen, dawn, day (glassier in cold country), dusk, night,
+  caves, and the deep (far down or near lava), and the ending has its own. In the world a piece runs 1.5 to 3 minutes,
+  then a quiet gap of 1 to 4 minutes; going underground or nightfall brings the next one sooner. The Music slider
+  (Esc > Settings > Sound) sets its volume. A falling sting when you die, a little chime when a first-steps goal is done.
+- The interface: buttons click, picking up and placing items in slots ticks, the pack and station screens open and
+  close with a satchel flap, making something knocks and chimes (a dull buzz when it can't be made), and picking up
+  items pops.
+- Tools: every strike while breaking a block is heard by material (a pick's clink on rock and ore, an axe's chop in
+  wood, a shovel's thud in earth and sand, a rustle in leaves and plants); a swing whooshes when you strike a creature;
+  a tool breaking cracks and clatters; the bowstring twangs.
+- Eating crunches bite by bite and drinking gulps (pots, waterskins, a sip from a stream).
+- Stations and machines: doors, trapdoors and gates creak and knock; a campfire or smelter whoomps as it catches and
+  hisses when rain puts it out; the anvil rings (forging and mending). While they work, nearby fires crackle,
+  furnaces and kilns roar, powered machines clatter on their shafts, electric machines hum and steam machines chuff,
+  louder the closer and the more of them; a station, campfire or smelter finishing a batch gives a soft clunk and ding.
+- Vehicles in hand have engines by kind: motors (cars, lorries, the biplane), steam (tractor, locomotive, paddle
+  steamer), electric (the electric vehicle, rover, tram, submarine), jets, and the helicopter's rotor, rising with speed.
+- With Subtitles on, the new sounds have captions too (Crafting, Anvil rings, Furnace roars, Engine...).
+Playtest: listen on the title screen for a minute (the title music starts after a few seconds). Start a world and
+wait: a day piece comes in after a few seconds. Open the pack and craft something, chop a tree and mine some stone,
+eat and drink, light a campfire and cook on it (it dings when done). Go down a cave and wait for the cave music. If
+the music is too loud or quiet against the world, set the Music slider and tell me what level felt right.
