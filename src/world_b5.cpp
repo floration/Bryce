@@ -56,18 +56,16 @@ static std::unordered_map<int64_t, const char*> s_note; // borers, pumps: what t
 
 static bool powered(int64_t k) { return s_on.count(k) != 0; }
 static const char* dirName(double dx, double dz) {
-    static const char* N[8] = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+    static const char* N[8] = {TRN("north"), TRN("north-east"), TRN("east"), TRN("south-east"), TRN("south"), TRN("south-west"), TRN("west"), TRN("north-west")};
     double a = std::atan2(dx, -dz);  // 0 north (-z), east +x
     int i = ((int)std::lround(a / (PI / 4)) % 8 + 8) % 8;
-    return N[i];
+    return TR(N[i]);  // (for showing: translated)
 }
 static std::string whereText(int x, int y, int z) {
     double dx = x + 0.5 - PL.pos.x, dy = y - PL.pos.y, dz = z + 0.5 - PL.pos.z;
     int d = (int)std::lround(std::sqrt(dx * dx + dz * dz));
-    char s[96];
-    if (d < 2) snprintf(s, sizeof s, "%d blocks %s", (int)std::lround(std::fabs(dy)), dy > 0 ? "up" : "down");
-    else snprintf(s, sizeof s, "%d blocks %s%s", d, dirName(dx, dz), std::fabs(dy) > 8 ? (dy > 0 ? ", above" : ", below") : "");
-    return s;
+    if (d < 2) return dy > 0 ? TRF("%d blocks up", (int)std::lround(std::fabs(dy))) : TRF("%d blocks down", (int)std::lround(std::fabs(dy)));
+    return TRF("%d blocks %s", d, dirName(dx, dz)) + (std::fabs(dy) > 8 ? TR(dy > 0 ? ", above" : ", below") : "");
 }
 static bool loadedAt(int64_t k, int& x, int& y, int& z) {
     unpackKey(k, x, y, z);
@@ -262,14 +260,11 @@ static void rebuild(float dt) {
 }
 static std::string netText(int64_t k) {
     auto f = s_netOf.find(k);
-    if (f == s_netOf.end()) return "not on a network yet";
+    if (f == s_netOf.end()) return TR("not on a network yet");
     const Net& N = s_nets[f->second];
-    char s[200];
-    snprintf(s, sizeof s, "network: %.0f made, %.0f wanted%s%s", N.supply, N.demand,
-             N.supply + 1e-4f >= N.demand ? "" : (N.smart ? " (short: the grid controller feeds the small loads first)" : " (short: it is dark)"),
-             N.bats ? "" : "");
-    std::string t = s;
-    if (N.bats) { snprintf(s, sizeof s, ", %d batter%s holding %.0f of %.0f", N.bats, N.bats == 1 ? "y" : "ies", N.stored, N.cap); t += s; }
+    std::string t = TRF("network: %.0f made, %.0f wanted", N.supply, N.demand) +
+                    (N.supply + 1e-4f >= N.demand ? "" : TR(N.smart ? " (short: the grid controller feeds the small loads first)" : " (short: it is dark)"));
+    if (N.bats) t += N.bats == 1 ? TRF(", %d battery holding %.0f of %.0f", N.bats, N.stored, N.cap) : TRF(", %d batteries holding %.0f of %.0f", N.bats, N.stored, N.cap);
     return t;
 }
 
@@ -282,7 +277,7 @@ static void goTo(int x, int y, int z) {
 }
 static bool needPower(const B5Dev* d, int64_t k, const char* name) {
     if (!isUser(d) || powered(k)) return true;
-    say(std::string("The ") + name + " has no power: wire it to a generator (or there is not enough on its network).", false);
+    say(TRF("The %s has no power: wire it to a generator (or there is not enough on its network).", TR(name)), false);
     return false;
 }
 static void ride(const B5Dev* d, int x, int y, int z, const char* name) {
@@ -294,9 +289,9 @@ static void ride(const B5Dev* d, int x, int y, int z, const char* name) {
                 int yy = y + dir * dy;
                 if (yy <= YFLOOR || yy >= YMAX) break;
                 BlockId b = W.get(x, yy, z);
-                if (devOf(b) == d) { goTo(x, yy, z); say(std::string("The ") + name + (dir > 0 ? " carries you up " : " takes you down ") + std::to_string(dy) + " blocks."); return; }
+                if (devOf(b) == d) { goTo(x, yy, z); say(dir > 0 ? TRF("The %s carries you up %d blocks.", TR(name), dy) : TRF("The %s takes you down %d blocks.", TR(name), dy)); return; }
             }
-        say(std::string("No other ") + name + " straight above or below within " + std::to_string(d->reach) + " blocks.", false);
+        say(TRF("No other %s straight above or below within %d blocks.", TR(name), (int)d->reach), false);
         return;
     }
     // to the station you face, among those in range
@@ -312,12 +307,12 @@ static void ride(const B5Dev* d, int x, int y, int z, const char* name) {
         float score = face * 1000.0f - (float)dist * 0.01f;
         if (score > bestScore) { bestScore = score; best = kv.first; }
     }
-    if (best < 0) { say(std::string("No other ") + name + " within " + std::to_string(d->reach) + " blocks.", false); return; }
+    if (best < 0) { say(TRF("No other %s within %d blocks.", TR(name), (int)d->reach), false); return; }
     int bx, by, bz;
     unpackKey(best, bx, by, bz);
     std::string w = whereText(bx, by, bz);
     goTo(bx, by, bz);
-    say(std::string("You ride the ") + name + ": " + w + ".");
+    say(TRF("You ride the %s: %s.", TR(name), w.c_str()));
 }
 static void teleport(const B5Dev* d, int x, int y, int z) {
     if (d->flags & F_LINK) { voyageLink(x, y, z); return; }  // (v117: between this world and the seed ship's, voyage.cpp)
@@ -334,7 +329,7 @@ static void teleport(const B5Dev* d, int x, int y, int z) {
     goTo(bx, by, bz);
     sndPlay(SND_THUNDER_NEAR, 0.3f, 2.0f);
     notice("You step through the pad.");
-    say("The pad hums and you are elsewhere: " + w + " from where you stood.");
+    say(TRF("The pad hums and you are elsewhere: %s from where you stood.", w.c_str()));
 }
 
 // ---------------- effects ----------------
@@ -346,7 +341,7 @@ static void pullDrops(dv3 to, float r) {
         d.p = to;
         n++;
     }
-    say(n ? "It pulls in " + std::to_string(n) + " lying thing" + (n == 1 ? "" : "s") + "." : std::string("Nothing loose lies near."), n > 0);
+    say(n ? (n == 1 ? TRF("It pulls in %d lying thing.", n) : TRF("It pulls in %d lying things.", n)) : std::string(TR("Nothing loose lies near.")), n > 0);
 }
 static void commList(int64_t self) {
     std::string s;
@@ -359,23 +354,23 @@ static void commList(int64_t self) {
         unpackKey(kv.first, x, y, z);
         bool on = !s_netOf.count(kv.first) || powered(kv.first);  // (in an unloaded chunk: assumed working)
         if (!on) continue;
-        if (n < 4) s += std::string(n ? "; " : "") + BLOCKS[kv.second].name + " " + whereText(x, y, z);
+        if (n < 4) s += std::string(n ? "; " : "") + TR(BLOCKS[kv.second].name) + " " + whereText(x, y, z);
         n++;
     }
     if (!n) say("No answer: there is no other powered telegraph, telephone or radio.", false);
-    else say(std::to_string(n) + " station" + (n == 1 ? "" : "s") + " answer: " + s + (n > 4 ? " ..." : "") + ".");
+    else say(TRF(n == 1 ? "%d station answers: %s%s." : "%d stations answer: %s%s.", n, s.c_str(), n > 4 ? " ..." : ""));
 }
 static void locate() {
     std::string s;
-    if (g_hasBed) s += "bed " + whereText(g_bedPos[0], g_bedPos[1], g_bedPos[2]);
-    if (g_hasDeathPos) s += std::string(s.empty() ? "" : "; ") + "where you died " + whereText((int)std::floor(g_deathPos.x), (int)std::floor(g_deathPos.y), (int)std::floor(g_deathPos.z));
+    if (g_hasBed) s += TRF("bed %s", whereText(g_bedPos[0], g_bedPos[1], g_bedPos[2]).c_str());
+    if (g_hasDeathPos) s += std::string(s.empty() ? "" : "; ") + TRF("where you died %s", whereText((int)std::floor(g_deathPos.x), (int)std::floor(g_deathPos.y), (int)std::floor(g_deathPos.z)).c_str());
     int n = 0;
     for (auto& kv : s_devs) {
         const B5Dev* d = devOf((BlockId)kv.second);
         if (!d || (d->kind != D_TELEPAD && strcmp(d->tree, "outpost") != 0) || n >= 4) continue;
         int x, y, z;
         unpackKey(kv.first, x, y, z);
-        s += std::string(s.empty() ? "" : "; ") + BLOCKS[kv.second].name + " " + whereText(x, y, z);
+        s += std::string(s.empty() ? "" : "; ") + TR(BLOCKS[kv.second].name) + " " + whereText(x, y, z);
         n++;
     }
     say(s.empty() ? std::string("Nothing to point to yet: no bed, pads or outposts.") : s + ".", !s.empty());
@@ -392,8 +387,8 @@ static void scan(int r) {
                 long long d2 = (long long)dx * dx + (long long)dy * dy + (long long)dz * dz;
                 if (d2 < bd) { bd = d2; best = b; bx = px + dx; by = py + dy; bz = pz + dz; }
             }
-    if (best < 0) say("Nothing but plain rock within " + std::to_string(r) + " blocks.", false);
-    else say(std::string(BLOCKS[best].name) + ": " + whereText(bx, by, bz) + ".");
+    if (best < 0) say(TRF("Nothing but plain rock within %d blocks.", r), false);
+    else say(TRF("%s: %s.", TR(BLOCKS[best].name), whereText(bx, by, bz).c_str()));
 }
 static void blast(int r) {
     dv3 p = g_eye;
@@ -423,14 +418,12 @@ static void blast(int r) {
             }
     sndAt(SND_THUNDER_NEAR, blockCentre(hx, hy, hz), 1.0f, 1.5f);
     notice("BOOM");
-    say("The blast breaks " + std::to_string(n) + " blocks of rock.");
+    say(TRF("The blast breaks %d blocks of rock.", (int)n));
 }
 static void weatherReport() {
-    const char* now = g_rain > 0.6f ? "heavy rain" : g_rain > 0.25f ? "rain" : g_rain > 0.05f ? "a few drops" : "dry";
-    char s[160];
-    snprintf(s, sizeof s, "Up high: %s now (%d%%), the wind %s. %s", now, (int)(g_rain * 100), g_rain > 0.4f ? "strong" : "light",
-             g_rain > 0.4f ? "Storm clouds stack to the west." : "No storms building nearby.");
-    say(s);
+    const char* now = TR(g_rain > 0.6f ? "heavy rain" : g_rain > 0.25f ? "rain" : g_rain > 0.05f ? "a few drops" : "dry");
+    say(TRF(g_rain > 0.4f ? "Up high: %s now (%d%%), the wind strong. Storm clouds stack to the west." : "Up high: %s now (%d%%), the wind light. No storms building nearby.",
+            now, (int)(g_rain * 100)));
 }
 static void sortChests(int x, int y, int z) {
     static const int D[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
@@ -446,7 +439,7 @@ static void sortChests(int x, int y, int z) {
         it->second = v;
         n++;
     }
-    say(n ? "Sorted and merged " + std::to_string(n) + " chest" + (n == 1 ? "" : "s") + "." : std::string("No chest touches it."), n > 0);
+    say(n ? (n == 1 ? TRF("Sorted and merged %d chest.", n) : TRF("Sorted and merged %d chests.", n)) : std::string(TR("No chest touches it.")), n > 0);
 }
 static void findItem(int r) {
     int want = heldItem();
@@ -463,8 +456,8 @@ static void findItem(int r) {
         if (d <= r) f.push_back({kv.first, n, d});
     }
     std::sort(f.begin(), f.end(), [](const F& a, const F& b) { return a.d < b.d; });
-    if (f.empty()) { say(std::string("No chest within ") + std::to_string(r) + " blocks holds " + itemName(want) + ".", false); return; }
-    std::string s = itemName(want);
+    if (f.empty()) { say(TRF("No chest within %d blocks holds %s.", r, TR(itemName(want))), false); return; }
+    std::string s = TR(itemName(want));
     s += ": ";
     for (size_t i = 0; i < f.size() && i < 4; i++) {
         int x, y, z;
@@ -482,27 +475,22 @@ static void stars() {
 static void clockText() {
     int mins = (int)(g_tod * 24 * 60);
     int day = (int)(g_time / surv::DAY_LEN) + 1;
-    char s[96];
-    snprintf(s, sizeof s, "Day %d, %d:%02d exactly.", day, mins / 60, mins % 60);
-    say(s);
+    say(TRF("Day %d, %d:%02d exactly.", day, mins / 60, mins % 60));
 }
 static void seasonText() {
     float yt = W.gen.yearAt(g_time);
     auto se = W.gen.seasonAt((float)PL.pos.x, (float)PL.pos.z, (float)PL.pos.y, yt);
     int mins = (int)(g_tod * 24 * 60);
-    char s[120];
-    snprintf(s, sizeof s, "It is %s, %d:%02d.", Gen::seasonName(se.season), mins / 60, (mins % 60) / 5 * 5);
-    say(s);
+    say(TRF("It is %s, %d:%02d.", TR(Gen::seasonName(se.season)), mins / 60, (mins % 60) / 5 * 5));
 }
 static void gridText() {
     if (s_nets.empty()) { say("No power network is loaded near here.", false); return; }
     int n = 0, dark = 0;
     float sup = 0, dem = 0;
     for (auto& N : s_nets) { n++; sup += N.supply; dem += N.demand; if (N.supply + 1e-4f < N.demand && !N.smart) dark++; }
-    char s[160];
-    snprintf(s, sizeof s, "%d network%s near here: %.0f made, %.0f wanted%s.", n, n == 1 ? "" : "s", sup, dem,
-             dark ? (", " + std::to_string(dark) + " short of power").c_str() : "");
-    say(s);
+    std::string s = TRF(n == 1 ? "%d network near here: %.0f made, %.0f wanted" : "%d networks near here: %.0f made, %.0f wanted", n, sup, dem);
+    if (dark) s += TRF(", %d short of power", dark);
+    say(s + ".");
 }
 static bool meterNear() {  // a held meter: the network of the nearest device within 6 blocks
     int64_t best = -1;
@@ -514,7 +502,7 @@ static bool meterNear() {  // a held meter: the network of the nearest device wi
         if (d < bd) { bd = d; best = kv.first; }
     }
     if (best < 0) { say("No power block within 6 blocks to measure.", false); return true; }
-    say("The probe reads the " + netText(best) + ".");
+    say(TRF("The probe reads the %s.", netText(best).c_str()));
     return true;
 }
 static void medscan(bool all) {
@@ -522,19 +510,17 @@ static void medscan(bool all) {
     std::string s;
     int fixed = 0;
     for (auto it = v.begin(); it != v.end();) {
-        s += std::string(s.empty() ? "" : ", ") + surv::sickName(it->kind);
+        s += std::string(s.empty() ? "" : ", ") + TR(surv::sickName(it->kind));
         if (it->kind == surv::S_WOUND || (all && it->kind == surv::S_FEVER)) { it = v.erase(it); fixed++; }
         else ++it;
     }
     if (s.empty()) say("The scan shows nothing wrong with you.");
-    else say("The scan shows: " + s + (fixed ? ". Treated what it could." : "."), true);
+    else say(fixed ? TRF("The scan shows: %s. Treated what it could.", s.c_str()) : TRF("The scan shows: %s.", s.c_str()), true);
 }
 static void mobCount(float r, const char* what) {
     std::vector<int> kinds;
     mobsNear(r, kinds);
-    char s[160];
-    snprintf(s, sizeof s, "%s: %zu creature%s within %d blocks.", what, kinds.size(), kinds.size() == 1 ? "" : "s", (int)r);
-    say(s, kinds.empty());
+    say(TRF(kinds.size() == 1 ? "%s: %d creature within %d blocks." : "%s: %d creatures within %d blocks.", TR(what), (int)kinds.size(), (int)r), kinds.empty());
 }
 // A user's effect by name (devices and held items share them)
 static bool runFx(const char* fx, int64_t self, int x, int y, int z) {
@@ -551,12 +537,12 @@ static bool runFx(const char* fx, int64_t self, int x, int y, int z) {
     else if (f == "dry") { g_surv.wet = 0; say("Washed and dried: you are dry again."); }
     else if (f == "xray") medscan(false);
     else if (f == "med") medscan(true);
-    else if (f == "meter") { if (self >= 0) say(std::string("It reads the ") + netText(self) + "."); else meterNear(); }
-    else if (f == "news") { clockText(); weatherReport(); mobCount(64, "Creatures about"); }
-    else if (f == "thermo") say(std::string("It reads: ") + surv::tempName(g_surv.temp) + ".");
-    else if (f == "alarm") mobCount(16, "The alarm watches");
-    else if (f == "alarm1") mobCount(24, "The robot looks round");
-    else if (f == "radar") { mobCount(64, "Radar"); weatherReport(); }
+    else if (f == "meter") { if (self >= 0) say(TRF("It reads the %s.", netText(self).c_str())); else meterNear(); }
+    else if (f == "news") { clockText(); weatherReport(); mobCount(64, TRN("Creatures about")); }
+    else if (f == "thermo") say(TRF("It reads: %s.", TR(surv::tempName(g_surv.temp))));
+    else if (f == "alarm") mobCount(16, TRN("The alarm watches"));
+    else if (f == "alarm1") mobCount(24, TRN("The robot looks round"));
+    else if (f == "radar") { mobCount(64, TRN("Radar")); weatherReport(); }
     else if (f == "weather") weatherReport();
     else if (f == "find") findItem(64);
     else if (f == "findall") findItem(512);
@@ -610,15 +596,15 @@ static void update(float dt) {
         if (a.d->kind == D_BORER) {  // bore down one block
             auto& st = g_store[a.k];
             if ((int)st.size() < 9) st.resize(9);
-            s_note[a.k] = "boring";
+            s_note[a.k] = TRN("boring");
             for (int yy = a.y - 1; yy > std::max(YFLOOR + 2, a.y - 256); yy--) {
                 BlockId b = W.get(a.x, yy, a.z);
                 if (b == B_AIR) continue;
-                if (isLiquid(b)) { s_note[a.k] = "stopped: water or lava below"; break; }
-                if (isStation(b) || isContentBlock(b)) { s_note[a.k] = "stopped: something built below"; break; }
+                if (isLiquid(b)) { s_note[a.k] = TRN("stopped: water or lava below"); break; }
+                if (isStation(b) || isContentBlock(b)) { s_note[a.k] = TRN("stopped: something built below"); break; }
                 if (BLOCKS[b].drop >= 0) {
                     Slot s{(int16_t)BLOCKS[b].drop, (int16_t)std::max(1, (int)BLOCKS[b].dropN)};
-                    if (addSlot(st.data(), (int)st.size(), s) > 0) { s_note[a.k] = "full: empty it"; break; }
+                    if (addSlot(st.data(), (int)st.size(), s) > 0) { s_note[a.k] = TRN("full: empty it"); break; }
                 }
                 W.set(a.x, yy, a.z, B_AIR);
                 break;
@@ -692,20 +678,20 @@ static bool use(int x, int y, int z) {
     }
     case D_GEN: case D_BAT: case D_METER: case D_POLE: case D_WIRE: {
         if (d->kind == D_GEN && (d->flags & F_MAKE)) return false;  // (the outpost: its workshop)
-        char s[96] = "";
-        if (d->kind == D_GEN) snprintf(s, sizeof s, ": making %.0f power", s_out.count(k) ? s_out[k] : 0.0f);
-        if (d->kind == D_BAT) snprintf(s, sizeof s, ": holds %.0f of %.0f", s_charge.count(k) ? s_charge[k] : 0.0f, d->cap);
-        say(std::string(name) + s + "; " + netText(k) + ".");
+        std::string s;
+        if (d->kind == D_GEN) s = TRF(": making %.0f power", s_out.count(k) ? s_out[k] : 0.0f);
+        if (d->kind == D_BAT) s = TRF(": holds %.0f of %.0f", s_charge.count(k) ? s_charge[k] : 0.0f, d->cap);
+        say(std::string(TR(name)) + s + "; " + netText(k) + ".");
         return true;
     }
     case D_FGEN: case D_PGEN: return false;  // (opens: fuel it)
     case D_RIDE: if (needPower(d, k, name)) ride(d, x, y, z, name); return true;
     case D_TELEPAD: if (needPower(d, k, name)) teleport(d, x, y, z); return true;
     case D_SHIP: voyageShip(x, y, z); return true;
-    case D_CONVEYOR: say(std::string("Conveyor: ") + (powered(k) ? "running" : "no power") + "; " + netText(k) + "."); return true;
-    case D_PUMP: say(std::string(name) + ": " + (powered(k) ? (s_note.count(k) ? s_note[k] : "pumping") : "no power") + "."); return true;
-    case D_BORER: if (powered(k) && s_note.count(k)) say(std::string(name) + ": " + s_note[k] + "."); return false;  // (opens its store)
-    case D_LAMP: say(std::string(name) + ": " + (powered(k) ? "lit" : "no power") + "; " + netText(k) + "."); return true;
+    case D_CONVEYOR: say(TRF("Conveyor: %s; %s.", TR(powered(k) ? "running" : "no power"), netText(k).c_str())); return true;
+    case D_PUMP: say(TRF("%s: %s.", TR(name), TR(powered(k) ? (s_note.count(k) ? s_note[k] : "pumping") : "no power"))); return true;
+    case D_BORER: if (powered(k) && s_note.count(k)) say(TRF("%s: %s.", TR(name), TR(s_note[k]))); return false;  // (opens its store)
+    case D_LAMP: say(TRF("%s: %s; %s.", TR(name), TR(powered(k) ? "lit" : "no power"), netText(k).c_str())); return true;
     case D_USE:
         if ((d->flags & F_MAKE) && !powered(k) && isUser(d)) { needPower(d, k, name); return true; }
         if (d->flags & (F_MAKE | F_PROC)) return false;
@@ -776,27 +762,27 @@ static bool hint(int x, int y, int z, std::string& out) {
     const B5Dev* d = devOf(b);
     if (!d) return false;
     int64_t k = blockKey(x, y, z);
-    std::string nm = BLOCKS[d->block].name;
+    std::string nm = TR(BLOCKS[d->block].name);
     char s[96];
     switch (d->kind) {
     case D_GEN:
         if (d->flags & F_MAKE) return false;
-        snprintf(s, sizeof s, ": making %.0f power", s_out.count(k) ? s_out[k] : 0.0f);
-        out = nm + s + " (right-click: the network)";
+        snprintf(s, sizeof s, TR(": making %.0f power"), s_out.count(k) ? s_out[k] : 0.0f);
+        out = nm + s + TR(" (right-click: the network)");
         return true;
-    case D_BAT: snprintf(s, sizeof s, ": %.0f of %.0f stored", s_charge.count(k) ? s_charge[k] : 0.0f, d->cap); out = nm + s; return true;
-    case D_SWITCH: out = nm + (b == d->alt ? ": closed" : ": open") + " (right-click to switch)"; return true;
-    case D_LAMP: out = nm + (b == d->alt ? ": lit" : isUser(d) && !powered(k) ? ": no power" : ": dark"); return true;
+    case D_BAT: snprintf(s, sizeof s, TR(": %.0f of %.0f stored"), s_charge.count(k) ? s_charge[k] : 0.0f, d->cap); out = nm + s; return true;
+    case D_SWITCH: out = nm + (b == d->alt ? TR(": closed") : TR(": open")) + TR(" (right-click to switch)"); return true;
+    case D_LAMP: out = nm + (b == d->alt ? TR(": lit") : isUser(d) && !powered(k) ? TR(": no power") : TR(": dark")); return true;
     case D_RIDE: case D_TELEPAD:
-        out = nm + (isUser(d) && !powered(k) ? ": no power" : ((d->flags & F_COLUMN) ? " (right-click: look up or down and ride)" : " (right-click to ride)"));
+        out = nm + (isUser(d) && !powered(k) ? TR(": no power") : ((d->flags & F_COLUMN) ? TR(" (right-click: look up or down and ride)") : TR(" (right-click to ride)")));
         return true;
     case D_SHIP: return voyageShipHint(x, y, z, out);
     case D_USE:
         if (d->flags & F_PROC) return false;  // (the station's own status line, with the power need)
-        if (isUser(d) && !powered(k)) { out = nm + ": no power"; return true; }
+        if (isUser(d) && !powered(k)) { out = nm + TR(": no power"); return true; }
         return false;
     case D_BORER: case D_PUMP: case D_CONVEYOR:
-        out = nm + (powered(k) ? (s_note.count(k) ? std::string(": ") + s_note[k] : std::string(": running")) : std::string(": no power"));
+        out = nm + (powered(k) ? (s_note.count(k) ? std::string(": ") + TR(s_note[k]) : std::string(TR(": running"))) : std::string(TR(": no power")));
         return true;
     default: return false;
     }

@@ -103,7 +103,7 @@ bool useOn(int held, int x, int y, int z) {
         if (n == 0) return false;
         if (held == I_EXTINGUISHER) { takeHeld(1); giveOrDrop(I_EXT_EMPTY, 1, PL.pos); }
         sndAt(SND_SPLASH, blockCentre(x, y, z), 1.0f, 0.8f);
-        say(n == 1 ? "The fire is out." : std::to_string(n) + " fires are out.");
+        say(n == 1 ? std::string(TR("The fire is out.")) : TRF("%d fires are out.", (int)n));
         return true;
     }
     return false;

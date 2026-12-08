@@ -93,13 +93,13 @@ int codexScore(int* best);
 const char* codexRank(int score, int* next);
 static void found(const std::string& what) {
     s_dirty = true;
-    say("New in your field guide: " + what + " (J)");
+    say(TRF("New in your field guide: %s (J)", TR(what.c_str())));
 }
 static void rankCheck() {  // (after each find: a new rank is announced)
     static std::string last;
     static std::string lastSeed;
     std::string r = codexRank(codexScore(nullptr), nullptr);
-    if (lastSeed == s_world && !last.empty() && r != last) say("Your field guide rank: " + r + ".");
+    if (lastSeed == s_world && !last.empty() && r != last) say(TRF("Your field guide rank: %s.", TR(r.c_str())));
     last = r; lastSeed = s_world;
 }
 void codexFoundBlock(BlockId b) {

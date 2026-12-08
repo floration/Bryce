@@ -135,7 +135,7 @@ static void blow(const Charge& c) {
     notice("BOOM");
     double d = len(PL.pos + dv3{0, 0.9, 0} - at);
     if (d < 5) hurtPlayer((float)(5 - d) * 9, "You were caught in your own blast.");
-    say("The blast breaks " + std::to_string(n) + " blocks.");
+    say(TRF("The blast breaks %d blocks.", (int)n));
     mineCheckRoof(c.x, c.y, c.z);
 }
 
@@ -159,42 +159,42 @@ void miningClear() { g_charges.clear(); g_dug.clear(); g_dugOrder.clear(); g_ven
 // water's depth here and the deepest near. Spectroscope: the elements in the rock you look at.
 struct Assay { int block; const char* metal; int pct; const char* note; };
 static const Assay ASSAYS[] = {
-    {B_COAL_ORE, "carbon", 80, "a fuel, not a metal: it burns hot"},
-    {B_COPPER_ORE, "copper", 35, "with iron and sulfur in it"},
-    {B_NATIVE_COPPER, "copper", 95, "almost pure"},
-    {B_MALACHITE, "copper", 57, "the green copper ore"},
-    {B_TIN_ORE, "tin", 78, "cassiterite: heavy and dark"},
-    {B_TIN_GRAVEL, "tin", 60, "washed down from veins upstream"},
-    {B_IRON_ORE, "iron", 65, "hematite: it streaks red"},
-    {B_MAGNETITE, "iron", 72, "it pulls a compass needle"},
-    {B_BOG_IRON, "iron", 40, "laid down in wet ground"},
-    {B_GALENA, "lead", 86, "it often carries silver"},
-    {B_SPHALERITE, "zinc", 60, "with copper it makes brass"},
-    {B_GOLD_ORE, "gold", 1, "a little gold in a lot of quartz"},
-    {B_GOLD_GRAVEL, "gold", 3, "washed gold: pan it"},
-    {B_SILVER_ORE, "silver", 20, ""},
-    {B_PENTLANDITE, "nickel", 30, "with iron and sulfur"},
-    {B_LATERITE, "nickel", 2, "a weathered red earth"},
-    {B_SCHEELITE, "tungsten", 60, "it glows blue under ultraviolet"},
-    {B_WOLFRAMITE, "tungsten", 60, "heavy and black"},
-    {B_BAUXITE, "aluminium", 50, "it needs electricity to win the metal"},
-    {B_MAGNESITE, "magnesium", 28, ""},
-    {B_CHROMITE, "chromium", 46, "for steel that never rusts"},
-    {B_MANGANESE, "manganese", 60, "for tough steel"},
-    {B_MOLYBDENITE, "molybdenum", 60, "soft and greasy like graphite"},
-    {B_SPODUMENE, "lithium", 3, ""},
-    {B_BASTNASITE, "rare earths", 70, "for magnets"},
-    {B_PYROCHLORE, "niobium", 50, ""},
-    {B_MONAZITE_SAND, "rare earths", 60, "with a little thorium"},
-    {B_REE_CLAY, "rare earths", 1, "a trace, but easy to leach"},
-    {B_ILMENITE_SAND, "titanium", 30, "with iron"},
-    {B_RUTILE, "titanium", 60, ""},
-    {B_URANINITE, "uranium", 80, "radioactive: don't keep it close"},
-    {B_CINNABAR, "mercury", 86, "poisonous fumes when roasted"},
+    {B_COAL_ORE, TRN("carbon"), 80, TRN("a fuel, not a metal: it burns hot")},
+    {B_COPPER_ORE, TRN("copper"), 35, TRN("with iron and sulfur in it")},
+    {B_NATIVE_COPPER, TRN("copper"), 95, TRN("almost pure")},
+    {B_MALACHITE, TRN("copper"), 57, TRN("the green copper ore")},
+    {B_TIN_ORE, TRN("tin"), 78, TRN("cassiterite: heavy and dark")},
+    {B_TIN_GRAVEL, TRN("tin"), 60, TRN("washed down from veins upstream")},
+    {B_IRON_ORE, TRN("iron"), 65, TRN("hematite: it streaks red")},
+    {B_MAGNETITE, TRN("iron"), 72, TRN("it pulls a compass needle")},
+    {B_BOG_IRON, TRN("iron"), 40, TRN("laid down in wet ground")},
+    {B_GALENA, TRN("lead"), 86, TRN("it often carries silver")},
+    {B_SPHALERITE, TRN("zinc"), 60, TRN("with copper it makes brass")},
+    {B_GOLD_ORE, TRN("gold"), 1, TRN("a little gold in a lot of quartz")},
+    {B_GOLD_GRAVEL, TRN("gold"), 3, TRN("washed gold: pan it")},
+    {B_SILVER_ORE, TRN("silver"), 20, ""},
+    {B_PENTLANDITE, TRN("nickel"), 30, TRN("with iron and sulfur")},
+    {B_LATERITE, TRN("nickel"), 2, TRN("a weathered red earth")},
+    {B_SCHEELITE, TRN("tungsten"), 60, TRN("it glows blue under ultraviolet")},
+    {B_WOLFRAMITE, TRN("tungsten"), 60, TRN("heavy and black")},
+    {B_BAUXITE, TRN("aluminium"), 50, TRN("it needs electricity to win the metal")},
+    {B_MAGNESITE, TRN("magnesium"), 28, ""},
+    {B_CHROMITE, TRN("chromium"), 46, TRN("for steel that never rusts")},
+    {B_MANGANESE, TRN("manganese"), 60, TRN("for tough steel")},
+    {B_MOLYBDENITE, TRN("molybdenum"), 60, TRN("soft and greasy like graphite")},
+    {B_SPODUMENE, TRN("lithium"), 3, ""},
+    {B_BASTNASITE, TRN("rare earths"), 70, TRN("for magnets")},
+    {B_PYROCHLORE, TRN("niobium"), 50, ""},
+    {B_MONAZITE_SAND, TRN("rare earths"), 60, TRN("with a little thorium")},
+    {B_REE_CLAY, TRN("rare earths"), 1, TRN("a trace, but easy to leach")},
+    {B_ILMENITE_SAND, TRN("titanium"), 30, TRN("with iron")},
+    {B_RUTILE, TRN("titanium"), 60, ""},
+    {B_URANINITE, TRN("uranium"), 80, TRN("radioactive: don't keep it close")},
+    {B_CINNABAR, TRN("mercury"), 86, TRN("poisonous fumes when roasted")},
 };
 static const Assay* assayOf(int b) { for (auto& a : ASSAYS) if (a.block == b) return &a; return nullptr; }
 static const char* compassWord(double dx, double dz) {
-    static const char* N[8] = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+    static const char* N[8] = {TRN("north"), TRN("north-east"), TRN("east"), TRN("south-east"), TRN("south"), TRN("south-west"), TRN("west"), TRN("north-west")};
     double a = std::atan2(dx, -dz);  // (north is -z)
     int i = (int)std::floor((a / (2 * PI)) * 8 + 0.5);
     return N[((i % 8) + 8) % 8];
@@ -202,9 +202,8 @@ static const char* compassWord(double dx, double dz) {
 static std::string whereFrom(int x, int y, int z) {
     double dx = x + 0.5 - PL.pos.x, dy = y + 0.5 - (PL.pos.y + 1), dz = z + 0.5 - PL.pos.z;
     int d = (int)std::round(std::sqrt(dx * dx + dy * dy + dz * dz));
-    std::string s = "about " + std::to_string(d) + " blocks";
-    if (dx * dx + dz * dz > 4) s += std::string(" ") + compassWord(dx, dz);
-    if (dy < -2) s += ", below"; else if (dy > 2) s += ", above";
+    std::string s = dx * dx + dz * dz > 4 ? TRF("about %d blocks %s", d, TR(compassWord(dx, dz))) : TRF("about %d blocks", d);
+    if (dy < -2) s += TR(", below"); else if (dy > 2) s += TR(", above");
     return s;
 }
 static int contentId(const char* t) { int id = contentResolve(CRef(t)); return id >= 0 ? id : -1; }
@@ -234,11 +233,11 @@ bool mineDevice(int held, bool hit, int x, int y, int z) {
         const Assay* a = assayOf(held);
         bool hot = false;
         int out = smeltsTo(held, &hot);
-        if (!a && out < 0) { say(std::string("The scales can't make anything of ") + BLOCKS[held].name + ". Weigh an ore.", false); return true; }
-        std::string s = std::string("Assay: ") + BLOCKS[held].name;
-        if (a) s += std::string(", about ") + std::to_string(a->pct) + "% " + a->metal + (a->note[0] ? std::string(" (") + a->note + ")" : "");
-        if (out >= 0) s += std::string(". Smelts to ") + itemName(out) + (hot ? " in a hot fire (charcoal or coal)." : ".");
-        else s += ". Nothing here smelts it yet.";
+        if (!a && out < 0) { say(TRF("The scales can't make anything of %s. Weigh an ore.", TR(BLOCKS[held].name)), false); return true; }
+        std::string s = TRF("Assay: %s", TR(BLOCKS[held].name));
+        if (a) s += TRF(", about %d%% %s", a->pct, TR(a->metal)) + (a->note[0] ? std::string(" (") + TR(a->note) + ")" : "");
+        if (out >= 0) s += hot ? TRF(". Smelts to %s in a hot fire (charcoal or coal).", TR(itemName(out))) : TRF(". Smelts to %s.", TR(itemName(out)));
+        else s += TR(". Nothing here smelts it yet.");
         say(s);
         return true;
     }
@@ -248,14 +247,14 @@ bool mineDevice(int held, bool hit, int x, int y, int z) {
     if (held == detector && detector >= 0) {
         if (nearest(12, metallic, bx, by, bz, bb)) {
             int d = (int)std::round(std::sqrt((bx - PL.pos.x) * (bx - PL.pos.x) + (by - PL.pos.y) * (by - PL.pos.y) + (bz - PL.pos.z) * (bz - PL.pos.z)));
-            say(std::string(d < 4 ? "Beep-beep-beep! " : d < 8 ? "Beep-beep. " : "Beep. ") + "Metal: " + assayOf(bb)->metal + ", " + whereFrom(bx, by, bz) + ".");
+            say(std::string(TR(d < 4 ? "Beep-beep-beep! " : d < 8 ? "Beep-beep. " : "Beep. ")) + TRF("Metal: %s, %s.", TR(assayOf(bb)->metal), whereFrom(bx, by, bz).c_str()));
         } else say("The detector is quiet: no metal ore within 12 blocks.", false);
         return true;
     }
     if (held == geiger && geiger >= 0) {
         if (nearest(24, [](BlockId b) { return b == B_URANINITE; }, bx, by, bz, bb)) {
             double d = std::sqrt((bx - PL.pos.x) * (bx - PL.pos.x) + (by - PL.pos.y) * (by - PL.pos.y) + (bz - PL.pos.z) * (bz - PL.pos.z));
-            say(std::string(d < 6 ? "Click-click-click-click! " : d < 14 ? "Click-click. " : "Click. ") + "Uranium, " + whereFrom(bx, by, bz) + ".");
+            say(std::string(TR(d < 6 ? "Click-click-click-click! " : d < 14 ? "Click-click. " : "Click. ")) + TRF("Uranium, %s.", whereFrom(bx, by, bz).c_str()));
         } else say("A slow tick now and then: nothing radioactive within 24 blocks.", false);
         return true;
     }
@@ -273,26 +272,26 @@ bool mineDevice(int held, bool hit, int x, int y, int z) {
         for (int z = -16; z <= 16; z += 2)
             for (int x = -16; x <= 16; x += 2) { int d = depth(px + x, pz + z); if (d > deep) { deep = d; dx = x; dz = z; } }
         if (!here && !deep) { say("No water under you to sound.", false); return true; }
-        std::string s = "Echo: " + std::to_string(here) + " blocks of water under you";
-        if (deep > here) s += std::string("; deepest near, ") + std::to_string(deep) + " blocks, to the " + compassWord(dx, dz);
+        std::string s = TRF("Echo: %d blocks of water under you", here);
+        if (deep > here) s += TRF("; deepest near, %d blocks, to the %s", deep, TR(compassWord(dx, dz)));
         say(s + ".");
         return true;
     }
     if (held == spectro && spectro >= 0 && hit) {
         BlockId b = W.get(x, y, z);
         const Assay* a = assayOf(b);
-        std::string s = std::string("Spectrum of ") + BLOCKS[b].name + ": ";
-        if (a) s += std::string("strong lines of ") + a->metal + ", with oxygen and silicon";
-        else if (isHostRock(b)) s += "silicon, oxygen, aluminium, iron, calcium, sodium and potassium (common rock)";
-        else if (b == B_HALITE || b == B_BRINE_ROCK) s += "sodium and chlorine (salt)";
-        else if (b == B_GYPSUM) s += "calcium, sulfur and oxygen";
-        else if (b == B_FLUORITE) s += "calcium and fluorine";
-        else if (b == B_BORAX) s += "sodium and boron";
-        else if (b == B_POTASH || b == B_TRONA) s += "potassium and sodium salts";
-        else if (b == B_PHOSPHORITE) s += "phosphorus and calcium";
-        else if (b == B_GRAPHITE || b == B_KIMBERLITE || b == B_DIAMOND_GRAVEL) s += "carbon";
-        else if (isLeaves(b) || isLog(b) || isCover(b)) s += "carbon, hydrogen and oxygen (living matter)";
-        else s += "nothing unusual";
+        std::string s = TRF("Spectrum of %s: ", TR(BLOCKS[b].name));
+        if (a) s += TRF("strong lines of %s, with oxygen and silicon", TR(a->metal));
+        else if (isHostRock(b)) s += TR("silicon, oxygen, aluminium, iron, calcium, sodium and potassium (common rock)");
+        else if (b == B_HALITE || b == B_BRINE_ROCK) s += TR("sodium and chlorine (salt)");
+        else if (b == B_GYPSUM) s += TR("calcium, sulfur and oxygen");
+        else if (b == B_FLUORITE) s += TR("calcium and fluorine");
+        else if (b == B_BORAX) s += TR("sodium and boron");
+        else if (b == B_POTASH || b == B_TRONA) s += TR("potassium and sodium salts");
+        else if (b == B_PHOSPHORITE) s += TR("phosphorus and calcium");
+        else if (b == B_GRAPHITE || b == B_KIMBERLITE || b == B_DIAMOND_GRAVEL) s += TR("carbon");
+        else if (isLeaves(b) || isLog(b) || isCover(b)) s += TR("carbon, hydrogen and oxygen (living matter)");
+        else s += TR("nothing unusual");
         say(s + ".");
         return true;
     }

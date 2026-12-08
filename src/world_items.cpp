@@ -75,18 +75,17 @@ int itemOfBlock(BlockId b) {
 bool isBlockOf(BlockId b, int item) { return item >= 0 && itemOfBlock(b) == item; }
 
 const char* dirName(double dx, double dz) {
-    static const char* N[8] = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+    static const char* N[8] = {TRN("north"), TRN("north-east"), TRN("east"), TRN("south-east"), TRN("south"), TRN("south-west"), TRN("west"), TRN("north-west")};
     double a = std::atan2(dx, -dz);  // 0 north (-z), east +x
     int i = ((int)std::lround(a / (PI / 4)) % 8 + 8) % 8;
-    return N[i];
+    return TR(N[i]);  // (for showing: translated)
 }
 std::string whereFrom(dv3 from, int x, int y, int z) {
     double dx = x + 0.5 - from.x, dy = y + 0.5 - from.y, dz = z + 0.5 - from.z;
     int d = (int)std::lround(std::sqrt(dx * dx + dz * dz));
-    char s[96];
-    if (d < 2) snprintf(s, sizeof s, "%d blocks %s", (int)std::lround(std::fabs(dy)), dy > 0 ? "up" : "down");
-    else snprintf(s, sizeof s, "%d blocks %s, %d %s", d, dirName(dx, dz), (int)std::lround(std::fabs(dy)), dy > 0 ? "up" : "down");
-    return s;
+    int up = (int)std::lround(std::fabs(dy));
+    if (d < 2) return dy > 0 ? TRF("%d blocks up", up) : TRF("%d blocks down", up);
+    return dy > 0 ? TRF("%d blocks %s, %d up", d, dirName(dx, dz), up) : TRF("%d blocks %s, %d down", d, dirName(dx, dz), up);
 }
 // A block in a loaded chunk (anything farther reads as air: the scans never generate the world)
 BlockId getL(int x, int y, int z) { return W.chunk(fdiv(x, CS), fdiv(z, CS), false) ? W.get(x, y, z) : (BlockId)B_AIR; }
@@ -324,7 +323,7 @@ void bellUpdate(float dt) {
                 if (!hostileNearAt(c, bell ? 12.0f : 3.0f)) continue;
                 s_rung[k] = g_time;
                 for (int i = 0; i < 3; i++) sndAt(SND_CALL_CHIRP, c, 0.9f, 0.5f, i * 0.35f);
-                notice(std::string(bell ? "The bell rings: something hostile is near it, " : "The tripwire bell jangles: something crossed it, ") + whereFrom(PL.pos, x, y, z) + ".");
+                notice(bell ? TRF("The bell rings: something hostile is near it, %s.", whereFrom(PL.pos, x, y, z).c_str()) : TRF("The tripwire bell jangles: something crossed it, %s.", whereFrom(PL.pos, x, y, z).c_str()));
             }
     if (s_rung.size() > 256) s_rung.clear();
 }
@@ -369,16 +368,16 @@ std::string clockText() {
 }
 void barometer() {
     std::string now = weatherAhead(g_time), a = weatherAhead(g_time + 300), b = weatherAhead(g_time + 600);
-    const char* glass = (a == "Rain" || a == "Thunderstorm" || a == "Downpour" || b == "Thunderstorm") ? "The mercury is falling" :
-                        (a == "Clear" || a == "Fair weather") ? "The mercury is rising" : "The mercury is steady";
-    say(std::string("Barometer: ") + glass + ". " + now + " now; " + a + " in five minutes, then " + b + ".");
+    const char* glass = (a == "Rain" || a == "Thunderstorm" || a == "Downpour" || b == "Thunderstorm") ? TRN("The mercury is falling") :
+                        (a == "Clear" || a == "Fair weather") ? TRN("The mercury is rising") : TRN("The mercury is steady");
+    say(TRF("Barometer: %s. %s now; %s in five minutes, then %s.", TR(glass), TR(now.c_str()), TR(a.c_str()), TR(b.c_str())));
 }
 void vane(int x, int y, int z) {
     if (W.skyTop(x, z) > y + 1) { say("The weather vane is sheltered: it needs the open sky.", false); return; }
     v3 w = weatherWind();
     float s = std::sqrt(w.x * w.x + w.z * w.z);
-    const char* str = s < 2.5f ? "a light breeze" : s < 5 ? "a moderate wind" : s < 9 ? "a strong wind" : s < 14 ? "a gale" : "a storm wind";
-    say(std::string("Weather vane: ") + str + " from the " + dirName(-w.x, -w.z) + ".");
+    const char* str = s < 2.5f ? TRN("a light breeze") : s < 5 ? TRN("a moderate wind") : s < 9 ? TRN("a strong wind") : s < 14 ? TRN("a gale") : TRN("a storm wind");
+    say(TRF("Weather vane: %s from the %s.", TR(str), dirName(-w.x, -w.z)));
 }
 std::string depositName(BlockId b) { return BLOCKS[b].name ? BLOCKS[b].name : "?"; }
 void seismograph(int x, int y, int z) {
@@ -398,9 +397,8 @@ void seismograph(int x, int y, int z) {
             }
         }
     dv3 at = blockCentre(x, y, z);
-    std::string s = "Seismograph: ";
-    s += bestD < (1 << 30) ? "a hollow under ground " + whereFrom(at, cx, cy, cz) : "no caverns within 96 blocks below";
-    if (lavaD < (1 << 30)) s += "; lava " + whereFrom(at, lx, ly, lz);
+    std::string s = bestD < (1 << 30) ? TRF("Seismograph: a hollow under ground %s", whereFrom(at, cx, cy, cz).c_str()) : std::string(TR("Seismograph: no caverns within 96 blocks below"));
+    if (lavaD < (1 << 30)) s += TRF("; lava %s", whereFrom(at, lx, ly, lz).c_str());
     say(s + ".");
 }
 // Deposits in the columns round (x, z) from y down `depth` blocks, by kind: the most common first.
@@ -418,21 +416,21 @@ std::string depositsBelow(int x, int y, int z, int r, int step, int depth, int* 
     std::vector<std::pair<int, int>> v(n.begin(), n.end());
     std::sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.second > b.second; });
     std::string s;
-    for (size_t i = 0; i < v.size() && i < 5; i++) s += (i ? ", " : "") + depositName((BlockId)v[i].first);
+    for (size_t i = 0; i < v.size() && i < 5; i++) s += (i ? ", " : "") + TR(depositName((BlockId)v[i].first));
     return s;
 }
 void coreRig(int x, int y, int z) {
     int first = -1;
     std::string s = depositsBelow(x, y - 1, z, 0, 1, 160, &first);
     if (s.empty()) say("Pilot core: 160 blocks of core with nothing worth mining in it.", false);
-    else say("Pilot core: " + s + " (the first " + std::to_string(first) + " blocks down).");
+    else say(TRF("Pilot core: %s (the first %d blocks down).", s.c_str(), first));
 }
 void surveyKit() {
     int x = (int)std::floor(PL.pos.x), y = (int)std::floor(PL.pos.y) - 1, z = (int)std::floor(PL.pos.z);
     int first = -1;
     std::string s = depositsBelow(x, y, z, 8, 2, 48, &first);
     if (s.empty()) say("Survey kit: nothing worth mining within 48 blocks under you.", false);
-    else say("Survey kit, under you: " + s + " (the nearest about " + std::to_string(first) + " blocks down).");
+    else say(TRF("Survey kit, under you: %s (the nearest about %d blocks down).", s.c_str(), first));
 }
 void uvLamp(int x, int y, int z) {
     int n = 0, best = 1 << 30, bx = 0, by = 0, bz = 0;
@@ -446,8 +444,8 @@ void uvLamp(int x, int y, int z) {
                 if (d < best) { best = d; bx = x + dx; by = y + dy; bz = z + dz; }
             }
     if (!n) { say("UV lamp: nothing glows in the rock within 8 blocks.", false); return; }
-    say("UV lamp: " + std::to_string(n) + " glowing block" + (n == 1 ? "" : "s") + " within 8 blocks; the nearest is " +
-        depositName(W.get(bx, by, bz)) + ", " + whereFrom(blockCentre(x, y, z), bx, by, bz) + ".");
+    say(TRF(n == 1 ? "UV lamp: %d glowing block within 8 blocks; the nearest is %s, %s." : "UV lamp: %d glowing blocks within 8 blocks; the nearest is %s, %s.", n,
+            TR(depositName(W.get(bx, by, bz))), whereFrom(blockCentre(x, y, z), bx, by, bz).c_str()));
 }
 bool aimed(int& x, int& y, int& z, float reach = 24) {
     int nx, ny, nz;
@@ -456,39 +454,37 @@ bool aimed(int& x, int& y, int& z, float reach = 24) {
 void microscope(int x, int y, int z) {
     BlockId b = W.get(x, y, z);
     const BlockDef& d = BLOCKS[b];
-    std::string s = std::string("Under the lens: ") + (d.name ? d.name : "?");
-    if (isDeposit(b)) s += ", a mineral worth mining";
-    else if (isHostRock(b) || isRock(b)) s += ", rock";
-    char h[64];
-    snprintf(h, sizeof h, " (hardness %.1f", d.hardness);
-    s += h;
-    s += d.needs == TOOL_AXE ? ", wants an axe)" : d.needs == TOOL_HAMMER ? ", wants a hammer or pick)" : ")";
-    if (const CBlock* c = contentBlockDef(b)) if (const CItem* it = contentItem(c->item)) if (it->desc && it->desc[0]) s += std::string(": ") + it->desc;
+    std::string s = TRF("Under the lens: %s", d.name ? TR(d.name) : "?");
+    if (isDeposit(b)) s += TR(", a mineral worth mining");
+    else if (isHostRock(b) || isRock(b)) s += TR(", rock");
+    s += TRF(" (hardness %.1f", d.hardness);
+    s += TR(d.needs == TOOL_AXE ? ", wants an axe)" : d.needs == TOOL_HAMMER ? ", wants a hammer or pick)" : ")");
+    if (const CBlock* c = contentBlockDef(b)) if (const CItem* it = contentItem(c->item)) if (it->desc && it->desc[0]) s += std::string(": ") + TR(it->desc);
     say(s + ".");
 }
 void theodolite() {
     int x, y, z;
-    if (!aimed(x, y, z, 160)) { say("Theodolite: nothing in sight to sight on. You stand " + std::to_string((int)std::floor(PL.pos.y)) + " blocks above the sea.", false); return; }
+    if (!aimed(x, y, z, 160)) { say(TRF("Theodolite: nothing in sight to sight on. You stand %d blocks above the sea.", (int)std::floor(PL.pos.y)), false); return; }
     double dx = x + 0.5 - PL.pos.x, dz = z + 0.5 - PL.pos.z, rise = (y + 1) - PL.pos.y, h = std::sqrt(dx * dx + dz * dz);
-    char s[200];
-    snprintf(s, sizeof s, "Theodolite: %d blocks off to the %s, %d %s (a grade of %d%%). You stand %d blocks above the sea.",
-             (int)std::lround(h), dirName(dx, dz), (int)std::lround(std::fabs(rise)), rise >= 0 ? "up" : "down",
-             h > 0.5 ? (int)std::lround(rise / h * 100) : 0, (int)std::floor(PL.pos.y));
-    say(s);
+    say(TRF(rise >= 0 ? "Theodolite: %d blocks off to the %s, %d up (a grade of %d%%). You stand %d blocks above the sea."
+                      : "Theodolite: %d blocks off to the %s, %d down (a grade of %d%%). You stand %d blocks above the sea.",
+            (int)std::lround(h), dirName(dx, dz), (int)std::lround(std::fabs(rise)), h > 0.5 ? (int)std::lround(rise / h * 100) : 0, (int)std::floor(PL.pos.y)));
 }
 void sextant() {
     int x = (int)std::floor(g_eye.x), y = (int)std::floor(g_eye.y), z = (int)std::floor(g_eye.z);
     if (W.skyTop(x, z) > y) { say("A sextant needs the open sky: the sun by day, the stars by night.", false); return; }
     if (g_rain > 0.5f) { say("Too overcast to take a sighting.", false); return; }
     int north = (int)std::lround(-PL.pos.z / 100.0) * 100;
-    say(std::string("Sextant, from the ") + (g_tod > 0.26f && g_tod < 0.74f ? "noon sun" : "pole star") + ": about " +
-        std::to_string(std::abs(north)) + " blocks " + (north >= 0 ? "north" : "south") + " of the world's middle line.");
+    bool sun = g_tod > 0.26f && g_tod < 0.74f;
+    say(TRF(sun ? (north >= 0 ? "Sextant, from the noon sun: about %d blocks north of the world's middle line." : "Sextant, from the noon sun: about %d blocks south of the world's middle line.")
+                : (north >= 0 ? "Sextant, from the pole star: about %d blocks north of the world's middle line." : "Sextant, from the pole star: about %d blocks south of the world's middle line."),
+            std::abs(north)));
 }
 void meter(int x, int y, int z) {
     BlockId b = W.get(x, y, z);
     std::string h = isContentBlock(b) ? contentHint(x, y, z) : "";
     if (h.empty() || h == contentBlockDef(b)->name) say("Electrical meter: the needle doesn't move: no power here.", false);
-    else say("Electrical meter: " + h);
+    else say(TRF("Electrical meter: %s", h.c_str()));
 }
 void camera() {
     if (g_worldDir.empty()) return;
@@ -500,11 +496,11 @@ void camera() {
     for (char* c = name; *c; c++) if (*c == ':') *c = '-';
     R.capturePath = dir + name;
     sndPlay(SND_BREAK, 0.4f, 2.4f);
-    say("Click. The photograph is saved in the world's photos folder (" + std::string(name) + ").");
+    say(TRF("Click. The photograph is saved in the world's photos folder (%s).", name));
 }
 void wallScreen() {
-    say("Wall screen: day " + std::to_string((int)(g_time / surv::DAY_LEN) + 1) + ", " + clockText() + ". " + weatherAhead(g_time) +
-        " now; " + weatherAhead(g_time + 300) + " next. Health " + std::to_string((int)PL.hp) + ".");
+    say(TRF("Wall screen: day %d, %s. %s now; %s next. Health %d.", (int)(g_time / surv::DAY_LEN) + 1, clockText().c_str(), TR(weatherAhead(g_time)),
+            TR(weatherAhead(g_time + 300)), (int)PL.hp));
 }
 void irrigate(int x, int y, int z, int r) {
     int n = 0;
@@ -545,13 +541,13 @@ bool use(int x, int y, int z) {
         }
         std::string w = whereFrom(at, ox, oy, oz);
         rideTo(standBy(ox, oy, oz), zip ? 14.0f : 7.0f, zip ? "You let go of the zipline." : "The funicular car stops at the top house.");
-        say(std::string(zip ? "You clip on and slide: " : "The cable hauls the car: ") + w + ".");
+        say(zip ? TRF("You clip on and slide: %s.", w.c_str()) : TRF("The cable hauls the car: %s.", w.c_str()));
         sndAt(SND_STEP_STONE, at, 0.6f, 1.6f);
         return true;
     }
     if (it == I.crane || it == I.winch || it == I.canal) {
         dv3 to;
-        if (!hoistTarget(x, y, z, to)) { say(std::string("Nothing higher beside the ") + contentName(it) + " to be hoisted onto.", false); return true; }
+        if (!hoistTarget(x, y, z, to)) { say(TRF("Nothing higher beside the %s to be hoisted onto.", TR(contentName(it))), false); return true; }
         rideTo(to, it == I.canal ? 3.0f : 5.0f, it == I.canal ? "The lock fills and lifts you to the top." : "Hoisted up.");
         return true;
     }
@@ -587,7 +583,7 @@ bool use(int x, int y, int z) {
         if (h->wear == 0) { say("That edge is already keen.", false); return true; }
         h->wear = (uint16_t)std::max(0, (int)h->wear - std::max(1, life / 3));
         sndAt(SND_STEP_SAND, at, 0.8f, 1.8f);
-        say(std::string("You hold the ") + itemName(held) + " to the turning stone: a keener edge.");
+        say(TRF("You hold the %s to the turning stone: a keener edge.", TR(itemName(held))));
         return true;
     }
     if (it == I.sickbed || it == I.infirmary) {
