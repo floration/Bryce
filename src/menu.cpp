@@ -456,11 +456,11 @@ static void settingsPage(float x, float y, float w) {
 
 static void diffLine(float x, float y, float w, int d) {
     static const char* WHAT[surv::DIFF_N] = {
-        TRN("Only health counts; nothing attacks."),
-        TRN("Needs drain at half rate."),
-        TRN("The game as it is meant to be played."),
-        TRN("Needs drain 1.5 times as fast; neutral creatures attack."),
-        TRN("Needs x2, neutral creatures attack, sickness and damage doubled.")};
+        TRN("Only health counts; nothing attacks; you keep everything when you die. Machines cost what their parts list says."),
+        TRN("Needs, damage and sickness at half; fewer predators; you keep your hotbar when you die. Big machines cost about half the extra."),
+        TRN("The game as it is meant to be played: about 270 hours to the self-replicating factory."),
+        TRN("Needs, damage and sickness 1.5x; neutral creatures attack; more predators; big machines cost a quarter more."),
+        TRN("Needs, damage and sickness doubled; neutral creatures attack; the most predators; big machines cost half as much again.")};
     uiWrap(x, y, w, 14 * uiScale(), TR(WHAT[std::max(0, std::min((int)surv::DIFF_N - 1, d))]), C_DIM);
 }
 

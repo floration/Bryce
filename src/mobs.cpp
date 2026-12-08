@@ -317,7 +317,7 @@ static void trySpawn() {
     if (I.move == MV_SWIM && !water) return;                       // fish only in water
     if (water && I.move == MV_WALK && !I.amphib && !I.fowl) return;  // land animals not in it
     // budgets: few predators, a fair number of residents, more small ambient creatures
-    static const int CAP[3] = {24, 18, 5};
+    const int CAP[3] = {24, 18, surv::diffRules(g_surv.diff).predators};  // (predators by difficulty: Easy 3 .. Master 8)
     if (budgetCount(b.budget, b.aquatic) >= CAP[std::min<int>(b.budget, 2)]) return;
     if (g_mobs.size() >= 70) return;
     int group = std::max(1, (int)opt[k].group);
@@ -449,7 +449,7 @@ static void goTo(MobE& m, dv3 goal, float speed) {
 // Does this creature go for the player? Peaceful: nothing does. Expert and Master: the neutral ones too.
 static bool attacksPlayer(const Body& b, const MobE& m) {
     if (g_surv.diff == surv::PEACEFUL || m.owned) return false;
-    return b.behave == BH_HOSTILE || m.angry || (b.behave == BH_NEUTRAL && g_surv.diff >= surv::EXPERT);
+    return b.behave == BH_HOSTILE || m.angry || (b.behave == BH_NEUTRAL && surv::diffRules(g_surv.diff).neutralsAttack);
 }
 static void mobBites(float dmg, const Body& b, int kind) {
     if (g_spectator || PL.hp <= 0 || g_surv.diff == surv::PEACEFUL) return;

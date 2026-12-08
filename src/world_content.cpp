@@ -3,6 +3,7 @@
 #include "bryce.h"
 #include "content.h"
 #include "content_b4.h"
+#include "balance.h"
 #include <algorithm>
 #include <cmath>
 
@@ -72,6 +73,7 @@ bool contentNeedMet(const CStation& st, int x, int y, int z) {
 }
 
 void contentWorldUpdate(float dt) {
+    if (balanceDifficulty() != g_surv.diff) balanceSetDifficulty(g_surv.diff);  // (v122: bills and times follow the difficulty)
     for (auto& h : hooks()) if (h.update) h.update(dt);
     for (auto& h : whooks()) if (h.update) h.update(dt);
     static AwayClock away;  // (v122: stations and machines far away kept working)

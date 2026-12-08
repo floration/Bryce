@@ -28,7 +28,7 @@ static float nrand() { g_nrng ^= g_nrng << 13; g_nrng ^= g_nrng >> 17; g_nrng ^=
 // ---------------- harm ----------------
 void hurtPlayer(float dmg, const char* why) {
     if (g_spectator || PL.hp <= 0 || dmg <= 0) return;
-    if (g_surv.diff == surv::MASTER) dmg *= 2;  // (Master: all damage to the player is doubled)
+    dmg *= surv::diffRules(g_surv.diff).damage;  // (Easy half, Expert 1.5x, Master double)
     PL.hp -= dmg;
     if (dmg >= 1) padRumble(0.25f + std::min(0.75f, dmg / 25.0f), 0.12f + std::min(0.35f, dmg / 60.0f));  // (a pad shakes with a blow, not with a burn tick)
     if (PL.hp <= 0) killPlayer(why);
