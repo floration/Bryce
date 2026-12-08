@@ -1,6 +1,8 @@
 # Build Bryce: shaders with glslc, the game with MinGW g++, every file compiled at once on all CPU threads,
 # and only what changed since the last build (a changed header rebuilds everything).
-# build.bat -Release leaves out the headless self-test (src\selftest.cpp, -selftest); a normal build has it.
+# build.bat -Release makes the build players get: no headless self-test (src\selftest.cpp, -selftest), no command-line
+# options or debug keys (BRYCE_RELEASE), saves in %APPDATA%\Bryce, vulkan-1.dll loaded late (a readable message when
+# there's no Vulkan driver), symbols stripped. A normal build has the dev tools.
 param([switch]$Release)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -63,7 +65,7 @@ $srcs += @(Get-ChildItem src\content*.cpp | ForEach-Object { $_.BaseName })
 $srcs += 'selftest'  # (the headless self-test: empty unless BRYCE_SELFTEST is defined)
 $headerTime = (Get-ChildItem src\*.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
 $flags = @('-std=c++17', '-O2', '-march=x86-64-v2', '-Wall', '-Wno-missing-field-initializers', "-I`"$sdk\Include`"")
-if (-not $Release) { $flags += '-DBRYCE_SELFTEST' }
+if ($Release) { $flags += '-DBRYCE_RELEASE' } else { $flags += '-DBRYCE_SELFTEST' }
 # a switch between a dev and a release build compiles everything again
 $mode = if ($Release) { 'release' } else { 'dev' }
 $modeFile = 'build\obj\mode.txt'
@@ -80,8 +82,10 @@ foreach ($s in $srcs) {
 }
 RunAll $jobs
 
-# the exe's icon and version (src\bryce.rc)
-if ((Newer 'src\bryce.rc' 'build\obj\bryce_res.o') -or (Newer 'assets\bryce.ico' 'build\obj\bryce_res.o')) {
+# the exe's icon, version and shaders (src\bryce.rc)
+$resStale = (Newer 'src\bryce.rc' 'build\obj\bryce_res.o') -or (Newer 'assets\bryce.ico' 'build\obj\bryce_res.o')
+foreach ($sh in $shaders) { if (Newer "build\shaders\$sh.spv" 'build\obj\bryce_res.o') { $resStale = $true } }
+if ($resStale) {
     & windres src\bryce.rc -O coff -o build\obj\bryce_res.o
     if ($LASTEXITCODE -ne 0) { Write-Host 'FAILED: bryce.rc'; exit 1 }
     $jobs += @{ label = 'bryce.rc' }
@@ -93,7 +97,17 @@ $stale = -not (Test-Path $exe)
 if (-not $stale) { $exeTime = (Get-Item $exe).LastWriteTimeUtc; foreach ($o in $objs) { if ((Get-Item $o).LastWriteTimeUtc -gt $exeTime) { $stale = $true } } }
 if ($jobs.Count -gt 0 -or $stale) {
     if (Get-Process Bryce -ErrorAction SilentlyContinue) { Write-Host 'FAILED: Bryce is running; close the game and build again'; exit 1 }
-    & g++ @objs -o $exe -mwindows -static "-L$sdk\Lib" -lvulkan-1 -lgdi32 -luser32 -lwinmm
+    $link = @("-L$sdk\Lib", '-lvulkan-1')
+    if ($Release) {
+        # vulkan-1.dll as a delay-loaded import: Windows doesn't refuse to start the game without it, so WinMain can
+        # say what's wrong. The import library lists every vk* function the objects call.
+        $vk = & nm -u @objs | ForEach-Object { $_.Trim() -replace '^U\s+', '' } | Where-Object { $_ -match '^vk[A-Z]' } | Sort-Object -Unique
+        Set-Content build\obj\vulkan-1.def (@('LIBRARY vulkan-1.dll', 'EXPORTS') + $vk)
+        & dlltool -d build\obj\vulkan-1.def -D vulkan-1.dll -y build\obj\libvulkan-1-delay.a
+        if ($LASTEXITCODE -ne 0) { Write-Host 'FAILED: vulkan-1 delay-load library'; exit 1 }
+        $link = @('build\obj\libvulkan-1-delay.a', '-s')
+    }
+    & g++ @objs -o $exe -mwindows -static @link -lgdi32 -luser32 -lwinmm
     if ($LASTEXITCODE -ne 0) { Write-Host 'FAILED: link'; exit 1 }
 }
 Write-Host ("Build OK: build\Bryce.exe ({0:N1} s)" -f $sw.Elapsed.TotalSeconds)

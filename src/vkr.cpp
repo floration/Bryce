@@ -18,18 +18,53 @@ std::string exeDir() {
     return s.substr(0, s.find_last_of("\\/") + 1);
 }
 
-// Where saves, settings and the log go (v113): next to the exe when that folder can be written to (as it always has),
-// otherwise (an install under Program Files) %APPDATA%\Bryce\.
+// Copies a folder (and everything in it) into another, leaving files already there alone.
+static void copyTree(const std::string& from, const std::string& to) {
+    CreateDirectoryA(to.c_str(), nullptr);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA((from + "*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        std::string n = fd.cFileName;
+        if (n == "." || n == "..") continue;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) copyTree(from + n + "\\", to + n + "\\");
+        else CopyFileA((from + n).c_str(), (to + n).c_str(), TRUE);
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+}
+
+// Where saves, settings and the log go.
+// A release build (build.bat -Release): always %APPDATA%\Bryce\, so the game can sit anywhere (Program Files, a
+// read-only zip folder). The first time, worlds and settings from a folder next to the exe (an earlier playtest build)
+// are copied over; the originals stay where they were.
+// A dev build: next to the exe when that folder can be written to (as it always has), otherwise %APPDATA%\Bryce\.
 std::string dataDir() {
     static std::string d;
     if (!d.empty()) return d;
     d = exeDir();
+#ifndef BRYCE_RELEASE
     std::string probe = d + "bryce_write_test.tmp";
     if (FILE* f = fopen(probe.c_str(), "w")) { fclose(f); DeleteFileA(probe.c_str()); return d; }
+#endif
     const char* app = getenv("APPDATA");
     if (app && *app) {
-        d = std::string(app) + "\\Bryce\\";
-        CreateDirectoryA(d.c_str(), nullptr);
+        std::string ad = std::string(app) + "\\Bryce\\";
+        CreateDirectoryA(ad.c_str(), nullptr);
+#ifdef BRYCE_RELEASE
+        if (GetFileAttributesA((ad + "saves").c_str()) == INVALID_FILE_ATTRIBUTES) {  // (first run of a release)
+            if (GetFileAttributesA((d + "saves").c_str()) != INVALID_FILE_ATTRIBUTES) copyTree(d + "saves\\", ad + "saves\\");
+            CopyFileA((d + "settings.ini").c_str(), (ad + "settings.ini").c_str(), TRUE);
+            WIN32_FIND_DATAA fd;
+            HANDLE h = FindFirstFileA((d + "codex_*.txt").c_str(), &fd);  // (the field guide's sightings, one file a world)
+            if (h != INVALID_HANDLE_VALUE) {
+                do CopyFileA((d + fd.cFileName).c_str(), (ad + fd.cFileName).c_str(), TRUE);
+                while (FindNextFileA(h, &fd));
+                FindClose(h);
+            }
+            CreateDirectoryA((ad + "saves").c_str(), nullptr);
+        }
+#endif
+        d = ad;
     }
     return d;
 }
@@ -514,16 +549,32 @@ void Renderer::recreateSwapchain() {
     bindSkyDescriptor();
 }
 
+// Shaders are built into the exe (src\bryce.rc, an RCDATA resource each, named by file). A dev build reads a
+// shaders folder next to the exe first, when there is one, so a shader can be changed without relinking.
 VkShaderModule Renderer::loadShader(const char* name) {
-    std::string path = exeDir() + "shaders\\" + name;
-    FILE* f = fopen(path.c_str(), "rb");
-    if (!f) fatal(("Missing shader: " + path).c_str());
-    fseek(f, 0, SEEK_END);
-    long sz = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    std::vector<uint32_t> code((sz + 3) / 4);
-    fread(code.data(), 1, sz, f);
-    fclose(f);
+    std::vector<uint32_t> code;
+    size_t sz = 0;
+#ifndef BRYCE_RELEASE
+    if (FILE* f = fopen((exeDir() + "shaders\\" + name).c_str(), "rb")) {
+        fseek(f, 0, SEEK_END);
+        sz = (size_t)ftell(f);
+        fseek(f, 0, SEEK_SET);
+        code.resize((sz + 3) / 4);
+        if (fread(code.data(), 1, sz, f) != sz) sz = 0;
+        fclose(f);
+    }
+#endif
+    if (!sz) {
+        std::string rn = name;  // (the resource's name: sky.vert.spv is SKY_VERT_SPV)
+        for (char& c : rn) c = c == '.' ? '_' : (char)toupper((unsigned char)c);
+        HRSRC r = FindResourceA(nullptr, rn.c_str(), MAKEINTRESOURCEA(10));  // (RT_RCDATA)
+        HGLOBAL g = r ? LoadResource(nullptr, r) : nullptr;
+        const void* p = g ? LockResource(g) : nullptr;
+        if (!p) fatal((std::string("Bryce is missing a part of itself (shader ") + name + ").\n\nPlease download the game again.").c_str());
+        sz = SizeofResource(nullptr, r);
+        code.resize((sz + 3) / 4);
+        memcpy(code.data(), p, sz);
+    }
     VkShaderModuleCreateInfo ci{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
     ci.codeSize = sz;
     ci.pCode = code.data();

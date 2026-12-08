@@ -392,6 +392,12 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         return runSelfTest(cmdLine);
     }
 #endif
+#ifdef BRYCE_RELEASE
+    cmdLine = (LPSTR)"";  // a release build takes no options: no shots, smoke runs, -dev debug keys, x-ray or teleports
+#endif
+    // (vulkan-1.dll comes with the graphics driver; a release links it late so its absence gets a readable message)
+    if (!LoadLibraryA("vulkan-1.dll"))
+        fatal("Bryce could not find Vulkan on this computer (vulkan-1.dll).\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer (any NVIDIA, AMD or Intel card from the last ten years). Please install the latest driver for your graphics card and try again.");
     bool validate = strstr(cmdLine, "-validate") != nullptr;
     int smokeFrames = 0;
     if (const char* s = strstr(cmdLine, "-smoke")) { g_smoke = true; smokeFrames = atoi(s + 6); if (smokeFrames <= 0) smokeFrames = 300; }
@@ -460,7 +466,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     extern int g_weatherForce;
     if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 80; g_weatherForce = 0; }  // shots compare across builds: standard view, FOV 80 (120 bends the edges), clear weather
     if (const char* t = strstr(cmdLine, "-view ")) g_viewChunks = std::max(4, std::min(32, atoi(t + 6)));  // (shots: a nearer view to load faster)
+#ifdef BRYCE_RELEASE
+    g_dev = false;  // (F5-F10 and G do nothing in a release)
+#else
     g_dev = g_smoke || strstr(cmdLine, "-dev") != nullptr;  // (a normal game has no debug keys)
+#endif
     if (g_smoke) { R.vsync = false; g_spectator = false; }
     float benchFly = 0;  // -fly N (with -smoke): fly straight at N blocks a second over the land (streaming benchmark)
     if (const char* t = strstr(cmdLine, "-fly ")) benchFly = (float)atof(t + 5);

@@ -189,6 +189,10 @@ static void regenerate(const char* why) {
 
 void genLiveInit(const char* cmdLine) {
     g_knobPath = g_dir + "worldgen.ini";
+#ifdef BRYCE_RELEASE
+    (void)cmdLine;
+    return;  // a release always uses the built-in world-gen knobs (no worldgen.ini)
+#endif
     if (const char* t = strstr(cmdLine, "-map ")) g_mapMode = std::max(-1, std::min(11, atoi(t + 5)));  // (shots: map overlay on)
     // shots and smoke runs use the built-in defaults unless given a knob file (-gen path)
     if (const char* t = strstr(cmdLine, "-gen ")) {

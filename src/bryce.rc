@@ -1,4 +1,5 @@
-// The exe's icon and version (v113; build.ps1 compiles it with windres)
+// The exe's icon, version and shaders (build.ps1 compiles it with windres, after the shaders)
+// The version: build.ps1 and tools\package.ps1 read FileVersion below; change it here only.
 1 ICON "../assets/bryce.ico"
 1 VERSIONINFO
 FILEVERSION 0,116,0,0
@@ -20,3 +21,16 @@ BEGIN
     VALUE "Translation", 0x409, 1200
   END
 END
+
+// the shaders, built into the exe (vkr.cpp loadShader finds each by its file name in capitals, dots as _: sky.vert.spv is SKY_VERT_SPV)
+SKY_VERT_SPV RCDATA "../build/shaders/sky.vert.spv"
+SKY_FRAG_SPV RCDATA "../build/shaders/sky.frag.spv"
+TERRAIN_VERT_SPV RCDATA "../build/shaders/terrain.vert.spv"
+OBJECT_VERT_SPV RCDATA "../build/shaders/object.vert.spv"
+LIT_FRAG_SPV RCDATA "../build/shaders/lit.frag.spv"
+HUD_VERT_SPV RCDATA "../build/shaders/hud.vert.spv"
+HUD_FRAG_SPV RCDATA "../build/shaders/hud.frag.spv"
+SHADOW_TERRAIN_VERT_SPV RCDATA "../build/shaders/shadow_terrain.vert.spv"
+SHADOW_OBJECT_VERT_SPV RCDATA "../build/shaders/shadow_object.vert.spv"
+SKY_COMPOSITE_FRAG_SPV RCDATA "../build/shaders/sky_composite.frag.spv"
+LOD_VERT_SPV RCDATA "../build/shaders/lod.vert.spv"
