@@ -1203,6 +1203,8 @@ World: dune seas with real dunes, and spits and tombolos on the coasts
   toward the land in a hook at its end, or reaching right across a bay to close it off as a lagoon) and tombolos
   (a bar of sand joining an island to the shore, or two islands, across a shallow strait). Sand, with a little
   shingle, standing a block or three above the sea.
+- Foredunes: on low sandy shores in mild and warm dry-to-middling climates, a ridge or two of dunes stands just
+  behind the beach, following the shore, with gaps and blowouts.
 
 Playtest: start a new world and fly in spectator (F6) to a hot dry region; the dune sea is pale yellow on the map.
 Walk over a few dune ridges and tell me whether the slip faces feel too steep or the ridges too close. For coasts,
