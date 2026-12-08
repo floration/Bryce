@@ -1088,3 +1088,19 @@ v122: work goes on while you are away
   settings, audio, textures, onboarding, faster distant terrain) built together from main.
 Playtest: light a smelter with plenty of charcoal and ore, walk 400 blocks away for two minutes, and come back: the
 ingots should be waiting. Do the same with a campfire with meat on it.
+
+Textures: every tree species and the tech tree's blocks get proper 16px art
+- Trees: the 38 extra species used to be the oak or birch tile recoloured. Each now has bark and foliage of its own,
+  drawn in the base set's style: furrowed (maple, walnut, elm, chestnut, olive...), stringy (cedar, redwood, juniper,
+  cypress, yew, bristlecone), plated (pine, cork, mahogany), smooth with lenticels or eye scars (cherry, hazel, aspen),
+  mottled beech, spiny kapok, peeling eucalyptus, fluted banyan, baobab and rubber, ringed palm, monkey puzzle and
+  dragon trunks, date palm leaf bases, banana sheaths, shaggy joshua. Foliage: broadleaf clumps, small silvery leaves
+  (olive, eucalyptus, birch, acacia, willow), big leaves (rubber, teak, banyan, jungle), needles, flat scale sprays
+  (cedar, cypress, juniper with blue berries), palm and tree-fern fronds, joshua and dragon spikes, ginkgo fans,
+  monkey puzzle scales, cherry blossom, and new autumn and gold leaves.
+- Tech-tree blocks: the 18 shared patterns (planks, brick, smooth, tiles, metal, crate, weave, glass, machine, lamp,
+  cloth, rough, log ends, bookshelf, panel, grate, speckle, plain) are now drawn 16px tiles tinted with each block's
+  colour, in place of patterns made from formulas: bricks with mortar, riveted metal, vented machines, lamps with
+  panes, bookshelves with spines, grates you see through.
+Playtest: walk through a mixed forest, a rainforest, a palm coast and a conifer slope and look at the trunks and
+canopies up close; then place a few tech-tree blocks (a brick wall, a metal machine, a lamp, a bookshelf, glass).
