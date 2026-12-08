@@ -21,6 +21,8 @@ bool g_smoke = false;
 bool g_dev = false;
 float g_bright = 1.0f, g_uiMul = 1.0f;
 bool g_invertY = false;
+float g_textMul = 1.0f;
+bool g_subtitles = false;
 int g_bind[BIND_N] = {'W', 'S', 'A', 'D', VK_SPACE, VK_SHIFT, 'C', 'E', 'Q', 'J', 'M', 'H'};
 const char* const BIND_NAME[BIND_N] = {"forward", "back", "left", "right", "jump", "sprint", "crouch", "pack", "drop", "guide", "map", "goals"};
 const char* const BIND_LABEL[BIND_N] = {"Forward", "Back", "Left", "Right", "Jump / swim up", "Sprint", "Crouch", "Pack and crafting", "Drop one", "Field guide", "Map", "Show goals"};
@@ -164,6 +166,9 @@ static void loadSettings() {
         if (sscanf(line, "brightness = %f", &fv) == 1) g_bright = clampf(fv, 0.6f, 1.6f);
         if (sscanf(line, "ui_scale = %f", &fv) == 1) g_uiMul = clampf(fv, 0.75f, 1.5f);
         if (sscanf(line, "invert_mouse = %d", &v) == 1) g_invertY = v != 0;
+        if (sscanf(line, "music_volume = %f", &fv) == 1) g_musicVol = clampf(fv, 0, 1);
+        if (sscanf(line, "text_size = %f", &fv) == 1) g_textMul = clampf(fv, 1.0f, 1.4f);
+        if (sscanf(line, "subtitles = %d", &v) == 1) g_subtitles = v != 0;
         for (int i = 0; i < BIND_N; i++) {
             char k[48];
             snprintf(k, sizeof k, "key_%s = %%d", BIND_NAME[i]);
@@ -179,6 +184,7 @@ static void saveSettings() {
     if (!f) return;
     fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nvolume = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_volume);
     fprintf(f, "effects_volume = %.2f\nambient_volume = %.2f\nbrightness = %.2f\nui_scale = %.2f\ninvert_mouse = %d\n", g_fxVol, g_ambVol, g_bright, g_uiMul, g_invertY ? 1 : 0);
+    fprintf(f, "music_volume = %.2f\ntext_size = %.2f\nsubtitles = %d\n", g_musicVol, g_textMul, g_subtitles ? 1 : 0);
     for (int i = 0; i < BIND_N; i++) fprintf(f, "key_%s = %d\n", BIND_NAME[i], g_bind[i]);
     fclose(f);
 }

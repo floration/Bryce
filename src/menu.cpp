@@ -279,13 +279,22 @@ static std::string hours(double s) {
     return b;
 }
 
-// The settings: the same page from the title and from the pause menu. Two tabs: Game and Controls (v115).
+// The settings: the same page from the title and from the pause menu. Four tabs (v117): Game, Sound, Controls
+// (key rebinding, v115) and Access (brightness, interface and text size, subtitles, invert mouse).
 static void settingsPage(float x, float y, float w) {
     float U = uiScale(), bh = 40 * U, gap = 50 * U;
     float hw = (w - 10 * U) / 2;
-    if (uiButton(x, y, hw, 34 * U, g_setTab == 0 ? "[ Game ]" : "Game")) { g_setTab = 0; g_rebind = -1; }
-    if (uiButton(x + hw + 10 * U, y, hw, 34 * U, g_setTab == 1 ? "[ Controls ]" : "Controls")) { g_setTab = 1; g_rebind = -1; }
+    {
+        static const char* TAB[4] = {"Game", "Sound", "Controls", "Access"};
+        static const int TID[4] = {0, 2, 1, 3};  // (Controls keeps its old number)
+        float tw = (w - 30 * U) / 4;
+        for (int i = 0; i < 4; i++) {
+            std::string l = g_setTab == TID[i] ? std::string("[ ") + TAB[i] + " ]" : TAB[i];
+            if (uiButton(x + i * (tw + 10 * U), y, tw, 34 * U, l)) { g_setTab = TID[i]; g_rebind = -1; }
+        }
+    }
     y += 46 * U;
+    float rx = x + hw + 10 * U;  // the right column
     if (g_setTab == 1) {  // each action: click, then press the key for it (Esc cancels)
         if (g_rebind >= 0 && g_lastKey >= 0) {
             if (g_lastKey != VK_ESCAPE && g_lastKey != VK_LBUTTON) {
@@ -311,27 +320,56 @@ static void settingsPage(float x, float y, float w) {
         }
         return;
     }
+    if (g_setTab == 2) {  // sound: the master volume, then each kind under it
+        float vol = g_volume * 100, mu = g_musicVol * 100;
+        if (uiSlider(x, y, hw, bh, "Volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
+        if (uiSlider(rx, y, hw, bh, "Music", mu, 0, 100, "%.0f")) { g_musicVol = mu / 100; g_settingsDirty = true; }
+        y += gap;
+        float fx = g_fxVol * 100, am = g_ambVol * 100;
+        if (uiSlider(x, y, hw, bh, "Effects", fx, 0, 100, "%.0f")) { g_fxVol = fx / 100; g_settingsDirty = true; }
+        if (uiSlider(rx, y, hw, bh, "Ambience", am, 0, 100, "%.0f")) { g_ambVol = am / 100; g_settingsDirty = true; }
+        y += gap;
+        if (uiButton(x, y, w, bh, g_subtitles ? "Subtitles: on" : "Subtitles: off")) { g_subtitles = !g_subtitles; g_settingsDirty = true; }
+        y += gap;
+        uiWrap(x, y, w, 13 * U, "Subtitles name the sounds around you at the bottom right, with < or > for the side they come from.", C_DIM);
+        return;
+    }
+    if (g_setTab == 3) {  // accessibility
+        if (uiSlider(x, y, hw, bh, "Brightness", g_bright, 0.6f, 1.6f, "%.2f")) g_settingsDirty = true;
+        float um = g_uiMul;
+        if (uiSlider(rx, y, hw, bh, "Interface size", um, 0.75f, 1.5f, "%.2f")) { g_uiMul = um; g_settingsDirty = true; }
+        y += gap;
+        if (uiSlider(x, y, hw, bh, "Text size", g_textMul, 1.0f, 1.4f, "%.2f")) g_settingsDirty = true;
+        if (uiButton(rx, y, hw, bh, g_subtitles ? "Subtitles: on" : "Subtitles: off")) { g_subtitles = !g_subtitles; g_settingsDirty = true; }
+        y += gap;
+        if (uiButton(x, y, hw, bh, g_invertY ? "Invert mouse: on" : "Invert mouse: off")) { g_invertY = !g_invertY; g_settingsDirty = true; }
+        if (uiButton(rx, y, hw, bh, "Reset these")) { g_bright = 1; g_uiMul = 1; g_textMul = 1; g_subtitles = false; g_invertY = false; g_settingsDirty = true; }
+        y += gap;
+        uiWrap(x, y, w, 13 * U, "Text size makes messages, goals, tips, captions and written pages larger. Interface size scales everything.", C_DIM);
+        return;
+    }
     if (uiSlider(x, y, hw, bh, "Field of view", g_fov, 50, 130, "%.0f")) g_settingsDirty = true;
-    if (uiSlider(x + hw + 10 * U, y, hw, bh, "Mouse speed", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
+    if (uiSlider(rx, y, hw, bh, "Mouse speed", g_sens, 0.1f, 4.0f, "%.2f")) g_settingsDirty = true;
     y += gap;
     extern int g_viewChunks;
     float vc = (float)g_viewChunks;
     if (uiSlider(x, y, hw, bh, "Detail distance", vc, 4, 32, "%.0f")) { g_viewChunks = (int)(vc + 0.5f); g_settingsDirty = true; }
-    float vol = g_volume * 100;
-    if (uiSlider(x + hw + 10 * U, y, hw, bh, "Volume", vol, 0, 100, "%.0f")) { g_volume = vol / 100; g_settingsDirty = true; }
+    {   // render distance presets: Low for older PCs, Max as shipped
+        static const char* PN[4] = {"Low", "Med", "High", "Max"};
+        static const int PV[4] = {8, 16, 24, 32};
+        float pw = (hw - 18 * U) / 4;
+        for (int i = 0; i < 4; i++) {
+            std::string l = g_viewChunks == PV[i] ? std::string("[") + PN[i] + "]" : PN[i];
+            if (uiButton(rx + i * (pw + 6 * U), y, pw, bh, l)) { g_viewChunks = PV[i]; g_settingsDirty = true; }
+        }
+    }
     y += gap;
-    float fx = g_fxVol * 100, am = g_ambVol * 100;
-    if (uiSlider(x, y, hw, bh, "Effects", fx, 0, 100, "%.0f")) { g_fxVol = fx / 100; g_settingsDirty = true; }
-    if (uiSlider(x + hw + 10 * U, y, hw, bh, "Ambience", am, 0, 100, "%.0f")) { g_ambVol = am / 100; g_settingsDirty = true; }
-    y += gap;
-    if (uiSlider(x, y, hw, bh, "Brightness", g_bright, 0.6f, 1.6f, "%.2f")) g_settingsDirty = true;
-    float um = g_uiMul;
-    if (uiSlider(x + hw + 10 * U, y, hw, bh, "Interface size", um, 0.75f, 1.5f, "%.2f")) { g_uiMul = um; g_settingsDirty = true; }
+    if (uiButton(x, y, hw, bh, R.vsync ? "VSync: on" : "VSync: off")) { R.vsync = !R.vsync; R.requestResize(); g_settingsDirty = true; }
+    if (uiButton(rx, y, hw, bh, isFullscreen() ? "Fullscreen: on (F11)" : "Fullscreen: off (F11)")) g_wantFullscreen = true;
     y += gap;
     if (uiButton(x, y, hw, bh, g_invertY ? "Invert mouse: on" : "Invert mouse: off")) { g_invertY = !g_invertY; g_settingsDirty = true; }
-    if (uiButton(x + hw + 10 * U, y, hw, bh, R.vsync ? "VSync: on" : "VSync: off")) { R.vsync = !R.vsync; R.requestResize(); g_settingsDirty = true; }
     y += gap;
-    if (uiButton(x, y, w, bh, isFullscreen() ? "Fullscreen: on (F11)" : "Fullscreen: off (F11)")) g_wantFullscreen = true;
+    uiWrap(x, y, w, 13 * U, "Detail distance is how far full blocks reach, in chunks of 16. Lower it if the game stutters; distant land is still drawn beyond it.", C_DIM);
 }
 
 static void diffLine(float x, float y, float w, int d) {

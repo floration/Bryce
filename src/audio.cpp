@@ -13,9 +13,12 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <string>
+#include <vector>
 
 float g_volume = 0.8f;
 float g_fxVol = 1.0f, g_ambVol = 1.0f;
+float g_musicVol = 1.0f;
 
 namespace {
 const int SR = 44100, BUF = 1024, NBUF = 4;
@@ -431,24 +434,94 @@ void sndShutdown() {
     CloseHandle(g_event);
     DeleteCriticalSection(&g_cs);
 }
-void sndPlay(int snd, float vol, float pitch, float pan, float delay) {
+// ---------------- captions (v117: Subtitles in the settings) ----------------
+// What a sound is, in words; nullptr for sounds left out (footsteps: too many). New sound ids default to none.
+static const char* captionOf(int snd) {
+    switch (snd) {
+    case SND_SPLASH: return "Splash";
+    case SND_HIT: return "Hit";
+    case SND_HURT: return "You are hurt";
+    case SND_MOB_DIE: return "Creature dies";
+    case SND_THUNDER: return "Distant thunder";
+    case SND_THUNDER_NEAR: return "Thunder";
+    case SND_BREAK: return "Block breaks";
+    case SND_PLACE: return "Block placed";
+    case SND_CALL_LOW: return "Animal lows";
+    case SND_CALL_BLEAT: return "Animal bleats";
+    case SND_CALL_HOWL: return "Howling";
+    case SND_CALL_ROAR: return "Roar";
+    case SND_CALL_GRUNT: return "Grunting";
+    case SND_CALL_SQUEAK: return "Squeaking";
+    case SND_CALL_BIRD: return "Bird calls";
+    case SND_CALL_CAW: return "Crow caws";
+    case SND_CALL_HOOT: return "Owl hoots";
+    case SND_CALL_CROAK: return "Croaking";
+    case SND_CALL_HISS: return "Hissing";
+    case SND_CALL_BUZZ: return "Buzzing";
+    case SND_CALL_CHIRP: return "Chirping";
+    case SND_CALL_WHALE: return "Whale song";
+    default: return nullptr;
+    }
+}
+struct Caption { std::string s; float pan, t; };
+static std::vector<Caption> g_caps;  // (main thread only: sounds are asked for and captions drawn there)
+static void caption(const char* s, float pan, float hold = 3.0f) {
+    if (!g_subtitles || !s) return;
+    for (auto& c : g_caps) if (c.s == s) { c.pan = pan; c.t = std::max(c.t, hold); return; }
+    if (g_caps.size() >= 8) g_caps.erase(g_caps.begin());
+    g_caps.push_back({s, pan, hold});
+}
+void captionsDraw(float W_, float H_, float U, float dt) {
+    if (!g_subtitles) { g_caps.clear(); return; }
+    float size = 16 * U * g_textMul, lh = size * 1.55f;
+    float y = H_ * 0.80f;
+    for (int i = (int)g_caps.size() - 1; i >= 0; i--) {  // newest at the bottom
+        Caption& c = g_caps[i];
+        c.t -= dt;
+        float a = std::min(1.0f, c.t);
+        if (a <= 0) continue;
+        std::string l = c.pan < -0.3f ? "<" : " ", r = c.pan > 0.3f ? ">" : " ";
+        float tw = uiHudW(c.s, size), aw = uiHudW("<", size) + 10 * U;
+        float bw = tw + 2 * aw + 16 * U, bx = W_ - bw - 14 * U;
+        uiRect(bx, y, bw, lh, {0.05f, 0.04f, 0.03f, 0.75f * a});
+        v4 col{0.95f, 0.91f, 0.80f, a};
+        uiHudText(bx + 8 * U, y + size * 0.22f, size, l, col);
+        uiHudText(bx + 8 * U + aw, y + size * 0.22f, size, c.s, col);
+        uiHudText(bx + bw - 8 * U - uiHudW(">", size), y + size * 0.22f, size, r, col);
+        y -= lh + 3 * U;
+    }
+    g_caps.erase(std::remove_if(g_caps.begin(), g_caps.end(), [](const Caption& c) { return c.t <= 0; }), g_caps.end());
+}
+
+static void queueSnd(int snd, float vol, float pitch, float pan, float delay) {
     vol *= g_fxVol;
     if (!g_run || snd < 0 || snd >= SND_COUNT || vol < 0.01f) return;
     EnterCriticalSection(&g_cs);
     if (g_ncmd < 128) g_cmds[g_ncmd++] = {snd, vol, pitch, pan, delay};
     LeaveCriticalSection(&g_cs);
 }
+void sndPlay(int snd, float vol, float pitch, float pan, float delay) {
+    if (vol >= 0.05f) caption(captionOf(snd), pan);  // (captioned even with effects turned down or no sound device)
+    queueSnd(snd, vol, pitch, pan, delay);
+}
 void sndAt(int snd, dv3 at, float vol, float pitch, float delay) {
-    if (!g_run) return;
     v3 d{(float)(at.x - g_eye.x), (float)(at.y - g_eye.y), (float)(at.z - g_eye.z)};
     float dist = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     float v = vol / (1 + dist * dist * 0.006f);  // (about half at 13 blocks, a tenth at 40)
     if (v < 0.02f) return;
     v3 right{std::cos(PL.yaw), 0, std::sin(PL.yaw)};
     float pan = dist > 0.5f ? (d.x * right.x + d.z * right.z) / dist * 0.85f : 0;
-    sndPlay(snd, v, pitch, pan, delay);
+    if (v >= 0.05f) caption(captionOf(snd), pan);
+    queueSnd(snd, v, pitch, pan, delay);
 }
 void sndAmbience(const Ambience& a) {
+    if (g_subtitles) {  // the steady sounds, as long as they are loud enough to notice
+        struct { float v; const char* s; } bed[] = {
+            {a.rain, "Rain"}, {a.roof, "Rain on the roof"}, {a.gust > 0.5f ? a.wind : 0, "Wind howls"}, {a.surf, "Waves"},
+            {a.stream, "Running water"}, {a.cave, "Dripping water"}, {a.lava, "Lava rumbles"}, {a.birds, "Birdsong"},
+            {a.crickets, "Crickets"}, {a.cicadas, "Cicadas"}, {a.frogs, "Frogs croak"}, {a.owls, "Owls hoot"}};
+        for (auto& b : bed) if (b.v > 0.3f && a.under < 0.5f) caption(b.s, 0, 1.2f);
+    }
     if (!g_run) return;
     EnterCriticalSection(&g_cs);
     g_ambShared = a;

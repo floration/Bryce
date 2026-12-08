@@ -905,8 +905,8 @@ static void reader(float W_, float H_) {
     for (auto& e : d->e) {
         if (cy > y + 40 * U && cy < bottom) text(x + 24 * U, cy, 17 * U, e.title + (e.count > 1 ? "  (x" + std::to_string(e.count) + ")" : ""), ink);
         cy += 24 * U;
-        float eh = wrapText(x + 32 * U, cy, w - 64 * U, 14 * U, e.body, faint, false);
-        if (cy > y + 40 * U && cy + eh < bottom) wrapText(x + 32 * U, cy, w - 64 * U, 14 * U, e.body, faint);
+        float eh = wrapText(x + 32 * U, cy, w - 64 * U, 14 * U * g_textMul, e.body, faint, false);
+        if (cy > y + 40 * U && cy + eh < bottom) wrapText(x + 32 * U, cy, w - 64 * U, 14 * U * g_textMul, e.body, faint);
         cy += eh + 14 * U;
     }
     if (d->e.empty()) text(x + 24 * U, y + 60 * U, 16 * U, "Nothing written yet. Study something at a study table.", faint);
@@ -1312,8 +1312,8 @@ static void hud(float W_, float H_, float dt) {
         if (g_screen == SCR_NONE && tutorialGoal(t, g)) {
             float pw = std::min(W_ * 0.28f, 380 * U), px = W_ - pw - 14 * U, py = H_ * 0.30f;
             size_t at = DL.hud.size();
-            hudText(px + 10 * U, py + 8 * U, 14 * U, t, C_BRASS);
-            float h = hudWrap(px + 10 * U, py + 30 * U, pw - 20 * U, 15 * U, g, C_PARCH);
+            hudText(px + 10 * U, py + 8 * U, 14 * U * g_textMul, t, C_BRASS);
+            float h = hudWrap(px + 10 * U, py + 30 * U * g_textMul, pw - 20 * U, 15 * U * g_textMul, g, C_PARCH) + 30 * U * (g_textMul - 1);
             size_t n0 = DL.hud.size();
             rect(px, py, pw, h + 40 * U, A(C_PANEL, 0.72f));
             std::rotate(DL.hud.begin() + at, DL.hud.begin() + n0, DL.hud.end());  // (the panel goes under the text)
@@ -1325,7 +1325,7 @@ static void hud(float W_, float H_, float dt) {
         m.t -= dt;
         float a = std::min(1.0f, m.t);
         if (a <= 0) continue;
-        my += hudWrap(14 * U, my, std::min(W_ * 0.3f, 460 * U), 17 * U, m.s, A(m.good ? C_PARCH : C_EMBER, a)) + 4 * U;
+        my += hudWrap(14 * U, my, std::min(W_ * 0.3f, 460 * U) * g_textMul, 17 * U * g_textMul, m.s, A(m.good ? C_PARCH : C_EMBER, a)) + 4 * U;
     }
     g_msgs.erase(std::remove_if(g_msgs.begin(), g_msgs.end(), [](const Msg& m) { return m.t <= 0; }), g_msgs.end());
     // lines in the middle of the screen (a new need, ...)
@@ -1335,11 +1335,12 @@ static void hud(float W_, float H_, float dt) {
             n.t -= dt;
             float a = std::min(1.0f, n.t);
             if (a <= 0) continue;
-            hudTextC(W_ / 2, ny, 18 * U, n.s, A(C_BRASS, a));
-            ny += 26 * U;
+            hudTextC(W_ / 2, ny, 18 * U * g_textMul, n.s, A(C_BRASS, a));
+            ny += 26 * U * g_textMul;
         }
         g_notes.erase(std::remove_if(g_notes.begin(), g_notes.end(), [](const Msg& m) { return m.t <= 0; }), g_notes.end());
     }
+    captionsDraw(W_, H_, U, dt);  // (Subtitles: what can be heard, bottom right)
     // season, weather and frame rate (the clock is on the band)
     char tb[96];
     extern float g_fps;
@@ -1913,10 +1914,11 @@ void drawUI(float dt) {
         // the stack on the cursor follows the mouse
         if (PK.cursor.item >= 0) slotBox(g_mouseX - s / 2, g_mouseY - s / 2, s, PK.cursor);
         else if (!g_tip.empty()) {
-            float tw = textW(g_tip.c_str(), 15 * U) + 16 * U;
-            float tx = std::min(g_mouseX + 16 * U, W_ - tw - 4);
-            rect(tx, g_mouseY + 16 * U, tw, 26 * U, {0.05f, 0.04f, 0.03f, 0.95f});
-            text(tx + 8 * U, g_mouseY + 20 * U, 15 * U, g_tip, C_PARCH);
+            float ts = 15 * U * g_textMul;
+            float tw = textW(g_tip.c_str(), ts) + 16 * U;
+            float tx = std::max(4.0f, std::min(g_mouseX + 16 * U, W_ - tw - 4));
+            rect(tx, g_mouseY + 16 * U, tw, ts + 11 * U, {0.05f, 0.04f, 0.03f, 0.95f});
+            text(tx + 8 * U, g_mouseY + 20 * U, ts, g_tip, C_PARCH);
         }
     }
     if (g_screen == SCR_READ) reader(W_, H_);

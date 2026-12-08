@@ -915,3 +915,16 @@ v118: a clean release build
 Playtest: unzip Bryce-0.118.zip into a new folder, copy your old saves folder in next to Bryce.exe, and run it: your
 worlds should be in the world list.
 Press F6 and F7 (nothing should happen). Open %APPDATA%\Bryce and check saves and settings.ini are there.
+Settings and accessibility (release gap 8)
+- Settings now has four tabs: Game, Sound, Controls and Access.
+- Game: field of view, mouse speed, detail distance with Low / Med / High / Max presets (8, 16, 24, 32 chunks; Low
+  for older PCs), VSync, fullscreen, invert mouse.
+- Sound: master volume, a new Music slider (for the music being added), effects, ambience, and Subtitles.
+- Subtitles (off by default): the sounds around you are named at the bottom right ("Howling", "Splash", "Block
+  breaks", "Rain", "Running water", "Frogs croak"...), with < or > for the side a sound comes from. They show even
+  with the effects turned down. Footsteps are left out.
+- Access: brightness, interface size, a new Text size (1.0 to 1.4: messages, goals, tooltips, captions and written
+  pages), subtitles, invert mouse, and a button to reset them.
+- All of it is kept in settings.ini (new keys: music_volume, text_size, subtitles).
+Playtest: Esc > Settings. Click through the four tabs; press Low then Max on the Game tab; on Access turn on Subtitles
+and set Text size to 1.4, then walk by a river at dusk and break a block.
