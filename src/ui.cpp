@@ -922,7 +922,7 @@ static void reader(float W_, float H_) {
 static void endingScreen(float W_, float H_) {
     rect(0, 0, W_, H_, {0.02f, 0.02f, 0.05f, 0.88f});
     float w = std::min(W_ - 40 * U, 720 * U), x = (W_ - w) / 2, y = H_ * 0.14f;
-    textC(W_ / 2, y, 44 * U, "The seed ship is away", v4{0.878f, 0.706f, 0.361f, 1});
+    textC(W_ / 2, y, 44 * U, "The first batch on another world", v4{0.878f, 0.706f, 0.361f, 1});
     y += 70 * U;
     int days = (int)(g_time / surv::DAY_LEN) + 1;
     char b[200];
@@ -930,16 +930,54 @@ static void endingScreen(float W_, float H_) {
     textC(W_ / 2, y, 18 * U, b, C_BRASS);
     y += 40 * U;
     const char* story =
-        "You came to this world with nothing but your hands. You knapped flint by a river, slept under a bank, and fired your first pot. "
-        "From copper to bronze, iron to steam, wires to chips, you built everything the seed needed, and now it has gone. "
-        "Far away, under a quiet yellow sun, the first batch has landed and the seed has started to build. "
-        "Your world is still here. The return beacon and the interstellar link answer now, and the star chart tracks the seed's days.";
-    y += wrapText(x, y, w, 17 * U, story, C_PARCH) + 30 * U;
+        "You came to a world with nothing but your hands. You knapped flint by a river, slept under a bank, and fired your first pot. "
+        "From copper to bronze, iron to steam, wires to chips, you built a seed that builds itself, proved it, and flew it to another star.";
+    y += wrapText(x, y, w, 17 * U, story, C_PARCH) + 14 * U;
+    std::string farTxt = voyageEndingText();  // (v117: what the landed seed did, from its own record)
+    if (!farTxt.empty()) y += wrapText(x, y, w, 17 * U, farTxt, C_PARCH) + 14 * U;
+    y += wrapText(x, y, w, 17 * U, "The seed ship ferries you between the worlds: right-click it to fly. The interstellar teleport link steps between them too, "
+                  "and the star chart and the return beacon follow the seed.", C_DIM) + 30 * U;
     textC(W_ / 2, y, 22 * U, "You won Bryce. Thank you for playing.", C_BRASS);
     y += 60 * U;
     float bw = 240 * U, bh = 42 * U;
     if (button(W_ / 2 - bw - 10 * U, y, bw, bh, "Keep playing", true)) g_screen = SCR_NONE;
     if (button(W_ / 2 + 10 * U, y, bw, bh, "Back to the title", true)) { g_screen = SCR_NONE; g_wantTitle = true; }
+}
+
+// ---------------- the jump (v117): the seed ship between the stars (voyage.cpp) ----------------
+static void voyageScreen(float W_, float H_) {
+    static uint64_t t0 = 0, last = 0;
+    uint64_t now = GetTickCount64();
+    if (now - last > 500) t0 = now;  // (a new jump: the screen was not up a moment ago)
+    last = now;
+    float t = (now - t0) / 1000.0f;
+    rect(0, 0, W_, H_, {0.0f, 0.0f, 0.02f, 1});
+    // stars streaming past
+    for (int i = 0; i < 160; i++) {
+        uint32_t h = (uint32_t)i * 2654435761u;
+        float sx = (h % 1000) / 1000.0f - 0.5f, sy = ((h >> 10) % 1000) / 1000.0f - 0.5f;
+        float z = std::fmod(((h >> 20) % 1000) / 1000.0f + t * (0.15f + std::min(t, 6.0f) * 0.12f), 1.0f);
+        float k = 0.08f / std::max(0.02f, 1.0f - z), len = 1 + std::min(t, 6.0f) * 4 * z;
+        float px = W_ / 2 + sx * W_ * k * 4, py = H_ / 2 + sy * H_ * k * 4;
+        if (px < 0 || py < 0 || px > W_ || py > H_) continue;
+        float b = std::min(1.0f, z * 1.4f);
+        rect(px, py, 2 * U * len * std::fabs(sx) + 2 * U, 2 * U * len * std::fabs(sy) + 2 * U, {0.8f * b, 0.85f * b, b, 1});
+    }
+    static const char* LOG[] = {
+        "The seed ship climbs on a column of light.",
+        "Orbit. The mission controller checks the seed, the cargo and the destination.",
+        "The drive folds the distance. The stars smear and go out.",
+        "Another star. A rocky world below, with air, water and rock.",
+        "The heat shield glows. The ion thrusters steer for a dry, level landing ground.",
+        "Down."};
+    float y = H_ * 0.2f;
+    textC(W_ / 2, y, 40 * U, std::string("To ") + voyagePlanet(), v4{0.878f, 0.706f, 0.361f, 1});
+    y += 70 * U;
+    int shown = std::min(6, (int)(t / 1.4f) + 1);
+    for (int i = 0; i < shown; i++) { textC(W_ / 2, y, 18 * U, LOG[i], C_PARCH); y += 32 * U; }
+    y += 30 * U;
+    float bw = 300 * U, bh = 44 * U;
+    if (shown >= 6 && button(W_ / 2 - bw / 2, y, bw, bh, "Step out onto the new world", true)) voyageArrive();
 }
 
 // ---------------- HUD ----------------
@@ -1939,6 +1977,7 @@ void drawUI(float dt) {
     }
     if (g_screen == SCR_READ) reader(W_, H_);
     if (g_screen == SCR_ENDING) endingScreen(W_, H_);
+    if (g_screen == SCR_VOYAGE) voyageScreen(W_, H_);
     if (g_screen == SCR_CODEX) codexScreen(W_, H_);
     if (g_screen == SCR_MAP) mapScreen(W_, H_);
     if (g_screen == SCR_PAUSE) drawPause(W_, H_);  // (menu.cpp)

@@ -986,3 +986,28 @@ Onboarding: a guided first night and a stage tracker
   the stage it has already reached.
 Playtest: start a new world and play to the first dawn: read the tips as they come (welcome, dusk, night, dawn).
 Then load an older world and check the box shows the stage it should be at.
+
+v120: the ending: a seed that copies itself, the voyage, and a second world
+The seed ship used to be one right-click to win. Now the design's last two stages are in the game, in a small form:
+- Stage 14, the seed line: a planted Seed (self-replicating) works by itself. It quarries a 3x3 pit beside it (ore
+  is worth 4, rock and sand 1, soil nothing), builds the next seed kit, and sets a daughter seed down on open, dry,
+  level ground 20-32 blocks away. The daughter does the same. When the planted seed's granddaughter starts up, the
+  seed is proven ("Stage 14" in the middle of the screen). Look at a seed for what it is doing. Seeds only work
+  where the world is loaded, so stay within sight. Feeding a seed iron and silicon by hand still makes a seed kit.
+- The seed ship only launches once the seed is proven. Right-click once to read, again to go: you fly with it.
+- The jump: a short screen on the way (Esc or the button steps out).
+- The destination: a second world with its own terrain (seeded from yours), saved as dest.sav in the same world
+  folder. The ship lands near its riverbank with the mission seed beside it. The seed surveys the ground, unfolds
+  its solar array in daylight (or runs on a network you build there), digs the nearest metal ore (other ore, or
+  rock, if there is none), and smelts the first batch. That batch is the win: the ending page says what it dug,
+  how deep, and what powered it. It takes about a minute in daylight.
+- The ship is now a ferry: right-click it on either world to fly to the other (it goes with you). The interstellar
+  teleport link steps between the worlds while powered, once the ship has landed. Your pack, armour, needs,
+  notebooks, what you know and the clock go with you; each world keeps its own blocks, chests and machines. Quit on
+  the new world and the world opens there again.
+- The star chart, radio telescope, deep-space antenna and return beacon report the seed's real state.
+- A save whose ship had already flown (v115-v119) keeps its win; its interstellar link now reaches the new world.
+- Dev builds only (-dev): F3 puts two seeds, a seed ship and a link in the pack; Shift+F3 marks the seed proven.
+Playtest: run "Bryce.exe -dev", open a world, press F3. Plant a seed on open grass and watch it dig and set down
+two daughters (about 10 minutes). Set the ship down under the sky and right-click it twice. On the new world, watch
+the seed until the ending page. Then right-click the ship to fly home, and back.

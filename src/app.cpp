@@ -568,6 +568,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (pressed(VK_ESCAPE)) {
             if (g_screen == SCR_NONE) { g_screen = SCR_PAUSE; setCapture(false); }
             else if (g_screen == SCR_TITLE) menuBack();
+            else if (g_screen == SCR_VOYAGE) voyageArrive();  // (v117: Esc skips the jump)
             else if (g_screen == SCR_PAUSE) { if (!menuBack()) g_wantResume = true; }
             else { craftGridReturn(); if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
@@ -625,6 +626,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 PL.vel = {0, 0, 0};
             }
             tutorialUpdate(dt, pressed(g_bind[BI_GOALS]));
+            if (g_dev && pressed(VK_F3)) voyageDevKit(keys[VK_SHIFT]);  // (v117, dev builds: the endgame test kit; Shift+F3 proves the seed)
             if (g_dev && pressed('G')) { g_survey = !g_survey; say(g_survey ? "Survey on: rock, depth, cave and ore readout (G to hide)" : "Survey off"); }
             if (g_dev && pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
             if (pressed(g_bind[BI_DROP]) && heldItem() >= 0) {  // drop one in front of you
@@ -640,7 +642,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         // world
         LARGE_INTEGER p0, p1, p2, p3;
         QueryPerformanceCounter(&p0);
-        bool paused = g_screen == SCR_PAUSE || g_screen == SCR_TITLE || g_screen == SCR_ENDING;
+        bool paused = g_screen == SCR_PAUSE || g_screen == SCR_TITLE || g_screen == SCR_ENDING || g_screen == SCR_VOYAGE;
         if (g_screen == SCR_TITLE) { PL.yaw += dt * 0.025f; PL.pitch = -0.05f; }  // (the backdrop turns slowly)
         else if (!g_smoke) menuTick(dt);
         if (!paused) {

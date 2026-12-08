@@ -204,7 +204,7 @@ void newWorld(uint32_t seed, bool fixture);
 dv3 blockCentre(int x, int y, int z);
 
 // ---------------- station.cpp (pottery in the world) ----------------
-enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE, SCR_MAP, SCR_ENDING };
+enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE, SCR_MAP, SCR_ENDING, SCR_VOYAGE };
 // Building blocks in the world (build.cpp)
 bool buildPlace(int item, int x, int y, int z, int nx, int ny, int nz);  // place a built item at the aimed face
 bool buildUse(int x, int y, int z);              // RMB: doors and gates open and shut, the workbench opens
@@ -463,3 +463,21 @@ const GenMapImage* genMapImage();  // null when the map is off or not ready
 bool genMapOn();
 void genLiveInit(const char* cmdLine);
 void genLiveUpdate(float dt, bool f9, bool f10, bool mapKey, bool shift, bool ctrl);
+
+// ---------------- the end of the campaign (voyage.cpp, v117): seed lines, the voyage, the destination world ----------------
+extern std::string g_saveFile;          // the save being played in g_worldDir: "world.sav" (home) or "dest.sav" (the destination)
+void voyageShip(int x, int y, int z);   // RMB on a seed ship: launch, or fly between the worlds
+bool voyageShipHint(int x, int y, int z, std::string& out);
+void voyageLink(int x, int y, int z);   // a powered interstellar teleport link was used
+bool voyageLinkReady();
+void voyageArrive();                    // the jump screen's button (ui.cpp)
+std::string voyageStars();              // the star chart, beacon and antennas after the launch ("" before)
+std::string voyageEndingText();         // the ending page: what the landed seed did ("" until it has)
+const char* voyagePlanet();
+bool voyageAway();                      // the player is on the destination world
+bool voyageWon();
+void voyageLegacyLaunch(double launchT);
+void voyageAfterOpen();                 // menu.cpp: a world whose player was on the destination opens there
+void voyageDevKit(bool prove);          // dev builds (-dev), F3: a seed, a seed ship and a link in the pack; Shift+F3 marks the seed proven
+void b5Launched();                      // world_b5.cpp
+bool b5NetworkLive(int64_t key);        // world_b5.cpp: a powered network reaches this block
