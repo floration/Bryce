@@ -64,6 +64,7 @@ $srcs += 'world_b5'  # (Builder 5: electricity and the chunk's right-click effec
 $srcs += 'voyage'  # (v117: seed lines, the voyage and the destination world; not headless)
 $srcs += 'soundscape'  # (the audio pass: the music's mood, the screens' and the work's sounds)
 $srcs += 'lang'  # (the string table: lang.h, lang\*.txt built in through bryce.rc)
+$srcs += 'winter'  # (v124: winter's rules: ice underfoot, deep snow, berries in season)
 $srcs += 'world_items'  # (v121: bags, water lines, rail signals, ziplines and the instruments: not headless)
 $srcs += @(Get-ChildItem src\content*.cpp | ForEach-Object { $_.BaseName })
 $srcs += 'selftest'  # (the headless self-test: empty unless BRYCE_SELFTEST is defined)

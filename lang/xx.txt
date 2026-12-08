@@ -479,6 +479,9 @@ tr: [Thê wátêřškïñ ïš êmptÿ: řïght-çlïçk wátêř wïth ït tõ 
 en: Ow! The spring water is scalding.
 tr: [Õw! Thê špřïñg wátêř ïš šçáldïñg.~~~~~~~~~~~]
 
+en: You break the ice to drink. The water is bitterly cold: boil a pot of it by the fire instead.
+tr: [Ýõü břêák thê ïçê tõ dřïñk. Thê wátêř ïš bïttêřlÿ çõld: bõïl á põt õf ït bÿ thê fïřê ïñštêád.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
 en: That was your bed: you'll wake at the riverbank now, until you sleep a night in another.
 tr: [Thát wáš ÿõüř bêd: ÿõü'll wákê át thê řïvêřbáñk ñõw, üñtïl ÿõü šlêêp á ñïght ïñ áñõthêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
@@ -676,11 +679,17 @@ tr: [Ýõü wátêř thê fïêld ářõüñd ït. Ît çõüñtš áš wátêř
 en: Too little water there for fish.
 tr: [Tõõ lïttlê wátêř thêřê fõř fïšh.~~~~~~~~~~]
 
+en: You chip a hole in the ice and drop the line through. Fish are slow to bite in winter.
+tr: [Ýõü çhïp á hõlê ïñ thê ïçê áñd dřõp thê lïñê thřõügh. Fïšh ářê šlõw tõ bïtê ïñ wïñtêř.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
 en: You cast the line. Wait for a bite.
 tr: [Ýõü çášt thê lïñê. Wáït fõř á bïtê.~~~~~~~~~~~]
 
 en: Gather the net in first.
 tr: [Gáthêř thê ñêt ïñ fïřšt.~~~~~~~~]
+
+en: The water's frozen over: a net needs open water. Fish through the ice with a rod.
+tr: [Thê wátêř'š fřõžêñ õvêř: á ñêt ñêêdš õpêñ wátêř. Fïšh thřõügh thê ïçê wïth á řõd.~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: The water's too small or shallow to throw a net.
 tr: [Thê wátêř'š tõõ šmáll õř šhállõw tõ thřõw á ñêt.~~~~~~~~~~~~~~~~]
