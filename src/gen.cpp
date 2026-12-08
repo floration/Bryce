@@ -2225,6 +2225,20 @@ static float formsAdd(const Gen& g, float x, float z, float base, float relief, 
             if (w > 0) { base = lerpf(base, bench, 0.85f * w); if (w > 0.5f) fk = FK_RAISED; }
         }
     }
+    // foredunes: on low sandy shores, a ridge or two of marram-held dunes just behind the beach, following the shore
+    // (the ground's own height stands in for the distance from the sea: on a gentle shore it rises a block every ten
+    // or twenty), broken here and there by blowouts and gaps
+    if (base > SEA + 0.5f && base < SEA + 9 && f.sea > 0.25f && f.T > 0.25f && f.M < 0.62f && relief < 60 && fk == FK_NONE) {
+        float fd = smoothstepf(0.42f, 0.55f, vnoise(x / 2200.0f + 9.1f, z / 2200.0f, S + 3481)) * smoothstepf(0.25f, 0.4f, f.sea) * smoothstepf(60, 25, relief);
+        if (fd > 0) {
+            float e = base - SEA;
+            float r1 = std::exp(-(e - 2.6f) * (e - 2.6f) / 0.9f), r2 = std::exp(-(e - 5.0f) * (e - 5.0f) / 1.4f);
+            float gaps = smoothstepf(0.25f, 0.5f, vnoise(x / 45.0f, z / 45.0f, S + 3482));
+            float H = (3 + 4 * vnoise(x / 300.0f, z / 300.0f, S + 3483)) * gaps * fd;
+            float add = H * std::max(r1, 0.6f * r2) * (0.8f + 0.4f * vnoise(x / 11.0f, z / 11.0f, S + 3484));
+            if (add > 0.3f) { base += add; if (add > 1) fk = FK_DUNE; }
+        }
+    }
     // spits and tombolos: sand ridges over the shallows (only ever raising the ground)
     if (base < SEA + 5 && base > -30) {
         uint8_t bk = 0;
