@@ -887,3 +887,14 @@ v116: a headless self-test, and fixes it found
   stoneware and porcelain); 17 blocks and 75 items still say "not built yet".
 Playtest: put three planks on the wood lathe and get a turned chair; put clay and sand in the updraft kiln and get a
 mould. Run "Bryce.exe -selftest" from a command prompt in the build folder and open selftest_report.txt.
+
+v117: the research notebook reaches past pottery
+- Study anything: put your field notebook and any sample on the study table and Study. Before, only clay, pots, shards,
+  greenware, sand and stone gave a page. Now every item and block writes an observation entry: what it is, how long
+  it takes to break and with what tool, which wild blocks it comes from, its fuel value, its food value, what it cooks
+  into, how it is made (up to three ways), and "Worth trying": up to eight things it goes into, and where (by hand, at
+  a workbench, at an anvil, or at a named station). Studying again updates the entry.
+- A working journal: whenever you first hold something that can be made, and carry your notebook, a "Made" entry goes
+  in with the day and how it is made. Pages, books and the wall copy work on these entries as before.
+Playtest: carry your notebook and craft something new (a stone axe, a campfire): open the notebook and find the "Made"
+entry. Then study a lump of copper ore, a log and a berry at the study table and read the three entries.

@@ -384,6 +384,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     std::set_terminate(crashTerminate);
     atexit(exitNote);
     contentInit();  // (the tech tree's items and blocks: before anything reads BLOCKS)
+    researchInit();
     fluidsInit();
 #ifdef BRYCE_SELFTEST
     if (strstr(cmdLine, "-selftest")) {  // the headless self-test (src/selftest.cpp; dev builds only): no window, no Vulkan

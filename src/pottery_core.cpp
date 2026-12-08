@@ -247,6 +247,7 @@ std::string docName(const Doc& d) {
     return b;
 }
 
+bool (*studyHook)(int item, Entry& e) = nullptr;
 Entry studyEntry(int item, bool* ok) {
     Entry e;
     *ok = true;
@@ -279,7 +280,7 @@ Entry studyEntry(int item, bool* ok) {
         e.key = "obs:stone";
         e.title = "River stone";
         e.body = "Hard and heavy; it doesn't burn or crack in a campfire. Good for a fire pit or the walls of a kiln.";
-    } else {
+    } else if (!(studyHook && studyHook(item, e))) {
         *ok = false;
     }
     return e;

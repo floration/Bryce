@@ -222,6 +222,8 @@ extern int64_t g_readBoardKey;
 pot::Doc* docOfItem(int item);
 std::string itemLabel(int item);  // documents get their real name
 pot::Doc* carriedNotebook();
+void researchInit();               // (v117, research.cpp) studying any sample writes a notebook entry
+void researchFirstHeld(int item);  // (v117) a "Made" entry for something you first hold
 const char* methodSourceAt(dv3 at);
 bool stationUse(int x, int y, int z);      // RMB on a station: true if handled
 void stationGone(int x, int y, int z, BlockId b);  // a station was broken: contents come out exactly once

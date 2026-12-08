@@ -118,6 +118,8 @@ const Entry* docFind(const Doc& d, const char* key);
 bool docHasMethod(const Doc& d);      // a verified pot method
 std::string docName(const Doc& d);
 Entry studyEntry(int sampleItem, bool* ok);
+// (v117) Studying anything else: the game fills the entry (research.cpp); unset in the headless tests.
+extern bool (*studyHook)(int item, Entry& e);
 Entry trialEntry(const Trial& t);
 Entry methodEntry();
 int recordPending(Doc& nb, TrialLog& log);  // write up results not yet in any notebook; returns entries changed

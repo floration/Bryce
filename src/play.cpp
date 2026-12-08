@@ -402,8 +402,8 @@ void updateKnown() {
     if (!fresh) { g_knownQuiet = false; return; }
     std::vector<char> was(RECIPE_COUNT);
     for (int i = 0; i < RECIPE_COUNT; i++) was[i] = recipeKnown(g_known, RECIPES[i]);
-    for (auto& sl : PK.s) g_known.mark(sl.item);
-    g_known.mark(PK.cursor.item);
+    for (auto& sl : PK.s) if (g_known.mark(sl.item) && !g_knownQuiet) researchFirstHeld(sl.item);
+    if (g_known.mark(PK.cursor.item) && !g_knownQuiet) researchFirstHeld(PK.cursor.item);
     for (auto& a : g_armor) g_known.mark(a.item);
     std::string line;
     int n = 0;
