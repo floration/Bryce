@@ -10,8 +10,8 @@
 //   items   B1 5000-5599  B2 5600-6199  B3 6200-6799  B4 6800-7399  B5 7400-7989  (7990-7999: tests/core_test.cpp)
 //   blocks  B1 3000-3199  B2 3200-3399  B3 3400-3599  B4 3600-3799  B5 3800-3999  (4000-4089 spare, 4090-4095 tests)
 //           (the generated blocks end at B_COUNT, below 3000; the farming/building thread owns 4096 on)
-//   atlas   tiles 1792-2047 are painted at start-up from the generic patterns below (CT_*); the farming thread's
-//           tools/building.py owns 1024-1791. Icons are never in the atlas: each item is a tinted generic shape
+//   atlas   tiles 1280-2047 (768) are painted at start-up from the generic patterns below (CT_*); the farming thread's
+//           tools/building.py owns 1024-1279 (the generated atlas must end by 1280: atlas.cpp checks). Icons are never in the atlas: each item is a tinted generic shape
 //           (IC_*) drawn by the UI.
 //
 // REFERRING TO ITEMS: anywhere a recipe names an item (CRef) give either a game id (IT_PLANKS, blockItem(B_PEAT),
@@ -66,7 +66,7 @@
 constexpr int CONTENT_ITEM0 = 5000, CONTENT_ITEM_END = 8000;
 constexpr int CBLOCK0 = 3000, CBLOCK_END = 4096;
 constexpr int CB_B1 = 3000, CB_B2 = 3200, CB_B3 = 3400, CB_B4 = 3600, CB_B5 = 3800;
-constexpr int CONTENT_TILE0 = 1792, CONTENT_TILE_END = 2048;
+constexpr int CONTENT_TILE0 = 1280, CONTENT_TILE_END = 2048;  // (2048: the texture-layer limit of common GPUs)
 static_assert(B_COUNT <= CBLOCK0, "the generated blocks reach the content blocks");
 static_assert(ID_BLOCK_HI + B_COUNT <= CONTENT_ITEM0, "block items reach the content items");
 inline bool isContentItem(int id) { return id >= CONTENT_ITEM0 && id < CONTENT_ITEM_END; }

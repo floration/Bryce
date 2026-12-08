@@ -4,6 +4,7 @@
 #include "vkr.h"
 #include "content.h"
 #include <cstring>
+static_assert(ATLAS_H <= CONTENT_TILE0, "the generated atlas (tools/atlas.py) reaches the content tiles");
 
 // The atlas is taller than the generated one when the content tiles (content.h) reach past it.
 int atlasRows() { return ATLAS_H > CONTENT_TILE_END ? ATLAS_H : CONTENT_TILE_END; }  // (16 tiles a row of 16 pixels: rows = tiles)

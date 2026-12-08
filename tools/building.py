@@ -616,7 +616,8 @@ def tiles(atlas, tex):
     out = []
     for k, (n, _) in enumerate(STONES):
         t = tile(n)
-        out += [bricks(t, 100 + k), smooth(t, 200 + k), chiseled(t, 300 + k)]
+        sm = Image.open(os.path.join(ROOT, 'assets', 'tex', 'smooth_stone.png')).convert('RGBA') if n == 'STONE' else smooth(t, 200 + k)
+        out += [bricks(t, 100 + k), sm, chiseled(t, 300 + k)]  # (plain smooth stone: the owner's own tile)
     out += [thatch(), daub(), door(False), door(True), bench_top(), torch_head(),
             glass(), lantern(), chest(True), chest(False), basket(), jar(), trapdoor(),
             farmland(tile('DIRT'), False), farmland(tile('DIRT'), True), sprout(0), sprout(1), quern(True), quern(False), flour(), bread(),

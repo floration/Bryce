@@ -1238,6 +1238,9 @@ def build_blocks():
         return img
     for i, (n, _nm, kind, cols, _h, _tool) in enumerate(PL.GEO):
         t[n] = {'rock': g_rock, 'porph': g_porph, 'grain': g_grain, 'layer': g_layer, 'soil': g_soil, 'gem': g_gem, 'vein': g_vein, 'ore': g_ore, 'shells': g_shells, 'nodules': g_nodules, 'gravel': g_gravel}[kind]([tuple(c) for c in cols], 700 + i)
+    # final art (tools/art16.py): rocks, ores and gems drawn under the base-set rules replace the recolors above
+    import art16
+    t.update(art16.art_pass(t, load))
     return t
 
 # Order must match enum Tex in src/blocks.h.
@@ -2649,7 +2652,7 @@ def main():
     bt = BLD.tiles(atlas, BLD.tex_indices())
     top = max(top, BLD.BUILD_TILE0 + len(bt) - 1)
     H = max(H, (top // 16 + 1) * 16)
-    assert H <= 2048, 'atlas full'
+    assert H <= 1280, 'atlas full: tiles 1280 on are the content blocks\' (src/content.h CONTENT_TILE0)'
     if atlas.size[1] < H:
         a3 = Image.new('RGBA', (256, H), (0, 0, 0, 0)); a3.paste(atlas, (0, 0)); atlas = a3
     for i, img in enumerate(bt):

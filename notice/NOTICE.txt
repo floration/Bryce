@@ -948,3 +948,24 @@ v119: old saves load safely
 Playtest: open a world from v116-v118 (copy its folder into saves). It should load with the "brought up to date" line
 and world.sav.v7.bak next to it. Light a kiln or any process station, save and quit halfway, reopen: the bar carries on.
 Water a field with a bucket, quit, reopen: still watered.
+
+
+Textures: final 16px art for rocks, ores and gems; room for three times as many tech-tree tiles (built on v118)
+
+What changed:
+- Ores and gems use the nugget look from your final ore picks: copper, iron and gold ore are your tiles as drawn; coal,
+  tin, malachite, galena, silver, magnetite, the rare-metal ores and the gems (ruby in marble, sapphire and agate in
+  basalt, emerald in schist, aquamarine/topaz/tourmaline in pegmatite, diamonds in kimberlite from your crystal pick)
+  get the same chunky nuggets in their own colours, on their own host rock. 36 ore tiles in all, replacing the
+  scattered single-pixel flecks.
+- Rocks drawn under the base-set rules instead of recolored stone: granite and gabbro as interlocking crystals,
+  bedded limestone, sandstone, slate, shale and dolostone, foliated schist, gneiss and serpentinite, vesicular basalt,
+  scoria and pumice, plus andesite, dacite, rhyolite, diorite, peridotite, pegmatite, chalk, mudstone, siltstone, marl,
+  banded iron, lignite, oil shale, caliche, quartzite, hornfels, tuff and a new bedrock. Their bricks, smooth and
+  chiseled blocks follow automatically. Smooth stone is your own smooth_stone tile.
+- Capacity: the tech tree's painted tiles had 256 slots (237 used). They now start at tile 1280 and have 768 slots, inside
+  the same 2048-layer texture (no extra GPU memory). The atlas tool and the game both refuse to build if the two
+  ranges ever meet.
+
+Playtest: dig into a hillside and a mountain to see the rock strata and ores (F7 ore view finds them quickly), build
+smooth stone and a few granite or sandstone bricks, and look at basalt near a volcano.
