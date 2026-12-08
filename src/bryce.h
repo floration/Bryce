@@ -7,6 +7,7 @@
 #include "recipes.h"
 #include "mob_models.h"
 #include "survival.h"
+#include "lang.h"
 #include <cstdio>
 #include <string>
 #include <unordered_map>
@@ -38,6 +39,15 @@ extern std::vector<Drop> g_drops;
 extern std::unordered_map<int64_t, std::vector<Slot>> g_store;
 extern std::unordered_map<int64_t, uint8_t> g_facing;  // model blocks: 0-3, the side that faces the player who placed it
 extern double g_time;     // seconds of world time
+// Away time (v122): world time that passed while a job's chunk was not loaded (a campfire, smelter or station far
+// away), handed back a little each frame once it is loaded again, so distant work carries on. Not saved: the world
+// only runs while you play. take() returns the extra seconds to run this frame (at most 240).
+struct AwayClock {
+    std::unordered_map<int64_t, double> seen;
+    std::unordered_map<int64_t, float> debt;
+    std::string world;
+    float take(int64_t k, float dt);
+};
 extern float g_tod;       // the clock: time of day 0..1 (0.5 noon; sunrise and sunset move with the season: g_sunT)
 extern float g_rain;      // 0..1
 extern dv3 g_eye;         // camera position
@@ -390,6 +400,9 @@ extern float g_bright;  // (v113) brightness: the exposure times this (0.6..1.6)
 extern float g_uiMul;   // (v113) interface size: the HUD and menu scale times this (0.75..1.5)
 extern bool g_invertY;
 extern float g_textMul;   // (v117) text size: messages, tips, goals, captions and pages times this (1..1.4)
+extern int g_cbFilter;      // colour filter for colour-blind players: 0 off, 1 red-weak, 2 green-weak, 3 blue-weak
+extern float g_cbStrength;  // its strength 0..1
+extern bool g_safeColours;  // good/bad shown blue/orange with marks instead of green/red
 extern bool g_subtitles;  // (v117) captions for sounds, bottom right
 void captionsDraw(float W_, float H_, float U, float dt);  // (audio.cpp: the captions, drawn by the HUD)
 // Key bindings (v115): each action's virtual key (settings.ini key_<name>; the Controls tab of Settings)
@@ -399,6 +412,33 @@ extern const char* const BIND_NAME[BIND_N];   // ("forward", ... in settings.ini
 extern const char* const BIND_LABEL[BIND_N];  // ("Forward", ... on the Controls tab)
 extern int g_lastKey;  // the last key pressed (a virtual key; -1 once read): for rebinding
 std::string keyName(int vk);  // (v113) mouse up looks down
+// ---------------- pad.cpp: a game controller (XInput: Xbox and compatible pads; v122) ----------------
+// Play: left stick moves (analog), right stick looks, the actions below on their buttons (the Controls tab rebinds
+// them; settings.ini pad_<name>). Screens: left stick moves the pointer, the d-pad jumps it between buttons and slots,
+// A clicks, X right-clicks (half a stack), Y shift-clicks (moves a stack), B is Esc, the right stick scrolls.
+enum PadBtn { PB_A, PB_B, PB_X, PB_Y, PB_LB, PB_RB, PB_LT, PB_RT, PB_LS, PB_RS, PB_BACK, PB_START, PB_UP, PB_DOWN, PB_LEFT, PB_RIGHT, PB_N };
+enum PadAct { PA_JUMP, PA_SPRINT, PA_CROUCH, PA_BREAK, PA_USE, PA_PREV, PA_NEXT, PA_PACK, PA_DROP, PA_GUIDE, PA_MAP, PA_GOALS, PA_PAUSE, PA_N };
+extern int g_padBind[PA_N];                     // each action's button (PadBtn)
+extern const int PAD_DEFAULT[PA_N];
+extern const char* const PAD_ACT_NAME[PA_N];    // ("jump", ... in settings.ini)
+extern const char* const PAD_ACT_LABEL[PA_N];   // ("Jump / swim up", ... on the Controls tab)
+const char* padBtnName(int b);                  // "A", "LB", "D-pad up", ...
+extern float g_padSens;                         // look speed (1 = default)
+extern bool g_padInvert, g_padVibe;             // invert the look up/down; rumble when hurt
+extern bool g_padActive;                        // the last input came from a pad (prompts name its buttons)
+extern float g_padMX, g_padMY;                  // the left stick in play: right and forward, -1..1 (0 when not playing)
+extern int g_padLast;                           // the last pad button pressed (PadBtn; -1 once read): for rebinding
+bool padConnected();
+void padPoll(float dt);                         // once a frame, before the input is used
+bool padHeld(int act);                          // (play) the action's button is down
+bool padPressed(int act);                       // (play) ... went down this frame
+void padLook(float dt, float& dYaw, float& dPitch);  // (play) the right stick's turn this frame, radians
+void padMenu(float dt, void* hwnd, bool& esc);  // (screens) pointer, clicks, scrolling; esc on B or Menu
+void padNavRect(float x, float y, float w, float h);  // (ui.cpp) a hover area drawn this frame: a d-pad target
+void padNavFrame(float W_, float H_);           // (ui.cpp) the end of a frame's UI: its targets become current
+void padRumble(float strength, float seconds);
+std::string padWords(const std::string& s);     // with a pad in use: "left-click" -> "RT", "(E)" -> "(Y)", ...
+bool menuRebinding();                           // (menu.cpp) the Controls tab waits for a key or button
 void sndInit();
 void sndShutdown();
 void sndPlay(int snd, float vol = 1, float pitch = 1, float pan = 0, float delay = 0);

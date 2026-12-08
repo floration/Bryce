@@ -25,6 +25,12 @@ Hold left button: break the block you aim at. Right button: use a station, place
 fill a pot from water. 1-9 or the wheel: hotbar. E: pack and crafting. Q: drop one. Esc: pause. F11: fullscreen.
 Spectator (F6): fly; F5 jumps to the world's east edge and back.
 
+Controller (XInput: Xbox pads and pads that act like one): left stick walk, right stick look, A jump, B crouch,
+left stick click sprint, RT break/strike, LT use/place, LB/RB hotbar, Y pack, X drop one, d-pad up field guide,
+d-pad down goals, View map, Menu pause. On screens the left stick moves the pointer and the d-pad jumps between
+buttons and slots; A clicks, X right-clicks, Y shift-clicks, B goes back, the right stick scrolls. Settings >
+Controller rebinds the buttons and sets look speed, invert look and vibration.
+
 ## Now in the game (increment A, clay to pot)
 
 - A world 2,000,000 blocks across (X and Z from -1,000,000 to 999,999, with an edge you cannot pass) and 4096 blocks tall (Y -3071 to +1024, ocean at Y 0) stored in sparse 16x32x16 sections: lowland,
@@ -44,4 +50,8 @@ Spectator (F6): fly; F5 jumps to the world's east edge and back.
 - `src/mesh.cpp` greedy chunk meshing with classic light (`src/lightmap.*`); `src/play.cpp` the player;
   `src/station.cpp` pottery in the world; `src/ui.cpp` HUD and screens; `src/save.cpp`; `src/app.cpp` window and loop.
 - `src/vkr.*` renderer, `src/sky.cpp` + `shaders/` sky and lighting.
+- `src/lang.*` the string table: text the player reads is written `TR("English")` (or `TRF`, `TRN`); `lang/<code>.txt`
+  translates it (built in via `src/bryce.rc`, or dropped in a `lang\` folder next to the exe). `python tools/strings.py`
+  lists every string into `lang/template.txt` and updates the language files. Fonts carry Latin, Latin Extended-A and
+  Cyrillic (`src/glyphs.h`, `tools/hudfont.py`).
 - `tools/atlas.py` builds `src/atlas_data.h` from the 16x16 textures in `assets/tex/` plus provisional tiles and icons.

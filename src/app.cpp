@@ -22,10 +22,13 @@ bool g_dev = false;
 float g_bright = 1.0f, g_uiMul = 1.0f;
 bool g_invertY = false;
 float g_textMul = 1.0f;
+int g_cbFilter = 0;           // (Access) colour filter: 0 off, 1 red-weak, 2 green-weak, 3 blue-weak
+float g_cbStrength = 1.0f;
+bool g_safeColours = false;   // (Access) the interface's good/bad colours as blue/orange with marks, not green/red
 bool g_subtitles = false;
 int g_bind[BIND_N] = {'W', 'S', 'A', 'D', VK_SPACE, VK_SHIFT, 'C', 'E', 'Q', 'J', 'M', 'H'};
 const char* const BIND_NAME[BIND_N] = {"forward", "back", "left", "right", "jump", "sprint", "crouch", "pack", "drop", "guide", "map", "goals"};
-const char* const BIND_LABEL[BIND_N] = {"Forward", "Back", "Left", "Right", "Jump / swim up", "Sprint", "Crouch", "Pack and crafting", "Drop one", "Field guide", "Map", "Show goals"};
+const char* const BIND_LABEL[BIND_N] = {TRN("Forward"), TRN("Back"), TRN("Left"), TRN("Right"), TRN("Jump / swim up"), TRN("Sprint"), TRN("Crouch"), TRN("Pack and crafting"), TRN("Drop one"), TRN("Field guide"), TRN("Map"), TRN("Show goals")};
 int g_lastKey = -1;
 std::string keyName(int vk) {
     switch (vk) {
@@ -102,11 +105,13 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT m, WPARAM wp, LPARAM lp) {
             !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
             mdx += (float)ri.data.mouse.lLastX;
             mdy += (float)ri.data.mouse.lLastY;
+            if (std::abs(ri.data.mouse.lLastX) + std::abs(ri.data.mouse.lLastY) > 2) g_padActive = false;  // (prompts name keys again)
         }
         break;
     }
     case WM_KEYDOWN: case WM_SYSKEYDOWN:
         if (wp < 256) { if (!keys[wp]) g_lastKey = (int)wp; keys[wp] = true; }
+        g_padActive = false;
         if (m == WM_SYSKEYDOWN && wp == VK_F4) break;
         return 0;
     case WM_CHAR:  // (text fields on the title screen)
@@ -121,6 +126,7 @@ static LRESULT CALLBACK wndProc(HWND hw, UINT m, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_LBUTTONDOWN:
         g_mouseHeld = true;
+        g_padActive = false;
         if (g_screen != SCR_NONE) g_click = true;
         else if (!g_captured) setCapture(true);
         else mouseL = true;
@@ -169,11 +175,24 @@ static void loadSettings() {
         if (sscanf(line, "music_volume = %f", &fv) == 1) g_musicVol = clampf(fv, 0, 1);
         if (sscanf(line, "text_size = %f", &fv) == 1) g_textMul = clampf(fv, 1.0f, 1.4f);
         if (sscanf(line, "subtitles = %d", &v) == 1) g_subtitles = v != 0;
+        if (sscanf(line, "colour_filter = %d", &v) == 1) g_cbFilter = std::max(0, std::min(3, v));
+        if (sscanf(line, "colour_filter_strength = %f", &fv) == 1) g_cbStrength = clampf(fv, 0, 1);
+        if (sscanf(line, "safe_colours = %d", &v) == 1) g_safeColours = v != 0;
+        char lc[32];
+        if (sscanf(line, "language = %31s", lc) == 1) g_lang = lc;
         for (int i = 0; i < BIND_N; i++) {
             char k[48];
             snprintf(k, sizeof k, "key_%s = %%d", BIND_NAME[i]);
             if (sscanf(line, k, &v) == 1 && v > 0 && v < 256) g_bind[i] = v;
         }
+        for (int i = 0; i < PA_N; i++) {
+            char k[48];
+            snprintf(k, sizeof k, "pad_%s = %%d", PAD_ACT_NAME[i]);
+            if (sscanf(line, k, &v) == 1 && v >= 0 && v < PB_N) g_padBind[i] = v;
+        }
+        if (sscanf(line, "pad_look = %f", &fv) == 1) g_padSens = clampf(fv, 0.2f, 3);
+        if (sscanf(line, "pad_invert = %d", &v) == 1) g_padInvert = v != 0;
+        if (sscanf(line, "pad_vibration = %d", &v) == 1) g_padVibe = v != 0;
         // keys from the earlier Bryce settings file
         if (sscanf(line, "sens = %f", &fv) == 1) g_sens = clampf(fv, 0.1f, 4);
     }
@@ -185,7 +204,10 @@ static void saveSettings() {
     fprintf(f, "view_chunks = %d\nvsync = %d\nfov = %.0f\nsensitivity = %.2f\nvolume = %.2f\n", g_viewChunks, R.vsync ? 1 : 0, g_fov, g_sens, g_volume);
     fprintf(f, "effects_volume = %.2f\nambient_volume = %.2f\nbrightness = %.2f\nui_scale = %.2f\ninvert_mouse = %d\n", g_fxVol, g_ambVol, g_bright, g_uiMul, g_invertY ? 1 : 0);
     fprintf(f, "music_volume = %.2f\ntext_size = %.2f\nsubtitles = %d\n", g_musicVol, g_textMul, g_subtitles ? 1 : 0);
+    fprintf(f, "colour_filter = %d\ncolour_filter_strength = %.2f\nsafe_colours = %d\nlanguage = %s\n", g_cbFilter, g_cbStrength, g_safeColours ? 1 : 0, g_lang.c_str());
     for (int i = 0; i < BIND_N; i++) fprintf(f, "key_%s = %d\n", BIND_NAME[i], g_bind[i]);
+    for (int i = 0; i < PA_N; i++) fprintf(f, "pad_%s = %d\n", PAD_ACT_NAME[i], g_padBind[i]);
+    fprintf(f, "pad_look = %.2f\npad_invert = %d\npad_vibration = %d\n", g_padSens, g_padInvert ? 1 : 0, g_padVibe ? 1 : 0);
     fclose(f);
 }
 
@@ -272,7 +294,7 @@ static void logFrameStats() {
 static size_t g_slotsDrawn;
 static void frame(float dt) {
     // camera
-    float eyeH = mobRiding() ? P_EYE + mobRideHeight() * 0.5f : P_EYE - (keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL] ? 0.25f : 0);  // (riding: you sit higher)
+    float eyeH = mobRiding() ? P_EYE + mobRideHeight() * 0.5f : P_EYE - (keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL] || (g_screen == SCR_NONE && padHeld(PA_CROUCH)) ? 0.25f : 0);  // (riding: you sit higher)
     g_eye = PL.pos + v3{0, eyeH, 0};
     {   // the view: wobbling (poisoned, feverish, salt-sick) and shivering (cold) move it a little
         float t = (float)std::fmod(g_time, 10000.0);
@@ -306,6 +328,7 @@ static void frame(float dt) {
     float viewDist = lodReach();  // haze ends at the far edge of the distant terrain
     U.cam = V4(eye, viewDist);
     // the origin for shaders that need world positions (clouds: exact whole blocks; small detail: wrapped)
+    U.access = {(float)g_cbFilter, g_cbStrength, 0, 0};
     U.org = {(float)g_orgX, (float)g_orgZ, (float)(((g_orgX % 4096) + 4096) % 4096), (float)(((g_orgZ % 4096) + 4096) % 4096)};
     // sun and moon
     updateSun();
@@ -470,6 +493,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     RAWINPUTDEVICE rid{0x01, 0x02, 0, g_hwnd};
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
     loadSettings();
+    langLoad(g_lang);  // (English if that language has gone)
     extern int g_weatherForce;
     if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 80; g_weatherForce = 0; }  // shots compare across builds: standard view, FOV 80 (120 bends the edges), clear weather
     if (const char* t = strstr(cmdLine, "-view ")) g_viewChunks = std::max(4, std::min(32, atoi(t + 6)));  // (shots: a nearer view to load faster)
@@ -565,19 +589,25 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (dtd > 0) g_fps += (float)(1.0 / dtd - g_fps) * 0.02f;
         if (g_smoke) dt = 1.0f / 60;
         g_shift = keys[VK_SHIFT];
+        // the controller (pad.cpp): in play its actions below; on a screen it drives the pointer
+        if (!g_smoke) padPoll(dt);
+        bool escNow = pressed(VK_ESCAPE);
+        if (g_screen != SCR_NONE) padMenu(dt, g_hwnd, escNow);
+        else if (padPressed(PA_PAUSE)) escNow = true;
         // menus
-        if (pressed(VK_ESCAPE)) {
+        if (escNow) {
             if (g_screen == SCR_NONE) { g_screen = SCR_PAUSE; setCapture(false); }
             else if (g_screen == SCR_TITLE) menuBack();
             else if (g_screen == SCR_VOYAGE) voyageArrive();  // (v117: Esc skips the jump)
             else if (g_screen == SCR_PAUSE) { if (!menuBack()) g_wantResume = true; }
             else { craftGridReturn(); if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
-        if (pressed(g_bind[BI_PACK]) && !g_textFocus && (g_screen == SCR_NONE || g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_READ || g_screen == SCR_BENCH)) {
+        bool padIn = g_screen == SCR_NONE;  // (a pad's world actions only from play: on screens its buttons click and go back)
+        if ((pressed(g_bind[BI_PACK]) || (padIn && padPressed(PA_PACK))) && !g_textFocus && (g_screen == SCR_NONE || g_screen == SCR_PACK || g_screen == SCR_STATION || g_screen == SCR_READ || g_screen == SCR_BENCH)) {
             if (g_screen == SCR_NONE) g_screen = SCR_PACK;
             else { craftGridReturn(); if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
-        bool mapKey = pressed(g_bind[BI_MAP]);
+        bool mapKey = pressed(g_bind[BI_MAP]) || (padIn && padPressed(PA_MAP));
         if (mapKey && !g_spectator && (g_screen == SCR_NONE || g_screen == SCR_MAP)) {  // the paper map (with one in the pack)
             bool has = false;
             for (auto& s : PK.s) has |= s.item == IT_MAP;
@@ -586,7 +616,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             else say("You have no map. Make one from 2 paper and a cordage.", false);
             mapKey = false;
         }
-        if (pressed(g_bind[BI_GUIDE]) && !g_textFocus && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
+        if ((pressed(g_bind[BI_GUIDE]) || (padIn && padPressed(PA_GUIDE))) && !g_textFocus && (g_screen == SCR_NONE || g_screen == SCR_CODEX)) g_screen = g_screen == SCR_NONE ? SCR_CODEX : SCR_NONE;  // field guide
         if (pressed(VK_F11)) toggleFullscreen();
         if (g_wantResume) { g_wantResume = false; g_screen = SCR_NONE; }
         if (g_wantFullscreen) { g_wantFullscreen = false; toggleFullscreen(); }
@@ -601,7 +631,15 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
             PL.pitch = clampf(PL.pitch - (g_invertY ? -mdy : mdy) * 0.0022f * g_sens, -1.55f, 1.55f);
         }
         mdx = mdy = 0;
+        if (!menu && GetForegroundWindow() == g_hwnd) {  // the right stick
+            float dy, dp;
+            padLook(dt, dy, dp);
+            PL.yaw += dy;
+            PL.pitch = clampf(PL.pitch + dp, -1.55f, 1.55f);
+        }
         if (!menu) {
+            if (padPressed(PA_PREV)) wheel += 1;
+            if (padPressed(PA_NEXT)) wheel -= 1;
             for (int i = 0; i < HOTBAR; i++) if (pressed('1' + i)) PL.sel = i;
             if (wheel && g_spectator) {  // the wheel sets flying speed
                 g_flySpeed = clampf(g_flySpeed * std::pow(1.3f, (float)wheel), 1.0f, 2000.0f);
@@ -626,11 +664,11 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 away = !away;
                 PL.vel = {0, 0, 0};
             }
-            tutorialUpdate(dt, pressed(g_bind[BI_GOALS]));
+            tutorialUpdate(dt, pressed(g_bind[BI_GOALS]) || padPressed(PA_GOALS));
             if (g_dev && pressed(VK_F3)) voyageDevKit(keys[VK_SHIFT]);  // (v117, dev builds: the endgame test kit; Shift+F3 proves the seed)
             if (g_dev && pressed('G')) { g_survey = !g_survey; say(g_survey ? "Survey on: rock, depth, cave and ore readout (G to hide)" : "Survey off"); }
             if (g_dev && pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
-            if (pressed(g_bind[BI_DROP]) && heldItem() >= 0) {  // drop one in front of you
+            if ((pressed(g_bind[BI_DROP]) || padPressed(PA_DROP)) && heldItem() >= 0) {  // drop one in front of you
                 int it = heldItem();
                 int wr = PK.s[PL.sel].wear;
                 takeHeld(1);
@@ -674,11 +712,13 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 PL.yaw += dt * 0.4f;
                 updatePlayer(dt, true, false, false, false, frameNo % 90 < 10, false, false);
             } else {
-                updatePlayer(dt, !menu && keys[g_bind[BI_FWD]], !menu && keys[g_bind[BI_BACK]], !menu && keys[g_bind[BI_LEFT]], !menu && keys[g_bind[BI_RIGHT]], !menu && keys[g_bind[BI_JUMP]], keys[g_bind[BI_SPRINT]], keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL]);
+                bool pj = !menu && padHeld(PA_JUMP), ps = !menu && padHeld(PA_SPRINT), pc = !menu && padHeld(PA_CROUCH);
+                updatePlayer(dt, !menu && keys[g_bind[BI_FWD]], !menu && keys[g_bind[BI_BACK]], !menu && keys[g_bind[BI_LEFT]], !menu && keys[g_bind[BI_RIGHT]], (!menu && keys[g_bind[BI_JUMP]]) || pj, keys[g_bind[BI_SPRINT]] || ps, keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL] || pc);
             }
-            g_rmbDown = mouseR && !menu;
-            updateInteract(dt, mouseL && !menu, mouseR && !mouseRPrev && !menu, keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL]);
-            if (!shotMode) updateNeeds(dt, mouseR && !menu);
+            bool padBreak = !menu && padHeld(PA_BREAK), padUse = !menu && padHeld(PA_USE), padUseNow = !menu && padPressed(PA_USE);
+            g_rmbDown = (mouseR || padUse) && !menu;
+            updateInteract(dt, (mouseL || padBreak) && !menu, ((mouseR && !mouseRPrev) || padUseNow) && !menu, keys[g_bind[BI_CROUCH]] || keys[VK_CONTROL] || (!menu && padHeld(PA_CROUCH)));
+            if (!shotMode) updateNeeds(dt, (mouseR || padUse) && !menu);
             updateDrops(dt);
             updateKnown();
             updateArrows(dt);

@@ -1,0 +1,935 @@
+@language (the language's name, in itself)
+
+# Template for a new language: copy to <code>.txt (de.txt, fr.txt, pt-br.txt...) and fill in the tr: lines.
+# Each string: "en:" the English (leave it as it is), "tr:" the translation (empty: shown in English).
+# Keep %d, %s, %.1f and the like, in the same order; \n is a line break.
+
+# ---- app.cpp
+
+en: Forward
+tr: 
+
+en: Back
+tr: 
+
+en: Left
+tr: 
+
+en: Right
+tr: 
+
+en: Jump / swim up
+tr: 
+
+en: Sprint
+tr: 
+
+en: Crouch
+tr: 
+
+en: Pack and crafting
+tr: 
+
+en: Drop one
+tr: 
+
+en: Field guide
+tr: 
+
+en: Map
+tr: 
+
+en: Show goals
+tr: 
+
+en: You have no map. Make one from 2 paper and a cordage.
+tr: 
+
+en: To the east edge of the world, 1,000,000 blocks out (F5 to go back).
+tr: 
+
+en: Back where you were.
+tr: 
+
+# ---- build.cpp
+
+en: A ladder hangs on the side of a block.
+tr: 
+
+en: A torch stands on top of a block.
+tr: 
+
+en: A lantern stands on top of a block.
+tr: 
+
+en: A door needs two blocks of room.
+tr: 
+
+en: A door needs solid ground under it.
+tr: 
+
+en: Your saw breaks.
+tr: 
+
+# ---- campfire.cpp
+
+en: The fire needs fuel first: sticks or logs.
+tr: 
+
+en: The rain puts out your sparks. Build it under cover.
+tr: 
+
+en: You strike flint and the tinder catches. The fire is lit.
+tr: 
+
+en: The rain has put the campfire out.
+tr: 
+
+en: The campfire has burned out.
+tr: 
+
+en: You simmer a pot of stew: a meal and a drink in one.
+tr: 
+
+en: Laid on the fire. Light it with flint to cook.
+tr: 
+
+# ---- farm.cpp
+
+en: Nothing ripe on this branch. Try another.
+tr: 
+
+en: You've cut the rods here today. They grow back by tomorrow.
+tr: 
+
+en: You dig compost into the soil around it. It's rich again.
+tr: 
+
+en: The bees settle in. With flowers nearby they'll make honey, and crops within 8 blocks will grow faster.
+tr: 
+
+en: An empty skep. Catch a swarm from a wild bee nest with a bug net and put it in.
+tr: 
+
+en: Hold wheat, barley, rice or maize and right click to grind it into flour. Crouch to grind the whole stack.
+tr: 
+
+en: No room in your pack for flour.
+tr: 
+
+en: A sapling needs soil under it.
+tr: 
+
+# ---- habitat.cpp
+
+en: Nothing from these parts fits here yet.
+tr: 
+
+# ---- mapping.cpp
+
+en: The map has no room for more pins. Right click one to take it off.
+tr: 
+
+# ---- menu.cpp
+
+en: This world's save is from before v78 and can't be read. It is kept as world.sav.unreadable; a fresh world of the same seed was started.
+tr: 
+
+en: This world's save could not be read. It is kept as world.sav.unreadable (and the last good one as world.sav.prev); a fresh world of the same seed was started.
+tr: 
+
+en: My world
+tr: 
+
+en: never
+tr: 
+
+en: %d min
+tr: 
+
+en: %d h %d min
+tr: 
+
+en: Game
+tr: 
+
+en: Sound
+tr: 
+
+en: Keys
+tr: 
+
+en: Controller
+tr: 
+
+en: Access
+tr: 
+
+en: %s: %s
+tr: 
+
+en: press...
+tr: 
+
+en: Look speed
+tr: 
+
+en: Invert look: on
+tr: 
+
+en: Invert look: off
+tr: 
+
+en: Vibration: on
+tr: 
+
+en: Vibration: off
+tr: 
+
+en: Default buttons
+tr: 
+
+en: Controller found. Left stick walks, right stick looks; sprint stays on until you stop.
+tr: 
+
+en: No controller found (an Xbox pad, or one that works like it). Plug one in at any time.
+tr: 
+
+en: On screens: stick or d-pad points, A click, X half, Y move a stack, B back, right stick scrolls.
+tr: 
+
+en: press a key...
+tr: 
+
+en: Ctrl always crouches too. The mouse buttons and 1-9 stay as they are.
+tr: 
+
+en: Default keys
+tr: 
+
+en: Volume
+tr: 
+
+en: Music
+tr: 
+
+en: Effects
+tr: 
+
+en: Ambience
+tr: 
+
+en: Subtitles: on
+tr: 
+
+en: Subtitles: off
+tr: 
+
+en: Subtitles name the sounds around you at the bottom right, with < or > for the side they come from.
+tr: 
+
+en: Brightness
+tr: 
+
+en: Interface size
+tr: 
+
+en: Text size
+tr: 
+
+en: Invert mouse: on
+tr: 
+
+en: Invert mouse: off
+tr: 
+
+en: Reset these
+tr: 
+
+en: Colour filter: off
+tr: 
+
+en: Colour filter: red-weak
+tr: 
+
+en: Colour filter: green-weak
+tr: 
+
+en: Colour filter: blue-weak
+tr: 
+
+en: Safe colours: on
+tr: 
+
+en: Safe colours: off
+tr: 
+
+en: Filter strength
+tr: 
+
+en: Language: %s
+tr: 
+
+en: Text size makes messages, goals, tips, captions and written pages larger. Interface size scales everything. The colour filter shifts the colours you can't tell apart into ones you can; safe colours show good and bad as blue and orange.
+tr: 
+
+en: Field of view
+tr: 
+
+en: Mouse speed
+tr: 
+
+en: Detail distance
+tr: 
+
+en: Low
+tr: 
+
+en: Med
+tr: 
+
+en: High
+tr: 
+
+en: Max
+tr: 
+
+en: VSync: on
+tr: 
+
+en: VSync: off
+tr: 
+
+en: Fullscreen: on (F11)
+tr: 
+
+en: Fullscreen: off (F11)
+tr: 
+
+en: Detail distance is how far full blocks reach, in chunks of 16. Lower it if the game stutters; distant land is still drawn beyond it.
+tr: 
+
+en: Only health counts; nothing attacks.
+tr: 
+
+en: Needs drain at half rate.
+tr: 
+
+en: The game as it is meant to be played.
+tr: 
+
+en: Needs drain 1.5 times as fast; neutral creatures attack.
+tr: 
+
+en: Needs x2, neutral creatures attack, sickness and damage doubled.
+tr: 
+
+en: No worlds yet. Make one with New world.
+tr: 
+
+en: %s   seed %u   played %s   last %s
+tr: 
+
+en:    (not started)
+tr: 
+
+en: Play selected world
+tr: 
+
+en: New world
+tr: 
+
+en: Rename
+tr: 
+
+en: Copy
+tr: 
+
+en: Copied: %s
+tr: 
+
+en: Couldn't copy all of that world.
+tr: 
+
+en: Delete
+tr: 
+
+en: Settings
+tr: 
+
+en: Quit game
+tr: 
+
+en: Name
+tr: 
+
+en: Seed (blank for a random one; words work too)
+tr: 
+
+en: Random
+tr: 
+
+en: Difficulty: %s
+tr: 
+
+en: Create and play
+tr: 
+
+en: Couldn't make the world's folder.
+tr: 
+
+en: Cancel
+tr: 
+
+en: Rename world
+tr: 
+
+en: Delete world
+tr: 
+
+en: Delete "%s" for good? It can't be brought back.
+tr: 
+
+en: Delete it
+tr: 
+
+en: Deleted %s.
+tr: 
+
+en: Couldn't delete all of %s.
+tr: 
+
+en: Keep it
+tr: 
+
+en: Paused
+tr: 
+
+en: Resume
+tr: 
+
+en: Save and return to title
+tr: 
+
+en: Save and quit game
+tr: 
+
+# ---- metal.cpp
+
+en: The smelter needs fuel: charcoal or coal to smelt, wood to make charcoal.
+tr: 
+
+en: The smelter has burned out.
+tr: 
+
+# ---- mining.cpp
+
+en: CAVE-IN
+tr: 
+
+en: The roof comes down! Prop wide workings with posts or logs (one for about every 16 open squares).
+tr: 
+
+en: The roof creaks. This working is wide: set a post or a log as a prop.
+tr: 
+
+en: Pack blasting powder into rock or earth.
+tr: 
+
+en: The fuse is lit! Get back.
+tr: 
+
+en: BOOM
+tr: 
+
+en: The detector is quiet: no metal ore within 12 blocks.
+tr: 
+
+en: A slow tick now and then: nothing radioactive within 24 blocks.
+tr: 
+
+en: No water under you to sound.
+tr: 
+
+en: The canary has stopped singing. The air here is going bad: get out, or open a shaft to the sky.
+tr: 
+
+en: There's a fan here already.
+tr: 
+
+en: You set the ventilation fan. The air within 32 blocks stays fresh.
+tr: 
+
+# ---- nav.cpp
+
+en: The radio beacon is dark: it needs power.
+tr: 
+
+# ---- needs.cpp
+
+en: That's salt water: not worth carrying.
+tr: 
+
+en: You fill the waterskin: four drinks.
+tr: 
+
+en: The waterskin is empty: right-click water with it to fill it.
+tr: 
+
+en: Ow! The spring water is scalding.
+tr: 
+
+en: You break the ice to drink. The water is bitterly cold: boil a pot of it by the fire instead.
+tr: 
+
+en: That was your bed: you'll wake at the riverbank now, until you sleep a night in another.
+tr: 
+
+en: You're not tired enough to nap: sleep at night, or nap once you're tired (rest below 30).
+tr: 
+
+en: This is your bed now: if you die, you'll wake here.
+tr: 
+
+# ---- pad.cpp
+
+en: Break / strike
+tr: 
+
+en: Use / place
+tr: 
+
+en: Hotbar left
+tr: 
+
+en: Hotbar right
+tr: 
+
+en: Pause
+tr: 
+
+# ---- play.cpp
+
+en: Pottery quick start: the stations, clay, logs, paper and a notebook are in your pack.
+tr: 
+
+# ---- ruins.cpp
+
+en: Old walls: a ruin of the crystal people. A carved stone stands by the doorway (right click it).
+tr: 
+
+en: A great hall of the crystal people, deep under the world.
+tr: 
+
+en: THE GUARDIAN WAKES
+tr: 
+
+en: Crystal grinds on crystal: the hall's guardian wakes!
+tr: 
+
+en: The guardian shatters. The hall falls quiet for good.
+tr: 
+
+en: The mural shows the rock around the hall, bare of ore.
+tr: 
+
+# ---- save.cpp
+
+en: Some parts of this save could not be read and start empty (see bryce.log).
+tr: 
+
+# ---- station.cpp
+
+en: You pull the kiln apart mid-firing: the ware comes out unfired.
+tr: 
+
+en: The beacon is dark: it needs power.
+tr: 
+
+en: Too low to work: a beacon must stand at least 12 blocks above the ground.
+tr: 
+
+en: The rack is full.
+tr: 
+
+en: No room in your pack.
+tr: 
+
+en: Carry your field notebook to copy this into it.
+tr: 
+
+en: You pour the water out.
+tr: 
+
+en: Everything you carried lies where you fell.
+tr: 
+
+# ---- survival.cpp
+
+en: Peaceful
+tr: 
+
+en: Easy
+tr: 
+
+en: Normal
+tr: 
+
+en: Expert
+tr: 
+
+en: Master
+tr: 
+
+en: Health
+tr: 
+
+en: Food
+tr: 
+
+en: Water
+tr: 
+
+en: Rest
+tr: 
+
+en: Salt
+tr: 
+
+en: Diet
+tr: 
+
+en: Warmth
+tr: 
+
+en: Air
+tr: 
+
+en: Stomach upset
+tr: 
+
+en: Food poisoning
+tr: 
+
+en: Mushroom poisoning
+tr: 
+
+en: Severe mushroom poisoning
+tr: 
+
+en: Venom
+tr: 
+
+en: Infected wound
+tr: 
+
+en: Fever
+tr: 
+
+en: Heatstroke
+tr: 
+
+en: Blood poisoning
+tr: 
+
+en: staples
+tr: 
+
+en: protein
+tr: 
+
+en: produce
+tr: 
+
+en: very cold
+tr: 
+
+en: cold
+tr: 
+
+en: cool
+tr: 
+
+en: normal
+tr: 
+
+en: warm
+tr: 
+
+en: hot
+tr: 
+
+en: very hot
+tr: 
+
+# ---- tools.cpp
+
+en: You reel in the line.
+tr: 
+
+en: A fish bites! Right click now.
+tr: 
+
+en: It got away.
+tr: 
+
+en: You water the field around it. It counts as watered for a day.
+tr: 
+
+en: Too little water there for fish.
+tr: 
+
+en: You chip a hole in the ice and drop the line through. Fish are slow to bite in winter.
+tr: 
+
+en: You cast the line. Wait for a bite.
+tr: 
+
+en: Gather the net in first.
+tr: 
+
+en: The water's frozen over: a net needs open water. Fish through the ice with a rod.
+tr: 
+
+en: The water's too small or shallow to throw a net.
+tr: 
+
+en: The net comes back empty.
+tr: 
+
+en: The chisel works stone: raw stone into bricks, then smooth, then chiseled.
+tr: 
+
+en: The nest has no swarm to spare today.
+tr: 
+
+en: You net a swarm. Put it in a skep before long.
+tr: 
+
+en: Butterflies and bees flit away. For a swarm, net a wild bee nest.
+tr: 
+
+# ---- tutorial.cpp
+
+en: First steps done. The box now follows the 15 stages of the climb; the recipe book (E) shows what you can make, the field guide (J) keeps what you find.
+tr: 
+
+en: Goal done.
+tr: 
+
+# ---- ui.cpp
+
+en: That won't cook.
+tr: 
+
+en: That won't burn well.
+tr: 
+
+en: Too many written documents in this world.
+tr: 
+
+en: Put down what you're holding first.
+tr: 
+
+en: That isn't worn there.
+tr: 
+
+# ---- voyage.cpp
+
+en: Stage 14: the seed line has raised two generations by itself
+tr: 
+
+en: The seed is proven: a granddaughter of the seed you planted is starting up with no help from you. The seed ship can carry a seed now.
+tr: 
+
+en: The landed seed is gone. Set a Seed (self-replicating) down on this world and it takes up the mission.
+tr: 
+
+en: The landed seed finds nothing it can work within reach.
+tr: 
+
+en: VICTORY: the first batch on another world
+tr: 
+
+en: The ship cannot fly from the title screen's world.
+tr: 
+
+en: The ship cannot find home: the home world's save could not be read.
+tr: 
+
+en: The seed ship needs the open sky above it to launch.
+tr: 
+
+en: The seed has to be proven before the ship can carry it (Stage 14): plant a Seed (self-replicating) on open land and let its line raise two generations without you. Stay near: seeds only work where the world is loaded.
+tr: 
+
+en: The interstellar link waits for the seed ship to land on the other world.
+tr: 
+
+en: Dev: the seed is marked proven (Stage 14 skipped).
+tr: 
+
+en: Dev: two seeds, a seed ship and an interstellar link are in your pack. Shift+F3 skips the seed proof.
+tr: 
+
+en: The seed takes up the mission: it surveys the ground here.
+tr: 
+
+# ---- weather.cpp
+
+en: Hail! Get under a roof or a tree.
+tr: 
+
+# ---- world_b3.cpp
+
+en: You smother the fire with sand.
+tr: 
+
+en: Clean water carries it all away. Your stomach settles.
+tr: 
+
+en: Clean water carries it all away, far from any well.
+tr: 
+
+en: A long warm bath: you climb out rested, warm and towelled dry.
+tr: 
+
+en: The rain gauge is under cover: it needs the open sky.
+tr: 
+
+en: You don't need salt now.
+tr: 
+
+en: A lick of salt.
+tr: 
+
+en: The smoke alarm shrieks and the sprinklers put the fires out.
+tr: 
+
+# ---- world_b5.cpp
+
+en: There is no other teleporter pad to step to: build a second one.
+tr: 
+
+en: You step through the pad.
+tr: 
+
+en: No answer: there is no other powered telegraph, telephone or radio.
+tr: 
+
+en: Aim it at rock within 8 blocks.
+tr: 
+
+en: You play a game a while and feel rested.
+tr: 
+
+en: Too bright to see the stars: come back at night.
+tr: 
+
+en: You chart the stars: a quiet yellow sun with rocky worlds, a good destination for a seed ship.
+tr: 
+
+en: No power network is loaded near here.
+tr: 
+
+en: No power block within 6 blocks to measure.
+tr: 
+
+en: The scan shows nothing wrong with you.
+tr: 
+
+en: Brrring!
+tr: 
+
+en: Washed and dried: you are dry again.
+tr: 
+
+en: The bots mend the worn tools of anyone working near them while they have power.
+tr: 
+
+en: You sleep in the cold and wake fully rested.
+tr: 
+
+en: The alarm rings: something is near!
+tr: 
+
+en: Let it go outside, under the open sky.
+tr: 
+
+en: Launch it from a launch pad, or at least under the open sky.
+tr: 
+
+en: The jetpack sputters: it needs kerosene in your pack.
+tr: 
+
+# ---- world_content.cpp
+
+en: Bang! Sparks scatter in the sky.
+tr: 
+
+# ---- world_items.cpp
+
+en: Without that bag, what it held spills out.
+tr: 
+
+en: Signal at danger: the train stops. Power the signal to clear it, or turn back.
+tr: 
+
+en: You breathe from the air caught under the diving bell.
+tr: 
+
+en: The weather vane is sheltered: it needs the open sky.
+tr: 
+
+en: Pilot core: 160 blocks of core with nothing worth mining in it.
+tr: 
+
+en: Survey kit: nothing worth mining within 48 blocks under you.
+tr: 
+
+en: UV lamp: nothing glows in the rock within 8 blocks.
+tr: 
+
+en: A sextant needs the open sky: the sun by day, the stars by night.
+tr: 
+
+en: Too overcast to take a sighting.
+tr: 
+
+en: Electrical meter: the needle doesn't move: no power here.
+tr: 
+
+en: The tilled ground round about is watered for a day.
+tr: 
+
+en: Point it at tilled ground to water it.
+tr: 
+
+en: That edge is already keen.
+tr: 
+
+en: You lie down a moment and rest. (A bed only helps a cure once a minute.)
+tr: 
+
+en: You lie down a moment and rest.
+tr: 
+
+en: You step back from the telescope.
+tr: 
+
+en: You look through the telescope: six times closer. Right-click again or step away to stop.
+tr: 
+
+en: The hook falls short: aim at something within 24 blocks.
+tr: 
+
+en: The hook finds no hold there: nothing to climb onto.
+tr: 
+
+en: You need water to wash with soap.
+tr: 
+
+# ---- worldgen_live.cpp
+
+en: World gen: can't read worldgen.ini.
+tr: 

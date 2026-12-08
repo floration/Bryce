@@ -16,6 +16,7 @@
 #include <cstring>
 
 extern float g_storm, g_fogW, g_dust, g_localWind;
+extern float g_yearT;  // (mesh.cpp: the year as drawn)
 extern float g_wxFoggy, g_wxTropicWet, g_wxSandy, g_wxSeasonRain, g_wxTemp;
 extern const char* g_weatherName;
 
@@ -37,7 +38,7 @@ uint32_t g_rng = 0xC0FFEE11u;
 float frand() { g_rng ^= g_rng << 13; g_rng ^= g_rng >> 17; g_rng ^= g_rng << 5; return (g_rng & 0xFFFFFF) / 16777216.0f; }
 float hashf(uint32_t a, uint32_t b) { uint32_t h = a * 0x9E3779B1u ^ (b + 0x7F4A7C15u) * 0x85EBCA77u; h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; return (h & 0xFFFFFF) / 16777216.0f; }
 
-bool snowing() { return g_wxTemp < 0.17f; }
+bool snowing() { return g_wxTemp < 0.21f; }  // (snow lies below 0.2: gen.cpp seasonAt)
 // hail: in some thunderstorms in mild weather, a few minutes of it (the stones hurt out in the open)
 float hailNow() {
     if (g_storm < 0.5f || g_wxTemp < 0.25f || g_wxTemp > 0.72f) return 0;
@@ -58,7 +59,7 @@ bool openSky(int x, int y, int z) { return loadedCol(x, z) && y > W.skyTop(x, z)
 void samplePlace() {
     float x = (float)PL.pos.x, z = (float)PL.pos.z;
     Gen::Fields F = W.gen.fields(x, z);
-    Gen::Season S = W.gen.seasonAt(x, z, std::max((float)PL.pos.y, F.height), W.gen.yearAt(g_time));
+    Gen::Season S = W.gen.seasonAt(x, z, std::max((float)PL.pos.y, F.height), g_yearT);  // (g_yearT: the year as drawn, so -year T gives its weather and cold too)
     g_veg = F.veg; g_moist = F.moist; g_biome = F.biome; g_seasonSnow = S.snow;
     g_wxTemp = S.temp;
     g_wxSeasonRain = S.rain;

@@ -3,6 +3,7 @@
 #include "atlas_data.h"
 #define HUDFONT_PIXELS
 #include "hudfont_data.h"
+#include "glyphs.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdarg>
@@ -681,7 +682,8 @@ VkPipeline Renderer::makePipeline(const char* vsName, const char* fsName, int ki
     return p;
 }
 
-// Render ASCII 32..127 with GDI (Consolas) into an alpha atlas, add the HUD font below it, and upload it.
+// Render the glyphs of glyphs.h (ASCII, Latin, Cyrillic) with GDI (Consolas) into an alpha atlas, add the HUD font
+// below it, and upload it.
 void Renderer::createFont() {
     HDC dc = CreateCompatibleDC(nullptr);
     BITMAPINFO bi{};
@@ -694,7 +696,7 @@ void Renderer::createFont() {
     HBITMAP bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
     HGDIOBJ oldB = SelectObject(dc, bmp);
     memset(bits, 0, atlasW * atlasH * 4);
-    HFONT font = CreateFontA(-28, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, ANTIALIASED_QUALITY, FIXED_PITCH | FF_MODERN, "Consolas");
+    HFONT font = CreateFontA(-28, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, FIXED_PITCH | FF_MODERN, "Consolas");
     HGDIOBJ oldF = SelectObject(dc, font);
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, RGB(255, 255, 255));
@@ -703,10 +705,10 @@ void Renderer::createFont() {
     fontAdvance = tm.tmAveCharWidth;
     fontCellW = 24;
     fontCellH = 36;
-    for (int c = 32; c < 128; c++) {
-        int idx = c - 32, cx = (idx % 16) * fontCellW, cy = (idx / 16) * fontCellH;
-        char ch = (char)c;
-        TextOutA(dc, cx, cy + (fontCellH - tm.tmHeight) / 2, &ch, 1);
+    for (int idx = 0; idx < GLYPH_N; idx++) {
+        int cx = (idx % fontCols) * fontCellW, cy = (idx / fontCols) * fontCellH;
+        wchar_t ch = (wchar_t)(idx == 95 ? 0xB0 : glyphCode(idx));  // (127: the degree sign, as in the HUD font)
+        TextOutW(dc, cx, cy + (fontCellH - tm.tmHeight) / 2, &ch, 1);
     }
     GdiFlush();
     std::vector<uint8_t> px(atlasW * atlasH * 4);
@@ -1014,6 +1016,8 @@ void Renderer::render(const FrameUBO& ubo, const std::vector<TDraw>& slots, cons
     pack(dl.blend, rb);
     pack(dl.view, rv);
     uint32_t hn = std::min((uint32_t)dl.hud.size(), MAX_HUD);
+    if (hn && ubo.access.x > 0.5f)  // (the colour filter for the interface too)
+        for (uint32_t i = 0; i < hn; i++) colourFilter(dl.hud[i].r, dl.hud[i].g, dl.hud[i].b, (int)(ubo.access.x + 0.5f), ubo.access.y);
     if (hn) memcpy(F.hud.map, dl.hud.data(), hn * sizeof(HudVert));
 
     VkCommandBuffer cmd = F.cmd;

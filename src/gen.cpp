@@ -9047,8 +9047,8 @@ Gen::Season Gen::seasonAt(float x, float z, float h, float yt) const {
     bool rising = std::sin(TWO_PI * (yt - 0.04f)) > 0;
     o.temp = T + o.swing * c;
     o.season = (int)std::floor(std::fmod(yt + 0.125f, 1.0f) * 4) & 3;
-    o.snow = h > SEA && o.temp < 0.15f;
-    o.frozen = o.temp < 0.12f;
+    o.snow = h > SEA && o.temp < 0.2f;  // (v124 winter: the cooler half of the temperate belt gets a snowy midwinter)
+    o.frozen = o.temp < 0.16f;
     // the tropics: a wet season and a dry one (wetter lands keep more rain through the dry season)
     float wd = std::sin(TWO_PI * (yt - 0.1f));
     o.rain = clampf(1 + 0.7f * tropic * wd * (1 - 0.6f * smoothstepf(0.7f, 1.0f, M)) + 0.15f * (1 - tropic) * wd, 0.1f, 2);

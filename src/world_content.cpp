@@ -74,12 +74,19 @@ bool contentNeedMet(const CStation& st, int x, int y, int z) {
 void contentWorldUpdate(float dt) {
     for (auto& h : hooks()) if (h.update) h.update(dt);
     for (auto& h : whooks()) if (h.update) h.update(dt);
+    static AwayClock away;  // (v122: stations and machines far away kept working)
     for (auto& kv : g_cproc) {
         int x, y, z;
         if (!loadedAt(kv.first, x, y, z)) continue;
         const CStation* st = contentStationAt(W.get(x, y, z));
         if (!st || st->type != ST_PROCESS) continue;
-        s_status[kv.first] = contentProcTick(*st, kv.second, dt, contentNeedMet(*st, x, y, z));
+        bool ok = contentNeedMet(*st, x, y, z);
+        float left = dt + away.take(kv.first, dt);
+        while (left > 0) {
+            float step = std::min(left, 2.0f);
+            left -= step;
+            s_status[kv.first] = contentProcTick(*st, kv.second, step, ok);
+        }
     }
     // the steam mine pump (content_b4_steam.cpp, block 3674) drains flooded workings while it has power: two water
     // blocks every two seconds, nearest first, within 6 blocks (the electric sump pump in world_b5.cpp takes one within 4)

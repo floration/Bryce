@@ -56,13 +56,15 @@ foreach ($s in $shaders) {
 RunAll $jobs
 
 # game sources: one object file each
-$srcs = 'app','play','codex','mobs','mob_models','worldgen_live','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','stream','voxel','gen','blocks','pack','recipes','pottery_core','audio','weather','survival','needs','campfire','metal','combat','nav','build','build_core','farm','farm_core','tools','mapping','habitat','mining','ruins','menu','fluids','trees'
+$srcs = 'app','play','codex','mobs','mob_models','worldgen_live','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','stream','voxel','gen','blocks','pack','recipes','pottery_core','audio','weather','survival','needs','campfire','metal','combat','nav','build','build_core','farm','farm_core','tools','mapping','habitat','mining','ruins','menu','fluids','trees','pad'
 # the tech tree's content: content.cpp, content_art.cpp, world_content.cpp and every builder's src\content_<chunk>.cpp (content.h)
 $srcs += 'world_content', 'world_b3'
 $srcs += 'tutorial', 'research'
 $srcs += 'world_b5'  # (Builder 5: electricity and the chunk's right-click effects; not headless)
 $srcs += 'voyage'  # (v117: seed lines, the voyage and the destination world; not headless)
 $srcs += 'soundscape'  # (the audio pass: the music's mood, the screens' and the work's sounds)
+$srcs += 'lang'  # (the string table: lang.h, lang\*.txt built in through bryce.rc)
+$srcs += 'winter'  # (v124: winter's rules: ice underfoot, deep snow, berries in season)
 $srcs += 'world_items'  # (v121: bags, water lines, rail signals, ziplines and the instruments: not headless)
 $srcs += @(Get-ChildItem src\content*.cpp | ForEach-Object { $_.BaseName })
 $srcs += 'selftest'  # (the headless self-test: empty unless BRYCE_SELFTEST is defined)
@@ -87,9 +89,11 @@ RunAll $jobs
 
 # the exe's icon, version and shaders (src\bryce.rc)
 $resStale = (Newer 'src\bryce.rc' 'build\obj\bryce_res.o') -or (Newer 'assets\bryce.ico' 'build\obj\bryce_res.o')
+foreach ($lf in Get-ChildItem lang\*.txt) { if (Newer $lf.FullName 'build\obj\bryce_res.o') { $resStale = $true } }  # (the built-in languages)
 foreach ($sh in $shaders) { if (Newer "build\shaders\$sh.spv" 'build\obj\bryce_res.o') { $resStale = $true } }
 if ($resStale) {
-    & windres src\bryce.rc -O coff -o build\obj\bryce_res.o
+    $rcDef = if ($Release) { @('-DBRYCE_RELEASE') } else { @() }
+    & windres @rcDef src\bryce.rc -O coff -o build\obj\bryce_res.o
     if ($LASTEXITCODE -ne 0) { Write-Host 'FAILED: bryce.rc'; exit 1 }
     $jobs += @{ label = 'bryce.rc' }
 }

@@ -1077,3 +1077,62 @@ v121: the "not built yet" items work (or are gone from the recipes)
 Playtest: make a backpack, keep it in your pack, right-click with it in hand and fill the bag; then crouch and set it
 down and check the stash holds what the bag held. Lay a line of clay pipes from a river to a tap 20 blocks away and
 fill a pot at the tap. Ride a zipline between two anchors.
+
+v122: work goes on while you are away
+- Campfires, smelters and every tech-tree station and machine (kilns, mills, furnaces, refineries, factories...) used to
+  stop the moment their ground was out of range, and stood frozen until you came back. Now the world time they missed
+  is caught up when you return: fuel burns, food cooks, ore smelts and recipes run as if they had kept going (up to
+  four world days, given back over the first few seconds). They still need what they needed: fuel, inputs, room for
+  the output, and power or water as it is when you get back. Drying racks, pottery kilns and crops already did this.
+- Combined build: everything from the parallel threads (saves v119, the ending v120, the items v121, packaging,
+  settings, audio, textures, onboarding, faster distant terrain) built together from main.
+Playtest: light a smelter with plenty of charcoal and ore, walk 400 blocks away for two minutes, and come back: the
+ingots should be waiting. Do the same with a campfire with meat on it.
+
+Textures: every tree species and the tech tree's blocks get proper 16px art
+- Trees: the 38 extra species used to be the oak or birch tile recoloured. Each now has bark and foliage of its own,
+  drawn in the base set's style: furrowed (maple, walnut, elm, chestnut, olive...), stringy (cedar, redwood, juniper,
+  cypress, yew, bristlecone), plated (pine, cork, mahogany), smooth with lenticels or eye scars (cherry, hazel, aspen),
+  mottled beech, spiny kapok, peeling eucalyptus, fluted banyan, baobab and rubber, ringed palm, monkey puzzle and
+  dragon trunks, date palm leaf bases, banana sheaths, shaggy joshua. Foliage: broadleaf clumps, small silvery leaves
+  (olive, eucalyptus, birch, acacia, willow), big leaves (rubber, teak, banyan, jungle), needles, flat scale sprays
+  (cedar, cypress, juniper with blue berries), palm and tree-fern fronds, joshua and dragon spikes, ginkgo fans,
+  monkey puzzle scales, cherry blossom, and new autumn and gold leaves.
+- Tech-tree blocks: the 18 shared patterns (planks, brick, smooth, tiles, metal, crate, weave, glass, machine, lamp,
+  cloth, rough, log ends, bookshelf, panel, grate, speckle, plain) are now drawn 16px tiles tinted with each block's
+  colour, in place of patterns made from formulas: bricks with mortar, riveted metal, vented machines, lamps with
+  panes, bookshelves with spines, grates you see through.
+Playtest: walk through a mixed forest, a rainforest, a palm coast and a conifer slope and look at the trunks and
+canopies up close; then place a few tech-tree blocks (a brick wall, a metal machine, a lamp, a bookshelf, glass).
+
+v123: combined build (controller support and tree textures merged with v122)
+- One build of main with everything so far: v122 (work goes on while you are away), controller support (XInput), and the
+  16px tree and pattern textures. The exe's version is now 0.123.
+Playtest: plug in an Xbox-style controller and walk, look and open the pack with it; look at a birch and an oak wood.
+
+v124: winter you have to survive
+Winter used to be paint only: snow and ice were drawn, but nothing changed underfoot, crops grew as in spring at most
+starts, and the nights were no colder than in autumn. Now:
+- Ice holds you. Still water drawn frozen is ice you walk on (lakes, ponds, slow rivers). It is slippery; crampons
+  grip. If you swim in under it from open water, there is no coming up for air. A swimmer caught as it freezes can
+  still swim out.
+- Deep snow slows you to three quarters. Snowshoes (4 sticks, 2 cordage, knife) undo it.
+- Long cold nights: in a cold winter the day-night swing in how warm it feels nearly doubles (6 to up to 11). In a
+  snowy winter a night in the open without a fire, a closed room or furs now freezes you; a full fur set or a
+  campfire gets you through.
+- Snow comes to more of the temperate belt: snow lies below 0.20 on the climate scale (was 0.15), water freezes below
+  0.16 (was 0.12), snow falls below 0.21.
+- Crops rest in midwinter: outside the tropics the short days (about a week around midwinter) stop field crops, and
+  slow them either side. A lit grow light within 3 blocks keeps a field going; greenhouse beds and cold frames still
+  grow in any season. Right-click a crop to see why.
+- Berries only in summer and autumn (the tropics all year). Out of season a bush gives nothing: dry berries or make
+  jam to keep. Fruit trees already worked this way.
+- Ice fishing: cast a rod on frozen water and you fish through a hole (slower bites). A cast net needs open water.
+  Drinking through the ice chills you.
+- Tips, once per world: the first autumn (lay in food that keeps, furs, firewood), the first winter, freezing, the
+  first walk on ice and the first deep snow.
+- Snow goggles still do nothing yet.
+Playtest: make a new world with seed 2 and start it with  Bryce.exe -year 0  (midwinter, a snowy, frozen spawn). Walk
+out onto the frozen river or a pond, slide on it, wade through the snow, and spend a night in the open without a
+fire to feel the cold. Right-click a field crop to see it resting. (-year 0 fixes the season; the winter tips only show
+after the second day.)
