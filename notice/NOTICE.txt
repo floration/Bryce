@@ -1136,3 +1136,76 @@ Playtest: make a new world with seed 2 and start it with  Bryce.exe -year 0  (mi
 out onto the frozen river or a pond, slide on it, wade through the snow, and spend a night in the open without a
 fire to feel the cold. Right-click a field crop to see it resting. (-year 0 fixes the season; the winter tips only show
 after the second day.)
+
+v125: the last cave types (the cave shapes, guano and hot-spring caves)
+All 36 extra cave types from the underground plan are now in the world (the census finds 112 of 112 cave types).
+The twelve cave shapes are carved as places of their own, about one in every 256x256 block area at a depth that
+suits each, cutting through the ordinary caves so the tunnels lead into them:
+- Cathedral cave: one huge domed hall 35-65 blocks across and up to 45 tall, long stalactites, a still pool.
+- Maze cave: flat, endlessly branching passages along the rock's joints, some blocked, on a gently tilted bed.
+- Spiral shaft: a corkscrew passage winding 80-200 blocks down, with a room at the top and a pool at the bottom.
+- Pit cave: a sheer vertical shaft with ledges, a pool at the foot; about a third open to the sky (mind your step).
+- Fissure cave: a thin crack 100-140 blocks long and up to 55 tall.
+- Talus cave: a chamber full of giant fallen boulders, crawl spaces between them.
+- Tube network: a sponge of rounded tubes in tuff and pumice.
+- Natural bridge cave: a long chasm with a stream along the floor, crossed by two to four rock arches.
+- Collapse chamber: a dome with a mountain of fallen rubble in the middle.
+- Skylight cave: a mossy chamber just under the ground, lit through one to three holes from the surface, with grass
+  and ferns under them and vines hanging (dry land only).
+- Stepped pool cave: a passage going down in terraces of travertine rimstone dams, each holding a pool.
+- Sea cave: the waterline caves on steep coasts are now their own type.
+And the last two linings: guano caves (deep phosphorite floors, lots of bats; breaking the floor also gives guano,
+fertiliser and saltpetre) and hot-spring caves (travertine and steaming hot pools, more of them in volcanic country).
+Geodes and the four kinds of tube now count as cave types in the field guide when you stand in one.
+Playtest: explore caves a few hundred blocks from the start; the field guide (J) lists each new type as you find it
+(F8 cave view in a dev build shows the big shapes from above). A skylight cave or an open pit is the easiest to find
+from the surface: look for a dark hole in a meadow.
+v126: animals you can tell apart
+The blind check left 59 of 320 creature models misread. Most of them are rebuilt (pictures, before and after:
+bryce-builds/v126-creatures/before_after.png):
+- Lizards and salamanders are a new body: slim, held up on sprawled elbows, a wedge head on a neck, a long tapering tail
+  that swings as they walk. Iguana (spiny crest, dewlap, banded tail), monitor and komodo (long necks, forked tongues,
+  speckles and blotches), gila monster (black with pink-orange bands), chameleon (on a branch: casque, turret eyes,
+  curled tail), olm and cave salamander (long, pale, tiny legs, red gills on the olm).
+- Beetles are a new body: domed wing cases split down the middle, a broad shield, six legs splayed out flat, clubbed
+  antennae; the rhinoceros beetle's curved horn, the stag beetle's jaws, the dung beetle and scarab rolling a ball, the
+  bombardier's orange front and blue back.
+- Spiders (tarantula, wolf spider, cave spider): a round abdomen, eight legs arching high all round.
+- Butterfly: orange wings raised in a V with a black border and white dots. Cicada: stout, clear wings in a tent.
+  Locusts: long bodies, spotted wings, big jumping legs. Shrimp: an arched segmented body, fan tail, long feelers.
+  Giant tick: a flat swollen oval. Termite soldier and the termite column: pale bodies, orange heads, the soldier's jaws.
+- Fish taper to a tail stock and have forked tails (all ordinary fish); the blind cave fish is a small pale fish.
+- Mammals: koala in a gum tree (round ears, big black nose), lemur with its tail up in a question mark, hippo's huge
+  muzzle with nostrils and eyes on top, donkey's long dark-tipped ears, dark back stripe and pale muzzle (no white
+  band), water buffalo's wide crescent horns, wild dog's patchy coat, a long slim weasel with a black-tipped tail,
+  slimmer muntjac and saiga, giant ground sloth on all fours, no rock under the hyrax.
+- Birds: white ptarmigan (short white tail), bustard (thick grey neck, barred back), hoatzin (long buff-tipped tail),
+  crow (black bill and legs), falcon and albatross (long pointed wings, the albatross's dark above), pelican (bigger
+  bill and pouch).
+- Earwig: a long ringed body, short wing cases, big curved pincers. Ray: a rippling diamond, eyes raised on top, a pale
+  underside at the edges, a stinging whip tail.
+- Not changed: bats, walrus, cave rat, anaconda, water strider and the cave fantasy creatures.
+Playtest: press J for the field guide, then go and look at animals in a savanna, a rainforest, a desert and a cave;
+lizards and beetles are the biggest change.
+
+World: dune seas with real dunes, and spits and tombolos on the coasts
+
+- Dune seas are no longer flat. The sand sea is sand all through, and the dunes follow the wind and how much sand
+  there is: rows of ridges across the wind (a long gentle slope up, a steep slip face down, crests that wander,
+  fade and pick up again), long sharp-crested seif ridges along the wind with flat corridors between them, star
+  dunes (big pyramids with three or four curling arms) where the wind swings round, and lone crescent dunes on thin
+  sand at the edges. In the deep heart of a sand sea the dunes ride on mega-ridges about a kilometre apart.
+- The wind now blows one steady way across each region about 12 km wide. Before, it turned a little from place to
+  place, and far from the world's centre that broke the dune rows into thin streaks.
+- The dune sea biome and the dunes now come from the same map, so the biome no longer shows on flat ground, and
+  there are no knee-high lumps on the sand (wind-smoothed).
+- Coasts: spits (a narrow beach ridge running on from a low shore over the shallows, with the drift, curling back
+  toward the land in a hook at its end, or reaching right across a bay to close it off as a lagoon) and tombolos
+  (a bar of sand joining an island to the shore, or two islands, across a shallow strait). Sand, with a little
+  shingle, standing a block or three above the sea.
+
+Playtest: start a new world and fly in spectator (F6) to a hot dry region; the dune sea is pale yellow on the map.
+Walk over a few dune ridges and tell me whether the slip faces feel too steep or the ridges too close. For coasts,
+follow a shoreline with islands offshore and look for a thin sand bar out to an island or a hooked sand spit.
+Seed 1: a sand sea around x -61000, z 40700; star dunes around x 5300, z -63300; a hooked spit around
+x -19955, z -25602; a long sand bar along the shore around x -3965, z -20736.
