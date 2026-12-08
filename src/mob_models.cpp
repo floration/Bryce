@@ -1910,8 +1910,8 @@ void buildBug(Kit& k, const MobLook& b, const MobPose& m) {
     if ((has("beetle") || has("ladybird")) && !has("termite")) { buildBeetle(k, b, m); return; }
     if (has("spider") || has("tarantula")) { buildSpider(k, b, m); return; }
     if (has("column")) {  // a marching line of small ants or termites
-        MobLook one = b; one.name = has("termite") ? "termite" : "ant"; one.len = L * 0.22f; one.hgt = H * 0.4f; one.wid = Wd * 0.3f;
-        if (has("termite")) { one.c1 = v3{0.92f, 0.86f, 0.72f}; one.c2 = c1; }
+        MobLook one = b; one.name = has("termite") ? "termite worker" : "ant"; one.len = L * 0.22f; one.hgt = H * 0.4f; one.wid = Wd * 0.3f;
+        if (has("termite")) { one.c1 = v3{0.92f, 0.86f, 0.72f}; one.c2 = v3{0.75f, 0.45f, 0.2f}; one.len = L * 0.5f; }
         for (int i = 0; i < 5; i++) {
             size_t n0 = k.out.size();
             buildBug(k, one, m);
@@ -1974,14 +1974,22 @@ void buildBug(Kit& k, const MobLook& b, const MobPose& m) {
         k.segPair(Wd * 0.2f, H * 0.4f, L * 0.5f, H * 0.3f, L * 0.7f, 0.01f, 0.01f, c2, false);
         return;
     }
-    if (has("tick")) {  // a flat round blood-bag, a small dark shield, a tiny head, eight short legs at the front
-        k.box(0, H * 0.3f, -L * 0.08f, Wd * 0.55f, H * 0.2f, L * 0.36f, c1);
-        k.box(0, H * 0.3f, -L * 0.08f, Wd * 0.45f, H * 0.26f, L * 0.3f, c1);
-        k.box(0, H * 0.3f, -L * 0.08f, Wd * 0.62f, H * 0.14f, L * 0.3f, c1);
-        k.box(0, H * 0.62f, L * 0.12f, Wd * 0.35f, 0.012f, L * 0.16f, mixc(c1, BLACK, 0.5f), 0, false);
-        k.box(0, H * 0.3f, L * 0.32f, Wd * 0.12f, H * 0.1f, L * 0.06f, c2);
-        k.segPair(Wd * 0.05f, H * 0.28f, L * 0.37f, H * 0.2f, L * 0.45f, 0.012f, 0.012f, c2, false);  // mouthparts
-        for (int i = 0; i < 8; i++) { float s2 = (i & 1) ? 1.f : -1.f, z = L * (0.25f - (i / 2) * 0.08f), zf = z + ((i / 2) - 1.0f) * L * 0.1f, lt = std::max(0.008f, Wd * 0.03f); k.barX(z, s2 * Wd * 0.45f, H * 0.3f, s2 * Wd * 0.8f, H * 0.5f, lt, lt, c2); k.barX(zf, s2 * Wd * 0.8f, H * 0.5f, s2 * Wd * 1.0f, 0.01f, lt, lt, c2); }
+    if (has("tick")) {  // a swollen grey-brown oval blood-bag, a small dark shield and beaked head at the front, eight short legs crowded forward
+        float ow = L * 0.34f, ol = L * 0.38f, oh = L * 0.12f, oz = -L * 0.08f;
+        k.box(0, oh, oz, ow, oh * 0.8f, ol * 0.85f, c1);
+        k.box(0, oh, oz, ow * 0.85f, oh, ol, c1);
+        k.box(0, oh * 1.15f, oz, ow * 0.6f, oh * 0.9f, ol * 0.75f, mixc(c1, WHITE, 0.08f));
+        for (int i = 0; i < 4; i++) k.box(0, oh * 1.9f + 0.002f, oz - ol * (0.4f - i * 0.25f), ow * 0.45f, 0.004f, ol * 0.02f, mixc(c1, BLACK, 0.4f), 0, false);  // the fold grooves
+        k.box(0, oh * 1.35f, oz + ol * 0.75f, ow * 0.55f, 0.012f, ol * 0.3f, mixc(c1, BLACK, 0.55f), 0, false);  // the dark shield
+        k.box(0, oh * 0.9f, oz + ol + L * 0.05f, ow * 0.25f, oh * 0.3f, L * 0.06f, mixc(c2, BLACK, 0.3f));   // the head and beak
+        k.box(0, oh * 0.8f, oz + ol + L * 0.13f, ow * 0.1f, oh * 0.15f, L * 0.04f, mixc(c2, BLACK, 0.3f), 0, false);
+        float lt = std::max(0.008f, L * 0.025f);
+        for (int i = 0; i < 8; i++) {
+            float sd = (i & 1) ? 1.f : -1.f; int row = i / 2;
+            float ang = 1.0f - row * 0.35f, z0 = oz + ol * (0.85f - row * 0.12f);
+            v3 hip{sd * ow * 0.7f, oh * 0.7f, z0}, knee{sd * (ow + L * 0.12f * std::cos(ang)), oh * 1.3f, z0 + L * 0.12f * std::sin(ang)}, foot{sd * (ow + L * 0.22f * std::cos(ang)), 0.006f, z0 + L * 0.22f * std::sin(ang)};
+            k.bar3(hip, knee, lt, lt, mixc(c2, BLACK, 0.3f)); k.bar3(knee, foot, lt * 0.8f, lt * 0.8f, mixc(c2, BLACK, 0.3f));
+        }
         return;
     }
     if (has("queen")) {  // the termite queen: a vast pale banded egg-sac, the small head and legs of a termite at its front end
@@ -1992,12 +2000,23 @@ void buildBug(Kit& k, const MobLook& b, const MobPose& m) {
         for (int i = 0; i < 6; i++) { float s2 = (i & 1) ? 1.f : -1.f; k.box(s2 * Wd * 0.3f, H * 0.15f, L * (0.34f - (i / 2) * 0.04f), Wd * 0.12f, H * 0.15f, 0.01f, c1, 0, false); }
         return;
     }
-    if (has("termite") && has("soldier")) {  // a soft pale body, a huge armoured head and long black sickle jaws
-        k.box(0, H * 0.35f, -L * 0.2f, Wd * 0.3f, H * 0.25f, L * 0.22f, v3{0.92f, 0.86f, 0.72f});
-        k.box(0, H * 0.4f, L * 0.05f, Wd * 0.25f, H * 0.22f, L * 0.06f, v3{0.92f, 0.86f, 0.72f});
-        k.box(0, H * 0.5f, L * 0.23f, Wd * 0.33f, H * 0.3f, L * 0.14f, c1);
-        for (int e = -1; e <= 1; e += 2) { k.seg(e * Wd * 0.15f, H * 0.4f, L * 0.36f, H * 0.42f, L * 0.52f, Wd * 0.05f, Wd * 0.05f, BLACK); k.seg(e * Wd * 0.13f, H * 0.42f, L * 0.52f, H * 0.4f, L * 0.56f, Wd * 0.04f, Wd * 0.04f, BLACK); k.box(-e * Wd * 0.05f, H * 0.4f, L * 0.56f, Wd * 0.08f, Wd * 0.04f, Wd * 0.04f, BLACK, 0, false); }
-        for (int i = 0; i < 6; i++) { float s2 = (i & 1) ? 1.f : -1.f, z = L * (0.08f - (i / 2) * 0.1f); k.seg(s2 * Wd * 0.25f, H * 0.35f, z, H * 0.45f, z, 0.015f, 0.015f, c2, false); k.box(s2 * Wd * 0.55f, H * 0.22f, z, Wd * 0.25f, H * 0.22f, 0.015f, c2, 0, false); }
+    if (has("termite") && (has("soldier") || has("worker"))) {
+        const bool worker = has("worker");  // a soft pale segmented body, a huge orange armoured head and long black sickle jaws
+        v3 pale = mixc(c1, WHITE, 0.3f), headC = mixc(c2, v3{0.85f, 0.45f, 0.1f}, 0.5f);
+        float w = L * 0.11f, lt = std::max(0.008f, L * 0.018f), y = L * 0.1f;
+        for (int i = 0; i < 5; i++) k.box(0, y, -L * (0.05f + i * 0.07f), w * (1.0f - i * 0.06f), w * 0.8f, L * 0.035f, (i & 1) ? pale : mixc(pale, c2, 0.15f));
+        k.box(0, y, L * 0.07f, w * 0.7f, w * 0.6f, L * 0.04f, pale);
+        k.box(0, y + w * 0.1f, L * (worker ? 0.15f : 0.22f), w * (worker ? 0.85f : 1.0f), w * (worker ? 0.75f : 0.85f), L * (worker ? 0.05f : 0.11f), headC);     // the head capsule
+        for (int e = -1; e <= 1; e += 2) {
+            v3 j0{e * w * 0.5f, y, L * 0.33f}, j1{e * w * 0.6f, y + w * 0.1f, L * 0.48f}, j2{-e * w * 0.1f, y + w * 0.05f, L * 0.56f};
+            if (!worker) { k.bar3(j0, j1, lt * 1.3f, lt * 1.3f, BLACK); k.bar3(j1, j2, lt, lt, BLACK); }
+            k.bar3(v3{e * w * 0.6f, y + w * 0.5f, L * 0.3f}, v3{e * w * 1.6f, y + w * 1.2f, L * 0.42f}, lt * 0.5f, lt * 0.5f, headC);  // antennae
+        }
+        for (int i = 0; i < 6; i++) {
+            float sd = (i & 1) ? 1.f : -1.f; int row = i / 2; float z0 = L * (0.09f - row * 0.04f), fwd = 0.6f - row * 0.6f;
+            v3 hip{sd * w * 0.6f, y - w * 0.2f, z0}, knee{sd * w * 2.0f, y + w * 0.5f, z0 + fwd * L * 0.06f}, foot{sd * w * 2.8f, 0.006f, z0 + fwd * L * 0.12f};
+            k.bar3(hip, knee, lt, lt, pale * 0.85f); k.bar3(knee, foot, lt * 0.8f, lt * 0.8f, pale * 0.85f);
+        }
         return;
     }
     if (has("strider")) {  // a slim body on the water skin, the middle and hind legs very long and splayed
