@@ -184,7 +184,7 @@ bool benchMake(const BenchOpt& o) {
                 break;
             }
     PK.add(o.out, o.outN);
-    say(std::string("Made ") + (o.outN > 1 ? std::to_string(o.outN) + " " : "") + itemName(o.out) + ".");
+    say(o.outN > 1 ? TRF("Made %d %s.", o.outN, TR(itemName(o.out))) : TRF("Made %s.", TR(itemName(o.out))));
     uiSnd(SND_CRAFT, 0.6f);
     return true;
 }

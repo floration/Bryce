@@ -77,8 +77,8 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
             std::string nm = mobName(mi);
             int r = held >= 0 ? mobFeed(mi, held) : 0;
             if (r == 1) { takeHeld(1); say(mobStatus(mi)); return true; }
-            if (r == 3) { takeHeld(1); say("The " + nm + " eats, and watches you. Try again.", false); return true; }
-            if (r == 2) { say("The " + nm + " isn't hungry. " + mobStatus(mi), false); return true; }
+            if (r == 3) { takeHeld(1); say(TRF("The %s eats, and watches you. Try again.", TR(nm.c_str())), false); return true; }
+            if (r == 2) { say(TRF("The %s isn't hungry. ", TR(nm.c_str())) + TR(mobStatus(mi)), false); return true; }
             int out = -1, outN = 0;
             std::string why;
             int p = mobProduce(mi, held, out, outN, why);
@@ -87,19 +87,19 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
                 if (held == IT_POT) takeHeld(1);
                 else wearHeld(1);
                 giveOrDrop(out, outN, PL.pos);
-                say(held == IT_POT ? "You milk the " + nm + "." : "You shear the " + nm + ".");
+                say(held == IT_POT ? TRF("You milk the %s.", TR(nm.c_str())) : TRF("You shear the %s.", TR(nm.c_str())));
                 return true;
             }
             if (held < 0) {
                 int pt = mobPetToggle(mi);
-                if (pt == 1) { say("Your " + nm + " stays here."); return true; }
-                if (pt == 2) { say("Your " + nm + " follows you again."); return true; }
+                if (pt == 1) { say(TRF("Your %s stays here.", TR(nm.c_str()))); return true; }
+                if (pt == 2) { say(TRF("Your %s follows you again.", TR(nm.c_str()))); return true; }
             }
             if (held < 0 && mobRideable(mi) && !mobHandled(mi)) {  // (v106) climb on your horse
                 int r = mobMount(mi);
-                if (r == 1) { say("You climb on the " + nm + ". W to ride, Shift to gallop, Space to jump, C or Ctrl to get down."); return true; }
-                if (r == -2) { say("This " + nm + " is too young to ride.", false); return true; }
-                if (r == -1) { say("The " + nm + " won't let you on. Feed it first.", false); return true; }
+                if (r == 1) { say(TRF("You climb on the %s. W to ride, Shift to gallop, Space to jump, C or Ctrl to get down.", TR(nm.c_str()))); return true; }
+                if (r == -2) { say(TRF("This %s is too young to ride.", TR(nm.c_str())), false); return true; }
+                if (r == -1) { say(TRF("The %s won't let you on. Feed it first.", TR(nm.c_str())), false); return true; }
             }
             if (held < 0 && !mobHandled(mi) && !mobStatus(mi).empty()) { say(mobStatus(mi), false); return true; }
         }
@@ -109,18 +109,18 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
         int mi = mobAimed(g_eye, g_fwd, 4.5f, &t);
         if (mi >= 0 && held == IT_CROOK) {
             int n = mobCrook(mi);
-            if (!n) { say(std::string("The ") + mobName(mi) + " won't be driven.", false); return true; }
+            if (!n) { say(TRF("The %s won't be driven.", TR(mobName(mi))), false); return true; }
             wearHeld(1);
-            say(n > 1 ? "You gather the herd: " + std::to_string(n) + " follow you for a while." : std::string("The ") + mobName(mi) + " follows you for a while.");
+            say(n > 1 ? TRF("You gather the herd: %d follow you for a while.", n) : TRF("The %s follows you for a while.", TR(mobName(mi))));
             return true;
         }
         if (mi >= 0) {
             std::string nm = mobName(mi);
             int r = mobLeadUse(mi, held == IT_LEAD);
-            if (r == 0 && held == IT_LEAD) { say("The " + nm + " won't take a lead.", false); return true; }
-            if (r == 1) { takeHeld(1); say("The " + nm + " is on the lead and follows you. Right click a fence post to tie it."); return true; }
-            if (r == 2) { giveOrDrop(IT_LEAD, 1, PL.pos); say("You take the lead off the " + nm + "."); return true; }
-            if (r == 3) { say("You untie the " + nm + ". It follows you again."); return true; }
+            if (r == 0 && held == IT_LEAD) { say(TRF("The %s won't take a lead.", TR(nm.c_str())), false); return true; }
+            if (r == 1) { takeHeld(1); say(TRF("The %s is on the lead and follows you. Right click a fence post to tie it.", TR(nm.c_str()))); return true; }
+            if (r == 2) { giveOrDrop(IT_LEAD, 1, PL.pos); say(TRF("You take the lead off the %s.", TR(nm.c_str()))); return true; }
+            if (r == 3) { say(TRF("You untie the %s. It follows you again.", TR(nm.c_str()))); return true; }
         }
     }
     if (held == IT_BUCKET || held == IT_BUCKET_WATER) {
@@ -187,7 +187,7 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
         wearHeld(1);
         if (n <= 0) { say("The net comes back empty.", false); return true; }
         giveOrDrop(IT_RAW_FISH, n, PL.pos);
-        say("The net brings in " + std::to_string(n) + " fish.");
+        say(TRF("The net brings in %d fish.", (int)n));
         return true;
     }
     if (!hit) return false;

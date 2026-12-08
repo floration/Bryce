@@ -197,7 +197,7 @@ static void useHammer() {
     Slot* h = packHammer();
     if (!h) return;
     h->wear = (uint16_t)(h->wear + 1);
-    if (h->wear >= toolLife(h->item)) { say(std::string("Your ") + itemName(h->item) + " breaks.", false); *h = Slot{}; }
+    if (h->wear >= toolLife(h->item)) { say(TRF("Your %s breaks.", TR(itemName(h->item))), false); *h = Slot{}; }
 }
 void anvilMake(int i) {
     if (anvilBlocked(i)) return;
@@ -208,7 +208,7 @@ void anvilMake(int i) {
     useHammer();
     sndPlay(SND_ANVIL, 0.7f, 0.95f + 0.1f * sndRand());
     sndPlay(SND_ANVIL, 0.5f, 1.0f, 0, 0.32f);
-    say(std::string("You hammer out ") + (toolLife(r.out) > 0 || isArmorItem(r.out) ? "a " : "") + itemName(r.out) + ".");
+    say(toolLife(r.out) > 0 || isArmorItem(r.out) ? TRF("You hammer out a %s.", TR(itemName(r.out))) : TRF("You hammer out %s.", TR(itemName(r.out))));
 }
 int metalOfTool(int item) {
     switch (item) {
@@ -235,7 +235,7 @@ void repairHeld() {
     s.wear = 0;
     useHammer();
     sndPlay(SND_ANVIL, 0.6f, 1.08f);
-    say(std::string("You mend the ") + itemName(s.item) + ": good as new.");
+    say(TRF("You mend the %s: good as new.", TR(itemName(s.item))));
 }
 
 // Saving (save.cpp, after the bed)

@@ -33,8 +33,8 @@ void beaconPlaced(int x, int y, int z) {
     g_beacons.insert(blockKey(x, y, z));
     float r = beaconRange(x, y, z);
     if (r <= 0 && g_beaconPowered && !g_beaconPowered(x, y, z) && beaconRise(x, y, z) >= BEACON_MIN_RISE) { say("The radio beacon is dark: it needs power.", false); return; }
-    if (r > 0) say("The nav tower hums. Within " + std::to_string((int)r) + " blocks of it you'll know your chunk.");
-    else say("The beacon is too low to reach anyone: set it at least " + std::to_string(BEACON_MIN_RISE) + " blocks above the ground, on a tall tower.", false);
+    if (r > 0) say(TRF("The nav tower hums. Within %d blocks of it you'll know your chunk.", (int)r));
+    else say(TRF("The beacon is too low to reach anyone: set it at least %d blocks above the ground, on a tall tower.", (int)BEACON_MIN_RISE), false);
 }
 void beaconGone(int x, int y, int z) { g_beacons.erase(blockKey(x, y, z)); }
 

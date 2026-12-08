@@ -134,20 +134,18 @@ bool habitatUse(int x, int y, int z) {
         std::string why;
         int cap = fits(kv.first, S, why);
         if (cap > 0) {
-            if (nOk < 6) ok += (nOk ? ", " : "") + std::string(SPECIES[kv.first].name) + " (" + std::to_string(mobsHomedNear(c, 12, kv.first)) + "/" + std::to_string(cap) + ")";
+            if (nOk < 6) ok += (nOk ? ", " : "") + TRF("%s (%d/%d)", TR(SPECIES[kv.first].name), (int)mobsHomedNear(c, 12, kv.first), cap);
             nOk++;
         } else if (nMiss < 3 && why.find("not yet") == std::string::npos && why != "the open sea") {
-            missing += (nMiss ? "; " : "") + std::string(SPECIES[kv.first].name) + " needs " + why;
+            missing += (nMiss ? "; " : "") + TRF("%s needs %s", TR(SPECIES[kv.first].name), TR(why.c_str()));
             nMiss++;
         }
     }
-    char head[160];
-    snprintf(head, sizeof head, "Habitat: %d grass, %d shrubs, %d flowers, %d water (%d shallow), %d mud and reeds, %d sand and rock, %d fence posts.",
-             S.grass, S.browse, S.flowers, S.water, S.shallow, S.marsh, S.sand + S.rock, S.fence);
-    say(head, false);
-    if (nOk) say("Fits: " + ok + (nOk > 6 ? " and " + std::to_string(nOk - 6) + " more" : "") + ". They'll come in time.");
+    say(TRF("Habitat: %d grass, %d shrubs, %d flowers, %d water (%d shallow), %d mud and reeds, %d sand and rock, %d fence posts.",
+            S.grass, S.browse, S.flowers, S.water, S.shallow, S.marsh, S.sand + S.rock, S.fence), false);
+    if (nOk) say(nOk > 6 ? TRF("Fits: %s and %d more. They'll come in time.", ok.c_str(), nOk - 6) : TRF("Fits: %s. They'll come in time.", ok.c_str()));
     else say("Nothing from these parts fits here yet.", false);
-    if (!missing.empty()) say("Missing: " + missing + ".", false);
+    if (!missing.empty()) say(TRF("Missing: %s.", missing.c_str()), false);
     return true;
 }
 
@@ -198,7 +196,7 @@ void updateHabitats(float dt) {
                 const Species& P = SPECIES[k];
                 int n = (P.way == MW_GRAZE || P.plan == MP_BIRD) && mobsHomedNear(c, 12, k) + 2 <= 6 ? 2 : 1;  // (grazers and birds come in pairs)
                 for (int i = 0; i < n; i++) mobSettle(k, dv3{x + 0.5 + i * 0.6, (double)y, z + 0.5}, c);
-                if (len(PL.pos - c) < 48) say(std::string(n > 1 ? "A pair of " : "A ") + P.name + (n > 1 ? " have" : " has") + " settled in your habitat.");
+                if (len(PL.pos - c) < 48) say(n > 1 ? TRF("A pair of %s have settled in your habitat.", TR(P.name)) : TRF("A %s has settled in your habitat.", TR(P.name)));
                 break;
             }
         }

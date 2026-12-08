@@ -27,7 +27,7 @@ void giveOrDrop(int item, int n, dv3 at) {
     int left = PK.add(item, n);
     if (left > 0) {
         g_drops.push_back({at, item, left, 0});
-        say(std::string("Your pack is full: ") + itemLabel(item) + " left on the ground.", false);
+        say(TRF("Your pack is full: %s left on the ground.", itemLabel(item).c_str()), false);
     }
 }
 void giveOrDrop(const std::vector<Slot>& items, dv3 at) {
@@ -41,7 +41,7 @@ void giveSlot(const Slot& s, dv3 at) {
     Drop d{at, s.item, s.count, 0};
     d.wear = s.wear;
     g_drops.push_back(d);
-    say(std::string("Your pack is full: ") + itemLabel(s.item) + " left on the ground.", false);
+    say(TRF("Your pack is full: %s left on the ground.", itemLabel(s.item).c_str()), false);
 }
 // Wear the held tool by one use; it breaks at the end of its life.
 void wearHeld(int n) {
@@ -50,10 +50,10 @@ void wearHeld(int n) {
     s.wear = (uint16_t)(s.wear + n);
     int life = toolLife(s.item);
     if (s.wear >= life) {
-        say(std::string("Your ") + itemName(s.item) + " breaks.", false);
+        say(TRF("Your %s breaks.", TR(itemName(s.item))), false);
         sndPlay(SND_TOOL_BREAK, 0.8f, 0.9f + 0.2f * sndRand());
         s = Slot{};
-    } else if (s.wear == life - life / 10) say(std::string("Your ") + itemName(s.item) + " is nearly worn out.", false);
+    } else if (s.wear == life - life / 10) say(TRF("Your %s is nearly worn out.", TR(itemName(s.item))), false);
 }
 
 // ---------------- movement ----------------
@@ -121,7 +121,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
         return;
     }
     if (PL.hp <= 0) return;
-    if (mobRiding() && crouch) { say(std::string("You get down from the ") + mobRiddenName() + ".", false); mobDismount(); crouch = false; }
+    if (mobRiding() && crouch) { say(TRF("You get down from the %s.", TR(mobRiddenName())), false); mobDismount(); crouch = false; }
     const float rideMul = mobRideMul();
     if (rideMul > 0) crouch = false;
     v3 f{std::sin(PL.yaw), 0, -std::cos(PL.yaw)}, r{std::cos(PL.yaw), 0, std::sin(PL.yaw)};
@@ -251,10 +251,10 @@ static void breakBlock(int x, int y, int z) {
     }
     if (replaced) {}
     else if (d.drop == IT_BERRIES && !g_spectator && !berriesInSeason(x, y, z))  // (v124: no berries in winter and spring)
-        say(std::string(d.name) + ": bare twigs. Berries come in summer and autumn: dry them or make jam to keep for winter.", false);
+        say(TRF("%s: bare twigs. Berries come in summer and autumn: dry them or make jam to keep for winter.", TR(d.name)), false);
     else if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
     else if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
-    else if (d.drop >= 0) say(std::string(d.name) + ": " + (d.needs == TOOL_AXE ? "you need an axe to get anything from it." : "you need a stone hammer to break off usable stone."), false);
+    else if (d.drop >= 0) say(d.needs == TOOL_AXE ? TRF("%s: you need an axe to get anything from it.", TR(d.name)) : TRF("%s: you need a stone hammer to break off usable stone.", TR(d.name)), false);
     // Ground cover on top falls with it.
     BlockId up = W.get(x, y + 1, z);
     if (isCover(up) || up == B_PILE) {
@@ -340,7 +340,7 @@ void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
             if (need > 1 && have < need && !g_spectator) {  // too hard for what you hold: it won't break
                 g_breakProg = 0;
                 static float tooHardT = 0;
-                if ((tooHardT -= dt) <= 0) { tooHardT = 2.5f; say(std::string(BLOCKS[b].name) + " is too hard: it needs a " + tierName(need) + " pick or better.", false); }
+                if ((tooHardT -= dt) <= 0) { tooHardT = 2.5f; say(TRF("%s is too hard: it needs a %s pick or better.", TR(BLOCKS[b].name), TR(tierName(need))), false); }
             } else {
                 g_breakProg += dt * toolSpeed(heldItem(), b) * g_fx.workMul / std::max(0.05f, hard);
                 if (g_breakProg >= 1) {
@@ -431,10 +431,10 @@ void updateKnown() {
     int n = 0;
     for (int i = 0; i < RECIPE_COUNT; i++)
         if (!was[i] && !RECIPES[i].bench && recipeKnown(g_known, RECIPES[i])) {
-            if (n++ < 4) line += std::string(line.empty() ? "" : ", ") + RECIPES[i].name;
+            if (n++ < 4) line += std::string(line.empty() ? "" : ", ") + TR(RECIPES[i].name);
         }
-    if (n > 4) line += " and " + std::to_string(n - 4) + " more";
-    if (n && !g_knownQuiet) say("New to make by hand (E): " + line + ".");
+    if (n > 4) line += TRF(" and %d more", n - 4);
+    if (n && !g_knownQuiet) say(TRF("New to make by hand (E): %s.", line.c_str()));
     g_knownQuiet = false;
 }
 void knownSave(FILE* f) { fwrite("KNOW", 4, 1, f); fwrite(g_known.bits, sizeof g_known.bits, 1, f); }
@@ -509,10 +509,8 @@ void newWorld(uint32_t seed, bool fixture) {
     g_screen = SCR_NONE;
     int cx, cy, cz;
     W.gen.clayBank(cx, cy, cz);
-    char b[200];
-    snprintf(b, sizeof b, "A river. On the near bank, about %d blocks along, the earth shows grey: clay.",
-             (int)std::round(len(dv3{cx + 0.5, 0, cz + 0.5} - dv3{PL.pos.x, 0, PL.pos.z})));
-    say(b);
+    say(TRF("A river. On the near bank, about %d blocks along, the earth shows grey: clay.",
+             (int)std::round(len(dv3{cx + 0.5, 0, cz + 0.5} - dv3{PL.pos.x, 0, PL.pos.z}))));
     if (fixture) {
         for (int it : {IT_STUDY, IT_POTBENCH, IT_RACK, IT_KILN, IT_PINBOARD}) PK.add(it, 1);
         PK.add(IT_CLAY, 8);

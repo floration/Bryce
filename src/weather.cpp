@@ -264,14 +264,14 @@ void updateWeather(float dt) {
 }
 
 const char* weatherLabel() {
-    if (hailNow() > 0.1f) return "  hail";
-    if (g_dust > 0.4f) return "  sandstorm";
+    if (hailNow() > 0.1f) return TRN("  hail");
+    if (g_dust > 0.4f) return TRN("  sandstorm");
     if (g_rain > 0.3f) {
-        if (snowing()) return blizzard() ? "  blizzard" : "  snow";
-        if (g_storm > 0.5f) return "  thunderstorm";
-        return g_rain > 0.9f ? "  downpour" : "  rain";
+        if (snowing()) return blizzard() ? TRN("  blizzard") : TRN("  snow");
+        if (g_storm > 0.5f) return TRN("  thunderstorm");
+        return g_rain > 0.9f ? TRN("  downpour") : TRN("  rain");
     }
-    if (g_fogW > 0.45f) return "  fog";
+    if (g_fogW > 0.45f) return TRN("  fog");
     return "";
 }
 

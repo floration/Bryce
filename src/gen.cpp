@@ -9,6 +9,7 @@
 // wind through the top CAVE_DEPTH blocks. The start is always temperate.
 // Chunks are generated a column at a time (heights, surface blocks, cover, trees) and their 32-tall sections
 // are filled only when something reads them.
+#include "lang.h"
 #include "biome_detail.h"
 #include "mob_data.h"
 #include <mutex>
@@ -9332,7 +9333,7 @@ float Gen::yearAt(double worldSeconds, float dayLen) const {
     return (float)(y - std::floor(y));
 }
 const char* Gen::seasonName(int s) {
-    static const char* N[4] = {"winter", "spring", "summer", "autumn"};
+    static const char* N[4] = {TRN("winter"), TRN("spring"), TRN("summer"), TRN("autumn")};  // (translated where shown)
     return N[s & 3];
 }
 Gen::Season Gen::seasonAt(float x, float z, float h, float yt) const {
