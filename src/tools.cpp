@@ -168,7 +168,7 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
         g_fishAt = blockCentre(wx, wy, wz);
         fishWait();
         sndAt(SND_SPLASH, g_fishAt, 0.4f, 1.8f);
-        if (seasonIce(wx, wy, wz)) {  // (v123: ice fishing: slow, the fish are sluggish under the ice)
+        if (seasonIce(wx, wy, wz)) {  // (v124: ice fishing: slow, the fish are sluggish under the ice)
             g_fishT *= 1.8f;
             say("You chip a hole in the ice and drop the line through. Fish are slow to bite in winter.");
         } else say("You cast the line. Wait for a bite.");

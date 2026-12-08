@@ -58,7 +58,7 @@ static const int NGOALS = sizeof GOALS / sizeof GOALS[0];
 enum : uint32_t {
     TIP_WELCOME = 1, TIP_DUSK = 2, TIP_NIGHT = 4, TIP_DAWN = 8, TIP_WET = 16, TIP_COLD = 32, TIP_KNIFE = 64, TIP_AXE = 128,
     TIP_HUNGRY = 256, TIP_LOGS = 512, TIP_BEDROLL = 1024, TIP_DARK = 2048,
-    TIP_AUTUMN = 4096, TIP_WINTER = 8192, TIP_ICE = 16384, TIP_SNOW = 32768, TIP_FREEZE = 65536,  // (v123: the first winter)
+    TIP_AUTUMN = 4096, TIP_WINTER = 8192, TIP_ICE = 16384, TIP_SNOW = 32768, TIP_FREEZE = 65536,  // (v124: the first winter)
 };
 static void tip(uint32_t bit, const std::string& s, float secs = 22) {
     if (s_tips & bit) return;
@@ -71,7 +71,7 @@ static int minutesTo(float clock) {  // real minutes until the clock reaches thi
     d -= std::floor(d);
     return std::max(1, (int)std::lround(d * surv::DAY_LEN / 60));
 }
-// The first autumn and winter (v123): what changes, once per world, by the season where you stand.
+// The first autumn and winter (v124): what changes, once per world, by the season where you stand.
 int winterGround(dv3 feet);  // (winter.cpp)
 static void winterTips(float dt) {
     static float t = 0;

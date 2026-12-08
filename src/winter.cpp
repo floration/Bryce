@@ -1,4 +1,4 @@
-// Winter's rules (v123). The seasons were drawn only (mesh.cpp: snow on the grass, ice on still water, bare trees);
+// Winter's rules (v124). The seasons were drawn only (mesh.cpp: snow on the grass, ice on still water, bare trees);
 // now what you see is what you get:
 //   - Ice: still water drawn frozen holds you up. You walk across a frozen lake; under it you can't come up for air.
 //     Ice is slippery underfoot unless you wear crampons.

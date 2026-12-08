@@ -141,7 +141,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     float speed = (PL.inWater ? 2.6f * LQ.drag / 0.6f : crouch ? 1.6f : sprint ? 6.2f : 4.3f) * g_fx.moveMul;
     if (rideMul > 0 && !PL.inWater) speed = (sprint ? 6.2f : 4.3f) * rideMul;  // (riding: the animal's pace)
     else speed *= contentMoveMul(heldItem(), bodyLiq, W.get(fx, (int)std::floor(PL.pos.y + 0.05f), fz), W.get(fx, (int)std::floor(PL.pos.y - 0.05f), fz));  // (a held vehicle: content_b4.h)
-    int wg = PL.onGround && !PL.inWater ? winterGround(PL.pos) : 0;  // (v123: deep snow and ice underfoot)
+    int wg = PL.onGround && !PL.inWater ? winterGround(PL.pos) : 0;  // (v124: deep snow and ice underfoot)
     if (rideMul <= 0) speed *= winterMoveMul(wg);
     bool moving = dot(want, want) > 0;
     g_actSprint = sprint && moving && !crouch && !PL.inWater;
@@ -246,7 +246,7 @@ static void breakBlock(int x, int y, int z) {
     bool replaced = !g_spectator && contentDrops(b, heldItem(), rnd01, extra);
     for (auto& e : extra) giveOrDrop(e.first, e.second, c);
     if (replaced) {}
-    else if (d.drop == IT_BERRIES && !g_spectator && !berriesInSeason(x, y, z))  // (v123: no berries in winter and spring)
+    else if (d.drop == IT_BERRIES && !g_spectator && !berriesInSeason(x, y, z))  // (v124: no berries in winter and spring)
         say(std::string(d.name) + ": bare twigs. Berries come in summer and autumn: dry them or make jam to keep for winter.", false);
     else if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
     else if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);

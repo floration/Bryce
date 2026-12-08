@@ -67,7 +67,7 @@ static void samplePlace(float dt) {
     Place P;
     // the air where you stand: the season's temperature here (cold uplands and winters included), warmer by day
     float f = 50 + (g_wxTemp - 0.5f) * 85;
-    // day and night: 6 either way, up to 11 in a cold winter (long clear nights: v123)
+    // day and night: 6 either way, up to 11 in a cold winter (long clear nights: v124)
     f += (6 + 5 * (1 - smoothstepf(0.15f, 0.4f, g_wxTemp))) * std::sin((g_sunT - 0.25f) * 2 * PI);
     float depth = wxDepth();
     if (depth > 4) {  // caves settle toward a steady cool 45 below about 20 blocks, then warm with depth
@@ -233,7 +233,7 @@ static void updateUse(float dt, bool held) {
             if (surv::drink(g_surv, k, 8, m, nrand())) {
                 sndPlay(SND_DRINK, 0.45f, 1.1f);
                 if (k == surv::W_HOT) { say("Ow! The spring water is scalding.", false); hurtPlayer(3, "You were scalded."); }
-                else if (seasonIce(g_aimWX, wy, g_aimWZ)) {  // (v123: through the ice, the water chills you)
+                else if (seasonIce(g_aimWX, wy, g_aimWZ)) {  // (v124: through the ice, the water chills you)
                     g_surv.temp = std::max(0.0f, g_surv.temp - 1.5f);
                     static double saidT = -1e9;
                     if (g_time - saidT > 600) { saidT = g_time; say("You break the ice to drink. The water is bitterly cold: boil a pot of it by the fire instead.", false); }

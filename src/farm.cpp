@@ -73,7 +73,7 @@ static GrowCond condAt(int x, int y, int z, double t) {
     c.rain = std::min(1.0f, W.gen.rainfall((float)x, (float)z) * se.rain);
     c.fert = isFarmland(W.get(x, y - 1, z)) ? fertAt(x, y - 1, z) : 1.0f;
     c.watered = waterNear(x, y - 1, z) || bucketWet(x, y - 1, z, t) || (g_rain > 0.5f && !W.roofOver(x, y, z));
-    // the day's length (v123): crops rest through midwinter outside the tropics, unless a lit grow light is close
+    // the day's length (v124): crops rest through midwinter outside the tropics, unless a lit grow light is close
     c.light = smoothstepf(0.36f, 0.44f, se.daylight);
     if (c.light < 1)
         for (int dy = -1; dy <= 3 && c.light < 1; dy++)

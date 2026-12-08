@@ -1110,7 +1110,7 @@ v123: combined build (controller support and tree textures merged with v122)
   16px tree and pattern textures. The exe's version is now 0.123.
 Playtest: plug in an Xbox-style controller and walk, look and open the pack with it; look at a birch and an oak wood.
 
-v123: winter you have to survive
+v124: winter you have to survive
 Winter used to be paint only: snow and ice were drawn, but nothing changed underfoot, crops grew as in spring at most
 starts, and the nights were no colder than in autumn. Now:
 - Ice holds you. Still water drawn frozen is ice you walk on (lakes, ponds, slow rivers). It is slippery; crampons
