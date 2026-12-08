@@ -15,6 +15,18 @@ namespace surv {
 enum Diff : uint8_t { PEACEFUL, EASY, NORMAL, EXPERT, MASTER, DIFF_N };
 const char* diffName(int d);
 float diffRate(int d);  // what every need's drain is multiplied by (Peaceful: 0, needs held full)
+// Everything a difficulty changes, in one place (v122 balance pass). The campaign's bills and process times are
+// scaled in balance.cpp by the same level (Peaceful: the light bills, Easy half the growth, Master 1.5x).
+struct DiffRules {
+    float needs;        // need drain x
+    float damage;       // damage to the player x (falls, bites, burns)
+    float sickness;     // chance of catching a sickness x
+    float weakDays;     // weakened after dying: world days (0: not at all)
+    int predators;      // predators around you at once (spawn cap)
+    bool neutralsAttack;// bears, boars and the like go for you unprovoked
+    uint8_t keep;       // on death: 0 everything drops in a pile, 1 you keep your hotbar and what you wear, 2 you keep all
+};
+const DiffRules& diffRules(int d);
 
 // ---------------- the day ----------------
 constexpr float DAY_LEN = 1440.0f;  // a world day: 24 real minutes
@@ -65,7 +77,7 @@ bool hasSick(const State& s, int kind);
 float sickLeft(const State& s, int kind);
 void addSick(State& s, int kind, std::vector<std::string>& msgs, float scale = 1);  // starts (or renews) one
 void cure(State& s, int kind);
-float sickChance(const State& s, float p);  // Master doubles sickness chances
+float sickChance(const State& s, float p);  // x the difficulty's sickness (Peaceful none, Easy half, Master double)
 
 // What the player is doing and where (play.cpp fills it each frame).
 struct Activity {

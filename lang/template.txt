@@ -744,19 +744,19 @@ tr:
 en: Detail distance is how far full blocks reach, in chunks of 16. Lower it if the game stutters; distant land is still drawn beyond it.
 tr: 
 
-en: Only health counts; nothing attacks.
+en: Only health counts; nothing attacks; you keep everything when you die. Machines cost what their parts list says.
 tr: 
 
-en: Needs drain at half rate.
+en: Needs, damage and sickness at half; fewer predators; you keep your hotbar when you die. Big machines cost about half the extra.
 tr: 
 
-en: The game as it is meant to be played.
+en: The game as it is meant to be played: about 270 hours to the self-replicating factory.
 tr: 
 
-en: Needs drain 1.5 times as fast; neutral creatures attack.
+en: Needs, damage and sickness 1.5x; neutral creatures attack; more predators; big machines cost a quarter more.
 tr: 
 
-en: Needs x2, neutral creatures attack, sickness and damage doubled.
+en: Needs, damage and sickness doubled; neutral creatures attack; the most predators; big machines cost half as much again.
 tr: 
 
 en: BRYCE
@@ -1469,6 +1469,12 @@ en: The kiln has cooled. Open it to see how the firing went.
 tr: 
 
 en: A kiln firing has finished (it waits for you to unload it).
+tr: 
+
+en: You keep everything you carried.
+tr: 
+
+en: Your pack lies where you fell; you kept your hotbar and what you wore.
 tr: 
 
 en: Everything you carried lies where you fell.

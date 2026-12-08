@@ -744,20 +744,20 @@ tr: [Füllšçřêêñ: õff (F11)~~~~~~~]
 en: Detail distance is how far full blocks reach, in chunks of 16. Lower it if the game stutters; distant land is still drawn beyond it.
 tr: [Dêtáïl dïštáñçê ïš hõw fář füll blõçkš řêáçh, ïñ çhüñkš õf 16. Lõwêř ït ïf thê gámê štüttêřš; dïštáñt láñd ïš štïll dřáwñ bêÿõñd ït.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
-en: Only health counts; nothing attacks.
-tr: [Õñlÿ hêálth çõüñtš; ñõthïñg áttáçkš.~~~~~~~~~~~~]
+en: Only health counts; nothing attacks; you keep everything when you die. Machines cost what their parts list says.
+tr: [Õñlÿ hêálth çõüñtš; ñõthïñg áttáçkš; ÿõü kêêp êvêřÿthïñg whêñ ÿõü dïê. Máçhïñêš çõšt whát thêïř pářtš lïšt šáÿš.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
-en: Needs drain at half rate.
-tr: [Ñêêdš dřáïñ át hálf řátê.~~~~~~~~]
+en: Needs, damage and sickness at half; fewer predators; you keep your hotbar when you die. Big machines cost about half the extra.
+tr: [Ñêêdš, dámágê áñd šïçkñêšš át hálf; fêwêř přêdátõřš; ÿõü kêêp ÿõüř hõtbář whêñ ÿõü dïê. Bïg máçhïñêš çõšt ábõüt hálf thê êxtřá.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
-en: The game as it is meant to be played.
-tr: [Thê gámê áš ït ïš mêáñt tõ bê pláÿêd.~~~~~~~~~~~~]
+en: The game as it is meant to be played: about 270 hours to the self-replicating factory.
+tr: [Thê gámê áš ït ïš mêáñt tõ bê pláÿêd: ábõüt 270 hõüřš tõ thê šêlf-řêplïçátïñg fáçtõřÿ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
-en: Needs drain 1.5 times as fast; neutral creatures attack.
-tr: [Ñêêdš dřáïñ 1.5 tïmêš áš fášt; ñêütřál çřêátüřêš áttáçk.~~~~~~~~~~~~~~~~~~]
+en: Needs, damage and sickness 1.5x; neutral creatures attack; more predators; big machines cost a quarter more.
+tr: [Ñêêdš, dámágê áñd šïçkñêšš 1.5x; ñêütřál çřêátüřêš áttáçk; mõřê přêdátõřš; bïg máçhïñêš çõšt á qüářtêř mõřê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
-en: Needs x2, neutral creatures attack, sickness and damage doubled.
-tr: [Ñêêdš x2, ñêütřál çřêátüřêš áttáçk, šïçkñêšš áñd dámágê dõüblêd.~~~~~~~~~~~~~~~~~~~~~]
+en: Needs, damage and sickness doubled; neutral creatures attack; the most predators; big machines cost half as much again.
+tr: [Ñêêdš, dámágê áñd šïçkñêšš dõüblêd; ñêütřál çřêátüřêš áttáçk; thê mõšt přêdátõřš; bïg máçhïñêš çõšt hálf áš müçh ágáïñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: BRYCE
 tr: [BŘÝÇÉ~]
@@ -1470,6 +1470,12 @@ tr: [Thê kïlñ háš çõõlêd. Õpêñ ït tõ šêê hõw thê fïřïñg w
 
 en: A kiln firing has finished (it waits for you to unload it).
 tr: [Å kïlñ fïřïñg háš fïñïšhêd (ït wáïtš fõř ÿõü tõ üñlõád ït).~~~~~~~~~~~~~~~~~~~]
+
+en: You keep everything you carried.
+tr: [Ýõü kêêp êvêřÿthïñg ÿõü çářřïêd.~~~~~~~~~~]
+
+en: Your pack lies where you fell; you kept your hotbar and what you wore.
+tr: [Ýõüř páçk lïêš whêřê ÿõü fêll; ÿõü kêpt ÿõüř hõtbář áñd whát ÿõü wõřê.~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: Everything you carried lies where you fell.
 tr: [Évêřÿthïñg ÿõü çářřïêd lïêš whêřê ÿõü fêll.~~~~~~~~~~~~~~]

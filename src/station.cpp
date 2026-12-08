@@ -261,9 +261,11 @@ void resultsSeen() {
 // ---------------- death ----------------
 void deathPile(dv3 at) {
     std::vector<Slot> all;
-    for (auto& s : PK.s) if (s.item >= 0) { all.push_back(s); s = Slot{}; }
+    const int keep = surv::diffRules(g_surv.diff).keep;  // (v122: Easy keeps the hotbar and what you wear, Peaceful all)
+    if (keep >= 2) { say("You keep everything you carried.", false); return; }
+    for (int i = keep >= 1 ? HOTBAR : 0; i < PACK; i++) { Slot& s = PK.s[i]; if (s.item >= 0) { all.push_back(s); s = Slot{}; } }
     if (PK.cursor.item >= 0) { all.push_back(PK.cursor); PK.cursor = Slot{}; }
-    for (auto& a : g_armor) if (a.item >= 0) { all.push_back(a); a = Slot{}; }  // (what you wore, too)
+    if (keep < 1) for (auto& a : g_armor) if (a.item >= 0) { all.push_back(a); a = Slot{}; }  // (what you wore, too)
     {   // (v121) and what was in your bags
         auto bag = g_store.find(BAG_STORE_KEY);
         if (bag != g_store.end()) { for (auto& s : bag->second) if (s.item >= 0) all.push_back(s); g_store.erase(bag); }
@@ -278,7 +280,8 @@ void deathPile(dv3 at) {
     if (W.get(x, y, z) != B_PILE) W.set(x, y, z, B_PILE);
     auto& c = g_store[k];
     c.insert(c.end(), all.begin(), all.end());
-    say("Everything you carried lies where you fell.", false);
+    if (keep >= 1) say("Your pack lies where you fell; you kept your hotbar and what you wore.", false);
+    else say("Everything you carried lies where you fell.", false);
 }
 
 // ---------------- hints ----------------

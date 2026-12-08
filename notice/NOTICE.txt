@@ -1237,3 +1237,29 @@ chamber, skylight, stepped pools) now has two winding side passages, about 4 blo
 of it in opposite directions and rising gently, so the ordinary tunnels and caverns around it run into it instead
 of the shape sitting sealed in the rock.
 Playtest: as for v125; a cave shape should now be reachable by following the tunnels near it.
+v128: the balance pass (progression timing and difficulty levels)
+
+- Timing: a new tool (tools/pacing.cpp) prices the whole climb from the game's own recipes. Before, pure making
+  reached the self-replicating factory (Stage 14) in about 27 hours against the design's 272; the middle stages were
+  far too quick (one water wheel or one lathe cost minutes). The full table is in docs/balance.md.
+- Bigger machines from Mechanical Power on: each station or machine's bulk materials (planks, stone, ingots, steel,
+  plate, glass, brick...) grow with its stage, 2x to 16x. Parts, stations and tools inside a recipe keep their counts
+  (a forge still takes one anvil and one bellows), and no material's own recipe changed. Examples: a water wheel is now
+  80 planks, 2 bushings and 40 sticks; a metal lathe 64 steel, 16 tool steel, 2 line shafts; a boiler 48 steel plate.
+  The recipe book shows the new numbers. Their processes also run 1.5x to 3x longer. The first night to bronze is
+  unchanged. Pure making to Stage 14 is now about 42 hours at Normal; building, travel and upkeep fill the rest.
+- Difficulty, all in one table (the pause menu changes it at any time, and the machine bills follow at once):
+    Peaceful: no needs, nothing attacks, you keep everything when you die, machines at their old light bills.
+    Easy:     needs, damage and sickness at half, 3 predators about at most, you keep your hotbar and what you wear
+              when you die, half a day weakened, machines with half the extra.
+    Normal:   as meant; everything drops in a pile when you die; a day weakened.
+    Expert:   needs, damage and sickness 1.5x, neutral animals attack, 6 predators, 1.5 days weakened, machines 1.25x
+              the extra.
+    Master:   doubled needs, damage and sickness, neutral animals attack, 8 predators, 2 days weakened, machines 1.5x
+              the extra.
+  (Before, damage and sickness only changed at Master, and dying cost the same everywhere.)
+
+Playtest: load a world where you have reached a workbench and look up the Water wheel, Forge and Metal lathe in the
+recipe book (E), then switch difficulty in the pause menu and look again (Peaceful shows the old numbers). On Easy, die
+once and check you wake with your hotbar. Tell me if a 64-steel lathe or an 80-plank wheel feels like a project or a
+chore: each stage's factor is one number in src/balance.cpp.

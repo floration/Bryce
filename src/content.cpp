@@ -4,6 +4,7 @@
 #include "content.h"
 #include "build.h"
 #include "recipes.h"
+#include "balance.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -44,6 +45,7 @@ CItem cPlace(int id, const char* tree, const char* name, int block, const char* 
 // ---------------- the registry ----------------
 static std::vector<ContentChunk>& chunks() { static std::vector<ContentChunk>* v = new std::vector<ContentChunk>(); return *v; }
 static bool s_dirty = true;
+static void applyBalance();
 ContentReg::ContentReg(const ContentChunk& c) { chunks().push_back(c); s_dirty = true; }
 static std::vector<ContentDrops>& dropTables() { static std::vector<ContentDrops>* v = new std::vector<ContentDrops>(); return *v; }
 ContentDropReg::ContentDropReg(const ContentDrops& d) { dropTables().push_back(d); s_dirty = true; }
@@ -148,6 +150,47 @@ static uint16_t shapeOf(const CBlock& b) {
     return b.solid && b.form != CF_CARPET ? SH_PART : SH_PART_OPEN;
 }
 
+// The balance pass (balance.h): a later stage's station or machine is a bigger build, and its processes take longer.
+// Worked out from the tables' own numbers, so it can be applied again when the difficulty changes.
+static bool bulkMaterial(int id);
+static void applyBalance() {
+    for (auto& q : s_recipes) {
+        int st = balanceStage(q.out);
+        for (int k = 0; k < 6; k++) {
+            if (q.inN[k] <= 0) continue;
+            q.inN[k] = q.src->in[k].n;
+            if (st >= 0 && bulkMaterial(q.in[k])) q.inN[k] = balanceScaleIn(st, q.inN[k], q.in[k] >= 0 ? stackMax(q.in[k]) : 64);
+        }
+    }
+    for (auto& q : s_procs) {
+        int st = balanceStage(q.at);
+        q.secs = std::max(0.5f, q.src->secs) * (st >= 0 ? balanceTimeMul(st) : 1.0f);
+    }
+}
+void contentRebalance() { if (!s_dirty) applyBalance(); }  // (balance.cpp: the difficulty changed)
+
+// A recipe input the balance pass grows: a bulk material (built-in materials, and content materials that come out of
+// a process or from the land: ingots, steel, glass, brick, cement). Assembled parts (bellows, racks, chips), stations,
+// machines, tools and clothing keep their counts, so a bigger machine takes more stuff, not more machines.
+static bool bulkMaterial(int id) {
+    if (id < 0) return id < -10 || id == ANY_LOG;  // a group (any log, any rock ...)
+    if (balanceStage(id) >= 0) return false;
+    if (!isContentItem(id)) {
+        BlockId b = itemBlock(id);
+        return !(b != B_AIR && isStation(b)) && toolKind(id) == TOOL_NONE;
+    }
+    const CItem* c = s_item[id - CONTENT_ITEM0];
+    if (!c || (c->kind != CK_MATERIAL && c->kind != CK_FUEL)) return false;
+    static std::vector<uint8_t> made;  // 1: made by a recipe, 2: by a process
+    if (made.empty()) {
+        made.assign(CONTENT_ITEM_END - CONTENT_ITEM0, 0);
+        for (auto& r : s_recipes) if (isContentItem(r.out)) made[r.out - CONTENT_ITEM0] |= 1;
+        for (auto& r : s_procs) if (isContentItem(r.out)) made[r.out - CONTENT_ITEM0] |= 2;
+    }
+    uint8_t m = made[id - CONTENT_ITEM0];
+    return m == 0 || (m & 2);
+}
+
 void contentInit() {
     if (!s_dirty) return;
     s_dirty = false;
@@ -247,6 +290,7 @@ void contentInit() {
             if (ok) s_procs.push_back(q);
             else warn(std::string(c.name) + ": process '" + (r.name ? r.name : "?") + "' waits for " + why);
         }
+    applyBalance();
 }
 
 const CItem* contentItem(int id) { contentInit(); return isContentItem(id) ? s_item[id - CONTENT_ITEM0] : nullptr; }

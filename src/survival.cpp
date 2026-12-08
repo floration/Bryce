@@ -21,10 +21,18 @@ const char* diffName(int d) {
     static const char* N[DIFF_N] = {TRN("Peaceful"), TRN("Easy"), TRN("Normal"), TRN("Expert"), TRN("Master")};
     return N[d >= 0 && d < DIFF_N ? d : NORMAL];
 }
-float diffRate(int d) {
-    static const float R[DIFF_N] = {0.0f, 0.5f, 1.0f, 1.5f, 2.0f};
+const DiffRules& diffRules(int d) {
+    static const DiffRules R[DIFF_N] = {
+        //  needs  damage  sick  weak  pred  neutrals  keep
+        {0.0f, 1.0f, 0.0f, 0.0f, 0, false, 2},   // Peaceful: nothing attacks, only health counts, nothing lost
+        {0.5f, 0.5f, 0.5f, 0.5f, 3, false, 1},   // Easy
+        {1.0f, 1.0f, 1.0f, 1.0f, 5, false, 0},   // Normal
+        {1.5f, 1.5f, 1.5f, 1.5f, 6, true, 0},    // Expert
+        {2.0f, 2.0f, 2.0f, 2.0f, 8, true, 0},    // Master
+    };
     return R[d >= 0 && d < DIFF_N ? d : NORMAL];
 }
+float diffRate(int d) { return diffRules(d).needs; }
 
 // ---------------- the day ----------------
 float daylightFrac(float yearT) {
@@ -64,7 +72,7 @@ int lowGroup(const State& s) { return s.staple <= s.protein && s.staple <= s.pro
 bool hasSick(const State& s, int kind) { for (auto& k : s.sick) if (k.kind == kind) return true; return false; }
 float sickLeft(const State& s, int kind) { for (auto& k : s.sick) if (k.kind == kind) return k.left; return 0; }
 void cure(State& s, int kind) { s.sick.erase(std::remove_if(s.sick.begin(), s.sick.end(), [&](const Sickness& k) { return k.kind == kind; }), s.sick.end()); }
-float sickChance(const State& s, float p) { return s.diff == PEACEFUL ? 0 : std::min(1.0f, p * (s.diff == MASTER ? 2.0f : 1.0f)); }
+float sickChance(const State& s, float p) { return std::min(1.0f, p * diffRules(s.diff).sickness); }
 
 // How long each sickness lasts (seconds; < 0 until treated), and the first-time line that teaches its cause.
 static float sickLength(int k) {
@@ -504,8 +512,10 @@ void died(State& s) {
     s.graceFood = s.graceWater = s.saltSickT = s.heatT = s.coldWetT = 0;
     // short sicknesses end; long ones (fever, wounds, blood poisoning) carry over
     s.sick.erase(std::remove_if(s.sick.begin(), s.sick.end(), [](const Sickness& k) { return k.kind != S_FEVER && k.kind != S_WOUND && k.kind != S_BLOOD_POISON; }), s.sick.end());
-    s.weak = (uint8_t)std::min(3, (s.weakT > 0 ? s.weak : 0) + 1);
-    s.weakT = DAY_LEN;
+    if (diffRules(s.diff).weakDays > 0) {
+        s.weak = (uint8_t)std::min(3, (s.weakT > 0 ? s.weak : 0) + 1);
+        s.weakT = DAY_LEN * diffRules(s.diff).weakDays;
+    }
     s.cause = C_OTHER;
 }
 
