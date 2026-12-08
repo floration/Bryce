@@ -1104,3 +1104,8 @@ Textures: every tree species and the tech tree's blocks get proper 16px art
   panes, bookshelves with spines, grates you see through.
 Playtest: walk through a mixed forest, a rainforest, a palm coast and a conifer slope and look at the trunks and
 canopies up close; then place a few tech-tree blocks (a brick wall, a metal machine, a lamp, a bookshelf, glass).
+
+v123: combined build (controller support and tree textures merged with v122)
+- One build of main with everything so far: v122 (work goes on while you are away), controller support (XInput), and the
+  16px tree and pattern textures. The exe's version is now 0.123.
+Playtest: plug in an Xbox-style controller and walk, look and open the pack with it; look at a birch and an oak wood.

@@ -2,8 +2,8 @@
 // The version: build.ps1 and tools\package.ps1 read FileVersion below; change it here only.
 1 ICON "../assets/bryce.ico"
 1 VERSIONINFO
-FILEVERSION 0,121,0,0
-PRODUCTVERSION 0,121,0,0
+FILEVERSION 0,123,0,0
+PRODUCTVERSION 0,123,0,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -11,8 +11,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Bryce"
       VALUE "ProductName", "Bryce"
-      VALUE "FileVersion", "0.121"
-      VALUE "ProductVersion", "0.121"
+      VALUE "FileVersion", "0.123"
+      VALUE "ProductVersion", "0.123"
       VALUE "OriginalFilename", "Bryce.exe"
     END
   END
