@@ -1136,3 +1136,27 @@ Playtest: make a new world with seed 2 and start it with  Bryce.exe -year 0  (mi
 out onto the frozen river or a pond, slide on it, wade through the snow, and spend a night in the open without a
 fire to feel the cold. Right-click a field crop to see it resting. (-year 0 fixes the season; the winter tips only show
 after the second day.)
+
+v125: the last cave types (the cave shapes, guano and hot-spring caves)
+All 36 extra cave types from the underground plan are now in the world (the census finds 112 of 112 cave types).
+The twelve cave shapes are carved as places of their own, about one in every 256x256 block area at a depth that
+suits each, cutting through the ordinary caves so the tunnels lead into them:
+- Cathedral cave: one huge domed hall 35-65 blocks across and up to 45 tall, long stalactites, a still pool.
+- Maze cave: flat, endlessly branching passages along the rock's joints, some blocked, on a gently tilted bed.
+- Spiral shaft: a corkscrew passage winding 80-200 blocks down, with a room at the top and a pool at the bottom.
+- Pit cave: a sheer vertical shaft with ledges, a pool at the foot; about a third open to the sky (mind your step).
+- Fissure cave: a thin crack 100-140 blocks long and up to 55 tall.
+- Talus cave: a chamber full of giant fallen boulders, crawl spaces between them.
+- Tube network: a sponge of rounded tubes in tuff and pumice.
+- Natural bridge cave: a long chasm with a stream along the floor, crossed by two to four rock arches.
+- Collapse chamber: a dome with a mountain of fallen rubble in the middle.
+- Skylight cave: a mossy chamber just under the ground, lit through one to three holes from the surface, with grass
+  and ferns under them and vines hanging (dry land only).
+- Stepped pool cave: a passage going down in terraces of travertine rimstone dams, each holding a pool.
+- Sea cave: the waterline caves on steep coasts are now their own type.
+And the last two linings: guano caves (deep phosphorite floors, lots of bats; breaking the floor also gives guano,
+fertiliser and saltpetre) and hot-spring caves (travertine and steaming hot pools, more of them in volcanic country).
+Geodes and the four kinds of tube now count as cave types in the field guide when you stand in one.
+Playtest: explore caves a few hundred blocks from the start; the field guide (J) lists each new type as you find it
+(F8 cave view in a dev build shows the big shapes from above). A skylight cave or an open pit is the easiest to find
+from the surface: look for a dark hole in a meadow.
