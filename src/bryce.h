@@ -478,5 +478,6 @@ bool voyageAway();                      // the player is on the destination worl
 bool voyageWon();
 void voyageLegacyLaunch(double launchT);
 void voyageAfterOpen();                 // menu.cpp: a world whose player was on the destination opens there
+void voyageDevKit(bool prove);          // dev builds (-dev), F3: a seed, a seed ship and a link in the pack; Shift+F3 marks the seed proven
 void b5Launched();                      // world_b5.cpp
 bool b5NetworkLive(int64_t key);        // world_b5.cpp: a powered network reaches this block

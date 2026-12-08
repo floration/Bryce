@@ -151,7 +151,7 @@ static const Stage STAGES[] = {
     {"Chips and Automated Construction", {{nullptr, {"wafer"}}, {nullptr, {"fab"}}, {nullptr, {"chips"}}}},
     {"Self-Replicating Industry", {{nullptr, {"datacenter"}}, {nullptr, {"seedkit"}}, {nullptr, {"lineage"}}}},
     {"Interstellar Seed Mission", {{nullptr, {"physics"}}, {nullptr, {"drive"}}, {nullptr, {"ship"}},
-                                   {"Launch the seed ship: set it down under the open sky and right-click it.", {"victory"}}}},
+                                   {"Prove a planted seed (it raises two generations by itself), launch the seed ship under the open sky, and watch the landed seed make its first batch.", {"victory"}}}},
 };
 static const int NSTAGES = sizeof STAGES / sizeof STAGES[0];
 

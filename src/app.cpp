@@ -626,6 +626,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
                 PL.vel = {0, 0, 0};
             }
             tutorialUpdate(dt, pressed(g_bind[BI_GOALS]));
+            if (g_dev && pressed(VK_F3)) voyageDevKit(keys[VK_SHIFT]);  // (v117, dev builds: the endgame test kit; Shift+F3 proves the seed)
             if (g_dev && pressed('G')) { g_survey = !g_survey; say(g_survey ? "Survey on: rock, depth, cave and ore readout (G to hide)" : "Survey off"); }
             if (g_dev && pressed(VK_F8) && g_spectator) { g_caveView = !g_caveView; g_xray = false; flyHintT = 2.0f; }
             if (pressed(g_bind[BI_DROP]) && heldItem() >= 0) {  // drop one in front of you

@@ -357,8 +357,8 @@ static void win(int x, int y, int z) {
     outputOf(s_m.feedBlock, s_m.outItem, s_m.outN);
     dv3 at = blockCentre(x, y, z) + dv3{0, 1.0, 0};
     g_drops.push_back(Drop{at, s_m.outItem, s_m.outN, -0.5f});
-    if (W.get(x, y + 1, z) == B_AIR) place(x, y + 1, z, (BlockId)B5B_victory);  // (the keepsake lamp on the seed)
-    else giveOrDrop(B5I_victory, 1, at);
+    if (W.get(x, y + 1, z) == B_AIR) place(x, y + 1, z, (BlockId)B5B_victory);  // (a keepsake lamp on the seed, and one for the pack)
+    giveOrDrop(B5I_victory, 1, PL.pos);
     linAdd(s_m.seedKey, 0);  // (it goes on as a seed line of this world)
     sndAt(SND_THUNDER_NEAR, at, 0.8f, 1.4f);
     notice("VICTORY: the first batch on another world");
@@ -594,6 +594,13 @@ std::string voyageEndingText() {
              planetName(s_m.destSeed), s_m.power == 2 ? "a network built there" : "that sun", s_m.dug, BLOCKS[s_m.feedBlock].name,
              (int)s_m.depth, s_m.outN, itemName(s_m.outItem));
     return b;
+}
+void voyageDevKit(bool prove) {
+    if (prove) { s_m.proven = 1; say("Dev: the seed is marked proven (Stage 14 skipped)."); return; }
+    giveOrDrop(B5I_lineage, 2, PL.pos);
+    giveOrDrop(B5I_ship, 1, PL.pos);
+    giveOrDrop(B5I_telelink, 1, PL.pos);
+    say("Dev: two seeds, a seed ship and an interstellar link are in your pack. Shift+F3 skips the seed proof.");
 }
 const char* voyagePlanet() { return planetName(s_m.destSeed ? s_m.destSeed : destSeedOf(W.gen.seed)); }
 
