@@ -493,6 +493,8 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
     RAWINPUTDEVICE rid{0x01, 0x02, 0, g_hwnd};
     RegisterRawInputDevices(&rid, 1, sizeof(rid));
     loadSettings();
+    g_langDir = g_dir;
+    g_langLog = [](const char* l) { logf("%s", l); };
     langLoad(g_lang);  // (English if that language has gone)
     extern int g_weatherForce;
     if (!shotPath.empty()) { g_viewChunks = 32; g_fov = 80; g_weatherForce = 0; }  // shots compare across builds: standard view, FOV 80 (120 bends the edges), clear weather

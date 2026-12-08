@@ -9,7 +9,7 @@
 // learning and upkeep), so the report also gives the share left for those.
 // Build (headless, like tests/run_tests.bat):
 //   g++ -std=c++17 -O1 -Isrc tools/pacing.cpp src/pottery_core.cpp src/blocks.cpp src/build_core.cpp src/farm_core.cpp
-//       src/pack.cpp src/survival.cpp src/recipes.cpp src/balance.cpp src/content*.cpp -o build/pacing
+//       src/pack.cpp src/survival.cpp src/recipes.cpp src/balance.cpp src/lang.cpp src/content*.cpp -o build/pacing
 //   build/pacing            the stage table at Normal;  build/pacing -d 0..4  at another difficulty;
 //   build/pacing -c relay   one item's cost and ways;  build/pacing -table  src/balance_data.h (run on unscaled data);
 //    build/pacing -v   also every stage's bill (raw items, stations)

@@ -1,3 +1,4 @@
+#include "lang.h"
 #include "blocks.h"
 #include "content.h"
 #include "build.h"
@@ -637,7 +638,7 @@ int toolLife(int id) {
     return L[toolTier(id)];
 }
 const char* tierName(int t) {
-    static const char* N[9] = {"bare hands", "stone", "copper", "bronze", "iron", "steel", "alloy steel", "carbide", "diamond"};  // (5 on: content tools)
+    static const char* N[9] = {TRN("bare hands"), TRN("stone"), TRN("copper"), TRN("bronze"), TRN("iron"), TRN("steel"), TRN("alloy steel"), TRN("carbide"), TRN("diamond")};  // (5 on: content tools)
     return N[t < 0 ? 0 : t > 8 ? 8 : t];
 }
 int tierNeeded(BlockId b, int x, int y, int z) {

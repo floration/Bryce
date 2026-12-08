@@ -1,3 +1,4 @@
+#include "lang.h"
 #include "recipes.h"
 #include "build.h"
 #include <algorithm>
@@ -92,7 +93,7 @@ bool packHasTool(Pack& p, int kind) {
 }
 static bool hasTool(Pack& p, int kind) { return packHasTool(p, kind); }
 const char* toolName(int kind) {
-    return kind == TOOL_AXE ? "a stone axe" : kind == TOOL_KNIFE ? "a flint knife" : kind == TOOL_HAMMER ? "a stone hammer" : "a digging stick";
+    return TR(kind == TOOL_AXE ? "a stone axe" : kind == TOOL_KNIFE ? "a flint knife" : kind == TOOL_HAMMER ? "a stone hammer" : "a digging stick");  // (for showing: translated)
 }
 
 static bool isLog(int it) { return it == IT_LOG || it == IT_BIRCH_LOG || it == IT_PINE_LOG; }
