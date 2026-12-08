@@ -11,16 +11,16 @@
 
 static std::string atText(int at) {
     switch (at) {
-    case AT_HAND: return "by hand";
-    case AT_BENCH: return "at a workbench";
-    case AT_ANVIL: return "at an anvil";
-    case AT_CAMPFIRE: return "on a campfire";
-    case AT_SMELTER: return "in a smelter";
+    case AT_HAND: return TR("by hand");
+    case AT_BENCH: return TR("at a workbench");
+    case AT_ANVIL: return TR("at an anvil");
+    case AT_CAMPFIRE: return TR("on a campfire");
+    case AT_SMELTER: return TR("in a smelter");
     }
-    return at >= 0 ? "at the " + itemLabel(at) : std::string("at a station");
+    return at >= 0 ? TRF("at the %s", itemLabel(at).c_str()) : std::string(TR("at a station"));
 }
 static std::string nameN(int item, int n) {
-    std::string s = item == ANY_LOG ? std::string("log") : itemLabel(item);
+    std::string s = item == ANY_LOG ? std::string(TR("log")) : itemLabel(item);
     return n > 1 ? std::to_string(n) + " " + s : s;
 }
 
@@ -32,8 +32,8 @@ static std::string makingText(int item, int max) {
         if (r.out != item) continue;
         std::string s;
         for (auto& in : r.in) if (in.n > 0) s += (s.empty() ? "" : ", ") + nameN(in.item, in.n);
-        s += r.bench ? ", at a workbench" : ", by hand";
-        if (r.tool != TOOL_NONE) s += std::string(" with ") + toolName(r.tool);
+        s += TR(r.bench ? ", at a workbench" : ", by hand");
+        if (r.tool != TOOL_NONE) s += TRF(" with %s", toolName(r.tool));
         v.push_back(s);
     }
     for (auto& r : contentRecipes()) {
@@ -48,10 +48,10 @@ static std::string makingText(int item, int max) {
         if (p.out != item && p.out2 != item) continue;
         std::string s;
         for (int k = 0; k < 2; k++) if (p.in[k] >= 0 && p.inN[k] > 0) s += (s.empty() ? "" : ", ") + nameN(p.in[k], p.inN[k]);
-        v.push_back(s + ", worked " + atText(p.at));
+        v.push_back(s + TRF(", worked %s", atText(p.at).c_str()));
     }
     std::string out;
-    for (auto& s : v) out += (out.empty() ? "" : "; or ") + s;
+    for (auto& s : v) out += (out.empty() ? "" : TR("; or ")) + s;
     return out;
 }
 
@@ -65,7 +65,7 @@ static std::string usesText(int item, int max, int* total) {
     };
     for (int i = 0; i < RECIPE_COUNT; i++)
         for (auto& in : RECIPES[i].in)
-            if (in.n > 0 && (in.item == item || (in.item == ANY_LOG && contentHasTag(item, "log")))) { add(RECIPES[i].out, RECIPES[i].bench ? "at a workbench" : "by hand"); break; }
+            if (in.n > 0 && (in.item == item || (in.item == ANY_LOG && contentHasTag(item, "log")))) { add(RECIPES[i].out, TR(RECIPES[i].bench ? "at a workbench" : "by hand")); break; }
     for (auto& r : contentRecipes())
         for (int k = 0; k < 6; k++) if (r.in[k] == item && r.inN[k] > 0) { add(r.out, atText(r.at)); break; }
     for (auto& p : contentProcs())
@@ -82,37 +82,35 @@ static bool researchStudy(int item, pot::Entry& e) {
     e.key = "obs:item:" + std::to_string(item);
     e.title = itemLabel(item);
     std::string b;
-    if (const CItem* c = contentItem(item)) { if (c->desc && c->desc[0]) b += std::string(c->desc) + ". "; }
-    else for (int i = 0; i < RECIPE_COUNT; i++) if (RECIPES[i].out == item && RECIPES[i].hint && RECIPES[i].hint[0]) { b += std::string(RECIPES[i].hint) + " "; break; }
+    if (const CItem* c = contentItem(item)) { if (c->desc && c->desc[0]) b += std::string(TR(c->desc)) + ". "; }
+    else for (int i = 0; i < RECIPE_COUNT; i++) if (RECIPES[i].out == item && RECIPES[i].hint && RECIPES[i].hint[0]) { b += std::string(TR(RECIPES[i].hint)) + " "; break; }
     BlockId blk = itemBlock(item);
     if (blk != B_AIR && validBlock(blk)) {
         const BlockDef& d = BLOCKS[blk];
         char h[160];
-        snprintf(h, sizeof h, "As a block it takes about %.1f s to break by hand%s%s. ", d.hardness,
-                 d.needs != TOOL_NONE ? ", and gives nothing without " : d.tool != TOOL_NONE ? ", faster with " : "",
+        snprintf(h, sizeof h, TR("As a block it takes about %.1f s to break by hand%s%s. "), d.hardness,
+                 d.needs != TOOL_NONE ? TR(", and gives nothing without ") : d.tool != TOOL_NONE ? TR(", faster with ") : "",
                  d.needs != TOOL_NONE ? toolName(d.needs) : d.tool != TOOL_NONE ? toolName(d.tool) : "");
         b += h;
-        if (d.flammable) b += "It burns. ";
+        if (d.flammable) b += TR("It burns. ");
     }
     {   // where it comes from in the wild
         std::string src;
         int n = 0;
-        for (int i = 0; i < B_COUNT && n < 4; i++) if (BLOCKS[i].name && BLOCKS[i].drop == item && i != (int)blk) { src += (src.empty() ? "" : ", ") + std::string(BLOCKS[i].name); n++; }
-        if (!src.empty()) b += "Found by breaking: " + src + ". ";
+        for (int i = 0; i < B_COUNT && n < 4; i++) if (BLOCKS[i].name && BLOCKS[i].drop == item && i != (int)blk) { src += (src.empty() ? "" : ", ") + std::string(TR(BLOCKS[i].name)); n++; }
+        if (!src.empty()) b += TRF("Found by breaking: %s. ", src.c_str());
     }
-    if (float fu = fireFuel(item); fu > 0) { char f[80]; snprintf(f, sizeof f, "Fuel: it burns about %.0f s on a fire. ", fu); b += f; }
+    if (float fu = fireFuel(item); fu > 0) { char f[80]; b += TRF("Fuel: it burns about %.0f s on a fire. ", fu); }
     if (const surv::Food* fo = surv::foodOf(item)) {
-        char f[120];
-        snprintf(f, sizeof f, "Food: %.0f against hunger, %.0f against thirst%s. ", fo->hunger, fo->thirst, fo->risk ? ", with some risk eaten as it is" : "");
-        b += f;
+        b += TRF("Food: %.0f against hunger, %.0f against thirst%s. ", fo->hunger, fo->thirst, fo->risk ? TR(", with some risk eaten as it is") : "");
     }
-    if (int ck = cookedOf(item); ck >= 0) b += "Cooked on a campfire it becomes " + itemLabel(ck) + ". ";
+    if (int ck = cookedOf(item); ck >= 0) b += TRF("Cooked on a campfire it becomes %s. ", itemLabel(ck).c_str());
     std::string mk = makingText(item, 3);
-    if (!mk.empty()) b += "\nMade from: " + mk + ".";
+    if (!mk.empty()) b += TRF("\nMade from: %s.", mk.c_str());
     int total = 0;
     std::string us = usesText(item, 8, &total);
-    if (!us.empty()) b += "\nWorth trying: " + us + (total > 8 ? " and " + std::to_string(total - 8) + " more" : "") + ".";
-    else b += "\nNothing else is made from it that you know of.";
+    if (!us.empty()) b += total > 8 ? TRF("\nWorth trying: %s and %d more.", us.c_str(), total - 8) : TRF("\nWorth trying: %s.", us.c_str());
+    else b += TR("\nNothing else is made from it that you know of.");
     e.body = b;
     return true;
 }
@@ -130,8 +128,8 @@ void researchFirstHeld(int item) {
     e.type = pot::E_METHOD;
     e.key = "made:" + std::to_string(item);
     if (pot::docFind(*nb, e.key.c_str())) return;
-    e.title = "Made: " + itemLabel(item);
+    e.title = TRF("Made: %s", itemLabel(item).c_str());
     int day = (int)(g_time / surv::DAY_LEN) + 1;
-    e.body = "First had on day " + std::to_string(day) + ". " + mk + ".";
+    e.body = TRF("First had on day %d. %s.", day, mk.c_str());
     pot::docPut(*nb, e);
 }
