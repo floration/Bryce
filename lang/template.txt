@@ -57,6 +57,164 @@ tr:
 en: Survey off
 tr: 
 
+# ---- audio.cpp
+
+en: Splash
+tr: 
+
+en: Hit
+tr: 
+
+en: You are hurt
+tr: 
+
+en: Creature dies
+tr: 
+
+en: Distant thunder
+tr: 
+
+en: Thunder
+tr: 
+
+en: Block breaks
+tr: 
+
+en: Block placed
+tr: 
+
+en: Animal lows
+tr: 
+
+en: Animal bleats
+tr: 
+
+en: Howling
+tr: 
+
+en: Roar
+tr: 
+
+en: Grunting
+tr: 
+
+en: Squeaking
+tr: 
+
+en: Bird calls
+tr: 
+
+en: Crow caws
+tr: 
+
+en: Owl hoots
+tr: 
+
+en: Croaking
+tr: 
+
+en: Hissing
+tr: 
+
+en: Buzzing
+tr: 
+
+en: Chirping
+tr: 
+
+en: Whale song
+tr: 
+
+en: Crafting
+tr: 
+
+en: Chime
+tr: 
+
+en: Tool breaks
+tr: 
+
+en: Eating
+tr: 
+
+en: Drinking
+tr: 
+
+en: Bowstring
+tr: 
+
+en: Anvil rings
+tr: 
+
+en: Fire catches
+tr: 
+
+en: Fire hisses out
+tr: 
+
+en: Station finished
+tr: 
+
+en: Steam hisses
+tr: 
+
+en: Door
+tr: 
+
+en: Rain
+tr: 
+
+en: Rain on the roof
+tr: 
+
+en: Wind howls
+tr: 
+
+en: Waves
+tr: 
+
+en: Running water
+tr: 
+
+en: Dripping water
+tr: 
+
+en: Lava rumbles
+tr: 
+
+en: Birdsong
+tr: 
+
+en: Crickets
+tr: 
+
+en: Cicadas
+tr: 
+
+en: Frogs croak
+tr: 
+
+en: Owls hoot
+tr: 
+
+en: Fire crackles
+tr: 
+
+en: Furnace roars
+tr: 
+
+en: Machinery clatters
+tr: 
+
+en: Electric hum
+tr: 
+
+en: Steam engine chuffs
+tr: 
+
+en: Engine
+tr: 
+
 # ---- blocks.cpp
 
 en: bare hands
@@ -141,6 +299,105 @@ en: New in your field guide: %s (J)
 tr: 
 
 en: Your field guide rank: %s.
+tr: 
+
+en: grazes on open grass
+tr: 
+
+en: browses leaves and shoots
+tr: 
+
+en: forages close to the ground
+tr: 
+
+en: digs burrows
+tr: 
+
+en: climbs
+tr: 
+
+en: hops
+tr: 
+
+en: moves in flocks
+tr: 
+
+en: flies
+tr: 
+
+en: soars on rising air
+tr: 
+
+en: swims
+tr: 
+
+en: swims in schools
+tr: 
+
+en: keeps to the bottom
+tr: 
+
+en: swarms
+tr: 
+
+en: hunts other animals
+tr: 
+
+en: scavenges
+tr: 
+
+en: is hunted by many
+tr: 
+
+en:  It %s.
+tr: 
+
+en: Seen in groups of %d to %d.
+tr: 
+
+en: Usually alone.
+tr: 
+
+en: Size: %.1f m long, %.1f m tall. Top speed about %.0f m/s. Health %d%s.
+tr: 
+
+en: , bite or blow %d
+tr: 
+
+en: Comes out at night.
+tr: 
+
+en: Most active at dawn and dusk.
+tr: 
+
+en: Venomous.
+tr: 
+
+en: Rare.
+tr: 
+
+en: Only about in summer.
+tr: 
+
+en: It glows.
+tr: 
+
+en: Turns white in winter.
+tr: 
+
+en: Easily provoked.
+tr: 
+
+en: , and 
+tr: 
+
+en: %d place you haven't been
+tr: 
+
+en: %d places you haven't been
+tr: 
+
+en: Lives in: %s
 tr: 
 
 # ---- combat.cpp
@@ -1113,6 +1370,38 @@ tr:
 en: Pottery quick start: the stations, clay, logs, paper and a notebook are in your pack.
 tr: 
 
+# ---- pottery_core.cpp
+
+en: You write up your kiln results. 
+tr: 
+
+en: Nothing useful to note about that yet. 
+tr: 
+
+en: You reopen your notes: %s. 
+tr: 
+
+en: New notebook entry: %s. 
+tr: 
+
+en: You copy "%s" onto a loose page. Pin it up in an item frame.
+tr: 
+
+en: Binding a book takes %d blank paper.
+tr: 
+
+en: You bind "%s" with a table of contents. Put it somewhere in the workshop.
+tr: 
+
+en: Copied %d entry into your notebook.
+tr: 
+
+en: Copied %d entries into your notebook.
+tr: 
+
+en: Your notebook already has all of that.
+tr: 
+
 # ---- ruins.cpp
 
 en: Old walls: a ruin of the crystal people. A carved stone stands by the doorway (right click it).
@@ -1403,6 +1692,42 @@ tr:
 
 # ---- tutorial.cpp
 
+en: Day one. The sun sets in about %d minutes. Before dark you want water, a sharp edge, and a fire: follow the goals here. (H hides this box; it comes back with H.)
+tr: 
+
+en: by hand (E)
+tr: 
+
+en: at the workbench
+tr: 
+
+en: at the anvil
+tr: 
+
+en: on a campfire
+tr: 
+
+en: in a smelter
+tr: 
+
+en: at the %s
+tr: 
+
+en: Make %s %s: %s.
+tr: 
+
+en: Make %s in the %s: 
+tr: 
+
+en: smelter
+tr: 
+
+en: campfire
+tr: 
+
+en: Make %s. The recipe book (E) shows what it takes once you have held its parts.
+tr: 
+
 en: Goals hidden (H to show them).
 tr: 
 
@@ -1413,6 +1738,18 @@ en: First steps done. The box now follows the 15 stages of the climb; the recipe
 tr: 
 
 en: Goal done.
+tr: 
+
+en: Stage %d done: %s.
+tr: 
+
+en:  Next: %s.
+tr: 
+
+en: First steps %d of %d  (H hides)
+tr: 
+
+en: Stage %d of %d: %s  (%d/%d)
 tr: 
 
 # ---- ui.cpp
@@ -1703,9 +2040,6 @@ en:  (with %s)
 tr: 
 
 en: Workbench
-tr: 
-
-en: Crafting
 tr: 
 
 en: %s: you're missing some of it
@@ -2502,6 +2836,695 @@ tr:
 # ---- app.cpp
 
 en: Bryce could not find Vulkan on this computer (vulkan-1.dll).\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer (any NVIDIA, AMD or Intel card from the last ten years). Please install the latest driver for your graphics card and try again.
+tr: 
+
+# ---- biomes.h
+
+en: meadow
+tr: 
+
+en: forest
+tr: 
+
+en: taiga
+tr: 
+
+en: heath
+tr: 
+
+en: marsh
+tr: 
+
+en: savanna
+tr: 
+
+en: desert
+tr: 
+
+en: tundra
+tr: 
+
+en: warm forest
+tr: 
+
+en: foothills
+tr: 
+
+en: highland
+tr: 
+
+en: alpine meadow
+tr: 
+
+en: rocky peaks
+tr: 
+
+en: snowy peaks
+tr: 
+
+en: ice sheet
+tr: 
+
+en: polar desert
+tr: 
+
+en: frost-heave tundra
+tr: 
+
+en: wet tundra
+tr: 
+
+en: shrub tundra
+tr: 
+
+en: tundra steppe
+tr: 
+
+en: lichen woodland
+tr: 
+
+en: pingo field
+tr: 
+
+en: thermokarst lakes
+tr: 
+
+en: glacier
+tr: 
+
+en: glacier forefield
+tr: 
+
+en: snowfield
+tr: 
+
+en: ice spikes
+tr: 
+
+en: frozen sea
+tr: 
+
+en: ice shelf
+tr: 
+
+en: iceberg sea
+tr: 
+
+en: polar coast
+tr: 
+
+en: nunatak range
+tr: 
+
+en: frozen bog
+tr: 
+
+en: permafrost forest
+tr: 
+
+en: cold desert dunes
+tr: 
+
+en: fjordland
+tr: 
+
+en: ice cave valley
+tr: 
+
+en: cryoconite fields
+tr: 
+
+en: rock glacier
+tr: 
+
+en: scree alpine
+tr: 
+
+en: alpine tundra
+tr: 
+
+en: frost-shattered summit
+tr: 
+
+en: snowy taiga
+tr: 
+
+en: larch taiga
+tr: 
+
+en: pine barrens
+tr: 
+
+en: spruce-fir forest
+tr: 
+
+en: muskeg
+tr: 
+
+en: string bog
+tr: 
+
+en: boreal lake district
+tr: 
+
+en: burned taiga
+tr: 
+
+en: aspen parkland
+tr: 
+
+en: birch forest
+tr: 
+
+en: old-growth taiga
+tr: 
+
+en: cool rainforest
+tr: 
+
+en: cool fen
+tr: 
+
+en: cool heath
+tr: 
+
+en: moorland
+tr: 
+
+en: cool steppe
+tr: 
+
+en: cold mountain forest
+tr: 
+
+en: krummholz
+tr: 
+
+en: subalpine meadow
+tr: 
+
+en: boreal floodplain
+tr: 
+
+en: cold coast heath
+tr: 
+
+en: cold kelp coast
+tr: 
+
+en: boreal karst
+tr: 
+
+en: drumlin field
+tr: 
+
+en: esker forest
+tr: 
+
+en: erratic plain
+tr: 
+
+en: cold canyonlands
+tr: 
+
+en: frost hollow valley
+tr: 
+
+en: mixed forest
+tr: 
+
+en: beech forest
+tr: 
+
+en: oak savanna
+tr: 
+
+en: maple forest
+tr: 
+
+en: old-growth forest
+tr: 
+
+en: bluebell wood
+tr: 
+
+en: flower meadow
+tr: 
+
+en: tallgrass prairie
+tr: 
+
+en: shortgrass prairie
+tr: 
+
+en: chalk downland
+tr: 
+
+en: limestone pavement
+tr: 
+
+en: hedgerow country
+tr: 
+
+en: temperate rainforest
+tr: 
+
+en: fern gully
+tr: 
+
+en: fairy-ring meadow
+tr: 
+
+en: temperate highland forest
+tr: 
+
+en: river floodplain
+tr: 
+
+en: riparian woodland
+tr: 
+
+en: wild orchard
+tr: 
+
+en: loess hills
+tr: 
+
+en: badlands
+tr: 
+
+en: coppice wood
+tr: 
+
+en: wet meadow
+tr: 
+
+en: fen
+tr: 
+
+en: temperate swamp
+tr: 
+
+en: reed bed
+tr: 
+
+en: temperate coast cliffs
+tr: 
+
+en: salt marsh
+tr: 
+
+en: coastal dunes
+tr: 
+
+en: machair
+tr: 
+
+en: mediterranean scrub
+tr: 
+
+en: chaparral
+tr: 
+
+en: cork oak woodland
+tr: 
+
+en: laurel forest
+tr: 
+
+en: subtropical evergreen forest
+tr: 
+
+en: bamboo forest
+tr: 
+
+en: cypress swamp
+tr: 
+
+en: bayou
+tr: 
+
+en: pine savanna
+tr: 
+
+en: subtropical grassland
+tr: 
+
+en: warm steppe
+tr: 
+
+en: red rock country
+tr: 
+
+en: mesa country
+tr: 
+
+en: canyonlands
+tr: 
+
+en: hoodoo valley
+tr: 
+
+en: juniper woodland
+tr: 
+
+en: oak-pine highlands
+tr: 
+
+en: cloud forest
+tr: 
+
+en: terraced hills
+tr: 
+
+en: karst towers
+tr: 
+
+en: warm floodplain
+tr: 
+
+en: olive hills
+tr: 
+
+en: wild vineyard slopes
+tr: 
+
+en: lavender fields
+tr: 
+
+en: sunflower plains
+tr: 
+
+en: warm heath
+tr: 
+
+en: warm coast
+tr: 
+
+en: lagoon coast
+tr: 
+
+en: mangrove forest
+tr: 
+
+en: estuary flats
+tr: 
+
+en: sea-stack coast
+tr: 
+
+en: warm reef shallows
+tr: 
+
+en: seagrass meadow
+tr: 
+
+en: kelp forest
+tr: 
+
+en: rocky intertidal
+tr: 
+
+en: tropical rainforest
+tr: 
+
+en: lowland jungle
+tr: 
+
+en: flooded forest
+tr: 
+
+en: tropical swamp forest
+tr: 
+
+en: monsoon forest
+tr: 
+
+en: tropical dry forest
+tr: 
+
+en: tree savanna
+tr: 
+
+en: baobab savanna
+tr: 
+
+en: termite mound plains
+tr: 
+
+en: tropical grassland
+tr: 
+
+en: flooded grassland
+tr: 
+
+en: palm grove
+tr: 
+
+en: tropical coast
+tr: 
+
+en: coral atoll
+tr: 
+
+en: coral reef
+tr: 
+
+en: volcanic jungle
+tr: 
+
+en: tepui
+tr: 
+
+en: tropical highland
+tr: 
+
+en: paramo
+tr: 
+
+en: bamboo highland
+tr: 
+
+en: jungle river
+tr: 
+
+en: waterfall gorge
+tr: 
+
+en: cenote jungle
+tr: 
+
+en: karst jungle
+tr: 
+
+en: tropical heath
+tr: 
+
+en: mangrove delta
+tr: 
+
+en: tropical lagoon
+tr: 
+
+en: blue hole sea
+tr: 
+
+en: spice forest
+tr: 
+
+en: dune sea
+tr: 
+
+en: rocky desert
+tr: 
+
+en: gravel desert
+tr: 
+
+en: cactus desert
+tr: 
+
+en: joshua scrub
+tr: 
+
+en: sagebrush steppe
+tr: 
+
+en: salt flat
+tr: 
+
+en: playa
+tr: 
+
+en: salt lake
+tr: 
+
+en: oasis
+tr: 
+
+en: wadi
+tr: 
+
+en: desert badlands
+tr: 
+
+en: yardang field
+tr: 
+
+en: desert mesas
+tr: 
+
+en: red desert
+tr: 
+
+en: white sand desert
+tr: 
+
+en: black sand desert
+tr: 
+
+en: fog desert
+tr: 
+
+en: skeleton coast
+tr: 
+
+en: desert canyons
+tr: 
+
+en: semi-desert scrub
+tr: 
+
+en: thornbush
+tr: 
+
+en: steppe
+tr: 
+
+en: cold desert
+tr: 
+
+en: dust bowl plains
+tr: 
+
+en: active volcano
+tr: 
+
+en: lava field
+tr: 
+
+en: ash plains
+tr: 
+
+en: volcanic highland
+tr: 
+
+en: geyser basin
+tr: 
+
+en: fumarole field
+tr: 
+
+en: mud pot flats
+tr: 
+
+en: caldera lake
+tr: 
+
+en: basalt columns
+tr: 
+
+en: obsidian fields
+tr: 
+
+en: volcanic island
+tr: 
+
+en: cinder cone field
+tr: 
+
+en: shallow sea
+tr: 
+
+en: sandbar shoals
+tr: 
+
+en: continental shelf
+tr: 
+
+en: continental slope
+tr: 
+
+en: abyssal plain
+tr: 
+
+en: ocean trench
+tr: 
+
+en: mid-ocean ridge
+tr: 
+
+en: seamount
+tr: 
+
+en: nodule field
+tr: 
+
+en: cold seep
+tr: 
+
+en: submarine canyon
+tr: 
+
+en: warm ocean
+tr: 
+
+en: cold ocean
+tr: 
+
+en: whale-fall grounds
+tr: 
+
+en: weird rock spikes
+tr: 
+
+en: petrified forest
+tr: 
+
+en: crater field
+tr: 
+
+en: crystal flats
+tr: 
+
+en: glass desert
+tr: 
+
+en: giant sinkhole forest
+tr: 
+
+en: fossil badlands
+tr: 
+
+en: tar pit plain
+tr: 
+
+en: reactor valley
+tr: 
+
+en: bonsai cliffs
+tr: 
+
+en: floating-rock highlands
+tr: 
+
+en: glowing mushroom marsh
+tr: 
+
+en: rainbow hills
+tr: 
+
+en: giant tree grove
 tr: 
 
 # ---- blocks.cpp
@@ -4470,9 +5493,6 @@ tr:
 en: Trapdoor
 tr: 
 
-en: Door
-tr: 
-
 en: ?
 tr: 
 
@@ -4542,18 +5562,6 @@ en: Lives in a herd, and the herd runs together.
 tr: 
 
 en: Bolts for its burrow when startled.
-tr: 
-
-en: Seen in groups of %d to %d.
-tr: 
-
-en: Usually alone.
-tr: 
-
-en: Size: %.1f m long, %.1f m tall. Top speed about %.0f m/s. Health %d%s.
-tr: 
-
-en: Lives in: 
 tr: 
 
 en: Lives underground, %d to %d blocks down.
@@ -17003,9 +18011,6 @@ tr:
 en: That isn't a notebook.
 tr: 
 
-en: Your notebook already has all of that.
-tr: 
-
 en: You need clay. Dig it from a riverbank.
 tr: 
 
@@ -17249,9 +18254,6 @@ tr:
 en: Overcast
 tr: 
 
-en: Rain
-tr: 
-
 en: Thunderstorm
 tr: 
 
@@ -17448,7 +18450,7 @@ tr:
 en: Deep snow slows you down. Snowshoes (4 sticks, 2 cordage, with a knife) let you walk on top of it.
 tr: 
 
-en: Day one. The sun sets in about 
+en: Day one. The sun sets in about %d minutes. Before dark you want water, a sharp edge, 
 tr: 
 
 en: The sun is getting low. Stay close to your fire tonight: it keeps you warm, dries you and lights the dark. 
@@ -17559,15 +18561,6 @@ tr:
 en: Prove a planted seed (it raises two generations by itself), launch the seed ship under the open sky, and watch the landed seed make its first batch.
 tr: 
 
-en: Make 
-tr: 
-
-en: Stage 
-tr: 
-
-en: First steps %d of %d  (H hides)
-tr: 
-
 en: First steps: done
 tr: 
 
@@ -17581,9 +18574,6 @@ en: All 15 stages done
 tr: 
 
 en: The seed has landed on another world. Keep building: everything you made still works.
-tr: 
-
-en: Stage %d of %d: %s  (%d/%d)
 tr: 
 
 # ---- ui.cpp

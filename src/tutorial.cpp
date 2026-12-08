@@ -103,8 +103,8 @@ static void tips(float dt) {
         if (!early || s_step > 0) { s_tips |= TIP_WELCOME; return; }  // (an older world: no welcome)
         if (g_time < 2) return;
         int m = minutesTo(surv::sunsetClock(g_yearT));
-        tip(TIP_WELCOME, "Day one. The sun sets in about " + std::to_string(m) + " minutes. Before dark you want water, a sharp edge, "
-            "and a fire: follow the goals here. (H hides this box; it comes back with H.)", 26);
+        tip(TIP_WELCOME, TRF("Day one. The sun sets in about %d minutes. Before dark you want water, a sharp edge, "
+            "and a fire: follow the goals here. (H hides this box; it comes back with H.)", m), 26);
         return;
     }
     if (early) {
@@ -217,17 +217,17 @@ static std::string mileText(const Mile& m) {
     for (int i = 0; i < (int)rs.size(); i++) {
         if (rs[i].out != id) continue;
         int at = rs[i].at;
-        std::string where = at == AT_HAND ? "by hand (E)" : at == AT_BENCH ? "at the workbench" : at == AT_ANVIL ? "at the anvil"
-                          : at == AT_CAMPFIRE ? "on a campfire" : at == AT_SMELTER ? "in a smelter" : "at the " + std::string(itemLabel(at));
-        return "Make " + nm + " " + where + ": " + contentInputsText(i) + ".";
+        std::string where = at == AT_HAND ? TR("by hand (E)") : at == AT_BENCH ? TR("at the workbench") : at == AT_ANVIL ? TR("at the anvil")
+                          : at == AT_CAMPFIRE ? TR("on a campfire") : at == AT_SMELTER ? TR("in a smelter") : TRF("at the %s", itemLabel(at).c_str());
+        return TRF("Make %s %s: %s.", nm.c_str(), where.c_str(), contentInputsText(i).c_str());
     }
     for (auto& p : contentProcs()) {
         if (p.out != id) continue;
-        std::string s = "Make " + nm + " in the " + (p.at == AT_SMELTER ? std::string("smelter") : p.at == AT_CAMPFIRE ? std::string("campfire") : itemLabel(p.at)) + ": ";
+        std::string s = TRF("Make %s in the %s: ", nm.c_str(), p.at == AT_SMELTER ? TR("smelter") : p.at == AT_CAMPFIRE ? TR("campfire") : itemLabel(p.at).c_str());
         for (int k = 0; k < 2; k++) if (p.inN[k] > 0) s += (k ? ", " : "") + std::to_string(p.inN[k]) + " " + contentRefName(p.in[k]);
         return s + ".";
     }
-    return "Make " + nm + ". The recipe book (E) shows what it takes once you have held its parts.";
+    return TRF("Make %s. The recipe book (E) shows what it takes once you have held its parts.", nm.c_str());
 }
 
 // ---------------- save ----------------
@@ -275,8 +275,8 @@ void tutorialUpdate(float dt, bool toggleKey) {
     checkT = 0.5f;
     int now = stageNow();
     if (s_stage >= 0 && now > s_stage && s_step >= NGOALS) {
-        s_stageLine = "Stage " + std::to_string(now) + " done: " + STAGES[now - 1].name + ".";
-        if (now < NSTAGES) s_stageLine += std::string(" Next: ") + STAGES[now].name + ".";
+        s_stageLine = TRF("Stage %d done: %s.", now, TR(STAGES[now - 1].name));
+        if (now < NSTAGES) s_stageLine += TRF(" Next: %s.", TR(STAGES[now].name));
         notice(s_stageLine);
         sndPlay(SND_CHIME, 0.7f);  // (a stage of the climb done)
         s_stageT = 12;
@@ -289,9 +289,9 @@ bool tutorialGoal(std::string& title, std::string& text, std::string& sub, int& 
     if (g_worldDir.empty() || g_smoke || s_hidden) return false;
     sub = s_tipT > 0 ? s_tip : "";
     done = std::max(0, s_stage); total = NSTAGES;
-    char b[96];
+    char b[256];
     if (s_step < NGOALS) {
-        snprintf(b, sizeof b, "First steps %d of %d  (H hides)", s_step + 1, NGOALS);
+        snprintf(b, sizeof b, TR("First steps %d of %d  (H hides)"), s_step + 1, NGOALS);
         title = b;
         text = GOALS[s_step].text;
         return true;
@@ -316,7 +316,7 @@ bool tutorialGoal(std::string& title, std::string& text, std::string& sub, int& 
         if (mileDone(st.m[i])) met++;
         else if (next < 0) next = i;
     }
-    snprintf(b, sizeof b, "Stage %d of %d: %s  (%d/%d)", s_stage + 1, NSTAGES, st.name, met, used);
+    snprintf(b, sizeof b, TR("Stage %d of %d: %s  (%d/%d)"), s_stage + 1, NSTAGES, TR(st.name), met, used);
     title = b;
     text = next >= 0 ? mileText(st.m[next]) : "";
     return true;

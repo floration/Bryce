@@ -57,6 +57,164 @@ tr: [Šüřvêÿ õñ: řõçk, dêpth, çávê áñd õřê řêádõüt (G tõ
 en: Survey off
 tr: [Šüřvêÿ õff~~~]
 
+# ---- audio.cpp
+
+en: Splash
+tr: [Šplášh~~]
+
+en: Hit
+tr: [Hït~]
+
+en: You are hurt
+tr: [Ýõü ářê hüřt~~~~]
+
+en: Creature dies
+tr: [Çřêátüřê dïêš~~~~]
+
+en: Distant thunder
+tr: [Dïštáñt thüñdêř~~~~~]
+
+en: Thunder
+tr: [Thüñdêř~~]
+
+en: Block breaks
+tr: [Blõçk břêákš~~~~]
+
+en: Block placed
+tr: [Blõçk pláçêd~~~~]
+
+en: Animal lows
+tr: [Åñïmál lõwš~~~]
+
+en: Animal bleats
+tr: [Åñïmál blêátš~~~~]
+
+en: Howling
+tr: [Hõwlïñg~~]
+
+en: Roar
+tr: [Řõář~]
+
+en: Grunting
+tr: [Gřüñtïñg~~]
+
+en: Squeaking
+tr: [Šqüêákïñg~~~]
+
+en: Bird calls
+tr: [Bïřd çállš~~~]
+
+en: Crow caws
+tr: [Çřõw çáwš~~~]
+
+en: Owl hoots
+tr: [Õwl hõõtš~~~]
+
+en: Croaking
+tr: [Çřõákïñg~~]
+
+en: Hissing
+tr: [Hïššïñg~~]
+
+en: Buzzing
+tr: [Büžžïñg~~]
+
+en: Chirping
+tr: [Çhïřpïñg~~]
+
+en: Whale song
+tr: [Whálê šõñg~~~]
+
+en: Crafting
+tr: [Çřáftïñg~~]
+
+en: Chime
+tr: [Çhïmê~]
+
+en: Tool breaks
+tr: [Tõõl břêákš~~~]
+
+en: Eating
+tr: [Éátïñg~~]
+
+en: Drinking
+tr: [Dřïñkïñg~~]
+
+en: Bowstring
+tr: [Bõwštřïñg~~~]
+
+en: Anvil rings
+tr: [Åñvïl řïñgš~~~]
+
+en: Fire catches
+tr: [Fïřê çátçhêš~~~~]
+
+en: Fire hisses out
+tr: [Fïřê hïššêš õüt~~~~~]
+
+en: Station finished
+tr: [Štátïõñ fïñïšhêd~~~~~]
+
+en: Steam hisses
+tr: [Štêám hïššêš~~~~]
+
+en: Door
+tr: [Dõõř~]
+
+en: Rain
+tr: [Řáïñ~]
+
+en: Rain on the roof
+tr: [Řáïñ õñ thê řõõf~~~~~]
+
+en: Wind howls
+tr: [Wïñd hõwlš~~~]
+
+en: Waves
+tr: [Wávêš~]
+
+en: Running water
+tr: [Řüññïñg wátêř~~~~]
+
+en: Dripping water
+tr: [Dřïppïñg wátêř~~~~]
+
+en: Lava rumbles
+tr: [Lává řümblêš~~~~]
+
+en: Birdsong
+tr: [Bïřdšõñg~~]
+
+en: Crickets
+tr: [Çřïçkêtš~~]
+
+en: Cicadas
+tr: [Çïçádáš~~]
+
+en: Frogs croak
+tr: [Fřõgš çřõák~~~]
+
+en: Owls hoot
+tr: [Õwlš hõõt~~~]
+
+en: Fire crackles
+tr: [Fïřê çřáçklêš~~~~]
+
+en: Furnace roars
+tr: [Füřñáçê řõářš~~~~]
+
+en: Machinery clatters
+tr: [Máçhïñêřÿ çláttêřš~~~~~~]
+
+en: Electric hum
+tr: [Élêçtřïç hüm~~~~]
+
+en: Steam engine chuffs
+tr: [Štêám êñgïñê çhüffš~~~~~~]
+
+en: Engine
+tr: [Éñgïñê~~]
+
 # ---- blocks.cpp
 
 en: bare hands
@@ -142,6 +300,105 @@ tr: [Ñêw ïñ ÿõüř fïêld güïdê: %s (J)~~~~~~~~~~]
 
 en: Your field guide rank: %s.
 tr: [Ýõüř fïêld güïdê řáñk: %s.~~~~~~~~]
+
+en: grazes on open grass
+tr: [gřážêš õñ õpêñ gřášš~~~~~~]
+
+en: browses leaves and shoots
+tr: [břõwšêš lêávêš áñd šhõõtš~~~~~~~~]
+
+en: forages close to the ground
+tr: [fõřágêš çlõšê tõ thê gřõüñd~~~~~~~~~]
+
+en: digs burrows
+tr: [dïgš büřřõwš~~~~]
+
+en: climbs
+tr: [çlïmbš~~]
+
+en: hops
+tr: [hõpš~]
+
+en: moves in flocks
+tr: [mõvêš ïñ flõçkš~~~~~]
+
+en: flies
+tr: [flïêš~]
+
+en: soars on rising air
+tr: [šõářš õñ řïšïñg áïř~~~~~~]
+
+en: swims
+tr: [šwïmš~]
+
+en: swims in schools
+tr: [šwïmš ïñ šçhõõlš~~~~~]
+
+en: keeps to the bottom
+tr: [kêêpš tõ thê bõttõm~~~~~~]
+
+en: swarms
+tr: [šwářmš~~]
+
+en: hunts other animals
+tr: [hüñtš õthêř áñïmálš~~~~~~]
+
+en: scavenges
+tr: [šçávêñgêš~~~]
+
+en: is hunted by many
+tr: [ïš hüñtêd bÿ máñÿ~~~~~]
+
+en:  It %s.
+tr: [ Ît %s.~~]
+
+en: Seen in groups of %d to %d.
+tr: [Šêêñ ïñ gřõüpš õf %d tõ %d.~~~~~~~~~]
+
+en: Usually alone.
+tr: [Üšüállÿ álõñê.~~~~]
+
+en: Size: %.1f m long, %.1f m tall. Top speed about %.0f m/s. Health %d%s.
+tr: [Šïžê: %.1f m lõñg, %.1f m táll. Tõp špêêd ábõüt %.0f m/š. Hêálth %d%s.~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: , bite or blow %d
+tr: [, bïtê õř blõw %d~~~~~]
+
+en: Comes out at night.
+tr: [Çõmêš õüt át ñïght.~~~~~~]
+
+en: Most active at dawn and dusk.
+tr: [Mõšt áçtïvê át dáwñ áñd düšk.~~~~~~~~~]
+
+en: Venomous.
+tr: [Vêñõmõüš.~~~]
+
+en: Rare.
+tr: [Řářê.~]
+
+en: Only about in summer.
+tr: [Õñlÿ ábõüt ïñ šümmêř.~~~~~~~]
+
+en: It glows.
+tr: [Ît glõwš.~~~]
+
+en: Turns white in winter.
+tr: [Tüřñš whïtê ïñ wïñtêř.~~~~~~~]
+
+en: Easily provoked.
+tr: [Éášïlÿ přõvõkêd.~~~~~]
+
+en: , and 
+tr: [, áñd ~~]
+
+en: %d place you haven't been
+tr: [%d pláçê ÿõü hávêñ't bêêñ~~~~~~~~]
+
+en: %d places you haven't been
+tr: [%d pláçêš ÿõü hávêñ't bêêñ~~~~~~~~]
+
+en: Lives in: %s
+tr: [Lïvêš ïñ: %s~~~~]
 
 # ---- combat.cpp
 
@@ -1113,6 +1370,38 @@ tr: [Å řïvêř. Õñ thê ñêář báñk, ábõüt %d blõçkš álõñg, th
 en: Pottery quick start: the stations, clay, logs, paper and a notebook are in your pack.
 tr: [Põttêřÿ qüïçk štářt: thê štátïõñš, çláÿ, lõgš, pápêř áñd á ñõtêbõõk ářê ïñ ÿõüř páçk.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
+# ---- pottery_core.cpp
+
+en: You write up your kiln results. 
+tr: [Ýõü wřïtê üp ÿõüř kïlñ řêšültš. ~~~~~~~~~~]
+
+en: Nothing useful to note about that yet. 
+tr: [Ñõthïñg üšêfül tõ ñõtê ábõüt thát ÿêt. ~~~~~~~~~~~~~]
+
+en: You reopen your notes: %s. 
+tr: [Ýõü řêõpêñ ÿõüř ñõtêš: %s. ~~~~~~~~~]
+
+en: New notebook entry: %s. 
+tr: [Ñêw ñõtêbõõk êñtřÿ: %s. ~~~~~~~~]
+
+en: You copy "%s" onto a loose page. Pin it up in an item frame.
+tr: [Ýõü çõpÿ "%s" õñtõ á lõõšê págê. Pïñ ït üp ïñ áñ ïtêm fřámê.~~~~~~~~~~~~~~~~~~~~]
+
+en: Binding a book takes %d blank paper.
+tr: [Bïñdïñg á bõõk tákêš %d bláñk pápêř.~~~~~~~~~~~~]
+
+en: You bind "%s" with a table of contents. Put it somewhere in the workshop.
+tr: [Ýõü bïñd "%s" wïth á táblê õf çõñtêñtš. Püt ït šõmêwhêřê ïñ thê wõřkšhõp.~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: Copied %d entry into your notebook.
+tr: [Çõpïêd %d êñtřÿ ïñtõ ÿõüř ñõtêbõõk.~~~~~~~~~~~]
+
+en: Copied %d entries into your notebook.
+tr: [Çõpïêd %d êñtřïêš ïñtõ ÿõüř ñõtêbõõk.~~~~~~~~~~~~]
+
+en: Your notebook already has all of that.
+tr: [Ýõüř ñõtêbõõk álřêádÿ háš áll õf thát.~~~~~~~~~~~~]
+
 # ---- ruins.cpp
 
 en: Old walls: a ruin of the crystal people. A carved stone stands by the doorway (right click it).
@@ -1403,6 +1692,42 @@ tr: [Thê třêê çõmêš dõwñ, büt wïthõüt áñ áxê ÿõü gêt ñõ 
 
 # ---- tutorial.cpp
 
+en: Day one. The sun sets in about %d minutes. Before dark you want water, a sharp edge, and a fire: follow the goals here. (H hides this box; it comes back with H.)
+tr: [Dáÿ õñê. Thê šüñ šêtš ïñ ábõüt %d mïñütêš. Bêfõřê dářk ÿõü wáñt wátêř, á šhářp êdgê, áñd á fïřê: fõllõw thê gõálš hêřê. (H hïdêš thïš bõx; ït çõmêš báçk wïth H.)~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+en: by hand (E)
+tr: [bÿ háñd (É)~~~]
+
+en: at the workbench
+tr: [át thê wõřkbêñçh~~~~~]
+
+en: at the anvil
+tr: [át thê áñvïl~~~~]
+
+en: on a campfire
+tr: [õñ á çámpfïřê~~~~]
+
+en: in a smelter
+tr: [ïñ á šmêltêř~~~~]
+
+en: at the %s
+tr: [át thê %s~~~]
+
+en: Make %s %s: %s.
+tr: [Mákê %s %s: %s.~~~~~]
+
+en: Make %s in the %s: 
+tr: [Mákê %s ïñ thê %s: ~~~~~~]
+
+en: smelter
+tr: [šmêltêř~~]
+
+en: campfire
+tr: [çámpfïřê~~]
+
+en: Make %s. The recipe book (E) shows what it takes once you have held its parts.
+tr: [Mákê %s. Thê řêçïpê bõõk (É) šhõwš whát ït tákêš õñçê ÿõü hávê hêld ïtš pářtš.~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
 en: Goals hidden (H to show them).
 tr: [Gõálš hïddêñ (H tõ šhõw thêm).~~~~~~~~~~]
 
@@ -1414,6 +1739,18 @@ tr: [Fïřšt štêpš dõñê. Thê bõx ñõw fõllõwš thê 15 štágêš õ
 
 en: Goal done.
 tr: [Gõál dõñê.~~~]
+
+en: Stage %d done: %s.
+tr: [Štágê %d dõñê: %s.~~~~~~]
+
+en:  Next: %s.
+tr: [ Ñêxt: %s.~~~]
+
+en: First steps %d of %d  (H hides)
+tr: [Fïřšt štêpš %d õf %d  (H hïdêš)~~~~~~~~~~]
+
+en: Stage %d of %d: %s  (%d/%d)
+tr: [Štágê %d õf %d: %s  (%d/%d)~~~~~~~~~]
 
 # ---- ui.cpp
 
@@ -1704,9 +2041,6 @@ tr: [ (wïth %s)~~~]
 
 en: Workbench
 tr: [Wõřkbêñçh~~~]
-
-en: Crafting
-tr: [Çřáftïñg~~]
 
 en: %s: you're missing some of it
 tr: [%s: ÿõü'řê mïššïñg šõmê õf ït~~~~~~~~~]
@@ -2503,6 +2837,695 @@ tr: [Wõřld gêñ: çáñ't řêád wõřldgêñ.ïñï.~~~~~~~~~~~]
 
 en: Bryce could not find Vulkan on this computer (vulkan-1.dll).\n\nBryce needs a graphics card that supports Vulkan 1.1 or newer (any NVIDIA, AMD or Intel card from the last ten years). Please install the latest driver for your graphics card and try again.
 tr: [Břÿçê çõüld ñõt fïñd Vülkáñ õñ thïš çõmpütêř (vülkáñ-1.dll).\n\nBřÿçê ñêêdš á gřáphïçš çářd thát šüppõřtš Vülkáñ 1.1 õř ñêwêř (áñÿ ÑVÎDÎÅ, ÅMD õř Îñtêl çářd fřõm thê lášt têñ ÿêářš). Plêášê ïñštáll thê látêšt dřïvêř fõř ÿõüř gřáphïçš çářd áñd třÿ ágáïñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
+
+# ---- biomes.h
+
+en: meadow
+tr: [mêádõw~~]
+
+en: forest
+tr: [fõřêšt~~]
+
+en: taiga
+tr: [táïgá~]
+
+en: heath
+tr: [hêáth~]
+
+en: marsh
+tr: [mářšh~]
+
+en: savanna
+tr: [šáváññá~~]
+
+en: desert
+tr: [dêšêřt~~]
+
+en: tundra
+tr: [tüñdřá~~]
+
+en: warm forest
+tr: [wářm fõřêšt~~~]
+
+en: foothills
+tr: [fõõthïllš~~~]
+
+en: highland
+tr: [hïghláñd~~]
+
+en: alpine meadow
+tr: [álpïñê mêádõw~~~~]
+
+en: rocky peaks
+tr: [řõçkÿ pêákš~~~]
+
+en: snowy peaks
+tr: [šñõwÿ pêákš~~~]
+
+en: ice sheet
+tr: [ïçê šhêêt~~~]
+
+en: polar desert
+tr: [põlář dêšêřt~~~~]
+
+en: frost-heave tundra
+tr: [fřõšt-hêávê tüñdřá~~~~~~]
+
+en: wet tundra
+tr: [wêt tüñdřá~~~]
+
+en: shrub tundra
+tr: [šhřüb tüñdřá~~~~]
+
+en: tundra steppe
+tr: [tüñdřá štêppê~~~~]
+
+en: lichen woodland
+tr: [lïçhêñ wõõdláñd~~~~~]
+
+en: pingo field
+tr: [pïñgõ fïêld~~~]
+
+en: thermokarst lakes
+tr: [thêřmõkářšt lákêš~~~~~]
+
+en: glacier
+tr: [gláçïêř~~]
+
+en: glacier forefield
+tr: [gláçïêř fõřêfïêld~~~~~]
+
+en: snowfield
+tr: [šñõwfïêld~~~]
+
+en: ice spikes
+tr: [ïçê špïkêš~~~]
+
+en: frozen sea
+tr: [fřõžêñ šêá~~~]
+
+en: ice shelf
+tr: [ïçê šhêlf~~~]
+
+en: iceberg sea
+tr: [ïçêbêřg šêá~~~]
+
+en: polar coast
+tr: [põlář çõášt~~~]
+
+en: nunatak range
+tr: [ñüñáták řáñgê~~~~]
+
+en: frozen bog
+tr: [fřõžêñ bõg~~~]
+
+en: permafrost forest
+tr: [pêřmáfřõšt fõřêšt~~~~~]
+
+en: cold desert dunes
+tr: [çõld dêšêřt düñêš~~~~~]
+
+en: fjordland
+tr: [fjõřdláñd~~~]
+
+en: ice cave valley
+tr: [ïçê çávê vállêÿ~~~~~]
+
+en: cryoconite fields
+tr: [çřÿõçõñïtê fïêldš~~~~~]
+
+en: rock glacier
+tr: [řõçk gláçïêř~~~~]
+
+en: scree alpine
+tr: [šçřêê álpïñê~~~~]
+
+en: alpine tundra
+tr: [álpïñê tüñdřá~~~~]
+
+en: frost-shattered summit
+tr: [fřõšt-šháttêřêd šümmït~~~~~~~]
+
+en: snowy taiga
+tr: [šñõwÿ táïgá~~~]
+
+en: larch taiga
+tr: [lářçh táïgá~~~]
+
+en: pine barrens
+tr: [pïñê bářřêñš~~~~]
+
+en: spruce-fir forest
+tr: [špřüçê-fïř fõřêšt~~~~~]
+
+en: muskeg
+tr: [müškêg~~]
+
+en: string bog
+tr: [štřïñg bõg~~~]
+
+en: boreal lake district
+tr: [bõřêál lákê dïštřïçt~~~~~~]
+
+en: burned taiga
+tr: [büřñêd táïgá~~~~]
+
+en: aspen parkland
+tr: [ášpêñ pářkláñd~~~~]
+
+en: birch forest
+tr: [bïřçh fõřêšt~~~~]
+
+en: old-growth taiga
+tr: [õld-gřõwth táïgá~~~~~]
+
+en: cool rainforest
+tr: [çõõl řáïñfõřêšt~~~~~]
+
+en: cool fen
+tr: [çõõl fêñ~~]
+
+en: cool heath
+tr: [çõõl hêáth~~~]
+
+en: moorland
+tr: [mõõřláñd~~]
+
+en: cool steppe
+tr: [çõõl štêppê~~~]
+
+en: cold mountain forest
+tr: [çõld mõüñtáïñ fõřêšt~~~~~~]
+
+en: krummholz
+tr: [křümmhõlž~~~]
+
+en: subalpine meadow
+tr: [šübálpïñê mêádõw~~~~~]
+
+en: boreal floodplain
+tr: [bõřêál flõõdpláïñ~~~~~]
+
+en: cold coast heath
+tr: [çõld çõášt hêáth~~~~~]
+
+en: cold kelp coast
+tr: [çõld kêlp çõášt~~~~~]
+
+en: boreal karst
+tr: [bõřêál kářšt~~~~]
+
+en: drumlin field
+tr: [dřümlïñ fïêld~~~~]
+
+en: esker forest
+tr: [êškêř fõřêšt~~~~]
+
+en: erratic plain
+tr: [êřřátïç pláïñ~~~~]
+
+en: cold canyonlands
+tr: [çõld çáñÿõñláñdš~~~~~]
+
+en: frost hollow valley
+tr: [fřõšt hõllõw vállêÿ~~~~~~]
+
+en: mixed forest
+tr: [mïxêd fõřêšt~~~~]
+
+en: beech forest
+tr: [bêêçh fõřêšt~~~~]
+
+en: oak savanna
+tr: [õák šáváññá~~~]
+
+en: maple forest
+tr: [máplê fõřêšt~~~~]
+
+en: old-growth forest
+tr: [õld-gřõwth fõřêšt~~~~~]
+
+en: bluebell wood
+tr: [blüêbêll wõõd~~~~]
+
+en: flower meadow
+tr: [flõwêř mêádõw~~~~]
+
+en: tallgrass prairie
+tr: [tállgřášš přáïřïê~~~~~]
+
+en: shortgrass prairie
+tr: [šhõřtgřášš přáïřïê~~~~~~]
+
+en: chalk downland
+tr: [çhálk dõwñláñd~~~~]
+
+en: limestone pavement
+tr: [lïmêštõñê pávêmêñt~~~~~~]
+
+en: hedgerow country
+tr: [hêdgêřõw çõüñtřÿ~~~~~]
+
+en: temperate rainforest
+tr: [têmpêřátê řáïñfõřêšt~~~~~~]
+
+en: fern gully
+tr: [fêřñ güllÿ~~~]
+
+en: fairy-ring meadow
+tr: [fáïřÿ-řïñg mêádõw~~~~~]
+
+en: temperate highland forest
+tr: [têmpêřátê hïghláñd fõřêšt~~~~~~~~]
+
+en: river floodplain
+tr: [řïvêř flõõdpláïñ~~~~~]
+
+en: riparian woodland
+tr: [řïpářïáñ wõõdláñd~~~~~]
+
+en: wild orchard
+tr: [wïld õřçhářd~~~~]
+
+en: loess hills
+tr: [lõêšš hïllš~~~]
+
+en: badlands
+tr: [bádláñdš~~]
+
+en: coppice wood
+tr: [çõppïçê wõõd~~~~]
+
+en: wet meadow
+tr: [wêt mêádõw~~~]
+
+en: fen
+tr: [fêñ~]
+
+en: temperate swamp
+tr: [têmpêřátê šwámp~~~~~]
+
+en: reed bed
+tr: [řêêd bêd~~]
+
+en: temperate coast cliffs
+tr: [têmpêřátê çõášt çlïffš~~~~~~~]
+
+en: salt marsh
+tr: [šált mářšh~~~]
+
+en: coastal dunes
+tr: [çõáštál düñêš~~~~]
+
+en: machair
+tr: [máçháïř~~]
+
+en: mediterranean scrub
+tr: [mêdïtêřřáñêáñ šçřüb~~~~~~]
+
+en: chaparral
+tr: [çhápářřál~~~]
+
+en: cork oak woodland
+tr: [çõřk õák wõõdláñd~~~~~]
+
+en: laurel forest
+tr: [láüřêl fõřêšt~~~~]
+
+en: subtropical evergreen forest
+tr: [šübtřõpïçál êvêřgřêêñ fõřêšt~~~~~~~~~]
+
+en: bamboo forest
+tr: [bámbõõ fõřêšt~~~~]
+
+en: cypress swamp
+tr: [çÿpřêšš šwámp~~~~]
+
+en: bayou
+tr: [báÿõü~]
+
+en: pine savanna
+tr: [pïñê šáváññá~~~~]
+
+en: subtropical grassland
+tr: [šübtřõpïçál gřáššláñd~~~~~~~]
+
+en: warm steppe
+tr: [wářm štêppê~~~]
+
+en: red rock country
+tr: [řêd řõçk çõüñtřÿ~~~~~]
+
+en: mesa country
+tr: [mêšá çõüñtřÿ~~~~]
+
+en: canyonlands
+tr: [çáñÿõñláñdš~~~]
+
+en: hoodoo valley
+tr: [hõõdõõ vállêÿ~~~~]
+
+en: juniper woodland
+tr: [jüñïpêř wõõdláñd~~~~~]
+
+en: oak-pine highlands
+tr: [õák-pïñê hïghláñdš~~~~~~]
+
+en: cloud forest
+tr: [çlõüd fõřêšt~~~~]
+
+en: terraced hills
+tr: [têřřáçêd hïllš~~~~]
+
+en: karst towers
+tr: [kářšt tõwêřš~~~~]
+
+en: warm floodplain
+tr: [wářm flõõdpláïñ~~~~~]
+
+en: olive hills
+tr: [õlïvê hïllš~~~]
+
+en: wild vineyard slopes
+tr: [wïld vïñêÿářd šlõpêš~~~~~~]
+
+en: lavender fields
+tr: [lávêñdêř fïêldš~~~~~]
+
+en: sunflower plains
+tr: [šüñflõwêř pláïñš~~~~~]
+
+en: warm heath
+tr: [wářm hêáth~~~]
+
+en: warm coast
+tr: [wářm çõášt~~~]
+
+en: lagoon coast
+tr: [lágõõñ çõášt~~~~]
+
+en: mangrove forest
+tr: [máñgřõvê fõřêšt~~~~~]
+
+en: estuary flats
+tr: [êštüářÿ flátš~~~~]
+
+en: sea-stack coast
+tr: [šêá-štáçk çõášt~~~~~]
+
+en: warm reef shallows
+tr: [wářm řêêf šhállõwš~~~~~~]
+
+en: seagrass meadow
+tr: [šêágřášš mêádõw~~~~~]
+
+en: kelp forest
+tr: [kêlp fõřêšt~~~]
+
+en: rocky intertidal
+tr: [řõçkÿ ïñtêřtïdál~~~~~]
+
+en: tropical rainforest
+tr: [třõpïçál řáïñfõřêšt~~~~~~]
+
+en: lowland jungle
+tr: [lõwláñd jüñglê~~~~]
+
+en: flooded forest
+tr: [flõõdêd fõřêšt~~~~]
+
+en: tropical swamp forest
+tr: [třõpïçál šwámp fõřêšt~~~~~~~]
+
+en: monsoon forest
+tr: [mõñšõõñ fõřêšt~~~~]
+
+en: tropical dry forest
+tr: [třõpïçál dřÿ fõřêšt~~~~~~]
+
+en: tree savanna
+tr: [třêê šáváññá~~~~]
+
+en: baobab savanna
+tr: [báõbáb šáváññá~~~~]
+
+en: termite mound plains
+tr: [têřmïtê mõüñd pláïñš~~~~~~]
+
+en: tropical grassland
+tr: [třõpïçál gřáššláñd~~~~~~]
+
+en: flooded grassland
+tr: [flõõdêd gřáššláñd~~~~~]
+
+en: palm grove
+tr: [pálm gřõvê~~~]
+
+en: tropical coast
+tr: [třõpïçál çõášt~~~~]
+
+en: coral atoll
+tr: [çõřál átõll~~~]
+
+en: coral reef
+tr: [çõřál řêêf~~~]
+
+en: volcanic jungle
+tr: [võlçáñïç jüñglê~~~~~]
+
+en: tepui
+tr: [têpüï~]
+
+en: tropical highland
+tr: [třõpïçál hïghláñd~~~~~]
+
+en: paramo
+tr: [pářámõ~~]
+
+en: bamboo highland
+tr: [bámbõõ hïghláñd~~~~~]
+
+en: jungle river
+tr: [jüñglê řïvêř~~~~]
+
+en: waterfall gorge
+tr: [wátêřfáll gõřgê~~~~~]
+
+en: cenote jungle
+tr: [çêñõtê jüñglê~~~~]
+
+en: karst jungle
+tr: [kářšt jüñglê~~~~]
+
+en: tropical heath
+tr: [třõpïçál hêáth~~~~]
+
+en: mangrove delta
+tr: [máñgřõvê dêltá~~~~]
+
+en: tropical lagoon
+tr: [třõpïçál lágõõñ~~~~~]
+
+en: blue hole sea
+tr: [blüê hõlê šêá~~~~]
+
+en: spice forest
+tr: [špïçê fõřêšt~~~~]
+
+en: dune sea
+tr: [düñê šêá~~]
+
+en: rocky desert
+tr: [řõçkÿ dêšêřt~~~~]
+
+en: gravel desert
+tr: [gřávêl dêšêřt~~~~]
+
+en: cactus desert
+tr: [çáçtüš dêšêřt~~~~]
+
+en: joshua scrub
+tr: [jõšhüá šçřüb~~~~]
+
+en: sagebrush steppe
+tr: [šágêbřüšh štêppê~~~~~]
+
+en: salt flat
+tr: [šált flát~~~]
+
+en: playa
+tr: [pláÿá~]
+
+en: salt lake
+tr: [šált lákê~~~]
+
+en: oasis
+tr: [õášïš~]
+
+en: wadi
+tr: [wádï~]
+
+en: desert badlands
+tr: [dêšêřt bádláñdš~~~~~]
+
+en: yardang field
+tr: [ÿářdáñg fïêld~~~~]
+
+en: desert mesas
+tr: [dêšêřt mêšáš~~~~]
+
+en: red desert
+tr: [řêd dêšêřt~~~]
+
+en: white sand desert
+tr: [whïtê šáñd dêšêřt~~~~~]
+
+en: black sand desert
+tr: [bláçk šáñd dêšêřt~~~~~]
+
+en: fog desert
+tr: [fõg dêšêřt~~~]
+
+en: skeleton coast
+tr: [škêlêtõñ çõášt~~~~]
+
+en: desert canyons
+tr: [dêšêřt çáñÿõñš~~~~]
+
+en: semi-desert scrub
+tr: [šêmï-dêšêřt šçřüb~~~~~]
+
+en: thornbush
+tr: [thõřñbüšh~~~]
+
+en: steppe
+tr: [štêppê~~]
+
+en: cold desert
+tr: [çõld dêšêřt~~~]
+
+en: dust bowl plains
+tr: [düšt bõwl pláïñš~~~~~]
+
+en: active volcano
+tr: [áçtïvê võlçáñõ~~~~]
+
+en: lava field
+tr: [lává fïêld~~~]
+
+en: ash plains
+tr: [ášh pláïñš~~~]
+
+en: volcanic highland
+tr: [võlçáñïç hïghláñd~~~~~]
+
+en: geyser basin
+tr: [gêÿšêř bášïñ~~~~]
+
+en: fumarole field
+tr: [fümářõlê fïêld~~~~]
+
+en: mud pot flats
+tr: [müd põt flátš~~~~]
+
+en: caldera lake
+tr: [çáldêřá lákê~~~~]
+
+en: basalt columns
+tr: [bášált çõlümñš~~~~]
+
+en: obsidian fields
+tr: [õbšïdïáñ fïêldš~~~~~]
+
+en: volcanic island
+tr: [võlçáñïç ïšláñd~~~~~]
+
+en: cinder cone field
+tr: [çïñdêř çõñê fïêld~~~~~]
+
+en: shallow sea
+tr: [šhállõw šêá~~~]
+
+en: sandbar shoals
+tr: [šáñdbář šhõálš~~~~]
+
+en: continental shelf
+tr: [çõñtïñêñtál šhêlf~~~~~]
+
+en: continental slope
+tr: [çõñtïñêñtál šlõpê~~~~~]
+
+en: abyssal plain
+tr: [ábÿššál pláïñ~~~~]
+
+en: ocean trench
+tr: [õçêáñ třêñçh~~~~]
+
+en: mid-ocean ridge
+tr: [mïd-õçêáñ řïdgê~~~~~]
+
+en: seamount
+tr: [šêámõüñt~~]
+
+en: nodule field
+tr: [ñõdülê fïêld~~~~]
+
+en: cold seep
+tr: [çõld šêêp~~~]
+
+en: submarine canyon
+tr: [šübmářïñê çáñÿõñ~~~~~]
+
+en: warm ocean
+tr: [wářm õçêáñ~~~]
+
+en: cold ocean
+tr: [çõld õçêáñ~~~]
+
+en: whale-fall grounds
+tr: [whálê-fáll gřõüñdš~~~~~~]
+
+en: weird rock spikes
+tr: [wêïřd řõçk špïkêš~~~~~]
+
+en: petrified forest
+tr: [pêtřïfïêd fõřêšt~~~~~]
+
+en: crater field
+tr: [çřátêř fïêld~~~~]
+
+en: crystal flats
+tr: [çřÿštál flátš~~~~]
+
+en: glass desert
+tr: [glášš dêšêřt~~~~]
+
+en: giant sinkhole forest
+tr: [gïáñt šïñkhõlê fõřêšt~~~~~~~]
+
+en: fossil badlands
+tr: [fõššïl bádláñdš~~~~~]
+
+en: tar pit plain
+tr: [tář pït pláïñ~~~~]
+
+en: reactor valley
+tr: [řêáçtõř vállêÿ~~~~]
+
+en: bonsai cliffs
+tr: [bõñšáï çlïffš~~~~]
+
+en: floating-rock highlands
+tr: [flõátïñg-řõçk hïghláñdš~~~~~~~]
+
+en: glowing mushroom marsh
+tr: [glõwïñg müšhřõõm mářšh~~~~~~~]
+
+en: rainbow hills
+tr: [řáïñbõw hïllš~~~~]
+
+en: giant tree grove
+tr: [gïáñt třêê gřõvê~~~~~]
 
 # ---- blocks.cpp
 
@@ -4470,9 +5493,6 @@ tr: [Qüêřñ~]
 en: Trapdoor
 tr: [Třápdõõř~~]
 
-en: Door
-tr: [Dõõř~]
-
 en: ?
 tr: [?~]
 
@@ -4543,18 +5563,6 @@ tr: [Lïvêš ïñ á hêřd, áñd thê hêřd řüñš tõgêthêř.~~~~~~~~~~
 
 en: Bolts for its burrow when startled.
 tr: [Bõltš fõř ïtš büřřõw whêñ štářtlêd.~~~~~~~~~~~]
-
-en: Seen in groups of %d to %d.
-tr: [Šêêñ ïñ gřõüpš õf %d tõ %d.~~~~~~~~~]
-
-en: Usually alone.
-tr: [Üšüállÿ álõñê.~~~~]
-
-en: Size: %.1f m long, %.1f m tall. Top speed about %.0f m/s. Health %d%s.
-tr: [Šïžê: %.1f m lõñg, %.1f m táll. Tõp špêêd ábõüt %.0f m/š. Hêálth %d%s.~~~~~~~~~~~~~~~~~~~~~~~]
-
-en: Lives in: 
-tr: [Lïvêš ïñ: ~~~]
 
 en: Lives underground, %d to %d blocks down.
 tr: [Lïvêš üñdêřgřõüñd, %d tõ %d blõçkš dõwñ.~~~~~~~~~~~~~]
@@ -17003,9 +18011,6 @@ tr: [Ñõ mõřê bõõkš çáñ bê wřïttêñ.~~~~~~~~~]
 en: That isn't a notebook.
 tr: [Thát ïšñ't á ñõtêbõõk.~~~~~~~]
 
-en: Your notebook already has all of that.
-tr: [Ýõüř ñõtêbõõk álřêádÿ háš áll õf thát.~~~~~~~~~~~~]
-
 en: You need clay. Dig it from a riverbank.
 tr: [Ýõü ñêêd çláÿ. Dïg ït fřõm á řïvêřbáñk.~~~~~~~~~~~~~]
 
@@ -17249,9 +18254,6 @@ tr: [Hïgh thïñ çlõüd~~~~~]
 en: Overcast
 tr: [Õvêřçášt~~]
 
-en: Rain
-tr: [Řáïñ~]
-
 en: Thunderstorm
 tr: [Thüñdêřštõřm~~~~]
 
@@ -17448,8 +18450,8 @@ tr: [Thê wátêř háš fřõžêñ õvêř: ÿõü çáñ wálk áçřõšš �
 en: Deep snow slows you down. Snowshoes (4 sticks, 2 cordage, with a knife) let you walk on top of it.
 tr: [Dêêp šñõw šlõwš ÿõü dõwñ. Šñõwšhõêš (4 štïçkš, 2 çõřdágê, wïth á kñïfê) lêt ÿõü wálk õñ tõp õf ït.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
-en: Day one. The sun sets in about 
-tr: [Dáÿ õñê. Thê šüñ šêtš ïñ ábõüt ~~~~~~~~~~]
+en: Day one. The sun sets in about %d minutes. Before dark you want water, a sharp edge, 
+tr: [Dáÿ õñê. Thê šüñ šêtš ïñ ábõüt %d mïñütêš. Bêfõřê dářk ÿõü wáñt wátêř, á šhářp êdgê, ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
 en: The sun is getting low. Stay close to your fire tonight: it keeps you warm, dries you and lights the dark. 
 tr: [Thê šüñ ïš gêttïñg lõw. Štáÿ çlõšê tõ ÿõüř fïřê tõñïght: ït kêêpš ÿõü wářm, dřïêš ÿõü áñd lïghtš thê dářk. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
@@ -17559,15 +18561,6 @@ tr: [Îñtêřštêllář Šêêd Mïššïõñ~~~~~~~~]
 en: Prove a planted seed (it raises two generations by itself), launch the seed ship under the open sky, and watch the landed seed make its first batch.
 tr: [Přõvê á pláñtêd šêêd (ït řáïšêš twõ gêñêřátïõñš bÿ ïtšêlf), láüñçh thê šêêd šhïp üñdêř thê õpêñ škÿ, áñd wátçh thê láñdêd šêêd mákê ïtš fïřšt bátçh.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
-en: Make 
-tr: [Mákê ~]
-
-en: Stage 
-tr: [Štágê ~~]
-
-en: First steps %d of %d  (H hides)
-tr: [Fïřšt štêpš %d õf %d  (H hïdêš)~~~~~~~~~~]
-
 en: First steps: done
 tr: [Fïřšt štêpš: dõñê~~~~~]
 
@@ -17582,9 +18575,6 @@ tr: [Åll 15 štágêš dõñê~~~~~~]
 
 en: The seed has landed on another world. Keep building: everything you made still works.
 tr: [Thê šêêd háš láñdêd õñ áñõthêř wõřld. Kêêp büïldïñg: êvêřÿthïñg ÿõü mádê štïll wõřkš.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
-
-en: Stage %d of %d: %s  (%d/%d)
-tr: [Štágê %d õf %d: %s  (%d/%d)~~~~~~~~~]
 
 # ---- ui.cpp
 

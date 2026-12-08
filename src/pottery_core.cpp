@@ -1,4 +1,5 @@
 // Pottery rules and state (no window, GPU or game globals; see pottery_core.h).
+#include "lang.h"
 #include "pottery_core.h"
 #include "build.h"  // IT_GLASS
 #include <algorithm>
@@ -425,15 +426,15 @@ Result study(std::vector<Slot>& table, State& s, Inv& inv) {
     if (!nb) return {false, "Put your field notebook on the table first."};
     std::string m;
     int wrote = recordPending(*nb, s.trials);
-    if (wrote) m = "You write up your kiln results. ";
+    if (wrote) m = TR("You write up your kiln results. ");
     if (table[1].item >= 0) {
         bool ok;
         Entry e = studyEntry(table[1].item, &ok);
-        if (!ok) m += "Nothing useful to note about that yet. ";
-        else if (docFind(*nb, e.key.c_str())) { docPut(*nb, e); m += "You reopen your notes: " + e.title + ". "; }
-        else { docPut(*nb, e); m += "New notebook entry: " + e.title + ". "; }
+        if (!ok) m += TR("Nothing useful to note about that yet. ");
+        else if (docFind(*nb, e.key.c_str())) { docPut(*nb, e); m += TRF("You reopen your notes: %s. ", TR(e.title.c_str())); }
+        else { docPut(*nb, e); m += TRF("New notebook entry: %s. ", TR(e.title.c_str())); }
     } else if (!wrote) return {false, "Put a sample next to the notebook to study it."};
-    m += returnFromTable(table, inv) ? "You pick everything back up." : "Your pack is full, so it stays on the table.";
+    m += TR(returnFromTable(table, inv) ? "You pick everything back up." : "Your pack is full, so it stays on the table.");
     return {true, m};
 }
 Result copyToPage(std::vector<Slot>& table, State& s, int idx, Inv& inv) {
@@ -448,13 +449,13 @@ Result copyToPage(std::vector<Slot>& table, State& s, int idx, Inv& inv) {
     int id = newDoc(s.docs, PAGE, e.title);
     s.docs.back() = makePage(e);
     inv.add(id, 1);
-    return {true, "You copy \"" + e.title + "\" onto a loose page. Pin it up in an item frame."};
+    return {true, TRF("You copy \"%s\" onto a loose page. Pin it up in an item frame.", TR(e.title.c_str()))};
 }
 Result bindBook(std::vector<Slot>& table, State& s, Inv& inv) {
     Doc* nb = tableNotebook(table, s);
     if (!nb) return {false, "Put your field notebook on the table first."};
     if (nb->e.empty()) return {false, "Your notebook has nothing to copy yet."};
-    if (inv.count(IT_PAPER) < T.bookPaper) return {false, "Binding a book takes " + std::to_string(T.bookPaper) + " blank paper."};
+    if (inv.count(IT_PAPER) < T.bookPaper) return {false, TRF("Binding a book takes %d blank paper.", (int)T.bookPaper)};
     if (inv.room(ID_DOC) < 1) return {false, "No room in your pack for the book."};
     if ((int)s.docs.size() >= MAX_DOCS) return {false, "No more books can be written."};
     Doc b = makeBook(*nb);
@@ -462,13 +463,13 @@ Result bindBook(std::vector<Slot>& table, State& s, Inv& inv) {
     int id = newDoc(s.docs, BOOK, b.title);
     s.docs.back() = b;
     inv.add(id, 1);
-    return {true, "You bind \"" + b.title + "\" with a table of contents. Put it somewhere in the workshop."};
+    return {true, TRF("You bind \"%s\" with a table of contents. Put it somewhere in the workshop.", TR(b.title.c_str()))};
 }
 Result copyInto(Doc& nb, const Doc& src) {
     if (nb.kind != NOTEBOOK) return {false, "That isn't a notebook."};
     int n = 0;
     for (auto& e : src.e) if (e.type != E_TOC) n += docPut(nb, e);
-    return {n > 0, n > 0 ? "Copied " + std::to_string(n) + " entr" + (n == 1 ? "y" : "ies") + " into your notebook." : "Your notebook already has all of that."};
+    return {n > 0, n > 0 ? (n == 1 ? TRF("Copied %d entry into your notebook.", n) : TRF("Copied %d entries into your notebook.", n)) : std::string(TR("Your notebook already has all of that."))};
 }
 const char* batchBlocked(Inv& inv, bool methodHere) {
     if (inv.count(IT_FORMER) < 1) return "Needs a pot former in your pack";
