@@ -928,3 +928,23 @@ Settings and accessibility (release gap 8)
 - All of it is kept in settings.ini (new keys: music_volume, text_size, subtitles).
 Playtest: Esc > Settings. Click through the four tabs; press Low then Max on the Game tab; on Access turn on Subtitles
 and set Text size to 1.4, then walk by a river at dusk and break a block.
+
+v119: old saves load safely
+- Saves are now version 8. Every save from v78 on (versions 6 and 7) still loads; the first time an older one is opened
+  it is copied aside as world.sav.v6.bak or world.sav.v7.bak, and a line says the world was brought up to date.
+- Each time you open a world, the save as it was is kept as world.sav.prev (one session back), in the world's folder.
+- A save from a newer Bryce is no longer touched: the world isn't opened, and the line under the world list says which
+  version it is and what this build reads. Before, it was renamed and a fresh world started in its place.
+- A save that can't be read (damaged, or from before v78) is kept as world.sav.unreadable (never over an earlier one:
+  .2, .3 ...), and a message in the game now says so and that a fresh world of the same seed was started.
+- The pack is saved with its length, so a bigger or smaller pack in a later version still loads (slots past the end
+  are dropped at your feet).
+- Found by the new save soak test and fixed: a station's progress (kiln, loom, any process station) went back to zero
+  on every reload; watered soil dried and picked fruit branches were ready again at once after a reload.
+- For whoever adds to the save next: save.cpp's header explains the rules (a new system gets its own tagged part; a
+  part grows only by appending, read when savePartHasMore says so).
+- Self-test (dev build): Bryce.exe -selftest -only save fills every part, saves, reloads and compares each part byte
+  for byte, then does the same through a version 7 and a version 6 save, and checks a newer save is refused.
+Playtest: open a world from v116-v118 (copy its folder into saves). It should load with the "brought up to date" line
+and world.sav.v7.bak next to it. Light a kiln or any process station, save and quit halfway, reopen: the bar carries on.
+Water a field with a bucket, quit, reopen: still watered.
