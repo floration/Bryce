@@ -1308,14 +1308,30 @@ static void hud(float W_, float H_, float dt) {
     }
     float bandBottom = statusBand(W_, H_, dt);
     {   // first steps (tutorial.cpp): the goal, on the right
-        std::string t, g;
-        if (g_screen == SCR_NONE && tutorialGoal(t, g)) {
+        std::string t, g, tip;
+        int sDone = 0, sTotal = 0;
+        if (g_screen == SCR_NONE && tutorialGoal(t, g, tip, sDone, sTotal)) {
             float pw = std::min(W_ * 0.28f, 380 * U), px = W_ - pw - 14 * U, py = H_ * 0.30f;
             size_t at = DL.hud.size();
-            hudText(px + 10 * U, py + 8 * U, 14 * U * g_textMul, t, C_BRASS);
-            float h = hudWrap(px + 10 * U, py + 30 * U * g_textMul, pw - 20 * U, 15 * U * g_textMul, g, C_PARCH) + 30 * U * (g_textMul - 1);
+            float M = g_textMul;  // (the Access tab's text size)
+            hudText(px + 10 * U, py + 8 * U, 14 * U * M, t, C_BRASS);
+            float y = py + 30 * U * M;
+            if (!g.empty()) y += hudWrap(px + 10 * U, y, pw - 20 * U, 15 * U * M, g, C_PARCH) + 6 * U;
+            if (sTotal > 0) {  // (onboarding) the 15 stages: done ones filled, the one under way light, the rest dark
+                float gap = 3 * U, bw = (pw - 20 * U - gap * (sTotal - 1)) / sTotal, bh = 6 * U;
+                for (int i = 0; i < sTotal; i++) {
+                    float bx = px + 10 * U + i * (bw + gap);
+                    rect(bx, y, bw, bh, i < sDone ? C_BRASS : i == sDone ? A(C_PARCH, 0.55f) : v4{0, 0, 0, 0.45f});
+                }
+                y += bh + 8 * U;
+            }
+            if (!tip.empty()) {  // (onboarding) a tip for what just happened: the first dusk, getting soaked, ...
+                hudText(px + 10 * U, y, 13 * U * M, "Tip", C_EMBER);
+                y += 18 * U * M;
+                y += hudWrap(px + 10 * U, y, pw - 20 * U, 14 * U * M, tip, A(C_PARCH, 0.9f)) + 6 * U;
+            }
             size_t n0 = DL.hud.size();
-            rect(px, py, pw, h + 40 * U, A(C_PANEL, 0.72f));
+            rect(px, py, pw, y - py + 4 * U, A(C_PANEL, 0.72f));
             std::rotate(DL.hud.begin() + at, DL.hud.begin() + n0, DL.hud.end());  // (the panel goes under the text)
         }
     }

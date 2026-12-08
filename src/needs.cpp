@@ -56,6 +56,7 @@ static bool closedRoom() {
 }
 struct Place { float felt = 50, airDrain = 0, airCap = 100; bool nearFire = false, closed = false, hotWater = false; };
 static Place g_place;
+bool playerNearFire() { return g_place.nearFire; }  // (tutorial.cpp: the first night's tips)
 static float g_dustT = 0;
 static void samplePlace(float dt) {
     static float t = 0;

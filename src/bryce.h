@@ -429,7 +429,7 @@ void tutorialClear();
 void tutorialSave(FILE* f);
 bool tutorialLoad(FILE* f);
 void tutorialUpdate(float dt, bool toggleKey);
-bool tutorialGoal(std::string& title, std::string& text);
+bool tutorialGoal(std::string& title, std::string& text, std::string& tip, int& stagesDone, int& stagesTotal);  // (onboarding: a tip under the goal; the stage marks)
 extern bool g_tutDrank;
 extern std::string g_worldDir;  // folder of the world being played, with a trailing slash ("" on the title screen: nothing is saved)
 extern std::string g_typed;     // characters typed this frame (text fields)

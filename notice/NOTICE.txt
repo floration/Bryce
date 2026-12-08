@@ -969,3 +969,20 @@ What changed:
 
 Playtest: dig into a hillside and a mountain to see the rock strata and ores (F7 ore view finds them quickly), build
 smooth stone and a few granite or sandstone bricks, and look at basalt near a volcano.
+
+Onboarding: a guided first night and a stage tracker
+- The goal box on the right now walks the first day and night with tips under the goal, each given once per world:
+  a welcome that says how many minutes until sunset, a warning at dusk (light a fire, or stay by it), what to do at
+  night (stay by the fire; sleep on the ground with empty hands, crouch, right-click your feet), a word at the first
+  dawn, and tips the first time you are soaked, cold or hungry, first hold the knife or the axe, have planks for a
+  workbench, or carry a bedroll. When the box is hidden (H), tips go to the message log instead.
+- A new first-steps goal before the bedroll: Thatch (4 reeds, knife) for a roof over your bed. Eight goals now.
+- After the first steps, the box follows the design's 15 stages, Stone Age to the Interstellar Seed Mission. Each
+  stage has 2 to 5 milestones (a homestead's bedroll, thatch, workbench, waterskin and storage; pottery's bench, rack,
+  kiln, fired pot and charcoal; the smelter, anvil, copper and bronze; then water wheel, shafts, a mill; bloomery to
+  steel; lathe; boiler and engine; dynamo and motor; ... to the seed ship and its launch). The box shows the next one
+  with what it takes and where it is made, and a row of 15 marks shows how far you are. A finished stage is
+  announced in the middle of the screen. A milestone counts once you have held the thing, so an old world starts at
+  the stage it has already reached.
+Playtest: start a new world and play to the first dawn: read the tips as they come (welcome, dusk, night, dawn).
+Then load an older world and check the box shows the stage it should be at.
