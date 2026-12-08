@@ -1361,13 +1361,18 @@ void buildSwimmer(Kit& k, const MobLook& b, const MobPose& m) {
     // fish and sharks: a deep or slim body, a tail fin, a dorsal fin, fins at the sides
     const bool shark = b.mp == MP_SHARK, angler = has("angler"), deep = has("reef") || has("clownfish") || has("piranha");
     float bh = std::max(0.04f, H * 0.5f), bw = std::max(0.03f, b.wid * (deep ? 0.25f : 0.35f)), bl = L * 0.4f;
-    k.box(0, 0, 0, bw, bh, bl, c1);
-    k.box(0, -bh * 0.5f, bl * 0.05f, bw * 0.9f, bh * 0.45f, bl * 0.85f, c2);
-    k.box(0, bh * 0.05f, bl * 1.0f, bw * 0.8f, bh * 0.75f, bl * 0.2f, c1);  // the head
+    // a body that tapers to a narrow tail stock behind the deepest point
+    k.box(0, 0, bl * 0.2f, bw, bh, bl * 0.65f, c1);
+    k.box(0, -bh * 0.05f, -bl * 0.55f, bw * 0.78f, bh * 0.72f, bl * 0.3f, c1);
+    k.box(0, -bh * 0.05f, -bl * 0.92f, bw * 0.5f, bh * 0.4f, bl * 0.14f, c1 * 0.95f);
+    k.box(0, -bh * 0.5f, bl * 0.2f, bw * 0.92f, bh * 0.45f, bl * 0.6f, c2);
+    k.box(0, bh * 0.0f, bl * 0.95f, bw * 0.8f, bh * 0.72f, bl * 0.18f, c1);  // the head
+    k.box(0, -bh * 0.1f, bl * 1.15f, bw * 0.55f, bh * 0.45f, bl * 0.06f, c1 * 0.92f);  // the snout
     k.pair(bw * 0.82f, bh * 0.3f, bl * 1.0f, 0.008f, bh * 0.15f, bh * 0.15f, angler ? v3{0.9f, 0.9f, 0.7f} : BLACK, 0, false);
     float tf = shark ? bh * 1.4f : bh * 1.1f;
     k.box(wig * bw, shark ? bh * 0.4f : 0, -bl * 1.15f, 0.015f, tf * 0.5f, bl * 0.12f, c1 * 0.9f, shark ? -0.4f : 0, false);  // tail stock
-    k.box(wig * bw * 1.5f, shark ? bh * 0.6f : 0, -bl * 1.3f, 0.015f, tf, bl * 0.08f, c1 * 0.85f, shark ? -0.5f : 0, false);  // tail fin
+    if (shark) k.box(wig * bw * 1.5f, bh * 0.6f, -bl * 1.3f, 0.015f, tf, bl * 0.08f, c1 * 0.85f, -0.5f, false);  // tail fin
+    else { k.box(wig * bw * 1.5f, tf * 0.45f, -bl * 1.2f, 0.012f, tf * 0.55f, bl * 0.07f, c1 * 0.85f, -0.75f, false); k.box(wig * bw * 1.5f, -tf * 0.45f, -bl * 1.2f, 0.012f, tf * 0.55f, bl * 0.07f, c1 * 0.85f, 0.75f, false); }  // the forked tail fin
     k.box(0, bh * (shark ? 1.4f : 1.15f), shark ? 0 : -bl * 0.1f, 0.015f, bh * (shark ? 0.5f : 0.3f), bl * (shark ? 0.2f : 0.45f), c1 * 0.85f, shark ? 0.3f : 0, false);  // dorsal fin
     k.pair(bw * 1.2f, -bh * 0.4f, bl * 0.5f, bw * 0.4f, 0.01f, bl * 0.15f, c1 * 0.85f, 0, false);  // pectoral fins
     if (deep) k.box(0, -bh * 1.15f, -bl * 0.2f, 0.015f, bh * 0.25f, bl * 0.35f, c1 * 0.85f, 0, false);
@@ -1391,8 +1396,7 @@ void buildSwimmer(Kit& k, const MobLook& b, const MobPose& m) {
         k.box(wig * bw * 1.5f, 0, -bl * 1.3f, 0.017f, bh * 1.15f, bl * 0.09f, v3{0.75f, 0.2f, 0.12f}, 0, false);
         k.box(0, bh * 0.35f, bl * 1.1f, bw * 0.85f, bh * 0.35f, bl * 0.25f, mixc(c1, BLACK, 0.2f));
     }
-    if (has("blind")) { k.box(0, bh * 1.4f, -bl * 0.2f, 0.01f, bh * 0.5f, bl * 0.4f, mixc(c1, WHITE, 0.3f), 0, false); k.box(wig * bw * 1.5f, 0, -bl * 1.35f, 0.01f, bh * 1.4f, bl * 0.12f, mixc(c1, WHITE, 0.3f), 0, false); }
-    if (has("blind")) k.pair(bw * 0.83f, bh * 0.3f, bl * 1.0f, 0.008f, bh * 0.15f, bh * 0.15f, mixc(c1, WHITE, 0.4f), 0, false);
+    if (has("blind")) k.pair(bw * 0.83f, bh * 0.3f, bl * 1.0f, 0.008f, bh * 0.15f, bh * 0.15f, mixc(c1, WHITE, 0.4f), 0, false);  // skin grown over the eyes
     // v70 fish
     if (has("salmon")) {  // a red spawning flush along the side, a hooked jaw (kype), black spots on the back
         k.pair(bw * 1.01f, -bh * 0.1f, 0, 0.008f, bh * 0.45f, bl * 0.85f, v3{0.85f, 0.3f, 0.25f}, 0, false);
@@ -1495,7 +1499,26 @@ void buildCrab(Kit& k, const MobLook& b, const MobPose& m) {
     v3 c1 = b.c1, c2 = b.c2;
     const bool lob = hasw(n, "lobster"), shrimp = hasw(n, "shrimp");
     float Wd = std::max(0.06f, b.wid);
-    if (lob || shrimp) {  // a long jointed tail, a carapace, long antennae; big claws on lobsters
+    if (shrimp) {  // a slim arched body of overlapping segments, a fan tail, a saw rostrum, whip antennae, a fringe of legs
+        float R = L * 0.42f, cy = H * 0.15f, r0 = std::max(0.015f, L * 0.085f);
+        const int N = 7;
+        v3 pts[N + 1];
+        for (int i = 0; i <= N; i++) { float a = 0.35f + 2.55f * i / N; pts[i] = v3{0, cy + R * std::sin(a) * 0.55f, R * std::cos(a) * 0.9f}; }  // (head at the front end, the tail curving down behind)
+        v3 tint = mixc(c1, WHITE, 0.15f);
+        for (int i = 0; i < N; i++) { float w = r0 * (i < 2 ? 1.1f : 1.0f - (i - 2) * 0.1f); k.bar3(pts[i], pts[i + 1], w * 0.85f, w, (i & 1) ? c1 : tint, true); }
+        v3 head = pts[0], tail = pts[N];
+        k.bar3(tail, tail + v3{0, -L * 0.02f, L * 0.04f}, r0 * 1.4f, 0.006f, c1 * 0.9f);  // the tail fan
+        k.box(tail.x, tail.y, tail.z, r0 * 1.5f, 0.006f, r0 * 0.6f, c2, 0, false);
+        k.bar3(head + v3{0, r0 * 0.5f, 0}, head + v3{0, r0 * 0.9f, L * 0.18f}, 0.006f, 0.006f, c1);           // the rostrum
+        k.pair(r0 * 0.7f, head.y + r0 * 0.6f, head.z + r0 * 0.2f, r0 * 0.3f, r0 * 0.3f, r0 * 0.3f, BLACK, 0, false);  // eyes
+        for (int s2 = -1; s2 <= 1; s2 += 2) {
+            k.bar3(head + v3{s2 * r0 * 0.3f, 0, r0 * 0.3f}, head + v3{s2 * L * 0.1f, L * 0.12f, L * 0.55f}, 0.0025f, 0.0025f, c2);  // long antennae
+            k.bar3(head + v3{s2 * r0 * 0.4f, 0, 0}, head + v3{s2 * L * 0.25f, -L * 0.05f, L * 0.45f}, 0.0025f, 0.0025f, c2);
+            for (int i = 0; i < 5; i++) { v3 p0 = pts[i] + v3{s2 * r0 * 0.4f, -r0 * 0.7f, 0}; k.bar3(p0, p0 + v3{s2 * r0 * 0.6f, -L * 0.1f, L * 0.03f}, 0.0025f, 0.0025f, c2); }  // walking legs and swimmerets
+        }
+        return;
+    }
+    if (lob) {  // a long jointed tail, a carapace, long antennae; big claws on lobsters
         float bl = L * 0.45f, r = std::max(0.02f, H * 0.45f);
         k.box(0, r * 1.1f, bl * 0.35f, Wd * 0.35f, r, bl * 0.35f, c1);
         for (int i = 0; i < 5; i++) { float z = -bl * (0.1f + i * (shrimp ? 0.13f : 0.16f)), y = r * (1.05f - (shrimp ? i * i * 0.07f : 0)); k.box(0, y, z, Wd * (0.33f - i * 0.03f), r * (0.85f - i * 0.08f), bl * 0.08f, i & 1 ? c1 * 0.9f : c1); }
