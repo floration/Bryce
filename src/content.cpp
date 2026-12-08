@@ -494,7 +494,10 @@ bool contentStationRuns(const CStation& st, int at) { return runsAt(st, at); }
 const char* contentProcTick(const CStation& st, CProcState& s, float dt, bool ok) {
     contentInit();
     int j = contentProcJob(st, s);
-    if (j != s.job) { s.job = (int16_t)j; s.prog = 0; }
+    if (j != s.job) {  // (a station just loaded keeps its progress: its job wasn't saved, -2, and is the one its inputs pick)
+        if (s.job != -2 || j < 0) s.prog = 0;
+        s.job = (int16_t)j;
+    }
     if (st.heater && st.fuel && (j < 0 || !ok)) {  // a hearth: it burns whatever it has
         if (s.burn <= 0 && s.fuel.item >= 0) {
             int h = 0;

@@ -294,6 +294,7 @@ bool contentLoad(FILE* f) {
         bool ok = get(f, k) && get(f, s.in[0]) && get(f, s.in[1]) && get(f, s.fuel) && get(f, s.out[0]) && get(f, s.out[1]) &&
                   get(f, s.prog) && get(f, s.burn) && get(f, s.burnMax) && get(f, s.heat);
         if (!ok) return false;
+        s.job = -2;  // (the job isn't saved: the first tick picks it again without losing the progress)
         g_cproc[k] = s;
     }
     for (auto& h : whooks()) if (h.clear) h.clear();

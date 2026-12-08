@@ -413,7 +413,15 @@ const char* weatherLabel();                // "  rain", "  fog" ... for the cloc
 void mobsSave(FILE* f);
 bool mobsLoad(FILE* f);
 bool saveGame();
-bool loadGame();
+bool loadGame();                 // false: g_loadResult says why
+enum { LOAD_OK, LOAD_NOFILE, LOAD_NEWER, LOAD_OLD, LOAD_BAD };
+extern int g_loadResult;         // the last loadGame's outcome
+extern uint32_t g_loadVer;       // and the version the file said it was (0: not a Bryce save)
+uint32_t saveVersion();          // the version this build writes
+bool saveGameAs(uint32_t ver);   // the self-test: write world.sav in an older version (6, 7) to check it still loads
+bool savePartHasMore(FILE* f);
+bool saveChainedNow();          // a part's save: true while writing a version 6 file (write only what v112 wrote)
+bool savePartBytes(std::vector<std::pair<std::string, std::string>>& out);  // the self-test: each part's bytes now   // a part's load: true when its tagged part has bytes left (data a later build appended)
 
 // ---------------- menu.cpp: the title screen, the worlds (saves\<folder>\), settings and the pause menu ----------------
 // First steps (tutorial.cpp)

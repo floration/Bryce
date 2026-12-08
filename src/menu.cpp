@@ -143,22 +143,47 @@ static uint32_t seedFrom(const std::string& s) {
 }
 
 // ---------------- playing a world ----------------
-static void playWorld(const WorldInfo& w) {
+static std::string g_status;  // a line under the list (what went wrong, what was done)
+// A free name for a file kept aside: base, then base.2, base.3 ... (an earlier one is never written over)
+static std::string freeName(const std::string& base) {
+    if (!fileExists(base)) return base;
+    for (int i = 2; i < 1000; i++) { std::string t = base + "." + std::to_string(i); if (!fileExists(t)) return t; }
+    return base + ".last";
+}
+// false: the world wasn't opened (g_status says why)
+static bool playWorld(const WorldInfo& w) {
     g_cur = w;
     g_worldDir = folderPath(w.folder);
     clearMessages();
     tutorialClear();  // (a saved world sets its own goals in loadGame)
     bool loaded = false;
+    std::string sav = g_worldDir + "world.sav";
     if (w.hasSave) {
+        // the save as it was when the world was last opened, before this session writes over it (v117)
+        CopyFileA(sav.c_str(), (sav + ".prev").c_str(), FALSE);
         loaded = loadGame();
+        if (!loaded && g_loadResult == LOAD_NEWER) {  // (a newer Bryce's save: left as it is, and the world isn't opened)
+            char m[200];
+            snprintf(m, sizeof m, "%s was saved by a newer Bryce (save version %u; this one reads up to %u). Nothing was changed.", w.name.c_str(), g_loadVer, saveVersion());
+            g_status = m;
+            logf("%s\n", m);
+            g_worldDir.clear();
+            return false;
+        }
         if (!loaded) {  // (keep the file that couldn't be read rather than writing over it)
-            std::string bad = g_worldDir + "world.sav", keep = g_worldDir + "world.sav.unreadable";
-            MoveFileExA(bad.c_str(), keep.c_str(), MOVEFILE_REPLACE_EXISTING);
+            std::string keep = freeName(sav + ".unreadable");
+            MoveFileExA(sav.c_str(), keep.c_str(), MOVEFILE_REPLACE_EXISTING);
+            logf("world.sav kept as %s\n", keep.c_str());
         }
     }
     if (!loaded) {
         g_surv.diff = (uint8_t)w.diff;
         newWorld(w.seed, false);
+        if (w.hasSave) {
+            clearMessages();
+            say(g_loadResult == LOAD_OLD ? "This world's save is from before v78 and can't be read. It is kept as world.sav.unreadable; a fresh world of the same seed was started."
+                                         : "This world's save could not be read. It is kept as world.sav.unreadable (and the last good one as world.sav.prev); a fresh world of the same seed was started.", false);
+        }
     }
     g_cur.seed = W.gen.seed;
     g_playSecs = g_cur.playSecs;
@@ -166,6 +191,7 @@ static void playWorld(const WorldInfo& w) {
     g_screen = SCR_NONE;
     g_spectator = g_xray = g_caveView = false;
     saveGame();  // (a new world is on disk at once; world.ini gets the time it was opened)
+    return true;
 }
 void worldSaved() {
     if (g_worldDir.empty()) return;
@@ -181,7 +207,6 @@ void menuTick(float dt) { if (!g_worldDir.empty()) g_playSecs += dt; }
 enum Page { P_LIST, P_NEW, P_RENAME, P_DELETE, P_SETTINGS };
 static int g_page = P_LIST, g_pausePage = P_LIST;
 static int g_sel = -1, g_scroll = 0;
-static std::string g_status;  // a line under the list (what went wrong, what was done)
 static std::string g_fName, g_fSeed;
 static int g_fDiff = surv::NORMAL;
 static int g_focus = 0;  // the text field being typed in
@@ -429,7 +454,7 @@ static void listPage(float W_, float H_) {
     if (!g_status.empty()) uiTextC(W_ / 2, y, 15 * U, g_status, C_EMBER);
     y += 24 * U;
     float hw = (w - gapB) / 2, tw = (w - 2 * gapB) / 3;
-    if (uiButton(x, y, hw, bh, "Play selected world", has) || (play && has)) { playWorld(g_worlds[g_sel]); return; }
+    if (uiButton(x, y, hw, bh, "Play selected world", has) || (play && has)) { playWorld(g_worlds[g_sel]); return; }  // (not opened: the reason is on the status line)
     if (uiButton(x + hw + gapB, y, hw, bh, "New world")) {
         g_page = P_NEW;
         g_fName = uniqueName("New world");

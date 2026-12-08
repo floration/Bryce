@@ -392,6 +392,13 @@ void farmSave(FILE* f) {
     n = (uint32_t)g_compost.size();
     fwrite(&n, 4, 1, f);
     for (auto& kv : g_compost) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second.greens, 4, 1, f); fwrite(&kv.second.start, 8, 1, f); fwrite(&kv.second.ready, 4, 1, f); }
+    // (v117, appended: watered soil and picked branches, which a reload used to forget: dry soil, fruit back at once)
+    if (saveChainedNow()) return;
+    for (auto* m : {&g_wetUntil, &g_picked}) {
+        n = (uint32_t)m->size();
+        fwrite(&n, 4, 1, f);
+        for (auto& kv : *m) { fwrite(&kv.first, 8, 1, f); fwrite(&kv.second, 8, 1, f); }
+    }
 }
 bool farmLoad(FILE* f) {
     g_plots.clear();
@@ -421,6 +428,16 @@ bool farmLoad(FILE* f) {
         int64_t k; Compost c;
         if (fread(&k, 8, 1, f) != 1 || fread(&c.greens, 4, 1, f) != 1 || fread(&c.start, 8, 1, f) != 1 || fread(&c.ready, 4, 1, f) != 1) return true;
         g_compost[k] = c;
+    }
+    g_wetUntil.clear(); g_picked.clear();
+    for (auto* m : {&g_wetUntil, &g_picked}) {  // (v117 on; older saves' farm part ends before these)
+        if (!savePartHasMore(f)) return true;
+        if (fread(&n, 4, 1, f) != 1 || n > 1000000) return false;
+        for (uint32_t i = 0; i < n; i++) {
+            int64_t k; double t;
+            if (fread(&k, 8, 1, f) != 1 || fread(&t, 8, 1, f) != 1) return false;
+            (*m)[k] = t;
+        }
     }
     return true;
 }

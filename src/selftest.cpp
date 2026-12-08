@@ -733,32 +733,127 @@ void testGuide() {
 }
 
 // ---------------- save and load ----------------
+// Each part's bytes, sorted (a map saves its entries in whatever order it holds them; the same entries give the same bytes).
+std::vector<std::pair<std::string, std::string>> partPrints() {
+    std::vector<std::pair<std::string, std::string>> v;
+    if (!savePartBytes(v)) fail("the parts could not be written to compare");
+    for (auto& p : v) std::sort(p.second.begin(), p.second.end());
+    return v;
+}
+// What came back from a load against what was saved: every part, the pack, a placed block, a station's progress.
+void compareParts(const std::vector<std::pair<std::string, std::string>>& before, const char* what, const std::set<std::string>& skip = {}) {
+    auto after = partPrints();
+    for (size_t i = 0; i < before.size() && i < after.size(); i++) {
+        if (skip.count(before[i].first.substr(0, 4))) continue;
+        if (before[i].second.size() != after[i].second.size())
+            fail(std::string(what) + ": " + before[i].first + " came back with " + std::to_string(after[i].second.size()) + " bytes, saved " + std::to_string(before[i].second.size()));
+        else if (before[i].second != after[i].second)
+            fail(std::string(what) + ": " + before[i].first + " came back different");
+    }
+}
 void testSave() {
     section("save");
-    if (!step("save and reload")) return;
-    resetPlayer();
-    clearPack();
-    PK.add(IT_LOG, 7);
-    PK.add(g_bestTool[TOOL_AXE], 1);
-    int x, z;
-    cellXZ(2, x, z);
-    prepCell(x, z);
-    W.set(x, g_fy + 1, z, B_COBBLE);
     std::string dir = g_dir + "selftest_world\\";
     CreateDirectoryA(dir.c_str(), nullptr);
     g_worldDir = dir;
-    g_smoke = false;  // (saveGame skips smoke runs)
-    bool saved = saveGame();
-    g_smoke = true;
-    if (!saved) { fail("saveGame failed"); g_worldDir.clear(); return; }
-    PK.clear();
-    W.set(x, g_fy + 1, z, B_AIR);
-    W.reset(W.gen.seed);
-    if (!loadGame()) { fail("loadGame failed"); return; }
-    if (PK.count(IT_LOG) != 7) fail("the pack came back with " + std::to_string(PK.count(IT_LOG)) + " logs, not 7");
-    if (W.get(x, g_fy + 1, z) != B_COBBLE) fail("a placed block was lost: " + bn(W.get(x, g_fy + 1, z)));
+    int x = 0, z = 0;
+    int64_t pk = 0;
+    std::vector<std::pair<std::string, std::string>> before;
+    // Something in every part, so a part that loses data shows (v117: the save soak test)
+    auto fill = [&]() {
+        resetPlayer();
+        clearPack();
+        PK.add(IT_LOG, 7);
+        PK.add(g_bestTool[TOOL_AXE], 1);
+        cellXZ(2, x, z);
+        prepCell(x, z);
+        int y = g_fy + 1;
+        W.set(x, y, z, B_COBBLE);
+        g_armor[0] = Slot{(int16_t)IT_LOG, 1, 0};
+        Fire fr; fr.burn = 33; fr.fuel = Slot{(int16_t)IT_LOG, 2, 0}; g_fires[blockKey(x + 1, y, z)] = fr;
+        Smelter sm; sm.burn = 12; sm.prog = 0.25f; sm.in[0] = Slot{(int16_t)IT_LOG, 3, 0}; g_smelters[blockKey(x + 2, y, z)] = sm;
+        pk = blockKey(x + 3, y, z);
+        CProcState ps; ps.in[0] = Slot{(int16_t)IT_LOG, 4, 0}; ps.prog = 0.5f; ps.burn = 9; ps.burnMax = 20; g_cproc[pk] = ps;
+        MapPin pin{}; pin.x = x; pin.z = z; pin.colour = 2; strcpy(pin.name, "selftest"); g_pins.push_back(pin);
+        g_known.mark(IT_LOG);
+        g_hasBed = false;
+        farmWater(x, y - 1, z);
+        g_store[blockKey(x + 4, y, z)] = {Slot{(int16_t)IT_LOG, 5, 0}};
+        g_drops.push_back(Drop{dv3(x + 0.5, y + 1.0, z + 0.5), IT_LOG, 6, 0});
+    };
+    auto checkBack = [&](const char* what) {
+        if (PK.count(IT_LOG) != 7) fail(std::string(what) + ": the pack came back with " + std::to_string(PK.count(IT_LOG)) + " logs, not 7");
+        if (W.get(x, g_fy + 1, z) != B_COBBLE) fail(std::string(what) + ": a placed block was lost: " + bn(W.get(x, g_fy + 1, z)));
+    };
+    auto wipe = [&]() {
+        PK.clear();
+        W.set(x, g_fy + 1, z, B_AIR);
+        W.reset(W.gen.seed);
+    };
+
+    if (step("save and reload")) {
+        fill();
+        before = partPrints();
+        g_smoke = false;  // (saveGame skips smoke runs)
+        bool saved = saveGame();
+        g_smoke = true;
+        if (!saved) fail("saveGame failed");
+        else {
+            wipe();
+            if (!loadGame()) fail("loadGame failed (result " + std::to_string(g_loadResult) + ")");
+            else {
+                checkBack("this version");
+                compareParts(before, "this version");
+                auto it = g_cproc.find(pk);
+                if (it == g_cproc.end()) fail("a station's contents were lost");
+                else if (it->second.prog != 0.5f || it->second.job != -2) fail("a station came back with progress " + std::to_string(it->second.prog) + " (job " + std::to_string(it->second.job) + ")");
+                g_pass++;
+            }
+        }
+    }
+    if (step("a v116 (version 7) save loads")) {
+        fill();
+        before = partPrints();
+        if (!saveGameAs(7)) fail("could not write a version 7 save");
+        else {
+            wipe();
+            if (!loadGame()) fail("a version 7 save did not load (result " + std::to_string(g_loadResult) + ")");
+            else {
+                checkBack("version 7");
+                compareParts(before, "version 7");
+                g_pass++;
+            }
+        }
+    }
+    if (step("a v78-v112 (version 6) save loads")) {
+        fill();
+        before = partPrints();
+        if (!saveGameAs(6)) fail("could not write a version 6 save");
+        else {
+            wipe();
+            if (!loadGame()) fail("a version 6 save did not load (result " + std::to_string(g_loadResult) + ")");
+            else {
+                checkBack("version 6");
+                compareParts(before, "version 6", {"FARM", "TUTR"});  // (v6 had no first-steps goals, and its crops part no watered soil)
+                g_pass++;
+            }
+        }
+    }
+    if (step("a newer save is left alone")) {
+        std::string p = dir + "world.sav";
+        if (FILE* f = fopen(p.c_str(), "r+b")) {
+            uint32_t v = saveVersion() + 1;
+            fseek(f, 4, SEEK_SET);
+            fwrite(&v, 4, 1, f);
+            fclose(f);
+            if (loadGame()) fail("a save from a newer version loaded");
+            else if (g_loadResult != LOAD_NEWER) fail("a newer save gave result " + std::to_string(g_loadResult) + ", not 'newer'");
+            else g_pass++;
+        } else fail("no world.sav to change");
+    }
+    g_cproc.erase(pk);
+    g_pins.clear();
     g_worldDir.clear();
-    g_pass++;
 }
 
 void summary() {

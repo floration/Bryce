@@ -294,7 +294,7 @@ struct CProcState {
     Slot in[2], fuel, out[2];
     float prog = 0, burn = 0, burnMax = 0;
     uint8_t heat = 0;          // heat of the fuel now burning
-    int16_t job = -1;          // the process recipe running
+    int16_t job = -1;          // the process recipe running (-2: just loaded, the inputs pick it and progress is kept)
 };
 // ok: the station's need is met. Returns the status line (nullptr: working).
 const char* contentProcTick(const CStation& st, CProcState& s, float dt, bool ok);
