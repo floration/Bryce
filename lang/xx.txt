@@ -1402,6 +1402,83 @@ tr: [Çõpïêd %d êñtřïêš ïñtõ ÿõüř ñõtêbõõk.~~~~~~~~~~~~]
 en: Your notebook already has all of that.
 tr: [Ýõüř ñõtêbõõk álřêádÿ háš áll õf thát.~~~~~~~~~~~~]
 
+# ---- research.cpp
+
+en: by hand
+tr: [bÿ háñd~~]
+
+en: at a workbench
+tr: [át á wõřkbêñçh~~~~]
+
+en: at an anvil
+tr: [át áñ áñvïl~~~]
+
+en: on a campfire
+tr: [õñ á çámpfïřê~~~~]
+
+en: in a smelter
+tr: [ïñ á šmêltêř~~~~]
+
+en: at the %s
+tr: [át thê %s~~~]
+
+en: at a station
+tr: [át á štátïõñ~~~~]
+
+en:  with %s
+tr: [ wïth %s~~]
+
+en: , worked %s
+tr: [, wõřkêd %s~~~]
+
+en: ; or 
+tr: [; õř ~]
+
+en: As a block it takes about %.1f s to break by hand%s%s. 
+tr: [Åš á blõçk ït tákêš ábõüt %.1f š tõ břêák bÿ háñd%s%s. ~~~~~~~~~~~~~~~~~~]
+
+en: , and gives nothing without 
+tr: [, áñd gïvêš ñõthïñg wïthõüt ~~~~~~~~~]
+
+en: , faster with 
+tr: [, fáštêř wïth ~~~~]
+
+en: It burns. 
+tr: [Ît büřñš. ~~~]
+
+en: Found by breaking: %s. 
+tr: [Fõüñd bÿ břêákïñg: %s. ~~~~~~~]
+
+en: Fuel: it burns about %.0f s on a fire. 
+tr: [Füêl: ït büřñš ábõüt %.0f š õñ á fïřê. ~~~~~~~~~~~~~]
+
+en: Food: %.0f against hunger, %.0f against thirst%s. 
+tr: [Fõõd: %.0f ágáïñšt hüñgêř, %.0f ágáïñšt thïřšt%s. ~~~~~~~~~~~~~~~~]
+
+en: , with some risk eaten as it is
+tr: [, wïth šõmê řïšk êátêñ áš ït ïš~~~~~~~~~~]
+
+en: Cooked on a campfire it becomes %s. 
+tr: [Çõõkêd õñ á çámpfïřê ït bêçõmêš %s. ~~~~~~~~~~~~]
+
+en: \nMade from: %s.
+tr: [\nMádê fřõm: %s.~~~~~]
+
+en: \nWorth trying: %s and %d more.
+tr: [\nWõřth třÿïñg: %s áñd %d mõřê.~~~~~~~~~~]
+
+en: \nWorth trying: %s.
+tr: [\nWõřth třÿïñg: %s.~~~~~~]
+
+en: \nNothing else is made from it that you know of.
+tr: [\nÑõthïñg êlšê ïš mádê fřõm ït thát ÿõü kñõw õf.~~~~~~~~~~~~~~~]
+
+en: Made: %s
+tr: [Mádê: %s~~]
+
+en: First had on day %d. %s.
+tr: [Fïřšt hád õñ dáÿ %d. %s.~~~~~~~~]
+
 # ---- ruins.cpp
 
 en: Old walls: a ruin of the crystal people. A carved stone stands by the doorway (right click it).
@@ -1709,15 +1786,6 @@ tr: [át thê wõřkbêñçh~~~~~]
 
 en: at the anvil
 tr: [át thê áñvïl~~~~]
-
-en: on a campfire
-tr: [õñ á çámpfïřê~~~~]
-
-en: in a smelter
-tr: [ïñ á šmêltêř~~~~]
-
-en: at the %s
-tr: [át thê %s~~~]
 
 en: Make %s %s: %s.
 tr: [Mákê %s %s: %s.~~~~~]
@@ -18216,32 +18284,6 @@ tr: [Å škêtçh máp, řõllêd áñd tïêd. Mářkš whêřê ÿõü štář
 
 en: Glow sacs sealed in a fired pot: a cold light that never goes out.
 tr: [Glõw šáçš šêálêd ïñ á fïřêd põt: á çõld lïght thát ñêvêř gõêš õüt.~~~~~~~~~~~~~~~~~~~~~~]
-
-# ---- research.cpp
-
-en: As a block it takes about %.1f s to break by hand%s%s. 
-tr: [Åš á blõçk ït tákêš ábõüt %.1f š tõ břêák bÿ háñd%s%s. ~~~~~~~~~~~~~~~~~~]
-
-en: It burns. 
-tr: [Ît büřñš. ~~~]
-
-en: Found by breaking: 
-tr: [Fõüñd bÿ břêákïñg: ~~~~~~]
-
-en: Fuel: it burns about %.0f s on a fire. 
-tr: [Füêl: ït büřñš ábõüt %.0f š õñ á fïřê. ~~~~~~~~~~~~~]
-
-en: Food: %.0f against hunger, %.0f against thirst%s. 
-tr: [Fõõd: %.0f ágáïñšt hüñgêř, %.0f ágáïñšt thïřšt%s. ~~~~~~~~~~~~~~~~]
-
-en: Cooked on a campfire it becomes 
-tr: [Çõõkêd õñ á çámpfïřê ït bêçõmêš ~~~~~~~~~~]
-
-en: Made: 
-tr: [Mádê: ~~]
-
-en: First had on day 
-tr: [Fïřšt hád õñ dáÿ ~~~~~]
 
 # ---- sky.cpp
 

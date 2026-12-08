@@ -1402,6 +1402,83 @@ tr:
 en: Your notebook already has all of that.
 tr: 
 
+# ---- research.cpp
+
+en: by hand
+tr: 
+
+en: at a workbench
+tr: 
+
+en: at an anvil
+tr: 
+
+en: on a campfire
+tr: 
+
+en: in a smelter
+tr: 
+
+en: at the %s
+tr: 
+
+en: at a station
+tr: 
+
+en:  with %s
+tr: 
+
+en: , worked %s
+tr: 
+
+en: ; or 
+tr: 
+
+en: As a block it takes about %.1f s to break by hand%s%s. 
+tr: 
+
+en: , and gives nothing without 
+tr: 
+
+en: , faster with 
+tr: 
+
+en: It burns. 
+tr: 
+
+en: Found by breaking: %s. 
+tr: 
+
+en: Fuel: it burns about %.0f s on a fire. 
+tr: 
+
+en: Food: %.0f against hunger, %.0f against thirst%s. 
+tr: 
+
+en: , with some risk eaten as it is
+tr: 
+
+en: Cooked on a campfire it becomes %s. 
+tr: 
+
+en: \nMade from: %s.
+tr: 
+
+en: \nWorth trying: %s and %d more.
+tr: 
+
+en: \nWorth trying: %s.
+tr: 
+
+en: \nNothing else is made from it that you know of.
+tr: 
+
+en: Made: %s
+tr: 
+
+en: First had on day %d. %s.
+tr: 
+
 # ---- ruins.cpp
 
 en: Old walls: a ruin of the crystal people. A carved stone stands by the doorway (right click it).
@@ -1708,15 +1785,6 @@ en: at the workbench
 tr: 
 
 en: at the anvil
-tr: 
-
-en: on a campfire
-tr: 
-
-en: in a smelter
-tr: 
-
-en: at the %s
 tr: 
 
 en: Make %s %s: %s.
@@ -18215,32 +18283,6 @@ en: A sketch map, rolled and tied. Marks where you started and where you left yo
 tr: 
 
 en: Glow sacs sealed in a fired pot: a cold light that never goes out.
-tr: 
-
-# ---- research.cpp
-
-en: As a block it takes about %.1f s to break by hand%s%s. 
-tr: 
-
-en: It burns. 
-tr: 
-
-en: Found by breaking: 
-tr: 
-
-en: Fuel: it burns about %.0f s on a fire. 
-tr: 
-
-en: Food: %.0f against hunger, %.0f against thirst%s. 
-tr: 
-
-en: Cooked on a campfire it becomes 
-tr: 
-
-en: Made: 
-tr: 
-
-en: First had on day 
 tr: 
 
 # ---- sky.cpp
