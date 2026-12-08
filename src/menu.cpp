@@ -154,6 +154,7 @@ static std::string freeName(const std::string& base) {
 static bool playWorld(const WorldInfo& w) {
     g_cur = w;
     g_worldDir = folderPath(w.folder);
+    g_saveFile = "world.sav";  // (v117: the home world; voyageAfterOpen goes on to dest.sav if the player was there)
     clearMessages();
     tutorialClear();  // (a saved world sets its own goals in loadGame)
     bool loaded = false;
@@ -186,6 +187,7 @@ static bool playWorld(const WorldInfo& w) {
         }
     }
     g_cur.seed = W.gen.seed;
+    if (loaded) voyageAfterOpen();
     g_playSecs = g_cur.playSecs;
     g_cur.played = (int64_t)time(nullptr);
     g_screen = SCR_NONE;
@@ -195,7 +197,7 @@ static bool playWorld(const WorldInfo& w) {
 }
 void worldSaved() {
     if (g_worldDir.empty()) return;
-    g_cur.seed = W.gen.seed;
+    if (g_saveFile == "world.sav") g_cur.seed = W.gen.seed;  // (v117: the list keeps the home world's seed, not the destination's)
     g_cur.diff = g_surv.diff;
     g_cur.playSecs = g_playSecs;
     g_cur.played = (int64_t)time(nullptr);

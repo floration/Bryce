@@ -568,6 +568,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         if (pressed(VK_ESCAPE)) {
             if (g_screen == SCR_NONE) { g_screen = SCR_PAUSE; setCapture(false); }
             else if (g_screen == SCR_TITLE) menuBack();
+            else if (g_screen == SCR_VOYAGE) voyageArrive();  // (v117: Esc skips the jump)
             else if (g_screen == SCR_PAUSE) { if (!menuBack()) g_wantResume = true; }
             else { craftGridReturn(); if (PK.cursor.item >= 0) { giveOrDrop(PK.cursor.item, PK.cursor.count, PL.pos); PK.cursor = Slot{}; } g_screen = SCR_NONE; g_openKey = -1; }
         }
@@ -640,7 +641,7 @@ int WINAPI WinMain(HINSTANCE hi, HINSTANCE, LPSTR cmdLine, int) {
         // world
         LARGE_INTEGER p0, p1, p2, p3;
         QueryPerformanceCounter(&p0);
-        bool paused = g_screen == SCR_PAUSE || g_screen == SCR_TITLE || g_screen == SCR_ENDING;
+        bool paused = g_screen == SCR_PAUSE || g_screen == SCR_TITLE || g_screen == SCR_ENDING || g_screen == SCR_VOYAGE;
         if (g_screen == SCR_TITLE) { PL.yaw += dt * 0.025f; PL.pitch = -0.05f; }  // (the backdrop turns slowly)
         else if (!g_smoke) menuTick(dt);
         if (!paused) {

@@ -314,7 +314,7 @@ static void ride(const B5Dev* d, int x, int y, int z, const char* name) {
     say(std::string("You ride the ") + name + ": " + w + ".");
 }
 static void teleport(const B5Dev* d, int x, int y, int z) {
-    if ((d->flags & F_LINK) && !s_victory) { say("The interstellar link waits for the seed ship to land on the other world.", false); return; }
+    if (d->flags & F_LINK) { voyageLink(x, y, z); return; }  // (v117: between this world and the seed ship's, voyage.cpp)
     std::vector<int64_t> pads;
     for (auto& kv : s_devs) { const B5Dev* e = devOf((BlockId)kv.second); if (e && e->kind == D_TELEPAD) pads.push_back(kv.first); }
     std::sort(pads.begin(), pads.end());
@@ -468,10 +468,9 @@ static void findItem(int r) {
     say(s + (f.size() > 4 ? " ..." : "") + ".");
 }
 static void stars() {
-    if (s_victory) {
-        int days = (int)((g_time - s_launchT) / surv::DAY_LEN);
-        say("The seed ship's beacon answers from another star: " + std::to_string(days) + " day" + (days == 1 ? "" : "s") + " since the launch. The seed is building.");
-    } else if (isDay()) say("Too bright to see the stars: come back at night.", false);
+    std::string farTxt = voyageStars();  // (v117: the mission's own state, voyage.cpp)
+    if (!farTxt.empty()) say(farTxt);
+    else if (isDay()) say("Too bright to see the stars: come back at night.", false);
     else say("You chart the stars: a quiet yellow sun with rocky worlds, a good destination for a seed ship.");
 }
 static void clockText() {
@@ -661,18 +660,14 @@ static void placed(int x, int y, int z, BlockId b) {
     if (st && st->type == ST_PROCESS && b >= CB_B5 && b < CB_B5 + 200) g_cproc[k];  // (our process stations run from the start)
 }
 static void gone(int64_t k, int, int, int) { s_devs.erase(k); s_charge.erase(k); s_dir.erase(k); s_on.erase(k); s_note.erase(k); }
-static void launchShip(int x, int y, int z) {
-    if (!skyOver(x, y + 1, z) && W.skyTop(x, z) > y + 2) { say("The seed ship needs the open sky above it to launch.", false); return; }
-    s_devs.erase(blockKey(x, y, z));
-    W.set(x, y, z, B_AIR);
-    s_victory = true;
-    s_launchT = g_time;
-    sndAt(SND_THUNDER_NEAR, blockCentre(x, y, z), 1.0f, 0.6f);
-    giveOrDrop(B5I_victory, 1, PL.pos);
-    notice("VICTORY: the seed ship is away!");
-    g_screen = SCR_ENDING;  // (v115: the ending page, ui.cpp)
-    say("The seed ship rises on a column of light and folds out of the sky. Far away, the first batch lands on another world and the "
-        "seed begins to build. You won Bryce. (A keepsake is in your pack; the return beacon and the interstellar link answer now.)");
+// v117: the launch, the voyage and the ferry between the worlds are voyage.cpp's (Stage 15).
+void b5Launched() { s_victory = true; s_launchT = g_time; }
+// v117: whether a powered network reaches this block (the landed seed can run on one built there).
+bool b5NetworkLive(int64_t k) {
+    auto it = s_netOf.find(k);
+    if (it == s_netOf.end() || it->second < 0 || it->second >= (int)s_nets.size()) return false;
+    const Net& n = s_nets[it->second];
+    return n.supply > 0 || n.stored > 0;
 }
 static bool use(int x, int y, int z) {
     BlockId b = W.get(x, y, z);
@@ -700,7 +695,7 @@ static bool use(int x, int y, int z) {
     case D_FGEN: case D_PGEN: return false;  // (opens: fuel it)
     case D_RIDE: if (needPower(d, k, name)) ride(d, x, y, z, name); return true;
     case D_TELEPAD: if (needPower(d, k, name)) teleport(d, x, y, z); return true;
-    case D_SHIP: launchShip(x, y, z); return true;
+    case D_SHIP: voyageShip(x, y, z); return true;
     case D_CONVEYOR: say(std::string("Conveyor: ") + (powered(k) ? "running" : "no power") + "; " + netText(k) + "."); return true;
     case D_PUMP: say(std::string(name) + ": " + (powered(k) ? (s_note.count(k) ? s_note[k] : "pumping") : "no power") + "."); return true;
     case D_BORER: if (powered(k) && s_note.count(k)) say(std::string(name) + ": " + s_note[k] + "."); return false;  // (opens its store)
@@ -789,7 +784,7 @@ static bool hint(int x, int y, int z, std::string& out) {
     case D_RIDE: case D_TELEPAD:
         out = nm + (isUser(d) && !powered(k) ? ": no power" : ((d->flags & F_COLUMN) ? " (right-click: look up or down and ride)" : " (right-click to ride)"));
         return true;
-    case D_SHIP: out = nm + " (right-click to launch)"; return true;
+    case D_SHIP: return voyageShipHint(x, y, z, out);
     case D_USE:
         if (d->flags & F_PROC) return false;  // (the station's own status line, with the power need)
         if (isUser(d) && !powered(k)) { out = nm + ": no power"; return true; }
@@ -825,6 +820,7 @@ static bool load(FILE* f) {
     for (uint32_t i = 0; i < n; i++) { int64_t k; uint8_t d; if (!get(f, k) || !get(f, d)) return false; s_dir[k] = d; }
     if (!get(f, v) || !get(f, s_launchT) || !get(f, s_jet)) return false;
     s_victory = v != 0;
+    if (s_victory) voyageLegacyLaunch(s_launchT);  // (a save from before v117 whose ship had flown)
     s_acc = 1;
     return true;
 }

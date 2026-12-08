@@ -26,7 +26,7 @@ static bool getPos(FILE* f, dv3& p, uint32_t ver) {
     return true;
 }
 
-static std::string savePath() { return g_worldDir + "world.sav"; }
+static std::string savePath() { return g_worldDir + g_saveFile; }  // (v117 ending: dest.sav beside world.sav is the seed ship's world, voyage.cpp)
 int g_loadResult = LOAD_NOFILE;
 uint32_t g_loadVer = 0;
 uint32_t saveVersion() { return VERSION; }

@@ -61,6 +61,7 @@ $srcs = 'app','play','codex','mobs','mob_models','worldgen_live','station','ui',
 $srcs += 'world_content', 'world_b3'
 $srcs += 'tutorial', 'research'
 $srcs += 'world_b5'  # (Builder 5: electricity and the chunk's right-click effects; not headless)
+$srcs += 'voyage'  # (v117: seed lines, the voyage and the destination world; not headless)
 $srcs += @(Get-ChildItem src\content*.cpp | ForEach-Object { $_.BaseName })
 $srcs += 'selftest'  # (the headless self-test: empty unless BRYCE_SELFTEST is defined)
 $headerTime = (Get-ChildItem src\*.h | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
