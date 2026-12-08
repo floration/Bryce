@@ -1160,3 +1160,10 @@ Geodes and the four kinds of tube now count as cave types in the field guide whe
 Playtest: explore caves a few hundred blocks from the start; the field guide (J) lists each new type as you find it
 (F8 cave view in a dev build shows the big shapes from above). A skylight cave or an open pit is the easiest to find
 from the surface: look for a dark hole in a meadow.
+
+v125b: the cave shapes connect to the caves around them
+Each new cave shape (cathedral, maze, spiral shaft, pit, fissure, talus, tube network, natural bridge, collapse
+chamber, skylight, stepped pools) now has two winding side passages, about 4 blocks across and 74 long, leading out
+of it in opposite directions and rising gently, so the ordinary tunnels and caverns around it run into it instead
+of the shape sitting sealed in the rock.
+Playtest: as for v125; a cave shape should now be reachable by following the tunnels near it.
