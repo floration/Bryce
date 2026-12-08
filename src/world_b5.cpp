@@ -206,17 +206,23 @@ static void rebuild(float dt) {
     std::sort(order.begin(), order.end(), [](int a, int b) { return s_nodes[a].d->amount < s_nodes[b].d->amount; });
     std::vector<float> budget(s_nets.size());
     std::vector<uint8_t> full(s_nets.size());
+    // each network's batteries (once: going over every device for every network cost the square of the
+    // device count every half second, a hitch in a big factory of many small circuits)
+    std::vector<std::vector<int>> batsOf(s_nets.size());
+    for (int i = 0; i < n; i++)
+        if (s_nodes[i].d->kind == D_BAT) batsOf[s_netOf[s_nodes[i].k]].push_back(i);
     for (size_t ni = 0; ni < s_nets.size(); ni++) {
         Net& N = s_nets[ni];
         float give = 0;  // what the batteries can give now
-        for (auto& a : s_nodes) if (a.d->kind == D_BAT && s_netOf[a.k] == (int)ni) give += std::min(a.d->amount, s_charge[a.k] / std::max(dt, 0.1f));
+        for (int bi : batsOf[ni]) { const Node& a = s_nodes[bi]; give += std::min(a.d->amount, s_charge[a.k] / std::max(dt, 0.1f)); }
         full[ni] = N.supply + give >= N.demand - 1e-4f;
         budget[ni] = N.supply + give;
         // batteries: charge from the surplus, or give what is short
         float delta = (N.supply - (full[ni] ? N.demand : 0)) * dt;  // >0 charge, <0 drain
         if (!full[ni] && N.smart) delta = 0;  // (worked out below)
-        for (auto& a : s_nodes) {
-            if (a.d->kind != D_BAT || s_netOf[a.k] != (int)ni || std::fabs(delta) < 1e-6f) continue;
+        for (int bi : batsOf[ni]) {
+            const Node& a = s_nodes[bi];
+            if (std::fabs(delta) < 1e-6f) continue;
             float& c = s_charge[a.k];
             float step = a.d->amount * dt;
             if (delta > 0) { float m = std::min({delta, step, a.d->cap - c}); c += m; delta -= m; }
@@ -237,9 +243,9 @@ static void rebuild(float dt) {
     for (size_t ni = 0; ni < s_nets.size(); ni++) {
         if (full[ni] || !s_nets[ni].smart) continue;
         float need = std::max(0.0f, s_nets[ni].used - s_nets[ni].supply) * dt;
-        for (auto& a : s_nodes) {
+        for (int bi : batsOf[ni]) {
+            const Node& a = s_nodes[bi];
             if (need <= 0) break;
-            if (a.d->kind != D_BAT || s_netOf[a.k] != (int)ni) continue;
             float& c = s_charge[a.k];
             float m = std::min({need, a.d->amount * dt, c});
             c -= m; need -= m;

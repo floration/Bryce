@@ -51,10 +51,14 @@ struct LevelCache {  // owned by the worker
     int cx = INT32_MIN, cz = INT32_MIN;
     uint32_t seed = 0;
     std::vector<float> top;      // NS x NS column tops
+    std::vector<float> ground;   // NS x NS ground heights (the slope that picks cliff faces)
     std::vector<uint32_t> col;   // sRGB colour per column
+    std::vector<uint8_t> have;   // per column: HAVE_TOP (top, ground, wet), HAVE_COL (col)
+    std::vector<uint8_t> wet;    // 0 dry, 1 water, 4 ice, 5 packed ice
     int64_t builtKey[3] = {INT64_MIN, 0, 0};
 };
 LevelCache g_cache[NLEV];
+constexpr uint8_t HAVE_TOP = 1, HAVE_COL = 2;
 
 static float rnd01(int x, int z) {
     uint32_t h = (uint32_t)x * 0x85EBCA77u ^ (uint32_t)z * 0xC2B2AE3Du ^ 0x9E3779B1u;
@@ -62,76 +66,147 @@ static float rnd01(int x, int z) {
     return (h & 0xFFFFFF) / 16777216.0f;
 }
 
-// Runs fn(row) for rows 0..n-1 on several threads (each sets the generator's coarse-cell hint, which is per
-// thread). The far levels sample a million columns each: every CPU thread takes a share of the rows.
-struct RowJob { int c, r0, r1; const std::function<void(int)>* fn; };
-DWORD WINAPI rowThread(void* p) {
-    RowJob& j = *(RowJob*)p;
-    Gen::lodCell(j.c);
-    for (int r = j.r0; r < j.r1; r++) (*j.fn)(r);
-    Gen::lodCell(0);
-    return 0;
-}
-void parallelRows(int n, int c, const std::function<void(int)>& fn) {
-    static int T = [] { SYSTEM_INFO si; GetSystemInfo(&si); return std::max(1, std::min(64, (int)si.dwNumberOfProcessors)); }();
-    RowJob jobs[64];
-    HANDLE th[64];
-    int m = 0;
-    for (int t = 0; t < T; t++) {
-        jobs[t] = {c, n * t / T, n * (t + 1) / T, &fn};
-        th[m] = CreateThread(nullptr, 0, rowThread, &jobs[t], 0, nullptr);
-        if (th[m]) m++;
-        else rowThread(&jobs[t]);  // (no thread to be had: do the share here)
-    }
-    if (m) WaitForMultipleObjects(m, th, TRUE, INFINITE);
-    for (int i = 0; i < m; i++) CloseHandle(th[i]);
+void parallelRows(int n, int c, const std::function<void(int)>& fn);
+// Runs fn(ix, iz) over an n x n grid in strips of 8 rows, each strip a column at a time (x outer, z inner):
+// the generator caches its big features (lakes, landforms, drainage) in small per-thread tables, and a far
+// level's row runs across hundreds of them, so whole rows at a time threw each one away before the next row
+// could use it again (the far levels cost several times what the near ones did for the same column count).
+constexpr int STRIP = 8;
+void parallelCells(int n, int c, const std::function<void(int, int)>& fn) {
+    parallelRows((n + STRIP - 1) / STRIP, c, [&](int s) {
+        int z0 = s * STRIP, z1 = std::min(n, z0 + STRIP);
+        for (int ix = 0; ix < n; ix++)
+            for (int iz = z0; iz < z1; iz++) fn(ix, iz);
+    });
 }
 
-void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
+// The columns of level k not drawn (G x G, 1: hole): level 0 a circle of chunks inside the full-detail area,
+// the others the extent of the next finer level; beyond the world's edge nothing (a column counts by its centre).
+void holeMask(int k, const Want& w, std::vector<uint8_t>& hole) {
     int c = cellSize(k);
+    int x0 = w.cx[k] - (G / 2) * c, z0 = w.cz[k] - (G / 2) * c;
+    int hcx = fdiv(w.cx[0], CS), hcz = fdiv(w.cz[0], CS), hr = w.holeR;
+    int hx0 = 0, hz0 = 0, hx1 = 0, hz1 = 0;
+    if (k > 0) {
+        int e = (G / 2) * cellSize(k - 1);
+        hx0 = w.cx[k - 1] - e; hx1 = w.cx[k - 1] + e; hz0 = w.cz[k - 1] - e; hz1 = w.cz[k - 1] + e;
+    }
+    hole.resize((size_t)G * G);
+    for (int iz = 0; iz < G; iz++)
+        for (int ix = 0; ix < G; ix++) {
+            int bx = x0 + ix * c, bz = z0 + iz * c;
+            bool in;
+            if (k == 0) { int dx = fdiv(bx, CS) - hcx, dz = fdiv(bz, CS) - hcz; in = hr > 0 && dx * dx + dz * dz <= hr * hr; }
+            else in = bx >= hx0 && bx + c <= hx1 && bz >= hz0 && bz + c <= hz1;
+            if (!inWorld(bx + c / 2, bz + c / 2)) in = true;
+            hole[(size_t)iz * G + ix] = in;
+        }
+}
+
+// Samples the columns of level k that are drawn (and their neighbours, for the walls and slopes), keeping what
+// was sampled before: a level whose centre stepped along keeps the overlap and samples only the new strip, and
+// the part hidden under the next finer level is never sampled (until that level moves off it). The far levels
+// used to sample all 1026 x 1026 columns each time, most of the distant terrain's minute-plus load.
+void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L, const std::vector<uint8_t>& hole) {
+    int c = cellSize(k);
+    const size_t N = (size_t)NS * NS;
+    if (L.seed != gen.key() || L.top.size() != N) {
+        L.top.assign(N, 0); L.ground.assign(N, 0); L.col.assign(N, 0); L.have.assign(N, 0); L.wet.assign(N, 0);
+    } else if (L.cx != cx || L.cz != cz) {
+        // the centre moved by whole steps: keep the samples that still fall inside
+        int sx = (cx - L.cx) / c, sz = (cz - L.cz) / c;
+        if (std::abs(sx) >= NS || std::abs(sz) >= NS || (cx - L.cx) % c || (cz - L.cz) % c) std::fill(L.have.begin(), L.have.end(), 0);
+        else {
+            auto shift = [&](auto& v, auto zero) {
+                auto old = v;  // (copy)
+                std::fill(v.begin(), v.end(), zero);
+                for (int iz = 0; iz < NS; iz++) {
+                    int oz = iz + sz;
+                    if (oz < 0 || oz >= NS) continue;
+                    for (int ix = 0; ix < NS; ix++) {
+                        int ox = ix + sx;
+                        if (ox >= 0 && ox < NS) v[(size_t)iz * NS + ix] = old[(size_t)oz * NS + ox];
+                    }
+                }
+            };
+            shift(L.have, (uint8_t)0); shift(L.top, 0.0f); shift(L.ground, 0.0f); shift(L.col, 0u); shift(L.wet, (uint8_t)0);
+            // (a column whose slope was taken without a neighbour gets its colour again once that neighbour is sampled)
+        }
+    }
     L.cx = cx; L.cz = cz; L.seed = gen.key();
-    Gen::lodCell(c);
-    struct Reset { ~Reset() { Gen::lodCell(0); } } reset;
-    L.top.assign((size_t)NS * NS, 0);
-    L.col.assign((size_t)NS * NS, 0);
-    std::vector<float> ground((size_t)NS * NS);
-    std::vector<uint8_t> wet((size_t)NS * NS);
     int x0 = cx - (G / 2 + 1) * c, z0 = cz - (G / 2 + 1) * c;  // corner of sample 0's column
-    parallelRows(NS, c, [&](int iz) {
+    // drawn: a column outside the hole (sample coordinates: the G grid is offset by one); needed: drawn or next to it
+    auto drawn = [&](int ix, int iz) { return ix >= 1 && iz >= 1 && ix <= G && iz <= G && !hole[(size_t)(iz - 1) * G + (ix - 1)]; };
+    std::vector<uint8_t> need(N, 0), fresh(N, 0);
+    for (int iz = 0; iz < NS; iz++)
         for (int ix = 0; ix < NS; ix++) {
-            size_t i = (size_t)iz * NS + ix;
-            float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
-            // the average over the cell, not one point: a single sample can land on a narrow crest and stand a
-            // whole coarse column up as a thin spike (a far range reads as a picket fence)
-            float h = gen.height(x, z);
-            if (c >= 4) {
-                float q = c * 0.3f;
-                h = (h * 2 + gen.height(x - q, z - q) + gen.height(x + q, z - q) + gen.height(x - q, z + q) + gen.height(x + q, z + q)) / 6.0f;
+            bool n = false;
+            for (int dz = -1; dz <= 1 && !n; dz++)
+                for (int dx = -1; dx <= 1 && !n; dx++) n = drawn(ix + dx, iz + dz);
+            need[(size_t)iz * NS + ix] = n;
+        }
+    // the average over the cell, not one point: a single sample can land on a narrow crest and stand a whole
+    // coarse column up as a thin spike (a far range reads as a picket fence). It is the mean of the cell's
+    // four corners, each shared with the neighbours: one height per column instead of five.
+    std::vector<float> corner;
+    const int NC = NS + 1;
+    if (c >= 4) {
+        corner.assign((size_t)NC * NC, NAN);
+        std::vector<uint8_t> cneed((size_t)NC * NC, 0);
+        for (int iz = 0; iz < NS; iz++)
+            for (int ix = 0; ix < NS; ix++) {
+                size_t i = (size_t)iz * NS + ix;
+                if (!need[i] || (L.have[i] & HAVE_TOP)) continue;
+                cneed[(size_t)iz * NC + ix] = cneed[(size_t)iz * NC + ix + 1] = cneed[(size_t)(iz + 1) * NC + ix] = cneed[(size_t)(iz + 1) * NC + ix + 1] = 1;
             }
+        parallelCells(NC, c, [&](int ix, int iz) {
+            if (cneed[(size_t)iz * NC + ix]) corner[(size_t)iz * NC + ix] = gen.height((float)(x0 + ix * c), (float)(z0 + iz * c));
+        });
+    }
+    parallelCells(NS, c, [&](int ix, int iz) {
+        {
+            size_t i = (size_t)iz * NS + ix;
+            if (!need[i] || (L.have[i] & HAVE_TOP)) return;
+            float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
+            float h = c >= 4 ? (corner[(size_t)iz * NC + ix] + corner[(size_t)iz * NC + ix + 1] + corner[(size_t)(iz + 1) * NC + ix] + corner[(size_t)(iz + 1) * NC + ix + 1]) * 0.25f
+                             : gen.height(x, z);
             int g = (int)std::floor(h);
             int wt = gen.waterTop((int)std::floor(x), (int)std::floor(z), g);
-            ground[i] = h;
+            L.ground[i] = h;
             int ilo, ihi;
             BlockId ib;
             if (gen.iceRun((int)std::floor(x), (int)std::floor(z), g, wt, ilo, ihi, ib) && ihi >= std::max(g, wt)) {
                 // ice on the water or the ground (sea ice, shelves, bergs, spikes): its top, in ice colours
-                L.top[i] = std::round((float)(ihi + 1) / c) * c; wet[i] = ib == B_ICE ? 4 : 5;
-            } else if (wt >= g) { L.top[i] = (float)wt + 0.88f; wet[i] = 1; }
-            else { L.top[i] = std::round((float)(g + 1) / c) * c; wet[i] = 0; }
+                L.top[i] = std::round((float)(ihi + 1) / c) * c; L.wet[i] = ib == B_ICE ? 4 : 5;
+            } else if (wt >= g) { L.top[i] = (float)wt + 0.88f; L.wet[i] = 1; }
+            else { L.top[i] = std::round((float)(g + 1) / c) * c; L.wet[i] = 0; }
+            L.have[i] |= HAVE_TOP;
+            fresh[i] = 1;
         }
     });
-    parallelRows(NS, c, [&](int iz) {
-        for (int ix = 0; ix < NS; ix++) {
+    parallelCells(NS, c, [&](int ix, int iz) {
+        {
             size_t i = (size_t)iz * NS + ix;
-            float h = ground[i];
-            float dx = (ground[(size_t)iz * NS + std::min(NS - 1, ix + 1)] - ground[(size_t)iz * NS + std::max(0, ix - 1)]) / (2.0f * c);
-            float dz = (ground[(size_t)std::min(NS - 1, iz + 1) * NS + ix] - ground[(size_t)std::max(0, iz - 1) * NS + ix]) / (2.0f * c);
+            if (!drawn(ix, iz)) return;
+            // a colour is made again when a neighbour (its slope) was just sampled
+            bool redo = !(L.have[i] & HAVE_COL) || fresh[i] || (ix > 0 && fresh[i - 1]) || (ix + 1 < NS && fresh[i + 1]) ||
+                        (iz > 0 && fresh[i - NS]) || (iz + 1 < NS && fresh[i + NS]);
+            if (!redo) return;
+            auto gr = [&](int jx, int jz) {  // (a neighbour not sampled: this column's own height)
+                jx = std::max(0, std::min(NS - 1, jx)); jz = std::max(0, std::min(NS - 1, jz));
+                size_t j = (size_t)jz * NS + jx;
+                return (L.have[j] & HAVE_TOP) ? L.ground[j] : L.ground[i];
+            };
+            float h = L.ground[i];
+            float dx = (gr(ix + 1, iz) - gr(ix - 1, iz)) / (2.0f * c);
+            float dz = (gr(ix, iz + 1) - gr(ix, iz - 1)) / (2.0f * c);
             float slope = std::sqrt(dx * dx + dz * dz);
             // per column: top tile | side tile << 8 | variety << 16 (3: water) | the tiles' top bits << 24 and << 26
             auto tiles = [](uint32_t tt, uint32_t ts) { return (tt & 255) | (ts & 255) << 8 | ((tt >> 8) & 3) << 24 | ((ts >> 8) & 3) << 26; };
             uint32_t col;
-            if (wet[i] >= 4) col = (wet[i] == 4 ? tiles(TX_ICE, TX_ICE) : tiles(TX_PACKED_ICE, TX_PACKED_ICE));
-            else if (wet[i]) col = tiles(TX_WATER, TX_WATER) | 3u << 16;
+            uint8_t wt = L.wet[i];
+            if (wt >= 4) col = (wt == 4 ? tiles(TX_ICE, TX_ICE) : tiles(TX_PACKED_ICE, TX_PACKED_ICE));
+            else if (wt) col = tiles(TX_WATER, TX_WATER) | 3u << 16;
             else {
                 // the generator's own surface block (biome, cliffs, snow), under the forest's canopy
                 float x = (float)(x0 + ix * c) + c * 0.5f, z = (float)(z0 + iz * c) + c * 0.5f;
@@ -145,41 +220,25 @@ void sampleLevel(int k, int cx, int cz, const Gen& gen, LevelCache& L) {
                 if (trees > 0 && rnd01(x0 + ix * c, z0 + iz * c) < std::min(0.9f, trees * 1.4f)) tt = ts = BLOCKS[leaf].top;
                 col = tiles((uint32_t)tt, (uint32_t)ts);
             }
-            // a little variety column to column, like the speckle of block textures (three steps, so
-            // neighbouring tops still merge often)
-            uint32_t hsh = (uint32_t)(x0 + ix * c) * 73856093u ^ (uint32_t)(z0 + iz * c) * 19349663u;
-            hsh ^= hsh >> 13; hsh *= 0x5bd1e995u; hsh ^= hsh >> 15;
-            if (!wet[i]) col |= (hsh % 3) << 16;
+            // land: variety 1, a little speckle column to column, made per pixel by lod.vert and lit.frag (it used to
+            // be three random steps here, which kept neighbouring tops from merging)
+            if (!wt) col |= 1u << 16;
             L.col[i] = col;
+            L.have[i] |= HAVE_COL;
         }
     });
 }
 
-void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
+void buildLevel(int k, const Want& w, const LevelCache& L, const std::vector<uint8_t>& hole, TileOut* tiles) {
     int c = cellSize(k);
     int x0 = w.cx[k] - (G / 2) * c, z0 = w.cz[k] - (G / 2) * c;  // corner of column 0
     auto T = [&](int ix, int iz) { return L.top[(size_t)(iz + 1) * NS + (ix + 1)]; };
     auto C = [&](int ix, int iz) { return L.col[(size_t)(iz + 1) * NS + (ix + 1)] & 0x0F03FFFFu; };
-    // the hole: level 0 a circle of chunks; others the extent of the level inside
-    int hcx = fdiv(w.cx[0], CS), hcz = fdiv(w.cz[0], CS), hr = w.holeR;
-    int hx0 = 0, hz0 = 0, hx1 = 0, hz1 = 0;
-    if (k > 0) {
-        int e = (G / 2) * cellSize(k - 1);
-        hx0 = w.cx[k - 1] - e; hx1 = w.cx[k - 1] + e; hz0 = w.cz[k - 1] - e; hz1 = w.cz[k - 1] + e;
-    }
-    std::vector<uint8_t> hole((size_t)G * G);
-    for (int iz = 0; iz < G; iz++)
-        for (int ix = 0; ix < G; ix++) {
-            int bx = x0 + ix * c, bz = z0 + iz * c;
-            bool in;
-            if (k == 0) { int dx = fdiv(bx, CS) - hcx, dz = fdiv(bz, CS) - hcz; in = hr > 0 && dx * dx + dz * dz <= hr * hr; }
-            else in = bx >= hx0 && bx + c <= hx1 && bz >= hz0 && bz + c <= hz1;
-            // beyond the world's edge there is nothing (a column counts by its centre)
-            if (!inWorld(bx + c / 2, bz + c / 2)) in = true;
-            hole[(size_t)iz * G + ix] = in;
-        }
     auto H = [&](int ix, int iz) { return ix < 0 || iz < 0 || ix >= G || iz >= G || hole[(size_t)iz * G + ix]; };
     float skirt = 2.0f * c;
+    std::vector<uint8_t> used;  // (tops already in a quad, per tile)
+    struct XWall { int bx, iz, neg; float y, b; uint32_t col; };  // a west (neg) or east wall on the line x0 + bx * c
+    std::vector<XWall> xw;
     const uint32_t SX = 2, SZ = 1, NEG = 1u << 5;  // NEG (bit 23 once shifted): the wall faces -x or -z  // face: 0 top, 1 a z wall, 2 an x wall (the shader shades and textures by it)
     for (int t = 0; t < TT * TT; t++) {
         TileOut& out = tiles[t];
@@ -200,8 +259,7 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
                 int run = 1;
                 while (ix + run < (tx + 1) * TC && !H(ix + run, iz) && T(ix + run, iz) == y && C(ix + run, iz) == col) run++;
                 float X0 = (float)(x0 + ix * c), X1 = (float)(x0 + (ix + run) * c);
-                // counter-clockwise seen from above
-                put(X0, y, Z0, col, 0); put(X0, y, Z1, col, 0); put(X1, y, Z1, col, 0); put(X1, y, Z0, col, 0);
+                // (its top goes in below, merged with the rows around)
                 mxY = std::max(mxY, (int)std::ceil(y));
                 // steps down to lower neighbours; walls down past the edge of the level or the hole
                 auto bottom = [&](int nx, int nz) { return H(nx, nz) ? y - skirt : std::min(y, T(nx, nz)); };
@@ -223,24 +281,100 @@ void buildLevel(int k, const Want& w, const LevelCache& L, TileOut* tiles) {
                     }
                 }
                 // west wall of the run's first column, east wall of its last
+                // (they merge with the same wall in the rows either side: below)
                 float bw = bottom(ix - 1, iz), be = bottom(ix + run, iz);
-                if (bw < y) { put(X0, bw, Z1, col, SX | NEG); put(X0, y, Z1, col, SX | NEG); put(X0, y, Z0, col, SX | NEG); put(X0, bw, Z0, col, SX | NEG); }
-                if (be < y) { put(X1, be, Z0, col, SX); put(X1, y, Z0, col, SX); put(X1, y, Z1, col, SX); put(X1, be, Z1, col, SX); }
+                if (bw < y) xw.push_back({ix, iz, 1, y, bw, col});
+                if (be < y) xw.push_back({ix + run, iz, 0, y, be, col});
                 mnY = std::min(mnY, (int)std::floor(std::min(bw, be)));
                 ix += run;
             }
         }
+        // west and east walls: one quad down each line of rows where the same wall goes on
+        std::sort(xw.begin(), xw.end(), [](const XWall& a, const XWall& b) {
+            if (a.bx != b.bx) return a.bx < b.bx;
+            if (a.neg != b.neg) return a.neg < b.neg;
+            if (a.y != b.y) return a.y < b.y;
+            if (a.b != b.b) return a.b < b.b;
+            if (a.col != b.col) return a.col < b.col;
+            return a.iz < b.iz;
+        });
+        for (size_t i = 0; i < xw.size();) {
+            const XWall& a = xw[i];
+            size_t j = i + 1;
+            while (j < xw.size() && xw[j].bx == a.bx && xw[j].neg == a.neg && xw[j].y == a.y && xw[j].b == a.b && xw[j].col == a.col && xw[j].iz == a.iz + (int)(j - i)) j++;
+            float X = (float)(x0 + a.bx * c), Z0 = (float)(z0 + a.iz * c), Z1 = (float)(z0 + (a.iz + (int)(j - i)) * c);
+            if (a.neg) { put(X, a.b, Z1, a.col, SX | NEG); put(X, a.y, Z1, a.col, SX | NEG); put(X, a.y, Z0, a.col, SX | NEG); put(X, a.b, Z0, a.col, SX | NEG); }
+            else { put(X, a.b, Z0, a.col, SX); put(X, a.y, Z0, a.col, SX); put(X, a.y, Z1, a.col, SX); put(X, a.b, Z1, a.col, SX); }
+            i = j;
+        }
+        xw.clear();
+        // tops: greedy rectangles of one height and material, a run along x grown down the rows while all of it
+        // matches. Level ground merges into big quads (most of the distant terrain's quads were single tops)
+        used.assign((size_t)TC * TC, 0);
+        for (int jz = 0; jz < TC; jz++)
+            for (int jx = 0; jx < TC;) {
+                int ix = tx * TC + jx, iz = tz * TC + jz;
+                if (used[(size_t)jz * TC + jx] || H(ix, iz)) { jx++; continue; }
+                float y = T(ix, iz);
+                uint32_t col = C(ix, iz);
+                auto same = [&](int ax, int az) { return !used[(size_t)(az - tz * TC) * TC + (ax - tx * TC)] && !H(ax, az) && T(ax, az) == y && C(ax, az) == col; };
+                int w = 1, h = 1;
+                while (jx + w < TC && same(ix + w, iz)) w++;
+                for (bool ok = true; ok && jz + h < TC;) {
+                    for (int q = 0; q < w && ok; q++) ok = same(ix + q, iz + h);
+                    if (ok) h++;
+                }
+                for (int b = 0; b < h; b++) std::fill_n(&used[(size_t)(jz + b) * TC + jx], w, 1);
+                float X0 = (float)(x0 + ix * c), X1 = (float)(x0 + (ix + w) * c), Z0 = (float)(z0 + iz * c), Z1 = (float)(z0 + (iz + h) * c);
+                // counter-clockwise seen from above
+                put(X0, y, Z0, col, 0); put(X0, y, Z1, col, 0); put(X1, y, Z1, col, 0); put(X1, y, Z0, col, 0);
+                jx += w;
+            }
         out.minY = mnY; out.maxY = mxY;
     }
+}
+
+// Runs fn(row) for rows 0..n-1 on every CPU thread (each sets the generator's coarse-cell hint, which is per
+// thread), a few rows at a time as each thread comes free (rows inside a level's hole cost nothing, so even
+// shares would leave most threads idle). Below the chunk generator's priority: the land underfoot comes first.
+struct RowJob { int c, n, step; volatile LONG* next; const std::function<void(int)>* fn; };  // (rows: strips, see parallelCells)
+DWORD WINAPI rowThread(void* p) {
+    RowJob& j = *(RowJob*)p;
+    Gen::lodCell(j.c);
+    for (;;) {
+        int r0 = (int)InterlockedExchangeAdd(j.next, j.step);
+        if (r0 >= j.n) break;
+        for (int r = r0; r < std::min(j.n, r0 + j.step); r++) (*j.fn)(r);
+    }
+    Gen::lodCell(0);
+    return 0;
+}
+void parallelRows(int n, int c, const std::function<void(int)>& fn) {
+    static int T = [] { SYSTEM_INFO si; GetSystemInfo(&si); return std::max(1, std::min(64, (int)si.dwNumberOfProcessors)); }();
+    volatile LONG next = 0;
+    RowJob job{c, n, 1, &next, &fn};
+    HANDLE th[64];
+    int m = 0;
+    for (int t = 0; t < T; t++) {
+        th[m] = CreateThread(nullptr, 0, rowThread, &job, CREATE_SUSPENDED, nullptr);
+        if (!th[m]) break;
+        SetThreadPriority(th[m], THREAD_PRIORITY_LOWEST);
+        ResumeThread(th[m]);
+        m++;
+    }
+    if (m) WaitForMultipleObjects(m, th, TRUE, INFINITE);
+    else rowThread(&job);  // (no thread to be had: do it here)
+    for (int i = 0; i < m; i++) CloseHandle(th[i]);
 }
 
 struct LevelJob { int k; const Want* w; const Gen* gen; Result* res; };
 DWORD WINAPI levelThread(void* p) {
     LevelJob& j = *(LevelJob*)p;
     LevelCache& L = g_cache[j.k];
-    if (L.cx != j.w->cx[j.k] || L.cz != j.w->cz[j.k] || L.seed != j.w->seed || L.top.empty())
-        sampleLevel(j.k, j.w->cx[j.k], j.w->cz[j.k], *j.gen, L);
-    buildLevel(j.k, *j.w, L, j.res->tiles[j.k]);
+    std::vector<uint8_t> hole;
+    holeMask(j.k, *j.w, hole);
+    sampleLevel(j.k, j.w->cx[j.k], j.w->cz[j.k], *j.gen, L, hole);
+    buildLevel(j.k, *j.w, L, hole, j.res->tiles[j.k]);
     return 0;
 }
 

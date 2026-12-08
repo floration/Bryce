@@ -25,13 +25,15 @@ void main() {
     float day = u.lightInfo.z;
     float bright = 0.02 + 0.98 * pow(pow(0.8, 15.0 - 15.0 * day), 1.6);
     vec3 tint = mix(vec3(0.62, 0.7, 0.95), vec3(1.0), clamp(day * 1.5 - 0.2, 0.0, 1.0));
-    float v = var == 3u ? 0.7 : 0.94 + 0.05 * float(var);  // (3: water, a little deeper)
+    // (3: water, a little deeper; 1: land, whose speckle from column to column is made per pixel in lit.frag by
+    // the column under it, so that level tops of one material merge into big quads; 0: ice)
+    float v = var == 3u ? 0.7 : var == 1u ? 1.0 : 0.94;
     wc = tint * (bright * pow(shade, 1.5) * 1.2 * v) * sunShade(n, 1.0);  // as terrain.vert lights block faces
     wp = pos + place.off.xyz;
     wn = vec3(0.0, 1.0, 0.0);
     tuv = vec3(uv / cell, tile + 1.0);
     lnrm = vec3(0.0);
-    mat = vec4(0.0, 0.0, 0.0, 2.0);  // drawn as terrain
+    mat = vec4(var == 1u ? cell : 0.0, 0.0, 0.0, 2.0);  // drawn as terrain; x: the column size for the speckle (0 none)
     alpha = 1.0;
     gl_Position = u.vpFar * vec4(pos + place.off.xyz, 1.0);
 }

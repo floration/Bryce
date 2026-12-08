@@ -1501,6 +1501,9 @@ static float lakeReach1(const Gen& g, const Lake& l, float x, float z) {
     return q / (0.78f + 0.3f * fbm(x / 38.0f, z / 38.0f, g.seed + 166, 3) + 0.1f * vnoise(x / 11.0f, z / 11.0f, g.seed + 177));
 }
 static float lakeReach(const Gen& g, float x, float z, Lake& out) {
+    // far terrain in cells of 128+ blocks: a lake is a cell or two across out there (like the rivers, it drops out),
+    // and finding each lake's rim walks the land a dozen times: it was most of the farthest levels' cost
+    if (tlLodCell >= 128) { out.ok = false; return 1e9f; }
     int cx = (int)std::floor(x / 700.0f), cz = (int)std::floor(z / 700.0f);
     float best = 1e9f;
     // (this cell's lake and its neighbours', since a stretched lake can reach over the cell edge)
@@ -1716,6 +1719,7 @@ static Pond pondCell(const Gen& g, int i, int j) {
 }
 // how far into a pond's basin (< 1 under its water), and the pond
 static float pondReach(const Gen& g, float x, float z, Pond& out) {
+    if (tlLodCell >= 128) return 1e9f;  // (far terrain in cells of 128+: a pond is under a cell wide; see lakeReach)
     int ci = (int)std::floor(x / POND_C), cj = (int)std::floor(z / POND_C);
     float best = 1e9f;
     for (int j = cj - 1; j <= cj + 1; j++)
@@ -1754,6 +1758,7 @@ static Cirque cirqueCell(const Gen& g, int i, int j) {
 // a cirque's bowl over a point: the most the ground can be here (1e9 none), and the tarn's level if under it
 static float cirqueCut(const Gen& g, float x, float z, float& tarn) {
     tarn = -1e9f;
+    if (tlLodCell >= 128) return 1e9f;  // (far terrain in cells of 128+: a bowl is a cell across; see lakeReach)
     int ci = (int)std::floor(x / 320), cj = (int)std::floor(z / 320);
     float cap = 1e9f;
     for (int j = cj - 1; j <= cj + 1; j++)
