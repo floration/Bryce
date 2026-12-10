@@ -424,6 +424,10 @@ void updateKnown() {
     if (!fresh) { g_knownQuiet = false; return; }
     std::vector<char> was(RECIPE_COUNT);
     for (int i = 0; i < RECIPE_COUNT; i++) was[i] = recipeKnown(g_known, RECIPES[i]);
+    std::vector<int> hand;  // (v128: the tech tree's hand recipes are announced too)
+    contentRecipesAt(AT_HAND, hand);
+    std::vector<char> wasC(hand.size());
+    for (size_t i = 0; i < hand.size(); i++) wasC[i] = contentRecipeKnown(g_known, hand[i]);
     for (auto& sl : PK.s) if (g_known.mark(sl.item) && !g_knownQuiet) researchFirstHeld(sl.item);
     if (g_known.mark(PK.cursor.item) && !g_knownQuiet) researchFirstHeld(PK.cursor.item);
     for (auto& a : g_armor) g_known.mark(a.item);
@@ -433,6 +437,9 @@ void updateKnown() {
         if (!was[i] && !RECIPES[i].bench && recipeKnown(g_known, RECIPES[i])) {
             if (n++ < 4) line += std::string(line.empty() ? "" : ", ") + TR(RECIPES[i].name);
         }
+    for (size_t i = 0; i < hand.size(); i++)
+        if (!wasC[i] && contentRecipeKnown(g_known, hand[i]))
+            if (n++ < 4) line += std::string(line.empty() ? "" : ", ") + TR(contentRecipes()[hand[i]].src->name);
     if (n > 4) line += TRF(" and %d more", n - 4);
     if (n && !g_knownQuiet) say(TRF("New to make by hand (E): %s.", line.c_str()));
     g_knownQuiet = false;

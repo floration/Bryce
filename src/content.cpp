@@ -191,6 +191,32 @@ static bool bulkMaterial(int id) {
     return m == 0 || (m & 2);
 }
 
+// v128: the hand list kept short. Things you set down in the world (stations, beds, earthworks, decorations) are
+// made at the workbench, not in the hand; dyes, mordants and abrasives are ground in the mortar and pestle. The
+// few placeables a newcomer needs before a bench (a pouch, a basket, a windbreak, a snare, a drying frame, a
+// charcoal clamp, small lights) and plain conversions of one material into another ("Clay from silt") stay by hand.
+static bool startsWith(const char* s, const char* p) { return s && strncmp(s, p, strlen(p)) == 0; }
+static void relocateHandRecipes() {
+    static const char* KEEP[] = {"Belt pouch", "Pack frame", "Travois", "Wicker basket", "Brush windbreak", "Snare", "Drying frame",
+                                 "Rushlights", "Tallow candles", "Moulded candles", "Signal fire", "Hide tent walls", "Charcoal clamp",
+                                 "Kite", "Rubber balls", "Latex tap", "Crack a geode", "Fill ", "Glow jar", "Woven reed mat"};
+    int mortar = -1;
+    for (auto& c : chunks())
+        for (int i = 0; i < c.nStations; i++)
+            if (c.stations[i].type == ST_MAKE && c.stations[i].name && !strcmp(c.stations[i].name, "Mortar and pestle")) mortar = resolve(c.stations[i].item);
+    for (auto& q : s_recipes) {
+        if (q.at != AT_HAND) continue;
+        const char* nm = q.src->name;
+        if (mortar >= 0 && q.out != mortar && (strstr(nm, " dye") || startsWith(nm, "Dye (") || strstr(nm, "mordant") || startsWith(nm, "Abrasive"))) { q.at = mortar; continue; }
+        const CItem* ci = isContentItem(q.out) ? s_item[q.out - CONTENT_ITEM0] : nullptr;
+        bool place = ci ? (ci->kind == CK_PLACE || ci->block >= 0) : itemBlockId(q.out) != 0;
+        if (!place || strstr(nm, " from ")) continue;
+        bool keep = false;
+        for (const char* k : KEEP) if (startsWith(nm, k)) keep = true;
+        if (!keep) q.at = AT_BENCH;
+    }
+}
+
 void contentInit() {
     if (!s_dirty) return;
     s_dirty = false;
@@ -290,6 +316,7 @@ void contentInit() {
             if (ok) s_procs.push_back(q);
             else warn(std::string(c.name) + ": process '" + (r.name ? r.name : "?") + "' waits for " + why);
         }
+    relocateHandRecipes();
     applyBalance();
 }
 
