@@ -2002,8 +2002,14 @@ tr: [Évêřÿ põšt bõx áñd dïšpátçh õffïçê õpêñš õñ thê š�
 en: Shift-click moves a stack between your pack and this. Breaking it spills what's inside.
 tr: [Šhïft-çlïçk mõvêš á štáçk bêtwêêñ ÿõüř páçk áñd thïš. Břêákïñg ït špïllš whát'š ïñšïdê.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
+en: Nothing you know of yet: more appear here as you find new things.
+tr: [Ñõthïñg ÿõü kñõw õf ÿêt: mõřê áppêář hêřê áš ÿõü fïñd ñêw thïñgš.~~~~~~~~~~~~~~~~~~~~~]
+
 en: Nothing can be made here yet.
 tr: [Ñõthïñg çáñ bê mádê hêřê ÿêt.~~~~~~~~~]
+
+en: More appear here as you find new things.
+tr: [Mõřê áppêář hêřê áš ÿõü fïñd ñêw thïñgš.~~~~~~~~~~~~~]
 
 en: That isn't worked here.
 tr: [Thát ïšñ't wõřkêd hêřê.~~~~~~~]
@@ -2110,6 +2116,18 @@ tr: [Břïñg pláñkš, çõbblêštõñê, á štõñê ÿõü hávê mïñêd
 en: %s: %d in your pack
 tr: [%s: %d ïñ ÿõüř páçk~~~~~~]
 
+en: A material: other things are made from it.
+tr: [Å mátêřïál: õthêř thïñgš ářê mádê fřõm ït.~~~~~~~~~~~~~~]
+
+en: Something to eat or drink.
+tr: [Šõmêthïñg tõ êát õř dřïñk.~~~~~~~~]
+
+en: A place to work: set it down and use it.
+tr: [Å pláçê tõ wõřk: šêt ït dõwñ áñd üšê ït.~~~~~~~~~~~~~]
+
+en: Set it down in the world.
+tr: [Šêt ït dõwñ ïñ thê wõřld.~~~~~~~~]
+
 en:  (with %s)
 tr: [ (wïth %s)~~~]
 
@@ -2158,6 +2176,12 @@ tr: [Thát ïšñ't wõřñ thêřê.~~~~~~~]
 en: All
 tr: [Åll~]
 
+en: %s (%d)
+tr: [%s (%d)~~]
+
+en: %s: nothing yet
+tr: [%s: ñõthïñg ÿêt~~~~~]
+
 en: Search
 tr: [Šêářçh~~]
 
@@ -2170,14 +2194,20 @@ tr: [Ñõthïñg ÿêt. Pïçk üp whát lïêš ábõüt: táll gřášš gïv�
 en: Nothing here.
 tr: [Ñõthïñg hêřê.~~~~]
 
-en:   (click: make one, shift-click: make many)
-tr: [  (çlïçk: mákê õñê, šhïft-çlïçk: mákê máñÿ)~~~~~~~~~~~~~~]
-
 en:   [missing something]
 tr: [  [mïššïñg šõmêthïñg]~~~~~~~]
 
-en: %d more to find
-tr: [%d mõřê tõ fïñd~~~~~]
+en:   (click: make one, shift-click: make many)
+tr: [  (çlïçk: mákê õñê, šhïft-çlïçk: mákê máñÿ)~~~~~~~~~~~~~~]
+
+en:   (click: lay it in the grid, shift-click: make one)
+tr: [  (çlïçk: láÿ ït ïñ thê gřïd, šhïft-çlïçk: mákê õñê)~~~~~~~~~~~~~~~~~]
+
+en: More appear as you find new things and tools.
+tr: [Mõřê áppêář áš ÿõü fïñd ñêw thïñgš áñd tõõlš.~~~~~~~~~~~~~~~]
+
+en: More appear as you find things. Big things: workbench.
+tr: [Mõřê áppêář áš ÿõü fïñd thïñgš. Bïg thïñgš: wõřkbêñçh.~~~~~~~~~~~~~~~~~~]
 
 en: > Make
 tr: [> Mákê~~]
@@ -5670,6 +5700,72 @@ tr: [Çářtõgřáphêř õf thê wõřld~~~~~~~~]
 
 # ---- content.cpp
 
+en: Belt pouch
+tr: [Bêlt põüçh~~~]
+
+en: Pack frame
+tr: [Páçk fřámê~~~]
+
+en: Travois
+tr: [Třávõïš~~]
+
+en: Wicker basket
+tr: [Wïçkêř báškêt~~~~]
+
+en: Brush windbreak
+tr: [Břüšh wïñdbřêák~~~~~]
+
+en: Snare
+tr: [Šñářê~]
+
+en: Drying frame
+tr: [Dřÿïñg fřámê~~~~]
+
+en: Rushlights
+tr: [Řüšhlïghtš~~~]
+
+en: Tallow candles
+tr: [Tállõw çáñdlêš~~~~]
+
+en: Moulded candles
+tr: [Mõüldêd çáñdlêš~~~~~]
+
+en: Signal fire
+tr: [Šïgñál fïřê~~~]
+
+en: Hide tent walls
+tr: [Hïdê têñt wállš~~~~~]
+
+en: Charcoal clamp
+tr: [Çhářçõál çlámp~~~~]
+
+en: Kite
+tr: [Kïtê~]
+
+en: Rubber balls
+tr: [Řübbêř bállš~~~~]
+
+en: Latex tap
+tr: [Látêx táp~~~]
+
+en: Crack a geode
+tr: [Çřáçk á gêõdê~~~~]
+
+en: Fill 
+tr: [Fïll ~]
+
+en: Woven reed mat
+tr: [Wõvêñ řêêd mát~~~~]
+
+en: Mortar and pestle
+tr: [Mõřtář áñd pêštlê~~~~~]
+
+en: Dye (
+tr: [Dÿê (~]
+
+en: Abrasive
+tr: [Åbřášïvê~~]
+
 en: Needs an axe
 tr: [Ñêêdš áñ áxê~~~~]
 
@@ -5825,20 +5921,11 @@ tr: [Řõpê~]
 en: Three cords laid together: strong and long
 tr: [Thřêê çõřdš láïd tõgêthêř: štřõñg áñd lõñg~~~~~~~~~~~~~~]
 
-en: Belt pouch
-tr: [Bêlt põüçh~~~]
-
 en: Carried in your pack: 4 more slots (right-click with it in hand to open your bags), or 4 on top of a bigger bag. Crouch and right-click to set it down as a stash
 tr: [Çářřïêd ïñ ÿõüř páçk: 4 mõřê šlõtš (řïght-çlïçk wïth ït ïñ háñd tõ õpêñ ÿõüř bágš), õř 4 õñ tõp õf á bïggêř bág. Çřõüçh áñd řïght-çlïçk tõ šêt ït dõwñ áš á štášh~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
 
-en: Woven reed mat
-tr: [Wõvêñ řêêd mát~~~~]
-
 en: Wicker hurdle
 tr: [Wïçkêř hüřdlê~~~~]
-
-en: Wicker basket
-tr: [Wïçkêř báškêt~~~~]
 
 en: Hide scraper
 tr: [Hïdê šçřápêř~~~~]
@@ -5851,12 +5938,6 @@ tr: [Řüšhlïght~~~]
 
 en: Reed pith dipped in fat: the cheapest light
 tr: [Řêêd pïth dïppêd ïñ fát: thê çhêápêšt lïght~~~~~~~~~~~~~~]
-
-en: Pack frame
-tr: [Páçk fřámê~~~]
-
-en: Travois
-tr: [Třávõïš~~]
 
 en: Two poles and a hide dragged behind you: carried in your pack it holds 16 more stacks (right-click with it in hand to open your bags). Crouch and right-click to set it down as a stash
 tr: [Twõ põlêš áñd á hïdê dřággêd bêhïñd ÿõü: çářřïêd ïñ ÿõüř páçk ït hõldš 16 mõřê štáçkš (řïght-çlïçk wïth ït ïñ háñd tõ õpêñ ÿõüř bágš). Çřõüçh áñd řïght-çlïçk tõ šêt ït dõwñ áš á štášh~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]
@@ -5872,9 +5953,6 @@ tr: [Ümbřêllá~~]
 
 en: Hold it: the rain doesn't soak you
 tr: [Hõld ït: thê řáïñ dõêšñ't šõák ÿõü~~~~~~~~~~~]
-
-en: Brush windbreak
-tr: [Břüšh wïñdbřêák~~~~~]
 
 en: Brush woven between stakes: a first night's screen
 tr: [Břüšh wõvêñ bêtwêêñ štákêš: á fïřšt ñïght'š šçřêêñ~~~~~~~~~~~~~~~~]
@@ -5923,9 +6001,6 @@ tr: [Šêášõñ çálêñdář~~~~~]
 
 en: Notched boards: tells the season and the days to the next (right-click)
 tr: [Ñõtçhêd bõářdš: têllš thê šêášõñ áñd thê dáÿš tõ thê ñêxt (řïght-çlïçk)~~~~~~~~~~~~~~~~~~~~~~~]
-
-en: Signal fire
-tr: [Šïgñál fïřê~~~]
 
 en: Abacus
 tr: [Åbáçüš~~]
@@ -5977,9 +6052,6 @@ tr: [Çáštïñg mõüld~~~~]
 
 en: Crucible
 tr: [Çřüçïblê~~]
-
-en: Charcoal clamp
-tr: [Çhářçõál çlámp~~~~]
 
 en: Logs stacked under earth and lit: slowly chars them to charcoal, no fuel needed
 tr: [Lõgš štáçkêd üñdêř êářth áñd lït: šlõwlÿ çhářš thêm tõ çhářçõál, ñõ füêl ñêêdêd~~~~~~~~~~~~~~~~~~~~~~~~~~]
@@ -6473,9 +6545,6 @@ tr: [Tõÿ blõçkš~~~]
 en: Painted wooden blocks
 tr: [Páïñtêd wõõdêñ blõçkš~~~~~~~]
 
-en: Kite
-tr: [Kïtê~]
-
 en: Paper on a stick frame: hang it on a wall
 tr: [Pápêř õñ á štïçk fřámê: háñg ït õñ á wáll~~~~~~~~~~~~~]
 
@@ -6599,14 +6668,8 @@ tr: [Háftêd flïñt kñïfê~~~~~~]
 en: Bone needle (stinger)
 tr: [Bõñê ñêêdlê (štïñgêř)~~~~~~~]
 
-en: Rushlights
-tr: [Řüšhlïghtš~~~]
-
 en: Reed pith dipped in fat: a small, cheap light to set down.
 tr: [Řêêd pïth dïppêd ïñ fát: á šmáll, çhêáp lïght tõ šêt dõwñ.~~~~~~~~~~~~~~~~~~~]
-
-en: Hide tent walls
-tr: [Hïdê têñt wállš~~~~~]
 
 en: Oiled hide umbrella
 tr: [Õïlêd hïdê ümbřêllá~~~~~~]
@@ -7474,9 +7537,6 @@ tr: [Mïçá-lïñêd çlõth: wõřñ, thê hêát õf lává áñd füřñáç
 en: Diving helmet
 tr: [Dïvïñg hêlmêt~~~~]
 
-en: Snare
-tr: [Šñářê~]
-
 en: Bear trap
 tr: [Bêář třáp~~~]
 
@@ -7518,9 +7578,6 @@ tr: [Fáñg-tïppêd ářřõwš~~~~~~]
 
 en: Tipped with fangs and teeth: hit harder than flint (the bow takes them first)
 tr: [Tïppêd wïth fáñgš áñd têêth: hït hářdêř tháñ flïñt (thê bõw tákêš thêm fïřšt)~~~~~~~~~~~~~~~~~~~~~~~~~]
-
-en: Mortar and pestle
-tr: [Mõřtář áñd pêštlê~~~~~]
 
 en: Herbal remedy
 tr: [Hêřbál řêmêdÿ~~~~]
@@ -8197,12 +8254,6 @@ tr: [Bõñê fïgüřê~~~]
 en: Wing panes
 tr: [Wïñg páñêš~~~]
 
-en: Moulded candles
-tr: [Mõüldêd çáñdlêš~~~~~]
-
-en: Tallow candles
-tr: [Tállõw çáñdlêš~~~~]
-
 en: Net hammock
 tr: [Ñêt hámmõçk~~~]
 
@@ -8717,9 +8768,6 @@ tr: [Šmõkêd fïšh~~~]
 
 en: Fish smoked slowly: keeps
 tr: [Fïšh šmõkêd šlõwlÿ: kêêpš~~~~~~~~]
-
-en: Drying frame
-tr: [Dřÿïñg fřámê~~~~]
 
 en: Dried berries
 tr: [Dřïêd bêřřïêš~~~~]
@@ -10213,9 +10261,6 @@ tr: [Lêád ñüggêtš~~~~]
 
 en: Full waterskin
 tr: [Füll wátêřškïñ~~~~]
-
-en: Abrasive
-tr: [Åbřášïvê~~]
 
 en: Cord
 tr: [Çõřd~]
@@ -14066,9 +14111,6 @@ tr: [Mïñê řáïl (ïřõñ štřáp)~~~~~~~]
 en: Crystal-bound plate
 tr: [Çřÿštál-bõüñd plátê~~~~~~]
 
-en: Crack a geode
-tr: [Çřáçk á gêõdê~~~~]
-
 en: Paper from pulp
 tr: [Pápêř fřõm pülp~~~~~]
 
@@ -14605,9 +14647,6 @@ tr: [Látêx~]
 en: Tapped from a rubber tree: cured with sulfur, it is rubber
 tr: [Táppêd fřõm á řübbêř třêê: çüřêd wïth šülfüř, ït ïš řübbêř~~~~~~~~~~~~~~~~~~~]
 
-en: Latex tap
-tr: [Látêx táp~~~]
-
 en: Pine resin
 tr: [Pïñê řêšïñ~~~]
 
@@ -14841,9 +14880,6 @@ tr: [Çámêřá (plátêš)~~~~~]
 
 en: Camera (film)
 tr: [Çámêřá (fïlm)~~~~]
-
-en: Rubber balls
-tr: [Řübbêř bállš~~~~]
 
 en: Pitch (pine resin)
 tr: [Pïtçh (pïñê řêšïñ)~~~~~~]
