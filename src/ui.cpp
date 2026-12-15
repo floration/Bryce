@@ -1470,6 +1470,16 @@ static void bodyOverlays(float W_, float H_) {
         }
     }
     if (g_fx.blink > 0) rect(0, 0, W_, H_, {0, 0, 0, std::min(1.0f, g_fx.blink)});
+    if (g_snowGlare > 0.3f) {  // (v130: snow glare whitens the edges, then the whole view a little)
+        float gl = clampf((g_snowGlare - 0.3f) / 0.7f, 0, 1);
+        for (int k = 0; k < 8; k++) {
+            float a = gl * 0.09f, e = (k + 1) * std::min(W_, H_) * 0.03f;
+            v4 c{1, 0.98f, 0.95f, a};
+            rect(0, 0, W_, e, c); rect(0, H_ - e, W_, e, c);
+            rect(0, e, e, H_ - 2 * e, c); rect(W_ - e, e, e, H_ - 2 * e, c);
+        }
+        rect(0, 0, W_, H_, {1, 0.98f, 0.95f, gl * 0.22f});
+    }
     if (g_sleepFade > 0) {
         float a = std::min(1.0f, g_sleepFade / 1.5f);
         rect(0, 0, W_, H_, {0, 0, 0, a});

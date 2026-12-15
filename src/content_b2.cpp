@@ -185,7 +185,7 @@ static const CItem ITEMS[] = {
     cWear(STEEL_SABATONS, "", "Steel sabatons", IC_SHEET, STEEL, 3, 0.16f, 0, "Steel plate armour for the feet"),
     cWear(GAMBESON, "gambeson", "Padded gambeson", IC_CLOTH, 0xc8b890, 1, 0.06f, 3, "Quilted cloth stuffed with wool: light armour, and warm"),
     cWear(FEATHER_CLOAK, "featcloak", "Feather cloak", IC_CLOTH, 0x6a5a4a, 1, 0.02f, 2, "Feathers sewn in rows: worn, the rain runs off and you stay dry").group("rainproof"),
-    cWear(GOGGLES, "goggles", "Snow goggles", IC_FRAME, 0xe8e0c8, 0, 0, 0.5f, "Bone with slits against the glare (snow blindness is not in the game yet: for now just worn)"),
+    cWear(GOGGLES, "goggles", "Snow goggles", IC_FRAME, 0xe8e0c8, 0, 0, 0.5f, "Bone with slits against the glare: worn, the sun off snow and ice does not hurt your eyes").group("goggles"),
     cWear(SUN_HAT, "sunhat", "Straw sun hat", IC_CLOTH, 0xd8c080, 0, 0, -4, "Shade for the head: you feel cooler in the heat (and in the cold)"),
     cWear(OILSKIN, "oilskin", "Oilskin coat", IC_CLOTH, 0x6a6a3a, 1, 0.02f, 1, "Oiled cloth: worn, the rain doesn't soak you").group("rainproof"),
     cWear(BOOTS, "boots", "Leather boots", IC_CLOTH, LEATHERC, 3, 0.03f, 1, "Greased leather boots: warm, dry feet"),

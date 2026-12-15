@@ -8,6 +8,8 @@
 surv::State g_surv;
 surv::Effects g_fx;
 float g_sunT = 0.3f;
+float g_snowGlare = 0;
+int winterGround(dv3 feet);  // (winter.cpp)
 bool g_sunIsClock = false;
 bool g_hasDeathPos = false;
 dv3 g_deathPos{0, 0, 0};
@@ -358,6 +360,20 @@ void updateNeeds(float dt, bool rmbHeld) {
     }
     updateUse(dt, rmbHeld);
     if (g_fx.collapse) trySleep(true);
+    // (v130) snow glare: on snow or ice under a clear midday sky, without snow goggles, the eyes start to ache and the
+    // view whitens at the edges over a minute or two. Shade, a roof, cloud, evening or goggles let it fade.
+    {
+        static bool told = false;
+        int ground = PL.onGround && !PL.inWater ? winterGround(PL.pos) : 0;
+        bool bright = g_sunT > 0.32f && g_sunT < 0.68f && !wxRoofed() && wxDepth() < 1 && !wxSnowing() && g_rain < 0.3f;
+        bool glare = ground != 0 && bright && !wornTag("goggles");
+        g_snowGlare = clampf(g_snowGlare + (glare ? dt / 100 : -dt / 15), 0, 1);
+        if (glare && g_snowGlare > 0.4f && !told) {
+            told = true;
+            say("The glare off the snow makes your eyes ache. Snow goggles (a bone and cordage) or some shade would help.", false);
+        }
+        if (g_snowGlare <= 0) told = false;
+    }
 }
 
 // The sun's hours (app.cpp, each frame): 4 to 20 minutes of sun a day by the season.
