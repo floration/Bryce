@@ -333,6 +333,33 @@ void testCatalog() {
     for (auto& r : contentRecipes())
         for (int k = 0; k < 6; k++) if (r.inN[k] > 0 && r.in[k] >= 0 && !made.count(r.in[k]) && !isUniqueItem(r.in[k])) orphan.insert(r.in[k]);
     for (int o : orphan) { g_step = nm(o); warn("used by a recipe, but no recipe, process or block makes it (a creature or a gathering drop may)"); }
+    {   // (v130) dead ends: items you can get that nothing takes in and that do nothing themselves (a list for review, not a warning)
+        std::set<int> used, groups;
+        auto use = [&](int ref) { if (ref == -1) return; if (ref >= 0) used.insert(ref); else groups.insert(ref); };
+        for (auto& r : contentRecipes()) { for (int k = 0; k < 6; k++) if (r.inN[k] > 0) use(r.in[k]); if (r.toolItem >= 0) use(r.toolItem); }
+        for (auto& p : contentProcs()) for (int k = 0; k < 2; k++) if (p.inN[k] > 0) use(p.in[k]);
+        for (int i = 0; i < RECIPE_COUNT; i++) for (auto& g : RECIPES[i].in) if (g.n > 0) use(g.item == ANY_LOG ? IT_LOG : g.item);
+        for (int i = 0; i < ANVIL_COUNT; i++) use(ANVIL[i].metal);
+        FILE* df = fopen("selftest_deadends.txt", "w");
+        int dead = 0;
+        for (int id : made) {
+            if (!validItem(id) || used.count(id)) continue;
+            bool grouped = false;
+            for (int g : groups) if (contentInGroup(g, id)) { grouped = true; break; }
+            if (grouped) continue;
+            int heat = 0;
+            bool hot;
+            if (itemBlock(id) != B_AIR || isBuildItem(id) || isToolItem(id) || isWeaponItem(id) || isArmorItem(id) || isDocItem(id)) continue;
+            if (surv::foodOf(id) || contentFood(id) || contentFuelSecs(id, &heat) > 0 || cookedOf(id) >= 0 || smeltsTo(id, &hot) >= 0) continue;
+            if (contentCures(id) >= 0 || contentWearPart(id) >= 0 || contentToolLife(id) > 0) continue;
+            const CItem* c = contentItem(id);
+            if (c && (c->kind != CK_MATERIAL)) continue;
+            dead++;
+            if (df) fprintf(df, "%d\t%s\t%s\n", id, itemName(id), c && c->desc ? c->desc : "");
+        }
+        if (df) fclose(df);
+        rep("INFO  [catalog] %d items lead nowhere: nothing takes them in and they do nothing themselves (selftest_deadends.txt)\n", dead);
+    }
 }
 
 // ---------------- crafting ----------------

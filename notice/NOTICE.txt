@@ -1277,3 +1277,19 @@ v129: self-test clean (every failure and real warning fixed)
 - Bags: crouch and right-click to set a bag down now works with a controller too (it read the keyboard only).
 Playtest: in winter, break a berry bush (a stick). At a fermenting crock put in 1 apple juice: cider. At a cauldron put
 in exactly 3 beans and a pot of water: tofu.
+
+v130: canvas walls you paint on, and loose ends tied up
+- Canvas walls: right-click a canvas wall to open the easel. Click and drag to paint with 16 pigments (or the rag to
+  wipe), three brush sizes, fill, undo, and wipe clean. Right-click the picture to pick up a colour from it.
+  Panels side by side (and stacked) join into one picture, up to 8 wide and 6 high.
+- Print my map: with a paper map in your pack, the easel copies your map onto the wall, centred where it stands
+  (north up, one pixel for 4 blocks). A red cross marks the wall; your bed, start and pins are marked too.
+- Pictures show on the panels in the world and are saved with the world. Breaking a panel wipes its piece.
+- Lotus could never be picked, so lotus roots could never be made. Picking a lotus (knife) now gives a lotus.
+- Wild cotton led nowhere: by hand it now gives cotton bolls (spin them into thread), and the cotton gin takes it.
+- Tack and pack gear now goes into the horse gin and the draft wagon, as its description said.
+- An electric fan can be built into a ventilation fan.
+- Self-test: now also checks what you get from breaking blocks and from creatures, checks canvas walls, and lists
+  items that lead nowhere (selftest_deadends.txt) for review. This build passes with 0 failures and 0 warnings.
+Playtest: craft 2 or more canvas walls (workbench), set them side by side, right-click one and paint. Carry a paper
+map and press Print my map.

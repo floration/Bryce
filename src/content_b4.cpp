@@ -359,7 +359,7 @@ static const CRecipe RECIPES_[] = {
     {"Water wheel (bronze pins)", 6801, 1, {{IT_PLANKS, 8}, {IT_BRONZE_INGOT, 1}, {IT_STICK, 4}}, AT_BENCH, TOOL_AXE, 0, -1, "Set it beside water: 4 power to the machines joined to it."},
     {"Windmill", 6802, 1, {{IT_PLANKS, 10}, {5730, 4}, {"bushing", 2}}, AT_BENCH, TOOL_AXE},
     {"Windmill (hide sails)", 6802, 1, {{IT_PLANKS, 10}, {IT_HIDE, 4}, {IT_BRONZE_INGOT, 1}, {IT_CORDAGE, 2}}, AT_BENCH, TOOL_AXE, 0, -1, "Under the open sky: 3 power, more higher up."},
-    {"Horse gin", 6822, 1, {{SHAFTS, 2}, {IT_PLANKS, 4}, {IT_CORDAGE, 2}}, AT_BENCH, TOOL_AXE},
+    {"Horse gin", 6822, 1, {{SHAFTS, 2}, {IT_PLANKS, 4}, {IT_CORDAGE, 2}, {"tack", 1}}, AT_BENCH, TOOL_AXE},  // (v130: the tack the gin's animal wears)
     {"Tide mill", 6820, 1, {{"wheel", 1}, {"#dressed", 4}}, AT_BENCH, TOOL_HAMMER},
     {"Gristmill", 6804, 1, {{SHAFTS, 2}, {IT_STONE, 6}, {IT_PLANKS, 4}}, AT_BENCH, TOOL_HAMMER},
     {"Sawmill", 6805, 1, {{SHAFTS, 2}, {STEEL, 1}, {IT_PLANKS, 4}}, AT_BENCH, TOOL_AXE},
@@ -513,6 +513,7 @@ static const CProc PROCS_[] = {
     {6816, {{"quartz", 1}}, ABRASIVE, 2, 6, 0, -1, 0, "Abrasive"},
     {6816, {{IT_SHARDS, 2}}, "grog", 3, 4, 0, -1, 0, "Grog"},
     {6825, {{"flax", 1}}, IT_FIBER, 6, 4, 0, -1, 0, "Fibre"},
+    {6825, {{blockItem(B_WILD_COTTON), 1}}, IT_FIBER, 6, 4, 0, -1, 0, "Cotton fibre"},  // (v130)
     {6827, {{"#grain", 3}}, IT_FLOUR, 2, 8, 0, IT_FIBER, 3, "Meal and straw"},
     // coke in the charcoal clamp and retort (B1's stations)
     {5078, {{"coal", 1}}, COKE, 1, 80, 0, -1, 0, "Coke"},

@@ -950,6 +950,7 @@ static const CRecipe RECIPES_[] = {
     {"Shaft borer", 7722, 1, {{"steeltools", 2}, {"motor", 4}, {"tungm", 2}}, "welder", TOOL_NONE, 0},
     {"Cast-iron borer", 7722, 1, {{"motor", 4}, {"pigiron", 8}, {"toolsteel", 2}}, "welder", TOOL_NONE, 0},
     {"Ventilation fan", 7723, 1, {{"shafts", 1}, {"motor", 1}}, AT_BENCH, TOOL_NONE, 0},
+    {"Ventilation fan (from an electric fan)", 7723, 1, {{"shafts", 1}, {"fans", 1}}, AT_BENCH, TOOL_NONE, 0},  // (v130)
     {"Vent fan", 7723, 1, {{"motor", 1}, {"fe", 4}}, AT_BENCH, TOOL_NONE, 0},
     {"Sump pump", 7724, 1, {{"pump", 1}, {"bigpump", 1}}, AT_BENCH, TOOL_NONE, 0},
     {"Sump pump", 7724, 1, {{"motor", 1}, {"pipes", 4}, {"fe", 2}}, AT_BENCH, TOOL_NONE, 0},

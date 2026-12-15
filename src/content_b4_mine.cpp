@@ -312,7 +312,7 @@ static const CRecipe RECIPES_[] = {
     {"Sailing boat", 7143, 1, {{IT_PLANKS, 8}, {5730, 4}, {IT_CORDAGE, 4}}, AT_BENCH, TOOL_AXE},
     {"Sailing boat (hide sail)", 7143, 1, {{IT_PLANKS, 8}, {IT_HIDE, 4}, {IT_CORDAGE, 4}}, AT_BENCH, TOOL_AXE, 0, -1, "Hold it in water: 3 times swimming speed."},
     {"Wheelbarrow", 7155, 1, {{IT_PLANKS, 3}, {IT_IRON_INGOT, 1}}, AT_BENCH, TOOL_AXE},
-    {"Draft wagon", 7144, 1, {{IT_PLANKS, 10}, {IT_IRON_INGOT, 2}, {6872, 4}}, AT_BENCH, TOOL_AXE},
+    {"Draft wagon", 7144, 1, {{IT_PLANKS, 10}, {IT_IRON_INGOT, 2}, {6872, 4}, {"tack", 1}}, AT_BENCH, TOOL_AXE},  // (v130: harness for the team)
     {"Minecart", 7145, 1, {{RAILSTOCK, 2}, {IT_IRON_INGOT, 3}}, AT_ANVIL, TOOL_HAMMER, 0, -1, "Hold it on rail track: 2.5 times walking speed."},
     {"Keelboat", 7158, 1, {{IT_PLANKS, 12}, {"nails", 4}, {5730, 2}}, AT_BENCH, TOOL_AXE},
     {"Keelboat (ironware)", 7158, 1, {{IT_PLANKS, 12}, {IRONWARE, 4}, {IT_HIDE, 2}}, AT_BENCH, TOOL_AXE},

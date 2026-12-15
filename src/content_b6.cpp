@@ -221,6 +221,7 @@ static const CRecipe RECIPES_[] = {
     {"Spin wool yarn", YARN, 2, {{IT_WOOL, 2}}, AT_HAND, TOOL_NONE, 0, SPINDLE},
     {"Spin linen thread", LINEN_THREAD, 2, {{FLAX_FIBRE, 2}}, AT_HAND, TOOL_NONE, 0, SPINDLE},
     {"Spin cotton thread", COTTON_THREAD, 2, {{COTTON_BOLLS, 2}}, AT_HAND, TOOL_NONE, 0, SPINDLE},
+    {"Cotton bolls from wild cotton", COTTON_BOLLS, 2, {{B(B_WILD_COTTON), 1}}, AT_HAND},  // (v130: the wild plant led nowhere)
     {"Acrylic knit", CLOTH, 2, {{ACRYLFIBRE, 2}}, "loom"},
     {"Alum mordant", MORDANT, 3, {{ALUM, 1}}, AT_HAND},
     {"Alum (clay and sulfur)", ALUM, 2, {{IT_CLAY, 2}, {"sulfur", 1}, {IT_POT_WATER, 1}}, AT_HAND, TOOL_NONE, 0, IT_POT},
