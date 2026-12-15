@@ -917,6 +917,174 @@ static void mapScreen(float W_, float H_) {
     text(x0 + w - textW(help.c_str(), 12 * U) - 16 * U, y0 + h - 34 * U, 12 * U, help, {0.42f, 0.34f, 0.25f, 1});
 }
 
+// ---------------- canvas walls (v130, canvas.cpp): the easel ----------------
+static bool packHas(int item);
+static std::string s_cvTip;
+static uint16_t packRGB(v4 c) {
+    auto q = [](float v) { return (int)(clampf(v, 0, 1) * 31 + 0.5f); };
+    return (uint16_t)(0x8000 | (q(c.x) << 10) | (q(c.y) << 5) | q(c.z));
+}
+static v4 unpackRGB(uint16_t c) { return {((c >> 10) & 31) / 31.0f, ((c >> 5) & 31) / 31.0f, (c & 31) / 31.0f, 1}; }
+static v4 hexv(uint32_t h) { return {((h >> 16) & 255) / 255.0f, ((h >> 8) & 255) / 255.0f, (h & 255) / 255.0f, 1}; }
+static const uint32_t CV_PAL[16] = {0x1c1a18, 0xf2efe6, 0x8a8a86, 0x6b4428, 0xa0522d, 0xb8432e, 0xe07a2e, 0xd99a2b,
+                                    0xe8d25a, 0x5e7d3a, 0x2f5a2e, 0x5aa8b0, 0x3f6f9a, 0x253c6b, 0x7a4a8a, 0xd98aa0};
+static const char* CV_NAME[16] = {"Charcoal", "Chalk", "Ash", "Umber", "Sienna", "Red ochre", "Orange", "Yellow ochre",
+                                  "Yellow", "Green earth", "Deep green", "Teal", "Blue", "Indigo", "Purple", "Pink"};
+static uint16_t s_cvCol = 0;  // (0: the rag, which wipes back to bare cloth)
+static int s_cvBrush = 1;
+static bool s_cvStroke = false, s_cvInit = false;
+static std::vector<uint16_t> s_cvUndo;
+static CanvasView s_cvUndoView;
+
+static void canvasSnapshot() {
+    const CanvasView& v = g_canvasView;
+    int PW = v.w * CANVAS_RES, PH = v.h * CANVAS_RES;
+    s_cvUndo.resize((size_t)PW * PH);
+    for (int gy = 0; gy < PH; gy++) for (int gx = 0; gx < PW; gx++) s_cvUndo[(size_t)gy * PW + gx] = canvasGet(gx, gy);
+    s_cvUndoView = v;
+}
+static bool canvasCanUndo() {
+    const CanvasView& v = g_canvasView, &u = s_cvUndoView;
+    return !s_cvUndo.empty() && u.x0 == v.x0 && u.ytop == v.ytop && u.z == v.z && u.w == v.w && u.h == v.h;
+}
+
+// The paper map printed onto the wall, centred where the wall stands: a pixel is one map square (4 blocks), north up.
+static void canvasPrintMap() {
+    const CanvasView& v = g_canvasView;
+    int PW = v.w * CANVAS_RES, PH = v.h * CANVAS_RES;
+    const v4 paper{0.86f, 0.81f, 0.70f, 1};
+    double cx = v.x0 + v.w * 0.5, cz = v.z + 0.5;
+    int found = 0;
+    for (int gy = 0; gy < PH; gy++)
+        for (int gx = 0; gx < PW; gx++) {
+            int bx = (int)std::floor(cx + (gx - PW * 0.5 + 0.5) * 4), bz = (int)std::floor(cz + (gy - PH * 0.5 + 0.5) * 4);
+            int chx = (int)std::floor((double)bx / CS), chz = (int)std::floor((double)bz / CS);
+            const MapCell* m = mapCellAt(chx, chz);
+            if (!m) { canvasSet(gx, gy, packRGB(paper)); continue; }
+            found++;
+            int i = (bx - chx * CS) / 4, j = (bz - chz * CS) / 4, k = j * 4 + i;
+            v4 c;
+            if (m->col[k] & 0x8000) {
+                float d = std::min(1.0f, (m->col[k] & 15) / 10.0f);
+                c = mixv(v4{0.55f, 0.70f, 0.78f, 1}, v4{0.25f, 0.40f, 0.60f, 1}, d);
+            } else {
+                BlockId tb = (BlockId)m->col[k];
+                c = validBlock(tb) ? tileColour(BLOCKS[tb].top) : v4{0.5f, 0.5f, 0.5f, 1};
+                int hw = i > 0 ? m->h[k - 1] : m->h[k], hn = j > 0 ? m->h[k - 4] : m->h[k];
+                float sh = clampf(1 + ((m->h[k] - hw) + (m->h[k] - hn)) * 0.06f, 0.6f, 1.35f);
+                c = v4{c.x * sh, c.y * sh, c.z * sh, 1};
+            }
+            canvasSet(gx, gy, packRGB(mixv(c, paper, 0.25f)));
+        }
+    // marks: the wall itself, your bed, where you started, and your pins
+    auto mark = [&](double wx, double wz, uint32_t col, bool cross) {
+        int gx = (int)std::floor((wx - cx) / 4 + PW * 0.5), gy = (int)std::floor((wz - cz) / 4 + PH * 0.5);
+        uint16_t c = packRGB(hexv(col));
+        canvasSet(gx, gy, c);
+        if (cross) { canvasSet(gx - 1, gy, c); canvasSet(gx + 1, gy, c); canvasSet(gx, gy - 1, c); canvasSet(gx, gy + 1, c); }
+    };
+    dv3 sp = W.gen.spawnPoint();
+    mark(sp.x, sp.z, 0x3a7a2a, false);
+    for (auto& p : g_pins) mark(p.x + 0.5, p.z + 0.5, 0x2a4aa0, false);
+    if (g_hasBed) mark(g_bedPos[0] + 0.5, g_bedPos[2] + 0.5, 0xa06a20, false);
+    mark(cx, cz, 0xb02018, true);
+    say(found ? "You copy your map onto the canvas. The red cross is this wall." : "Your map has nothing drawn around here yet: walk about with it first.", false);
+}
+
+static void canvasScreen(float W_, float H_) {
+    const CanvasView& v = g_canvasView;
+    s_cvTip.clear();
+    if (v.w <= 0 || !isCanvasAt(v.x0, v.ytop, v.z)) { g_screen = SCR_NONE; return; }
+    if (!s_cvInit) { s_cvInit = true; s_cvCol = packRGB(hexv(CV_PAL[0])); }
+    int PW = v.w * CANVAS_RES, PH = v.h * CANVAS_RES;
+    const v4 ink{0.25f, 0.18f, 0.12f, 1}, cloth{0.78f, 0.69f, 0.63f, 1};
+    rect(0, 0, W_, H_, {0, 0, 0, 0.5f});
+    float w = std::min(W_ - 40 * U, 1000 * U), h = H_ - 60 * U, x0 = (W_ - w) / 2, y0 = 30 * U;
+    rect(x0, y0, w, h, {0.20f, 0.15f, 0.10f, 0.97f});
+    frame(x0, y0, w, h, A(C_BRASS, 0.8f), 2);
+    textC(x0 + w / 2, y0 + 10 * U, 19 * U, v.w * v.h > 1 ? TRF("Canvas wall: %d x %d panels", v.w, v.h) : std::string(TR("Canvas wall")), C_PARCH);
+    // the picture
+    float side = 190 * U, aw = w - side - 40 * U, ah = h - 110 * U;
+    float cell = std::max(1.0f, std::min(aw / PW, ah / PH));
+    float ax = x0 + 20 * U + (aw - cell * PW) / 2, ay = y0 + 46 * U + (ah - cell * PH) / 2;
+    frame(ax - 6 * U, ay - 6 * U, cell * PW + 12 * U, cell * PH + 12 * U, {0.45f, 0.32f, 0.20f, 1}, 6 * U);
+    for (int gy = 0; gy < PH; gy++)
+        for (int gx = 0; gx < PW; gx++) {
+            uint16_t c = canvasGet(gx, gy);
+            rect(ax + gx * cell, ay + gy * cell, cell + 0.5f, cell + 0.5f, c ? unpackRGB(c) : cloth);
+        }
+    for (int i = 1; i < v.w; i++) rect(ax + i * CANVAS_RES * cell - 0.5f, ay, 1, cell * PH, {0, 0, 0, 0.25f});
+    for (int j = 1; j < v.h; j++) rect(ax, ay + j * CANVAS_RES * cell - 0.5f, cell * PW, 1, {0, 0, 0, 0.25f});
+    if (!g_mouseHeld) s_cvStroke = false;
+    if (over(ax, ay, cell * PW, cell * PH)) {
+        int gx = (int)((g_mouseX - ax) / cell), gy = (int)((g_mouseY - ay) / cell);
+        int r0 = -(s_cvBrush - 1) / 2, r1 = s_cvBrush / 2;
+        if (g_click) { canvasSnapshot(); s_cvStroke = true; }
+        if (s_cvStroke && g_mouseHeld)
+            for (int dy = r0; dy <= r1; dy++) for (int dx = r0; dx <= r1; dx++) canvasSet(gx + dx, gy + dy, s_cvCol);
+        if (g_rclick) { uint16_t c = canvasGet(gx, gy); s_cvCol = c; }
+        frame(ax + (gx + r0) * cell, ay + (gy + r0) * cell, (r1 - r0 + 1) * cell, (r1 - r0 + 1) * cell, {1, 1, 1, 0.7f}, 1.5f);
+    }
+    // the colours
+    float sx = x0 + w - side - 10 * U, sy = y0 + 46 * U, sw = 40 * U;
+    text(sx, sy, 14 * U, "Colours", C_PARCH);
+    sy += 22 * U;
+    for (int i = 0; i < 16; i++) {
+        float px = sx + (i % 4) * (sw + 6 * U), py = sy + (i / 4) * (sw + 6 * U);
+        uint16_t c = packRGB(hexv(CV_PAL[i]));
+        rect(px, py, sw, sw, hexv(CV_PAL[i]));
+        bool o = over(px, py, sw, sw);
+        frame(px, py, sw, sw, s_cvCol == c ? v4{1, 1, 1, 1} : o ? A(C_BRASS, 0.9f) : v4{0, 0, 0, 0.6f}, s_cvCol == c ? 3 : 1.2f);
+        if (o) { s_cvTip = CV_NAME[i]; if (g_click) s_cvCol = c; }
+    }
+    sy += 4 * (sw + 6 * U) + 4 * U;
+    {   // the rag, and the colour in hand
+        rect(sx, sy, sw, sw, cloth);
+        bool o = over(sx, sy, sw, sw);
+        frame(sx, sy, sw, sw, s_cvCol == 0 ? v4{1, 1, 1, 1} : o ? A(C_BRASS, 0.9f) : v4{0, 0, 0, 0.6f}, s_cvCol == 0 ? 3 : 1.2f);
+        text(sx + 6 * U, sy + 12 * U, 12 * U, "rag", ink);
+        if (o) { s_cvTip = "Rag: wipes back to bare cloth"; if (g_click) s_cvCol = 0; }
+        rect(sx + 2 * (sw + 6 * U), sy, 2 * sw + 6 * U, sw, s_cvCol ? unpackRGB(s_cvCol) : cloth);
+        frame(sx + 2 * (sw + 6 * U), sy, 2 * sw + 6 * U, sw, {0, 0, 0, 0.6f}, 1.2f);
+    }
+    sy += sw + 14 * U;
+    float bw = 4 * sw + 18 * U, bh = 30 * U;
+    static const char* BR[3] = {"Fine", "Medium", "Broad"};
+    for (int i = 0; i < 3; i++) {
+        float bx = sx + i * (bw + 6 * U) / 3;
+        if (button(bx, sy, (bw - 12 * U) / 3, bh, (s_cvBrush == i + 1 ? "> " : "") + std::string(TR(BR[i])))) s_cvBrush = i + 1;
+    }
+    sy += bh + 8 * U;
+    if (button(sx, sy, bw, bh, "Fill with this colour")) {
+        canvasSnapshot();
+        for (int gy = 0; gy < PH; gy++) for (int gx = 0; gx < PW; gx++) canvasSet(gx, gy, s_cvCol);
+    }
+    sy += bh + 8 * U;
+    if (button(sx, sy, bw, bh, "Undo", canvasCanUndo())) {
+        std::vector<uint16_t> back = s_cvUndo;
+        canvasSnapshot();
+        for (int gy = 0; gy < PH; gy++) for (int gx = 0; gx < PW; gx++) canvasSet(gx, gy, back[(size_t)gy * PW + gx]);
+    }
+    sy += bh + 8 * U;
+    bool hasMap = packHas(IT_MAP);
+    if (button(sx, sy, bw, bh, "Print my map", hasMap, "Copies your paper map onto the wall, centred here")) { canvasSnapshot(); canvasPrintMap(); }
+    if (!hasMap && over(sx, sy, bw, bh)) s_cvTip = "Needs a paper map in your pack";
+    sy += bh + 8 * U;
+    if (button(sx, sy, bw, bh, "Wipe it clean")) {
+        canvasSnapshot();
+        for (int gy = 0; gy < PH; gy++) for (int gx = 0; gx < PW; gx++) canvasSet(gx, gy, 0);
+    }
+    if (button(sx, y0 + h - 50 * U, bw, 36 * U, "Done")) g_screen = SCR_NONE;
+    std::string help = "Click and drag: paint.  Right click: pick up a colour from the picture.  Panels side by side join into one picture.  Esc: done.";
+    text(x0 + 20 * U, y0 + h - 34 * U, 12 * U, help, {0.75f, 0.68f, 0.55f, 1});
+    if (!s_cvTip.empty()) {
+        float ts = 15 * U * g_textMul, tw = textW(s_cvTip.c_str(), ts) + 16 * U;
+        float tx = std::max(4.0f, std::min(g_mouseX + 16 * U, W_ - tw - 4));
+        rect(tx, g_mouseY + 16 * U, tw, ts + 11 * U, {0.05f, 0.04f, 0.03f, 0.95f});
+        text(tx + 8 * U, g_mouseY + 20 * U, ts, s_cvTip, C_PARCH);
+    }
+}
+
 // ---------------- reader ----------------
 static int g_readScroll = 0;
 static void reader(float W_, float H_) {
@@ -2011,6 +2179,7 @@ void drawUI(float dt) {
     if (g_screen == SCR_VOYAGE) voyageScreen(W_, H_);
     if (g_screen == SCR_CODEX) codexScreen(W_, H_);
     if (g_screen == SCR_MAP) mapScreen(W_, H_);
+    if (g_screen == SCR_CANVAS) canvasScreen(W_, H_);
     if (g_screen == SCR_PAUSE) drawPause(W_, H_);  // (menu.cpp)
     if (g_screen == SCR_TITLE) drawTitle(W_, H_);
     g_click = g_rclick = false;

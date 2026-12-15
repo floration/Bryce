@@ -240,6 +240,7 @@ static void breakBlock(int x, int y, int z) {
     W.set(x, y, z, B_AIR);
     buildBroken(x, y, z, b);
     farmBroken(x, y, z, b);
+    canvasBroken(x, y, z, b);
     sndAt(SND_BREAK, c, 0.8f, isRock(b) || isHostRock(b) ? 1.3f : isLeaves(b) || isCover(b) ? 1.8f : 1.0f);
     std::vector<std::pair<int, int>> extra;  // (the tech tree's gathering: bark, nuts, herbs, ice and snow blocks ...)
     static auto rnd01 = []() { return (float)(rand() & 32767) / 32768.0f; };

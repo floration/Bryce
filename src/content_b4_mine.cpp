@@ -105,7 +105,7 @@ static const CItem ITEMS[] = {
     cMat(7169, "whaling", "Whaling boat", IC_PLANK, DARKWOOD, "Hold it in water: 3 times swimming speed").stack(1),
 
     // ---------------- notes, maps, survey (x) ----------------
-    cPlace(7190, "canvas", "Canvas wall", 3785, "A framed canvas panel to hang on a wall"),
+    cPlace(7190, "canvas", "Canvas wall", 3785, "A framed canvas panel: right-click it to paint, or to print your map. Panels side by side join into one picture"),
     cPlace(7191, "wallscreen", "Wall screen", 3786, "A glowing panel: right-click for the day, the time, the weather and what is coming"),
     cMat(7192, "lens", "Hand lens", IC_GEM, 0xd0ecf0, "A ground glass lens: lighthouses, telescopes, theodolites"),
     cMat(7193, "streak", "Streak plate and assay kit", IC_BOX, 0xe8e0d0, "Tell ores apart: the ore sorting table needs it in your pack").stack(1),

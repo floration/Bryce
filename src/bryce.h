@@ -214,7 +214,7 @@ void newWorld(uint32_t seed, bool fixture);
 dv3 blockCentre(int x, int y, int z);
 
 // ---------------- station.cpp (pottery in the world) ----------------
-enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE, SCR_MAP, SCR_ENDING, SCR_VOYAGE };
+enum Screen { SCR_NONE, SCR_PACK, SCR_STATION, SCR_READ, SCR_PAUSE, SCR_CODEX, SCR_BENCH, SCR_TITLE, SCR_MAP, SCR_ENDING, SCR_VOYAGE, SCR_CANVAS };
 // Building blocks in the world (build.cpp)
 bool buildPlace(int item, int x, int y, int z, int nx, int ny, int nz);  // place a built item at the aimed face
 bool buildUse(int x, int y, int z);              // RMB: doors and gates open and shut, the workbench opens
@@ -227,6 +227,21 @@ bool benchMake(const BenchOpt& o);
 extern int g_screen;
 extern int64_t g_openKey;  // station open in SCR_STATION
 extern BlockId g_openBlock;
+// Canvas walls (canvas.cpp, v130): joined canvas panels you draw on or print your map onto. Each panel keeps
+// CANVAS_RES x CANVAS_RES pixels: 0 = bare cloth, else 0x8000 | 5-5-5 rgb. g_canvasView is the wall open in SCR_CANVAS.
+constexpr int CANVAS_RES = 16;
+struct CanvasView { int x0 = 0, ytop = 0, z = 0, w = 0, h = 0; };
+extern CanvasView g_canvasView;
+bool isCanvasAt(int x, int y, int z);
+uint16_t* canvasPanel(int x, int y, int z, bool create);   // (nullptr when it has never been drawn on)
+uint16_t canvasGet(int gx, int gy);                         // the open wall, pixels from its top left
+void canvasSet(int gx, int gy, uint16_t c);
+bool canvasOpen(int x, int y, int z);
+void canvasBroken(int x, int y, int z, BlockId b);
+void canvasForNear(double cx, double cz, float r, void (*fn)(int x, int y, int z, const uint16_t* px));
+void canvasSave(FILE* f);
+bool canvasLoad(FILE* f);
+void canvasClear();
 extern int g_readDoc;      // document item shown in SCR_READ
 extern int64_t g_readBoardKey;
 pot::Doc* docOfItem(int item);

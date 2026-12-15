@@ -761,6 +761,35 @@ void testGuide() {
     rep("INFO  [research] field guide: %d of %d points after the block tests (biomes, caves and creatures need travel)\n", score, best);
 }
 
+// ---------------- canvas walls (v130) ----------------
+void testCanvas() {
+    section("canvas");
+    step("joined panels");
+    int x, z;
+    cellXZ(2, x, z);
+    prepCell(x, z);
+    int y = g_fy + 1;
+    const BlockId CV = (BlockId)3785;
+    for (int dx = -1; dx <= 1; dx++) W.set(x + dx, y, z, CV);
+    for (int dx = -1; dx <= 0; dx++) W.set(x + dx, y + 1, z, CV);
+    if (!canvasOpen(x - 1, y, z) || g_canvasView.w != 3 || g_canvasView.h != 1) fail("the bottom row should open as 3 x 1, got " + std::to_string(g_canvasView.w) + " x " + std::to_string(g_canvasView.h));
+    if (!canvasOpen(x, y + 1, z) || g_canvasView.w != 2 || g_canvasView.h != 2 || g_canvasView.x0 != x - 1 || g_canvasView.ytop != y + 1)
+        fail("the top row should open as the 2 x 2 block, got " + std::to_string(g_canvasView.w) + " x " + std::to_string(g_canvasView.h));
+    canvasSet(CANVAS_RES + 1, CANVAS_RES + 2, 0x801f);  // (the lower right panel: x, y)
+    const uint16_t* p = canvasPanel(x, y, z, false);
+    if (!p || p[2 * CANVAS_RES + 1] != 0x801f) fail("a pixel did not land on the right panel");
+    if (canvasGet(CANVAS_RES + 1, CANVAS_RES + 2) != 0x801f) fail("a pixel did not read back");
+    step("breaking a panel");
+    W.set(x, y, z, B_AIR);
+    canvasBroken(x, y, z, CV);
+    if (canvasPanel(x, y, z, false)) fail("a broken panel kept its picture");
+    if (g_screen == SCR_CANVAS) fail("the easel stayed open on a broken wall");
+    canvasOpen(x - 1, y + 1, z);
+    canvasSet(0, 0, 0xfc00);  // (left for the save test to carry)
+    closeScreens();
+    g_screen = SCR_NONE;
+}
+
 // ---------------- save and load ----------------
 // Each part's bytes, sorted (a map saves its entries in whatever order it holds them; the same entries give the same bytes).
 std::vector<std::pair<std::string, std::string>> partPrints() {
@@ -951,7 +980,7 @@ int runSelfTest(const char* cmdLine) {
     if (want("blocks")) testBlocks();
     if (want("blocks") || want("research")) testGuide();
     if (want("items")) testItems();
-    if (want("save")) testSave();
+    if (want("save")) { testCanvas(); testSave(); }
     rep("\n(this run took %.0f s)\n", (GetTickCount() - t0) / 1000.0);
     summary();
     return 0;

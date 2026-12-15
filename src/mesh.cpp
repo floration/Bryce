@@ -1142,6 +1142,24 @@ void drawModels() {
             DL.opaque[MESH_CUBE].push_back(inst(M, b.col, 1, light, b.tex >= 0 ? 100.0f + b.tex : 0));
         }
     }
+    // pictures on canvas walls (canvas.cpp): a run of same-coloured pixels in a row is one thin box over the panel's faces
+    canvasForNear(cam.x, cam.z, 64, [](int x, int y, int z, const uint16_t* px) {
+        int light = lightAt(x, y, z);
+        v3 o = relBlock(x, y, z);
+        const float x0 = 1.0f / 16, pw = 14.0f / 16 / CANVAS_RES, ph = 1.0f / CANVAS_RES;
+        for (int j = 0; j < CANVAS_RES; j++)
+            for (int i = 0; i < CANVAS_RES;) {
+                uint16_t c = px[j * CANVAS_RES + i];
+                int e = i + 1;
+                while (e < CANVAS_RES && px[j * CANVAS_RES + e] == c) e++;
+                if (c) {
+                    v3 col{((c >> 10) & 31) / 31.0f, ((c >> 5) & 31) / 31.0f, (c & 31) / 31.0f};
+                    float yt = o.y + 1 - j * ph;
+                    box({o.x + x0 + i * pw, yt - ph, o.z + 6.9f / 16}, {o.x + x0 + e * pw, yt, o.z + 9.1f / 16}, col, light);
+                }
+                i = e;
+            }
+    });
     // the block being broken: a dark shell that thickens
     if (g_breakProg > 0 && g_breakY > -999) {
         v3 c = rel(blockCentre(g_breakX, g_breakY, g_breakZ));

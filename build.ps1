@@ -59,7 +59,7 @@ RunAll $jobs
 $srcs = 'app','play','codex','mobs','mob_models','worldgen_live','station','ui','mesh','save','sky','vkr','atlas','lightmap','lod','stream','voxel','gen','blocks','pack','recipes','pottery_core','audio','weather','survival','needs','campfire','metal','combat','nav','build','build_core','farm','farm_core','tools','mapping','habitat','mining','ruins','menu','fluids','trees','pad'
 # the tech tree's content: content.cpp, content_art.cpp, world_content.cpp and every builder's src\content_<chunk>.cpp (content.h)
 $srcs += 'world_content', 'world_b3'
-$srcs += 'tutorial', 'research'
+$srcs += 'tutorial', 'research', 'canvas'
 $srcs += 'world_b5'  # (Builder 5: electricity and the chunk's right-click effects; not headless)
 $srcs += 'voyage'  # (v117: seed lines, the voyage and the destination world; not headless)
 $srcs += 'soundscape'  # (the audio pass: the music's mood, the screens' and the work's sounds)

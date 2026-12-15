@@ -164,6 +164,7 @@ bool contentUse(int x, int y, int z) {
         return true;
     }
     case CU_TEXT: {
+        if (d->item == 7190 && canvasOpen(x, y, z)) return true;  // (v130: the canvas wall opens the easel)
         const CItem* it = contentItem(d->item);
         say(std::string(TR(d->name)) + ": " + (it && it->desc ? TR(it->desc) : ""));
         return true;
@@ -262,7 +263,7 @@ std::string contentHint(int x, int y, int z) {
     case CU_SIT: return std::string(d->name) + " (right-click to sit)";
     case CU_TIME: return std::string(d->name) + " (right-click: the time)";
     case CU_SEASON: return std::string(d->name) + " (right-click: the season)";
-    case CU_TEXT: return std::string(d->name) + " (right-click to read)";
+    case CU_TEXT: return std::string(d->name) + (d->item == 7190 ? " (right-click to draw on it)" : " (right-click to read)");
     case CU_MUSIC: return std::string(d->name) + " (right-click to play)";
     default: return d->name;
     }
