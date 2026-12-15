@@ -797,6 +797,28 @@ void testGuide() {
     rep("INFO  [research] field guide: %d of %d points after the block tests (biomes, caves and creatures need travel)\n", score, best);
 }
 
+// ---------------- the start (v132) ----------------
+// What the first metal needs lies a short walk from the start in every world: fireclay, tin and copper.
+void testStart() {
+    section("start");
+    step("first metal near the start");
+    v3 sp = W.gen.spawnPoint();
+    int sx = (int)std::floor(sp.x), sz = (int)std::floor(sp.z);
+    int found[3] = {0, 0, 0};
+    const BlockId want[3] = {B_FIRECLAY, B_TIN_GRAVEL, B_MALACHITE};
+    for (int z = sz - 32; z <= sz + 32; z++)
+        for (int x = sx - 32; x <= sx + 32; x++) {
+            int top = W.gen.surface(x, z);
+            for (int y = top - 3; y <= top + 1; y++) {
+                BlockId b = W.get(x, y, z);
+                for (int i = 0; i < 3; i++) if (b == want[i]) found[i]++;
+            }
+        }
+    const char* nm3[3] = {"fireclay", "tin gravel", "malachite"};
+    for (int i = 0; i < 3; i++) if (!found[i]) fail(std::string("no ") + nm3[i] + " within 32 blocks of the start");
+    rep("INFO  [start] within 32 blocks: %d fireclay, %d tin gravel, %d malachite\n", found[0], found[1], found[2]);
+}
+
 // ---------------- canvas walls (v130) ----------------
 void testCanvas() {
     section("canvas");
@@ -1016,6 +1038,7 @@ int runSelfTest(const char* cmdLine) {
     if (want("blocks")) testBlocks();
     if (want("blocks") || want("research")) testGuide();
     if (want("items")) testItems();
+    if (want("start") || want("save")) testStart();
     if (want("save")) { testCanvas(); testSave(); }
     rep("\n(this run took %.0f s)\n", (GetTickCount() - t0) / 1000.0);
     summary();

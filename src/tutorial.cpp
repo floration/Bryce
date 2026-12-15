@@ -49,7 +49,7 @@ static const Goal GOALS[] = {
      [] { return fireLit(); }},
     {"A roof: with the knife, cut 4 reeds by the water and bundle them into Thatch (E). Thatch overhead keeps rain off you and your bed.",
      [] { return g_known.has(cubeItem(B_THATCH)) || g_hasBed; }},
-    {"Hunt for hides (knife or axe, hold left-click on an animal). Make a Bedroll (2 hides, 4 fibre), put it under a roof and right-click it at night to sleep.",
+    {"Hunt for hides or a fur (knife or axe, hold left-click on an animal). Make a Bedroll (2 hides, or 1 fur pelt, and 4 fibre), put it under a roof and right-click it at night to sleep.",
      [] { return g_hasBed; }},
 };
 static const int NGOALS = sizeof GOALS / sizeof GOALS[0];
@@ -151,7 +151,7 @@ struct Stage { const char* name; Mile m[6]; };
 static const Stage STAGES[] = {
     {"Stone Age", {{"A flint knife (first steps).", {"knife"}}, {"A stone axe (first steps).", {"axe"}},
                    {"A lit campfire near water (first steps).", {"campfire"}}}},
-    {"Homestead", {{"A Bedroll (2 hides, 4 fibre, by hand): sleep in it under a roof.", {"bedroll", "bed"}},
+    {"Homestead", {{"A Bedroll (2 hides or 1 fur pelt, and 4 fibre, by hand): sleep in it under a roof.", {"bedroll", "bed"}},
                    {"Thatch (4 reeds, knife) for a roof over your bed.", {"thatch"}},
                    {"A Workbench (4 planks, 4 sticks, 1 cordage, axe): building pieces and stations.", {"workbench"}},
                    {"A Waterskin (1 hide, 1 sinew, knife) to carry four drinks.", {"skin"}},
@@ -160,11 +160,11 @@ static const Stage STAGES[] = {
                           {"A Drying rack (6 sticks, 2 cordage) at the workbench.", {"rack"}},
                           {"A Rough kiln (6 stones, 4 clay) at the workbench.", {"kiln"}},
                           {"A Fired pot: shape clay on the potter's bench, dry it on the rack, fire it in the kiln with a log.", {"pot"}},
-                          {"Charcoal: logs in a lit smelter char into charcoal (you need it to smelt copper).", {"charcoal"}}}},
-    {"Copper and Bronze", {{"A Smelter (8 stones, 4 clay, 2 fireclay) at the workbench.", {"smelter"}},
+                          {"Charcoal: a Charcoal clamp (6 dirt, 6 sticks, digging tool) chars logs slowly with no fuel. You need it to smelt copper.", {"charcoal"}}}},
+    {"Copper and Bronze", {{"A Smelter (8 stones, 4 clay, 2 fireclay) at the workbench. Fireclay is the pale clay in a cutbank a few steps back from the river where you woke, and under coal seams.", {"smelter"}},
                            {"A Stone anvil (6 stones, hammer) at the workbench.", {"anvil"}},
-                           {"Copper: green copper ore in the smelter, burning charcoal.", {"cu"}},
-                           {"Bronze: copper and tin ingots in the smelter together.", {"bz"}}}},
+                           {"Copper: green copper rock (malachite) in the smelter, burning charcoal. Some lies a short walk from where you woke; green stains and rusty gossan on the land show more.", {"cu"}},
+                           {"Bronze: copper and tin ingots in the smelter together. Dark tin gravel lies in the stream bed past the clay bank.", {"bz"}}}},
     {"Mechanical Power", {{nullptr, {"wheel", "windmill", "tidemill"}}, {nullptr, {"shafts"}},
                           {"A machine under load: a Gristmill, Sawmill or Ore crusher.", {"gristmill", "sawmill", "crusher"}}}},
     {"Ironworks", {{nullptr, {"bloomery"}}, {nullptr, {"bellows"}}, {"Iron: smelt iron ore into a bloom (smelter or bloomery), then hammer the bloom into iron at the anvil.", {"fe"}},
@@ -176,9 +176,10 @@ static const Stage STAGES[] = {
     {"Electronics", {{nullptr, {"tubebench"}}, {nullptr, {"tubes"}}}},
     {"Computing", {{nullptr, {"computer"}}, {nullptr, {"gantry"}}}},
     {"Chips and Automated Construction", {{nullptr, {"wafer"}}, {nullptr, {"fab"}}, {nullptr, {"chips"}}}},
-    {"Self-Replicating Industry", {{nullptr, {"datacenter"}}, {nullptr, {"seedkit"}}, {nullptr, {"lineage"}}}},
+    {"Self-Replicating Industry", {{nullptr, {"datacenter"}}, {nullptr, {"seedkit"}}, {nullptr, {"lineage"}},
+                                   {"Prove the seed: plant it on open, dry, level land and stay near while it raises a daughter and a granddaughter by itself.", {"@proven"}}}},
     {"Interstellar Seed Mission", {{nullptr, {"physics"}}, {nullptr, {"drive"}}, {nullptr, {"ship"}},
-                                   {"Prove a planted seed (it raises two generations by itself), launch the seed ship under the open sky, and watch the landed seed make its first batch.", {"victory"}}}},
+                                   {"Launch the seed ship under the open sky with a proven seed aboard, and watch the landed seed make its first batch.", {"victory"}}}},
 };
 static const int NSTAGES = sizeof STAGES / sizeof STAGES[0];
 
@@ -193,10 +194,13 @@ static int refId(const char* t) {
 static bool mileUsed(const Stage& st, int i) {  // the milestone exists in this build
     const Mile& m = st.m[i];
     if (!m.ids[0]) return false;
+    if (m.ids[0][0] == '@') return true;  // (a state, not an item: tutorial flags below)
     for (const char* t : m.ids) if (t && refId(t) >= 0) return true;
     return false;
 }
+bool voyageSeedProven();  // (voyage.cpp)
 static bool mileDone(const Mile& m) {
+    if (m.ids[0] && !strcmp(m.ids[0], "@proven")) return voyageSeedProven();
     for (const char* t : m.ids) if (t) { int id = refId(t); if (id >= 0 && g_known.has(id)) return true; }
     return false;
 }
@@ -262,7 +266,6 @@ void tutorialUpdate(float dt, bool toggleKey) {
     int stepWas = s_step;
     while (s_step < NGOALS && GOALS[s_step].done()) {
         s_step++;
-        g_tutDrank = false;
         if (s_step == NGOALS) { s_doneT = 14; say("First steps done. The box now follows the 15 stages of the climb; the recipe book (E) shows what you can make, the field guide (J) keeps what you find."); }
         else if (!s_hidden) say("Goal done.");
     }

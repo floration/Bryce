@@ -3,6 +3,7 @@
 // grown when you come back), saplings growing into their trees, leaves dropping saplings, and the quern.
 // The rules (what each crop likes, how fast it grows) are in farm_core.cpp.
 #include "bryce.h"
+#include "content.h"
 #include <algorithm>
 #include <cmath>
 
@@ -279,6 +280,58 @@ bool farmUse(int held, int x, int y, int z, int nx, int ny, int nz, bool crouch)
         }
         say(c.greens ? "It's still rotting down. Come back in a day." : "Put plant waste in it: fibre, reeds, crop leftovers, fruit, guts.", false);
         return true;
+    }
+    // (v132) the late farm items: mixed fertiliser feeds a wide patch, the spraying drone waters and feeds every field
+    // around you, gene-edited seed makes a growing crop ripen at once
+    {
+        static int npk = -2, drone = -2, gene = -2;
+        if (npk == -2) { npk = contentResolve(CRef("npk")); drone = contentResolve(CRef("spraydrone")); gene = contentResolve(CRef("geneng")); }
+        bool onField = isFarmland(b) || (isCrop(b) && isFarmland(W.get(x, y - 1, z)));
+        int fy = isFarmland(b) ? y : y - 1;
+        if (held >= 0 && held == npk && onField) {
+            for (int dz = -2; dz <= 2; dz++)
+                for (int dx = -2; dx <= 2; dx++)
+                    if (isFarmland(W.get(x + dx, fy, z + dz))) g_fert[blockKey(x + dx, fy, z + dz)] = 1.2f;
+            takeHeld(1);
+            say("You spread the fertiliser over the field round it. The soil is as rich as it gets.");
+            return true;
+        }
+        if (held >= 0 && held == drone) {
+            int n = 0;
+            int px = (int)std::floor(PL.pos.x), py = (int)std::floor(PL.pos.y), pz = (int)std::floor(PL.pos.z);
+            for (int dy = -4; dy <= 3; dy++)
+                for (int dz = -12; dz <= 12; dz++)
+                    for (int dx = -12; dx <= 12; dx++) {
+                        BlockId g = W.get(px + dx, py + dy, pz + dz);
+                        if (!isFarmland(g)) continue;
+                        int64_t k = blockKey(px + dx, py + dy, pz + dz);
+                        g_wetUntil[k] = g_time + surv::DAY_LEN;
+                        if (fertAt(px + dx, py + dy, pz + dz) < 1.0f) g_fert[k] = 1.0f;
+                        if (g != B_FARMLAND_WET) W.set(px + dx, py + dy, pz + dz, B_FARMLAND_WET);
+                        n++;
+                    }
+            say(n ? TRF("The drone sprays %d blocks of field within 12 blocks: watered for a day and fed.", n) : std::string(TR("The drone finds no tilled field within 12 blocks.")));
+            return true;
+        }
+        static int habbot = contentResolve(CRef("habitatbot"));
+        if (held >= 0 && held == habbot) {  // (a habitat post set down where you aim, surveyed at once; the builder is kept)
+            int px = x + nx, py = y + ny, pz = z + nz;
+            if (W.get(px, py, pz) != B_AIR || !solidBlock(W.get(px, py - 1, pz))) { say("Aim at open ground to set a habitat post down.", false); return true; }
+            W.set(px, py, pz, B_HABITAT);
+            habitatPlaced(px, py, pz);
+            habitatUse(px, py, pz);
+            return true;
+        }
+        if (held >= 0 && held == gene && isCrop(b)) {
+            if (cropStage(b) >= 3) { say("That crop is ripe already.", false); return true; }
+            int crop = cropOf(b);
+            Plot& p = g_plots[blockKey(x, y, z)];
+            p.prog = 1; p.last = g_time;
+            W.set(x, y, z, cropBlock(crop, 3));
+            takeHeld(1);
+            say("You graft in the fast strain: the crop ripens before your eyes.");
+            return true;
+        }
     }
     if (held == IT_COMPOST && (isFarmland(b) || (isCrop(b) && isFarmland(W.get(x, y - 1, z))))) {
         int fy = isFarmland(b) ? y : y - 1;

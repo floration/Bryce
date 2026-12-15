@@ -568,6 +568,7 @@ std::string voyageStars() {
 }
 bool voyageAway() { return s_m.away != 0; }
 bool voyageWon() { return s_m.state == M_WON; }
+bool voyageSeedProven() { return s_m.proven != 0; }
 // world_b5.cpp: a save from before v117 whose ship had flown: the ship landed by itself; the link reaches it.
 void voyageLegacyLaunch(double launchT) {
     if (s_m.state != M_NONE) return;

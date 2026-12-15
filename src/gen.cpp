@@ -4371,6 +4371,22 @@ void Gen::clayBank(int& x, int& y, int& z) const {
 static int clayDepthAt(const Gen& g, int x, int z, int h, int cx, int cz) {
     // The starter bank: a 3x3 patch two blocks deep, always on the near shore a few steps from spawn.
     if (std::abs(x - cx) <= 1 && std::abs(z - cz) <= 1) return 2;
+    // (v132) the first metal's other needs, a short walk from the start (the return value is kind * 10 + depth):
+    // a pale fireclay cutbank back from the river, a green malachite outcrop to one side, and tin gravel in the
+    // stream bed past the clay. Without them some worlds had no fireclay or tin for hundreds of blocks.
+    {
+        SpawnSite s = spawnSite(g);
+        float ax = (float)(cx - s.x), az = (float)(cz - s.z), al = std::sqrt(ax * ax + az * az);
+        if (al > 0.5f && al < 40) {
+            ax /= al; az /= al;  // (towards the clay: along the bank and down to the water)
+            int fx = (int)std::floor(s.x - ax * 9 + 0.5f), fz = (int)std::floor(s.z - az * 9 + 0.5f);
+            int mx = (int)std::floor(s.x - az * 11 + 0.5f), mz = (int)std::floor(s.z + ax * 11 + 0.5f);
+            int tx = (int)std::floor(cx + ax * 3 + 0.5f), tz = (int)std::floor(cz + az * 3 + 0.5f);
+            if (x >= fx - 2 && x <= fx + 1 && z >= fz - 2 && z <= fz + 1) return 13;
+            if (std::abs(x - mx) <= 1 && std::abs(z - mz) <= 1) return 32;
+            if (std::abs(x - tx) <= 1 && std::abs(z - tz) <= 1) return 22;
+        }
+    }
     // Other banks: patches along the shore.
     Gen::River r = g.river((float)x, (float)z);
     float d = r.d, hw = r.hw;
@@ -8769,7 +8785,10 @@ void Gen::fill(const Chunk& c, int s, Section& out) const {
                     // aquifers: in the strata, sandstone beds at a water table are porous and soaked (sand and water)
                     if (b == B_SANDSTONE && depth > 12 && depth < 400 && inWaterTable(*this, wx, y, wz, wtOff) && rnd3(wx, y, wz, seed + 3202) < 0.55f)
                         b = rnd3(wx, y, wz, seed + 3203) < 0.4f ? B_WATER : B_SAND;
-                    if (k.clay && depth < k.clay) b = B_CLAY;
+                    if (k.clay && depth < k.clay % 10) {
+                        int kind = k.clay / 10;
+                        b = kind == 1 ? B_FIRECLAY : kind == 2 ? B_TIN_GRAVEL : kind == 3 ? B_MALACHITE : B_CLAY;
+                    }
                     // lake beds: varves, thin yearly couplets of pale silt and dark clay laid down on still lake floors
                     if (wet && k.water > SEA + 1 && depth >= 1 && k.water - h >= 3 && depth < 7 && (isHostRock(b) || b == B_DIRT || b == B_MUD))
                         b = (y & 1) ? B_CLAY : B_SILT;
