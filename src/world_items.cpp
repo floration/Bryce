@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+extern bool g_crouchNow;  // (play.cpp, v129: the crouch passed with this frame's clicks, keyboard or controller)
 
 float g_itemZoom = 1;
 
@@ -89,7 +90,7 @@ std::string whereFrom(dv3 from, int x, int y, int z) {
 }
 // A block in a loaded chunk (anything farther reads as air: the scans never generate the world)
 BlockId getL(int x, int y, int z) { return W.chunk(fdiv(x, CS), fdiv(z, CS), false) ? W.get(x, y, z) : (BlockId)B_AIR; }
-bool crouching() { return (GetAsyncKeyState(g_bind[BI_CROUCH]) & 0x8000) || (GetAsyncKeyState(VK_CONTROL) & 0x8000); }
+bool crouching() { return g_crouchNow; }
 Slot* heldSlot() { return PL.sel >= 0 && PL.sel < HOTBAR ? &PK.s[PL.sel] : nullptr; }
 void openStore(int64_t key, BlockId b, int slots) {
     auto& s = g_store[key];

@@ -551,6 +551,15 @@ void testBlocks() {
                     now = W.get(x, y, z);
                     if (now == B_AIR) W.set(x - 1, y, z, B_AIR);
                 }
+                if (now == B_AIR) {  // (bags: a right-click opens them, crouch and right-click sets them down)
+                    g_screen = SCR_NONE;  // (the plain right-click opened the bag)
+                    hold(it->second, 4);
+                    W.set(x, g_fy, z, B_DIRT);
+                    aimDown(x, g_fy, z);
+                    rmb(true);
+                    now = W.get(x, y, z);
+                    g_screen = SCR_NONE;
+                }
                 if (now == B_AIR) { warn("its item " + nm(it->second) + " didn't place it on dirt or stone" + (g_heard.empty() ? std::string("") : ": " + heardText())); W.set(x, y, z, (BlockId)b); }
             }
             if (W.get(x, y, z) != B_AIR) placed++;

@@ -250,8 +250,10 @@ static void breakBlock(int x, int y, int z) {
         if (guano >= 0) giveOrDrop(guano, 1 + (rand() & 1), c);
     }
     if (replaced) {}
-    else if (d.drop == IT_BERRIES && !g_spectator && !berriesInSeason(x, y, z))  // (v124: no berries in winter and spring)
+    else if (d.drop == IT_BERRIES && !g_spectator && !berriesInSeason(x, y, z)) {  // (v124: no berries in winter and spring)
+        giveOrDrop(IT_STICK, 1, c);  // (v129: the bare twigs are still kindling)
         say(TRF("%s: bare twigs. Berries come in summer and autumn: dry them or make jam to keep for winter.", TR(d.name)), false);
+    }
     else if (toolHarvest(x, y, z, b)) {}  // (shears and the sickle)
     else if (d.drop >= 0 && canHarvest(heldItem(), b)) giveOrDrop(d.drop, d.dropN, c);
     else if (d.drop >= 0) say(d.needs == TOOL_AXE ? TRF("%s: you need an axe to get anything from it.", TR(d.name)) : TRF("%s: you need a stone hammer to break off usable stone.", TR(d.name)), false);
@@ -288,7 +290,9 @@ static bool placeBlock(int x, int y, int z, BlockId b) {
     return true;
 }
 
+bool g_crouchNow = false;  // (v129: the crouch this frame's clicks were made with: world_items.cpp's bags)
 void updateInteract(float dt, bool lmb, bool rmb, bool crouch) {
+    g_crouchNow = crouch;
     g_useCd = std::max(0.0f, g_useCd - dt);
     g_actWork = false;
     if (PL.hp <= 0 || g_screen != SCR_NONE) { g_breakProg = 0; return; }

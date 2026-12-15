@@ -1263,3 +1263,17 @@ Playtest: load a world where you have reached a workbench and look up the Water 
 recipe book (E), then switch difficulty in the pause menu and look again (Peaceful shows the old numbers). On Easy, die
 once and check you wake with your hotbar. Tell me if a 64-steel lathe or an 80-plank wheel feels like a project or a
 chore: each stage's factor is one number in src/balance.cpp.
+
+v129: self-test clean (every failure and real warning fixed)
+- The headless self-test (Bryce.exe -selftest) now runs on every combined build. This build passes with 0 failures.
+- Berry bushes out of season (winter and spring) give a stick instead of nothing when you break them.
+- Five station recipes could never run because another recipe at the same station took the same inputs first. Now
+  the amount you put in picks the recipe:
+    Bronze cauldron: 2 beans and a pot of water make bean soup, 3 make tofu, 4 make lentil and bean stew;
+                     1 herb and water make mint tea, 2 make herb broth.
+    Fermenting crock: 2 lettuce and salt make fermented greens, 3 make sauerkraut; apple juice makes cider, and
+                     cider makes apple vinegar.
+    Ore roasting heap: 2 copper ore roast for the smelter; 4 give 2 copper ingots straight away.
+- Bags: crouch and right-click to set a bag down now works with a controller too (it read the keyboard only).
+Playtest: in winter, break a berry bush (a stick). At a fermenting crock put in 1 apple juice: cider. At a cauldron put
+in exactly 3 beans and a pot of water: tofu.

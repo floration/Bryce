@@ -444,7 +444,7 @@ static const CProc PROCS_[] = {
     {7070, {{IT_SAND, 4}}, N_TIN, 3, 15, 0, TAILINGS, 1, "Tin"},
     {7071, {{IT_GRAVEL, 3}, {IT_POT_WATER, 1}}, N_GOLD, 1, 15, 0, IT_POT, 1, "Gold"},
     {7074, {{"galena", 2}}, IT_LEAD_INGOT, 1, 30, 1, "sulfur", 1, "Lead"},
-    {7074, {{"cuore", 2}}, IT_COPPER_INGOT, 1, 30, 2, "sulfur", 1, "Copper"},
+    {7074, {{"cuore", 4}}, IT_COPPER_INGOT, 2, 60, 2, "sulfur", 2, "Copper"},  // (v129: 4 ore; 2 are roasted for the smelter)
     {7074, {{"zincore", 2}}, "zinc", 1, 30, 2, "sulfur", 1, "Zinc"},
     {7077, {{TAILINGS, 4}}, IT_SAND, 2, 60, 0, IT_CLAY, 1, "Sand and clay"},
     {7079, {{IT_GRAVEL, 8}}, N_IRON, 3, 10, 0, N_COPPER, 2, "Iron and copper"},

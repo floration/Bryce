@@ -802,7 +802,7 @@ static const CProc PROCS_[] = {
     {6205, {{5002, 2}, {IT_POT_WATER, 1}}, 5967, 1, 30.0f, 0, -1, 0, "Herb broth"},
     {6205, {{"lotusroot", 2}, {IT_POT_WATER, 1}}, 5968, 1, 30.0f, 0, -1, 0, "Lotus root soup"},
     {6205, {{B(B_WILD_RICE), 2}, {IT_POT_WATER, 1}}, 5969, 1, 30.0f, 0, -1, 0, "Rice congee"},
-    {6205, {{B(B_WILD_BEANS), 2}, {IT_POT_WATER, 1}}, 5970, 1, 30.0f, 0, -1, 0, "Lentil and bean stew"},
+    {6205, {{B(B_WILD_BEANS), 4}, {IT_POT_WATER, 1}}, 5970, 1, 30.0f, 0, -1, 0, "Lentil and bean stew"},  // (v129: 4 beans; 3 make tofu, 2 bean soup)
     {6200, {{IT_FLOUR, 1}, {IT_APPLE, 3}}, 5971, 2, 30.0f, 1, -1, 0, "Apple pie"},
     {6200, {{IT_FLOUR, 1}, {IT_CHERRIES, 4}}, 5972, 2, 30.0f, 1, -1, 0, "Cherry pie"},
     {6200, {{IT_FLOUR, 1}, {IT_RAW_FISH, 2}}, 5973, 2, 30.0f, 1, -1, 0, "Fish pie"},
@@ -833,17 +833,17 @@ static const CProc PROCS_[] = {
     {AT_CAMPFIRE, {{IT_NUTS, 1}}, 5998, 1, 15.0f, 0, -1, 0, "Roast chestnuts"},
     {AT_CAMPFIRE, {{"syrup", 1}}, 5999, 1, 15.0f, 0, -1, 0, "Caramel"},
     {AT_CAMPFIRE, {{B(B_WILD_SQUASH), 1}}, 6000, 1, 15.0f, 0, -1, 0, "Grilled squash"},
-    {6226, {{6300, 3}, {"#salt", 1}}, 6018, 2, 240.0f, 0, -1, 0, "Fermented greens"},
+    {6226, {{6300, 2}, {"#salt", 1}}, 6018, 2, 240.0f, 0, -1, 0, "Fermented greens"},  // (v129: 2 lettuce; 3 make sauerkraut)
     {6226, {{IT_RAW_FISH, 2}, {"vinegar", 1}}, 6019, 2, 240.0f, 0, -1, 0, "Pickled fish"},
     {6226, {{"eggs", 3}, {"vinegar", 1}}, 6020, 2, 240.0f, 0, -1, 0, "Pickled eggs"},
     {6226, {{IT_OLIVES, 6}, {"#salt", 1}}, 6021, 2, 240.0f, 0, -1, 0, "Cured olives"},
-    {6226, {{"applejuice", 1}}, 6022, 2, 240.0f, 0, -1, 0, "Apple vinegar"},
+    {6226, {{6225, 1}}, 6022, 2, 240.0f, 0, -1, 0, "Apple vinegar"},  // (v129: from cider; apple juice makes cider)
     {6205, {{B(B_LAVENDER), 2}, {IT_POT_WATER, 1}}, 6023, 1, 20.0f, 0, -1, 0, "Lavender tea"},
     {6205, {{B(B_ROSEMARY), 2}, {IT_POT_WATER, 1}}, 6024, 1, 20.0f, 0, -1, 0, "Rosemary tea"},
     {6205, {{B(B_HIBISCUS), 2}, {IT_POT_WATER, 1}}, 6025, 1, 20.0f, 0, -1, 0, "Hibiscus tea"},
     {6205, {{B(B_DAISY), 2}, {IT_POT_WATER, 1}}, 6026, 1, 20.0f, 0, -1, 0, "Chamomile tea"},
     {6205, {{B(B_YARROW), 2}, {IT_POT_WATER, 1}}, 6027, 1, 20.0f, 0, -1, 0, "Yarrow tea"},
-    {6205, {{"herbs", 2}, {IT_POT_WATER, 1}}, 6028, 1, 20.0f, 0, -1, 0, "Mint tea"},
+    {6205, {{"herbs", 1}, {IT_POT_WATER, 1}}, 6028, 1, 20.0f, 0, -1, 0, "Mint tea"},  // (v129: 1 herb; 2 make herb broth)
     {6205, {{B(B_ALOE), 2}, {IT_POT_WATER, 1}}, 6029, 1, 20.0f, 0, -1, 0, "Aloe drink"},
     {6205, {{B(B_SAGEBRUSH), 2}, {IT_POT_WATER, 1}}, 6030, 1, 20.0f, 0, -1, 0, "Sagebrush tea"},
     {6205, {{B(B_GENTIAN), 2}, {IT_POT_WATER, 1}}, 6031, 1, 20.0f, 0, -1, 0, "Gentian bitters"},
