@@ -207,7 +207,7 @@ void worldSaved() {
 void menuTick(float dt) { if (!g_worldDir.empty()) g_playSecs += dt; }
 
 // ---------------- the pages ----------------
-enum Page { P_LIST, P_NEW, P_RENAME, P_DELETE, P_SETTINGS };
+enum Page { P_LIST, P_NEW, P_RENAME, P_DELETE, P_SETTINGS, P_ABOUT };
 static int g_page = P_LIST, g_pausePage = P_LIST;
 static int g_sel = -1, g_scroll = 0;
 static std::string g_fName, g_fSeed;
@@ -532,9 +532,37 @@ static void listPage(float W_, float H_) {
     }
     if (uiButton(x + 2 * (tw + gapB), y, tw, bh, TR("Delete"), has)) { g_page = P_DELETE; g_click = false; return; }
     y += bh + gapB;
-    if (uiButton(x, y, hw, bh, TR("Settings"))) { g_page = P_SETTINGS; g_click = false; return; }
+    if (uiButton(x, y, tw, bh, TR("Settings"))) { g_page = P_SETTINGS; g_click = false; return; }
+    if (uiButton(x + tw + gapB, y, tw, bh, TR("About"))) { g_page = P_ABOUT; g_click = false; return; }
     extern bool g_wantQuit;
-    if (uiButton(x + hw + gapB, y, hw, bh, TR("Quit game"))) g_wantQuit = true;
+    if (uiButton(x + 2 * (tw + gapB), y, tw, bh, TR("Quit game"))) g_wantQuit = true;
+    uiTextC(W_ / 2, H_ - 24 * U, 13 * U, TRF("version %s", BRYCE_VERSION), C_DIM);
+}
+
+// About (v130): the version, who made it, the font's licence, and where the worlds are kept.
+static void aboutPage(float W_, float H_) {
+    float U = uiScale();
+    float w = std::min(W_ - 40 * U, 620 * U), ph = std::min(H_ - 40 * U, 470 * U), x = (W_ - w) / 2, y = (H_ - ph) / 2;
+    uiPanel(x, y, w, ph);
+    uiTextC(W_ / 2, y + 16 * U, 26 * U, "Bryce", C_BRASS);
+    uiTextC(W_ / 2, y + 50 * U, 15 * U, TRF("version %s", BRYCE_VERSION), C_DIM);
+    float ix = x + 28 * U, iw = w - 56 * U, cy = y + 86 * U;
+    cy += uiWrap(ix, cy, iw, 16 * U, TR("A survival and building game: from a knapped flint by a river to a seed ship bound for another star."), C_PARCH) + 14 * U;
+    cy += uiWrap(ix, cy, iw, 15 * U, TR("Made by q, with Claude (Anthropic)."), C_PARCH) + 14 * U;
+    cy += uiWrap(ix, cy, iw, 14 * U, TR("Interface font: Fira Sans Condensed, under the SIL Open Font License 1.1 (OFL.txt, with the game). Graphics through Vulkan."), C_DIM) + 18 * U;
+    std::string dir = dataDir();
+    cy += uiWrap(ix, cy, iw, 14 * U, TR("Your worlds, settings and the log are kept in:"), C_PARCH) + 4 * U;
+    cy += uiWrap(ix, cy, iw, 14 * U, dir, C_BRASS) + 12 * U;
+    if (uiButton(ix, cy, iw, 38 * U, TR("Open that folder"))) {
+        std::string d = dir;
+        while (!d.empty() && (d.back() == '\\' || d.back() == '/')) d.pop_back();  // (a trailing backslash would escape the closing quote)
+        std::string cmd = "explorer.exe \"" + d + "\"";
+        STARTUPINFOA si{};
+        si.cb = sizeof si;
+        PROCESS_INFORMATION pi{};
+        if (CreateProcessA(nullptr, &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+    }
+    if (uiButton(x + 24 * U, y + ph - 58 * U, w - 48 * U, 40 * U, TR("Back"))) g_page = P_LIST;
 }
 
 static void newPage(float W_, float H_) {
@@ -619,6 +647,7 @@ void drawTitle(float W_, float H_) {
     float U = uiScale();
     uiRect(0, 0, W_, H_, {0.03f, 0.025f, 0.02f, 0.45f});
     if (g_page == P_LIST) listPage(W_, H_);
+    else if (g_page == P_ABOUT) aboutPage(W_, H_);
     else if (g_page == P_NEW) newPage(W_, H_);
     else if (g_page == P_RENAME) renamePage(W_, H_);
     else if (g_page == P_DELETE) deletePage(W_, H_);

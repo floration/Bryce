@@ -242,6 +242,7 @@ void canvasForNear(double cx, double cz, float r, void (*fn)(int x, int y, int z
 void canvasSave(FILE* f);
 bool canvasLoad(FILE* f);
 void canvasClear();
+#define BRYCE_VERSION "0.130"  // (keep with src/bryce.rc)
 extern int g_readDoc;      // document item shown in SCR_READ
 extern int64_t g_readBoardKey;
 pot::Doc* docOfItem(int item);
