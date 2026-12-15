@@ -26,6 +26,7 @@
 void mobDropsSample(int kind, std::vector<int>& items);  // (mobs.cpp, self-test builds)
 std::string tutorialStagesWalk();  // (tutorial.cpp)
 bool voyageSeedProven();
+extern float g_rain;
 
 void (*g_sayHook)(const std::string& s, bool good) = nullptr;
 extern float g_rain;
@@ -845,6 +846,34 @@ void testClimb() {
     runLine("seed line on open ground", false);
     if (!provenBefore && !voyageSeedProven()) fail("the line raised two generations but the seed is not proven");
     runLine("seed line in a forest (clears its own patch)", true);
+    step("power: a windmill turns a cotton gin; a solar panel lights a carbon lamp by day, not by night");
+    {
+        int cx = g_ax + 300, cz = g_az + 700, y = g_fy;
+        platform(cx, cz, y, 6);
+        float tod = g_tod, rain = g_rain;
+        g_rain = 0;
+        g_tod = 0.5f;
+        auto tick = [&]() { for (int i = 0; i < 6; i++) { g_time += 0.5; contentWorldUpdate(0.5f); } };
+        // mechanical: a windmill beside the gin, under the open sky
+        W.set(cx, y + 1, cz, (BlockId)3602); contentPlaced(cx, y + 1, cz);
+        W.set(cx + 1, y + 1, cz, (BlockId)3624); contentPlaced(cx + 1, y + 1, cz);
+        tick();
+        const CStation* st = contentStationAt(3624);
+        if (!st || !contentNeedMet(*st, cx + 1, y + 1, cz)) fail("a cotton gin beside a windmill has no power");
+        else g_pass++;
+        // electric: a solar panel beside a carbon lamp
+        W.set(cx, y + 1, cz + 4, (BlockId)3970); contentPlaced(cx, y + 1, cz + 4);
+        W.set(cx + 1, y + 1, cz + 4, (BlockId)3808); contentPlaced(cx + 1, y + 1, cz + 4);
+        tick();
+        BlockId lit = W.get(cx + 1, y + 1, cz + 4);
+        g_tod = 0.02f;
+        tick();
+        BlockId dark = W.get(cx + 1, y + 1, cz + 4);
+        if (lit != (BlockId)3809) fail("a carbon lamp beside a solar panel did not light by day (block " + std::to_string(lit) + ")");
+        else if (dark != (BlockId)3808) fail("the carbon lamp stayed lit at night with no battery");
+        else g_pass++;
+        g_tod = tod; g_rain = rain;
+    }
     step("stage tracker 1 to 15");
     std::string err = tutorialStagesWalk();
     if (!err.empty()) fail(err); else g_pass++;
