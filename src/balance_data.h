@@ -17,7 +17,6 @@ static const BalStage BAL_STAGE[] = {
     {6517, 5},  // Fire hydrant
     {6801, 4},  // Water wheel
     {6802, 4},  // Windmill
-    {6803, 4},  // Line shaft
     {6804, 4},  // Gristmill
     {6805, 4},  // Sawmill
     {6806, 4},  // Ore crusher

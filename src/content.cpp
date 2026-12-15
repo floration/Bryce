@@ -181,6 +181,10 @@ static bool bulkMaterial(int id) {
     }
     const CItem* c = s_item[id - CONTENT_ITEM0];
     if (!c || (c->kind != CK_MATERIAL && c->kind != CK_FUEL)) return false;
+    // (v132) assembled parts that also come out of a process (the Seed makes seed kits) stay as written: a seed kit
+    // is four controllers and two battery packs, not ore
+    static const char* PARTS[] = {"seedkit", "scwire", "tinplate", "abrasive", "indu", "actcarbon", "chlorine", "ironware"};
+    for (const char* p : PARTS) if (resolve(CRef(p)) == id) return false;
     static std::vector<uint8_t> made;  // 1: made by a recipe, 2: by a process
     if (made.empty()) {
         made.assign(CONTENT_ITEM_END - CONTENT_ITEM0, 0);

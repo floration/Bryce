@@ -333,6 +333,15 @@ void testCatalog() {
     for (auto& r : contentRecipes())
         for (int k = 0; k < 6; k++) if (r.inN[k] > 0 && r.in[k] >= 0 && !made.count(r.in[k]) && !isUniqueItem(r.in[k])) orphan.insert(r.in[k]);
     for (int o : orphan) { g_step = nm(o); warn("used by a recipe, but no recipe, process or block makes it (a creature or a gathering drop may)"); }
+    {   // (v132) assembled parts keep their written counts at every difficulty (the balance pass grows bulk only)
+        g_step = "balance";
+        for (const char* t : {"seedkit", "scwire", "tinplate", "abrasive", "indu", "actcarbon", "chlorine", "ironware"}) {
+            int id = contentResolve(CRef(t));
+            for (auto& r : contentRecipes())
+                for (int k = 0; k < 6; k++)
+                    if (r.in[k] == id && r.inN[k] != r.src->in[k].n) fail(std::string(r.src->name) + " takes " + std::to_string(r.inN[k]) + " " + nm(id) + ", written " + std::to_string(r.src->in[k].n));
+        }
+    }
     {   // (v130) dead ends: items you can get that nothing takes in and that do nothing themselves (a list for review, not a warning)
         std::set<int> used, groups;
         auto use = [&](int ref) { if (ref == -1) return; if (ref >= 0) used.insert(ref); else groups.insert(ref); };
