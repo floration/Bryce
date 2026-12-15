@@ -67,6 +67,7 @@ static const SavePart SECTIONS[] = {
     {"RUIN", ruinsSave, ruinsLoad, ruinsClear, "ruins"},
     {"TUTR", tutorialSave, tutorialLoad, tutorialClear, "the first-steps goals"},
     {"CANV", canvasSave, canvasLoad, canvasClear, "pictures on canvas walls"},
+    {"BILL", billSave, billLoad, billClear, "the machine bills' difficulty"},
 };
 static void saveSections(FILE* f) {
     put(f, (uint32_t)(sizeof SECTIONS / sizeof SECTIONS[0]));

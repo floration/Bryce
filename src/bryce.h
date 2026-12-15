@@ -242,6 +242,10 @@ void canvasForNear(double cx, double cz, float r, void (*fn)(int x, int y, int z
 void canvasSave(FILE* f);
 bool canvasLoad(FILE* f);
 void canvasClear();
+void billSave(FILE* f);  // (world_content.cpp, v132: machine bills follow the hardest difficulty played)
+bool billLoad(FILE* f);
+void billClear();
+int billDifficulty();
 extern float g_snowGlare;  // (needs.cpp, v130) 0..1: the eyes ache from the glare off snow and ice
 #define BRYCE_VERSION "0.131"  // (keep with src/bryce.rc)
 extern int g_readDoc;      // document item shown in SCR_READ

@@ -156,6 +156,45 @@ static bool deploy(int64_t k, Lin& l) {
     }
     return false;
 }
+// (v132) after a few tries with no fit ground, the seed clears and levels a patch for its daughter itself: trees,
+// bushes and loose cover go, low neighbours are filled with earth. Not over water, lava or another seed's ground.
+static std::unordered_map<int64_t, int> s_deployFails;
+static bool clearSite(int64_t k) {
+    int sx, sy, sz;
+    unpackKey(k, sx, sy, sz);
+    for (int i = 0; i < 12; i++) {
+        double a = i * 0.5236 + (k & 7) * 0.3;
+        int x = sx + (int)std::lround(std::cos(a) * 24), z = sz + (int)std::lround(std::sin(a) * 24);
+        if (!loaded(x, z) || !loaded(x + 2, z + 2) || !loaded(x - 2, z - 2)) continue;
+        bool crowded = false;
+        for (auto& kv : s_lin) { int ox, oy, oz; unpackKey(kv.first, ox, oy, oz); if (std::abs(ox - x) < 8 && std::abs(oz - z) < 8) crowded = true; }
+        if (crowded) continue;
+        int top = W.skyTop(x, z), gy = INT_MIN;
+        bool wet = false;
+        for (int y = top + 2; y >= top - 48; y--) {
+            BlockId b = W.get(x, y, z);
+            if (b == B_AIR || isCover(b) || isLeaves(b) || isLog(b)) continue;
+            if (isLiquid(b) || isLava(b)) { wet = true; break; }
+            if (solidBlock(b)) { gy = y; break; }
+        }
+        if (wet || gy == INT_MIN || gy < 1 || isContentBlock(W.get(x, gy, z))) continue;
+        for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int y = gy + 1; y <= gy + 8; y++) {
+                    BlockId b = W.get(x + dx, y, z + dz);
+                    if (b != B_AIR && !isContentBlock(b) && !isLiquid(b)) W.set(x + dx, y, z + dz, B_AIR);
+                }
+                for (int y = gy; y >= gy - 3; y--) {
+                    BlockId b = W.get(x + dx, y, z + dz);
+                    if (solidBlock(b) && !isLeaves(b) && !isLog(b)) break;
+                    if (!isContentBlock(b)) W.set(x + dx, y, z + dz, B_DIRT);
+                }
+            }
+        int g2;
+        if (siteOk(x, z, g2)) return true;
+    }
+    return false;
+}
 static void linTick(float dt) {
     std::vector<int64_t> gone;
     std::vector<std::pair<int64_t, Lin*>> work;
@@ -165,9 +204,13 @@ static void linTick(float dt) {
         Lin& l = *w.second;
         int sx, sy, sz;
         unpackKey(k, sx, sy, sz);
+        static std::unordered_map<int64_t, double> lastSeen;  // (v132: a seed out of reach catches up when it is loaded again)
         if (!loaded(sx, sz) || l.paused || l.phase == L_DONE) continue;
         if (W.get(sx, sy, sz) != B5B_lineage) { gone.push_back(k); continue; }
-        l.t += dt;
+        auto ls = lastSeen.find(k);
+        double away = ls != lastSeen.end() ? g_time - ls->second - dt : 0;
+        lastSeen[k] = g_time;
+        l.t += dt + (float)std::min(std::max(0.0, away), 4.0 * surv::DAY_LEN);
         switch (l.phase) {
         case L_DIG:
             while (l.t >= DIG_SECS && l.phase == L_DIG) {
@@ -190,7 +233,15 @@ static void linTick(float dt) {
             if (l.t >= BUILD_SECS) { l.phase = L_DEPLOY; l.t = RETRY_SECS; }
             break;
         case L_DEPLOY:
-            if (l.t >= RETRY_SECS) { l.t = 0; deploy(k, l); }
+            if (l.t >= RETRY_SECS) {
+                l.t = 0;
+                if (deploy(k, l)) s_deployFails.erase(k);
+                else if (++s_deployFails[k] >= 3 && clearSite(k)) {
+                    s_deployFails.erase(k);
+                    if (std::abs(sx - PL.pos.x) + std::abs(sz - PL.pos.z) < 96) say("The seed found no open level ground, so it is clearing and levelling a patch for its daughter.", false);
+                    deploy(k, l);
+                }
+            }
             break;
         default: break;
         }
@@ -204,7 +255,7 @@ static std::string linText(int64_t k, const Lin& l) {
     switch (l.phase) {
     case L_DIG: snprintf(b, sizeof b, TR("%s: quarrying the ground beside it, %.0f of %.0f feedstock"), g.c_str(), l.feed, FEED_NEED); break;
     case L_BUILD: snprintf(b, sizeof b, TR("%s: building the next seed kit (%d%%)"), g.c_str(), (int)(100 * l.t / BUILD_SECS)); break;
-    case L_DEPLOY: snprintf(b, sizeof b, TR("%s: looking for open, dry, level ground for its daughter"), g.c_str()); break;
+    case L_DEPLOY: snprintf(b, sizeof b, TR("%s: looking for open, dry, level ground 20-32 blocks away for its daughter (it clears a patch itself after a minute)"), g.c_str()); break;
     default: {
         int cx, cy, cz, sx, sy, sz;
         unpackKey(l.child, cx, cy, cz);
@@ -286,7 +337,7 @@ static void missionTick(float dt) {
                 unpackKey(s_m.target[0], tx, ty, tz);
                 say(TRF("The landed seed has surveyed the ground: %s, %d blocks down, %s. It will start there.", TR(BLOCKS[s_m.feedBlock].name), sy - ty,
                         dirText(tx - sx, tz - sz).c_str()));
-            } else say("The landed seed finds nothing it can work within reach.", false);
+            } else say("The landed seed finds no ore or rock it can work within 12 blocks and 28 down. Break it, carry it to rockier ground and set it down again.", false);
         }
         break;
     case SP_POWER:

@@ -72,8 +72,20 @@ bool contentNeedMet(const CStation& st, int x, int y, int z) {
     }
 }
 
+// (v132) Machine bills follow the hardest difficulty this world has been played at, so dropping to Peaceful to build
+// the Seed and the ship, then going back, saves nothing. Kept per world (save.cpp part BILL).
+static int s_billDiff = -1, s_lastDiff = -1;
+void billSave(FILE* f) { int32_t d = s_billDiff; fwrite(&d, 4, 1, f); }
+bool billLoad(FILE* f) { int32_t d = -1; if (fread(&d, 4, 1, f) != 1 || d < -1 || d >= (int)surv::DIFF_N) return false; s_billDiff = d; return true; }
+void billClear() { s_billDiff = -1; s_lastDiff = -1; }
+int billDifficulty() { return s_billDiff < 0 ? g_surv.diff : s_billDiff; }
+
 void contentWorldUpdate(float dt) {
-    if (balanceDifficulty() != g_surv.diff) balanceSetDifficulty(g_surv.diff);  // (v122: bills and times follow the difficulty)
+    if (g_surv.diff > s_billDiff) s_billDiff = g_surv.diff;
+    if (s_lastDiff >= 0 && g_surv.diff != s_lastDiff && g_surv.diff < s_billDiff)
+        say(TRF("Machine bills stay at %s in this world: they follow the hardest difficulty it has been played at.", TR(surv::diffName(s_billDiff))), false);
+    s_lastDiff = g_surv.diff;
+    if (balanceDifficulty() != s_billDiff) balanceSetDifficulty(s_billDiff);  // (v122: bills and times follow the difficulty)
     for (auto& h : hooks()) if (h.update) h.update(dt);
     for (auto& h : whooks()) if (h.update) h.update(dt);
     static AwayClock away;  // (v122: stations and machines far away kept working)
