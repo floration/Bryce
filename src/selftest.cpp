@@ -24,6 +24,8 @@
 #include <map>
 #include <set>
 void mobDropsSample(int kind, std::vector<int>& items);  // (mobs.cpp, self-test builds)
+std::string tutorialStagesWalk();  // (tutorial.cpp)
+bool voyageSeedProven();
 
 void (*g_sayHook)(const std::string& s, bool good) = nullptr;
 extern float g_rain;
@@ -797,6 +799,57 @@ void testGuide() {
     rep("INFO  [research] field guide: %d of %d points after the block tests (biomes, caves and creatures need travel)\n", score, best);
 }
 
+// ---------------- the climb and the seed line (v132) ----------------
+// A platform of earth over stone, open to the sky, w blocks each side of (cx, cz), top at y.
+static void platform(int cx, int cz, int y, int w) {
+    for (int z = cz - w; z <= cz + w; z++)
+        for (int x = cx - w; x <= cx + w; x++) {
+            for (int yy = y + 1; yy <= y + 10; yy++) if (W.get(x, yy, z) != B_AIR) W.set(x, yy, z, B_AIR);
+            W.set(x, y, z, B_DIRT);
+            for (int d = 1; d <= 4; d++) W.set(x, y - d, z, B_STONE);
+        }
+}
+static int seedsNear(int cx, int cy, int cz, int r) {
+    int n = 0;
+    for (int z = cz - r; z <= cz + r; z++)
+        for (int x = cx - r; x <= cx + r; x++)
+            if (W.get(x, cy, z) == (BlockId)3930) n++;
+    return n;
+}
+void testClimb() {
+    section("climb");
+    // the seed line: planted on open level ground it should raise a daughter and a granddaughter by itself
+    bool provenBefore = voyageSeedProven();
+    auto runLine = [&](const char* what, bool forest) {
+        step(what);
+        int cx = g_ax + 400 + (forest ? 200 : 0), cz = g_az + 400, y = g_fy;
+        platform(cx, cz, y, 70);
+        if (forest)  // (every spot but the seed's own covered by trees: it must clear its own patch)
+            for (int z = cz - 70; z <= cz + 70; z += 2)
+                for (int x = cx - 70; x <= cx + 70; x += 2)
+                    if (std::abs(x - cx) > 2 || std::abs(z - cz) > 2) for (int h = 1; h <= 4; h++) W.set(x, y + h, z, B_LOG);
+        W.set(cx, y + 1, cz, (BlockId)3930);
+        contentPlaced(cx, y + 1, cz);
+        PL.pos = {cx + 0.5, (double)y + 1, cz + 3.5};
+        int n = 0;
+        for (int t = 0; t < 4000 && n < 3; t++) {
+            g_time += 0.5;
+            contentWorldUpdate(0.5f);
+            if (t % 20 == 0) n = seedsNear(cx, y + 1, cz, 70) ;
+        }
+        n = 0;
+        for (int dy = -1; dy <= 3; dy++) n += seedsNear(cx, y + dy, cz, 70);
+        if (n < 3) fail(std::string("after 2000 s the line has ") + std::to_string(n) + " seeds, expected 3 (a daughter and a granddaughter)");
+        else g_pass++;
+    };
+    runLine("seed line on open ground", false);
+    if (!provenBefore && !voyageSeedProven()) fail("the line raised two generations but the seed is not proven");
+    runLine("seed line in a forest (clears its own patch)", true);
+    step("stage tracker 1 to 15");
+    std::string err = tutorialStagesWalk();
+    if (!err.empty()) fail(err); else g_pass++;
+}
+
 // ---------------- the start (v132) ----------------
 // What the first metal needs lies a short walk from the start in every world: fireclay, tin and copper.
 void testStart() {
@@ -1039,6 +1092,7 @@ int runSelfTest(const char* cmdLine) {
     if (want("blocks") || want("research")) testGuide();
     if (want("items")) testItems();
     if (want("start") || want("save")) testStart();
+    if (want("climb") || want("save")) testClimb();
     if (want("save")) { testCanvas(); testSave(); }
     rep("\n(this run took %.0f s)\n", (GetTickCount() - t0) / 1000.0);
     summary();

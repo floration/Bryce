@@ -324,3 +324,28 @@ bool tutorialGoal(std::string& title, std::string& text, std::string& sub, int& 
     text = next >= 0 ? mileText(st.m[next]) : "";
     return true;
 }
+
+#ifdef BRYCE_SELFTEST
+// (v132) The self-test walks the tracker: at each stage it marks that stage's milestones held and checks the tracker
+// moves on to the next. Returns the first problem, or "" when it reaches the end.
+std::string tutorialStagesWalk() {
+    Known keep = g_known;
+    g_known = Known{};
+    struct Back { Known& k; Known v; ~Back() { k = v; } } back{g_known, keep};
+    for (int s = 0; s < NSTAGES; s++) {
+        if (stageNow() != s) return TRF("expected stage %d (%s), the tracker says %d", s + 1, STAGES[s].name, stageNow() + 1);
+        for (int i = 0; i < 6; i++) {
+            if (!mileUsed(STAGES[s], i)) continue;
+            const Mile& m = STAGES[s].m[i];
+            if (m.ids[0] && m.ids[0][0] == '@') { voyageDevKit(true); continue; }
+            int id = -1;
+            for (const char* t : m.ids) if (t && (id = refId(t)) >= 0) break;
+            if (id < 0) return TRF("stage %d milestone %d names nothing in this build", s + 1, i + 1);
+            g_known.mark(id);
+            if (mileText(m).empty()) return TRF("stage %d milestone %d has no text", s + 1, i + 1);
+        }
+    }
+    if (stageNow() != NSTAGES) return TRF("all milestones held, but the tracker says stage %d", stageNow() + 1);
+    return "";
+}
+#endif
