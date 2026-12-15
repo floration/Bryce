@@ -1312,3 +1312,27 @@ v131: combined build (the seed ship's parts), snow glare, an About page
   your worlds are kept, and a button that opens that folder.
 Playtest: on the title screen press About, then Open that folder. In a snowy biome at midday, stand on snow without
 goggles for a minute or two.
+
+v132: the climb fixed end to end (from the start-to-finish review)
+- The first metal is findable in every world: a pale fireclay cutbank a few steps back from the river where you wake,
+  a green malachite (copper) outcrop to one side, and dark tin gravel in the stream bed past the clay bank.
+- Seed kits no longer balloon: the first Seed takes 1 seed kit (it took 12 at Normal) and the ship 1 (it took 4).
+  Superconducting wire, tinplate, abrasive, industrial diamond, activated carbon, bleach and ironware also keep
+  their written counts, and line shafts are no longer scaled.
+- Machine bills follow the hardest difficulty a world has been played at, so dropping to Peaceful to build the
+  Seed and the ship no longer makes them cheap.
+- Stage tracker: the charcoal milestone points to the charcoal clamp; the smelter, copper and bronze lines say where
+  fireclay, copper and tin lie; the bedroll mentions the fur bedroll (1 fur pelt); a drink taken early now counts;
+  Stage 13 ends when the seed is proven, not when you hold one. The next milestone now also names the station it
+  is made at, and that station's own station, when you have never had one.
+- Recipe book: type 3 or more letters to also find things made elsewhere (stations, the anvil, the smelter,
+  processes). Hover one to see where it is made and from what.
+- Seeds: when no open level ground fits, a seed clears and levels a patch for its daughter itself after a minute.
+  A seed that was out of reach catches up when you come back. The landed seed tells you to move it when it finds
+  nothing to work.
+- Late farm items now work: mixed fertiliser enriches a 5 by 5 patch, the crop-spraying drone waters and feeds
+  every field within 12 blocks, gene-edited seed ripens a growing crop at once, and the habitat builder sets a
+  habitat post down and surveys it.
+- Self-test: now also checks the start's fireclay, tin and copper, the balance of assembled parts, a seed line
+  raising two generations on open ground and in a forest, and the stage tracker from stage 1 to 15.
+Playtest: start a new world and walk a few steps back from the river: the pale fireclay patch is there.

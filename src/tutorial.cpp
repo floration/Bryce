@@ -211,11 +211,26 @@ static bool stageDone(int s) {
 static int stageNow() { int s = 0; while (s < NSTAGES && stageDone(s)) s++; return s; }
 
 // What a milestone takes, from its recipe: "Make a Dynamo: 4 copper wire, ... (at the Machine shop)."
+static std::string madeText(int id);
 static std::string mileText(const Mile& m) {
     if (m.text) return m.text;
     int id = -1;
     for (const char* t : m.ids) if (t && (id = refId(t)) >= 0) break;
     if (id < 0) return "";
+    std::string s = madeText(id);
+    // (v132) the chain: the station it is made at, if you have never had one, and what that station is made at
+    int cur = id;
+    for (int depth = 0; depth < 3; depth++) {
+        int at = -1;
+        for (auto& r : contentRecipes()) if (r.out == cur) { at = r.at; break; }
+        if (at < 0) for (auto& p : contentProcs()) if (p.out == cur) { at = p.at; break; }
+        if (at < 0 || g_known.has(at)) break;
+        s += " " + TRF("First a %s: %s", itemLabel(at).c_str(), madeText(at).c_str());
+        cur = at;
+    }
+    return s;
+}
+static std::string madeText(int id) {
     std::string nm = itemLabel(id);
     auto& rs = contentRecipes();
     for (int i = 0; i < (int)rs.size(); i++) {

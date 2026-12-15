@@ -1954,7 +1954,7 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
         cy += bs + 10 * U;
     }
     // what to list
-    struct Entry { int recipe, fixed; bool can; int content = -1; };
+    struct Entry { int recipe, fixed; bool can; int content = -1; int away = -1; int proc = -1; };  // away/proc (v132): made elsewhere, found by search
     std::vector<Entry> list;
     int hidden = 0;
     Pack t = PK;  // what you have: the pack and the grid
@@ -1988,6 +1988,23 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
             list.push_back({-1, -1, ok, ci});
         }
     }
+    if (q.size() >= 3) {  // (v132) a search also finds what is made elsewhere: at stations, the anvil, by processes
+        auto& rs = contentRecipes();
+        int shown = 0;
+        for (int ci = 0; ci < (int)rs.size() && shown < 40; ci++) {
+            const CRecipeR& r = rs[ci];
+            if (r.at == AT_HAND || (r.at == AT_BENCH && bench)) continue;
+            if (lower(TR(itemName(r.out))).find(q) == std::string::npos && lower(r.src->name).find(q) == std::string::npos) continue;
+            list.push_back({-1, -1, false, -1, ci});
+            shown++;
+        }
+        auto& ps = contentProcs();
+        for (int pi = 0; pi < (int)ps.size() && shown < 40; pi++) {
+            if (lower(TR(itemName(ps[pi].out))).find(q) == std::string::npos) continue;
+            list.push_back({-1, -1, false, -1, -1, pi});
+            shown++;
+        }
+    }
     BenchOpt fx[16];
     int nf = bench ? benchFixed(fx, 16) : 0;
     if (g_bookTab == CAT_ALL || g_bookTab == CAT_CAMP)
@@ -2010,13 +2027,29 @@ static void recipeBook(float x, float y, float w, float h, bool bench) {
         const Entry& e = list[g_bookPage * per + k];
         float tx = cx + (k % cols) * (ts + tg), ty = cy + (k / cols) * (ts + tg);
         bool o = over(tx, ty, ts, ts);
-        int out = e.content >= 0 ? contentRecipes()[e.content].out : e.recipe >= 0 ? RECIPES[e.recipe].out : fx[e.fixed].out;
+        int out = e.away >= 0 ? contentRecipes()[e.away].out : e.proc >= 0 ? contentProcs()[e.proc].out
+                : e.content >= 0 ? contentRecipes()[e.content].out : e.recipe >= 0 ? RECIPES[e.recipe].out : fx[e.fixed].out;
         rect(tx, ty, ts, ts, o ? C_SLOT_HI : C_SLOT);
         recipeIcon(out, tx + ts * 0.14f, ty + ts * 0.14f, ts * 0.72f);
         if (!e.can) rect(tx, ty, ts, ts, {0.06f, 0.04f, 0.03f, 0.55f});
         bool chosen = e.recipe >= 0 && e.recipe == g_ghost;
         frame(tx, ty, ts, ts, chosen ? C_PARCH : e.can ? A(C_BRASS, 0.8f) : v4{0, 0, 0, 0.4f}, chosen ? 2.0f : 1.2f);
-        if (e.content >= 0) {  // (made at once: click one, shift-click up to 16)
+        if (e.away >= 0 || e.proc >= 0) {  // (v132: made elsewhere: where, and from what)
+            auto whereAt = [](int at) -> std::string {
+                return at == AT_HAND ? TR("by hand") : at == AT_BENCH ? TR("at the workbench") : at == AT_ANVIL ? TR("at the anvil")
+                     : at == AT_CAMPFIRE ? TR("on a campfire") : at == AT_SMELTER ? TR("in a smelter") : TRF("at the %s", itemLabel(at).c_str());
+            };
+            frame(tx + 2, ty + 2, ts - 4, ts - 4, {0.5f, 0.7f, 0.9f, 0.6f}, 1);
+            if (o) {
+                if (e.away >= 0) g_tip = TRF("%s: made %s from %s", itemLabel(out).c_str(), whereAt(contentRecipes()[e.away].at).c_str(), contentInputsText(e.away).c_str());
+                else {
+                    const CProcR& p = contentProcs()[e.proc];
+                    std::string in;
+                    for (int k = 0; k < 2; k++) if (p.inN[k] > 0) in += (k ? ", " : "") + std::to_string(p.inN[k]) + " " + contentRefName(p.in[k]);
+                    g_tip = TRF("%s: made %s from %s", itemLabel(out).c_str(), whereAt(p.at).c_str(), in.empty() ? TR("nothing (it makes it over time)") : in.c_str());
+                }
+            }
+        } else if (e.content >= 0) {  // (made at once: click one, shift-click up to 16)
             const CRecipeR& r = contentRecipes()[e.content];
             if (r.outN > 1) { std::string c = std::to_string(r.outN); text(tx + ts - textW(c.c_str(), ts * 0.3f) - 3, ty + ts - ts * 0.3f - 1, ts * 0.3f, c, C_PARCH); }
             if (o) { const char* why = contentCraftBlocked(PK, e.content); g_tip = std::string(TR(r.src->name)) + ": " + contentInputsText(e.content) + (why ? std::string("  [") + TR(why) + "]" : std::string(TR("  (click: make one, shift-click: make many)"))); }
