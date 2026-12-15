@@ -1293,3 +1293,12 @@ v130: canvas walls you paint on, and loose ends tied up
   items that lead nowhere (selftest_deadends.txt) for review. This build passes with 0 failures and 0 warnings.
 Playtest: craft 2 or more canvas walls (workbench), set them side by side, right-click one and paint. Carry a paper
 map and press Print my map.
+
+v131: the seed ship is built from its parts
+- The seed ship (welder) now takes the heat shield, the ion thrusters and the terraforming kit, with the FTL drive,
+  the mission controller and a titanium or aluminium hull. The terraforming kit is the payload: it already holds the
+  seed kit and a landing habitat. Before, all three were made and then used for nothing.
+- On the new world the landing habitat stands beside the landed ship (a store of 18 stacks), and the jump screen's
+  log names the heat shield and the thrusters as they do their work.
+Playtest: in a -dev world, check the welder shows the seed ship recipe with the three parts; launch and look for the
+habitat by the ship on the new world.

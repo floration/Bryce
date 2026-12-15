@@ -387,6 +387,10 @@ static void landingSite() {
     int ky = groundY(sx + 3, sz);
     if (ky == INT_MIN) ky = sy;
     place(sx + 3, ky + 1, sz, (BlockId)B5B_lineage);
+    {   // the terraforming kit's landing habitat (a store of 18 stacks), on the other side of the ship
+        int hy = groundY(sx - 3, sz + 2);
+        if (hy != INT_MIN && W.get(sx - 3, hy + 1, sz + 2) == B_AIR) place(sx - 3, hy + 1, sz + 2, (BlockId)B5B_habmodule);
+    }
     s_m.seedKey = blockKey(sx + 3, ky + 1, sz);
     s_lin.erase(s_m.seedKey);  // (the mission seed is not a seed line until it has won)
     s_m.phase = SP_SURVEY;
