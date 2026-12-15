@@ -23,6 +23,7 @@
 #include <cstring>
 #include <map>
 #include <set>
+void mobDropsSample(int kind, std::vector<int>& items);  // (mobs.cpp, self-test builds)
 
 void (*g_sayHook)(const std::string& s, bool good) = nullptr;
 extern float g_rain;
@@ -308,6 +309,25 @@ void testCatalog() {
         for (int k = 0; k < n; k++) made.insert(o[k].out);
     }
     for (int b = 1; b < BLOCK_MAX; b++) if (BLOCKS[b].name && BLOCKS[b].drop >= 0) made.insert(BLOCKS[b].drop);
+    {   // (v130) the gathering tables (bark, herbs, petals, resin...: every block with every tool) and what creatures leave
+        static auto always = []() { return 0.0f; };
+        int tools[] = {-1, g_bestTool[1], g_bestTool[2], g_bestTool[3], g_bestTool[4]};
+        for (int b = 1; b < BLOCK_MAX; b++) {
+            if (!BLOCKS[b].name) continue;
+            for (int t : tools) {
+                std::vector<std::pair<int, int>> ex;
+                contentDrops((BlockId)b, t, always, ex);
+                for (auto& e : ex) made.insert(e.first);
+            }
+        }
+        std::vector<int> md;
+        for (int i = 0; i < mobKindCount(); i++) mobDropsSample(mobKindByIndex(i), md);
+        for (int it : md) made.insert(it);
+        for (int it = IT_APPLE; it <= IT_BANANA; it++) made.insert(it);  // (picked from fruit trees: farm.cpp)
+        made.insert(B_OBSIDIAN);   // (lava meets water: fluids.cpp)
+        made.insert(IT_SHARDS);    // (a cracked firing: pottery_core.cpp)
+        made.insert(6520);         // (an extinguisher once used: world_b3.cpp)
+    }
     // inputs nothing makes or drops (they may still come from creatures or the content drop tables)
     std::set<int> orphan;
     for (auto& r : contentRecipes())

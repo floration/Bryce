@@ -1564,3 +1564,16 @@ bool mobNearest(dv3 from, int nth, dv3& at, const char*& name) {  // (nth: 0 the
     name = body(m.kind).name;
     return true;
 }
+
+#ifdef BRYCE_SELFTEST
+// (the self-test's catalog: what a creature can leave, over many tries; the drops are taken back out of the world)
+void mobDropsSample(int kind, std::vector<int>& items) {
+    if (kind == GUARDIAN_KIND) return;
+    for (int t = 0; t < 24; t++) {
+        size_t n0 = g_drops.size();
+        mobDrops(kind, dv3{0, 0, 0}, t & 1);
+        for (size_t i = n0; i < g_drops.size(); i++) items.push_back(g_drops[i].item);
+        g_drops.resize(n0);
+    }
+}
+#endif

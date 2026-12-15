@@ -381,7 +381,7 @@ BlockDef BLOCKS[BLOCK_MAX] = {
     {"Cacao", SH_CROSS, TX_CACAO, TX_CACAO, TX_CACAO, 0.2f, TOOL_KNIFE, TOOL_NONE, blockItem(B_CACAO), 1, true},
     {"Wild grapes", SH_CROSS, TX_WILD_GRAPES, TX_WILD_GRAPES, TX_WILD_GRAPES, 0.2f, TOOL_KNIFE, TOOL_NONE, blockItem(B_WILD_GRAPES), 1, true},
     {"Hops", SH_CROSS, TX_HOPS, TX_HOPS, TX_HOPS, 0.2f, TOOL_KNIFE, TOOL_NONE, blockItem(B_HOPS), 1, true},
-    {"Lotus", SH_FLAT, TX_LOTUS, TX_LOTUS, TX_LOTUS, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
+    {"Lotus", SH_FLAT, TX_LOTUS, TX_LOTUS, TX_LOTUS, 0.1f, TOOL_KNIFE, TOOL_NONE, blockItem(B_LOTUS), 1, false},  // (v130: picked lotus feeds the Lotus roots recipe)
     {"Duckweed", SH_FLAT, TX_DUCKWEED, TX_DUCKWEED, TX_DUCKWEED, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
     {"Kelp", SH_CROSS, TX_KELP, TX_KELP, TX_KELP, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
     {"Eelgrass", SH_CROSS, TX_EELGRASS, TX_EELGRASS, TX_EELGRASS, 0.1f, TOOL_KNIFE, TOOL_NONE, -1, 0, false},
