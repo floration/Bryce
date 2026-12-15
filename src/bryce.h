@@ -247,7 +247,7 @@ bool billLoad(FILE* f);
 void billClear();
 int billDifficulty();
 extern float g_snowGlare;  // (needs.cpp, v130) 0..1: the eyes ache from the glare off snow and ice
-#define BRYCE_VERSION "0.132"  // (keep with src/bryce.rc)
+#define BRYCE_VERSION "0.133"  // (keep with src/bryce.rc)
 extern int g_readDoc;      // document item shown in SCR_READ
 extern int64_t g_readBoardKey;
 pot::Doc* docOfItem(int item);

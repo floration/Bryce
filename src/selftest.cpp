@@ -26,6 +26,7 @@
 void mobDropsSample(int kind, std::vector<int>& items);  // (mobs.cpp, self-test builds)
 std::string tutorialStagesWalk();  // (tutorial.cpp)
 bool voyageSeedProven();
+void contentPlaced(int x, int y, int z);
 extern float g_rain;
 
 void (*g_sayHook)(const std::string& s, bool good) = nullptr;
@@ -901,6 +902,59 @@ void testStart() {
     rep("INFO  [start] within 32 blocks: %d fireclay, %d tin gravel, %d malachite\n", found[0], found[1], found[2]);
 }
 
+// ---------------- the voyage (v132): launch, land, the first batch, and home ----------------
+void testVoyage() {
+    section("voyage");
+    step("launch a proven seed");
+    {   // (a world folder of its own: the save test leaves a deliberately unreadable save in its folder)
+        std::string dir = g_dir + "selftest_voyage\\";
+        CreateDirectoryA(dir.c_str(), nullptr);
+        DeleteFileA((dir + "world.sav").c_str());
+        DeleteFileA((dir + "dest.sav").c_str());
+        g_worldDir = dir;
+        g_saveFile = "world.sav";
+    }
+    if (!voyageSeedProven()) voyageDevKit(true);
+    int cx = g_ax + 600, cz = g_az + 400, y = g_fy;
+    platform(cx, cz, y, 6);
+    W.set(cx, y + 1, cz, (BlockId)3942); contentPlaced(cx, y + 1, cz);
+    PL.pos = {cx + 2.5, (double)y + 1, cz + 0.5};
+    bool smoke = g_smoke;
+    g_smoke = false;  // (the worlds are saved and loaded for real across the jump)
+    struct Back { bool& r; bool v; ~Back() { r = v; } } back{g_smoke, smoke};
+    voyageShip(cx, y + 1, cz);
+    voyageShip(cx, y + 1, cz);  // (the second click confirms)
+    if (g_screen != SCR_VOYAGE) { fail("the ship did not take off"); return; }
+    voyageArrive();
+    if (!voyageAway()) { fail("the ship did not land on the other world"); return; }
+    g_pass++;
+    step("the landed seed makes its first batch");
+    int t = 0;
+    for (; t < 20000 && !voyageWon(); t++) {  // (up to 10,000 s of world time, in half seconds)
+        g_time += 0.5;
+        g_tod = std::fmod(g_tod + 0.5f / surv::DAY_LEN, 1.0f);
+        contentWorldUpdate(0.5f);
+    }
+    if (!voyageWon()) fail("no first batch after 10,000 s on the new world");
+    else { g_pass++; rep("INFO  [voyage] the first batch came after %d s on the new world\n", t / 2); }
+    g_screen = SCR_NONE;
+    step("fly home");
+    int sx = 0, sy = 0, sz = 0;
+    bool found = false;
+    for (int dz = -40; dz <= 40 && !found; dz++)
+        for (int dx = -40; dx <= 40 && !found; dx++)
+            for (int dy = -20; dy <= 20 && !found; dy++) {
+                int x = (int)std::floor(PL.pos.x) + dx, yy = (int)std::floor(PL.pos.y) + dy, z = (int)std::floor(PL.pos.z) + dz;
+                if (W.get(x, yy, z) == (BlockId)3942) { sx = x; sy = yy; sz = z; found = true; }
+            }
+    if (!found) { fail("no ship stands near where you landed"); return; }
+    voyageShip(sx, sy, sz);
+    voyageShip(sx, sy, sz);
+    if (voyageAway()) fail("the ship did not fly home");
+    else g_pass++;
+    g_screen = SCR_NONE;
+}
+
 // ---------------- canvas walls (v130) ----------------
 void testCanvas() {
     section("canvas");
@@ -1123,6 +1177,7 @@ int runSelfTest(const char* cmdLine) {
     if (want("start") || want("save")) testStart();
     if (want("climb") || want("save")) testClimb();
     if (want("save")) { testCanvas(); testSave(); }
+    if (want("voyage") || want("save")) testVoyage();
     rep("\n(this run took %.0f s)\n", (GetTickCount() - t0) / 1000.0);
     summary();
     return 0;
