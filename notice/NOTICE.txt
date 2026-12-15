@@ -1302,3 +1302,13 @@ v131: the seed ship is built from its parts
   log names the heat shield and the thrusters as they do their work.
 Playtest: in a -dev world, check the welder shows the seed ship recipe with the three parts; launch and look for the
 habitat by the ship on the new world.
+
+v131: combined build (the seed ship's parts), snow glare, an About page
+- Merged from the endgame work: the seed ship now takes the heat shield, ion thrusters and terraforming kit, and
+  the landing habitat stands by the landed ship. The self-test passes with it (0 failures, 0 warnings).
+- Snow glare: on snow or ice under a clear midday sky the view slowly whitens unless you wear snow goggles (a bone
+  and cordage). Shade, a roof, cloud or evening let it fade.
+- Title screen: the version is shown at the bottom, and a new About page gives the credits, the font licence, where
+  your worlds are kept, and a button that opens that folder.
+Playtest: on the title screen press About, then Open that folder. In a snowy biome at midday, stand on snow without
+goggles for a minute or two.
