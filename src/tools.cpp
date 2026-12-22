@@ -212,6 +212,7 @@ bool toolUse(int held, bool hit, int x, int y, int z, int nx, int ny, int nz) {
             auto it = taken.find(k);
             if (it != taken.end() && g_time - it->second < surv::DAY_LEN) { say("The nest has no swarm to spare today.", false); return true; }
             taken[k] = g_time;
+            beeSting(b == B_BUMBLEBEE_NEST);
             giveOrDrop(IT_SWARM, 1, PL.pos);
             wearHeld(1);
             say("You net a swarm. Put it in a skep before long.");

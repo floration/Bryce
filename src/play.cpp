@@ -14,6 +14,11 @@ float g_breakProg = 0;
 int g_breakX = 0, g_breakY = -999, g_breakZ = 0;
 static float g_useCd = 0;
 
+// (v134) wild bees sting whoever takes their nest bare-faced: a bee veil or a bee smoker in the pack stops it.
+void beeSting(bool bumble) {
+    if (b2BeeSafe(PK)) return;
+    hurtPlayer(bumble ? 3.0f : 7.0f, bumble ? "The bumblebees sting you. A bee veil or a smoker keeps them off." : "The bees swarm out and sting you. A bee veil or a smoker keeps them off.");
+}
 int heldItem() { return PK.s[PL.sel].item; }
 bool takeHeld(int n) {
     Slot& s = PK.s[PL.sel];
@@ -241,6 +246,7 @@ static void breakBlock(int x, int y, int z) {
     buildBroken(x, y, z, b);
     farmBroken(x, y, z, b);
     canvasBroken(x, y, z, b);
+    if (b == B_BEE_NEST || b == B_HANGING_HIVE || b == B_BUMBLEBEE_NEST || b == B_CLIFF_HONEYCOMB) beeSting(b == B_BUMBLEBEE_NEST);
     sndAt(SND_BREAK, c, 0.8f, isRock(b) || isHostRock(b) ? 1.3f : isLeaves(b) || isCover(b) ? 1.8f : 1.0f);
     std::vector<std::pair<int, int>> extra;  // (the tech tree's gathering: bark, nuts, herbs, ice and snow blocks ...)
     static auto rnd01 = []() { return (float)(rand() & 32767) / 32768.0f; };

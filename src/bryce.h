@@ -202,6 +202,7 @@ extern std::string g_sleepLine;
 extern int g_jumps;
 extern bool g_actSprint, g_actSwim, g_actWork;
 void hurtPlayer(float dmg, const char* why);  // any harm (Master doubles it); kills at 0
+void beeSting(bool bumble);  // (v134, play.cpp) wild bees sting when their nest is taken without a veil or smoker
 void bitten(float dmg, bool venom, float size, bool scavenger);
 void updateNeeds(float dt, bool rmbHeld);
 void updateSun();

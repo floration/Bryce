@@ -875,6 +875,19 @@ void testClimb() {
         else g_pass++;
         g_tod = tod; g_rain = rain;
     }
+    step("wild bees sting without a veil or smoker");
+    {
+        Slot keepArmor[4]; memcpy(keepArmor, g_armor, sizeof keepArmor); float hp0 = PL.hp; bool spec = g_spectator; g_spectator = false;
+        for (auto& a : g_armor) a = Slot{};
+        PL.hp = 100; beeSting(false);
+        if (!(PL.hp < 100)) fail("taking a wild bee nest bare-faced does not sting");
+        int veil = contentResolve(CRef("beeveil"));
+        g_armor[0] = Slot{(int16_t)veil, 1, 0};
+        PL.hp = 100; beeSting(false);
+        if (PL.hp < 100) fail("the bee veil does not keep the bees off");
+        memcpy(g_armor, keepArmor, sizeof keepArmor); PL.hp = hp0; g_spectator = spec;
+        g_pass++;
+    }
     step("first-steps recipes show up as you find things");
     {
         Known keep = g_known;

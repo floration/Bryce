@@ -192,8 +192,8 @@ static const CItem ITEMS[] = {
     cWear(SNOWSHOES, "snowshoes", "Snowshoes", IC_FRAME, 0x9a7a4a, 3, 0, 0.5f, "Woven frames for deep snow: worn, winter snow doesn't slow you").group("snowshoes"),
     cWear(CRAMPONS, "crampons", "Crampons", IC_GEAR, IRON, 3, 0.02f, 0, "Iron spikes strapped under boots: worn, you keep your footing on ice").group("crampons"),
     cTool(ICE_AXE, "", "Ice axe", IC_TOOL, IRON, TOOL_HAMMER, 3, 500, "A light iron pick: breaks ice and rock like a bronze pick"),
-    cWear(BEE_VEIL, "beeveil", "Bee veil", IC_CLOTH, 0xe0e0d0, 0, 0, 0.5f, "Fine cloth over a hat brim (bees don't sting yet: for now just worn)"),
-    cMat(BEE_SMOKER, "", "Bee smoker", IC_DEVICE, COPPER, "A bellows and a fire box (no longer made)").stack(1),
+    cWear(BEE_VEIL, "beeveil", "Bee veil", IC_CLOTH, 0xe0e0d0, 0, 0, 0.5f, "Fine cloth over a hat brim: wild bees can't sting you when you take their nest or net a swarm").group("beeveil"),
+    cMat(BEE_SMOKER, "", "Bee smoker", IC_DEVICE, COPPER, "A bellows and a fire box: kept in your pack, its smoke calms wild bees so they don't sting").stack(1),
     cWear(GAS_MASK, "gasmask", "Gas mask", IC_FRAME, 0x4a5a4a, 0, 0.02f, 0, "Charcoal filter and glass eyes: worn, bad air and smoke drain your air a quarter as fast").group("gasmask"),
     cWear(HEAT_SUIT, "heatsuit", "Heat suit", IC_CLOTH, 0xc0c0b0, 1, 0.04f, -12, "Mica-lined cloth: worn, the heat of lava and furnaces is bearable (and the cold is worse)"),
     cWear(DIVE_HELM, "divehelm", "Diving helmet", IC_FRAME, COPPER, 0, 0.05f, 0, "A copper helmet with a glass port: worn, you hold your breath five times as long under water").group("divehelm"),
@@ -275,7 +275,7 @@ static const CItem ITEMS[] = {
     cTool(MANDIBLE_BLADE, "mandible", "Mandible blade", IC_BLADE, 0x3a2a1a, TOOL_KNIFE, 2, 220, "A giant insect's jaw on a handle: cuts like a copper knife"),
     cPlace(WING_PANE, "wingglass", "Wing pane", BK_WING_PANE, "A moth wing stretched in a frame: a thin, cloudy window"),
     cPlace(ETCHED_GLASS, "formic", "Etched glass", BK_ETCHED_GLASS, "Glass frosted with formic acid: lets light in, hides the view"),
-    cMat(PERFUME, "perfume", "Perfume", IC_BOTTLE, 0xd080c0, "Flowers and herbs distilled in spirits: a gift (no effect)").stack(16),
+    cMat(PERFUME, "perfume", "Perfume", IC_BOTTLE, 0xd080c0, "Flowers and herbs distilled in spirits: a gift, or for a dressing table").stack(16),
     cMat(CANDLE_MOULD, "candlemould", "Candle mould", IC_BOX, BRONZE, "A row of bronze tubes: candles by the dozen (needed in your pack)").stack(1),
     cMat(NET, "netmaking", "Net", IC_FRAME, 0xb89a60, "Knotted cord: hammocks and cargo nets"),
     cMat(SILK_CLOTH, "silkcloth", "Silk cloth", IC_CLOTH, 0xf0e8f0, "Spider silk woven: light and strong").group("fabric"),
@@ -467,8 +467,8 @@ static const CRecipe RECIPES_[] = {
     {"Crampons", CRAMPONS, 1, {{IT_IRON_INGOT, 2}, {LEATHER_I, 1}}, AT_ANVIL, TOOL_HAMMER},
     {"Ice axe", ICE_AXE, 1, {{IT_IRON_INGOT, 2}, {IT_STICK, 1}}, AT_ANVIL, TOOL_HAMMER},
     {"Bee veil", BEE_VEIL, 1, {{"#cloth", 2}, {IT_STICK, 2}}, AT_BENCH, TOOL_KNIFE},
-    // (v121: hidden for 1.0, nothing to do with it yet) {"Bee smoker", BEE_SMOKER, 1, {{"tinplate", 1}, {LEATHER_I, 1}}, AT_BENCH, TOOL_HAMMER},
-    // (v121: hidden for 1.0, nothing to do with it yet) {"Bee smoker (copper)", BEE_SMOKER, 1, {{IT_COPPER_INGOT, 1}, {LEATHER_I, 1}}, AT_ANVIL, TOOL_HAMMER},
+    {"Bee smoker", BEE_SMOKER, 1, {{"tinplate", 1}, {LEATHER_I, 1}}, AT_BENCH, TOOL_HAMMER},
+    {"Bee smoker (copper)", BEE_SMOKER, 1, {{IT_COPPER_INGOT, 1}, {LEATHER_I, 1}}, AT_ANVIL, TOOL_HAMMER},
     {"Gas mask", GAS_MASK, 1, {{"actcarbon", 1}, {IT_GLASS, 1}, {LEATHER_I, 1}}, AT_BENCH, TOOL_KNIFE, 0, "boneneedle"},
     {"Heat suit", HEAT_SUIT, 1, {{"#cloth", 4}, {"mica", 4}, {"alumina", 1}}, AT_BENCH, TOOL_KNIFE, 0, "boneneedle"},
     {"Heat suit (mica)", HEAT_SUIT, 1, {{"#cloth", 4}, {"mica", 8}}, AT_BENCH, TOOL_KNIFE, 0, "boneneedle"},
@@ -782,6 +782,8 @@ int b2Ammo(int launcher, int held, Pack& p, float* dmgAdd) {
     }
     return -1;
 }
+bool wornTag(const char* tag);
+bool b2BeeSafe(Pack& p) { return p.count(BEE_SMOKER) > 0 || wornTag("beeveil"); }  // (v134: stings)
 float b2FallMul(Pack& p) { return p.count(PROSTHETIC) > 0 ? 0.5f : 1.0f; }  // (v134: the sprung limb takes the shock)
 float b2DrawRate(int launcher, Pack& p) {
     float r = launcher == B2_CROSSBOW ? 0.5f : 1.0f;  // (spanning a crossbow takes two seconds)
