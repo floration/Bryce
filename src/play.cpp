@@ -211,7 +211,7 @@ static void movePlayer(float dt, bool fwd, bool back, bool left, bool right, boo
     PL.pos = p;
     if (PL.onGround) {
         float fall = PL.fallFrom - PL.pos.y;
-        if (fall > 3.5f) hurtPlayer((fall - 3.0f) * 9.0f, "You fell.");
+        if (fall > 3.5f) hurtPlayer((fall - 3.0f) * 9.0f * b2FallMul(PK), "You fell.");
         PL.fallFrom = PL.pos.y;
     } else if (PL.vel.y > 0 || PL.pos.y > PL.fallFrom) {
         PL.fallFrom = std::max(PL.fallFrom, (float)PL.pos.y);

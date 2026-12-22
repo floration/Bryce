@@ -239,7 +239,7 @@ static const CItem ITEMS[] = {
     cPlace(PHARMACY, "pharmacy", "Pharmacy", BK_PHARMACY, "Exact measures and clean glass: medicines made two and three at a time"),
     withFood(cMed(VITAMINS, "vitamins", "Vitamins", IC_JAR, 0xe0a030, -1, "Measured tablets: a narrow diet made good"), food(0, 0, 40, 40, 40)),
     cMat(STETHOSCOPE, "stethoscope", "Stethoscope", IC_DEVICE, BRASS, "A brass chest piece and rubber tubes: needed to set up an infirmary").stack(1),
-    cMat(PROSTHETIC, "prosthetic", "Prosthetic limb", IC_ROD, 0xc8ccd0, "A sprung aluminium limb (losing a limb is not in the game: no effect for now)").stack(1),
+    cMat(PROSTHETIC, "prosthetic", "Prosthetic limb", IC_ROD, 0xc8ccd0, "A sprung aluminium limb: keep it in your pack and hard landings hurt half as much").stack(1),
     cPlace(INFIRMARY, "hospital", "Infirmary ward", BK_INFIRMARY, "Beds, a sterilizer and an X-ray: lie down and be nursed through any sickness (once a minute)"),
     cMed(NANOMED, "nanomed", "Medical nanobots", IC_BOTTLE, 0x60e0f0, surv::S_BLOOD_POISON, "Ends every sickness at once").group("cureall").left(5105),
     cMat(SPIRITS, "", "Raw spirits", IC_BOTTLE, 0xe0e8e0, "Fermented berries, honey or drinks run through the still: medicine, varnish and perfume").group("spirits"),
@@ -782,6 +782,7 @@ int b2Ammo(int launcher, int held, Pack& p, float* dmgAdd) {
     }
     return -1;
 }
+float b2FallMul(Pack& p) { return p.count(PROSTHETIC) > 0 ? 0.5f : 1.0f; }  // (v134: the sprung limb takes the shock)
 float b2DrawRate(int launcher, Pack& p) {
     float r = launcher == B2_CROSSBOW ? 0.5f : 1.0f;  // (spanning a crossbow takes two seconds)
     if ((launcher == B2_BOW || launcher == B2_SLING) && p.count(QUIVER) > 0) r *= 1.5f;

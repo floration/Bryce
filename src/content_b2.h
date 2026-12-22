@@ -12,6 +12,7 @@ int b2Launcher(int held);
 int b2Ammo(int launcher, int held, Pack& p, float* dmgAdd);
 // Draw speed (a quiver in the pack draws faster), launch speed and damage at a full draw.
 float b2DrawRate(int launcher, Pack& p);
+float b2FallMul(Pack& p);
 void b2Shot(int launcher, float draw, float& speed, float& dmg);
 // The ingot that mends a content tool or weapon at the anvil (-1: none or not a content item).
 int b2MendMetal(int item);

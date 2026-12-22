@@ -130,7 +130,7 @@ static const CItem ITEMS[] = {
     cMat(7212, "sonar", "Echo sounder", IC_DEVICE, 0x3a4a6a, "Sound pulses: right click on water for its depth, and the deepest spot near").stack(1),
     cMat(7213, "camera", "Camera", IC_BOX, BLACKC, "Lens and silver plates: right-click to take a photograph (a picture in the world's photos folder)").stack(1),
     cPlace(7214, "typewriter", "Typewriter", 3797, "Typed notes (no longer made)"),
-    cMat(7215, "calculator", "Mechanical calculator", IC_GEAR, BRASSC, "Geared counting wheels (it computes nothing in the game yet)").stack(1),
+    cMat(7215, "calculator", "Mechanical calculator", IC_GEAR, BRASSC, "Geared counting wheels: two stand in for logic in a tube computer").stack(1),
 };
 
 static const CBlock BLOCKS_[] = {
