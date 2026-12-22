@@ -1,6 +1,9 @@
 #include "lang.h"
 #include "recipes.h"
 #include "build.h"
+#include "content.h"
+#include <unordered_map>
+#include <vector>
 #include <algorithm>
 
 const Recipe RECIPES[] = {
@@ -79,12 +82,37 @@ int have(Pack& p, int item) {
     return p.count(item);
 }
 
+// The members of a group, or the tools of a kind, found once (every item id the pack can hold).
+static const std::vector<int>& membersOf(int key, bool tools) {
+    static std::unordered_map<int, std::vector<int>> cache[2];
+    auto it = cache[tools].find(key);
+    if (it != cache[tools].end()) return it->second;
+    std::vector<int> v;
+    for (int i = 0; i < 32768; i++) if (tools ? toolKind(i) == key : contentInGroup(key, i)) v.push_back(i);
+    return cache[tools].emplace(key, std::move(v)).first->second;
+}
+bool refKnown(const Known& k, int ref) {
+    if (ref == ANY_LOG) return k.has(IT_LOG) || k.has(IT_BIRCH_LOG) || k.has(IT_PINE_LOG);
+    if (ref >= 0) return k.has(ref);
+    for (int i : membersOf(ref, false)) if (k.has(i)) return true;
+    return false;
+}
+bool toolKnown(const Known& k, int kind, int tier) {
+    if (kind == TOOL_NONE) return true;
+    for (int i : membersOf(kind, true)) if (k.has(i) && toolTier(i) >= tier) return true;
+    return false;
+}
 bool recipeKnown(const Known& k, const Recipe& r) {
-    for (auto& g : r.in) {
-        if (g.n <= 0) continue;
-        if (g.item == ANY_LOG ? !(k.has(IT_LOG) || k.has(IT_BIRCH_LOG) || k.has(IT_PINE_LOG)) : !k.has(g.item)) return false;
-    }
-    return true;
+    for (auto& g : r.in) if (g.n > 0 && !refKnown(k, g.item)) return false;
+    return toolKnown(k, r.tool);
+}
+bool contentRecipeKnown(const Known& k, int i) {
+    const auto& rs = contentRecipes();
+    if (i < 0 || i >= (int)rs.size()) return false;
+    const CRecipeR& r = rs[i];
+    for (int j = 0; j < 6; j++) if (r.inN[j] > 0 && !refKnown(k, r.in[j])) return false;
+    if (r.toolItem >= 0 && !k.has(r.toolItem)) return false;
+    return toolKnown(k, r.tool, r.tier);
 }
 
 bool packHasTool(Pack& p, int kind) {

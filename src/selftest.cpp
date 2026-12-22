@@ -875,6 +875,29 @@ void testClimb() {
         else g_pass++;
         g_tod = tod; g_rain = rain;
     }
+    step("first-steps recipes show up as you find things");
+    {
+        Known keep = g_known;
+        g_known = Known{};
+        auto known = [&](const char* name) {
+            for (int i = 0; i < RECIPE_COUNT; i++) if (!strcmp(RECIPES[i].name, name)) return recipeKnown(g_known, RECIPES[i]);
+            fail(std::string("no recipe called ") + name);
+            return false;
+        };
+        int nStart = 0;
+        for (int i = 0; i < RECIPE_COUNT; i++) nStart += recipeKnown(g_known, RECIPES[i]);
+        for (int it : {IT_FLINT, IT_STICK, IT_FIBER, IT_STONE, IT_REED}) g_known.mark(it);
+        for (const char* n : {"Flint knife", "Cordage", "Campfire"}) if (!known(n)) fail(std::string(n) + " is not offered after holding its parts");
+        g_known.mark(IT_CORDAGE);
+        if (!known("Stone axe")) fail("Stone axe is not offered after holding flint, sticks and cordage");
+        g_known.mark(IT_KNIFE);
+        if (!known("Thatch")) fail("Thatch is not offered after holding reeds and a knife");
+        g_known.mark(IT_HIDE); g_known.mark(IT_FUR_PELT);
+        if (!known("Bedroll") || !known("Fur bedroll")) fail("a bedroll is not offered after holding hides, fur and fibre");
+        rep("INFO  [climb] %d hand and bench recipes known with empty hands\n", nStart);
+        g_known = keep;
+        g_pass++;
+    }
     step("stage tracker 1 to 15");
     std::string err = tutorialStagesWalk();
     if (!err.empty()) fail(err); else g_pass++;

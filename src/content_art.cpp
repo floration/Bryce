@@ -6,6 +6,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 TexRef contentTileRef(int tile);
 static_assert(sizeof(CT_ART) / sizeof(CT_ART[0]) == CT_COUNT, "tools/patterns16.py ORDER must match enum CTex");
@@ -171,7 +174,7 @@ void contentTilePixels(int tile, uint8_t* out) {
     paintPattern((int)((t >> 24) & 0x7F), t & 0xFFFFFF, out);
 }
 
-void contentIconPixels(int item, uint8_t* out) {
+static void baseIconPixels(int item, uint8_t* out, int iconOver) {
     const CItem* c = contentItem(item);
     if (!c) { memset(out, 0, 16 * 16 * 4); return; }
     if (c->icon == IC_BLOCK && c->block >= 0) {
@@ -193,10 +196,133 @@ void contentIconPixels(int item, uint8_t* out) {
         if (b && c->color == 0x808080) col = b->form == CF_CUBE ? 0x9a8a70 : 0x9a7048;
         int ic = !b ? IC_BLOCK : b->form == CF_CHAIR ? IC_CHAIR : b->form == CF_TABLE ? IC_TABLE : (b->form == CF_BOX || b->form == CF_TALL) ? IC_BOX :
                  b->form == CF_PANEL ? IC_FRAME : b->form == CF_SMALL && b->emit ? IC_LAMP : b->form == CF_SMALL ? IC_POT : b->form == CF_CARPET ? IC_CLOTH : IC_BLOCK;
-        paintIcon(ic, col, c->color2, out);
+        paintIcon(iconOver >= 0 ? iconOver : ic, col, c->color2, out);
         return;
     }
-    paintIcon(c->icon, c->color, c->color2, out);
+    paintIcon(iconOver >= 0 ? iconOver : c->icon, c->color, c->color2, out);
+}
+
+
+// ---------------- telling icons apart (v128) ----------------
+// Many items share a shape and the default tint, so the recipe book showed rows of identical icons. Items whose
+// icon would match another's get a shape their name suggests (a lamp, a wheel, a pipe ...); those still alike are
+// recoloured, each a step round the colour wheel, and from the fourth on also marked with a small corner dot.
+static bool drawnAsTile(const CItem* c) {  // (ui.cpp draws these from the block's own texture)
+    if (!c || c->icon != IC_BLOCK) return false;
+    const CBlock* b = contentBlockDef(c->block);
+    return b && b->side < 0x10000 && (b->form == CF_CUBE || b->form == CF_SLAB);
+}
+static int iconFromName(const char* name) {
+    std::string n = std::string(" ") + (name ? name : "") + " ";
+    for (auto& ch : n) ch = (char)tolower((unsigned char)ch);
+    static const struct { const char* words; int icon; } MAP[] = {
+        {"candle", IC_CANDLE},
+        {"lamp|lantern|light|sconce|brazier|chandelier|torch|beacon|bulb|neon|led ", IC_LAMP},
+        {"pipe|gutter|cable|channel|headrace|aqueduct|sewer|duct|hose|chimney", IC_PIPE},
+        {"wheel|loom|gin |winch|capstan|pulley|crane|car |bike|lorry|bus |cart|wagon|plane|copter|snowmobile|hovercraft|harvester|tractor|train|tram", IC_WHEEL},
+        {"engine|motor|pump|lathe|turbine|generator|dynamo|gearbox|mill|press|hammer|drill|saw|mixer|crusher|trommel|excavator|elevator|escalator", IC_GEAR},
+        {"chest|crate|bin |box|cabinet|drawers|wardrobe|case|locker|safe|bay |icebox|fridge|refrigerator|freezer", IC_BOX},
+        {"barrel|sack|basket|bag|pouch|bale", IC_BAG},
+        {"table|desk|bench|counter|workshop|tableware", IC_TABLE},
+        {"chair|stool|seat|sofa|throne|swing", IC_CHAIR},
+        {"rug|mat |carpet|blanket|hammock|tent|awning|curtain|scarf|tapestry", IC_CLOTH},
+        {"flag|sign|banner|kite|poster", IC_FLAG},
+        {"bell|chime|drum|flute|horn|organ|piano|harp|music|radio|telephone|whistle|speaker|gramophone", IC_INSTRUMENT},
+        {"vase|jar|crock|urn|cauldron|kettle|pot |planter|still|bath|sink|tub|copper |boiler|tank|vat|cistern", IC_POT},
+        {"bottle|flask|perfume|potion", IC_BOTTLE},
+        {"road|path|highway|deck|paving|wall|brick|arch|tile|kiln|oven|furnace|forge|hearth|smelter|bloomery|converter|dam|levee|terrace|well|quarry", IC_BRICK},
+        {"frame|rack|scaffold|trellis|fence|palisade|hurdle|cage|bars|grate|ladder|shelf|stand|bridge|pole|mast|tower|trap|net ", IC_FRAME},
+        {"tree|hedge|garden|plant|flower|topiary|bed |pond|hatchery|greenhouse|seed|herb|compost|mushroom", IC_LEAF},
+        {"clock|scale|barometer|compass|telescope|scope|meter|gauge|graph|thermostat|computer|display|projector|signal|network|beacon|wireless|radar|camera|screen", IC_DEVICE},
+        {"bowl|tableware|plate", IC_BOWL},
+        {"book|paper|map|chart|calendar|archive|press ", IC_PAPER},
+        {"gem|crystal|jewel|pearl", IC_GEM},
+    };
+    for (auto& m : MAP) {
+        std::string w = m.words;
+        size_t p = 0;
+        while (p <= w.size()) {
+            size_t e = w.find('|', p);
+            if (e == std::string::npos) e = w.size();
+            std::string word = w.substr(p, e - p);
+            if (!word.empty() && n.find(word) != std::string::npos) return m.icon;
+            p = e + 1;
+        }
+    }
+    return -1;
+}
+struct IconVar { int8_t icon = -1; int16_t step = 0; };
+static IconVar s_var[CONTENT_ITEM_END - CONTENT_ITEM0];
+static uint64_t pixHash(const uint8_t* px) {
+    uint64_t h = 1469598103934665603ull;
+    for (int i = 0; i < 16 * 16 * 4; i++) { h ^= px[i]; h *= 1099511628211ull; }
+    return h;
+}
+static void varyColour(uint8_t* out, int step) {
+    // hue turned by the golden angle per step (greys first given some colour), lightness stepping up and down
+    float turn = std::fmod(step * 137.508f, 360.0f);
+    float light = 1.0f + ((step % 3) - 1) * 0.12f;
+    for (int i = 0; i < 256; i++) {
+        uint8_t* p = out + i * 4;
+        if (!p[3]) continue;
+        float r = p[0] / 255.0f, g = p[1] / 255.0f, b = p[2] / 255.0f;
+        float mx = std::max(r, std::max(g, b)), mn = std::min(r, std::min(g, b)), d = mx - mn;
+        float h = 0, sat = mx > 0 ? d / mx : 0, v = mx;
+        if (d > 1e-5f) h = mx == r ? 60 * std::fmod((g - b) / d, 6.0f) : mx == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+        if (v < 0.22f || (v > 0.9f && sat < 0.08f)) continue;  // (outlines and white highlights stay)
+        if (sat < 0.15f) { sat = 0.42f; h = turn; } else h = std::fmod(h + turn + 360.0f, 360.0f);
+        v = std::min(1.0f, v * light);
+        float c = v * sat, x = c * (1 - std::fabs(std::fmod(h / 60.0f, 2.0f) - 1)), m = v - c;
+        float R, G, B;
+        if (h < 60) { R = c; G = x; B = 0; } else if (h < 120) { R = x; G = c; B = 0; } else if (h < 180) { R = 0; G = c; B = x; }
+        else if (h < 240) { R = 0; G = x; B = c; } else if (h < 300) { R = x; G = 0; B = c; } else { R = c; G = 0; B = x; }
+        p[0] = c8((R + m) * 255); p[1] = c8((G + m) * 255); p[2] = c8((B + m) * 255);
+    }
+    if (step >= 3) {  // a dot in one of the corners, light ringed with dark
+        int k = (step - 3) % 4, cx = (k & 1) ? 12 : 1, cy = (k & 2) ? 12 : 1;
+        for (int j = 0; j < 3; j++)
+            for (int i = 0; i < 3; i++) {
+                uint8_t* p = out + ((cy + j) * 16 + cx + i) * 4;
+                bool mid = i == 1 && j == 1;
+                p[0] = mid ? 250 : 30; p[1] = mid ? 240 : 26; p[2] = mid ? 210 : 22; p[3] = 255;
+            }
+    }
+}
+static void buildIconVariants() {
+    static bool done = false;
+    if (done) return;
+    done = true;
+    std::vector<uint8_t> px(16 * 16 * 4);
+    auto groups = [&](std::unordered_map<uint64_t, std::vector<int>>& g) {
+        g.clear();
+        for (int id = CONTENT_ITEM0; id < CONTENT_ITEM_END; id++) {
+            const CItem* c = contentItem(id);
+            if (!c || drawnAsTile(c)) continue;
+            baseIconPixels(id, px.data(), s_var[id - CONTENT_ITEM0].icon);
+            g[pixHash(px.data())].push_back(id);
+        }
+    };
+    std::unordered_map<uint64_t, std::vector<int>> g;
+    groups(g);
+    for (auto& kv : g) {
+        if (kv.second.size() < 2) continue;
+        for (int id : kv.second) {
+            int ic = iconFromName(contentItem(id)->name);
+            if (ic >= 0 && ic != contentItem(id)->icon) s_var[id - CONTENT_ITEM0].icon = (int8_t)ic;
+        }
+    }
+    groups(g);
+    for (auto& kv : g) {
+        std::vector<int>& v = kv.second;
+        std::sort(v.begin(), v.end());
+        for (size_t k = 1; k < v.size(); k++) s_var[v[k] - CONTENT_ITEM0].step = (int16_t)k;
+    }
+}
+void contentIconPixels(int item, uint8_t* out) {
+    buildIconVariants();
+    const IconVar& v = isContentItem(item) ? s_var[item - CONTENT_ITEM0] : IconVar{};
+    baseIconPixels(item, out, v.icon);
+    if (v.step) varyColour(out, v.step);
 }
 
 // ---------------- boxes of the forms ----------------

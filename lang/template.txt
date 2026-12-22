@@ -2002,7 +2002,13 @@ tr:
 en: Shift-click moves a stack between your pack and this. Breaking it spills what's inside.
 tr: 
 
+en: Nothing you know of yet: more appear here as you find new things.
+tr: 
+
 en: Nothing can be made here yet.
+tr: 
+
+en: More appear here as you find new things.
 tr: 
 
 en: That isn't worked here.
@@ -2110,6 +2116,18 @@ tr:
 en: %s: %d in your pack
 tr: 
 
+en: A material: other things are made from it.
+tr: 
+
+en: Something to eat or drink.
+tr: 
+
+en: A place to work: set it down and use it.
+tr: 
+
+en: Set it down in the world.
+tr: 
+
 en:  (with %s)
 tr: 
 
@@ -2158,6 +2176,12 @@ tr:
 en: All
 tr: 
 
+en: %s (%d)
+tr: 
+
+en: %s: nothing yet
+tr: 
+
 en: Search
 tr: 
 
@@ -2170,13 +2194,19 @@ tr:
 en: Nothing here.
 tr: 
 
-en:   (click: make one, shift-click: make many)
-tr: 
-
 en:   [missing something]
 tr: 
 
-en: %d more to find
+en:   (click: make one, shift-click: make many)
+tr: 
+
+en:   (click: lay it in the grid, shift-click: make one)
+tr: 
+
+en: More appear as you find new things and tools.
+tr: 
+
+en: More appear as you find things. Big things: workbench.
 tr: 
 
 en: > Make
@@ -5670,6 +5700,72 @@ tr:
 
 # ---- content.cpp
 
+en: Belt pouch
+tr: 
+
+en: Pack frame
+tr: 
+
+en: Travois
+tr: 
+
+en: Wicker basket
+tr: 
+
+en: Brush windbreak
+tr: 
+
+en: Snare
+tr: 
+
+en: Drying frame
+tr: 
+
+en: Rushlights
+tr: 
+
+en: Tallow candles
+tr: 
+
+en: Moulded candles
+tr: 
+
+en: Signal fire
+tr: 
+
+en: Hide tent walls
+tr: 
+
+en: Charcoal clamp
+tr: 
+
+en: Kite
+tr: 
+
+en: Rubber balls
+tr: 
+
+en: Latex tap
+tr: 
+
+en: Crack a geode
+tr: 
+
+en: Fill 
+tr: 
+
+en: Woven reed mat
+tr: 
+
+en: Mortar and pestle
+tr: 
+
+en: Dye (
+tr: 
+
+en: Abrasive
+tr: 
+
 en: Needs an axe
 tr: 
 
@@ -5825,19 +5921,10 @@ tr:
 en: Three cords laid together: strong and long
 tr: 
 
-en: Belt pouch
-tr: 
-
 en: Carried in your pack: 4 more slots (right-click with it in hand to open your bags), or 4 on top of a bigger bag. Crouch and right-click to set it down as a stash
 tr: 
 
-en: Woven reed mat
-tr: 
-
 en: Wicker hurdle
-tr: 
-
-en: Wicker basket
 tr: 
 
 en: Hide scraper
@@ -5850,12 +5937,6 @@ en: Rushlight
 tr: 
 
 en: Reed pith dipped in fat: the cheapest light
-tr: 
-
-en: Pack frame
-tr: 
-
-en: Travois
 tr: 
 
 en: Two poles and a hide dragged behind you: carried in your pack it holds 16 more stacks (right-click with it in hand to open your bags). Crouch and right-click to set it down as a stash
@@ -5871,9 +5952,6 @@ en: Umbrella
 tr: 
 
 en: Hold it: the rain doesn't soak you
-tr: 
-
-en: Brush windbreak
 tr: 
 
 en: Brush woven between stakes: a first night's screen
@@ -5922,9 +6000,6 @@ en: Season calendar
 tr: 
 
 en: Notched boards: tells the season and the days to the next (right-click)
-tr: 
-
-en: Signal fire
 tr: 
 
 en: Abacus
@@ -5976,9 +6051,6 @@ en: Casting mould
 tr: 
 
 en: Crucible
-tr: 
-
-en: Charcoal clamp
 tr: 
 
 en: Logs stacked under earth and lit: slowly chars them to charcoal, no fuel needed
@@ -6473,9 +6545,6 @@ tr:
 en: Painted wooden blocks
 tr: 
 
-en: Kite
-tr: 
-
 en: Paper on a stick frame: hang it on a wall
 tr: 
 
@@ -6599,13 +6668,7 @@ tr:
 en: Bone needle (stinger)
 tr: 
 
-en: Rushlights
-tr: 
-
 en: Reed pith dipped in fat: a small, cheap light to set down.
-tr: 
-
-en: Hide tent walls
 tr: 
 
 en: Oiled hide umbrella
@@ -7474,9 +7537,6 @@ tr:
 en: Diving helmet
 tr: 
 
-en: Snare
-tr: 
-
 en: Bear trap
 tr: 
 
@@ -7517,9 +7577,6 @@ en: Fang-tipped arrows
 tr: 
 
 en: Tipped with fangs and teeth: hit harder than flint (the bow takes them first)
-tr: 
-
-en: Mortar and pestle
 tr: 
 
 en: Herbal remedy
@@ -8197,12 +8254,6 @@ tr:
 en: Wing panes
 tr: 
 
-en: Moulded candles
-tr: 
-
-en: Tallow candles
-tr: 
-
 en: Net hammock
 tr: 
 
@@ -8716,9 +8767,6 @@ en: Smoked fish
 tr: 
 
 en: Fish smoked slowly: keeps
-tr: 
-
-en: Drying frame
 tr: 
 
 en: Dried berries
@@ -10212,9 +10260,6 @@ en: Lead nuggets
 tr: 
 
 en: Full waterskin
-tr: 
-
-en: Abrasive
 tr: 
 
 en: Cord
@@ -14066,9 +14111,6 @@ tr:
 en: Crystal-bound plate
 tr: 
 
-en: Crack a geode
-tr: 
-
 en: Paper from pulp
 tr: 
 
@@ -14605,9 +14647,6 @@ tr:
 en: Tapped from a rubber tree: cured with sulfur, it is rubber
 tr: 
 
-en: Latex tap
-tr: 
-
 en: Pine resin
 tr: 
 
@@ -14840,9 +14879,6 @@ en: Camera (plates)
 tr: 
 
 en: Camera (film)
-tr: 
-
-en: Rubber balls
 tr: 
 
 en: Pitch (pine resin)

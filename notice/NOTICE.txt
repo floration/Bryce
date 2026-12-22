@@ -1,3 +1,33 @@
+v128: recipes you discover
+
+A new game no longer opens with a wall of recipes for things you have never seen. The recipe book (E) and
+every station now list only what you know of, and the book reads as a list with names and what each thing is for.
+- Discovery: a recipe appears once you have held each of its ingredients (for "any log", "any salt" and the like, any
+  one of them: these used to count as known from the start), and, if it needs a tool, once you have held a tool of
+  that kind and tier (bronze-tool recipes wait for a bronze tool). A tool item a recipe names must have been held too.
+  New game, empty hands: 9 things by hand (was about 50, and more at once with the group bug). After a knife, axe,
+  hammer, a log and some cordage: about 36.
+- Stations (mortar and pestle, loom, anvil, every tech-tree station) only list what you know of, with a line saying
+  more appear as you find new things.
+- Things you set down in the world (stations, earthworks, beds and furniture, garden beds, roads, rugs...) are now
+  made at the workbench, not by hand. Kept by hand for the early game: belt pouch, pack frame, travois, wicker
+  basket, brush windbreak, snare, drying frame, rushlights and candles, signal fire, hide tent walls, charcoal clamp,
+  woven reed mat, glow jars, filling lamps, and "X from Y" conversions. Dyes, mordants and abrasives are ground in
+  the mortar and pestle.
+- The book: a row per recipe with its icon, its name and one line on what it's for; hover for the full text and
+  what it takes. Eight tabs: All, Tools and weapons, Things to wear, Materials, Food and medicine, Fire and light,
+  Stations, Camp and building. Empty tabs are greyed out; the tip shows how many each has. Search also looks in
+  the descriptions. "New to make by hand" messages now include the tech tree's recipes.
+- Icons: half the tech tree's items shared an identical icon (813 items in 168 look-alike groups). Look-alikes now
+  get a shape from their name (lamp, wheel, gear, pipe, box, table, chair, cloth, flag, instrument, pot, bricks,
+  frame, leaf...) and any still alike are recoloured, with a small corner dot from the fourth on: 1,255 distinct
+  icons for 1,270 items (the rest are blocks drawn with their own texture).
+- Saves: nothing new is saved; old worlds keep what they had found, and their book simply shows less.
+
+Playtest: start a new world and press E: a short list. Pick up fibre, sticks, stones and flint, make a knife and an
+axe, and watch new recipes get announced. Build a workbench and open it to see the placeable things there; open the
+mortar and pestle once you have one. Flip through the tabs and hover a few rows.
+
 v56: seasons you can see
 
 The year (32 world days, about 13 hours of play) now shows in the world. It is drawn only; no blocks change:

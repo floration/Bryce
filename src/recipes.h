@@ -30,7 +30,12 @@ struct Known {
         return true;
     }
 };
+// v128: a recipe is listed once you have held each ingredient (any one member of a group such as "any log"), and,
+// when it needs a tool, a tool of that kind and tier; a tool item it names must have been held too.
 bool recipeKnown(const Known& k, const Recipe& r);
+bool refKnown(const Known& k, int ref);                  // an item, ANY_LOG or a content group (content.h)
+bool toolKnown(const Known& k, int kind, int tier = 0);
+bool contentRecipeKnown(const Known& k, int recipe);     // a tech-tree recipe (content.h)
 // The crafting grid (v101): shapeless. Slots make a recipe when they hold the same kinds of item as it (any log
 // counts as a log) and at least as many of each; exact amounts are listed first. The pack's grid makes hand
 // recipes, the workbench's makes those and its own (bench) ones. Returns how many matched (at most max).
