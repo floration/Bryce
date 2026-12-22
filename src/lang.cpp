@@ -1,6 +1,8 @@
 // The string table (lang.h): languages built into the exe and dropped into a lang\ folder.
 #include "lang.h"
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include <algorithm>
 #include <cstdarg>
 #include <cstdio>
@@ -109,6 +111,8 @@ static bool readFile(const std::string& path, std::string& data) {
 
 // ---------------- where languages are ----------------
 // Built in: RCDATA resources named LANG_<CODE> (bryce.rc). A file lang\<code>.txt replaces the built-in one.
+// (Built for Linux, as the pacing tool is, there are no resources and no lang folder: English only.)
+#ifdef _WIN32
 static BOOL CALLBACK enumRes(HMODULE, LPCSTR, LPSTR name, LONG_PTR user) {
     if (IS_INTRESOURCE(name)) return TRUE;
     std::string s = name;
@@ -135,6 +139,10 @@ static std::string exeDir() {
     size_t k = s.find_last_of("\\/");
     return k == std::string::npos ? "" : s.substr(0, k + 1);
 }
+#else
+static bool builtIn(const std::string&, std::string&) { return false; }
+static std::string exeDir() { return ""; }
+#endif
 static std::vector<std::string> folders() {
     std::vector<std::string> f{exeDir() + "lang\\"};
     if (!g_langDir.empty() && g_langDir + "lang\\" != f[0]) f.push_back(g_langDir + "lang\\");
@@ -148,6 +156,7 @@ static bool load(const std::string& code, std::string& data) {
 
 std::vector<LangInfo> langList() {
     std::vector<std::string> codes;
+#ifdef _WIN32
     EnumResourceNamesA(nullptr, MAKEINTRESOURCEA(10), enumRes, (LONG_PTR)&codes);
     for (const std::string& d : folders()) {
         WIN32_FIND_DATAA fd;
@@ -161,6 +170,7 @@ std::vector<LangInfo> langList() {
         } while (FindNextFileA(h, &fd));
         FindClose(h);
     }
+#endif
     std::sort(codes.begin(), codes.end());
     codes.erase(std::unique(codes.begin(), codes.end()), codes.end());
     std::vector<LangInfo> out{{"", "English"}};

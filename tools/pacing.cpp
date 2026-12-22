@@ -8,6 +8,7 @@
 // milestone lands"). The game's making is only part of the design's task ledger (it also prices building, travel,
 // learning and upkeep), so the report also gives the share left for those.
 // Build (headless, like tests/run_tests.bat):
+//   (Windows or Linux; v134: lang.cpp builds without windows.h)
 //   g++ -std=c++17 -O1 -Isrc tools/pacing.cpp src/pottery_core.cpp src/blocks.cpp src/build_core.cpp src/farm_core.cpp
 //       src/pack.cpp src/survival.cpp src/recipes.cpp src/balance.cpp src/lang.cpp src/content*.cpp -o build/pacing
 //   build/pacing            the stage table at Normal;  build/pacing -d 0..4  at another difficulty;
@@ -380,6 +381,11 @@ int main(int argc, char** argv) {
             if (!c || c->block < 0 || kv.second < 4 || kv.second > 14) continue;
             bool station = contentStationAt(c->block) != nullptr, milestone = pinned.count(kv.first) > 0;
             if (!station && !milestone) continue;
+            // (v134) placed in runs like conduit, not built once: the balance pass must not grow their bills
+            static const char* RUNS[] = {"shafts"};
+            bool run = false;
+            for (const char* t : RUNS) if (contentResolve(CRef(t)) == kv.first) run = true;
+            if (run) continue;
             printf("    {%d, %d},  // %s\n", kv.first, kv.second, c->name);
         }
         printf("};\n");
