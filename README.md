@@ -1,29 +1,30 @@
 # Bryce
 
-A first-person industrial survival game in raw C++, Vulkan and Win32 (no third-party libraries). You start on a
-riverbank with nothing; the campaign runs from clay and stone to a self-expanding industrial network.
+A first-person survival and industry game in raw C++, Vulkan and Win32 (no third-party libraries). You wake on a
+riverbank with nothing. From flint, sticks and clay you climb fifteen stages of technology, from the Stone Age to a
+self-replicating seed that you send to another world aboard a ship you build. The game is won when that seed takes
+root on the far world.
 
-This is a rebuild: none of the earlier Bryce gameplay carries over. Each system is recreated to fit the new design,
-one increment at a time. Kept from before: the Vulkan renderer, the sky, the window plumbing and the math.
+Made by q, with Claude (Anthropic).
 
-## Build
+## Playing
 
-Requirements: MinGW-w64 `g++` on PATH and the Vulkan SDK (`VULKAN_SDK`, default `C:\VulkanSDK\1.4.363.1`).
+Run `Bryce.exe` (Windows 10 or 11, a Vulkan graphics driver). Saves, settings and the field guide's sightings live in
+`%APPDATA%\Bryce\` (Settings > About shows the folder and opens it). The stage tracker (H) always says what to do
+next and where to find it; the recipe book (E) lists what you can make from what you have found so far.
 
-```
-build.bat
-build\Bryce.exe              play (autosaves to build\world.sav)
-build\Bryce.exe -pottery     a new world with the pottery stations and materials in your pack
-build\Bryce.exe -smoke 600   unattended run with a pottery self-test; log in build\bryce_log.txt
-tests\run_tests.bat          headless tests: world generation, pack, crafting, pottery, save/reload
-```
+The climb: Stone Age, Homestead, Pottery and Fuel, Copper and Bronze, Mechanical Power, Ironworks, Precision
+Machining, Steam, Local DC, AC and Electrical Control, Electronics, Computing, Chips and Automated Construction,
+Self-Replicating Industry, and the Interstellar Seed Mission. Along the way you keep warm, fed, watered and rested
+through the seasons, deal with weather, sickness, wildlife and the dark, and build whatever you like with the
+blocks, paint and canvas the climb gives you. Five difficulties, from Peaceful to Master.
 
 ## Controls
 
-WASD move, Space jump/swim up, Shift sprint, C or Ctrl crouch (won't walk off edges). Mouse look.
-Hold left button: break the block you aim at. Right button: use a station, place a block, read a document,
-fill a pot from water. 1-9 or the wheel: hotbar. E: pack and crafting. Q: drop one. Esc: pause. F11: fullscreen.
-Spectator (F6): fly; F5 jumps to the world's east edge and back.
+WASD move, Space jump or swim up, Shift sprint, C or Ctrl crouch (won't walk off edges). Mouse look.
+Hold the left button to break what you aim at; the right button uses a station, places a block, reads a document or
+fills a pot. 1-9 or the wheel: hotbar. E: pack and recipe book. Q: drop one. J: field guide. M: map. H: goals and
+the stage tracker. Esc: pause and settings. F11: fullscreen. Settings > Controls rebinds the keys.
 
 Controller (XInput: Xbox pads and pads that act like one): left stick walk, right stick look, A jump, B crouch,
 left stick click sprint, RT break/strike, LT use/place, LB/RB hotbar, Y pack, X drop one, d-pad up field guide,
@@ -31,16 +32,24 @@ d-pad down goals, View map, Menu pause. On screens the left stick moves the poin
 buttons and slots; A clicks, X right-clicks, Y shift-clicks, B goes back, the right stick scrolls. Settings >
 Controller rebinds the buttons and sets look speed, invert look and vibration.
 
-## Now in the game (increment A, clay to pot)
+## Building
 
-- A world 2,000,000 blocks across (X and Z from -1,000,000 to 999,999, with an edge you cannot pass) and 4096 blocks tall (Y -3071 to +1024, ocean at Y 0) stored in sparse 16x32x16 sections: lowland,
-  uplands with snow caps, coasts, and a river that steps down to the sea.
-- A riverbank start: finite water, a clay bank a few steps away, trees, tall grass, reeds, loose stones and flint.
-- Hand crafting from the pack: cordage, flint knife, stone axe and hammer, digging stick, planks, sticks, paper,
-  field notebook, and the pottery stations.
-- Pottery: study table, potter's bench, drying rack, rough kiln, pin board; a written method enables batches.
-- Death leaves everything you carried in a pile where you fell.
-- Timings in `build\pottery.cfg` (see `tests\pottery.cfg.example`).
+Windows: MinGW-w64 `g++` on PATH and the Vulkan SDK (`VULKAN_SDK`). `build.bat` makes a development build
+(with the headless self-test); `build.bat -Release` makes the build players get.
+
+Linux (cross-compile to Windows): `tools/build_linux.sh` (or `tools/build_linux.sh release`); needs
+`g++-mingw-w64-x86-64`, `glslang-tools` and the Vulkan headers.
+
+```
+build\Bryce.exe -selftest [section]   headless self-test of the whole climb (dev builds; report in selftest_report.txt)
+build\Bryce.exe -dev                  debug keys
+tests\run_tests.bat                   unit tests: world generation, pack, crafting, pottery, save/reload
+build/pacing                          the pacing tool (tools/pacing.cpp): how long each stage takes
+```
+
+The self-test sections are catalog, craft, process, research, blocks, items, start, climb, canvas, save and voyage.
+Every build is checked with it before it goes out; `notice/NOTICE.txt` says what changed in each build and what to
+playtest.
 
 ## Layout
 
