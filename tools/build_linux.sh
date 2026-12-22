@@ -1,15 +1,17 @@
 #!/bin/sh
-# Cross-build Bryce.exe on Linux (the same as build.ps1): needs g++-mingw-w64-x86-64, glslang-tools and the Vulkan
+# Cross-build Bryce.exe on Linux (the same as build.ps1): needs g++-mingw-w64-x86-64, glslang-tools (or glslc) and the Vulkan
 # headers (libvulkan-dev). Usage: tools/build_linux.sh [release]   -> build/Bryce.exe
 set -e
 cd "$(dirname "$0")/.."
 CXX=x86_64-w64-mingw32-g++-posix; command -v $CXX >/dev/null || CXX=x86_64-w64-mingw32-g++
 mkdir -p build/shaders build/objx build/vkinc
 [ -d build/vkinc/vulkan ] || cp -r /usr/include/vulkan /usr/include/vk_video build/vkinc/ 2>/dev/null || true
+GLSL=glslangValidator; command -v $GLSL >/dev/null || GLSL=glslc  # (glslc, from shaderc, takes #include itself)
 for s in sky.vert sky.frag terrain.vert object.vert lit.frag hud.vert hud.frag shadow_terrain.vert shadow_object.vert sky_composite.frag lod.vert; do
     # (glslangValidator doesn't take #include without the extension: inline common.glsl as glslc would)
     awk '/^#include "common.glsl"/ { while ((getline l < "shaders/common.glsl") > 0) print l; close("shaders/common.glsl"); next } { print }' shaders/$s > build/shaders/$s
-    glslangValidator -V -o build/shaders/$s.spv build/shaders/$s >/dev/null || { glslangValidator -V -o build/shaders/$s.spv build/shaders/$s; exit 1; }
+    if [ $GLSL = glslc ]; then glslc -O shaders/$s -o build/shaders/$s.spv || exit 1
+    else glslangValidator -V -o build/shaders/$s.spv build/shaders/$s >/dev/null || { glslangValidator -V -o build/shaders/$s.spv build/shaders/$s; exit 1; }; fi
 done
 FLAGS="-std=c++17 -O2 -march=x86-64-v2 -w -Isrc"
 if [ "$1" = release ]; then FLAGS="$FLAGS -DBRYCE_RELEASE"; else FLAGS="$FLAGS -DBRYCE_SELFTEST"; fi

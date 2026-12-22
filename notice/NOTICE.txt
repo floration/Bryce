@@ -1387,3 +1387,15 @@ v134: recipes you discover, and more loose ends
   hold their parts. This build passes with 0 failures and 0 warnings.
 Playtest: start a new world, open the recipe book (E) with empty hands, then pick up flint, sticks, fibre and stone
 and watch the first recipes appear.
+
+v135: bees sting, and the release build checked
+- Wild bees now sting when you break their nest (wild, hanging, bumblebee, cliff honeycomb) or net a swarm, unless you
+  wear a bee veil or carry a bee smoker. The bee smoker can be made again (tinplate or copper, and leather).
+- Text that promised things not in the game is fixed: the refrigerator and freezer are cold cupboards (food keeps
+  anywhere in Bryce), and perfume goes into the dressing table.
+- README rewritten for 1.0: what the game is, the fifteen stages, controls, where saves live, how to build.
+- The release build (no self-test, saves in %APPDATA%\Bryce) now also builds on Linux and was built for this
+  version: Bryce-release.exe in the project's build folder.
+- Self-test: checks that bees sting bare-faced and not through a veil. This build passes with 0 failures and 0
+  warnings.
+Playtest: break a wild bee nest without a veil (it stings), then with a bee veil on (it doesn't).
